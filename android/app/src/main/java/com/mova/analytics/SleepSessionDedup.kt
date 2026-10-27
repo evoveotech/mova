@@ -186,7 +186,7 @@ object SleepSessionDedup {
      *
      * Returns the keyed start to bank, or null to keep the mapped `startTs` unchanged (no rekey).
      * Takes plain bounds rather than a session type so it works against either platform's
-     * pre-persist mapping shape (`com.noop.oura.OuraSleepSession` here, `CachedSleepSession` in Swift).
+     * pre-persist mapping shape (`com.mova.oura.OuraSleepSession` here, `CachedSleepSession` in Swift).
      */
     fun safeKeyedStart(onset: Long, mappedStartTs: Long, mappedEndTs: Long): Long? {
         if (onset > mappedStartTs) return null

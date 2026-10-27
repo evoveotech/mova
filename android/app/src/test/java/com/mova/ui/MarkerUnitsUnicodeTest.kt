@@ -19,7 +19,7 @@ class MarkerUnitsUnicodeTest {
     fun slugKeepsCountAndPercentApartAndMatchesTheCsvImporter() {
         assertEquals("custom_lymph", MarkerUnits.slug("LYMPH"))
         assertEquals("custom_lymph_pct", MarkerUnits.slug("LYMPH %"))
-        assertEquals(com.noop.ingest.LabMarkerCsvImport.customKey("LYMPH %"), MarkerUnits.slug("LYMPH %"))
+        assertEquals(com.mova.ingest.LabMarkerCsvImport.customKey("LYMPH %"), MarkerUnits.slug("LYMPH %"))
         assertEquals("custom_", MarkerUnits.slug("  ???  "))
     }
 }

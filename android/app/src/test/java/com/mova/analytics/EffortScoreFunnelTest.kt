@@ -98,7 +98,7 @@ class EffortScoreFunnelTest {
 
     /**
      * z0 is the whole point: Edwards scores sub-50 %HRR time as zero, so a day spent entirely below
-     * zone 1 has TRIMP 0 and was indistinguishable from an unworn day in every line NOOP emitted before.
+     * zone 1 has TRIMP 0 and was indistinguishable from an unworn day in every line MOVA emitted before.
      */
     @Test
     fun `time below zone one is visible even though it scores zero`() {

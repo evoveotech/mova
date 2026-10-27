@@ -286,7 +286,7 @@ class OuraReassembler {
      */
     fun feed(fragment: IntArray): List<OuraRecord> {
         val rec = OuraFraming.parseRecord(fragment) ?: return emptyList()
-        // A PACKED notification carries several complete packets back to back. Every NOOP drain
+        // A PACKED notification carries several complete packets back to back. Every MOVA drain
         // captured to date arrives one packet per <= 20-byte notification, but the same ring serving
         // the official app on the same link (same MTU, same get_events bytes) packs ~10 packets into
         // each 196-200-byte notification (2026-09-15: 38,136 packets in 3,613 notifications, every

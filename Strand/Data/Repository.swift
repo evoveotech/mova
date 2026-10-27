@@ -286,7 +286,7 @@ final class Repository: ObservableObject {
     /// Every namespace the Workouts list reads a row out of, in read order, duplicates collapsed.
     ///
     /// Why this exists: the list unions many device ids while `deleteWorkout` deleted from exactly ONE,
-    /// the active strap. A row banked under any other namespace (a retained strap, a computed `-noop`
+    /// the active strap. A row banked under any other namespace (a retained strap, a computed `-mova`
     /// sibling, Apple Health, an imported lifting session or activity file) was therefore VISIBLE BUT
     /// UNDELETABLE: the delete reported nothing, the reload re-read the row from the namespace the delete
     /// never touched, and it came straight back. Reported as workouts that ignore the delete button
@@ -314,7 +314,7 @@ final class Repository: ObservableObject {
     /// A `.manual` row, the only class the delete button is offered for, is written under a strap id, so
     /// this set is what a delete actually needs.
     nonisolated static func deletableWorkoutNamespaces(rawIds: [String]) -> [String] {
-        (rawIds + rawIds.map { $0.hasSuffix("-noop") ? $0 : $0 + "-noop" })
+        (rawIds + rawIds.map { $0.hasSuffix("-mova") ? $0 : $0 + "-mova" })
             .reduce(into: [String]()) { acc, id in
                 if !acc.contains(id) { acc.append(id) }
             }
@@ -422,7 +422,7 @@ final class Repository: ObservableObject {
     /// nothing downstream healed it — `mergeDaily` only bridges imported/computed/phone, never two straps.
     /// Columns that only mean something together move as a GROUP, whole and from one row, so a sleep total
     /// never sits beside another strap's stage minutes: the sleep block, and the raw red/IR PPG pair.
-    /// Across-bucket precedence (`mergeDaily`) is untouched. Ported from tanarchytan/noop @de370b85, reduced
+    /// Across-bucket precedence (`mergeDaily`) is untouched. Ported from tanarchytan/mova @de370b85, reduced
     /// to the columns this DailyMetric carries. Byte-identical twin of Kotlin WhoopRepository.coalesceDay.
     nonisolated static func coalesceDay(_ winner: DailyMetric, _ filler: DailyMetric) -> DailyMetric {
         let sleepFromFiller = winner.totalSleepMin == nil && winner.efficiency == nil &&
@@ -490,7 +490,7 @@ final class Repository: ObservableObject {
         return byDay.values.sorted { $0.day < $1.day }
     }
 
-    /// Computed ("-noop") sleep sessions across every registered WHOOP source, keeping ALL sessions per day
+    /// Computed ("-mova") sleep sessions across every registered WHOOP source, keeping ALL sessions per day
     /// and collapsing near-identical nights recorded under different computed siblings.
     private func unionComputedSleepSessions(store: WhoopStore, from: Int, to: Int, limit: Int = 4000) async -> [CachedSleepSession] {
         Self.dedupBlocks(await unionRawSleepBlocks(store: store, ids: rawComputedReadIds(store: store), from: from, to: to, limit: limit))
@@ -1429,7 +1429,7 @@ final class Repository: ObservableObject {
         // the importers, and the bounds read happens only if at least one such block is present.
         //
         // Provenance gives the SAME answer the probe does. The search takes the first id in
-        // `rawIds + computedIds` whose bounds match, then normalises it to its `-noop` twin, and
+        // `rawIds + computedIds` whose bounds match, then normalises it to its `-mova` twin, and
         // `computedIds` is exactly `rawIds` mapped to that suffix. So a block read under a raw id and the
         // same block read under its computed one both resolve to that one computed source either way.
         // Disagreeing would take two DIFFERENT straps sharing a start and an end to the second, and
@@ -1461,7 +1461,7 @@ final class Repository: ObservableObject {
                     }
                 }
             }
-            let ownerComputed = owner.map { $0.hasSuffix("-noop") ? $0 : $0 + "-noop" }
+            let ownerComputed = owner.map { $0.hasSuffix("-mova") ? $0 : $0 + "-mova" }
             sourcesByStart[session.startTs] = ([ownerComputed].compactMap { $0 } + computedIds)
                 .reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
         }
@@ -2774,7 +2774,7 @@ final class Repository: ObservableObject {
         // dedup below only collapses strap-vs-Apple twins, not a row present in two strap namespaces).
         var rows: [WorkoutRow] = []
         // Every namespace in one list, shared with `deleteWorkout` so the two cannot disagree about where a
-        // row lives. Covers each raw id, its computed `-noop` sibling, Apple Health, imported lifting
+        // row lives. Covers each raw id, its computed `-mova` sibling, Apple Health, imported lifting
         // sessions (Hevy / Liftosaur) and imported activity FILES (#29: FIT / GPX / TCX, or a successful
         // file import never appears here at all). HR is reconciled from the strap trace at the end.
         for id in Self.workoutNamespaces(rawIds: rawPhysiologyReadIds(store: store)) {

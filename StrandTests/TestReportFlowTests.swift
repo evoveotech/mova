@@ -16,8 +16,8 @@ final class TestReportFlowTests: XCTestCase {
     }
 
     func testAttachToastNamesTheSavedFile() {
-        let toast = TestReportFlow.Plan.attachToast(savedName: "noop-sleep-ios-v7.3.0-260626-0712.zip")
-        XCTAssertTrue(toast.contains("noop-sleep-ios-v7.3.0-260626-0712.zip"))
+        let toast = TestReportFlow.Plan.attachToast(savedName: "mova-sleep-ios-v7.3.0-260626-0712.zip")
+        XCTAssertTrue(toast.contains("mova-sleep-ios-v7.3.0-260626-0712.zip"))
         XCTAssertTrue(toast.contains("Attach"))
         XCTAssertFalse(toast.contains("\u{2014}"))   // hard rule: no em-dash
         // The flow no longer opens a GitHub issue composer, so the toast must not walk the user through

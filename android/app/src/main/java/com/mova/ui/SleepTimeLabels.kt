@@ -52,7 +52,7 @@ internal fun sessionClockLabel(session: SleepSession, is24h: Boolean): String =
  * The onset is the wrong anchor here because the carousel groups nights by `localDayString(endTs)`,
  * so each row IS one wake date. A night beginning at 00:30 has its onset on its own wake date, so
  * it printed the same date as the row above while counting correctly one row further back. Two
- * rows naming the same night is what @bartmuskala reported three times; the first two explanations,
+ * rows naming the same night is what  reported three times; the first two explanations,
  * including a borrowed-date defect that was real but separate (#2201), did not account for it.
  *
  * Deriving the date from the same `endTs` the row is keyed by makes a repeat impossible rather than

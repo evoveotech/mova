@@ -31,7 +31,7 @@ The writes use the authenticated WHOOP command characteristic and require a conn
 An accepted command is not evidence that samples arrived, so the collector reports connection state,
 request state, packet/byte counts, the last packet time, and history-sync progress separately.
 
-The earlier NOOP decoder accepts 100 signed 16-bit samples for each of
+The earlier MOVA decoder accepts 100 signed 16-bit samples for each of
 `ax, ay, az, gx, gy, gz`, keyed by a strap Unix timestamp, and applies
 `1/4096 g/LSB` and `0.06104 deg/s/LSB` as its historical scaling convention.
 The [WHOOP 5/MG R21 layout](PROTOCOL_SENSORS.md#r21-six-axis-imu) also permits

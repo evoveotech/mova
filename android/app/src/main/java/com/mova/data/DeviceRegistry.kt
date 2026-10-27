@@ -89,7 +89,7 @@ class DeviceRegistry(
             } else {
                 dao.upsertPairedDevice(active.copy(id = serialId))
             }
-            // BOTH id shapes. Every strap also owns a COMPUTED sibling keyed `<deviceId>-noop` (see
+            // BOTH id shapes. Every strap also owns a COMPUTED sibling keyed `<deviceId>-mova` (see
             // WhoopRepository.computedDeviceId) holding scored days, legacy detected workouts and metric
             // series. That id never equals activeId, so re-keying only the pairing's
             // own id left the computed history stranded under an id nothing reads again while the next
@@ -250,7 +250,7 @@ class DeviceRegistry(
         // See StoreProbeTally. Instrumentation only.
         val started = System.nanoTime()
         val row = dao.dayOwner(day)
-        com.noop.analytics.StoreProbeTally.recordDayOwner(System.nanoTime() - started)
+        com.mova.analytics.StoreProbeTally.recordDayOwner(System.nanoTime() - started)
         return row
     }
 }

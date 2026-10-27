@@ -561,7 +561,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
         mvc.perform(get("/api/v1/sync/status")
                         .header("Authorization", "Bearer " + token)
-                        .header("NOOP-Sync-Version", "99.0"))
+                        .header("MOVA-Sync-Version", "99.0"))
                 .andExpect(status().isNotAcceptable())
                 .andExpect(jsonPath("$.error").value("UNSUPPORTED_SYNC_VERSION"));
     }
@@ -572,7 +572,7 @@ class SyncApiTest extends BaseIntegrationTest {
 
         mvc.perform(get("/api/v1/sync/status")
                         .header("Authorization", "Bearer " + token)
-                        .header("NOOP-Sync-Version", "1.0"))
+                        .header("MOVA-Sync-Version", "1.0"))
                 .andExpect(status().isOk());
     }
 

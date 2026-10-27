@@ -279,7 +279,7 @@ enum class FrameRejectReason {
  * metadata frames at this bound are valid and intentional; the minimum preserves the old `length >= 7` rule.
  * WHOOP 5.0/MG: `[SOF][fmt][declLen u16][hdr u16][crc16 u16] + >=1 payload byte + [crc32 u32]` = 13.
  * Unlike the 4.0 bound, 13 is an empirical acceptance policy, not an envelope necessity: Goose's
- * `v5Payload` accepts a 12-byte, zero-payload frame (`declaredLength == 4`). NOOP deliberately
+ * `v5Payload` accepts a 12-byte, zero-payload frame (`declaredLength == 4`). MOVA deliberately
  * requires the inner type byte. Real fixtures include 20-byte command responses plus 24- and
  * 32-byte frames, but no captured 12-byte zero-payload frame; those observations do not prove the
  * boundary. Twin of the Swift `FrameLimits`.
@@ -398,7 +398,7 @@ object Framing {
         if (frame.isEmpty() || frame[0] != 0xAA.toByte()) {
             return FrameCheck(ok = false, reason = FrameRejectReason.NO_START_OF_FRAME)
         }
-        // NOOP's empirical 5/MG floor: envelope + at least the inner type byte + CRC32. The Goose
+        // MOVA's empirical 5/MG floor: envelope + at least the inner type byte + CRC32. The Goose
         // reference parser permits a 12-byte empty payload, but no such hardware frame is known here.
         if (frame.size < FrameLimits.WHOOP5_MINIMUM_FRAME_BYTES) {
             return FrameCheck(ok = false, reason = FrameRejectReason.BELOW_MINIMUM_LENGTH)
@@ -654,7 +654,7 @@ object Framing {
      *
      * WHICH COUNTER IS WHICH, measured, and the opposite of what #891 first recorded. Byte 11 is the ECHO
      * of the seq THIS HOST sent: @meta1971's paired TX/RX capture matched it in 53 of 53 replies, and
-     * @vishk23 and @DX23876 agreed independently. Byte 9, which the parsed `seq` carries for a response,
+     *  and  agreed independently. Byte 9, which the parsed `seq` carries for a response,
      * is the STRAP's own counter and matches nothing we sent. The first reading had the two the other way
      * round and no frame could have settled it, because both counters were incrementing together at a
      * near-constant offset; the paired capture is what separated them. Structurally the echo is also the
@@ -718,7 +718,7 @@ object Framing {
      * pieces and lines split mid-sentence, so reassembly retains ARRIVAL order within one capture,
      * link, characteristic and channel, checks continuity modulo 256, and never joins across an
      * unexplained gap: a wrapping sequence cannot be a sort key, and captured EVENT records can sit
-     * between console fragments so a gap does not imply a dropped chunk. Reported by @Trillient
+     * between console fragments so a gap does not imply a dropped chunk. Reported by 
      * (#2192); the name `console_sequence` also keeps this clear of the unrelated `record_index`
      * that `histU32(11)` decodes on v18 historical frames.
      *

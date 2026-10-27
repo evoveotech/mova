@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Range-chip gating for the Vital Signs detail (#943, ryanbr). filterVitalReadings windows off the
+ * Range-chip gating for the Vital Signs detail (#943, legacy). filterVitalReadings windows off the
  * LATEST reading, so with short history every window returns the same full point set and all the
  * chips drew byte-identical charts. A range only shows something NEW once the data span EXCEEDS the
  * previous range's window, so the unlocked chips form a contiguous prefix with W always available
@@ -154,7 +154,7 @@ class VitalRangeGatingTest {
             VitalReading("2026-01-23", 56.0, "before-cutoff"),
             VitalReading("2026-01-24", 57.0, "at-cutoff"),
             VitalReading("2026-01-29", 58.0, "apple-health"),
-            VitalReading("2026-01-30", 59.0, "my-whoop-noop"),
+            VitalReading("2026-01-30", 59.0, "my-whoop-mova"),
         )
         assertEquals(readings.takeLast(3), filterVitalReadings(readings, VitalDetailRange.WEEK))
         assertEquals(readings, filterVitalReadings(readings, VitalDetailRange.ALL))

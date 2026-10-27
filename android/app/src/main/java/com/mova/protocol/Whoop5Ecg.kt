@@ -13,8 +13,8 @@ package com.mova.protocol
 // reading; it survives only on the RAW path, whose body layout nothing here can yet confirm.
 //
 // Provenance. The four command NUMBERS are already in this repo's protocol table
-// (WhoopProtocol/Resources/whoop_protocol.json, CommandNumber), from the WHOOP 5.0 protocol work work
-// credited in README.md: 123 (0x7B) SELECT_WRIST, 124 (0x7C) TOGGLE_LABRADOR_DATA_GENERATION,
+// (WhoopProtocol/Resources/whoop_protocol.json, CommandNumber), from the upstream WHOOP 5.0 protocol work work
+// credited in the README: 123 (0x7B) SELECT_WRIST, 124 (0x7C) TOGGLE_LABRADOR_DATA_GENERATION,
 // 125 (0x7D) TOGGLE_LABRADOR_RAW_SAVE, 139 (0x8B) TOGGLE_LABRADOR_FILTERED. The packet field layouts and
 // command payload shapes are protocol facts sourced from static analysis of the official iOS client and
 // reimplemented here in MOVA's own code — facts with attribution, never copied expression.
@@ -23,7 +23,7 @@ package com.mova.protocol
 // PacketType table has no Labrador entry), the WristSelection raw values (right-first is an inference),
 // the heartKeyProgress "timed out" sentinel, and any clinical meaning at all. The arrhythmia result is
 // computed on-strap by an embedded third-party classifier; MOVA decodes the byte. MOVA is not a medical
-// device and this value is not a diagnosis — see README.md.
+// device and this value is not a diagnosis — see the README disclaimer.
 
 /** Per-packet signal-quality grade. Declaration order is the raw value. */
 enum class EcgSignalQuality(val raw: Int) {

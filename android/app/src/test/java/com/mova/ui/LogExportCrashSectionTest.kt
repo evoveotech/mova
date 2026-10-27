@@ -30,7 +30,7 @@ class LogExportCrashSectionTest {
      */
     @Test fun aCrashFromAnOlderBuildSaysSo() {
         val raw = "when:   Sun Aug 30 02:26:57 GMT+12:00 2026\n" +
-            "app:    10.6.1-staging (382) · com.noop.whoop.staging\n" +
+            "app:    10.6.1-staging (382) · com.mova.whoop.staging\n" +
             "java.lang.IllegalStateException: Room cannot verify the data integrity."
         val section = LogExport.crashSection(raw, runningVersionCode = 534)
         assertTrue("the note must name the crash's own build", section.contains("from build 382"))
@@ -41,7 +41,7 @@ class LogExportCrashSectionTest {
 
     /** A crash from the running build is the alarming kind, and must NOT be softened by a note. */
     @Test fun aCrashFromThisBuildGetsNoNote() {
-        val raw = "when:   now\napp:    11.8.0-staging (534) · com.noop.whoop.staging\nboom"
+        val raw = "when:   now\napp:    11.8.0-staging (534) · com.mova.whoop.staging\nboom"
         val section = LogExport.crashSection(raw, runningVersionCode = 534)
         assertFalse("a crash from this very build must read as current", section.contains("NOTE:"))
     }
@@ -56,7 +56,7 @@ class LogExportCrashSectionTest {
     /** The version code is the one in parentheses on the `app:` line, not any other number near it. */
     @Test fun theVersionCodeComesFromTheAppLine() {
         val raw = "when:   Sun Aug 30 02:26:57 GMT+12:00 2026\n" +
-            "app:    10.6.1-staging (382) · com.noop.whoop.staging\n" +
+            "app:    10.6.1-staging (382) · com.mova.whoop.staging\n" +
             "os:     Android 16 (API 36)"
         assertEquals(382, LogExport.crashVersionCode(raw))
     }

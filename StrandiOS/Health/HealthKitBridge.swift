@@ -161,7 +161,7 @@ final class HealthKitBridge: ObservableObject {
 
     /// UserDefaults key holding the authorization set the user was last asked about.
     /// Retains the old key so an existing read-only fingerprint triggers one expanded request.
-    private static let readTypeSignatureKey = "noop.health.readTypeSignature"
+    private static let readTypeSignatureKey = "mova.health.readTypeSignature"
 
     /// UserDefaults key gating the one-time 90-day hourly-step backfill (see the hourly collection
     /// below). Set once the first hourly-step HealthKit query actually returns rows; every later
@@ -315,7 +315,7 @@ final class HealthKitBridge: ObservableObject {
         }
         if let sleep = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { types.append(sleep) }
         // Workouts, for the same reason the scored reads are here: without an observer a Watch workout
-        // reached NOOP only at the next foreground open, or whenever an unrelated type happened to wake
+        // reached MOVA only at the next foreground open, or whenever an unrelated type happened to wake
         // the app, so up to an hour late and sometimes longer (#2265).
         //
         // The lag is not only cosmetic. A strap offload can score, detect a bout and write it to Apple
@@ -865,7 +865,7 @@ final class HealthKitBridge: ObservableObject {
             do { try await op() } catch { if firstError == nil { firstError = error } }
         }
         // #1503: one-off sweep to clear records stranded under the OLD device-id-keyed scheme.
-        // The old keys embedded the active strap id (`noop:<deviceId>:<kind>:<identity>`), which
+        // The old keys embedded the active strap id (`mova:<deviceId>:<kind>:<identity>`), which
         // became unreachable after a re-pair. The new keys drop the id segment, so the normal
         // delete-then-write can never find the old records. This sweep deletes ALL of our prior
         // records in the write-back window by `HKSource.default()` + date range (the same pattern
@@ -988,7 +988,7 @@ final class HealthKitBridge: ObservableObject {
                   store.authorizationStatus(for: type) == .sharingAuthorized else { return }
             // #1503: the key carries NO device-id segment. The previous scheme embedded the active
             // strap id, which is not durable — a re-pair changed it and stranded every prior record
-            // in Apple Health as unreachable duplicates. The natural key (`noop:<metric>:<day>`)
+            // in Apple Health as unreachable duplicates. The natural key (`mova:<metric>:<day>`)
             // matches the Android twin and is stable across strap lifecycle changes.
             let key = HealthWriteback.appleHealthVitalKey(metricId: id.rawValue, day: day)
             let sample = HKQuantitySample(
@@ -1068,7 +1068,7 @@ final class HealthKitBridge: ObservableObject {
     /// `.asleepUnspecified` block instead of fabricated stage placement.
     ///
     /// Dedup: every sample of a night carries `HKMetadataKeyExternalUUID =
-    /// noop:sleep:<startTs>` keyed by the group's EARLIEST fragment's immutable detected
+    /// mova:sleep:<startTs>` keyed by the group's EARLIEST fragment's immutable detected
     /// onset (a user edit moves the span, never the key). The delete predicate carries EVERY
     /// fragment's key, so a night previously written as two entries fully clears when it becomes
     /// one; delete-then-write scoped to our own `HKSource`, like the vitals. The key carries NO
@@ -1186,11 +1186,11 @@ final class HealthKitBridge: ObservableObject {
     /// sports. Workouts whose source is `apple-health` are EXCLUDED — those were imported FROM
     /// Health, and writing them back would duplicate the user's own Apple Watch/gym-app workouts.
     ///
-    /// Dedup: `HKMetadataKeyExternalUUID = noop:workout:<startTs>` in the workout
+    /// Dedup: `HKMetadataKeyExternalUUID = mova:workout:<startTs>` in the workout
     /// metadata; delete-then-write scoped to our own source, like sleep and the vitals. The key
     /// carries NO device-id segment (#1503): the active strap id is not durable, and embedding it
     /// stranded every prior workout as unreachable duplicates after a re-pair. Matches the Android
-    /// twin's `noop-workout-<startTs>` `clientRecordId`.
+    /// twin's `mova-workout-<startTs>` `clientRecordId`.
     /// How many workout rows each write-back read asks the store for, per source.
     ///
     /// Named rather than inline because [deleteOrphanedWorkouts] has to compare against it: a read that
@@ -1201,7 +1201,7 @@ final class HealthKitBridge: ObservableObject {
     /// Delete the workouts we wrote into [fromTs, toTs] whose key is no longer among [keeping].
     ///
     /// Reads the window back from Health and deletes only objects that are ours by source AND carry a
-    /// `noop:workout:` external UUID, so a workout written by another app, or by us under some future
+    /// `mova:workout:` external UUID, so a workout written by another app, or by us under some future
     /// scheme, is never touched. Everything removed was observed first; nothing is deleted by range.
     ///
     /// A workout of ours with no external UUID at all is LEFT ALONE. It cannot be matched against the
@@ -1776,7 +1776,7 @@ final class HealthKitBridge: ObservableObject {
         }
     }
 
-    /// Read only HR samples associated with this HealthKit workout, excluding samples authored by NOOP.
+    /// Read only HR samples associated with this HealthKit workout, excluding samples authored by MOVA.
     /// The workout association prevents same-window samples from unrelated sessions being counted.
     private static func fetchWorkoutHeartRate(for workout: HKWorkout,
                                                store: HKHealthStore) async -> [HRSample] {

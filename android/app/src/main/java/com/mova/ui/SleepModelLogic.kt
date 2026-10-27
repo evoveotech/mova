@@ -191,7 +191,7 @@ internal fun buildSleepModel(
     // upper-quartile personalizedNeedHours (the SAME estimator Rest/Intelligence score against), NOT the
     // descriptive `needMin` mean which drifts toward a chronic under-sleeper's own deficit and quietly
     // erases their debt. Age isn't plumbed here (null → adult target). One need across the debt tile +
-    // ledger + trend, agreeing with the engine. Need-unification from #464 by @vishk23; the descriptive
+    // ledger + trend, agreeing with the engine. Need-unification from #464 by ; the descriptive
     // `needMin` still drives the "hours vs needed" performance tile.
     val debtNeedMin = RestScorer.personalizedNeedHours(
         days.mapNotNull { it.totalSleepMin?.let { m -> m / 60.0 } }, null) * 60.0

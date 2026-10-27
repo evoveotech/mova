@@ -224,7 +224,7 @@ enum BodyVitalSigns {
         // verdict is the very thing that makes `SleepStager.sessionAvgHRV` return nil. So on the night
         // this was written for, there is no row to attach it to and the tile falls through to its
         // missing caption, which said only "No HRV value". The wearer was told nothing, on the one
-        // failure NOOP can explain precisely. Say it in the slot that is actually reached.
+        // failure MOVA can explain precisely. Say it in the slot that is actually reached.
         let hrvMissingCaption = Self.hrvBlankedByOverCount(hrvOverCountByDay: hrvOverCountByDay,
                                                            todayKey: logicalDay)
             ? String(localized: "Over-reports R-R, so no value is shown")

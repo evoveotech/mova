@@ -94,10 +94,10 @@ object WidgetSnapshotStore {
         PushGate.markPushed(snap)
 
         val standardIds = runCatching {
-            GlanceAppWidgetManager(app).getGlanceIds(MovaGlanceWidget::class.java)
+            GlanceAppWidgetManager(app).getGlanceIds(NoopGlanceWidget::class.java)
         }.getOrDefault(emptyList())
         val compactIds = runCatching {
-            GlanceAppWidgetManager(app).getGlanceIds(MovaCompactGlanceWidget::class.java)
+            GlanceAppWidgetManager(app).getGlanceIds(NoopCompactGlanceWidget::class.java)
         }.getOrDefault(emptyList())
         val hrIds = runCatching {
             GlanceAppWidgetManager(app).getGlanceIds(HrGlanceWidget::class.java)
@@ -136,8 +136,8 @@ object WidgetSnapshotStore {
         // Update only the providers that actually have a widget placed. The ids are already in hand, and
         // `updateAll` on a provider with none still crosses into GlanceAppWidgetManager to discover that
         // for itself. Someone running just the HR widget was paying for two of those on every push.
-        if (standardIds.isNotEmpty()) runCatching { MovaGlanceWidget().updateAll(app) }
-        if (compactIds.isNotEmpty()) runCatching { MovaCompactGlanceWidget().updateAll(app) }
+        if (standardIds.isNotEmpty()) runCatching { NoopGlanceWidget().updateAll(app) }
+        if (compactIds.isNotEmpty()) runCatching { NoopCompactGlanceWidget().updateAll(app) }
         if (hrIds.isNotEmpty()) runCatching { HrGlanceWidget().updateAll(app) }
         if (stressIds.isNotEmpty()) runCatching { StressGlanceWidget().updateAll(app) }
     }

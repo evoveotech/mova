@@ -1,8 +1,8 @@
 package com.mova.ble
 
-import com.noop.protocol.Crc
-import com.noop.protocol.DeviceFamily
-import com.noop.protocol.Framing
+import com.mova.protocol.Crc
+import com.mova.protocol.DeviceFamily
+import com.mova.protocol.Framing
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

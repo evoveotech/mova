@@ -1,6 +1,6 @@
-package com.noop.data
+package com.mova.data
 
-import com.noop.analytics.HypnogramCoverage
+import com.mova.analytics.HypnogramCoverage
 
 /**
  * Decides how a cache refresh may replace an existing sleep-session row.

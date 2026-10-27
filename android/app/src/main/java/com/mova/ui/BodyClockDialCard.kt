@@ -30,8 +30,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
-import com.noop.R
-import com.noop.analytics.CircadianEngine
+import com.mova.R
+import com.mova.analytics.CircadianEngine
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.roundToInt

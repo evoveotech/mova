@@ -422,7 +422,7 @@ class DeviceConfigReadProbeReport(
     /** Record one decoded reply. */
     fun noteReply(r: DeviceConfigReadProbe.ValueResponse, step: Step) {
         setStatus(if (r.isUnsupported) VerbStatus.UNSUPPORTED else VerbStatus.ANSWERED, step.opcode)
-        // Twin of the Swift guard (#2193, @Trillient). A FAILURE reply echoes the requested key back
+        // Twin of the Swift guard (#2193, ). A FAILURE reply echoes the requested key back
         // with zero padding, so taking valueFor() regardless of the result code renders a rejected read
         // as a stored 0, indistinguishable from a key that genuinely holds 0. Found on a WHOOP 5 where
         // eight guessed keys came back FAILURE and every one of them was reported as a value.

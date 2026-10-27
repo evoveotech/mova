@@ -20,33 +20,33 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelUuid
-import com.noop.data.OuraStreamMapping
-import com.noop.data.StreamBatch
-import com.noop.data.StreamPersistence
-import com.noop.oura.OuraAuth
-import com.noop.oura.OuraAuthWatchdog
-import com.noop.oura.OuraCommand
-import com.noop.oura.OuraDriver
-import com.noop.oura.OuraDriverPhase
-import com.noop.oura.OuraEvent
-import com.noop.oura.OuraFraming
-import com.noop.oura.OuraIbiHr
-import com.noop.oura.OuraGatt
-import com.noop.oura.OuraCommands
-import com.noop.oura.OuraDecoders
-import com.noop.oura.OuraHistoryDrain
-import com.noop.oura.OuraHypnogramAssembler
-import com.noop.oura.OuraHypnogramBurst
-import com.noop.oura.OuraOuterFrame
-import com.noop.oura.OuraReassembler
-import com.noop.oura.OuraRingGen
-import com.noop.oura.OuraSleepSession
-import com.noop.oura.OuraSpO2Channel
-import com.noop.oura.channel
-import com.noop.oura.OuraSleepSessionMapping
-import com.noop.oura.OuraTransition
-import com.noop.oura.OuraWearState
-import com.noop.oura.OuraWearTracker
+import com.mova.data.OuraStreamMapping
+import com.mova.data.StreamBatch
+import com.mova.data.StreamPersistence
+import com.mova.oura.OuraAuth
+import com.mova.oura.OuraAuthWatchdog
+import com.mova.oura.OuraCommand
+import com.mova.oura.OuraDriver
+import com.mova.oura.OuraDriverPhase
+import com.mova.oura.OuraEvent
+import com.mova.oura.OuraFraming
+import com.mova.oura.OuraIbiHr
+import com.mova.oura.OuraGatt
+import com.mova.oura.OuraCommands
+import com.mova.oura.OuraDecoders
+import com.mova.oura.OuraHistoryDrain
+import com.mova.oura.OuraHypnogramAssembler
+import com.mova.oura.OuraHypnogramBurst
+import com.mova.oura.OuraOuterFrame
+import com.mova.oura.OuraReassembler
+import com.mova.oura.OuraRingGen
+import com.mova.oura.OuraSleepSession
+import com.mova.oura.OuraSpO2Channel
+import com.mova.oura.channel
+import com.mova.oura.OuraSleepSessionMapping
+import com.mova.oura.OuraTransition
+import com.mova.oura.OuraWearState
+import com.mova.oura.OuraWearTracker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -970,7 +970,7 @@ class OuraLiveSource(
             // own endTs) — see its doc comment for why `onset <= mapped.startTs` is the exact test.
             val onset = sleepStart
             val keyed = onset?.let {
-                com.noop.analytics.SleepSessionDedup.safeKeyedStart(it, mapped.startTs, mapped.endTs)
+                com.mova.analytics.SleepSessionDedup.safeKeyedStart(it, mapped.startTs, mapped.endTs)
             }
             val session = if (onsetKeying() && keyed != null) {
                 mapped.copy(startTs = keyed)
@@ -2606,15 +2606,15 @@ class OuraLiveSource(
             s.length in 8..24 && s.all { it.isLetterOrDigit() }
 
         /** What the product-info reply log line (below) may show (#2092): a serial page identifies the
-         *  ring's owner, so only its SHAPE is logged, via [com.noop.data.OuraSerialIdentity.logSafe] -
-         *  the same 3-character prefix [com.noop.data.WhoopSerialIdentity.logSafe] uses for a WHOOP
+         *  ring's owner, so only its SHAPE is logged, via [com.mova.data.OuraSerialIdentity.logSafe] -
+         *  the same 3-character prefix [com.mova.data.WhoopSerialIdentity.logSafe] uses for a WHOOP
          *  serial (#1303). A hardware-generation page ("BLB_03", never [isPlausibleSerial]) identifies no
          *  one and is still logged in full; either way a masked value still confirms the decode happened,
          *  which is all this line exists to do. Masks BOTH halves - logging a masked ascii beside the
          *  unmasked hex would still leak the serial encoded. Twin of Swift's `logSafeProductInfo`. */
         internal fun logSafeProductInfo(hex: String, ascii: String, decoded: String?): Pair<String, String> {
             if (decoded == null || !isPlausibleSerial(decoded)) return hex to ascii
-            return "<serial>" to com.noop.data.OuraSerialIdentity.logSafe(decoded)
+            return "<serial>" to com.mova.data.OuraSerialIdentity.logSafe(decoded)
         }
         private const val SET_AUTH_KEY_OK = 0x00
 

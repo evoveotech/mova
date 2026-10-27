@@ -381,7 +381,7 @@ class FramingTest {
 
     @Test
     fun testFeedOnAnOrdinarySinglePacketNotificationIsUnchanged() {
-        // A 20-byte one-packet value from a NOOP drain (2026-09-15 04:20): one record, whole payload.
+        // A 20-byte one-packet value from a MOVA drain (2026-09-15 04:20): one record, whole payload.
         val r = OuraReassembler()
         val recs = r.feed(bytes("5a121dbdb40200fffffff7d7d555555555543fff"))
         assertEquals(1, recs.size)

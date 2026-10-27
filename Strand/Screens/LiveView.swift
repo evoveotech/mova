@@ -738,7 +738,7 @@ struct LiveView: View {
         }
     }
 
-    // The connect / buzz / disconnect controls, all routed through the unified NOOP button system:
+    // The connect / buzz / disconnect controls, all routed through the unified MOVA button system:
     // a filled primary for the lead Scan action, a secondary surface for Buzz, and the destructive
     // role for Disconnect — sentence-case, single line, optical-centred at controlHeight.
     private var scanButton: some View {
@@ -1455,7 +1455,7 @@ private struct LiveLogCard: View {
             // which button someone pressed changed what a triager received.
             let extra = await DebugDataDiagnostics.dynamicLines(repo: model.repo)
             FileExport.exportText(live.exportableLogText(extraHeaderLines: extra),
-                                  suggestedName: FileExport.timestampedName("noop-strap-log", ext: "txt"))
+                                  suggestedName: FileExport.timestampedName("mova-strap-log", ext: "txt"))
         }
     }
 }

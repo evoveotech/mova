@@ -109,7 +109,7 @@ fun SmartAlarmScreen(vm: AppViewModel) {
             val nextTargetMinutes = remember(
                 nowMs, targetMinutes, windowMinutes, phoneAlarmWeekdays, phoneAlarmDayOverrides,
             ) {
-                com.noop.alarm.SmartAlarmScheduler.nextWindowStartMinutes(
+                com.mova.alarm.SmartAlarmScheduler.nextWindowStartMinutes(
                     now = java.util.Calendar.getInstance().apply { timeInMillis = nowMs },
                     weekdays = phoneAlarmWeekdays,
                     windowMinutes = windowMinutes,
@@ -454,7 +454,7 @@ private fun alarmCountdown(
 ): Pair<String, String>? {
     if (!armed) return null
     val now = java.util.Calendar.getInstance().apply { timeInMillis = nowMs }
-    val next = com.noop.alarm.SmartAlarmScheduler.nextDeadline(
+    val next = com.mova.alarm.SmartAlarmScheduler.nextDeadline(
         now = now,
         weekdays = weekdays,
         windowMinutes = windowMinutes,

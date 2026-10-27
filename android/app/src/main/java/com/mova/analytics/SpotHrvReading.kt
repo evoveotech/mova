@@ -1,7 +1,7 @@
 package com.mova.analytics
 
 /**
- * On-demand "take an HRV reading now" — the single-value spot RMSSD path (#537, @sunny-mova).
+ * On-demand "take an HRV reading now" — the single-value spot RMSSD path (#537, ).
  *
  * This wraps MOVA's canonical [HrvAnalyzer] for the LIVE, user-triggered HRV snapshot the Live screen
  * captures over ~60 s of beat-to-beat (R-R) intervals. It exists so the spot value, its honesty gate,

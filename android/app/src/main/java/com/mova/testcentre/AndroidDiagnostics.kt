@@ -6,7 +6,7 @@ import android.content.pm.PackageManager
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
-import com.noop.BuildConfig
+import com.mova.BuildConfig
 
 /**
  * The Android environment-header block (spec section 3.4), bringing Android to the same shape as the iOS
@@ -23,7 +23,7 @@ object AndroidDiagnostics {
      * `App:     <version> (<tier>) build <code> <applicationId>` for every export header.
      *
      * The applicationId was missing (#2553, Apple twin in `LiveState.appIdentityLine`). It is not decoration
-     * here: the id varies across the four builds this project ships (`com.noop.whoop`, plus `.debug`,
+     * here: the id varies across the four builds this project ships (`com.mova.whoop`, plus `.debug`,
      * `.staging` and `.demo` suffixes), and `.staging` is a SIDE-INSTALL, so a wearer can be running prod and
      * staging at once. Two exports from that phone otherwise differ only by tier, and the id is what says
      * which install produced the log.
@@ -114,7 +114,7 @@ object AndroidDiagnostics {
      * site, which is the split the rest of this file uses.
      */
     internal fun activeStrapId(registryId: String?): String =
-        registryId?.takeIf { it.isNotBlank() } ?: com.noop.data.WhoopRepository.WHOOP_SOURCE
+        registryId?.takeIf { it.isNotBlank() } ?: com.mova.data.WhoopRepository.WHOOP_SOURCE
 
     /**
      * What the active strap actually delivered over the window — the line that says which scores can
@@ -235,7 +235,7 @@ object AndroidDiagnostics {
             // What the home-screen widgets actually cost. Reported unconditionally, including the "no
             // pushes" case, because the absence of widget activity is itself the answer to a drain
             // report — and until this line existed an export could not distinguish the two.
-            add(com.noop.widget.WidgetTelemetry.snapshot(now).render())
+            add(com.mova.widget.WidgetTelemetry.snapshot(now).render())
             // #1770 follow-up: which streams the ACTIVE strap actually delivered over the last 48 h. Four
             // EXISTS seeks, not counts — see WhoopDao.streamPresence for why that distinction matters on a
             // table holding ~190k motion rows a night.
@@ -256,7 +256,7 @@ object AndroidDiagnostics {
             // wearing a refactor's clothes.
             val activeId = activeStrapId(
                 runCatching {
-                    (context.applicationContext as? com.noop.NoopApplication)?.deviceRegistry?.activeDeviceId()
+                    (context.applicationContext as? com.mova.MovaApplication)?.deviceRegistry?.activeDeviceId()
                 }.getOrNull(),
             )
             runCatching {
@@ -287,12 +287,12 @@ object AndroidDiagnostics {
             // Silent when it cannot read its inputs, matching both platforms: a diagnostic that cannot
             // measure says nothing rather than guessing.
             runCatching {
-                val repoForRr = com.noop.data.WhoopRepository.from(context)
+                val repoForRr = com.mova.data.WhoopRepository.from(context)
                 // The two MINs only feed a line the formatter suppresses unless this is strict, so a
                 // device the policy does not govern stops after the one registry read. Same early-out
                 // the BLE caller and the Apple twin both take.
                 if (repoForRr.isWhoop5RrSource(activeId)) {
-                    com.noop.analytics.ConnectionTrace.rrTransportLine(
+                    com.mova.analytics.ConnectionTrace.rrTransportLine(
                         strictWhoop5 = true,
                         firstRecordedUnix = repoForRr.firstRecordedRrTs(activeId),
                         firstScorableUnix = repoForRr.firstScorableWhoop5RrTs(activeId),
@@ -435,7 +435,7 @@ object AndroidDiagnostics {
                 add(orphanedSamplesLine(id, elsewhere, otherStraps))
                 return@runCatching
             }
-            com.noop.analytics.SleepStager.remFunnelDiagnostic(session.startTs, session.endTs, grav, hr, rr, resp)
+            com.mova.analytics.SleepStager.remFunnelDiagnostic(session.startTs, session.endTs, grav, hr, rr, resp)
                 ?.let {
                     // The funnel replays the V1 classifier, but the shipped hypnogram is staged by V2
                     // whenever the default-on flag says so — name both, or the two totals read as one
@@ -443,12 +443,12 @@ object AndroidDiagnostics {
                     // raw resp channel that hardware never emits, while V2 recovers respiration from
                     // R-R. Suffix byte-identical to the Swift twin in DebugDataDiagnostics.
                     val screenStager =
-                        if (com.noop.ble.PuffinExperiment.from(context).experimentalSleepV2) "V2" else "V1"
+                        if (com.mova.ble.PuffinExperiment.from(context).experimentalSleepV2) "V2" else "V1"
                     var summary = it.summary + " · funnel replays V1; screen staged by $screenStager"
                     if (screenStager != "V1") summary += " — totals can differ"
                     add(summary)
                 } ?: add("REM funnel: insufficient motion data (<2 gravity samples)")
-            val det = com.noop.analytics.DetectedSleep(
+            val det = com.mova.analytics.DetectedSleep(
                 start = session.startTs, end = session.endTs,
                 efficiency = session.efficiency ?: 0.0, stages = emptyList(),
                 restingHR = session.restingHr, avgHRV = session.avgHrv,
@@ -626,7 +626,7 @@ object AndroidDiagnostics {
                     // is; the copy and the refusal logs were corrected in #2484 / #2488 and this line was
                     // missed, so a wearer reading their own strap log was still sent after the old name.
                     add(
-                        "Model: ${com.noop.ble.WhoopModel.WHOOP5_MG.displayName} · " +
+                        "Model: ${com.mova.ble.WhoopModel.WHOOP5_MG.displayName} · " +
                             "Protocol probes (Test Centre): " +
                             if (exp) "on" else "off → firmware alarm NOT armed",
                     )
@@ -642,8 +642,8 @@ object AndroidDiagnostics {
             // "20d behind wall (reset/stale — alarm unreliable)" about an active 5/MG that had banked
             // nothing at all; the 20 days belonged to a 4.0 last seen 20 days earlier. A verdict about
             // one strap's alarm must not be computed from another strap's clock.
-            val newest = com.noop.ble.resolveStrapClockTs(
-                perDevice = com.noop.ui.NoopPrefs.strapNewestRecordTsFor(context, activePeripheralId),
+            val newest = com.mova.ble.resolveStrapClockTs(
+                perDevice = com.mova.ui.NoopPrefs.strapNewestRecordTsFor(context, activePeripheralId),
                 legacyGlobal = p.getLong("strap.newestRecordTs", 0L),
                 pairedCount = clockPairedCount,
             ) ?: 0L
@@ -685,7 +685,7 @@ object AndroidDiagnostics {
                     // decode leaves the previous one standing, so without the arrival stamps this line
                     // compared two different arms and blamed the strap for the difference.
                     val reportedAt = p.getLong("alarm.lastReportedAt", 0L)
-                    val verdict = com.noop.analytics.AlarmReadback.verdict(
+                    val verdict = com.mova.analytics.AlarmReadback.verdict(
                         sentEpoch = sent,
                         reportedEpoch = reported,
                         sentDeviceId = p.getString("alarm.lastArmDeviceId", null),
@@ -693,7 +693,7 @@ object AndroidDiagnostics {
                         sentAt = at,
                         reportedAt = reportedAt,
                     )
-                    var rl = "Strap reports: ${alarmStamp(reported)}" + com.noop.analytics.AlarmReadback.suffix(verdict)
+                    var rl = "Strap reports: ${alarmStamp(reported)}" + com.mova.analytics.AlarmReadback.suffix(verdict)
                     // When the readback landed, so a reader can see the provenance of both halves rather
                     // than having to trust that they belong together.
                     if (reportedAt > 0L) rl += " · read ${relTime(System.currentTimeMillis() - reportedAt)}"
@@ -736,10 +736,10 @@ object AndroidDiagnostics {
             // branch would not fire either, so the clock line would vanish for everyone whose registry read
             // failed, which is strictly worse than the shared reading it replaced.
             val clockRows = runCatching {
-                (context.applicationContext as? com.noop.NoopApplication)?.deviceRegistry?.all().orEmpty()
+                (context.applicationContext as? com.mova.MovaApplication)?.deviceRegistry?.all().orEmpty()
             }.getOrDefault(emptyList())
             val clockActiveId = runCatching {
-                (context.applicationContext as? com.noop.NoopApplication)?.deviceRegistry?.activeDeviceId()
+                (context.applicationContext as? com.mova.MovaApplication)?.deviceRegistry?.activeDeviceId()
             }.getOrNull()
             val clockAddr = clockRows.firstOrNull { it.id == clockActiveId }?.peripheralId
             val clockPaired = maxOf(1, clockRows.size)

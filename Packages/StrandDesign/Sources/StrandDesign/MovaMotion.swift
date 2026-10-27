@@ -115,7 +115,7 @@ public final class MovaMotionState: ObservableObject {
     /// a frame loop draws can be seen.
     ///
     /// A decorative `TimelineView(.animation…)` keeps running when the app is hidden. A reporter
-    /// measured NOOP at a third to half a core permanently on an M1 Pro, the largest single process on
+    /// measured MOVA at a third to half a core permanently on an M1 Pro, the largest single process on
     /// their machine, ahead of `WindowServer` — and Cmd+H did not reduce it, it RAISED it (28.8% to
     /// 49.3% of a core in one run, 34.2% to 41.8% in another, returning to baseline exactly on
     /// re-show). Their hypothesis is that the display link paces the timeline while the window is on
@@ -126,7 +126,7 @@ public final class MovaMotionState: ObservableObject {
     /// `scenePhase` covers what it does not; this is the gap AppKit leaves.
     @Published public private(set) var windowObscured: Bool = false
 
-    /// The in-app "Reduce motion in NOOP" preference. Kept in step with `UserDefaults` so a
+    /// The in-app "Reduce motion in MOVA" preference. Kept in step with `UserDefaults` so a
     /// non-SwiftUI reader (the motion sensor) and the `@AppStorage` toggle never disagree.
     @Published public private(set) var quietMotion: Bool
 
@@ -213,7 +213,7 @@ public final class MovaMotionState: ObservableObject {
     /// screen".
     ///
     /// NO WINDOWS is deliberately NOT obscured, and the case is more common than it sounds: before the
-    /// first window exists during launch, and again when someone closes the window and leaves NOOP
+    /// first window exists during launch, and again when someone closes the window and leaves MOVA
     /// running as a menu-bar app. Treating an empty list as "nothing on screen" would pose every surface
     /// still until the next occlusion notification arrived — a first frame of static gauges on the way
     /// to a live screen, caused by the optimisation. Nothing is lost by the other reading: with no
@@ -282,7 +282,7 @@ public struct CountUpText: View {
     @State private var hasAppeared = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    // The system flag alone misses NOOP's own preference and Low Power Mode. Use the same
+    // The system flag alone misses MOVA's own preference and Low Power Mode. Use the same
     // live gate as the decorative loops so a refresh cannot restart suppressed count-up work.
     @ObservedObject private var motion = NoopMotionState.shared
     private var poseStill: Bool { motion.poseStill(reduceMotion) }

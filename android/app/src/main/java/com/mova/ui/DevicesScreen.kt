@@ -266,7 +266,7 @@ fun DevicesScreen(
                     live.batteryMv else null,
                 livePackSocPct = if (device.status == DeviceStatus.active.name && live.connected)
                     live.packSocPct else null,
-                // Firmware version for the ACTIVE strap. It's a STABLE property (NOOP can't change a strap's
+                // Firmware version for the ACTIVE strap. It's a STABLE property (MOVA can't change a strap's
                 // firmware), so prefer the live handshake value but fall back to the last-known persisted
                 // firmware (MovaPrefs, written on connect) when the live value is momentarily null — mid-
                 // handshake, or a connection that hasn't re-read REPORT_VERSION_INFO yet this session. Without

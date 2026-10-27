@@ -2,21 +2,21 @@ package com.mova.ble
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.noop.data.DynAccelDiag
-import com.noop.data.InsertCounts
-import com.noop.data.StreamBatch
-import com.noop.data.WhoopRepository
-import com.noop.protocol.BadClockDiagnostics
-import com.noop.protocol.ChunkClockDiag
-import com.noop.protocol.DeviceFamily
-import com.noop.protocol.Framing
-import com.noop.protocol.HistoricalMeta
-import com.noop.protocol.Whoop5Ecg
-import com.noop.protocol.classifyHistoricalMeta
-import com.noop.protocol.decodeHistorical
-import com.noop.protocol.extractHistoricalStreams
-import com.noop.protocol.isEmptyRecordFrame
-import com.noop.protocol.rejectedHistoricalRecords
+import com.mova.data.DynAccelDiag
+import com.mova.data.InsertCounts
+import com.mova.data.StreamBatch
+import com.mova.data.WhoopRepository
+import com.mova.protocol.BadClockDiagnostics
+import com.mova.protocol.ChunkClockDiag
+import com.mova.protocol.DeviceFamily
+import com.mova.protocol.Framing
+import com.mova.protocol.HistoricalMeta
+import com.mova.protocol.Whoop5Ecg
+import com.mova.protocol.classifyHistoricalMeta
+import com.mova.protocol.decodeHistorical
+import com.mova.protocol.extractHistoricalStreams
+import com.mova.protocol.isEmptyRecordFrame
+import com.mova.protocol.rejectedHistoricalRecords
 import java.io.IOException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -309,7 +309,7 @@ class Backfiller(
      *  Session-scoped alongside [spo2Dumped]; reset in begin. Twin of the Swift `spo2DumpedByVersion`. */
     private val spo2DumpedByVersion = HashMap<Int, Int>()
 
-    /** SpO2 RE dump: records EXAMINED this session, bounded by [com.noop.analytics.Spo2ReTrace.MAX_EXAMINED].
+    /** SpO2 RE dump: records EXAMINED this session, bounded by [com.mova.analytics.Spo2ReTrace.MAX_EXAMINED].
      *  Counts the decode attempts the search costs, which the dump counter stopped bounding once the
      *  per-version cap could hold dumps back indefinitely. Reset in begin. Twin of Swift `spo2Examined`. */
     private var spo2Examined = 0
@@ -493,7 +493,7 @@ class Backfiller(
             for ((v, carriesSignal) in layoutsInChunk) {
                 if (!loggedLayoutVersions.add(v)) continue
                 log("Backfill: historical records use layout v$v")
-                // #1992: and say what that MEANS when it is not a layout NOOP can score from. Android used
+                // #1992: and say what that MEANS when it is not a layout MOVA can score from. Android used
                 // to print the bare version and stop, so a user whose nights were not staging had the fact
                 // in their log and none of the explanation, while the same strap on iOS was told why.
                 // Asked of the LAYOUT: it counts as carrying a signal when ANY of the chunk's records of
@@ -504,47 +504,47 @@ class Backfiller(
                 // layout can now decode into its own stream while carrying no scoreable signal, so the
                 // line said "UNMAPPED (no motion/HR decoded)" about a layout this very block had just
                 // reported as decoding. Twin of the Swift emit.
-                val support = com.noop.protocol.historicalLayoutSupport(
+                val support = com.mova.protocol.historicalLayoutSupport(
                     version = v, family = family, hasHeartRate = carriesSignal,
                     hasGravity = false, hasPpgWaveform = false,
                 )
                 when (support) {
-                    com.noop.protocol.HistoricalLayoutSupport.UNMAPPED ->
+                    com.mova.protocol.HistoricalLayoutSupport.UNMAPPED ->
                         log(
-                            "Historical records use firmware layout v$v, which NOOP doesn't decode yet: " +
+                            "Historical records use firmware layout v$v, which MOVA doesn't decode yet: " +
                                 "those records carry no heart rate or motion, so any night made only of them " +
                                 "can't be staged from the strap. A strap emitting a mix of layouts still " +
                                 "stages the nights it can. Please report this (issue #1992).",
                         )
-                    com.noop.protocol.HistoricalLayoutSupport.DECODES_WITHOUT_NAMED_SIGNAL ->
+                    com.mova.protocol.HistoricalLayoutSupport.DECODES_WITHOUT_NAMED_SIGNAL ->
                         log(
-                            "Historical records use firmware layout v$v. NOOP decodes it, but these records " +
+                            "Historical records use firmware layout v$v. MOVA decodes it, but these records " +
                                 "carry no per-second heart rate and no motion (they hold raw sensor channels " +
                                 "nothing scores yet), so any night made only of them can't be staged from the " +
                                 "strap. A strap emitting a mix of layouts still stages the nights it can. " +
                                 "Please report this (issue #1992).",
                         )
-                    com.noop.protocol.HistoricalLayoutSupport.DECODES_INTO_ITS_OWN_STREAM ->
+                    com.mova.protocol.HistoricalLayoutSupport.DECODES_INTO_ITS_OWN_STREAM ->
                         // No "please report this". The layout decodes, its payload is stored whole, and
                         // nothing is scored from it on purpose, so there is no defect to report and the
                         // #1992 line would be asking for a report about working software. Twin of the
                         // Swift emit.
                         log(
-                            "Historical records use firmware layout v$v: a flash-banked ECG reading. NOOP " +
+                            "Historical records use firmware layout v$v: a flash-banked ECG reading. MOVA " +
                                 "stores these records whole and reads nothing from them (issue #752) - no " +
                                 "rhythm interpretation, no alerts. Nothing is missing and nothing needs " +
                                 "reporting.",
                         )
-                    com.noop.protocol.HistoricalLayoutSupport.SUPPORTED -> Unit
+                    com.mova.protocol.HistoricalLayoutSupport.SUPPORTED -> Unit
                 }
                 if (v == firstLayout) {
                     firmwareLayout(v)
                     // Connection test mode: the firmware layout as a compact tagged line. Gated zero-cost.
                     // Twin of the Swift Backfiller emit.
                     emitConnection {
-                        com.noop.analytics.ConnectionTrace.firmwareLine(
+                        com.mova.analytics.ConnectionTrace.firmwareLine(
                             v,
-                            support != com.noop.protocol.HistoricalLayoutSupport.UNMAPPED,
+                            support != com.mova.protocol.HistoricalLayoutSupport.UNMAPPED,
                         )
                     }
                 }
@@ -558,15 +558,15 @@ class Backfiller(
             // the strap's type-50 console frames carry no record bytes to correlate. Records dump whether
             // or not they carry SpO2 channels, so "nothing banked" is provable too. Never a user-facing
             // number (never-fabricate; the #194 lesson). Twin of the Swift Backfiller emit.
-            if (spo2Dumped < com.noop.analytics.Spo2ReTrace.MAX_SAMPLES &&
-                spo2Examined < com.noop.analytics.Spo2ReTrace.MAX_EXAMINED &&
+            if (spo2Dumped < com.mova.analytics.Spo2ReTrace.MAX_SAMPLES &&
+                spo2Examined < com.mova.analytics.Spo2ReTrace.MAX_EXAMINED &&
                 connectionActive()
             ) {
                 for (f in frames) {
-                    if (spo2Dumped >= com.noop.analytics.Spo2ReTrace.MAX_SAMPLES) break
+                    if (spo2Dumped >= com.mova.analytics.Spo2ReTrace.MAX_SAMPLES) break
                     // The decode below is a SECOND decode of a frame the extractor already decoded, so the
                     // search has to be bounded by what it examines and not only by what it dumps.
-                    if (spo2Examined >= com.noop.analytics.Spo2ReTrace.MAX_EXAMINED) break
+                    if (spo2Examined >= com.mova.analytics.Spo2ReTrace.MAX_EXAMINED) break
                     spo2Examined++
                     val d = decodeHistorical(f, family) ?: continue
                     // `as? Long`, not `as? Int`: the decoder carries unix in the unsigned domain, so an
@@ -576,7 +576,7 @@ class Backfiller(
                     // budget and the rare, still-unmapped one never gets a single frame. See MAX_PER_VERSION.
                     val ver = d["hist_version"] as? Int ?: -1
                     val dumpedForVer = spo2DumpedByVersion[ver] ?: 0
-                    if (dumpedForVer >= com.noop.analytics.Spo2ReTrace.MAX_PER_VERSION) continue
+                    if (dumpedForVer >= com.mova.analytics.Spo2ReTrace.MAX_PER_VERSION) continue
                     connectionLog(
                         com.mova.analytics.Spo2ReTrace.recordLine(
                             frame = f,
@@ -731,7 +731,7 @@ class Backfiller(
                         sessionPpgBaseMin = minOf(sessionPpgBaseMin ?: b, b)
                         sessionPpgBaseMax = maxOf(sessionPpgBaseMax ?: b, b)
                     }
-                    if (w.samples.any { com.noop.protocol.isSaturatedPpgDelta(it) }) sessionPpgSaturated += 1
+                    if (w.samples.any { com.mova.protocol.isSaturatedPpgDelta(it) }) sessionPpgSaturated += 1
                 }
                 // #1008/#1118 census accumulation (pre-storage offered vs post-key inserted).
                 sessionRrOffered += rrCensus.intervals

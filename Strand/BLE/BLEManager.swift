@@ -5012,13 +5012,13 @@ public final class BLEManager: NSObject, ObservableObject {
     }
 
     /// When the iOS "Sync Strap" shortcut asked for a sync while no strap link was ready. The connect
-    /// handshake's own on-connect kick consumes it (`connectSyncTrigger`), so a request made while NOOP was
+    /// handshake's own on-connect kick consumes it (`connectSyncTrigger`), so a request made while MOVA was
     /// still launching and reconnecting in the background runs as soon as the link can serve, at the
     /// un-floored `.manual` tier the user's tap deserves, instead of being lost. Bounded by
     /// `pendingManualSyncTTL` so a stale request cannot fire an offload long after anyone asked.
     ///
     /// Persisted, not in-memory: iOS may end the background process the shortcut launched and relaunch
-    /// NOOP later through CoreBluetooth state restoration when the strap reconnects. A request held only in
+    /// MOVA later through CoreBluetooth state restoration when the strap reconnects. A request held only in
     /// memory would not survive that, and the relaunch is exactly the path that completes the connect.
     private var pendingManualSyncRequestedAt: Date? {
         get { (UserDefaults.standard.object(forKey: Self.pendingManualSyncKey) as? Double).map(Date.init(timeIntervalSince1970:)) }
@@ -5466,7 +5466,7 @@ public final class BLEManager: NSObject, ObservableObject {
     /// path doesn't re-set it (wire observation; mirrors Android WhoopBleClient.armStrapAlarm).
     /// The WHOOP 4.0 strap buzzes at `date` even if the app is backgrounded or force-quit
     /// (event STRAP_DRIVEN_ALARM_EXECUTED=57). The 5/MG path intends the same behavior but remains
-    /// experimental. This is the only strap-alarm path; NOOP has no light-sleep early-wake layer.
+    /// experimental. This is the only strap-alarm path; MOVA has no light-sleep early-wake layer.
     ///
     /// EXPERIMENTAL on 5/MG (same posture as the Android client): the rev-4 frame has been ACKed, and
     /// one full wake chain HAS been captured on an MG, STRAP_DRIVEN_ALARM_EXECUTED (57) then

@@ -101,11 +101,11 @@ struct SettingsView: View {
     /// #1841: shared with Android by name and meaning; each platform keeps its own store. Default FALSE
     /// on Apple (Android defaults true) because the system behaviour may not fire on our
     /// `NavigationStack(path:)` tabs — see RootTabView.
-    /// The Coach master switch, under the same `noop.` key Android writes. Default ON, so nothing changes
+    /// The Coach master switch, under the same `mova.` key Android writes. Default ON, so nothing changes
     /// for an install that never opens this row. Read by `RootTabView` (the tab), Today (the launcher card)
     /// and `CoachBriefScheduler` (the daily background brief).
-    @AppStorage("noop.coachEnabled") private var coachEnabled = true
-    @AppStorage("noop.bottomBarAutoHide") private var bottomBarAutoHide = false
+    @AppStorage("mova.coachEnabled") private var coachEnabled = true
+    @AppStorage("mova.bottomBarAutoHide") private var bottomBarAutoHide = false
     @AppStorage(ClockFormatPreference.defaultsKey)
     private var clockFormatRaw = ClockFormatPreference.system.rawValue
     @AppStorage(UnitPrefs.systemKey) private var unitSystemRaw = UnitSystem.metric.rawValue
@@ -1559,7 +1559,7 @@ struct SettingsView: View {
     /// `mova.hrvBaselineEpoch` and `mova.recoveryBaselineEpoch` settings the recovery engine reads, then
     /// kicks a recompute the same way the sleep-edit path does (analyzeRecent → refresh). History stays.
     #if os(iOS)
-    /// NOOP's live notifications — its Live Activities, on the Lock Screen and in the Dynamic Island — one switch
+    /// MOVA's live notifications — its Live Activities, on the Lock Screen and in the Dynamic Island — one switch
     /// each: the live heart rate, a Lift Log session, a strap sync. These three are every Live Activity the app has.
     /// A switch only decides whether its notification is SHOWN: the heart rate is still measured, recorded and
     /// scored, a session still runs and buzzes, a sync still runs, with any of them off.

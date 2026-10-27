@@ -532,7 +532,7 @@ internal fun AutoSizeValue(
  * alone, and it goes false under `TextOverflow.Ellipsis` because Compose constrains the laid-out
  * paragraph to the width it was given: the ellipsis removes the evidence of the overflow it is
  * reporting. [lineEllipsized] carries that case. Keeping both means the overflow modes that DO report
- * an unconstrained width still drive the loop. (#2171, @kavemang)
+ * an unconstrained width still drive the loop. (#2171, )
  *
  * The floor is strict on purpose. At exactly [minScale] the answer is no, so a value that still does
  * not fit at 0.6x truncates rather than stepping below the size the Swift tile's minimumScaleFactor
@@ -1610,7 +1610,7 @@ fun BackupFailureDialog(message: String, onDismiss: () -> Unit) {
         dismissButton = {
             TextButton(onClick = {
                 val clip = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                clip?.setPrimaryClip(ClipData.newPlainText("NOOP backup error", message))
+                clip?.setPrimaryClip(ClipData.newPlainText("MOVA backup error", message))
                 // Dismiss on copy. Android 13+ shows its own clipboard confirmation, but minSdk here is
                 // 26, and on everything below that a Copy that left the dialog sitting there gave no
                 // sign it had done anything. Dialog buttons conventionally dismiss anyway.

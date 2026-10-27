@@ -1,6 +1,6 @@
-package com.noop.data
+package com.mova.data
 
-import com.noop.protocol.Whoop5Ecg
+import com.mova.protocol.Whoop5Ecg
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals

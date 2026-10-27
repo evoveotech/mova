@@ -135,7 +135,7 @@ final class Whoop5EcgHistoricalStorageTests: XCTestCase {
 
     /// Mapped and stored, so NOT also archived: the raw archive is a 5 MiB ring whose per-version floor
     /// protects 64 lines, and a reading at one 1.5 KB record per second would both evict other evidence
-    /// and be evicted itself (@DX23876 measured that within a couple of hours of ordinary MG traffic).
+    /// and be evicted itself ( measured that within a couple of hours of ordinary MG traffic).
     func testAnIntactEcgRecordIsNotArchivedBecauseItIsStored() {
         XCTAssertTrue(rejectedHistoricalRecords([r16Frame()], family: .whoop5).isEmpty)
     }
@@ -210,7 +210,7 @@ final class Whoop5EcgHistoricalStorageTests: XCTestCase {
     // MARK: - the layout claim is exactly one version wide
 
     func testOnlyRevisionSixteenTakesTheEcgRoute() {
-        // Revision 17 is the LIVE record (type 43), and a type-47 frame carrying 17 is not a layout NOOP
+        // Revision 17 is the LIVE record (type 43), and a type-47 frame carrying 17 is not a layout MOVA
         // maps: it must stay unmapped, and therefore archived, rather than fall into the ECG route.
         let wrongRevision = r16Frame(revision: 17)
         XCTAssertTrue(streams([wrongRevision]).ecgWaveform.isEmpty)

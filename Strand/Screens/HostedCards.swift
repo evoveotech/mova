@@ -52,14 +52,14 @@ enum HostedCard: String, CaseIterable, Identifiable {
     /// first card hosted from a tab other than Sleep. Read-only like `stages`: the Stress tab keeps the
     /// interactive timeline, and the Today host mirrors only the display.
     ///
-    /// The rawValue rides `.noopbak` under `today.hostedCards`, so it is byte-identical to the Android
+    /// The rawValue rides `.movabak` under `today.hostedCards`, so it is byte-identical to the Android
     /// `HostedCard.STRESS_TODAY`.
     case stressToday = "stress.today"
     /// Trends tab · "HRV" — the trailing-month HRV trend (#today-hosted-cards). The three Trends-origin
     /// cards render the SAME `ChartCard` + `TrendChart` pair the tab draws, from the SAME resolved
     /// points, parameterised by which `DailyMetric` field they read.
     ///
-    /// These rawValues ride `.noopbak` and are byte-identical to the Android `HostedCard` ids.
+    /// These rawValues ride `.movabak` and are byte-identical to the Android `HostedCard` ids.
     case trendHRV = "trends.hrv"
     /// Trends tab · "Resting heart rate" — the trailing-month resting-HR trend.
     case trendRestingHR = "trends.restingHr"

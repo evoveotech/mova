@@ -311,7 +311,7 @@ enum class CommandNumber(val rawValue: Int) {
     TOGGLE_LABRADOR_RAW_SAVE(125),
     TOGGLE_LABRADOR_FILTERED(139);
     //
-    // See `com.noop.protocol.Whoop5Ecg` for the decoder and `Whoop5EcgProbe` for the verdict rules.
+    // See `com.mova.protocol.Whoop5Ecg` for the decoder and `Whoop5EcgProbe` for the verdict rules.
 
     companion object {
         private val byRaw = entries.associateBy { it.rawValue }

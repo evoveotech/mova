@@ -66,7 +66,7 @@ class RawDataCollectorParityTest {
      * The window is the signature to the fail-safe's log line, so it cannot be satisfied from outside.
      */
     @Test fun androidExemptsALiveEcgRecordFromTheImuFailSafe() {
-        val source = File(repoRoot(), "android/app/src/main/java/com/noop/ble/WhoopBleClient.kt").readText()
+        val source = File(repoRoot(), "android/app/src/main/java/com/mova/ble/WhoopBleClient.kt").readText()
         val signature = source.indexOf("private fun stopUnexpectedRealtimeImu")
         assertTrue("stopUnexpectedRealtimeImu not found", signature >= 0)
         val logLine = source.indexOf("log(\"Raw IMU fail-safe:", signature)

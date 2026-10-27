@@ -740,7 +740,7 @@ data class PpgWaveformSampleEntity(
  * of them can be stamped inside the same second. Keyed on the second alone, the second record of that
  * pair hit IGNORE-on-conflict and was dropped silently. Re-offloading the same record still dedupes,
  * because its ts AND its sequence both repeat. Fields are declared in the SAME order as the GRDB schema
- * (deviceId, ts, sequence, record) so Room's generated shape stays byte-identical and a `.noopbak`
+ * (deviceId, ts, sequence, record) so Room's generated shape stays byte-identical and a `.movabak`
  * round-trips.
  *
  * CAPPED, not unbounded: [WhoopRepository.ECG_WAVEFORM_RETENTION_ROWS] rolling rows per device. Newest-N

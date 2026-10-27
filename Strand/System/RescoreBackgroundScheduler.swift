@@ -55,7 +55,7 @@ enum RescoreBackgroundScheduler {
     /// Forcing both is what lets an Oura ring draining every 5 minutes re-score 21 nights back to back for
     /// as long as the app is awake: each pass outlives its own debt, the resume forces a fresh one, and the
     /// chain never reaches a quiet interval it can stop at.
-    static let owedAfterCompletedPassKey = "noop.rescoreOwedAfterCompletedPass"
+    static let owedAfterCompletedPassKey = "mova.rescoreOwedAfterCompletedPass"
 
     /// Whether the outstanding debt was left by a pass that COMPLETED but could not settle, as opposed to
     /// one that was killed partway.
@@ -68,7 +68,7 @@ enum RescoreBackgroundScheduler {
     /// Forcing both is what lets an Oura ring draining every 5 minutes re-score 21 nights back to back for
     /// as long as the app is awake: each pass outlives its own debt, the resume forces a fresh one, and the
     /// chain never reaches a quiet interval it can stop at.
-    static let owedAfterCompletedPassKey = "noop.rescoreOwedAfterCompletedPass"
+    static let owedAfterCompletedPassKey = "mova.rescoreOwedAfterCompletedPass"
 
     static var isRescoreOwed: Bool { UserDefaults.standard.bool(forKey: owedKey) }
 
@@ -88,7 +88,7 @@ enum RescoreBackgroundScheduler {
 
     /// When the last pass started (unix seconds), written only by a pass that is about to work, never by
     /// the deferral path, so repeated deferrals cannot keep a stale debt looking fresh.
-    static let lastAttemptStartedAtKey = "noop.rescoreLastAttemptStartedAt"
+    static let lastAttemptStartedAtKey = "mova.rescoreLastAttemptStartedAt"
 
     /// Seconds since the last pass started, nil if none was ever recorded.
     static var secondsSinceLastAttempt: Double? {

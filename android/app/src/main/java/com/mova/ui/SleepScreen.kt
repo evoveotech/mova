@@ -51,8 +51,8 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import com.noop.data.DailyMetric
-import com.noop.data.HrBucket
+import com.mova.data.DailyMetric
+import com.mova.data.HrBucket
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -74,17 +74,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.analytics.AnalyticsEngine
-import com.noop.analytics.CircadianEngine
-import com.noop.analytics.HypnogramCoverage
-import com.noop.analytics.ScoreConfidence
-import com.noop.analytics.SleepEditGuard
-import com.noop.analytics.SleepGroupEdit
-import com.noop.analytics.SleepStageTotals
-import com.noop.analytics.StagePercentages
-import com.noop.data.DismissedSleep
-import com.noop.data.SleepSession
-import com.noop.data.WhoopRepository
+import com.mova.analytics.AnalyticsEngine
+import com.mova.analytics.CircadianEngine
+import com.mova.analytics.HypnogramCoverage
+import com.mova.analytics.ScoreConfidence
+import com.mova.analytics.SleepEditGuard
+import com.mova.analytics.SleepGroupEdit
+import com.mova.analytics.SleepStageTotals
+import com.mova.analytics.StagePercentages
+import com.mova.data.DismissedSleep
+import com.mova.data.SleepSession
+import com.mova.data.WhoopRepository
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.Instant
@@ -1688,7 +1688,7 @@ private fun OuraRawStagesNote() {
  * shown as fact while the same night warned on iPhone and Mac.
  *
  * Nothing flagged it, and no phrasing here would. The parity ledger's scope is the engine, protocol and
- * storage packages; neither `Strand/Screens` nor `com/noop/ui` is scanned, so every mirror claim in the UI
+ * storage packages; neither `Strand/Screens` nor `com/mova/ui` is scanned, so every mirror claim in the UI
  * layer is unverified BY CONSTRUCTION. The reference above is written in a form the ledger would resolve,
  * so it starts working the day the scope widens, but today it is a promise to a reader rather than a
  * checked fact.
@@ -1750,7 +1750,7 @@ private fun SleepLowConfidenceNote() {
  * shown as fact while the same night warned on iPhone and Mac.
  *
  * Nothing flagged it, and no phrasing here would. The parity ledger's scope is the engine, protocol and
- * storage packages; neither `Strand/Screens` nor `com/noop/ui` is scanned, so every mirror claim in the UI
+ * storage packages; neither `Strand/Screens` nor `com/mova/ui` is scanned, so every mirror claim in the UI
  * layer is unverified BY CONSTRUCTION. The reference above is written in a form the ledger would resolve,
  * so it starts working the day the scope widens, but today it is a promise to a reader rather than a
  * checked fact.
@@ -1853,7 +1853,7 @@ internal fun anyBlockStagingSparse(blocks: List<SleepSession>): Boolean =
 internal fun stageSparseNoteApplies(
     stagingSparse: Boolean,
     asleepMin: Double,
-    needHours: Double = com.noop.analytics.RestScorer.defaultSleepNeedHours,
+    needHours: Double = com.mova.analytics.RestScorer.defaultSleepNeedHours,
 ): Boolean {
     if (!stagingSparse) return false
     return asleepMin < needHours * 60.0

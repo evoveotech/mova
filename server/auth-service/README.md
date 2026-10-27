@@ -53,7 +53,7 @@ Override via environment variables:
 - `BOOTSTRAP_SUPER_ADMIN_PASSWORD`
 
 ### Seed Data (V2 Migration)
-The **Noop** tenant is created automatically with four clients:
+The **Mova** tenant is created automatically with four clients:
 
 | Client | Slug | Purpose |
 |--------|------|---------|
@@ -65,7 +65,7 @@ The **Noop** tenant is created automatically with four clients:
 When a user signs up with a custom email (not via Google/Apple/Microsoft), they are assigned to the **Evoveo** client.
 
 Fixed UUIDs for reference:
-- Noop Tenant: `00000000-0000-0000-0000-000000000001`
+- Mova Tenant: `00000000-0000-0000-0000-000000000001`
 - Google Client: `00000000-0000-0000-0000-000000000101`
 - Apple Client: `00000000-0000-0000-0000-000000000102`
 - Microsoft Client: `00000000-0000-0000-0000-000000000103`
@@ -145,7 +145,7 @@ All auth endpoints (`/login`, `/signup`, `/refresh`) return:
 
 ### Migrations
 - `V1__init_schema.sql` — Base schema (9 tables + roles + permissions seed data)
-- `V2__noop_tenant_clients.sql` — Noop tenant with Google, Apple, Microsoft, Evoveo clients
+- `V2__noop_tenant_clients.sql` — Mova tenant with Google, Apple, Microsoft, Evoveo clients
 
 ### Conventions
 - All tables have `created_at`, `updated_at`, `version` (optimistic locking)

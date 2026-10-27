@@ -1,8 +1,8 @@
 package com.mova.ui
 
-import com.noop.R
-import com.noop.analytics.SleepDebtLedger
-import com.noop.data.SleepSession
+import com.mova.R
+import com.mova.analytics.SleepDebtLedger
+import com.mova.data.SleepSession
 
 /** Stage minutes for a single night (mirrors the macOS Stages struct). */
 internal data class Stages(

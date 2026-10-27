@@ -590,7 +590,7 @@ MOVA has always been able to WRITE a feature flag
 117 `START_FF_KEY_EXCHANGE` followed by repeated 118 `SEND_NEXT_FF`: **names, no
 values, nothing written.** `GET_FF_VALUE` (128) is
 deliberately not sent by this enumeration path: the only hands-on report of it
-(`johnmiddleton12/wearable`, run on the author's own WHOOP 4 on the earlier WHOOP 4 baseline)
+(`external protocol research`, run on the author's own WHOOP 4 on the earlier WHOOP 4 baseline)
 states its reply's value field is contaminated by a stale shared buffer, so an on/off read is unreliable;
 the same session ran the 117→118 loop and got a complete key dump.
 

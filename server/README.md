@@ -57,7 +57,7 @@ All settings are environment-variable driven (see `application.yml`):
 | `APPLE_OAUTH_CLIENT_ID` | *(empty)* | Apple Sign-In OIDC audience for ID-token verification |
 | `SYNC_QUOTA_ENABLED` | `true` | Per-user row quota enforcement on upload |
 | `SYNC_DEFAULT_QUOTA_ROWS` | `100000` | Default per-user row limit |
-| `SYNC_SUPPORTED_VERSIONS` | `1.0` | Accepted `NOOP-Sync-Version` values (others → 406) |
+| `SYNC_SUPPORTED_VERSIONS` | `1.0` | Accepted `MOVA-Sync-Version` values (others → 406) |
 | `SYNC_MAX_UPLOAD_BYTES` | `4194304` | Upload body cap (spec §3: 4 MiB) |
 
 ### Docker
@@ -95,7 +95,7 @@ request-validation errors (docs/SYNC_PROTOCOL.md §1.2).
 ### Sync
 
 All sync endpoints require `Authorization: Bearer <accessToken>` and accept the
-`NOOP-Sync-Version` protocol header (`MOVA-Sync-Version` is honoured as an alias;
+`MOVA-Sync-Version` protocol header (`MOVA-Sync-Version` is honoured as an alias;
 an unsupported version fails `406` before health data is read).
 
 | Method | Path | Params/Body | Description |

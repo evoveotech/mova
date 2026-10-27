@@ -182,7 +182,7 @@
     <string name="fast_link_phy_desc">Fordert einen schnelleren Bluetooth-Funkmodus an, während dein Riemen seinen gespeicherten Verlauf überträgt. Dieselben Daten in kürzerer Sendezeit — möglicherweise schnellere Synchronisierung und etwas weniger Akkuverbrauch am Riemen. Dein Riemen muss dies unterstützen, und es geht etwas Reichweite verloren. Neu und unerprobt: Schalte es aus, wenn die Synchronisierung auf Distanz unzuverlässig wird.</string>
     <string name="fast_history_sync">Schnellere Verlaufssynchronisierung (experimentell)</string>
     <string name="fast_history_sync_desc">Fordert eine schnellere Bluetooth-Verbindung an, während dein Riemen seinen gespeicherten Verlauf überträgt, damit ein großer Rückstand schneller aufholt. Nur während der Synchronisierung — deine Live-Herzfrequenz und der nächtliche Datenstrom bleiben unberührt. Neu und unerprobt: Wenn es nicht hilft oder zu viel Akku kostet, schalte es wieder aus.</string>
-    <string name="keep_alive_needed_vendor">Dein Telefon (%1$s) kann Hintergrund-Apps stoppen, um Akku zu sparen — dadurch können NOOP nächtliche Schlaf- und Erholungsdaten entgehen. Tippe auf „Zulassen“, um NOOP auf die Whitelist zu setzen.\n\nAndroid fragt „Akkuoptimierung beenden?“ und warnt, dass NOOP deinen Akku entladen könnte — das ist Androids Standardformulierung für jede App, die im Hintergrund laufen darf. Tippe auf Zulassen. Der Akku wird von der nächtlichen Synchronisierung verbraucht, die du oben bereits aktiviert hast; dies verhindert nur, dass Android sie vorzeitig beendet.</string>
+    <string name="keep_alive_needed_vendor">Dein Telefon (%1$s) kann Hintergrund-Apps stoppen, um Akku zu sparen — dadurch können MOVA nächtliche Schlaf- und Erholungsdaten entgehen. Tippe auf „Zulassen“, um MOVA auf die Whitelist zu setzen.\n\nAndroid fragt „Akkuoptimierung beenden?“ und warnt, dass MOVA deinen Akku entladen könnte — das ist Androids Standardformulierung für jede App, die im Hintergrund laufen darf. Tippe auf Zulassen. Der Akku wird von der nächtlichen Synchronisierung verbraucht, die du oben bereits aktiviert hast; dies verhindert nur, dass Android sie vorzeitig beendet.</string>
     <string name="power_saving">Energie sparen</string>
     <string name="power_saving_blurb">Entlastet dein Band, wenn sein Akku zur Neige geht. Das Band speichert die Daten selbst, es geht also nichts verloren – MOVA kommuniziert nur seltener mit ihm, damit es durchhält, bis du es laden kannst.</string>
     <string name="power_saving_mode">Energiesparmodus</string>
@@ -194,11 +194,11 @@
 
     <!-- #453 generated Compose literal migration -->
     <string name="l10n_add_device_wizard_0123456789abcdef0123456789abcdef_b1775a78">0123456789abcdef0123456789abcdef</string>
-    <string name="l10n_add_device_wizard_a_whoop_strap_bonds_to_a_d39bdf4a">Ein WHOOP-Riemen verbindet sich mit einem einzigen Gerät. Während es mit NOOP verbunden ist, wird es nicht streamen to the official WHOOP app, and the other way round. It\'s reversible: pair it in the other app whenever you want it back.</string>
+    <string name="l10n_add_device_wizard_a_whoop_strap_bonds_to_a_d39bdf4a">Ein WHOOP-Riemen verbindet sich mit einem einzigen Gerät. Während es mit MOVA verbunden ist, wird es nicht streamen to the official WHOOP app, and the other way round. It\'s reversible: pair it in the other app whenever you want it back.</string>
     <string name="l10n_add_device_wizard_add_61cc55aa">Hinzufügen</string>
     <string name="l10n_add_device_wizard_advanced_i_already_have_my_ring_e87b9b49">Erweitert: Ich habe den Schlüssel meines Rings bereits</string>
     <string name="l10n_add_device_wizard_beta_is_an_on_device_estimate_128563e0">Beta. * ist eine On-Device-Schätzung. Skin Temp ist ein Trend gegen deine eigene Baseline, Schritte are a raw motion count, and HRV needs you to be still. No Oura Readiness or SpO2 percentage comes off the ring (import an Oura file for those).</string>
-    <string name="l10n_add_device_wizard_both_noop_and_the_oura_app_4f219db3">Sowohl NOOP als auch die Oura-App können einen Ring verwenden, dessen Schlüssel du besitzt – allerdings kann jeweils nur eine der beiden Apps die Bluetooth-Verbindung aufrechterhalten.</string>
+    <string name="l10n_add_device_wizard_both_noop_and_the_oura_app_4f219db3">Sowohl MOVA als auch die Oura-App können einen Ring verwenden, dessen Schlüssel du besitzt – allerdings kann jeweils nur eine der beiden Apps die Bluetooth-Verbindung aufrechterhalten.</string>
     <string name="l10n_add_device_wizard_connect_to_this_ring_02b9442b">Mit diesem Ring verbinden</string>
     <string name="l10n_add_device_wizard_continue_2e026239">Weiter</string>
     <string name="l10n_add_device_wizard_device_name_79d7a157">Gerätename</string>
@@ -430,7 +430,7 @@
     <string name="l10n_data_sources_screen_nutrition_csv_1c1315d9">Ernährung (CSV)</string>
     <string name="l10n_data_sources_screen_off_e3de5ab0">Aus</string>
     <string name="l10n_data_sources_screen_oura_fitbit_garmin_export_7b21682f">Oura- / Fitbit- / Garmin-Export</string>
-    <string name="l10n_data_sources_screen_re_pull_new_health_connect_data_3e9c3914">Neue Health Connect-Daten (z. B. Samsung Health → Health Connect) time you open NOOP, if it\'s been longer than the interval below. Read-only; never overwrites strap data.</string>
+    <string name="l10n_data_sources_screen_re_pull_new_health_connect_data_3e9c3914">Neue Health Connect-Daten (z. B. Samsung Health → Health Connect) time you open MOVA, if it\'s been longer than the interval below. Read-only; never overwrites strap data.</string>
     <string name="l10n_data_sources_screen_remove_apple_health_imported_data_5f878502">Aus Apple Health importierte Daten entfernen?</string>
     <string name="l10n_data_sources_screen_remove_e963907d">Entfernen</string>
     <string name="l10n_data_sources_screen_remove_imported_data_813e4695">Importierte Daten entfernen</string>
@@ -440,7 +440,7 @@
     <string name="l10n_data_sources_screen_whoop_history_db101974">WHOOP Geschichte</string>
     <string name="l10n_data_sources_screen_whoop_strap_live_ble_217f7df6">WHOOP-Strap (Live-BLE)</string>
     <string name="l10n_data_sources_screen_workout_file_gpx_tcx_fit_5469c068">Workout-Datei (GPX / TCX / FIT)</string>
-    <string name="l10n_data_sources_screen_write_the_metrics_noop_computes_from_439940c2">Schreibe die Metriken NOOP berechnet von deinem Gurt (resting HR, HRV, SpO2,) respiratory rate, heart rate, steps, active energy and sleep) into Health Connect so other apps can use them. Only NOOP\'s own values are shared. Imported data is never echoed back.</string>
+    <string name="l10n_data_sources_screen_write_the_metrics_noop_computes_from_439940c2">Schreibe die Metriken MOVA berechnet von deinem Gurt (resting HR, HRV, SpO2,) respiratory rate, heart rate, steps, active energy and sleep) into Health Connect so other apps can use them. Only MOVA\'s own values are shared. Imported data is never echoed back.</string>
     <string name="l10n_data_sources_screen_xiaomi_mi_band_edeab3bc">Xiaomi Mi Band</string>
     <string name="l10n_devices_screen_add_a_device_f90866b8">Gerät hinzufügen</string>
     <string name="l10n_devices_screen_battery_4a9be042">Akku</string>
@@ -479,7 +479,7 @@
     <string name="l10n_devices_screen_name_709a2322">Name</string>
     <string name="l10n_devices_screen_pack_voltage_9af3c3ff">%1$.2f V</string>
     <string name="l10n_devices_screen_pack_charge_0e9589da">Pack %1$.1f%%</string>
-    <string name="l10n_devices_screen_paired_locally_noop_owns_this_ring_30c16190">Lokal gekoppelt. NOOP besitzt diesen Ring, solange es den Schlüssel hält. Wenn du ihn erneut zurücksetzt oder in der Oura-App einrichtest, besitzt NOOP ihn nicht mehr, und du müsstest ihn zum Übernehmen neu hinzufügen.</string>
+    <string name="l10n_devices_screen_paired_locally_noop_owns_this_ring_30c16190">Lokal gekoppelt. MOVA besitzt diesen Ring, solange es den Schlüssel hält. Wenn du ihn erneut zurücksetzt oder in der Oura-App einrichtest, besitzt MOVA ihn nicht mehr, und du müsstest ihn zum Übernehmen neu hinzufügen.</string>
     <string name="l10n_devices_screen_pick_a_new_active_strap_edd73542">Neuen aktiven Strap auswählen</string>
     <string name="l10n_devices_screen_rename_device_ee233604">Gerät umbenennen</string>
     <string name="l10n_devices_screen_send_probe_read_only_36b318bc">Test senden (nur lesen)</string>
@@ -487,7 +487,7 @@
     <string name="l10n_devices_screen_the_whoop_4_0_reboot_frame_690a8ff2">Der WHOOP 4.0-Reboot-Frame wird nicht bestätigt - ein normaler Neustart wird ignoriert (# 235). Send each candidate and watch BOTH the strap log and the strap itself. “no disconnect within 12s” means the strap ignored the frame. A “link dropped” line means the frame reached the strap — but a dropped link alone isn\'t a reboot: a real reboot also switches the strap\'s sensor light off for a few seconds, so if the light stayed on it was just a dropped connection, not a reboot. Non-destructive — your data is kept. Please share the log so we can pin the real frame.</string>
     <string name="l10n_devices_screen_waiting_for_the_straps_reply_5a06e7ac">Warte auf die Antwort des Bands…</string>
     <string name="l10n_devices_screen_whoop_4_0_reboot_probe_b51fb50f">WHOOP 4.0-Reboot-Sonde</string>
-    <string name="l10n_devices_screen_whoop_is_noop_s_primary_fully_1c9e67fd">WHOOP ist das primäre, vollständig unterstützte Band von NOOP. Andere Herzfrequenzbänder sind eine frühe, in-development addition: they stream live heart rate and HRV, but not WHOOP\'s deeper sleep and recovery data.</string>
+    <string name="l10n_devices_screen_whoop_is_noop_s_primary_fully_1c9e67fd">WHOOP ist das primäre, vollständig unterstützte Band von MOVA. Andere Herzfrequenzbänder sind eine frühe, in-development addition: they stream live heart rate and HRV, but not WHOOP\'s deeper sleep and recovery data.</string>
     <string name="l10n_devices_screen_you_removed_your_active_strap_choose_2ac91d48">Du hast deinen aktiven Strap entfernt. Wähle, welches gekoppelte Band deine Live-Daten liefert, oder lass keins aktiv und kopple später eins.</string>
     <string name="l10n_fused_record_screen_contrib_source_displayname_fusionformat_value_contrib_d182dd7f">%1$s, %2$s</string>
     <string name="l10n_fused_record_screen_done_e9b450d1">Fertig</string>
@@ -532,9 +532,9 @@
     <string name="l10n_health_screen_your_data_fused_a740fd4a">Deine Daten, zusammengeführt</string>
     <string name="l10n_how_noop_works_screen_close_bbfa773e">Schließen</string>
     <string name="l10n_how_noop_works_screen_got_it_5b8027fa">Verstanden</string>
-    <string name="l10n_how_noop_works_screen_how_noop_works_3396b27a">So funktioniert NOOP</string>
-    <string name="l10n_how_noop_works_screen_noop_never_makes_up_a_number_da29aca5">NOOP erfindet nie eine Zahl. Wenn es eine nicht ehrlich berechnen kann, sagt es dir, was fehlt und was zu tun ist, statt einen falschen Wert zu zeigen.</string>
-    <string name="l10n_how_noop_works_screen_noop_never_shows_you_a_number_d1db9958">NOOP zeigt dir nie eine Zahl, die es erfinden musste. Wenn ein Score nicht fertig ist, it tells you why and what to do next. Everything here runs on your device, from your strap.</string>
+    <string name="l10n_how_noop_works_screen_how_noop_works_3396b27a">So funktioniert MOVA</string>
+    <string name="l10n_how_noop_works_screen_noop_never_makes_up_a_number_da29aca5">MOVA erfindet nie eine Zahl. Wenn es eine nicht ehrlich berechnen kann, sagt es dir, was fehlt und was zu tun ist, statt einen falschen Wert zu zeigen.</string>
+    <string name="l10n_how_noop_works_screen_noop_never_shows_you_a_number_d1db9958">MOVA zeigt dir nie eine Zahl, die es erfinden musste. Wenn ein Score nicht fertig ist, it tells you why and what to do next. Everything here runs on your device, from your strap.</string>
     <string name="l10n_how_noop_works_screen_section_title_section_body_efb1a999">%1$s. %2$s</string>
     <string name="l10n_how_noop_works_screen_sleep_scores_recording_where_your_numbers_1b3e981f">Schlaf · Werte · Aufzeichnung · woher deine Zahlen kommen</string>
     <string name="l10n_hrv_snapshot_screen_an_hrv_reading_needs_the_live_11b70bff">Eine HRV-Messung braucht den Live-R-R-Stream. Öffne den Live-Bildschirm und verbinde deinen Strap, dann komm zurück.</string>
@@ -567,8 +567,8 @@
     <string name="l10n_insights_hub_screen_dose_here_is_timing_later_in_1b1e9326">„Dosis“ heißt hier Timing (später am Tag = stärker), nicht Milligramm.</string>
     <string name="l10n_insights_hub_screen_everything_here_is_a_pattern_in_ed2162a6">Alles hier ist ein Muster in deinen eigenen protokollierten Tagen: eine Assoziation mit einem effect size and confidence, never a cause or a diagnosis. Population patterns are shown as “typical” and are always overridden by your own data once you have enough of it. Approximations, not WHOOP’s scores; not a medical device.</string>
     <string name="l10n_insights_hub_screen_insights_b4510362">Einblicke</string>
-    <string name="l10n_insights_hub_screen_log_alcohol_or_late_caffeine_with_dec9dadf">Log Alkohol oder spätes Koffein mit einer Menge und NOOP passt zu einer persönlichen Dosiskurve: how much each extra unit tends to move your numbers. Until then it shows typical patterns, clearly labelled as not yet yours.</string>
-    <string name="l10n_insights_hub_screen_not_enough_overlap_between_your_journal_0ebdd7a2">Nicht genug Überlappungen zwischen deinen Journal Antworten und %1$s yet. Keep logging. Each behaviour needs days both with and without it before NOOP can read its effect.</string>
+    <string name="l10n_insights_hub_screen_log_alcohol_or_late_caffeine_with_dec9dadf">Log Alkohol oder spätes Koffein mit einer Menge und MOVA passt zu einer persönlichen Dosiskurve: how much each extra unit tends to move your numbers. Until then it shows typical patterns, clearly labelled as not yet yours.</string>
+    <string name="l10n_insights_hub_screen_not_enough_overlap_between_your_journal_0ebdd7a2">Nicht genug Überlappungen zwischen deinen Journal Antworten und %1$s yet. Keep logging. Each behaviour needs days both with and without it before MOVA can read its effect.</string>
     <string name="l10n_insights_hub_screen_per_extra_card_unitnoun_a92a5e91">Per extra %1$s</string>
     <string name="l10n_insights_hub_screen_reading_your_journal_and_outcomes_4a59af69">Dein Journal und deine Ergebnisse werden gelesen…</string>
     <string name="l10n_insights_hub_screen_tomorrow_s_card_outcomename_ad70b7f9">Das morgige %1$s</string>
@@ -589,7 +589,7 @@
     <string name="l10n_insights_screen_next_morning_61d1ea83">Nächster Morgen</string>
     <string name="l10n_insights_screen_not_enough_overlap_between_your_journal_0ebdd7a2">Nicht genug Überlappungen zwischen deinen Journal Antworten und %1$s to measure an effect yet. Keep logging. Effects need days both with and without each behaviour.</string>
     <string name="l10n_insights_screen_not_enough_overlapping_history_to_correlate_a552dbd4">Noch nicht genug überlappender Verlauf, um deine Metriken zu korrelieren.</string>
-    <string name="l10n_insights_screen_pick_one_behaviour_you_log_one_bd34090e">Wähle ein Verhalten, das du protokollierst, ein Ergebnis und ein kurzes Fenster. NOOP compares the days you log the behaviour against your behaviour-free days before the start.</string>
+    <string name="l10n_insights_screen_pick_one_behaviour_you_log_one_bd34090e">Wähle ein Verhalten, das du protokollierst, ein Ergebnis und ein kurzes Fenster. MOVA compares the days you log the behaviour against your behaviour-free days before the start.</string>
     <string name="l10n_insights_screen_ranked_lag_aware_which_of_your_e0e91b39">Eingestuft, mit Zeitversatz: welche deiner Gewohnheiten deine Ladung wirklich bewegen, plus deine persönliche Alkohol-/Koffein-Dosis-Wirkung.</string>
     <string name="l10n_insights_screen_rest_baseline_b3ac52a5">Ruhe-Basislinie</string>
     <string name="l10n_insights_screen_run_a_clean_personal_test_4da69781">Führe einen sauberen persönlichen Test durch</string>
@@ -644,17 +644,17 @@
     <string name="l10n_lab_book_screen_it_s_a_notebook_not_a_45835e98">Es ist ein Notizbuch, kein Labor. MOVA stellt die Zahlen, die du eingibst, nebeneinander. Es testet, liest oder beurteilt sie nicht. Kein medizinischer Rat.</string>
     <string name="l10n_lab_book_screen_keep_your_own_numbers_here_1ca6c8ed">Bewahre deine eigenen Werte hier auf</string>
     <string name="l10n_lab_book_screen_lab_book_f966c140">Laborbuch</string>
-    <string name="l10n_lab_book_screen_lab_book_is_a_private_notebook_d07380ca">Lab Book ist ein privates Notizbuch, kein medizinischer Dienst. NOOP speichert und ordnet die Zahlen you enter. It doesn\'t test, read, diagnose, or advise. Your records never leave this phone; there\'s no account or cloud, so it isn\'t \"HIPAA-covered.\" Always rely on your doctor or pharmacist to interpret results.</string>
+    <string name="l10n_lab_book_screen_lab_book_is_a_private_notebook_d07380ca">Lab Book ist ein privates Notizbuch, kein medizinischer Dienst. MOVA speichert und ordnet die Zahlen you enter. It doesn\'t test, read, diagnose, or advise. Your records never leave this phone; there\'s no account or cloud, so it isn\'t \"HIPAA-covered.\" Always rely on your doctor or pharmacist to interpret results.</string>
     <string name="l10n_lab_book_screen_lining_them_up_c59ee297">Werden ausgerichtet…</string>
     <string name="l10n_lab_book_screen_markername_signal_title_e9c07909">%1$s ↔ %2$s</string>
     <string name="l10n_lab_book_screen_n_readings_line_up_but_there_27bfb506">%1$s-Messwerte stimmen überein, aber es gibt nicht genug Variation, um eine Beziehung zu berechnen.</string>
     <string name="l10n_lab_book_screen_n_readings_used_strengthword_r_directionword_298baf9e">Verwendete %1$s-Messwerte · %2$s %3$s-Assoziation. Dies sind deine eigenen Daten sitting side by side. It\'s not a medical finding, and it shows association, not cause.</string>
-    <string name="l10n_lab_book_screen_pick_a_wearable_signal_resting_hr_8d8b01a2">Wähle ein tragbares Signal (Ruhe HR, HRV, Schlaf, Ladung, Gewicht ...), um es gegen dieses auszurichten marker. NOOP averages the signal over the %1$s before each reading.</string>
+    <string name="l10n_lab_book_screen_pick_a_wearable_signal_resting_hr_8d8b01a2">Wähle ein tragbares Signal (Ruhe HR, HRV, Schlaf, Ladung, Gewicht ...), um es gegen dieses auszurichten marker. MOVA averages the signal over the %1$s before each reading.</string>
     <string name="l10n_lab_book_screen_r_signedr_r_fb21be90">r = %1$s</string>
     <string name="l10n_lab_book_screen_read_the_full_lab_book_note_3a250750">Den vollständigen Laborbuch-Hinweis lesen</string>
     <string name="l10n_lab_book_screen_read_the_full_note_3fd0e4d1">Den vollständigen Hinweis lesen</string>
     <string name="l10n_lab_book_screen_reading_your_logbook_e31992b0">Dein Logbuch wird gelesen…</string>
-    <string name="l10n_lab_book_screen_these_are_your_own_numbers_shown_7667508d">Das sind deine eigenen Zahlen, dir zurückgespiegelt. NOOP entscheidet nicht, ob ein Wert normal, hoch oder niedrig ist.</string>
+    <string name="l10n_lab_book_screen_these_are_your_own_numbers_shown_7667508d">Das sind deine eigenen Zahlen, dir zurückgespiegelt. MOVA entscheidet nicht, ob ein Wert normal, hoch oder niedrig ist.</string>
     <string name="l10n_lab_book_screen_type_in_a_blood_pressure_reading_c276d418">Gib eine Blutdruckmessung oder einen Cholesterinwert von deinem letzten Termin ein. It stays on this phone, and over time you\'ll see how it lines up with your sleep, heart rate and recovery.</string>
     <string name="l10n_lab_book_screen_what_lab_book_is_and_isn_f28686df">Was das Laborbuch ist (und was nicht)</string>
     <string name="l10n_live_screen_manage_devices_e5c277ff">Geräte verwalten</string>
@@ -698,7 +698,7 @@
     <string name="l10n_marker_editor_screen_entered_together_stored_as_two_markers_af8f3ba0">Zusammen eingegeben; als zwei Marker gespeichert, damit jeder sauber gegen deine Signale ausgerichtet werden kann.</string>
     <string name="l10n_marker_editor_screen_lab_book_keeps_your_own_numbers_9085ce2c">Lab Book behält deine eigenen Zahlen - es testet, liest oder beurteilt sie nicht, und es ist nicht medizinisch advice. Everything stays on this phone.</string>
     <string name="l10n_marker_editor_screen_no_match_add_it_as_a_ad5c59ec">Keine Übereinstimmung. Füge ihn unten als eigenen Marker hinzu.</string>
-    <string name="l10n_marker_editor_screen_noop_never_fills_this_in_it_7be9653b">NOOP füllt dies nie aus - es zeigt nur genau an, was du aus deinem eigenen Bericht eingibst.</string>
+    <string name="l10n_marker_editor_screen_noop_never_fills_this_in_it_7be9653b">MOVA füllt dies nie aus - es zeigt nur genau an, was du aus deinem eigenen Bericht eingibst.</string>
     <string name="l10n_marker_editor_screen_search_markers_103981e0">Marker durchsuchen</string>
     <string name="l10n_marker_editor_screen_search_markers_e_g_ldl_ferritin_66c17802">Marker durchsuchen (z. B. LDL, Ferritin)</string>
     <string name="l10n_marker_editor_screen_stored_as_canonicalunit_0bf7f702">Speichert als %1$s.</string>
@@ -747,7 +747,7 @@
     <string name="l10n_notifications_settings_screen_uses_the_same_quiet_hours_and_03badcac">Verwendet die gleichen ruhigen Stunden und nur abgenutzten Regeln.</string>
     <string name="l10n_notifications_settings_screen_voip_calls_96c5a102">VoIP-Anrufe</string>
     <string name="l10n_notifications_settings_screen_wrist_alerts_75581d51">Handgelenk-Hinweise</string>
-    <string name="l10n_notifications_settings_screen_wrist_delivery_needs_notification_access_so_2a14e784">Handgelenklieferung benötigt Benachrichtigungszugriff, damit NOOP lesen kann, welche Apps benachrichtigen you. Nothing leaves this device. Your choices are saved now and apply automatically once access is granted.</string>
+    <string name="l10n_notifications_settings_screen_wrist_delivery_needs_notification_access_so_2a14e784">Handgelenklieferung benötigt Benachrichtigungszugriff, damit MOVA lesen kann, welche Apps benachrichtigen you. Nothing leaves this device. Your choices are saved now and apply automatically once access is granted.</string>
     <string name="l10n_onboarding_screen_a_private_window_into_your_recovery_b8dd2ff2">Dein privater Einblick in Erholung, Schlaf und Belastung. Direkt von deinem Strap ausgelesen – und nur auf diesem Smartphone gespeichert.</string>
     <string name="l10n_onboarding_screen_a_quick_word_before_you_connect_5a29015a">Bevor du deinen Strap verbindest</string>
     <string name="l10n_onboarding_screen_a_quiet_ongoing_status_97bf2a44">Unauffälliger Verbindungsstatus</string>
@@ -807,7 +807,7 @@
     <string name="l10n_scoring_guide_screen_got_it_5b8027fa">Verstanden</string>
     <string name="l10n_scoring_guide_screen_how_sure_is_mova_solid_building_c21d86d7">Wie sicher ist MOVA?  ·  Stabil · Im Aufbau · Kalibrierung</string>
     <string name="l10n_scoring_guide_screen_how_your_scores_work_21a0e2be">So funktionieren deine Werte</string>
-    <string name="l10n_scoring_guide_screen_noop_gives_you_three_daily_scores_36244209">NOOP bietet dir drei tägliche Ergebnisse (Charge, Effort und Rest), jeweils auf einer 0-100</string>
+    <string name="l10n_scoring_guide_screen_noop_gives_you_three_daily_scores_36244209">MOVA bietet dir drei tägliche Ergebnisse (Charge, Effort und Rest), jeweils auf einer 0-100</string>
     <string name="l10n_scoring_guide_screen_scorecardhighlight_4af6985c">scoreCardHighlight</string>
     <string name="l10n_scoring_guide_screen_these_are_independent_approximations_from_a_301457ed">Das sind unabhängige Näherungen von einem Consumer-Strap, gebaut auf offener Wissenschaft: kein medizinischer Rat und nicht WHOOPs offizielle Werte.</string>
     <string name="l10n_scoring_guide_screen_vs_whoop_9a8126a7">VS WHOOP</string>
@@ -820,7 +820,7 @@
     <string name="l10n_settings_screen_note_a2481d6c">· %1$s</string>
     <string name="l10n_settings_screen_repo_note_0a694b50">%1$s, %2$s</string>
     <string name="l10n_skin_temp_cards_screen_cycle_awareness_ffb94783">Zyklusbewusstsein</string>
-    <string name="l10n_skin_temp_cards_screen_noop_can_read_a_coarse_menstrual_c79e4b85">NOOP kann eine grobe Menstruationszyklusphase von deiner nächtlichen Hauttemperatur ablesen, entirely on your device. It is awareness only: not contraception, not a fertility predictor, not a medical service.</string>
+    <string name="l10n_skin_temp_cards_screen_noop_can_read_a_coarse_menstrual_c79e4b85">MOVA kann eine grobe Menstruationszyklusphase von deiner nächtlichen Hauttemperatur ablesen, entirely on your device. It is awareness only: not contraception, not a fertility predictor, not a medical service.</string>
     <string name="l10n_skin_temp_cards_screen_turn_on_cycle_awareness_7c2d328f">Zyklusbewusstsein einschalten</string>
     <string name="l10n_sleep_screen_about_this_nap_e2719b9b">Über dieses Nickerchen</string>
     <string name="l10n_sleep_screen_about_your_main_sleep_1da8a640">Über deinen Hauptschlaf</string>
@@ -884,14 +884,14 @@
     <string name="l10n_smart_alarm_screen_buzz_strapname_813772f4">Buzz %1$s</string>
     <string name="l10n_smart_alarm_screen_how_the_smart_wake_works_8cf34930">Wie der Smart Wake funktioniert</string>
     <string name="l10n_smart_alarm_screen_lengthen_window_c947ea1d">Längeres Fenster</string>
-    <string name="l10n_smart_alarm_screen_noop_doesn_t_have_permission_to_5b67cef0">NOOP hat keine Berechtigung, genaue Alarme einzustellen, so dass dein Wake nicht garantiert ist. Tap to allow it in system settings.</string>
+    <string name="l10n_smart_alarm_screen_noop_doesn_t_have_permission_to_5b67cef0">MOVA hat keine Berechtigung, genaue Alarme einzustellen, so dass dein Wake nicht garantiert ist. Tap to allow it in system settings.</string>
     <string name="l10n_smart_alarm_screen_off_e3de5ab0">Aus</string>
     <string name="l10n_smart_alarm_screen_remind_me_to_wind_down_4839f0d0">Erinnere mich ans Runterkommen</string>
     <string name="l10n_smart_alarm_screen_shorten_window_5bf5b37d">Fenster verkürzen</string>
     <string name="l10n_smart_alarm_screen_strap_wake_alarm_1828fff3">Strap-Weckalarm</string>
     <string name="smart_alarm_check_strap_alarm">Prüfen, was das Band gespeichert hat</string>
     <string name="smart_alarm_check_strap_alarm_help">Die Antwort des Bands erscheint im Band-Log und im Diagnose-Export, samt der empfangenen Rohbytes.</string>
-    <string name="l10n_smart_alarm_screen_the_earliest_noop_will_wake_you_b641a2d4">Der früheste NOOP wird dich wecken.</string>
+    <string name="l10n_smart_alarm_screen_the_earliest_noop_will_wake_you_b641a2d4">Der früheste MOVA wird dich wecken.</string>
     <string name="l10n_smart_alarm_screen_the_guaranteed_alarm_fires_this_long_b0c51052">Der garantierte Alarm feuert so lange nach deiner frühesten Zeit.</string>
     <string name="l10n_smart_alarm_screen_this_is_a_coarse_cue_from_d6bbabe7">Dies ist ein grober Hinweis auf die Herzfrequenz, keine klinische Schlafphase. Wenn das Gurtband isn\'t streaming (Bluetooth off, not worn, app killed), no early wake happens and the guaranteed alarm at the window\'s end still wakes you.</string>
     <string name="l10n_smart_alarm_screen_turn_on_the_smart_alarm_to_65700430">Schalte den intelligenten Alarm ein, um in einem von dir gewählten Fenster aufzuwachen.</string>
@@ -900,7 +900,7 @@
     <string name="l10n_smart_alarm_screen_wake_me_no_earlier_than_67411622">Weck mich nicht früher als</string>
     <string name="l10n_smart_alarm_screen_wake_me_with_a_smart_alarm_bbbd082d">Weck mich mit einem intelligenten Alarm</string>
     <string name="l10n_smart_alarm_screen_wake_me_with_a_strap_buzz_1681ba1d">Weck mich mit einem Strap-Vibrieren</string>
-    <string name="l10n_smart_alarm_screen_while_you_re_inside_the_window_8700ca3b">Während du dich im Fenster befindest, beobachtet NOOP deine Live-Herzfrequenz vom Riemen aus. tief sleep sits near your nightly low and stays steady; when your heart rate lifts above that (a sign you\'re sleeping more lightly or starting to stir), NOOP wakes you a little early so you come up from a lighter phase.</string>
+    <string name="l10n_smart_alarm_screen_while_you_re_inside_the_window_8700ca3b">Während du dich im Fenster befindest, beobachtet MOVA deine Live-Herzfrequenz vom Riemen aus. tief sleep sits near your nightly low and stays steady; when your heart rate lifts above that (a sign you\'re sleeping more lightly or starting to stir), MOVA wakes you a little early so you come up from a lighter phase.</string>
     <string name="l10n_smart_alarm_screen_wind_down_nudge_5ca87a0f">Runterkommen-Anstoß</string>
     <string name="l10n_smart_alarm_screen_window_length_46179fcb">Fensterlänge</string>
     <string name="l10n_smart_alarm_screen_windowminutes_min_bd89fd82">%1$s min</string>
@@ -911,12 +911,12 @@
     <string name="l10n_steps_calibration_screen_done_e9b450d1">Fertig</string>
     <string name="l10n_steps_calibration_screen_est_18b405fb">Gesch.</string>
     <string name="l10n_steps_calibration_screen_how_this_works_b895a8c3">Wie das funktioniert</string>
-    <string name="l10n_steps_calibration_screen_no_days_yet_where_both_noop_71d6005b">Noch keine Tage, an denen sowohl NOOP als auch dein Telefon Schritte gezählt haben. Sobald dein Telefon protokolliert a few days alongside the strap, they\'ll appear here so you can see how close the estimate is.</string>
+    <string name="l10n_steps_calibration_screen_no_days_yet_where_both_noop_71d6005b">Noch keine Tage, an denen sowohl MOVA als auch dein Telefon Schritte gezählt haben. Sobald dein Telefon protokolliert a few days alongside the strap, they\'ll appear here so you can see how close the estimate is.</string>
     <string name="l10n_steps_calibration_screen_no_motion_synced_yet_65106670">Noch keine Bewegung synchronisiert</string>
     <string name="l10n_steps_calibration_screen_mova_estimates_your_steps_from_your_d569bc31">MOVA schätzt deine Schritte aus der Bewegung deines WHOOP, kalibriert an der Schrittzahl deines Telefons. Es ist eine Schätzung, kein Schrittzähler. Ein WHOOP 4.0 überträgt keine Schritte.</string>
     <string name="l10n_steps_calibration_screen_not_calibrated_yet_30abe0d0">Noch nicht kalibriert</string>
-    <string name="l10n_steps_calibration_screen_on_the_days_your_phone_also_2f65a14c">An den Tagen, an denen dein Telefon auch Schritte gezählt hat, erfährt NOOP, wie viel deine Motion Maps steps, then applies that to the strap-only days. The more matching days it has, the more it trusts the estimate.</string>
-    <string name="l10n_steps_calibration_screen_open_noop_near_your_strap_and_e08ddd6d">Öffne NOOP in der Nähe deines Riemens und lass es aufholen (eine vollständige Historiensynchronisierung kann eine Weile dauern) first run). Once a day or two of motion lands, your step estimate and the calibration below will start to fill in.</string>
+    <string name="l10n_steps_calibration_screen_on_the_days_your_phone_also_2f65a14c">An den Tagen, an denen dein Telefon auch Schritte gezählt hat, erfährt MOVA, wie viel deine Motion Maps steps, then applies that to the strap-only days. The more matching days it has, the more it trusts the estimate.</string>
+    <string name="l10n_steps_calibration_screen_open_noop_near_your_strap_and_e08ddd6d">Öffne MOVA in der Nähe deines Riemens und lass es aufholen (eine vollständige Historiensynchronisierung kann eine Weile dauern) first run). Once a day or two of motion lands, your step estimate and the calibration below will start to fill in.</string>
     <string name="l10n_steps_calibration_screen_override_the_automatic_fit_with_your_36a7b6fa">Überschreibe die automatische Anpassung mit deinem eigenen Steps-per-Motion-Wert. Nützlich, wenn dein Telefon has no step history to learn from, or the estimate runs consistently high or low. Step all the way down to return to auto.</string>
     <string name="l10n_steps_calibration_screen_phone_77064d52">Telefon</string>
     <string name="l10n_steps_calibration_screen_shortday_row_day_estimated_row_estimated_f2d71597">%1$s: geschätzte %2$s-Schritte, Telefon %3$s steps, %4$s percent difference</string>
@@ -924,7 +924,7 @@
     <string name="l10n_steps_calibration_screen_takes_effect_on_the_next_analytics_13205327">Wirkt beim nächsten Analysedurchlauf (nach der nächsten Synchronisierung).</string>
     <string name="l10n_steps_calibration_screen_these_are_the_days_where_your_ae5c9c2c">Das sind die Tage, an denen dein Telefon ebenfalls Schritte gezählt hat, damit MOVA lernen kann, wie deine Bewegung auf Schritte abbildet. Oder lege den Koeffizienten unten manuell fest.</string>
     <string name="l10n_steps_calibration_screen_these_days_are_excluded_from_the_6bedabbf">Diese Tage sind von der Schätzung ausgenommen (stattdessen wird die echte Zählung deines Telefons gezeigt). Sie stehen hier nur, damit du die Genauigkeit der Schätzung beurteilen kannst.</string>
-    <string name="l10n_steps_calibration_screen_we_re_not_seeing_any_motion_6ac8e092">Wir sehen noch keine Bewegung von deinem Riemen. Schritte werden von deinem WHOOP geschätzt banked motion history, so your strap needs to sync that history before NOOP has anything to count.</string>
+    <string name="l10n_steps_calibration_screen_we_re_not_seeing_any_motion_6ac8e092">Wir sehen noch keine Bewegung von deinem Riemen. Schritte werden von deinem WHOOP geschätzt banked motion history, so your strap needs to sync that history before MOVA has anything to count.</string>
     <string name="l10n_steps_calibration_screen_whoop_4_0_motion_steps_a63239dc">WHOOP 4.0 · Bewegung → Schritte</string>
     <string name="l10n_strand_components_next_day_38f859dd">Nächster Tag</string>
     <string name="l10n_strand_components_previous_day_e2b6b0a1">Vorheriger Tag</string>
@@ -954,7 +954,7 @@
     <string name="l10n_test_centre_screen_older_scheduled_exports_beyond_this_c75723fc">Ältere geplante Exporte über diese Anzahl hinaus werden automatisch entfernt, älteste zuerst.</string>
     <string name="l10n_test_centre_screen_clear_scheduled_exports_54123329">Geplante Exporte löschen</string>
     <string name="l10n_test_centre_screen_clear_scheduled_exports_36e93dd0">Geplante Exporte löschen?</string>
-    <string name="l10n_test_centre_screen_this_deletes_every_scheduled_strap_ea52c535">Dies löscht jede geplante Bandprotokoll- und Rohdaten-Erfassungsdatei, die NOOP gespeichert hat. Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="l10n_test_centre_screen_this_deletes_every_scheduled_strap_ea52c535">Dies löscht jede geplante Bandprotokoll- und Rohdaten-Erfassungsdatei, die MOVA gespeichert hat. Dies kann nicht rückgängig gemacht werden.</string>
     <string name="l10n_test_centre_screen_heads_up_this_test_mode_is_8b82ed69">Heads up: Dieser Testmodus ist ausgeschaltet, so dass der Bericht keine Erfassung dafür hat. Für a useful report, turn the mode on, reproduce the problem while wearing the strap, then report again.</string>
     <string name="l10n_test_centre_screen_hr_from_ppg_sub_lag_interpolation_a3ed1536">HR-from-PPG Sublag Interpolation (v26 gap-fill)</string>
     <string name="l10n_test_centre_screen_hrv_readiness_experimental_924f61bc">HRV-Bereitschaft (experimentell)</string>
@@ -1038,7 +1038,7 @@
     <string name="l10n_whoop_model_comparison_screen_close_bbfa773e">Schließen</string>
     <string name="l10n_whoop_model_comparison_screen_done_e9b450d1">Fertig</string>
     <string name="l10n_whoop_model_comparison_screen_feature_ad565d9d">Merkmal</string>
-    <string name="l10n_whoop_model_comparison_screen_noop_pairs_with_the_whoop_4_599b088c">NOOP kombiniert mit dem WHOOP 4.0 und dem WHOOP 5.0/MG. Sie teilen das meiste, was zählt (live). heart rate, your scores, buzzing the strap), but a few firmware features differ. Here\'s what each can do, and why.</string>
+    <string name="l10n_whoop_model_comparison_screen_noop_pairs_with_the_whoop_4_599b088c">MOVA kombiniert mit dem WHOOP 4.0 und dem WHOOP 5.0/MG. Sie teilen das meiste, was zählt (live). heart rate, your scores, buzzing the strap), but a few firmware features differ. Here\'s what each can do, and why.</string>
     <string name="l10n_whoop_model_comparison_screen_on_a_whoop_4_0_32a5968d">Auf einem WHOOP 4.0?</string>
     <string name="l10n_whoop_model_comparison_screen_what_each_can_read_and_why_4348bd67">Was jeder lesen kann und warum</string>
     <string name="l10n_whoop_model_comparison_screen_you_re_not_missing_the_broadcast_1d2fa907">Du verpasst nicht die Broadcast-Funktion. Um deine Herzfrequenz mit einer Turnhalle Maschine zu teilen,</string>
@@ -1257,9 +1257,9 @@
     <string name="l10n_app_changelog_new_use_an_apple_watch_with_4c2c29a6">Neu: Apple Watch mit MOVA nutzen</string>
     <string name="l10n_app_changelog_new_week_in_review_a_live_c1457e40">Neu: Woche im Rückblick, eine Live-Körperkonsole, frischere Charts und mehr</string>
     <string name="l10n_app_changelog_no_more_hr_spike_when_you_7dc052ba">Keine HR-Spike mehr, wenn du die App wieder öffnest</string>
-    <string name="l10n_app_changelog_noop_grows_up_it_s_not_823bf2e7">NOOP wächst auf: Es ist nicht mehr nur für WHOOP</string>
-    <string name="l10n_app_changelog_noop_has_a_new_home_01b87522">NOOP hat ein neues Zuhause</string>
-    <string name="l10n_app_changelog_noop_now_tells_you_when_your_af259fbb">NOOP sagt dir jetzt, wenn dein Riemen die Geschichte nicht speichert - und wie du ihn beheben kannst</string>
+    <string name="l10n_app_changelog_noop_grows_up_it_s_not_823bf2e7">MOVA wächst auf: Es ist nicht mehr nur für WHOOP</string>
+    <string name="l10n_app_changelog_noop_has_a_new_home_01b87522">MOVA hat ein neues Zuhause</string>
+    <string name="l10n_app_changelog_noop_now_tells_you_when_your_af259fbb">MOVA sagt dir jetzt, wenn dein Riemen die Geschichte nicht speichert - und wie du ihn beheben kannst</string>
     <string name="l10n_app_changelog_on_demand_hrv_a_haptic_clock_50376585">On-Demand HRV, eine haptische Uhr, Schlafmarken &amp; mehr</string>
     <string name="l10n_app_changelog_oneplus_pairing_fix_f731fcb2">OnePlus Pairing Fix</string>
     <string name="l10n_app_changelog_open_a_workout_see_what_it_a40fd8a4">Öffne ein Workout, sieh, was es dich kostet, und teile deine Trends</string>
@@ -1348,7 +1348,7 @@
     <string name="l10n_app_changelog_universal_mac_build_iphone_import_fix_363425a0">Universal Mac Build + iPhone Import Fix</string>
     <string name="l10n_app_changelog_update_check_shows_what_s_new_6779c2e3">Update Check zeigt, was neu ist</string>
     <string name="l10n_app_changelog_updates_check_github_again_1e00ced1">Updates überprüfen GitHub erneut</string>
-    <string name="l10n_app_changelog_v5_the_raw_signal_release_noop_c109e3f2">v5 - die Rohsignalfreigabe: NOOP liest das Signal, auf deinem Gerät, kostenlos</string>
+    <string name="l10n_app_changelog_v5_the_raw_signal_release_noop_c109e3f2">v5 - die Rohsignalfreigabe: MOVA liest das Signal, auf deinem Gerät, kostenlos</string>
     <string name="l10n_app_changelog_week_in_review_is_honest_about_4c225bd3">Week in Review ist ehrlich über eine halb fertige Woche</string>
     <string name="l10n_app_changelog_whoop_4_0_is_the_supported_16893d9d">WHOOP 4.0 wird vollständig unterstützt</string>
     <string name="l10n_app_changelog_whoop_5_0_history_decoding_comes_a8848386">WHOOP 5.0 Geschichte Decodierung kommt zu Android</string>
@@ -1426,7 +1426,7 @@
     <string name="l10n_health_screen_resting_heart_rate_9700f4d8">Ruheherzfrequenz</string>
     <string name="l10n_health_screen_skin_temp_a4affc5a">Hauttemperatur</string>
     <string name="l10n_health_screen_skin_temperature_f59127f6">Hauttemperatur</string>
-    <string name="l10n_health_screen_spo_respiratory_rate_and_skin_temperature_0ae0ad8f">SpO2, Atemfrequenz und Hauttemperatur sind Schlaffenster aggregates from your most recent imported day; resting HR and HRV update daily. Once NOOP has 14 nights of history, in-range compares each vital to your own baseline (approximate, not medical advice); until then typical adult ranges apply.</string>
+    <string name="l10n_health_screen_spo_respiratory_rate_and_skin_temperature_0ae0ad8f">SpO2, Atemfrequenz und Hauttemperatur sind Schlaffenster aggregates from your most recent imported day; resting HR and HRV update daily. Once MOVA has 14 nights of history, in-range compares each vital to your own baseline (approximate, not medical advice); until then typical adult ranges apply.</string>
     <string name="l10n_health_screen_steps_cdde4f20">Schritte</string>
     <string name="l10n_health_screen_sharpens_your_vo_max_c9d52991">Schärft deine VO₂max</string>
     <string name="l10n_health_screen_vital_signs_e7d9e1b1">Vitalwerte</string>
@@ -1546,22 +1546,22 @@
     <string name="l10n_settings_screen_icon_716f63b9">Icon</string>
     <string name="l10n_settings_screen_illness_heads_up_97e10035">Krankheit Heads-up</string>
     <string name="l10n_settings_screen_import_4834caf8">Importieren…</string>
-    <string name="l10n_settings_screen_importing_overwrites_everything_currently_on_this_297b76ae">Importieren überschreibt alles, was sich derzeit auf diesem Telefon befindet. Deine alten Daten werden nur für den Fall in einer Seitendatei gespeichert. NOOP benötigt einen Relaunch, damit ein Import in Kraft treten kann. Export CSV writes a WHOOP-format zip of your days, sleeps, workouts and journal that re-imports into NOOP on Android or Mac. On-device computed rows are marked APPROXIMATE in its Source column; the .noopbak backup stays the lossless restore path.</string>
+    <string name="l10n_settings_screen_importing_overwrites_everything_currently_on_this_297b76ae">Importieren überschreibt alles, was sich derzeit auf diesem Telefon befindet. Deine alten Daten werden nur für den Fall in einer Seitendatei gespeichert. MOVA benötigt einen Relaunch, damit ein Import in Kraft treten kann. Export CSV writes a WHOOP-format zip of your days, sleeps, workouts and journal that re-imports into MOVA on Android or Mac. On-device computed rows are marked APPROXIMATE in its Source column; the .movabak backup stays the lossless restore path.</string>
     <string name="l10n_settings_screen_keep_connected_in_the_background_44499d45">Bleibe im Hintergrund verbunden</string>
-    <string name="l10n_settings_screen_keep_noop_alive_overnight_e43b2fba">Halte NOOP über Nacht lebendig</string>
+    <string name="l10n_settings_screen_keep_noop_alive_overnight_e43b2fba">Halte MOVA über Nacht lebendig</string>
     <string name="l10n_settings_screen_allow_3ad0e369">Zulassen</string>
     <string name="l10n_settings_screen_keep_screen_on_during_a_workout_42d27284">Bildschirm während eines Workouts anlassen</string>
-    <string name="l10n_settings_screen_keeps_streaming_from_your_strap_with_d31b4af9">Behält das Streaming von deinem Band mit einer laufenden Benachrichtigung, auch nachdem du NOOP geschlossen hast. Schalte die Verbindung aus, wenn die App geschlossen ist.</string>
-    <string name="l10n_settings_screen_keeps_the_detailed_beat_to_beat_87b78edd">Läuft den detaillierten Beat-to-Beat-Stream Tag und Nacht, nicht nur während ein Live-Bildschirm geöffnet ist, so dass NOOP viel mehr für HRV über Nacht, Erholung und Schlaf einfängt. Verwendet mehr Batterie (dein Band streamt die Herzfrequenz kontinuierlich). Benötigt "Im Hintergrund verbunden bleiben" auf.</string>
+    <string name="l10n_settings_screen_keeps_streaming_from_your_strap_with_d31b4af9">Behält das Streaming von deinem Band mit einer laufenden Benachrichtigung, auch nachdem du MOVA geschlossen hast. Schalte die Verbindung aus, wenn die App geschlossen ist.</string>
+    <string name="l10n_settings_screen_keeps_the_detailed_beat_to_beat_87b78edd">Läuft den detaillierten Beat-to-Beat-Stream Tag und Nacht, nicht nur während ein Live-Bildschirm geöffnet ist, so dass MOVA viel mehr für HRV über Nacht, Erholung und Schlaf einfängt. Verwendet mehr Batterie (dein Band streamt die Herzfrequenz kontinuierlich). Benötigt "Im Hintergrund verbunden bleiben" auf.</string>
     <string name="l10n_settings_screen_live_deeppacketsthissession_type_0x2f_historical_offload_8fef3d84">%1$s Typ-0x2F historischer-Offload-Frame (s) außerhalb unserer Synchronisierung gesehen. Dies sind Geschichte (z. B. eine andere App, die den Bandbestand zieht), kein Live-R22-Stream (#494).</string>
     <string name="l10n_settings_screen_live_sessions_beta_2ca3a97f">Live Sessions (Beta)</string>
     <string name="l10n_settings_screen_makes_your_whoop_5_0_mg_b26b94c7">Bringt deinen WHOOP 5.0/MG dazu, seine Herzfrequenz als Standard-Bluetooth-HR-Sensor zu bewerben, so dass ein Garmin (Edge / Watch), Zwift oder Fitnessgeräte es während eines Trainings verwenden können. Auf die nächste Verbindung angewendet (und sofort, wenn verbunden); schreibt das Flag whoop live hr in adv ind pkt des Bandes. Reversibel. 5/MG.</string>
     <string name="l10n_settings_screen_max_heart_rate_3d4ed858">Maximale Herzfrequenz</string>
     <string name="l10n_settings_screen_measurement_system_701d765d">Maßsystem</string>
     <string name="l10n_settings_screen_motion_aware_wake_refinement_67a91e47">Motion-Aware Wake Verfeinerung</string>
-    <string name="l10n_settings_screen_noop_is_not_a_medical_device_ab32ef7e">NOOP ist kein medizinisches Gerät. Es dient nur zu Informations- und persönlichen Erkenntniszwecken und ist nicht dazu bestimmt, Erkrankungen zu diagnostizieren, zu behandeln, zu heilen oder zu verhindern. Wende dich für medizinischen Rat an eine Fachperson.</string>
+    <string name="l10n_settings_screen_noop_is_not_a_medical_device_ab32ef7e">MOVA ist kein medizinisches Gerät. Es dient nur zu Informations- und persönlichen Erkenntniszwecken und ist nicht dazu bestimmt, Erkrankungen zu diagnostizieren, zu behandeln, zu heilen oder zu verhindern. Wende dich für medizinischen Rat an eine Fachperson.</string>
     <string name="l10n_settings_screen_offer_a_breath_automatically_6c709dee">Biete automatisch einen Atemzug</string>
-    <string name="l10n_settings_screen_on_a_5_mg_connection_noop_4557c8f8">Bei einer 5/MG-Verbindung sendet NOOP nach dem Handshake eine Puffin-Echtzeitstream-Anfrage und protokolliert die Antwort. Wenn du einen 5/MG-Strap hast, hilft das Aktivieren und Teilen deines Strap-Protokolls, das Protokoll zu kartieren. Keine Auswirkung auf WHOOP 4.0.</string>
+    <string name="l10n_settings_screen_on_a_5_mg_connection_noop_4557c8f8">Bei einer 5/MG-Verbindung sendet MOVA nach dem Handshake eine Puffin-Echtzeitstream-Anfrage und protokolliert die Antwort. Wenn du einen 5/MG-Strap hast, hilft das Aktivieren und Teilen deines Strap-Protokolls, das Protokoll zu kartieren. Keine Auswirkung auf WHOOP 4.0.</string>
     <string name="l10n_settings_screen_open_source_ble_reverse_engineering_work_40062271">Open-Source-BLE-Reverse-Engineering-Arbeit. Danke.</string>
     <string name="l10n_settings_screen_open_test_centre_a7fbe4e9">Testzentrum öffnen</string>
     <string name="l10n_settings_screen_overnight_only_05747985">Nur über Nacht</string>
@@ -1576,7 +1576,7 @@
     <string name="l10n_settings_screen_recent_changes_and_what_to_expect_3ceb660b">Jüngste Veränderungen und was zu erwarten ist</string>
     <string name="l10n_settings_screen_record_5_mg_raw_capture_9354fe89">Rekord 5/MG Rohabfang</string>
     <string name="l10n_settings_screen_record_5_mg_raw_capture_research_1d966bbf">Rekord 5/MG Rohabscheidung (Forschung)</string>
-    <string name="l10n_settings_screen_records_the_raw_frames_of_each_98a284df">Zeichnet die rohen Frames jeder 5/MG-Historie auf, die mit einer Datei auf diesem Telefon synchronisiert wird, so dass du sie teilen kannst und NOOP dabei helfen kannst, 5/MG-Schlaf, Erholung und Belastung zu entschlüsseln. Die Datei enthält rohe biometrische Frames (Herzfrequenz, R-R, Hauttemperatur, Bewegung) und den eigenen Diagnosetext des Bandes. Nichts verlässt das Telefon, es sei denn, du teilst es. Standardmäßig ausgeschaltet.</string>
+    <string name="l10n_settings_screen_records_the_raw_frames_of_each_98a284df">Zeichnet die rohen Frames jeder 5/MG-Historie auf, die mit einer Datei auf diesem Telefon synchronisiert wird, so dass du sie teilen kannst und MOVA dabei helfen kannst, 5/MG-Schlaf, Erholung und Belastung zu entschlüsseln. Die Datei enthält rohe biometrische Frames (Herzfrequenz, R-R, Hauttemperatur, Bewegung) und den eigenen Diagnosetext des Bandes. Nichts verlässt das Telefon, es sei denn, du teilst es. Standardmäßig ausgeschaltet.</string>
     <string name="l10n_settings_screen_remove_photo_c8f5eda8">Foto entfernen</string>
     <string name="l10n_settings_screen_rename_d3f4cb89">Umbenennen</string>
     <string name="l10n_settings_screen_rename_your_strap_s_bluetooth_name_6032668b">Benenne den Bluetooth-Namen deines Gurts um, der für ein Second-Hand-Band nützlich ist. Das Gurtband reboots to apply, then reconnects with the new name.</string>
@@ -1626,8 +1626,8 @@
     <string name="l10n_settings_screen_weight_from_health_connect_none_dd3f4884">Aus Health Connect · noch kein Gewicht</string>
     <string name="l10n_settings_screen_what_each_strap_can_read_and_51e7d3fc">Was jedes Band lesen kann und warum sich einige Merkmale unterscheiden.</string>
     <string name="l10n_settings_screen_what_s_new_4d8dc5fe">Was ist neu</string>
-    <string name="l10n_settings_screen_what_s_new_in_noop_appchangelog_d26fb453">Was ist neu in NOOP %1$s</string>
-    <string name="l10n_settings_screen_whole_night_is_noop_s_default_fbfff434">Die ganze Nacht ist das Standardmaß von NOOP; Deep Sleep Pools HRV nur über Slow Wave Sleep, lesen niedriger und passend zu WHOOP. Durch das Umschalten werden deine letzten Nächte über das neue Fenster neu bewertet und sofort wirksam, sobald du ein paar Nächte Daten hast.</string>
+    <string name="l10n_settings_screen_what_s_new_in_noop_appchangelog_d26fb453">Was ist neu in MOVA %1$s</string>
+    <string name="l10n_settings_screen_whole_night_is_noop_s_default_fbfff434">Die ganze Nacht ist das Standardmaß von MOVA; Deep Sleep Pools HRV nur über Slow Wave Sleep, lesen niedriger und passend zu WHOOP. Durch das Umschalten werden deine letzten Nächte über das neue Fenster neu bewertet und sofort wirksam, sobald du ein paar Nächte Daten hast.</string>
     <string name="l10n_settings_screen_whoop_4_0_versus_5_0_a54c5504">WHOOP 4.0 versus 5.0: Was jeder lesen kann und warum</string>
     <string name="l10n_settings_screen_whoop_4_0_vs_5_0_2babb05a">WHOOP 4.0 vs. 5.0/MG</string>
     <string name="l10n_settings_screen_whoop_5_mg_straps_hand_a_b8b239e6">WHOOP 5/MG Armbänder geben eine neue App nur Live-Herzfrequenz. Die offizielle App schaltet die tieferen Streams (high-rate HR + Motion + History) ein, indem sie eine Reihe von Feature-Flags schreibt, eine Sequenz, die zwei unabhängige Projekte dokumentiert haben. Wenn dies eingeschaltet ist, sendet der Button unten genau diese Sequenz an deinen Riemen. Im gegensatz zu allem anderen hier schreibt es auf das band, aber es ist reversibel (es ändert sich nur, welche daten das band aussendet) und ist das gleiche, was die offizielle app tut. Experimentell: Es kann nichts auf deiner Firmware tun.</string>
@@ -1678,7 +1678,7 @@
     <string name="l10n_sleep_screen_sleep_detection_reran_using_the_data_01757aad">Die Schlaferkennung wurde mit den für diese Nacht verfügbaren Daten erneut ausgeführt.</string>
     <string name="l10n_sleep_screen_stage_breakdown_e9b714f9">Phasen-Aufschlüsselung</string>
     <string name="l10n_sleep_screen_this_moves_the_night_to_a_fac2fb46">Dies bewegt die Nacht zu einer Zeit ohne aufgezeichnete Daten. Stufen können dort nicht abgeleitet werden, so dass sie als leer angezeigt werden können, bis die Daten sie abdecken.</string>
-    <string name="l10n_sleep_screen_your_night_data_is_in_logging_ec461720">Deine nachtdaten sind in. Protokolliere, wie du dich gefühlt hast, hilft NOOP zu lernen, was deine beste Genesung antreibt.</string>
+    <string name="l10n_sleep_screen_your_night_data_is_in_logging_ec461720">Deine nachtdaten sind in. Protokolliere, wie du dich gefühlt hast, hilft MOVA zu lernen, was deine beste Genesung antreibt.</string>
     <string name="l10n_stress_screen_autonomic_balance_lf_hf_776cb6f7">Autonome Balance (LF/HF)</string>
     <string name="l10n_stress_screen_avg_a178769d">avg</string>
     <string name="l10n_stress_screen_baevsky_stress_index_296cf7c0">Baevsky-Stressindex</string>
@@ -1869,7 +1869,7 @@
     <string name="battery_runtime_title">Strap-Akku schwach</string>
     <string name="battery_runtime_body">Noch %1$s auf deinem WHOOP – lade es heute Nacht auf.</string>
     <string name="battery_stale_title">WHOOP zuletzt mit wenig Akku</string>
-    <string name="battery_stale_body">%1$d%% beim letzten Kontakt von NOOP, vor %2$s. Lade es vor heute Nacht auf.</string>
+    <string name="battery_stale_body">%1$d%% beim letzten Kontakt von MOVA, vor %2$s. Lade es vor heute Nacht auf.</string>
     <string name="battery_low_title">Akku schwach</string>
     <string name="battery_low_body">Lade dein WHOOP vor heute Nacht auf.</string>
     <string name="battery_full_title">Strap voll geladen</string>
@@ -2344,7 +2344,7 @@
     <string name="today_action_reset_hr_zoom">Herzfrequenz-Zoom zurücksetzen</string>
     <string name="today_action_see_what_shaped">Einflüsse auf %1$s anzeigen</string>
     <string name="today_action_open_detail">%1$s-Details öffnen</string>
-    <string name="today_action_show_sources">Synchronisierte NOOP-Quellen anzeigen</string>
+    <string name="today_action_show_sources">Synchronisierte MOVA-Quellen anzeigen</string>
     <string name="today_action_show_workout">Workout-Details anzeigen</string>
     <string name="today_contributors">Einflussfaktoren</string>
     <string name="today_data_sources">Datenquellen</string>
@@ -2797,16 +2797,16 @@
     <string name="l10n_today_screen_strap_history_still_offloading_80140264">Strap-Verlauf wird noch übertragen</string>
     <string name="l10n_hr_glance_widget_min_lo_max_hi_ef900e49">Min. %1$d • Max. %2$d</string>
     <string name="l10n_hr_glance_widget_updated_time_1b5feedb">Aktualisiert %1$s</string>
-    <string name="widget_hr_name">NOOP Herzfrequenz</string>
+    <string name="widget_hr_name">MOVA Herzfrequenz</string>
     <string name="widget_hr_description">Live-Herzfrequenz mit den letzten drei Stunden als Verlauf.</string>
-    <string name="widget_stress_name">NOOP Stress</string>
+    <string name="widget_stress_name">MOVA Stress</string>
     <string name="hosted_card_stress_title">Stress im Tagesverlauf</string>
     <string name="widget_stress_description">Der heutige Stress als Stundenverlauf.</string>
     <string name="l10n_today_screen_see_the_charge_trend_9dcbcff7">Ladungs-Trend ansehen</string>
     <string name="l10n_today_screen_every_day_s_score_over_time_a00ea7c7">Jeder Tageswert im Zeitverlauf.</string>
     <string name="l10n_app_changelog_a_coach_that_keeps_the_thread_2ee52e0c">Ein Coach, der den Faden behält, deine Herzfrequenz auf dem Homescreen und Diagramme, die weniger behaupten</string>
     <string name="charge_legacy_rr_gap_title">Frühere Herzschläge nicht auswertbar</string>
-    <string name="charge_legacy_rr_gap_detail">Diese Nacht wurde aufgezeichnet, bevor NOOP festhielt, über welchen WHOOP-5-Übertragungsweg jeder Herzschlag kam. Ihre Intervalle mischen deshalb zwei verschiedene Einheiten, und es ist nichts gespeichert, was sie unterscheidbar macht. Die Nacht bleibt in deinem Verlauf, und ab jetzt aufgezeichnete Nächte werden normal bewertet.</string>
+    <string name="charge_legacy_rr_gap_detail">Diese Nacht wurde aufgezeichnet, bevor MOVA festhielt, über welchen WHOOP-5-Übertragungsweg jeder Herzschlag kam. Ihre Intervalle mischen deshalb zwei verschiedene Einheiten, und es ist nichts gespeichert, was sie unterscheidbar macht. Die Nacht bleibt in deinem Verlauf, und ab jetzt aufgezeichnete Nächte werden normal bewertet.</string>
     <string name="coach_key_rejected_hint">Füge den korrigierten Schlüssel ein. Deine Unterhaltung bleibt erhalten.</string>
     <string name="coach_key_rejected_placeholder">%1$s-Schlüssel einfügen</string>
     <string name="coach_key_rejected_action">Schlüssel aktualisieren</string>
@@ -2832,7 +2832,7 @@
     <string name="l10n_sleep_screen_this_night_scored_high_efficiency_but_a11d90eb">Diese Nacht erreichte eine hohe Effizienz, aber sehr wenig Tief- oder REM-Schlaf. Das ist eher ein Schätzfehler der Schlafphasen als ein echtes Erholungsdefizit. Die Werte bleiben unverändert, lies die Aufteilung mit Bedacht.</string>
     <string name="l10n_health_screen_over_reports_r_r_so_no_9d050d53">Meldet zu viele RR-Intervalle, daher kein Wert</string>
     <string name="l10n_settings_screen_check_current_name_read_only_acb2f01a">Aktuellen Namen abfragen (nur lesen)</string>
-    <string name="l10n_settings_screen_renaming_is_not_supported_on_a_02f7af2c">Umbenennen wird bei einer WHOOP 5.0 oder MG noch nicht unterstützt. NOOP kann das Band nach seinem aktuellen Namen fragen. Das entscheidet, ob Umbenennen überhaupt möglich ist.</string>
+    <string name="l10n_settings_screen_renaming_is_not_supported_on_a_02f7af2c">Umbenennen wird bei einer WHOOP 5.0 oder MG noch nicht unterstützt. MOVA kann das Band nach seinem aktuellen Namen fragen. Das entscheidet, ob Umbenennen überhaupt möglich ist.</string>
     <string name="l10n_settings_screen_experimental_on_a_whoop_5_0_711d5341">Experimentell bei WHOOP 5.0 oder MG: Dieser Befehl wurde für diese Strap-Generation nie bestätigt. Er ist umkehrbar, benenne also erneut um, falls etwas schiefgeht, und prüfe mit Aktuellen Namen abfragen, ob es gewirkt hat.</string>
     <string name="l10n_smart_alarm_screen_alarm_in_1_s_688166e3">Wecker in %1$s</string>
     <string name="l10n_smart_alarm_screen_alarm_in_less_than_a_minute_9821dce0">Wecker in weniger als einer Minute</string>
@@ -2852,7 +2852,7 @@
     <string name="l10n_settings_screen_bold_19e07430">Fett</string>
     <string name="l10n_settings_screen_softer_9edfeba1">Weicher</string>
     <string name="oura_notify_mask_full_title">Oura-Benachrichtigungsmaske ff (experimentell)</string>
-    <string name="oura_notify_mask_full_desc">Sendet beim nächsten Verbinden die SetNotification-Maske der offiziellen App (1c 01 ff) statt NOOPs 3f. Der Ring packt für die offizielle App ~10 Pakete in eine Benachrichtigung, für NOOP nur eines (9× langsameres Auslesen); das ist der erste Kandidat für den Schalter. Standardmäßig aus; die erste Verbindung nach dem Ausschalten läuft wieder mit 3f. Im Strap-Protokoll auf „-> notify_all(ff)“ achten und die Benachrichtigungsgrößen in der Rohaufzeichnung vergleichen.</string>
+    <string name="oura_notify_mask_full_desc">Sendet beim nächsten Verbinden die SetNotification-Maske der offiziellen App (1c 01 ff) statt NOOPs 3f. Der Ring packt für die offizielle App ~10 Pakete in eine Benachrichtigung, für MOVA nur eines (9× langsameres Auslesen); das ist der erste Kandidat für den Schalter. Standardmäßig aus; die erste Verbindung nach dem Ausschalten läuft wieder mit 3f. Im Strap-Protokoll auf „-> notify_all(ff)“ achten und die Benachrichtigungsgrößen in der Rohaufzeichnung vergleichen.</string>
     <string name="data_sources_whoop_live_subtitle">Koppelt sich direkt über Bluetooth mit deinem Strap: keine WHOOP-App, keine Cloud. Der Strap kann seine Herzfrequenz außerdem als Standard-Bluetooth-Sensor senden.</string>
     <string name="data_sources_band_broadcast_description">Sendet die eigene Live-Herzfrequenz des Straps über Bluetooth für Garmin, Zwift oder Fitnessgeräte.</string>
     <string name="whoop4_direct_broadcast_explainer">Dein WHOOP 4.0 kann die Herzfrequenz direkt übertragen. Öffne Datenquellen und verwende „Herzfrequenz vom Band übertragen“ für Zwift, Peloton, Garmin oder Fitnessgeräte. Bei Bedarf kannst du alternativ „HF von diesem Telefon übertragen“ verwenden.</string>

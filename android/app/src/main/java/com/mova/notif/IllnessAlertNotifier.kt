@@ -8,10 +8,10 @@ import android.content.Context
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.noop.R
-import com.noop.data.DailyMetric
-import com.noop.ui.NoopPrefs
-import com.noop.ui.appLaunchIntent
+import com.mova.R
+import com.mova.data.DailyMetric
+import com.mova.ui.NoopPrefs
+import com.mova.ui.appLaunchIntent
 
 /** Small pure policy so the once-per-day gate is JVM-testable (CallAlertPolicy idiom). */
 internal object IllnessAlertPolicy {

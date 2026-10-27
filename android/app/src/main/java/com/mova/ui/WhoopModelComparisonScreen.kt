@@ -40,8 +40,8 @@ import androidx.compose.ui.unit.dp
 //
 // A plain-English comparison of the WHOOP 4.0 and the WHOOP 5.0/MG, reached from Settings → Strap by
 // EITHER model owner. The point (issue #490): a 4.0 user wrongly believed broadcast-out was 5.0-only.
-// In truth NOOP's OWN heart-rate re-broadcast (Data Sources → "Broadcast heart rate") works on ANY
-// strap — it re-advertises whatever live HR NOOP is reading. What's genuinely 5/MG-only is the strap
+// In truth MOVA's OWN heart-rate re-broadcast (Data Sources → "Broadcast heart rate") works on ANY
+// strap — it re-advertises whatever live HR MOVA is reading. What's genuinely 5/MG-only is the strap
 // WHOOP 4 uses its dedicated broadcast command while 5/MG uses the whoop_live_hr_in_adv_ind_pkt
 // firmware config. This screen draws that distinction and reassures either owner they're supported.
 
@@ -86,7 +86,7 @@ private val CAPABILITIES: List<CapabilityRow> = listOf(
         // device-config write is read back on opcode 121.
         "A 4.0 is asked over its own broadcast command and answers, but nothing can read back whether " +
             "it really advertises, and it has been confirmed on one strap on one firmware. A 5/MG uses " +
-            "the whoop_live_hr_in_adv_ind_pkt firmware setting, which NOOP reads back.",
+            "the whoop_live_hr_in_adv_ind_pkt firmware setting, which MOVA reads back.",
     ),
     CapabilityRow(
         "Steps",

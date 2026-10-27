@@ -80,7 +80,7 @@ enum LastSyncAttribution {
     ///
     /// Worse than a wrong number, because the verdict it feeds is a judgement. "Alarm unreliable" was
     /// asserted about one strap from another strap's clock, and the honest answer for a strap that has
-    /// banked nothing is that its clock is not known yet. Kotlin twin: `com.noop.ble.resolveStrapClockTs`.
+    /// banked nothing is that its clock is not known yet. Kotlin twin: `com.mova.ble.resolveStrapClockTs`.
     static func resolveStrapClockTs(perDevice: Int?, legacyGlobal: Int?, pairedCount: Int) -> Int? {
         if let perDevice, perDevice > 0 { return perDevice }
         if let legacyGlobal, legacyGlobal > 0, pairedCount == 1 { return legacyGlobal }
@@ -88,7 +88,7 @@ enum LastSyncAttribution {
     }
 
     /// The per-device defaults key for the strap's newest banked-record timestamp. Keyed, lowercased and
-    /// blank-rejecting for the same reasons as `prefKey`. Kotlin twin: `com.noop.ble.strapClockPrefKey`.
+    /// blank-rejecting for the same reasons as `prefKey`. Kotlin twin: `com.mova.ble.strapClockPrefKey`.
     static func strapClockPrefKey(peripheralId: String?) -> String? {
         guard let p = peripheralId?.trimmingCharacters(in: .whitespaces), !p.isEmpty else { return nil }
         return "strap.newestRecordTs.\(p.lowercased())"

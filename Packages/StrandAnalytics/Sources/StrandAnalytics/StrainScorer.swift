@@ -61,10 +61,10 @@ public enum StrainScorer {
     public static let maxStrain: Double = 100.0
 
     /// Top of WHOOP's Day Strain axis. Kept beside `maxStrain` so every value inherited from the
-    /// old/WHOOP 0–21 axis can be mapped onto NOOP's current axis through one proportional rule.
+    /// old/WHOOP 0–21 axis can be mapped onto MOVA's current axis through one proportional rule.
     public static let whoopMaxStrain: Double = 21.0
 
-    /// Map any value on WHOOP's 0–21 Day Strain axis onto NOOP's current 0–`maxStrain` Effort axis.
+    /// Map any value on WHOOP's 0–21 Day Strain axis onto MOVA's current 0–`maxStrain` Effort axis.
     /// This is deliberately a value conversion, not a one-off threshold constant: callers carrying
     /// any range boundary from the 0–21 scale must pass it through the same mapping.
     /// Kotlin twin: `StrainScorer.effortValueFromWhoopStrain`. Multiplies by the pre-divided ratio so
@@ -348,7 +348,7 @@ public enum StrainScorer {
     /// `[0]` is the bucket no existing line can show. Edwards scores sub-50 %HRR time as exactly zero, so
     /// it never reaches `trimp` and nothing downstream reports it, yet it is the quantity #2438's step 2
     /// proposes to weight. `[1...5]` are the zone shares step 1 fits its weights on, readable until now
-    /// only from a WHOOP export rather than from what NOOP itself saw.
+    /// only from a WHOOP export rather than from what MOVA itself saw.
     ///
     /// Sums to the same duration TRIMP integrates over, so the six buckets and `trimp` describe exactly
     /// the same time. That is CREDITED time, not wall-clock wear: `sampleDurationsMinutes` clamps each

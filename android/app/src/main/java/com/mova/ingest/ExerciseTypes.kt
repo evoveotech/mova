@@ -126,7 +126,7 @@ object ExerciseTypes {
         // Connect has no pole-walking type, and WALKING is what it actually is. Keeps its own label
         // because the strain is not a plain walk.
         "Nordic walking" to EX.EXERCISE_TYPE_WALKING,
-        // WHOOP-parity batch 2: the rest of the sports in WHOOP's activity list that NOOP had no
+        // WHOOP-parity batch 2: the rest of the sports in WHOOP's activity list that MOVA had no
         // entry for. A specific HC type only where the activity genuinely belongs to it; everything
         // else rides OTHER_WORKOUT rather than overstating the match. All keep their own label.
         // Ballet: dance, so it writes back as dance.

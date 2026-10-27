@@ -97,15 +97,15 @@ Returned during history fetch (`0x10`/`0x11`) and live streaming. Each record: [
 
 - **Total record length = `len + 2`.** [ringverse]
 - Several records may pack into one notification; consume `2 + len` per record and loop. [open_ring]
-  **Measured 2026-09-15 (Gen 3, iOS, raw sidecar):** the ring does both, per session. Every NOOP history
+  **Measured 2026-09-15 (Gen 3, iOS, raw sidecar):** the ring does both, per session. Every MOVA history
   drain captured to date arrives one packet per ≤ 20-byte notification (40,696 notifications across two
   bundles, each one exactly `2 + len` long); the same ring serving the official app on the same link
   (same negotiated MTU 203, same `10 09 <cursor> ff ffffffff` get_events bytes) packs ~10 packets into
   each 196–200-byte notification (3,613 notifications, 38,136 packets, every value tiling exactly on
-  `2 + len` boundaries) — ≈ 19 KB/s against NOOP's ≈ 2.1 KB/s at the same notification rate. What flips
+  `2 + len` boundaries) — ≈ 19 KB/s against MOVA's ≈ 2.1 KB/s at the same notification rate. What flips
   the ring between the modes is not yet identified; the candidates are the SetNotification mask
-  (`1c 01 ff` in the app's session vs NOOP's `3f`, `0x1C` in §4) and the app's unexplained `16 01 02` write.
-  NOOP's reassembler walks a value only when it tiles exactly into two or more well-formed packets and
+  (`1c 01 ff` in the app's session vs MOVA's `3f`, `0x1C` in §4) and the app's unexplained `16 01 02` write.
+  MOVA's reassembler walks a value only when it tiles exactly into two or more well-formed packets and
   otherwise reads the single lenient packet (the phantom-storm rule) — see `OuraReassembler.feed`.
   The mask half of the A/B is runnable from the Test Centre ("Oura notification mask ff"): the next
   connect sends `1c 01 ff` (`OuraCommands.enableAllNotifications(mask:)`, logged as `-> notify_all(ff)`)
@@ -210,7 +210,7 @@ trace).
 **Corrected 2026-09-12: a genuinely factory-reset ring pairs on macOS without issue.** The 2026-07-29
 finding above tested only an already-Oura-app-owned ring; resetting the ring from the official Oura
 app first - clearing whatever bond/pairing state the earlier phone bond left behind - then pairing
-with NOOP on macOS works. So the limitation is specifically **an existing non-Mac bond**, not macOS
+with MOVA on macOS works. So the limitation is specifically **an existing non-Mac bond**, not macOS
 pairing in general: this applies to the §3.7 Advanced-key flow as much as to the §3.2 factory-reset
 one, since the hang is at connect time, before any key is used, but a §3.2 factory-reset performed via
 the Oura app clears it first.
@@ -975,8 +975,8 @@ edit of the ring's tag.
     on the live stream **cannot** be transplanted onto `0x47` records.
 - **`0x6B` `motion_period`** (variable): byte6 = header — bits`[7:6]`=period_type, bits`[5:4]`=`count` of valid codes in the **FINAL** byte, bits`[3:0]`=a rolling mod-16 sequence counter (record ordering / dedup, not a state); byte7… = 2-bit MOTION_STATE codes, 4 per byte (MSB-first), the last byte carrying `count` codes where **`count == 0` means 4** (a full final byte — the 2-bit field can't hold 4, so 4 wraps to 0; all 81 `count == 0` records in a real capture have a non-zero final byte, never 0x00, confirming 0 ⇒ 4). MOTION_STATE enum: `0 NO_MOTION, 1 RESTLESS, 2 TOSSING, 3 ACTIVE`. Same shape as the `0x4E` sleep-phase layout (header byte, codes from byte7). The header's low-nibble sequence counter increments and wraps mod-16 across consecutive records in a real capture — pinning byte6 as a header and codes at byte7, correcting an earlier reading (byte6/7 a 12-bit period, codes from byte8) that dropped the first code byte and read phantom codes from the final byte's padding. Layout cross-checked against the native `parse_api_motion_period` (attribution, not a port — re-derived from the capture). [ringverse][open_ring]
 - **`0x50` activity_info / `0x51`,`0x52` activity_summary**: activity category + intensity (MET-class). Layout **(UNVERIFIED - partial)**; [ringverse] notes real_steps/activity_info have unresolved constants. Gate on fixtures. [ringverse]
-  - **`0x50` decode formula (PR #960 investigation, live Gen 3, 2026-07-02) [oura-rs]:** byte0 = a `state` code (activity-category, meaning unconfirmed); every following byte = one MET sample, `met = byte × 0.1` for `byte < 0x80`, else `met = 12.8 + (byte − 128) × 0.2` (two-slope: 0.1-MET resolution to 12.7, 0.2 steps above). **Plausible against six real Gen 3 captures** across two sessions - a full day from steady resting (0.9–1.1 MET) through a vigorous-activity burst (7.4 MET), everything physiologically sane, nothing negative or absurd - and **since validated at DAY scale** against Oura's own MET export (the day-sum bullet below: 10/10 clean days within 1-8 %). Stays Tier B, now for narrower reasons than being unverified - per MINUTE only 85 % of values match the export exactly, a CONFIRMED workout floors that session's minutes so the app's figure can sit well above the wire, and no step count is validated from MET at all: NOOP decodes it (`OuraDecoders.decodeActivityInfo` → `OuraEvent.activityInfo`, both platforms) but gates it behind `allowTierB`, logs it for investigation only, and never folds it into `OuraStreamMapping`/scoring - and NEVER derives a step count from it. `0x51`/`0x52` activity_summary stay fully undecoded (raw Tier-B bytes only).
-  - **`0x50` MET cross-device validation (NOOP, 2026-07-15, live Gen 3):** the MET series TRACKS real activity
+  - **`0x50` decode formula (PR #960 investigation, live Gen 3, 2026-07-02) [oura-rs]:** byte0 = a `state` code (activity-category, meaning unconfirmed); every following byte = one MET sample, `met = byte × 0.1` for `byte < 0x80`, else `met = 12.8 + (byte − 128) × 0.2` (two-slope: 0.1-MET resolution to 12.7, 0.2 steps above). **Plausible against six real Gen 3 captures** across two sessions - a full day from steady resting (0.9–1.1 MET) through a vigorous-activity burst (7.4 MET), everything physiologically sane, nothing negative or absurd - and **since validated at DAY scale** against Oura's own MET export (the day-sum bullet below: 10/10 clean days within 1-8 %). Stays Tier B, now for narrower reasons than being unverified - per MINUTE only 85 % of values match the export exactly, a CONFIRMED workout floors that session's minutes so the app's figure can sit well above the wire, and no step count is validated from MET at all: MOVA decodes it (`OuraDecoders.decodeActivityInfo` → `OuraEvent.activityInfo`, both platforms) but gates it behind `allowTierB`, logs it for investigation only, and never folds it into `OuraStreamMapping`/scoring - and NEVER derives a step count from it. `0x51`/`0x52` activity_summary stay fully undecoded (raw Tier-B bytes only).
+  - **`0x50` MET cross-device validation (MOVA, 2026-07-15, live Gen 3):** the MET series TRACKS real activity
     intensity - three separate walks read mean ≈ 3.4–4.1 MET (p50 ≈ 4.4) against a sleep floor of ≈ 0.9 MET,
     and per-minute MET vs a Suunto `.fit` speed profile correlates **r = 0.89** (one walk, 13 min); the walk's
     Suunto Energy 196 kJ ≈ 47 kcal matched the recorded workout. It UNDERREADS water (swims read near-rest -
@@ -985,7 +985,7 @@ edit of the ring's tag.
     cadence, not a decode drop) - so any daily active-minute total derived from it UNDERCOUNTS. This
     corroborates the "tracks activity" read while keeping it Tier B: still not a step count, still not
     exact per minute against Oura's own numbers (day scale is another matter, see the day-sum bullet
-    below), still never scored. NOOP has no MET field in its
+    below), still never scored. MOVA has no MET field in its
     HR/strain data model, so `0x50` remains a diagnostic JSONL corpus (`oura-activity-<id>.jsonl`); the ring's
     path into MOVA activity is HR (live push + banked IBI, §6.4), never MET. open_oura consumes this same
     `0x50` `met` as one input to its activity classifier (`activity_model.rs`). [open_oura-act]
@@ -1015,9 +1015,9 @@ edit of the ring's tag.
     validation in the next bullet; per minute only 85 % of values match, and a workout confirmed in the Oura
     app overrides the wire) — it stays Tier B and unscored.
   - **✅ `0x50` DAY-SUM VALIDATED against Oura's own MET export, and its record timestamp is the END of the
-    record (NOOP, 2026-09-15/16, Gen 3, 16 days).** The Oura data export's `dailyactivity.csv` carries a
+    record (MOVA, 2026-09-15/16, Gen 3, 16 days).** The Oura data export's `dailyactivity.csv` carries a
     per-day 1440 × 60 s `met` series with one-decimal values — the same object the wire encodes. Over 16,839
-    overlapping minutes, Σ_{MET ≥ 1.5}(MET − 1) computed from the NOOP decode reproduces the export's sum on
+    overlapping minutes, Σ_{MET ≥ 1.5}(MET − 1) computed from the MOVA decode reproduces the export's sum on
     **10/10 clean days within 1–8 %** (the best exactly); the four days off by 15–25 % are the capture's
     known coverage holes, not decode error (compare over the minutes BOTH sides have, never raw day totals).
     That lifts the absolute-scale caveat in the bullet above, at day scale: the two-slope byte formula is
@@ -1029,7 +1029,7 @@ edit of the ring's tag.
     record lengths. The export also carries a `0.1` value (a server-side non-wear marker) the wire never
     shows. The minutes the ring does not log (~15–20 % of a day) are rest: the ring does not emit `0x50`
     while still, so they cost nothing in a MET-based day total.
-  - **Derived: Oura's active-calorie rule, recovered exactly (NOOP, 2026-09-16, Gen 3).** On the export's own
+  - **Derived: Oura's active-calorie rule, recovered exactly (MOVA, 2026-09-16, Gen 3).** On the export's own
     complete minute series, `active_calories = k × Σ_{MET ≥ 1.5}(MET − 1.5)` with **r = 1.0000** over 75
     current-era days (r 0.9999 over 396 pre-2025 days), zero intercept, and **k = 0.0175 × the wearer's body
     mass in kg** (the fitted k and the profile weight agree within 2 %): the textbook MET→kcal conversion
@@ -1050,7 +1050,7 @@ edit of the ring's tag.
     computing from the wire alone reads 10–31 % below the app on such a day and agrees with it on every
     other day. Still an estimate of true expenditure
     (Kristiansson et al. 2023: lab MET vs calorimetry r 0.93 / MAPE 21 %, free-living AEE MAPE 46–90 %).
-  - **Walking-equivalent step estimate, scored against two reference devices (NOOP, 2026-08-02).** For the
+  - **Walking-equivalent step estimate, scored against two reference devices (MOVA, 2026-08-02).** For the
     same walk, `activeMinutes × 100` (MET ≥ 3.0 → 82 active min) gives **8,200** against a measured
     **8,834** (Suunto `.fit` `total_cycles × 2`) and **7,868** (WHOOP, same walk): −7 % and +4 %. The
     estimate lands **between two commercial devices that disagree with each other by 11 %**, which is the
@@ -1284,17 +1284,17 @@ MOVA ships a **read-only** probe that asks the ring to report a feature's own st
 
 - **Shipped probes:** `spo2_status` (`2f 02 20 04`) and `realsteps_status` (`2f 02 20 0b`), sent once after `get_battery` on each connect; logged once per feature, never stored or scored.
 - **All-zero = server-gated OFF.** A gated/unavailable feature reads back `mode=0 status=0 state=0 subscription=0`. Contrast the *streaming* daytime-HR (`0x02`), which reads `mode=1 status=0x11 state=2` — so **all-zero mode/status/state is the gated signature**, not `subscription==0` alone (daytime-HR is `subscription=0` yet active).
-- **2026-07-20 Gen 3 capture:** both SpO2 (`0x04`) and real_steps (`0x0b`) returned all-zero — confirming §7.1 on live hardware. **Correction (2026-09-11): the claim that formerly stood here — "no local `setFeatureMode` can flip these" — was never actually tested.** NOOP has only ever sent the read probe (`2f 02 20 <id>`); it has never sent the enable write (`2f 03 22 <id> <mode>`), so the ring's response to that write on a gate-OFF NOOP ring is genuinely unknown, not confirmed-impossible. See §7.5 for the contradicting evidence.
+- **2026-07-20 Gen 3 capture:** both SpO2 (`0x04`) and real_steps (`0x0b`) returned all-zero — confirming §7.1 on live hardware. **Correction (2026-09-11): the claim that formerly stood here — "no local `setFeatureMode` can flip these" — was never actually tested.** MOVA has only ever sent the read probe (`2f 02 20 <id>`); it has never sent the enable write (`2f 03 22 <id> <mode>`), so the ring's response to that write on a gate-OFF MOVA ring is genuinely unknown, not confirmed-impossible. See §7.5 for the contradicting evidence.
 
-### 7.5 Local `setFeatureMode` enable — bypasses the account gate for some features; NOOP sends it from Test Centre, the bypass itself is UNVALIDATED on NOOP's own hardware [open_oura-feat]
+### 7.5 Local `setFeatureMode` enable — bypasses the account gate for some features; MOVA sends it from Test Centre, the bypass itself is UNVALIDATED on MOVA's own hardware [open_oura-feat]
 
-`docs/ring-features.md` [open_oura-feat] reports that, on a **consumer Ring 5** with `real_steps`/`exercise_hr`/`cva_ppg`/`experimental` all reading server-gated OFF, sending the write `2f 03 22 <id> 01` (mode → automatic) directly over BLE — **with no paid membership and no server-side entitlement change** — returned success and the features stayed AUTOMATIC (verified there with a follow-up `feature-status` read). Only `research_data` (`0x01`) was rejected outright, and `raw_data` (`0x12`) accepted the mode write but its RData sampler still refused to configure (`INVALID_SUBTAG`) — so the local write does not universally defeat every entitlement, but it worked for 4 of the 5 features NOOP's §3.7 Advanced-key/paid-membership path was written to unlock.
+`docs/ring-features.md` [open_oura-feat] reports that, on a **consumer Ring 5** with `real_steps`/`exercise_hr`/`cva_ppg`/`experimental` all reading server-gated OFF, sending the write `2f 03 22 <id> 01` (mode → automatic) directly over BLE — **with no paid membership and no server-side entitlement change** — returned success and the features stayed AUTOMATIC (verified there with a follow-up `feature-status` read). Only `research_data` (`0x01`) was rejected outright, and `raw_data` (`0x12`) accepted the mode write but its RData sampler still refused to configure (`INVALID_SUBTAG`) — so the local write does not universally defeat every entitlement, but it worked for 4 of the 5 features MOVA's §3.7 Advanced-key/paid-membership path was written to unlock.
 
 **What this does and doesn't tell us:**
 - It contradicts the §7.4 claim above at least for `real_steps`/`exercise_hr`/`cva_ppg`/`experimental` — the gate for those is not purely an Oura-cloud `ClientConfiguration` check; the ring itself will honor a local mode write regardless.
-- **SpO2 (`0x04`) is not covered by this evidence.** On the source ring, SpO2 already read AUTOMATIC by default before any write was sent — the experiment never demonstrated forcing SpO2 from a gate-OFF state, which is the case NOOP's own 2026-07-20 capture is actually in. Whether `2f 03 22 04 01` flips a gate-OFF SpO2 ring is untested by both projects.
-- The wire bytes (`2f 03 22 <id> <mode>` → `2f 03 23 <id> <status>`) are independently verifiable over BLE and are already cited into §7.1 from [ring4-ble]/[open_oura-feat]; only the *outcome of actually sending it on a gated ring* is new here. The *rationale* `ring-features.md` gives for why this works (`FeatureDefinitions.*` server-flag names, the `b0.smali` enable sequence) is attributed there to decompiled-app analysis and is cited here as background only — NOOP implements neither that code nor those literals.
-- **The account-gate bypass remains UNVALIDATED on NOOP's own hardware.** The write itself is now reachable, from Test Centre only (#2105), behind an explicit confirmation; no automatic path in `OuraDriver` sends it, and §7.4's status probe stays read-only. The write MECHANISM is confirmed here: disabling then re-enabling SpO2 flipped `mode` 1→0→1, reproduced in both directions on a real Gen 3. That ring was already cloud-entitled, so it does not test the bypass. Whether `2f 03 22 04 01` moves a gate-OFF SpO2 ring is still open work.
+- **SpO2 (`0x04`) is not covered by this evidence.** On the source ring, SpO2 already read AUTOMATIC by default before any write was sent — the experiment never demonstrated forcing SpO2 from a gate-OFF state, which is the case MOVA's own 2026-07-20 capture is actually in. Whether `2f 03 22 04 01` flips a gate-OFF SpO2 ring is untested by both projects.
+- The wire bytes (`2f 03 22 <id> <mode>` → `2f 03 23 <id> <status>`) are independently verifiable over BLE and are already cited into §7.1 from [ring4-ble]/[open_oura-feat]; only the *outcome of actually sending it on a gated ring* is new here. The *rationale* `ring-features.md` gives for why this works (`FeatureDefinitions.*` server-flag names, the `b0.smali` enable sequence) is attributed there to decompiled-app analysis and is cited here as background only — MOVA implements neither that code nor those literals.
+- **The account-gate bypass remains UNVALIDATED on MOVA's own hardware.** The write itself is now reachable, from Test Centre only (#2105), behind an explicit confirmation; no automatic path in `OuraDriver` sends it, and §7.4's status probe stays read-only. The write MECHANISM is confirmed here: disabling then re-enabling SpO2 flipped `mode` 1→0→1, reproduced in both directions on a real Gen 3. That ring was already cloud-entitled, so it does not test the bypass. Whether `2f 03 22 04 01` moves a gate-OFF SpO2 ring is still open work.
 
 ---
 

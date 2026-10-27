@@ -428,7 +428,7 @@ public struct PpgWaveformSample: Equatable, Codable, Sendable {
 ///   by `Whoop5EcgR16Tests`, so the row needs no decoder of its own.
 ///
 /// This is NOT the raw archive by another name. The archive is a 5 MiB forensic ring whose per-version
-/// floor protects 64 informative lines — 64 seconds of waveform — and @DX23876 measured a reading
+/// floor protects 64 informative lines — 64 seconds of waveform — and  measured a reading
 /// evicted down to that floor within a couple of hours on a live MG. These rows are per device, bounded
 /// by their own cap (`WhoopStore.ecgWaveformRetentionRows`), and nothing else competes for the space.
 ///

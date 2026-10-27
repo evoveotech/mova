@@ -7,7 +7,7 @@ package com.mova.ingest
  * [HealthConnectImporter.sumKcalInWindow]. [HealthConnectWriter] turns these descriptors into
  * actual Health Connect records (the untestable SDK glue is kept thin, as in `buildExerciseRecords`).
  *
- * #528 (reimplemented from @sunny-mova): close the export gaps so a strap-only user surfaces the
+ * #528 (reimplemented from ): close the export gaps so a strap-only user surfaces the
  * metrics MOVA genuinely computed — daily steps, active energy, heart-rate series, sleep sessions —
  * into Health Connect for other apps. Honest: only days/samples MOVA actually has are emitted; a
  * day with no steps and no active kcal produces nothing (never a fabricated zero).

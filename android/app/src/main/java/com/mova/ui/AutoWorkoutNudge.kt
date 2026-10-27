@@ -32,12 +32,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.noop.analytics.AutoWorkoutDetector
-import com.noop.analytics.AutoWorkoutDetectorTrace
-import com.noop.data.DailyMetric
-import com.noop.data.WorkoutRow
-import com.noop.ingest.ActivityFileImporter
-import com.noop.ingest.LiftingImporter
+import com.mova.analytics.AutoWorkoutDetector
+import com.mova.analytics.AutoWorkoutDetectorTrace
+import com.mova.data.DailyMetric
+import com.mova.data.WorkoutRow
+import com.mova.ingest.ActivityFileImporter
+import com.mova.ingest.LiftingImporter
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -58,7 +58,7 @@ import java.util.Locale
  *   "Looks like a workout around <start>–<end> (avg HR <avg>, <dur> min). Save it?"
  *
  * SAVE → builds a manual-style "Workout" row over the window (avg HR filled) via the existing
- * [WorkoutEditing.buildManualRow] + [com.noop.data.WhoopRepository.saveManualWorkout] path. DISMISS
+ * [WorkoutEditing.buildManualRow] + [com.mova.data.WhoopRepository.saveManualWorkout] path. DISMISS
  * (× or "Not a workout") → records the exact window in [AutoWorkoutPrefs]; candidate filtering also honors
  * legacy analytics-dismissal markers. It NEVER creates a workout without the user tapping Save.
  *
@@ -75,7 +75,7 @@ private const val AUTO_DETECT_DAYS_BACK = 2L
 /**
  * Compose the same saved-workout source set the Workouts screen/Swift `workoutRows()` expose, then apply
  * the shared cross-source duplicate collapse once. The WHOOP arguments are already natural-key-deduped by
- * [com.noop.data.WhoopRepository.workoutsUnion] / `detectedWorkoutsUnion`; this final pass collapses a
+ * [com.mova.data.WhoopRepository.workoutsUnion] / `detectedWorkoutsUnion`; this final pass collapses a
  * physical activity mirrored by another provider without hiding distinct sessions.
  */
 internal fun mergeAutoDetectSavedRows(
@@ -303,7 +303,7 @@ private suspend fun autoDetectCandidate(
             savedWorkouts = saved,
             path = "autoDetect",
         )
-        for (line in trace) viewModel.ble.externalLog(line, com.noop.testcentre.TestDomain.WORKOUTS)
+        for (line in trace) viewModel.ble.externalLog(line, com.mova.testcentre.TestDomain.WORKOUTS)
 
         // #2187 PR 1: evaluate the published 12-minute baseline plus proposed 10/15 alternatives in SHADOW.
         // Use the exact same detector and inputs as the published 12-minute path, but do not feed either
@@ -326,7 +326,7 @@ private suspend fun autoDetectCandidate(
                     labelledSpans,
                     hrForObservability = hr,
                 ),
-                com.noop.testcentre.TestDomain.WORKOUTS,
+                com.mova.testcentre.TestDomain.WORKOUTS,
             )
         }
         results

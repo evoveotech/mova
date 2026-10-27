@@ -1,7 +1,7 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.HrSample
-import com.noop.data.StepSample
+import com.mova.data.HrSample
+import com.mova.data.StepSample
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -169,7 +169,7 @@ class AnalyticsEngineDstMembershipTest {
      * conclusion was false, and the omission behind it was never comparing against the real local day at
      * all. A flat window scores 1,440 minutes at either offset, so of course the two offsets agree; the
      * true 23-hour day holds 1,380 of those minutes and the true 25-hour day 1,500, and the totals differ
-     * accordingly. @kavemang made exactly that comparison in #2694 and it is what disproved the claim.
+     * accordingly.  made exactly that comparison in #2694 and it is what disproved the claim.
      *
      * So the real shape is a SIGNED error with a direction: a short day over-reports, because the window
      * reaches into a neighbour, and a long day under-reports, because the window stops short of its own

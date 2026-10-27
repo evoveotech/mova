@@ -492,7 +492,7 @@ public final class FrameRouter {
                 // The strap raises CHARGING_ON(7)/CHARGING_OFF(8) the instant a pack goes on or comes off —
                 // flip the pill directly instead of waiting on the ~8-min BATTERY_LEVEL cadence above. Live-
                 // only like those blocks (backfill skips this router), so no replay guard is needed. Ported
-                // from tanarchytan/noop @72ac14d9. Twin of the Kotlin WhoopBleClient handler.
+                // from tanarchytan/mova @72ac14d9. Twin of the Kotlin WhoopBleClient handler.
                 if ev.hasPrefix("CHARGING_ON") {
                     state.charging = true
                 } else if ev.hasPrefix("CHARGING_OFF") {

@@ -23,11 +23,11 @@ jobs:
 
       - name: Add upstream remotes
         run: |
-          git remote add upstream-ryanbr https://github.com/ryanbr/noop.git || git remote set-url upstream-ryanbr https://github.com/ryanbr/noop.git
+          git remote add upstream-legacy https://github.com/legacy/noop.git || git remote set-url upstream-legacy https://github.com/legacy/noop.git
 
       - name: Fetch all remotes
         run: |
-          git fetch upstream-ryanbr
+          git fetch upstream-legacy
           git fetch origin
 
       - name: Compare commits between all sources
@@ -35,7 +35,7 @@ jobs:
         run: |
           echo "Comparing commits between local, upstream-github, upstream-noopfans, and origin..."
           LOCAL=$(git rev-parse HEAD)
-          UPSTREAM_RYANBR=$(git rev-parse upstream-ryanbr/main)
+          UPSTREAM_RYANBR=$(git rev-parse upstream-legacy/main)
           ORIGIN=$(git rev-parse origin/main)
           
           # Validate commit information
@@ -45,15 +45,15 @@ jobs:
           fi
           
           echo "Local HEAD: $LOCAL"
-          echo "Upstream ryanbr HEAD: $UPSTREAM_RYANBR"
+          echo "Upstream legacy HEAD: $UPSTREAM_RYANBR"
           echo "Origin HEAD: $ORIGIN"
           
           # Simple comparison: if upstream has different commits, pull from upstream
           # If origin has different commits, pull from origin
           if [ "$LOCAL" != "$UPSTREAM_RYANBR" ]; then
-            echo "source=upstream-ryanbr" >> $GITHUB_OUTPUT
+            echo "source=upstream-legacy" >> $GITHUB_OUTPUT
             echo "has_changes=true" >> $GITHUB_OUTPUT
-            echo "upstream-ryanbr has different commits than local - will sync from upstream"
+            echo "upstream-legacy has different commits than local - will sync from upstream"
           elif [ "$LOCAL" != "$ORIGIN" ]; then
             echo "source=origin" >> $GITHUB_OUTPUT
             echo "has_changes=true" >> $GITHUB_OUTPUT
@@ -71,9 +71,9 @@ jobs:
           echo "Merging from $SOURCE into main..."
           
           case "$SOURCE" in
-            upstream-ryanbr)
-              MERGE_BRANCH="upstream-ryanbr/main"
-              MERGE_MESSAGE="Merge upstream changes from github.com/ryanbr/noop [skip ci]"
+            upstream-legacy)
+              MERGE_BRANCH="upstream-legacy/main"
+              MERGE_MESSAGE="Merge upstream changes from github.com/legacy/noop [skip ci]"
               ;;
             origin)
               MERGE_BRANCH="origin/main"
@@ -94,8 +94,8 @@ jobs:
           SOURCE="${{ steps.compare_commits.outputs.source }}"
           
           case "$SOURCE" in
-            upstream-ryanbr)
-              MERGE_MESSAGE="Merge upstream changes from github.com/ryanbr/noop [skip ci]"
+            upstream-legacy)
+              MERGE_MESSAGE="Merge upstream changes from github.com/legacy/noop [skip ci]"
               ;;
             origin)
               MERGE_MESSAGE="Merge origin changes [skip ci]"
@@ -118,13 +118,13 @@ jobs:
           fi
 
       - name: Pull latest from origin (after upstream merge)
-        if: steps.compare_commits.outputs.has_changes == 'true' && steps.compare_commits.outputs.source == 'upstream-ryanbr'
+        if: steps.compare_commits.outputs.has_changes == 'true' && steps.compare_commits.outputs.source == 'upstream-legacy'
         run: |
           echo "Pulling latest changes from origin..."
           git pull origin main --rebase -X theirs || true
 
       - name: Resolve rebase conflicts
-        if: steps.compare_commits.outputs.has_changes == 'true' && steps.compare_commits.outputs.source == 'upstream-ryanbr'
+        if: steps.compare_commits.outputs.has_changes == 'true' && steps.compare_commits.outputs.source == 'upstream-legacy'
         run: |
           echo "Resolving rebase conflicts..."
           # Check for rebase conflicts
@@ -140,7 +140,7 @@ jobs:
           fi
 
       - name: Apply evoveo identifier changes (after upstream merge)
-        if: steps.compare_commits.outputs.has_changes == 'true' && steps.compare_commits.outputs.source == 'upstream-ryanbr'
+        if: steps.compare_commits.outputs.has_changes == 'true' && steps.compare_commits.outputs.source == 'upstream-legacy'
         run: |
           echo "Applying evoveo identifier changes..."
           FILES_UPDATED=0
@@ -208,7 +208,7 @@ jobs:
           fi
 
       - name: Preserve iOS CI/CD infrastructure (after upstream merge)
-        if: steps.compare_commits.outputs.has_changes == 'true' && steps.compare_commits.outputs.source == 'upstream-ryanbr'
+        if: steps.compare_commits.outputs.has_changes == 'true' && steps.compare_commits.outputs.source == 'upstream-legacy'
         run: |
           echo "Preserving iOS CI/CD infrastructure..."
           

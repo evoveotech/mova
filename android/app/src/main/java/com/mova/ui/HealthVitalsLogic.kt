@@ -178,7 +178,7 @@ internal fun skinTempSecondaryNote(devC: Double?, fahrenheit: Boolean): String? 
  * The #1118 caveat beside the HRV value can only decorate a value that IS shown, and the over-count
  * verdict is precisely what makes `SleepStager.sessionAvgHRV` return null. The two are therefore near
  * mutually exclusive: on the night the caveat was written for, the tile is blank and the caveat has
- * nothing to attach to, so the wearer was told nothing about the one failure NOOP can name exactly.
+ * nothing to attach to, so the wearer was told nothing about the one failure MOVA can name exactly.
  * This answers the blank case instead.
  *
  * Keyed off the MAP, not off a resolved row, because a refused night leaves no row to key on.
@@ -198,7 +198,7 @@ internal fun skinTempSecondaryNote(devC: Double?, fahrenheit: Boolean): String? 
  * not slept in the strap). That blank is not an over-count and must not claim to be one.
  *
  * Pure for the same reason [spo2MissingCaptionRes] below is: `vitalsFor` resolves strings through
- * `NoopApplication`, so the branch is the part a JVM test can pin. Twin of the Swift
+ * `MovaApplication`, so the branch is the part a JVM test can pin. Twin of the Swift
  * `BodyVitalSigns.hrvBlankedByOverCount`.
  */
 internal fun hrvBlankedByOverCount(
@@ -422,7 +422,7 @@ internal fun vitalsFor(
         ),
         Vital(
             key = "hrv", label = "HRV", unit = "ms",
-            // #2335: say WHY the tile is blank when NOOP knows. The #1118 caveat below cannot answer
+            // #2335: say WHY the tile is blank when MOVA knows. The #1118 caveat below cannot answer
             // this: it decorates a value that IS shown, and the over-count verdict is the very thing
             // that blanks the value, so on the reported night there is no row for it to attach to.
             missingCaption = if (hrvBlankedByOverCount(hrvOverCountByDay))

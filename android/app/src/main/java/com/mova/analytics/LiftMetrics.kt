@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.LiftMuscle
+import com.mova.data.LiftMuscle
 
 /**
  * Training metrics for the Lift Log.
@@ -10,13 +10,13 @@ import com.noop.data.LiftMuscle
  * build's own stdout.
  *
  * Every figure here is arithmetic the user can redo by hand from their own logged sets. That is the
- * design constraint: NOOP shows a few honest numbers rather than one invented score.
+ * design constraint: MOVA shows a few honest numbers rather than one invented score.
  *
  * PURE. No store, no clock, no UI — rows in, numbers out.
  *
  * WHAT IS DELIBERATELY ABSENT, and must stay absent:
  *
- *  - Anything feeding `workout.strain` or daily Effort. NOOP's strain is HR-measured (Karvonen
+ *  - Anything feeding `workout.strain` or daily Effort. MOVA's strain is HR-measured (Karvonen
  *    %HRR into Edwards TRIMP). There is no validated public path from typed sets/reps/weight to a
  *    cardiovascular-strain equivalent, and inventing one is the case CLAUDE.md warns about after
  *    the withdrawn PPG-to-HR estimate (#194).
@@ -287,7 +287,7 @@ object LiftMetrics {
      * Weekly fractional sets per muscle, from the same dose-response meta-regression the 0.5 credit
      * comes from.
      *
-     * PRESENTED AS A BAND WITH ITS SOURCE NAMED, NEVER AS A PERSONAL PRESCRIPTION. NOOP is not a
+     * PRESENTED AS A BAND WITH ITS SOURCE NAMED, NEVER AS A PERSONAL PRESCRIPTION. MOVA is not a
      * medical device and does not tell anyone what their body needs; it says what the research
      * associates with growth and leaves the conclusion to the reader.
      */

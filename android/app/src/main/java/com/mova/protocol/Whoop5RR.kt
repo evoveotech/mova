@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 /** WHOOP 5 type-40/v18 interval words are already milliseconds. Swift Whoop5RR; WHOOP 4 stays unchanged. */
 object Whoop5RR {

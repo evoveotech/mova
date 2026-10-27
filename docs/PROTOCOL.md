@@ -554,7 +554,7 @@ layout + enum facts are reverse-engineered from the WHOOP app and reimplemented 
 The `CommandNumber` table names a full symmetric read side that was never implemented — 117
 `START_FF_KEY_EXCHANGE` / 118 `SEND_NEXT_FF` for feature flags, 115 / 116 for device config — and this
 probe uses the enumerate pair only: **names, no values, nothing written.** `GET_FF_VALUE` (128) is
-deliberately not sent: the only hands-on report of it (`johnmiddleton12/wearable`, run on the author's
+deliberately not sent: the only hands-on report of it (`external protocol research`, run on the author's
 own WHOOP 4.0 on fw 41.16.6.0) states its reply's value field is contaminated by a stale shared buffer,
 so an on/off read is unreliable; the same session ran the 117→118 loop and got a complete key dump.
 

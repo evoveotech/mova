@@ -17,25 +17,25 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import com.noop.NoopApplication
-import com.noop.R
-import com.noop.alarm.SleepWindowWatcher
-import com.noop.alarm.SmartAlarmScheduler
-import com.noop.alarm.SmartAlarmStore
-import com.noop.analytics.BatteryEstimator
-import com.noop.analytics.IllnessWatch
-import com.noop.analytics.RestScorer
-import com.noop.data.DailyMetric
-import com.noop.location.GpsSession
-import com.noop.location.LocationTracker
-import com.noop.notif.BatteryAlertNotifier
-import com.noop.notif.IllnessAlertNotifier
-import com.noop.ui.LiveConsoleReadout
-import com.noop.ui.NoopPrefs
-import com.noop.ui.appLaunchIntent
-import com.noop.widget.StressWidgetProducer
-import com.noop.widget.WidgetSnapshot
-import com.noop.widget.WidgetSnapshotStore
+import com.mova.MovaApplication
+import com.mova.R
+import com.mova.alarm.SleepWindowWatcher
+import com.mova.alarm.SmartAlarmScheduler
+import com.mova.alarm.SmartAlarmStore
+import com.mova.analytics.BatteryEstimator
+import com.mova.analytics.IllnessWatch
+import com.mova.analytics.RestScorer
+import com.mova.data.DailyMetric
+import com.mova.location.GpsSession
+import com.mova.location.LocationTracker
+import com.mova.notif.BatteryAlertNotifier
+import com.mova.notif.IllnessAlertNotifier
+import com.mova.ui.LiveConsoleReadout
+import com.mova.ui.NoopPrefs
+import com.mova.ui.appLaunchIntent
+import com.mova.widget.StressWidgetProducer
+import com.mova.widget.WidgetSnapshot
+import com.mova.widget.WidgetSnapshotStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -505,7 +505,7 @@ class WhoopConnectionService : Service() {
                         // unread; withholding one from a widget that IS placed is the reported bug.
                         val curve = if (widgetPlaced != false) {
                             StressWidgetProducer.todayCurve(
-                                repo, (application as NoopApplication).activeDeviceId,
+                                repo, (application as MovaApplication).activeDeviceId,
                             )
                         } else {
                             null
@@ -545,7 +545,7 @@ class WhoopConnectionService : Service() {
                             batteryPct = LiveConsoleReadout.batteryPercent(
                                 activeIsWhoop = ble.activeDeviceIsWhoop,
                                 whoopPct = state.batteryPct,
-                                ringPct = (application as NoopApplication)
+                                ringPct = (application as MovaApplication)
                                     .sourceCoordinator.ouraBatteryPct.value,
                             ),
                             connected = state.connected,

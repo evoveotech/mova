@@ -1,7 +1,7 @@
 package com.mova.ui
 
-import com.noop.R
-import com.noop.data.HrBucket
+import com.mova.R
+import com.mova.data.HrBucket
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource

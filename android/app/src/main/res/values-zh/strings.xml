@@ -178,7 +178,7 @@
     <string name="l10n_add_device_wizard_add_61cc55aa">添加</string>
     <string name="l10n_add_device_wizard_advanced_i_already_have_my_ring_e87b9b49">高级：我已经有了戒指的密钥 (Key)</string>
     <string name="l10n_add_device_wizard_beta_is_an_on_device_estimate_128563e0">测试版：这是一项基于本地设备的离线心率估算。开启此项可能会增加耗电，请酌情使用。 are a raw motion count, and HRV needs you to be still. No Oura Readiness or SpO2 percentage comes off the ring (import an Oura file for those).</string>
-    <string name="l10n_add_device_wizard_both_noop_and_the_oura_app_4f219db3">NOOP 和 Oura 官方 App 都需要通过密钥来读取戒指数据。由于同一时间只能有一个 App 掌握控制权，您需要在两者之间做个选择。</string>
+    <string name="l10n_add_device_wizard_both_noop_and_the_oura_app_4f219db3">MOVA 和 Oura 官方 App 都需要通过密钥来读取戒指数据。由于同一时间只能有一个 App 掌握控制权，您需要在两者之间做个选择。</string>
     <string name="l10n_add_device_wizard_connect_to_this_ring_02b9442b">连接到这枚戒指</string>
     <string name="l10n_add_device_wizard_continue_2e026239">继续</string>
     <string name="l10n_add_device_wizard_device_name_79d7a157">设备名称</string>
@@ -392,7 +392,7 @@
     <string name="l10n_data_sources_screen_nutrition_csv_1c1315d9">饮食营养记录 (CSV)</string>
     <string name="l10n_data_sources_screen_off_e3de5ab0">关闭</string>
     <string name="l10n_data_sources_screen_oura_fitbit_garmin_export_7b21682f">Oura / Fitbit / Garmin 导出文件</string>
-    <string name="l10n_data_sources_screen_re_pull_new_health_connect_data_3e9c3914">定期重新拉取 Health Connect 中的新数据 (例如 三星健康 → Health Connect)，间隔： time you open NOOP, if it\'s been longer than the interval below. Read-only; never overwrites strap data.</string>
+    <string name="l10n_data_sources_screen_re_pull_new_health_connect_data_3e9c3914">定期重新拉取 Health Connect 中的新数据 (例如 三星健康 → Health Connect)，间隔： time you open MOVA, if it\'s been longer than the interval below. Read-only; never overwrites strap data.</string>
     <string name="l10n_data_sources_screen_remove_apple_health_imported_data_5f878502">移除 Apple Health 导入的数据？</string>
     <string name="l10n_data_sources_screen_remove_e963907d">移除</string>
     <string name="l10n_data_sources_screen_remove_imported_data_813e4695">移除导入的数据</string>
@@ -402,7 +402,7 @@
     <string name="l10n_data_sources_screen_whoop_history_db101974">WHOOP 历史数据</string>
     <string name="l10n_data_sources_screen_whoop_strap_live_ble_217f7df6">WHOOP 手环 (实时蓝牙连线)</string>
     <string name="l10n_data_sources_screen_workout_file_gpx_tcx_fit_5469c068">运动轨迹文件 (GPX / TCX / FIT)</string>
-    <string name="l10n_data_sources_screen_write_the_metrics_noop_computes_from_439940c2">将 NOOP 根据您手环数据计算得出的指标 (如静息心率、HRV、血氧等) 写入系统... respiratory rate, heart rate, steps, active energy and sleep) into Health Connect so other apps can use them. Only NOOP\'s own values are shared. Imported data is never echoed back.</string>
+    <string name="l10n_data_sources_screen_write_the_metrics_noop_computes_from_439940c2">将 MOVA 根据您手环数据计算得出的指标 (如静息心率、HRV、血氧等) 写入系统... respiratory rate, heart rate, steps, active energy and sleep) into Health Connect so other apps can use them. Only MOVA\'s own values are shared. Imported data is never echoed back.</string>
     <string name="l10n_data_sources_screen_xiaomi_mi_band_edeab3bc">小米手环</string>
     <string name="l10n_devices_screen_add_a_device_f90866b8">添加设备</string>
     <string name="l10n_devices_screen_battery_4a9be042">设备电量</string>
@@ -434,7 +434,7 @@
     <string name="l10n_devices_screen_save_efc007a3">保存</string>
     <string name="l10n_devices_screen_the_whoop_4_0_reboot_frame_690a8ff2">WHOOP 4.0 的重启指令包尚未破译验证 — 目前常规的重启指令可能被它忽略 (#235)。 Send each candidate and watch BOTH the strap log and the strap itself. “no disconnect within 12s” means the strap ignored the frame. A “link dropped” line means the frame reached the strap — but a dropped link alone isn\'t a reboot: a real reboot also switches the strap\'s sensor light off for a few seconds, so if the light stayed on it was just a dropped connection, not a reboot. Non-destructive — your data is kept. Please share the log so we can pin the real frame.</string>
     <string name="l10n_devices_screen_whoop_4_0_reboot_probe_b51fb50f">尝试重启 WHOOP 4.0</string>
-    <string name="l10n_devices_screen_whoop_is_noop_s_primary_fully_1c9e67fd">WHOOP 是 NOOP 首要且完全支持的核心手环。其他心率带只能提供早期测试版的... in-development addition: they stream live heart rate and HRV, but not WHOOP\'s deeper sleep and recovery data.</string>
+    <string name="l10n_devices_screen_whoop_is_noop_s_primary_fully_1c9e67fd">WHOOP 是 MOVA 首要且完全支持的核心手环。其他心率带只能提供早期测试版的... in-development addition: they stream live heart rate and HRV, but not WHOOP\'s deeper sleep and recovery data.</string>
     <string name="l10n_devices_screen_you_removed_your_active_strap_choose_2ac91d48">你移除了你的活跃手环。请选择哪一个已配对的手环来提供你的实时数据，或者不设置任何活跃项，稍后再配对一个。</string>
     <string name="l10n_fused_record_screen_contrib_source_displayname_fusionformat_value_contrib_d182dd7f">%1$s, %2$s</string>
     <string name="l10n_fused_record_screen_done_e9b450d1">完成</string>
@@ -479,9 +479,9 @@
     <string name="l10n_health_screen_your_data_fused_a740fd4a">融合数据</string>
     <string name="l10n_how_noop_works_screen_close_bbfa773e">关闭</string>
     <string name="l10n_how_noop_works_screen_got_it_5b8027fa">明白了</string>
-    <string name="l10n_how_noop_works_screen_how_noop_works_3396b27a">NOOP 是如何运作的</string>
-    <string name="l10n_how_noop_works_screen_noop_never_makes_up_a_number_da29aca5">NOOP 绝不编造数字。当它无法诚实地计算出一个数字时，它会告诉你缺少什么以及该怎么做，而不是显示一个虚假的数值。</string>
-    <string name="l10n_how_noop_works_screen_noop_never_shows_you_a_number_d1db9958">NOOP 从不会给您看一个为了图表好看而凑出来的数字。如果某项评分还没准备好，那它就是还没准备好。 it tells you why and what to do next. Everything here runs on your device, from your strap.</string>
+    <string name="l10n_how_noop_works_screen_how_noop_works_3396b27a">MOVA 是如何运作的</string>
+    <string name="l10n_how_noop_works_screen_noop_never_makes_up_a_number_da29aca5">MOVA 绝不编造数字。当它无法诚实地计算出一个数字时，它会告诉你缺少什么以及该怎么做，而不是显示一个虚假的数值。</string>
+    <string name="l10n_how_noop_works_screen_noop_never_shows_you_a_number_d1db9958">MOVA 从不会给您看一个为了图表好看而凑出来的数字。如果某项评分还没准备好，那它就是还没准备好。 it tells you why and what to do next. Everything here runs on your device, from your strap.</string>
     <string name="l10n_how_noop_works_screen_section_title_section_body_efb1a999">%1$s · %2$s</string>
     <string name="l10n_how_noop_works_screen_sleep_scores_recording_where_your_numbers_1b3e981f">睡眠 · 评分 · 记录 · 数据来源详解</string>
     <string name="l10n_hrv_snapshot_screen_an_hrv_reading_needs_the_live_11b70bff">HRV 读数需要实时 R-R 数据流。请打开「实时」界面并连接你的手环，然后再返回。</string>
@@ -514,8 +514,8 @@
     <string name="l10n_insights_hub_screen_dose_here_is_timing_later_in_1b1e9326">这里的“剂量 (Dose)”指的是时间效应（越晚摄入，残余剂量越大），而不是指毫克数。</string>
     <string name="l10n_insights_hub_screen_everything_here_is_a_pattern_in_ed2162a6">这里的每一项都是从您填写的日志中总结出的规律，展示了某个习惯与结果之间的相关性。 effect size and confidence, never a cause or a diagnosis. Population patterns are shown as “typical” and are always overridden by your own data once you have enough of it. Approximations, not WHOOP’s scores; not a medical device.</string>
     <string name="l10n_insights_hub_screen_insights_b4510362">深度洞察</string>
-    <string name="l10n_insights_hub_screen_log_alcohol_or_late_caffeine_with_dec9dadf">如果在日志中记录了酒精或晚间咖啡因及其摄入量，NOOP 将能为您拟合出专属的剂量反馈曲线： how much each extra unit tends to move your numbers. Until then it shows typical patterns, clearly labelled as not yet yours.</string>
-    <string name="l10n_insights_hub_screen_not_enough_overlap_between_your_journal_0ebdd7a2">您的日志答卷与相关结果之间重叠的数据不够，不足以生成洞察。 %1$s yet. Keep logging. Each behaviour needs days both with and without it before NOOP can read its effect.</string>
+    <string name="l10n_insights_hub_screen_log_alcohol_or_late_caffeine_with_dec9dadf">如果在日志中记录了酒精或晚间咖啡因及其摄入量，MOVA 将能为您拟合出专属的剂量反馈曲线： how much each extra unit tends to move your numbers. Until then it shows typical patterns, clearly labelled as not yet yours.</string>
+    <string name="l10n_insights_hub_screen_not_enough_overlap_between_your_journal_0ebdd7a2">您的日志答卷与相关结果之间重叠的数据不够，不足以生成洞察。 %1$s yet. Keep logging. Each behaviour needs days both with and without it before MOVA can read its effect.</string>
     <string name="l10n_insights_hub_screen_per_extra_card_unitnoun_a92a5e91">每多一份 %1$s</string>
     <string name="l10n_insights_hub_screen_reading_your_journal_and_outcomes_4a59af69">正在分析您的习惯日志与生理结果…</string>
     <string name="l10n_insights_hub_screen_tomorrow_s_card_outcomename_ad70b7f9">明天的 %1$s</string>
@@ -536,7 +536,7 @@
     <string name="l10n_insights_screen_next_morning_61d1ea83">次日早晨</string>
     <string name="l10n_insights_screen_not_enough_overlap_between_your_journal_0ebdd7a2">您的日记回答与此项指标之间重叠的数据点不足 %1$s to measure an effect yet. Keep logging. Effects need days both with and without each behaviour.</string>
     <string name="l10n_insights_screen_not_enough_overlapping_history_to_correlate_a552dbd4">暂时还没有足够多的重叠历史数据，无法将您的各项指标进行关联分析。</string>
-    <string name="l10n_insights_screen_pick_one_behaviour_you_log_one_bd34090e">挑选一项您记录的习惯行为、一项期望的指标结果，以及一个短的时间窗口。NOOP 将... compares the days you log the behaviour against your behaviour-free days before the start.</string>
+    <string name="l10n_insights_screen_pick_one_behaviour_you_log_one_bd34090e">挑选一项您记录的习惯行为、一项期望的指标结果，以及一个短的时间窗口。MOVA 将... compares the days you log the behaviour against your behaviour-free days before the start.</string>
     <string name="l10n_insights_screen_ranked_lag_aware_which_of_your_e0e91b39">已排名、考虑滞后：你的哪些习惯真正影响你的能量，外加你个人对酒精/咖啡因的剂量反应。</string>
     <string name="l10n_insights_screen_rest_baseline_b3ac52a5">恢复基线</string>
     <string name="l10n_insights_screen_run_a_clean_personal_test_4da69781">运行个人习惯对照测试</string>
@@ -591,17 +591,17 @@
     <string name="l10n_lab_book_screen_it_s_a_notebook_not_a_45835e98">它是一个笔记本，而非实验室。MOVA 只是把你录入的数字排列对齐，它不检测、不解读、也不评判它们。并非医疗建议。</string>
     <string name="l10n_lab_book_screen_keep_your_own_numbers_here_1ca6c8ed">在此记录您个人的各项医学数值</string>
     <string name="l10n_lab_book_screen_lab_book_f966c140">实验室</string>
-    <string name="l10n_lab_book_screen_lab_book_is_a_private_notebook_d07380ca">实验室是一本私人记事本，非医疗服务。NOOP 会存储并对齐您输入的数值，帮您发现体征的潜在关联。 you enter. It doesn\'t test, read, diagnose, or advise. Your records never leave this phone; there\'s no account or cloud, so it isn\'t \"HIPAA-covered.\" Always rely on your doctor or pharmacist to interpret results.</string>
+    <string name="l10n_lab_book_screen_lab_book_is_a_private_notebook_d07380ca">实验室是一本私人记事本，非医疗服务。MOVA 会存储并对齐您输入的数值，帮您发现体征的潜在关联。 you enter. It doesn\'t test, read, diagnose, or advise. Your records never leave this phone; there\'s no account or cloud, so it isn\'t \"HIPAA-covered.\" Always rely on your doctor or pharmacist to interpret results.</string>
     <string name="l10n_lab_book_screen_lining_them_up_c59ee297">正在对齐数据…</string>
     <string name="l10n_lab_book_screen_markername_signal_title_e9c07909">%1$s ↔ %2$s</string>
     <string name="l10n_lab_book_screen_n_readings_line_up_but_there_27bfb506">有 %1$s 条记录成功对齐，但数值差异太小，不足以计算出相关性。</string>
     <string name="l10n_lab_book_screen_n_readings_used_strengthword_r_directionword_298baf9e">采纳了 %1$s 条记录 · 呈现%2$s%3$s相关性。这完全基于您个人的数据。 sitting side by side. It\'s not a medical finding, and it shows association, not cause.</string>
-    <string name="l10n_lab_book_screen_pick_a_wearable_signal_resting_hr_8d8b01a2">挑选一项穿戴设备记录的生理指标（如静息心率、HRV、睡眠、充能得分或体重等），看看它与该医学指标的关联。 marker. NOOP averages the signal over the %1$s before each reading.</string>
+    <string name="l10n_lab_book_screen_pick_a_wearable_signal_resting_hr_8d8b01a2">挑选一项穿戴设备记录的生理指标（如静息心率、HRV、睡眠、充能得分或体重等），看看它与该医学指标的关联。 marker. MOVA averages the signal over the %1$s before each reading.</string>
     <string name="l10n_lab_book_screen_r_signedr_r_fb21be90">r = %1$s</string>
     <string name="l10n_lab_book_screen_read_the_full_lab_book_note_3a250750">阅读完整的《实验室免责声明》</string>
     <string name="l10n_lab_book_screen_read_the_full_note_3fd0e4d1">阅读完整声明</string>
     <string name="l10n_lab_book_screen_reading_your_logbook_e31992b0">正在读取您的实验日志…</string>
-    <string name="l10n_lab_book_screen_these_are_your_own_numbers_shown_7667508d">这些是原样呈现给你的、你自己的数字。NOOP 不会判定任何数值是正常、偏高还是偏低。</string>
+    <string name="l10n_lab_book_screen_these_are_your_own_numbers_shown_7667508d">这些是原样呈现给你的、你自己的数字。MOVA 不会判定任何数值是正常、偏高还是偏低。</string>
     <string name="l10n_lab_book_screen_type_in_a_blood_pressure_reading_c276d418">手动输入您上次体检的血压记录、或者胆固醇指标数值。 It stays on this phone, and over time you\'ll see how it lines up with your sleep, heart rate and recovery.</string>
     <string name="l10n_lab_book_screen_what_lab_book_is_and_isn_f28686df">实验室是什么（以及不是什么）</string>
     <string name="l10n_live_screen_manage_devices_e5c277ff">管理设备</string>
@@ -690,7 +690,7 @@
     <string name="l10n_notifications_settings_screen_uses_the_same_quiet_hours_and_03badcac">遵循全局的“免打扰时间段”和“仅佩戴时震动”规则。</string>
     <string name="l10n_notifications_settings_screen_voip_calls_96c5a102">网络语音通话 (VoIP)</string>
     <string name="l10n_notifications_settings_screen_wrist_alerts_75581d51">手腕震动提醒</string>
-    <string name="l10n_notifications_settings_screen_wrist_delivery_needs_notification_access_so_2a14e784">手环震动提醒需要系统“通知读取权限”，以便 NOOP 知道是哪个 App 在发通知 you. Nothing leaves this device. Your choices are saved now and apply automatically once access is granted.</string>
+    <string name="l10n_notifications_settings_screen_wrist_delivery_needs_notification_access_so_2a14e784">手环震动提醒需要系统“通知读取权限”，以便 MOVA 知道是哪个 App 在发通知 you. Nothing leaves this device. Your choices are saved now and apply automatically once access is granted.</string>
     <string name="l10n_onboarding_screen_a_private_window_into_your_recovery_b8dd2ff2">这是了解您身体恢复、睡眠和压力的专属窗口。数据直接从您的手环读取，并严格保留在本机。</string>
     <string name="l10n_onboarding_screen_a_quick_word_before_you_connect_5a29015a">连接手环前的一点小说明</string>
     <string name="l10n_onboarding_screen_a_quiet_ongoing_status_97bf2a44">安静持续地关注你的状态</string>
@@ -763,7 +763,7 @@
     <string name="l10n_settings_screen_note_a2481d6c">· %1$s</string>
     <string name="l10n_settings_screen_repo_note_0a694b50">%1$s, %2$s</string>
     <string name="l10n_skin_temp_cards_screen_cycle_awareness_ffb94783">生理周期推断</string>
-    <string name="l10n_skin_temp_cards_screen_noop_can_read_a_coarse_menstrual_c79e4b85">NOOP 可以通过您夜间的皮肤体温趋势，粗略地推断您的生理周期所处阶段。 entirely on your device. It is awareness only: not contraception, not a fertility predictor, not a medical service.</string>
+    <string name="l10n_skin_temp_cards_screen_noop_can_read_a_coarse_menstrual_c79e4b85">MOVA 可以通过您夜间的皮肤体温趋势，粗略地推断您的生理周期所处阶段。 entirely on your device. It is awareness only: not contraception, not a fertility predictor, not a medical service.</string>
     <string name="l10n_skin_temp_cards_screen_turn_on_cycle_awareness_7c2d328f">开启生理周期推断</string>
     <string name="l10n_sleep_screen_about_this_nap_e2719b9b">关于本次小睡</string>
     <string name="l10n_sleep_screen_about_your_main_sleep_1da8a640">关于您的主睡眠</string>
@@ -827,7 +827,7 @@
     <string name="l10n_smart_alarm_screen_buzz_strapname_813772f4">震动提醒 %1$s</string>
     <string name="l10n_smart_alarm_screen_how_the_smart_wake_works_8cf34930">智能唤醒是如何工作的</string>
     <string name="l10n_smart_alarm_screen_lengthen_window_c947ea1d">延长唤醒窗口</string>
-    <string name="l10n_smart_alarm_screen_noop_doesn_t_have_permission_to_5b67cef0">NOOP 没有设置精确闹钟的权限，因此无法保证您的唤醒。 Tap to allow it in system settings.</string>
+    <string name="l10n_smart_alarm_screen_noop_doesn_t_have_permission_to_5b67cef0">MOVA 没有设置精确闹钟的权限，因此无法保证您的唤醒。 Tap to allow it in system settings.</string>
     <string name="l10n_smart_alarm_screen_off_e3de5ab0">关闭</string>
     <string name="l10n_smart_alarm_screen_remind_me_to_wind_down_4839f0d0">提醒我准备入睡</string>
     <string name="l10n_smart_alarm_screen_shorten_window_5bf5b37d">缩短唤醒窗口</string>
@@ -843,7 +843,7 @@
     <string name="l10n_smart_alarm_screen_wake_me_no_earlier_than_67411622">不要早于这个时间叫醒我：</string>
     <string name="l10n_smart_alarm_screen_wake_me_with_a_smart_alarm_bbbd082d">使用智能闹钟唤醒我</string>
     <string name="l10n_smart_alarm_screen_wake_me_with_a_strap_buzz_1681ba1d">使用手环震动唤醒我</string>
-    <string name="l10n_smart_alarm_screen_while_you_re_inside_the_window_8700ca3b">在您设定的唤醒窗口期内，NOOP 会通过手环实时监测您的心率。当检测到您离开深睡期时，就会触发唤醒。 sleep sits near your nightly low and stays steady; when your heart rate lifts above that (a sign you\'re sleeping more lightly or starting to stir), NOOP wakes you a little early so you come up from a lighter phase.</string>
+    <string name="l10n_smart_alarm_screen_while_you_re_inside_the_window_8700ca3b">在您设定的唤醒窗口期内，MOVA 会通过手环实时监测您的心率。当检测到您离开深睡期时，就会触发唤醒。 sleep sits near your nightly low and stays steady; when your heart rate lifts above that (a sign you\'re sleeping more lightly or starting to stir), MOVA wakes you a little early so you come up from a lighter phase.</string>
     <string name="l10n_smart_alarm_screen_wind_down_nudge_5ca87a0f">入睡准备提醒</string>
     <string name="l10n_smart_alarm_screen_window_length_46179fcb">唤醒窗口时长</string>
     <string name="l10n_smart_alarm_screen_windowminutes_min_bd89fd82">%1$s 分钟</string>
@@ -854,12 +854,12 @@
     <string name="l10n_steps_calibration_screen_done_e9b450d1">完成</string>
     <string name="l10n_steps_calibration_screen_est_18b405fb">预估值</string>
     <string name="l10n_steps_calibration_screen_how_this_works_b895a8c3">工作原理</string>
-    <string name="l10n_steps_calibration_screen_no_days_yet_where_both_noop_71d6005b">尚未收集到 NOOP 和手机同时记录步数的日期。一旦您的手机记录了... few days alongside the strap, they\'ll appear here so you can see how close the estimate is.</string>
+    <string name="l10n_steps_calibration_screen_no_days_yet_where_both_noop_71d6005b">尚未收集到 MOVA 和手机同时记录步数的日期。一旦您的手机记录了... few days alongside the strap, they\'ll appear here so you can see how close the estimate is.</string>
     <string name="l10n_steps_calibration_screen_no_motion_synced_yet_65106670">暂未同步到体动数据</string>
     <string name="l10n_steps_calibration_screen_mova_estimates_your_steps_from_your_d569bc31">MOVA 会根据你 WHOOP 的运动来估算步数，并以你手机的步数进行校准。这是一个估算值，而非计步器，WHOOP 4.0 不传输步数。</string>
     <string name="l10n_steps_calibration_screen_not_calibrated_yet_30abe0d0">尚未完成校准</string>
-    <string name="l10n_steps_calibration_screen_on_the_days_your_phone_also_2f65a14c">在手机也计步的日子里，NOOP 会学习体动数据应该如何映射到实际步数，从而越来越精准。 steps, then applies that to the strap-only days. The more matching days it has, the more it trusts the estimate.</string>
-    <string name="l10n_steps_calibration_screen_open_noop_near_your_strap_and_e08ddd6d">请在手环附近打开 NOOP 并等待数据同步完成 (如果是全量历史数据同步，可能会花点时间)。 first run). Once a day or two of motion lands, your step estimate and the calibration below will start to fill in.</string>
+    <string name="l10n_steps_calibration_screen_on_the_days_your_phone_also_2f65a14c">在手机也计步的日子里，MOVA 会学习体动数据应该如何映射到实际步数，从而越来越精准。 steps, then applies that to the strap-only days. The more matching days it has, the more it trusts the estimate.</string>
+    <string name="l10n_steps_calibration_screen_open_noop_near_your_strap_and_e08ddd6d">请在手环附近打开 MOVA 并等待数据同步完成 (如果是全量历史数据同步，可能会花点时间)。 first run). Once a day or two of motion lands, your step estimate and the calibration below will start to fill in.</string>
     <string name="l10n_steps_calibration_screen_override_the_automatic_fit_with_your_36a7b6fa">覆盖自动计算出的步数映射系数，改用您自己设定的“每单位体动对应的步数”。这在手机计步不准时很有用。 has no step history to learn from, or the estimate runs consistently high or low. Step all the way down to return to auto.</string>
     <string name="l10n_steps_calibration_screen_phone_77064d52">手机</string>
     <string name="l10n_steps_calibration_screen_shortday_row_day_estimated_row_estimated_f2d71597">%1$s: 预估 %2$s 步，手机记录 %3$s 步 steps, %4$s percent difference</string>
@@ -867,7 +867,7 @@
     <string name="l10n_steps_calibration_screen_takes_effect_on_the_next_analytics_13205327">将在下一次数据分析（同步后）生效。</string>
     <string name="l10n_steps_calibration_screen_these_are_the_days_where_your_ae5c9c2c">这些是你手机也统计了步数的日子，因此 MOVA 可以学习你的运动如何对应步数。或者在下方手动设置系数。</string>
     <string name="l10n_steps_calibration_screen_these_days_are_excluded_from_the_6bedabbf">这些日子被排除在估算之外（改为显示你手机的真实计数）， 它们出现在这里只是为了让你判断估算的准确性。</string>
-    <string name="l10n_steps_calibration_screen_we_re_not_seeing_any_motion_6ac8e092">我们暂未接收到手环的体动数据。步数是根据 WHOOP 传来的体动信号推算的。 banked motion history, so your strap needs to sync that history before NOOP has anything to count.</string>
+    <string name="l10n_steps_calibration_screen_we_re_not_seeing_any_motion_6ac8e092">我们暂未接收到手环的体动数据。步数是根据 WHOOP 传来的体动信号推算的。 banked motion history, so your strap needs to sync that history before MOVA has anything to count.</string>
     <string name="l10n_steps_calibration_screen_whoop_4_0_motion_steps_a63239dc">WHOOP 4.0 · 体动 → 步数换算</string>
     <string name="l10n_strand_components_next_day_38f859dd">下一天</string>
     <string name="l10n_strand_components_previous_day_e2b6b0a1">前一天</string>
@@ -897,7 +897,7 @@
     <string name="l10n_test_centre_screen_older_scheduled_exports_beyond_this_c75723fc">超出该数量的旧计划导出会自动清理，最旧的优先。</string>
     <string name="l10n_test_centre_screen_clear_scheduled_exports_54123329">清除计划导出</string>
     <string name="l10n_test_centre_screen_clear_scheduled_exports_36e93dd0">清除计划导出？</string>
-    <string name="l10n_test_centre_screen_this_deletes_every_scheduled_strap_ea52c535">这会删除 NOOP 保存的所有计划手环日志和原始捕获文件。此操作无法撤销。</string>
+    <string name="l10n_test_centre_screen_this_deletes_every_scheduled_strap_ea52c535">这会删除 MOVA 保存的所有计划手环日志和原始捕获文件。此操作无法撤销。</string>
     <string name="l10n_test_centre_screen_heads_up_this_test_mode_is_8b82ed69">请注意：此测试模式当前处于关闭状态，因此日志中没有包含相关抓取数据。若需... useful report, turn the mode on, reproduce the problem while wearing the strap, then report again.</string>
     <string name="l10n_test_centre_screen_hr_from_ppg_sub_lag_interpolation_a3ed1536">基于 PPG 信号的心率亚延迟插值 (v26 间隙填充算法)</string>
     <string name="l10n_test_centre_screen_hrv_readiness_experimental_924f61bc">HRV 恢复就绪度评分 (实验性功能)</string>
@@ -980,7 +980,7 @@
     <string name="l10n_whoop_model_comparison_screen_close_bbfa773e">关闭</string>
     <string name="l10n_whoop_model_comparison_screen_done_e9b450d1">完成</string>
     <string name="l10n_whoop_model_comparison_screen_feature_ad565d9d">功能特性</string>
-    <string name="l10n_whoop_model_comparison_screen_noop_pairs_with_the_whoop_4_599b088c">NOOP 支持连接 WHOOP 4.0 和 WHOOP 5.0 (含)。它们在绝大多数核心功能上表现一致... heart rate, your scores, buzzing the strap), but a few firmware features differ. Here\'s what each can do, and why.</string>
+    <string name="l10n_whoop_model_comparison_screen_noop_pairs_with_the_whoop_4_599b088c">MOVA 支持连接 WHOOP 4.0 和 WHOOP 5.0 (含)。它们在绝大多数核心功能上表现一致... heart rate, your scores, buzzing the strap), but a few firmware features differ. Here\'s what each can do, and why.</string>
     <string name="l10n_whoop_model_comparison_screen_on_a_whoop_4_0_32a5968d">使用的是 WHOOP 4.0？</string>
     <string name="l10n_whoop_model_comparison_screen_what_each_can_read_and_why_4348bd67">各型号能读取哪些数据，以及为什么</string>
     <string name="l10n_whoop_model_comparison_screen_you_re_not_missing_the_broadcast_1d2fa907">您并没有错过心率广播功能。若想将您的心率共享给健身房器材，...</string>
@@ -1365,7 +1365,7 @@
     <string name="l10n_health_screen_resting_heart_rate_9700f4d8">静息心率</string>
     <string name="l10n_health_screen_skin_temp_a4affc5a">皮肤体温</string>
     <string name="l10n_health_screen_skin_temperature_f59127f6">皮肤体温</string>
-    <string name="l10n_health_screen_spo_respiratory_rate_and_skin_temperature_0ae0ad8f">血氧、呼吸频率和皮肤体温数据仅在睡眠期间有效 aggregates from your most recent imported day; resting HR and HRV update daily. Once NOOP has 14 nights of history, in-range compares each vital to your own baseline (approximate, not medical advice); until then typical adult ranges apply.</string>
+    <string name="l10n_health_screen_spo_respiratory_rate_and_skin_temperature_0ae0ad8f">血氧、呼吸频率和皮肤体温数据仅在睡眠期间有效 aggregates from your most recent imported day; resting HR and HRV update daily. Once MOVA has 14 nights of history, in-range compares each vital to your own baseline (approximate, not medical advice); until then typical adult ranges apply.</string>
     <string name="l10n_health_screen_steps_cdde4f20">步数</string>
     <string name="l10n_health_screen_sharpens_your_vo_max_c9d52991">让你的最大摄氧量更准确</string>
     <string name="l10n_health_screen_vital_signs_e7d9e1b1">生命体征</string>
@@ -1485,7 +1485,7 @@
     <string name="l10n_settings_screen_icon_716f63b9">图标</string>
     <string name="l10n_settings_screen_illness_heads_up_97e10035">生病预警提醒</string>
     <string name="l10n_settings_screen_import_4834caf8">导入…</string>
-    <string name="l10n_settings_screen_importing_overwrites_everything_currently_on_this_297b76ae">导入操作将覆盖此手机上当前存在的所有数据！以防万一，您的旧数据将被备份保存在一个独立文件中。导入完成后，NOOP 需要重新启动才能生效。 Export CSV writes a WHOOP-format zip of your days, sleeps, workouts and journal that re-imports into NOOP on Android or Mac. On-device computed rows are marked APPROXIMATE in its Source column; the .noopbak backup stays the lossless restore path.</string>
+    <string name="l10n_settings_screen_importing_overwrites_everything_currently_on_this_297b76ae">导入操作将覆盖此手机上当前存在的所有数据！以防万一，您的旧数据将被备份保存在一个独立文件中。导入完成后，MOVA 需要重新启动才能生效。 Export CSV writes a WHOOP-format zip of your days, sleeps, workouts and journal that re-imports into MOVA on Android or Mac. On-device computed rows are marked APPROXIMATE in its Source column; the .movabak backup stays the lossless restore path.</string>
     <string name="l10n_settings_screen_keep_connected_in_the_background_44499d45">允许后台保持连接</string>
     <string name="l10n_settings_screen_keep_mova_alive_overnight_e43b2fba">允许 MOVA 彻夜运行</string>
     <string name="l10n_settings_screen_allow_3ad0e369">允许</string>
@@ -1759,7 +1759,7 @@
     <string name="battery_runtime_title">手环电量低</string>
     <string name="battery_runtime_body">你的 WHOOP 还剩 %1$s，今晚请充电。</string>
     <string name="battery_stale_title">WHOOP 上次电量偏低</string>
-    <string name="battery_stale_body">NOOP 上次连接时为 %1$d%%，在 %2$s前。请在今晚之前充电。</string>
+    <string name="battery_stale_body">MOVA 上次连接时为 %1$d%%，在 %2$s前。请在今晚之前充电。</string>
     <string name="battery_low_title">电量低</string>
     <string name="battery_low_body">今晚之前给你的 WHOOP 充电。</string>
     <string name="battery_full_title">手环已充满电</string>
@@ -2251,7 +2251,7 @@
     <string name="today_action_reset_hr_zoom">重置心率缩放</string>
     <string name="today_action_see_what_shaped">查看影响 %1$s 的因素</string>
     <string name="today_action_open_detail">打开%1$s详情</string>
-    <string name="today_action_show_sources">查看 NOOP 同步的数据源</string>
+    <string name="today_action_show_sources">查看 MOVA 同步的数据源</string>
     <string name="today_action_show_workout">查看锻炼详情</string>
     <string name="today_contributors">影响因素</string>
     <string name="today_data_sources">数据源</string>
@@ -2694,16 +2694,16 @@
     <string name="l10n_today_screen_strap_history_still_offloading_80140264">手环历史记录仍在传输</string>
     <string name="l10n_hr_glance_widget_min_lo_max_hi_ef900e49">最低 %1$d • 最高 %2$d</string>
     <string name="l10n_hr_glance_widget_updated_time_1b5feedb">更新于 %1$s</string>
-    <string name="widget_hr_name">NOOP 心率</string>
+    <string name="widget_hr_name">MOVA 心率</string>
     <string name="widget_hr_description">实时心率，并显示最近三小时的曲线。</string>
-    <string name="widget_stress_name">NOOP 压力</string>
+    <string name="widget_stress_name">MOVA 压力</string>
     <string name="hosted_card_stress_title">全天压力变化</string>
     <string name="widget_stress_description">以逐小时曲线显示今天的压力。</string>
     <string name="l10n_today_screen_see_the_charge_trend_9dcbcff7">查看充能趋势</string>
     <string name="l10n_today_screen_every_day_s_score_over_time_a00ea7c7">每天的分数，随时间变化。</string>
     <string name="l10n_app_changelog_a_coach_that_keeps_the_thread_2ee52e0c">能接住话头的教练、主屏幕上的心率，以及不再过度断言的图表</string>
     <string name="charge_legacy_rr_gap_title">早期心跳无法评分</string>
-    <string name="charge_legacy_rr_gap_detail">这一夜是在 NOOP 标记每次心跳来自哪条 WHOOP 5 传输通道之前记录的，因此其间隔混合了两种不同的单位，而且没有保存任何可以区分它们的信息。该夜仍保留在你的历史记录中，从现在起记录的夜晚会正常评分。</string>
+    <string name="charge_legacy_rr_gap_detail">这一夜是在 MOVA 标记每次心跳来自哪条 WHOOP 5 传输通道之前记录的，因此其间隔混合了两种不同的单位，而且没有保存任何可以区分它们的信息。该夜仍保留在你的历史记录中，从现在起记录的夜晚会正常评分。</string>
     <string name="coach_key_rejected_hint">粘贴更正后的密钥。你的对话会保留。</string>
     <string name="coach_key_rejected_placeholder">粘贴你的 %1$s 密钥</string>
     <string name="coach_key_rejected_action">更新密钥</string>
@@ -2792,7 +2792,7 @@
     <string name="l10n_sleep_screen_this_night_scored_high_efficiency_but_a11d90eb">这一晚睡眠效率很高，但深睡和快速眼动睡眠极少。这更可能是睡眠阶段判定的误差，而非真正的恢复不足。总计数值保持不变，请谨慎解读各阶段占比。</string>
     <string name="l10n_health_screen_over_reports_r_r_so_no_9d050d53">R-R 间期计数偏多，因此不显示数值</string>
     <string name="l10n_settings_screen_check_current_name_read_only_acb2f01a">读取当前名称（只读）</string>
-    <string name="l10n_settings_screen_renaming_is_not_supported_on_a_02f7af2c">WHOOP 5.0 或 MG 暂不支持重命名。NOOP 可以向手环查询当前名称，这一步决定重命名是否可行。</string>
+    <string name="l10n_settings_screen_renaming_is_not_supported_on_a_02f7af2c">WHOOP 5.0 或 MG 暂不支持重命名。MOVA 可以向手环查询当前名称，这一步决定重命名是否可行。</string>
     <string name="l10n_settings_screen_experimental_on_a_whoop_5_0_711d5341">在 WHOOP 5.0 或 MG 上属实验功能：该命令从未在此代手环上得到确认。它可以撤销，若有异常请再次重命名，并用读取当前名称确认是否生效。</string>
     <string name="l10n_smart_alarm_screen_alarm_in_1_s_688166e3">闹钟将在 %1$s 后响起</string>
     <string name="l10n_smart_alarm_screen_alarm_in_less_than_a_minute_9821dce0">闹钟将在一分钟内响起</string>
@@ -2809,7 +2809,7 @@
     <string name="l10n_settings_screen_bold_19e07430">粗体</string>
     <string name="l10n_settings_screen_softer_9edfeba1">更柔和</string>
     <string name="oura_notify_mask_full_title">Oura 通知掩码 ff（实验性）</string>
-    <string name="oura_notify_mask_full_desc">下次连接时发送官方应用的 SetNotification 掩码（1c 01 ff），而不是 NOOP 的 3f。戒指为官方应用把约 10 个数据包打包进一条通知，为 NOOP 只发一个（读取慢 9 倍）；这是第一个候选开关。默认关闭；关闭后的下一次连接恢复为 3f。请在腕带日志中查看“-> notify_all(ff)”，并在原始捕获中比较通知大小。</string>
+    <string name="oura_notify_mask_full_desc">下次连接时发送官方应用的 SetNotification 掩码（1c 01 ff），而不是 MOVA 的 3f。戒指为官方应用把约 10 个数据包打包进一条通知，为 MOVA 只发一个（读取慢 9 倍）；这是第一个候选开关。默认关闭；关闭后的下一次连接恢复为 3f。请在腕带日志中查看“-> notify_all(ff)”，并在原始捕获中比较通知大小。</string>
     <string name="data_sources_whoop_live_subtitle">通过 Bluetooth 直接连接手环：无需 WHOOP 应用，也无需云端。手环还可以将心率作为标准 Bluetooth 传感器进行广播。</string>
     <string name="data_sources_band_broadcast_description">通过 Bluetooth 将手环自身的实时心率广播给 Garmin、Zwift 或健身器材。</string>
     <string name="whoop4_direct_broadcast_explainer">WHOOP 4.0 可以直接广播心率。打开“数据来源”，启用“从手环广播心率”，即可连接 Zwift、Peloton、Garmin 或健身器材。需要时也可以使用“从此手机广播心率”。</string>

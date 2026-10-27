@@ -45,7 +45,7 @@ class StressPersonalBaselineSurfaceTest {
             "Today must pass the user's selected personal-baseline preference",
             Regex(
                 "StressWidgetProducer\\.todayCurve\\([\\s\\S]*?" +
-                    "personalBaseline\\s*=\\s*MovaPrefs\\.stressPersonalBaseline\\(context\\)",
+                    "personalBaseline\\s*=\\s*NoopPrefs\\.stressPersonalBaseline\\(context\\)",
             ).containsMatchIn(today),
         )
         // A SLOT PER LENS, not one slot that compares the lens. Comparing kept the two surfaces from
@@ -62,7 +62,7 @@ class StressPersonalBaselineSurfaceTest {
         )
         assertTrue(
             "Today must not seed a personal-lens card from the widget's default-lens snapshot",
-            today.contains("if (MovaPrefs.stressPersonalBaseline(context)) return@LaunchedEffect"),
+            today.contains("if (NoopPrefs.stressPersonalBaseline(context)) return@LaunchedEffect"),
         )
     }
 

@@ -11,7 +11,7 @@ final class HostedCardPrefsTests: XCTestCase {
     func testRawValuesAreTheFrozenNamespacedContract() {
         XCTAssertEqual(HostedCard.sleepMarks.rawValue, "sleep.sleepMarks")
         XCTAssertEqual(HostedCard.asleepDuration.rawValue, "sleep.asleepDuration")
-        // Byte-identical to the Kotlin `HostedCard.STRESS_TODAY`. This id rides .noopbak, so a
+        // Byte-identical to the Kotlin `HostedCard.STRESS_TODAY`. This id rides .movabak, so a
         // difference of one character means an Android backup restored here silently drops the card.
         XCTAssertEqual(HostedCard.stressToday.rawValue, "stress.today")
         XCTAssertEqual(HostedCard.trendHRV.rawValue, "trends.hrv")

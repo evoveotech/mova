@@ -2,9 +2,9 @@ package com.mova.data
 
 import android.content.Context
 import androidx.room.withTransaction
-import com.noop.protocol.DroppedRtcEvent
-import com.noop.protocol.RrSourceChannel
-import com.noop.protocol.Whoop5Ecg
+import com.mova.protocol.DroppedRtcEvent
+import com.mova.protocol.RrSourceChannel
+import com.mova.protocol.Whoop5Ecg
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -97,7 +97,7 @@ data class StreamBatch(
      * #891: one full-frame hex sample per type in [unhandledPacketTypes], keyed the same way, taken from
      * the first such frame in the batch.
      *
-     * The census alone tells a reporter that their firmware banks a record NOOP cannot read, and then
+     * The census alone tells a reporter that their firmware banks a record MOVA cannot read, and then
      * asks them to report it — while carrying none of the bytes anyone would need to map it. The dropped
      * frame is not archived either: `rejectedHistoricalRecords` only ever holds type-47, so these bytes
      * existed nowhere. Diag only (excluded from [isEmpty]). Mirrors Swift `Streams.unhandledPacketSamples`.
@@ -809,7 +809,7 @@ class WhoopRepository(
         // See StoreProbeTally. Instrumentation only.
         val started = System.nanoTime()
         val present = dao.hasHrInWindow(deviceId, from, to)
-        com.noop.analytics.StoreProbeTally.recordOwnerHr(System.nanoTime() - started)
+        com.mova.analytics.StoreProbeTally.recordOwnerHr(System.nanoTime() - started)
         return present
     }
 
@@ -820,7 +820,7 @@ class WhoopRepository(
         // Timed here for the same budget reason as [hasHrInWindow]; see StoreProbeTally.
         val started = System.nanoTime()
         val witness = dao.gravityWitnessInWindow(deviceId, from, to)
-        com.noop.analytics.StoreProbeTally.recordGravityFp(System.nanoTime() - started)
+        com.mova.analytics.StoreProbeTally.recordGravityFp(System.nanoTime() - started)
         return witness.c to witness.m
     }
 
@@ -1262,17 +1262,17 @@ class WhoopRepository(
      * Cost is one COUNT plus one MAX per id via [hrFingerprintWindow], index range walks that materialise
      * no rows, against the full per-day row fetches a caller would otherwise repeat. Compared only to
      * itself, so the format carries no contract beyond equality. One caller does persist a value
-     * ([com.noop.widget.StressWidgetRefresh.storedFingerprint], whose worker has no process memory
+     * ([com.mova.widget.StressWidgetRefresh.storedFingerprint], whose worker has no process memory
      * between wakes), and a stored value only ever compares equal to one written in the same format, so
      * changing the format costs one extra scoring pass and can never produce a false hit. The Swift
      * `Repository.hrFingerprintUnion` is a twin in ROLE only, encoding the same facts differently; there
      * is no byte-identity contract between them and no oracle asserting one.
      *
      * The single union witness for every caller (#2566): the cycle load cache in
-     * [com.noop.analytics.PhysiologicalStepCycleEngine], the daytime stress lens memo in
-     * [com.noop.ui.selectedDaytimeStressMode], and all three stress gates standing in front of a union
-     * read (#2710) — [com.noop.widget.StressWidgetProducer]'s memo, the Stress screen's periodic
-     * re-read, and [com.noop.widget.StressWidgetRefresh.storedFingerprint]'s stored value. Two of these
+     * [com.mova.analytics.PhysiologicalStepCycleEngine], the daytime stress lens memo in
+     * [com.mova.ui.selectedDaytimeStressMode], and all three stress gates standing in front of a union
+     * read (#2710) — [com.mova.widget.StressWidgetProducer]'s memo, the Stress screen's periodic
+     * re-read, and [com.mova.widget.StressWidgetRefresh.storedFingerprint]'s stored value. Two of these
      * that were free to disagree is what #2566 removed, so route a new caller here rather than adding
      * another.
      */
@@ -1459,7 +1459,7 @@ class WhoopRepository(
 
     suspend fun isWhoop5RrSource(deviceId: String, unlabelledAliasOfWhoop5: Boolean = false): Boolean {
         val owner = dao.pairedDevice(deviceId)
-        val known = com.noop.protocol.DeviceFamily.confirmedRegistryFamily(owner?.model, owner?.brand)
+        val known = com.mova.protocol.DeviceFamily.confirmedRegistryFamily(owner?.model, owner?.brand)
         val nonWhoop = !owner?.brand.isNullOrEmpty() && !owner?.brand.equals("WHOOP", ignoreCase = true)
         var tagged = known == null && !nonWhoop && dao.hasWhoop5RrSource(deviceId)
         // Re-pairing leaves some callers and historical rows under the canonical alias. Resolve
@@ -1469,7 +1469,7 @@ class WhoopRepository(
             val active = dao.activeDeviceId()
             if (active != null && active != deviceId) tagged = isWhoop5RrSource(active)
         }
-        return com.noop.protocol.Whoop5RR.usesCanonicalSource(owner?.model, owner?.brand, tagged || unlabelledAliasOfWhoop5)
+        return com.mova.protocol.Whoop5RR.usesCanonicalSource(owner?.model, owner?.brand, tagged || unlabelledAliasOfWhoop5)
     }
 
     /** The earliest beat this device has banked that the unit policy can actually score, or null when
@@ -1530,8 +1530,8 @@ class WhoopRepository(
     /** Whether the device registry CONFIRMS this owner is a WHOOP 4, so its type-47 history is scorable. */
     private suspend fun isWhoop4RrSource(deviceId: String): Boolean {
         val owner = dao.pairedDevice(deviceId)
-        return com.noop.protocol.DeviceFamily.confirmedRegistryFamily(owner?.model, owner?.brand) ==
-            com.noop.protocol.DeviceFamily.WHOOP4
+        return com.mova.protocol.DeviceFamily.confirmedRegistryFamily(owner?.model, owner?.brand) ==
+            com.mova.protocol.DeviceFamily.WHOOP4
     }
 
     /** R-R beats over active strap + canonical history. Exact duplicate beats are removed with the
@@ -1619,7 +1619,7 @@ class WhoopRepository(
     //
     // Mirrors macOS Repository's workout-editing surface. Manual workouts live under the strap source
     // ([strapDeviceId], source "manual") , the same place live-tracked sessions land. Grandfathered
-    // detected bouts live under "<strapDeviceId>-noop" with sport "detected"; the engine no longer
+    // detected bouts live under "<strapDeviceId>-mova" with sport "detected"; the engine no longer
     // creates or reconciles them, but their durable dismissal path remains supported.
 
     /** Dismissed detected-bout markers for the computed source of [strapDeviceId]. */
@@ -1675,7 +1675,7 @@ class WhoopRepository(
      *  - an IMPORTED row is never passed here as `replacing` (duplicating one is a pure add).
      */
     suspend fun saveManualWorkout(row: WorkoutRow, replacing: WorkoutRow? = null) {
-        if (replacing != null && replacing.source.lowercase().endsWith("-noop")) {
+        if (replacing != null && replacing.source.lowercase().endsWith("-mova")) {
             dao.upsertWorkouts(listOf(row))
             dismissDetected(replacing)
             return
@@ -1710,7 +1710,7 @@ class WhoopRepository(
      * now. No-op when the row isn't a detected bout. (#107/#2187)
      */
     suspend fun dismissDetected(row: WorkoutRow) {
-        if (!row.source.lowercase().endsWith("-noop")) return
+        if (!row.source.lowercase().endsWith("-mova")) return
         // Marker carries the bout's [startTs, endTs] span; the suggestion path preserves its historical
         // half-open overlap semantics even though the analytics engine no longer creates generic rows.
         dao.insertDismissed(listOf(DismissedWorkout(row.deviceId, row.startTs, row.endTs)))
@@ -2198,7 +2198,7 @@ class WhoopRepository(
         List<SleepSession> =
         dedupSleepBlocks(rawWhoopSourceIds(deviceId).flatMap { dao.sleepSessions(it, from, to, limit) })
 
-    /** The COMPUTED ("-noop") twin of [sleepSessionsUnion]: all computed sleep blocks across the computed
+    /** The COMPUTED ("-mova") twin of [sleepSessionsUnion]: all computed sleep blocks across the computed
      *  union ids, near-identical nights collapsed (active's computed sibling first). Mirrors Swift
      *  Repository.unionComputedSleepSessions. */
     suspend fun computedSleepSessionsUnion(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT):
@@ -2226,7 +2226,7 @@ class WhoopRepository(
         val computed = computedSleepSessionsUnion(deviceId, lo, hi)
         fun endDay(s: SleepSession): String {
             val offsetSec = (java.util.TimeZone.getDefault().getOffset(s.endTs * 1000) / 1000).toLong()
-            return com.noop.analytics.AnalyticsEngine.dayString(s.endTs, offsetSec)
+            return com.mova.analytics.AnalyticsEngine.dayString(s.endTs, offsetSec)
         }
         val importedDays = imported.mapTo(HashSet(), ::endDay)
         val computedKept = computed.filter { endDay(it) !in importedDays }
@@ -2241,8 +2241,8 @@ class WhoopRepository(
     suspend fun workoutsUnion(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT): List<WorkoutRow> =
         dedupWorkoutsByKey(rawWhoopSourceIds(deviceId).flatMap { dao.workouts(it, from, to, limit) })
 
-    /** The COMPUTED ("-noop") twin of [workoutsUnion], including grandfathered detected sessions retained
-     *  under "<importedDeviceId>-noop", across the computed union ids. */
+    /** The COMPUTED ("-mova") twin of [workoutsUnion], including grandfathered detected sessions retained
+     *  under "<importedDeviceId>-mova", across the computed union ids. */
     suspend fun detectedWorkoutsUnion(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT): List<WorkoutRow> =
         dedupWorkoutsByKey(rawWhoopSourceIds(deviceId).map { "$it-mova" }
             .flatMap { dao.workouts(it, from, to, limit) })

@@ -24,71 +24,71 @@ import android.os.Looper
 import android.os.ParcelUuid
 import android.os.SystemClock
 import android.util.Log
-import com.noop.NoopApplication
-import com.noop.data.HrRow
-import com.noop.data.InsertCounts
-import com.noop.data.RrRow
-import com.noop.data.EventEntry
-import com.noop.data.StandardHrMapping
-import com.noop.data.StreamBatch
-import com.noop.data.StreamPersistence
-import com.noop.protocol.CommandNames
-import com.noop.protocol.Whoop5Ecg
-import com.noop.protocol.Whoop5EcgProbe
-import com.noop.protocol.Whoop5RawImu
-import com.noop.testcentre.ImuSessionFileStore
-import com.noop.data.WhoopRepository
-import com.noop.protocol.AlarmPayload
-import com.noop.protocol.DYN_ACCEL_STILL_THRESHOLD_G
-import com.noop.protocol.BackfillCaptureJsonl
-import com.noop.protocol.BackfillCaptureRecord
-import com.noop.protocol.BackfillCaptureSummary
-import com.noop.protocol.wireName
-import com.noop.protocol.CommandNumber
-import com.noop.protocol.FeatureFlagWriteGate
-import com.noop.protocol.R22DisableReport
-import com.noop.protocol.DeviceFamily
-import com.noop.protocol.DeviceConfigReadProbe
-import com.noop.protocol.DeviceConfigReadProbeReport
-import com.noop.protocol.DeviceConfigWriteGate
-import com.noop.protocol.BroadcastHrGateReport
-import com.noop.protocol.EcgRawDataGateReport
-import com.noop.protocol.FeatureFlagProbe
-import com.noop.protocol.FeatureFlagProbeReport
-import com.noop.protocol.Framing
-import com.noop.protocol.HapticClock
-import com.noop.protocol.Reassembler
-import com.noop.protocol.Whoop5Variant
-import com.noop.protocol.RebootProbeVariant
-import com.noop.protocol.Streams
-import com.noop.protocol.StandardHrContact
-import com.noop.protocol.Whoop5Config
-import com.noop.protocol.extractStreams
-import com.noop.protocol.WhoopGattServiceFamily
-import com.noop.protocol.whoopGattScanDecision
-import com.noop.protocol.toHexLower
-import com.noop.analytics.Baselines
-import com.noop.analytics.BatterySocLine
-import com.noop.analytics.ConnectionReadout
-import com.noop.analytics.IntelligenceEngine
-import com.noop.analytics.NapDetector
-import com.noop.analytics.NapPrefs
-import com.noop.analytics.NapVerdict
-import com.noop.analytics.RegistryDayOwnerSource
-import com.noop.analytics.SedentaryDetector
-import com.noop.analytics.StressOnsetDetector
-import com.noop.analytics.WorkoutDetector
-import com.noop.data.NapStore
-import com.noop.ingest.HealthConnectWriter
-import com.noop.notif.InactivityNotifier
-import com.noop.ui.BiofeedbackPrefs
-import com.noop.ui.HrvWindow
-import com.noop.ui.InactivityPrefs
-import com.noop.ui.NoopPrefs
-import com.noop.ui.NotifPrefs
-import com.noop.ui.ProfileStore
-import com.noop.ui.StressNudgeCenter
-import com.noop.ui.UnitPrefs
+import com.mova.MovaApplication
+import com.mova.data.HrRow
+import com.mova.data.InsertCounts
+import com.mova.data.RrRow
+import com.mova.data.EventEntry
+import com.mova.data.StandardHrMapping
+import com.mova.data.StreamBatch
+import com.mova.data.StreamPersistence
+import com.mova.protocol.CommandNames
+import com.mova.protocol.Whoop5Ecg
+import com.mova.protocol.Whoop5EcgProbe
+import com.mova.protocol.Whoop5RawImu
+import com.mova.testcentre.ImuSessionFileStore
+import com.mova.data.WhoopRepository
+import com.mova.protocol.AlarmPayload
+import com.mova.protocol.DYN_ACCEL_STILL_THRESHOLD_G
+import com.mova.protocol.BackfillCaptureJsonl
+import com.mova.protocol.BackfillCaptureRecord
+import com.mova.protocol.BackfillCaptureSummary
+import com.mova.protocol.wireName
+import com.mova.protocol.CommandNumber
+import com.mova.protocol.FeatureFlagWriteGate
+import com.mova.protocol.R22DisableReport
+import com.mova.protocol.DeviceFamily
+import com.mova.protocol.DeviceConfigReadProbe
+import com.mova.protocol.DeviceConfigReadProbeReport
+import com.mova.protocol.DeviceConfigWriteGate
+import com.mova.protocol.BroadcastHrGateReport
+import com.mova.protocol.EcgRawDataGateReport
+import com.mova.protocol.FeatureFlagProbe
+import com.mova.protocol.FeatureFlagProbeReport
+import com.mova.protocol.Framing
+import com.mova.protocol.HapticClock
+import com.mova.protocol.Reassembler
+import com.mova.protocol.Whoop5Variant
+import com.mova.protocol.RebootProbeVariant
+import com.mova.protocol.Streams
+import com.mova.protocol.StandardHrContact
+import com.mova.protocol.Whoop5Config
+import com.mova.protocol.extractStreams
+import com.mova.protocol.WhoopGattServiceFamily
+import com.mova.protocol.whoopGattScanDecision
+import com.mova.protocol.toHexLower
+import com.mova.analytics.Baselines
+import com.mova.analytics.BatterySocLine
+import com.mova.analytics.ConnectionReadout
+import com.mova.analytics.IntelligenceEngine
+import com.mova.analytics.NapDetector
+import com.mova.analytics.NapPrefs
+import com.mova.analytics.NapVerdict
+import com.mova.analytics.RegistryDayOwnerSource
+import com.mova.analytics.SedentaryDetector
+import com.mova.analytics.StressOnsetDetector
+import com.mova.analytics.WorkoutDetector
+import com.mova.data.NapStore
+import com.mova.ingest.HealthConnectWriter
+import com.mova.notif.InactivityNotifier
+import com.mova.ui.BiofeedbackPrefs
+import com.mova.ui.HrvWindow
+import com.mova.ui.InactivityPrefs
+import com.mova.ui.NoopPrefs
+import com.mova.ui.NotifPrefs
+import com.mova.ui.ProfileStore
+import com.mova.ui.StressNudgeCenter
+import com.mova.ui.UnitPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -599,7 +599,7 @@ class WhoopBleClient(
         private const val LOG_BUFFER_MAX = 5000
 
         /** Where the #1263 ring kept the log in SharedPreferences, read once to carry it over to disk
-         *  ([com.noop.ui.StrapLogArchive]). The same keys as iOS's UserDefaults ring: the tail newline-joined,
+         *  ([com.mova.ui.StrapLogArchive]). The same keys as iOS's UserDefaults ring: the tail newline-joined,
          *  the runs a JSON array of newline-joined blocks, each beginning with its header. */
         private const val LEGACY_STRAP_LOG_TAIL_KEY = "strapLog.tail"
         private const val LEGACY_STRAP_LOG_GENERATIONS_KEY = "strapLog.generations"
@@ -1852,8 +1852,8 @@ class WhoopBleClient(
          * 109, the payload stays whole, because there the bytes ARE the evidence the census exists for.
          */
         internal fun maskPackAddrInEventPayload(payloadHex: String, frame: ByteArray): String {
-            if (frame.size <= 10 || (frame[10].toInt() and 0xFF) != com.noop.protocol.BatteryPackInfo.PACK_INFO_EVENT) return payloadHex
-            val info = com.noop.protocol.BatteryPackInfo.decodeEventFrame(frame)
+            if (frame.size <= 10 || (frame[10].toInt() and 0xFF) != com.mova.protocol.BatteryPackInfo.PACK_INFO_EVENT) return payloadHex
+            val info = com.mova.protocol.BatteryPackInfo.decodeEventFrame(frame)
             if (info == null || !info.present) return payloadHex
             val from = 5 * 2
             val to = from + 12
@@ -1886,7 +1886,7 @@ class WhoopBleClient(
          */
         internal fun formatBatteryPackProbe(frame: ByteArray, cmdOff: Int): String {
             val sb = StringBuilder()
-            val info = com.noop.protocol.BatteryPackInfo.decode(frame, cmdOff)
+            val info = com.mova.protocol.BatteryPackInfo.decode(frame, cmdOff)
             sb.append("GET_BATTERY_PACK_INFO (151) response, ${frame.size} bytes, cmdOff=$cmdOff\n")
             // The dump is the evidence, so it stays whole EXCEPT the six address bytes, and only once
             // `decode` has confirmed the layout. `redactStrapLogPii` lifts the serial out of a hex run
@@ -1917,7 +1917,7 @@ class WhoopBleClient(
             // `handleCommandResponse` already learned this and says so; a probe that prints them raw
             // would walk both straight back out. Three characters tell two packs apart, and the first
             // and last octet tell two addresses apart, which is all a diagnostic needs.
-            sb.append("serial  = ${com.noop.data.WhoopSerialIdentity.logSafe(info.serial)}\n")
+            sb.append("serial  = ${com.mova.data.WhoopSerialIdentity.logSafe(info.serial)}\n")
             sb.append("bt addr = ${maskPackBtAddr(info.btAddr)}\n")
             // Read the SoC word straight from the frame rather than reconstructing it from the decoded
             // Double — decode() already bounds-checked this offset when it returned present=true, and a
@@ -1977,8 +1977,8 @@ class WhoopBleClient(
          * 109, the payload stays whole, because there the bytes ARE the evidence the census exists for.
          */
         internal fun maskPackAddrInEventPayload(payloadHex: String, frame: ByteArray): String {
-            if (frame.size <= 10 || (frame[10].toInt() and 0xFF) != com.noop.protocol.BatteryPackInfo.PACK_INFO_EVENT) return payloadHex
-            val info = com.noop.protocol.BatteryPackInfo.decodeEventFrame(frame)
+            if (frame.size <= 10 || (frame[10].toInt() and 0xFF) != com.mova.protocol.BatteryPackInfo.PACK_INFO_EVENT) return payloadHex
+            val info = com.mova.protocol.BatteryPackInfo.decodeEventFrame(frame)
             if (info == null || !info.present) return payloadHex
             val from = 5 * 2
             val to = from + 12
@@ -2011,7 +2011,7 @@ class WhoopBleClient(
          */
         internal fun formatBatteryPackProbe(frame: ByteArray, cmdOff: Int): String {
             val sb = StringBuilder()
-            val info = com.noop.protocol.BatteryPackInfo.decode(frame, cmdOff)
+            val info = com.mova.protocol.BatteryPackInfo.decode(frame, cmdOff)
             sb.append("GET_BATTERY_PACK_INFO (151) response, ${frame.size} bytes, cmdOff=$cmdOff\n")
             // The dump is the evidence, so it stays whole EXCEPT the six address bytes, and only once
             // `decode` has confirmed the layout. `redactStrapLogPii` lifts the serial out of a hex run
@@ -2042,7 +2042,7 @@ class WhoopBleClient(
             // `handleCommandResponse` already learned this and says so; a probe that prints them raw
             // would walk both straight back out. Three characters tell two packs apart, and the first
             // and last octet tell two addresses apart, which is all a diagnostic needs.
-            sb.append("serial  = ${com.noop.data.WhoopSerialIdentity.logSafe(info.serial)}\n")
+            sb.append("serial  = ${com.mova.data.WhoopSerialIdentity.logSafe(info.serial)}\n")
             sb.append("bt addr = ${maskPackBtAddr(info.btAddr)}\n")
             // Read the SoC word straight from the frame rather than reconstructing it from the decoded
             // Double — decode() already bounds-checked this offset when it returned present=true, and a
@@ -3250,11 +3250,11 @@ class WhoopBleClient(
 
     // ── The strap log on disk ──────────────────────────────────────────────────────────────────────────
     // The in-memory [logBuffer] dies with the process and keeps 5,000 lines. Every line also goes to disk
-    // ([com.noop.ui.StrapLogArchive], twin of iOS's), so an export carries the runs before a restart and all of
+    // ([com.mova.ui.StrapLogArchive], twin of iOS's), so an export carries the runs before a restart and all of
     // this one. Opened at the first line or export of the process; that first use also carries over what the
     // #1263 SharedPreferences ring kept, then drops its keys.
-    private val strapLogArchive: com.noop.ui.StrapLogArchive by lazy {
-        val archive = com.noop.ui.StrapLogArchive(java.io.File(context.filesDir, "strap-log"))
+    private val strapLogArchive: com.mova.ui.StrapLogArchive by lazy {
+        val archive = com.mova.ui.StrapLogArchive(java.io.File(context.filesDir, "strap-log"))
         runCatching {
             val prefs = context.getSharedPreferences("noop_prefs", Context.MODE_PRIVATE)
             val tail = prefs.getString(LEGACY_STRAP_LOG_TAIL_KEY, null).orEmpty()
@@ -3265,7 +3265,7 @@ class WhoopBleClient(
                     (0 until arr.length()).map { i -> arr.getString(i).let { if (it.isEmpty()) emptyList() else it.split('\n') } }
                 }.getOrNull()
             }.orEmpty()
-            archive.importLegacy(com.noop.ui.StrapLogArchive.legacyRingLines(runs, tail, System.currentTimeMillis()))
+            archive.importLegacy(com.mova.ui.StrapLogArchive.legacyRingLines(runs, tail, System.currentTimeMillis()))
             prefs.edit().remove(LEGACY_STRAP_LOG_TAIL_KEY).remove(LEGACY_STRAP_LOG_GENERATIONS_KEY).apply()
         }
         archive
@@ -3495,7 +3495,7 @@ class WhoopBleClient(
                         // re-folds (see StepsMotionCache).
                         stepsMotionCacheGet = { NoopPrefs.stepsMotionCache(context) },
                         stepsMotionCacheSet = { NoopPrefs.setStepsMotionCache(context, it) },
-                        // Manual "Recalibrate baseline" anchor (noop.hrvBaselineEpoch, whole seconds in a
+                        // Manual "Recalibrate baseline" anchor (mova.hrvBaselineEpoch, whole seconds in a
                         // Long). The analytics layer is Context-free, so read it here and thread it down so
                         // the post-backfill scoring pass honours the recalibration too — not just the UI's
                         // 15-min loop. 0 = no recalibration.
@@ -5134,7 +5134,7 @@ class WhoopBleClient(
         // the UI is one refactor away from being gone. The COMMAND_RESPONSE is logged, so a strap log is
         // what settles whether the frame was accepted.
         if (connectedFamily == DeviceFamily.WHOOP5) {
-            if (!testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+            if (!testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
                 _state.update { it.copy(renameStatus = "5/MG renaming is experimental. Turn on Test Centre, Connection first.") }
                 log("Strap rename: 5/MG write refused, Test Centre Connection is off (#2338)")
                 return
@@ -6240,7 +6240,7 @@ class WhoopBleClient(
                     previouslyRefused = refused,
                     silentLinksSoFar = silentLinksNow,
                     inconclusiveLinksSoFar = inconclusiveLinksNow,
-                )?.let { log(it, com.noop.testcentre.TestDomain.CONNECTION) }
+                )?.let { log(it, com.mova.testcentre.TestDomain.CONNECTION) }
             }
             return
         }
@@ -6616,7 +6616,7 @@ class WhoopBleClient(
 
     /**
      * Arm the strap's **firmware** alarm for [epochSec] (absolute UTC seconds). WHOOP 4.0 fires
-     * at that instant even if the phone is asleep or NOOP is closed. SET_CLOCK is sent first so the
+     * at that instant even if the phone is asleep or MOVA is closed. SET_CLOCK is sent first so the
      * strap's RTC is UTC-correct (a wrong RTC fires the alarm at the wrong wall-clock time). The 4.0
      * payload is `[0x01] + u32 LE epoch + [0x00, 0x00] + [0x00, 0x00]` (9 bytes — see
      * [whoop4AlarmPayload]; the trailing two bytes are the haptic-mode field the official app sends,
@@ -7611,7 +7611,7 @@ class WhoopBleClient(
                             waitedSeconds = (System.currentTimeMillis() - since) / 1000,
                             attempts = failedReconnectAttempts))
                     }
-                    // #1030 (ryanbr): a real link is up — cancel any pending involuntary reconnect so a
+                    // #1030 (legacy): a real link is up — cancel any pending involuntary reconnect so a
                     // stale backoff timer can't fire and reset+close this connection.
                     cancelPendingReconnect()
                     // #1881: attribute this link to the strap that actually connected, before anything
@@ -7946,7 +7946,7 @@ class WhoopBleClient(
                 // between links — a bond acquired, a hello written, the opt-in flipped. Seven lines
                 // against that sibling's thirty, so a reconnect loop costs a quarter as much as the
                 // enumeration that deliberately declined to repeat.
-                if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+                if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
                     val notifyDump = runCatching {
                         WHOOP5_NOTIFY_CHARS.mapNotNull { u ->
                             whoop5.getCharacteristic(u)?.let { ch ->
@@ -7966,7 +7966,7 @@ class WhoopBleClient(
                         }.getOrDefault(false),
                         notifyChars = notifyDump,
                     )) {
-                        log(line, com.noop.testcentre.TestDomain.CONNECTION)
+                        log(line, com.mova.testcentre.TestDomain.CONNECTION)
                     }
                 }
                 // #1949: and what we HAVE with the strap, next to what it offers. The sibling dump above
@@ -7982,7 +7982,7 @@ class WhoopBleClient(
                 // between links — a bond acquired, a hello written, the opt-in flipped. Seven lines
                 // against that sibling's thirty, so a reconnect loop costs a quarter as much as the
                 // enumeration that deliberately declined to repeat.
-                if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+                if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
                     val notifyDump = runCatching {
                         WHOOP5_NOTIFY_CHARS.mapNotNull { u ->
                             whoop5.getCharacteristic(u)?.let { ch ->
@@ -8002,7 +8002,7 @@ class WhoopBleClient(
                         }.getOrDefault(false),
                         notifyChars = notifyDump,
                     )) {
-                        log(line, com.noop.testcentre.TestDomain.CONNECTION)
+                        log(line, com.mova.testcentre.TestDomain.CONNECTION)
                     }
                 }
             } else {
@@ -8349,7 +8349,7 @@ class WhoopBleClient(
      * one per frame: a noisy link rejects continuously, and a per-frame line would bury the transition
      * that carries the information.
      */
-    private val loggedRejectReasons = HashSet<com.noop.protocol.FrameRejectReason>()
+    private val loggedRejectReasons = HashSet<com.mova.protocol.FrameRejectReason>()
 
     // #1635: rows ACCEPTED on this link, split by PATH. The realtime decoder (`extractStreams`) only
     // ever produces hr/rr/events/battery; gravity, resp, skinTemp, spo2 and steps arrive solely through
@@ -8727,7 +8727,7 @@ class WhoopBleClient(
                         // and neither of them touches sync state.
                         // The decision itself lives in `DataRange.acceptsReply`, the twin of the Swift
                         // predicate, so a unit test can hold the gate instead of only the parse.
-                        val acceptsWindow = com.noop.protocol.DataRange.acceptsReply(
+                        val acceptsWindow = com.mova.protocol.DataRange.acceptsReply(
                             frame, cmdOff, CommandNumber.GET_DATA_RANGE.rawValue,
                         ) { parsed.ok }
                         if (!acceptsWindow) {
@@ -8874,7 +8874,7 @@ class WhoopBleClient(
                             // These two facts separate those, and the store already has both. Rides EVERY
                             // export, because the wearer who needs it is the one who did not know to turn
                             // a mode on. Pure formatter, no behaviour change. Twin of the Apple emit.
-                            if (testCentre.active(com.noop.testcentre.TestDomain.UNIVERSAL)) {
+                            if (testCentre.active(com.mova.testcentre.TestDomain.UNIVERSAL)) {
                                 // Three indexed reads, so OFF the BLE callback thread: this is
                                 // observability and must never sit in front of the connection path.
                                 ioScope.launch {
@@ -8888,7 +8888,7 @@ class WhoopBleClient(
                                         if (!repository.isWhoop5RrSource(deviceId)) {
                                             null
                                         } else {
-                                            com.noop.analytics.ConnectionTrace.rrTransportLine(
+                                            com.mova.analytics.ConnectionTrace.rrTransportLine(
                                                 strictWhoop5 = true,
                                                 firstRecordedUnix = repository.firstRecordedRrTs(deviceId),
                                                 firstScorableUnix =
@@ -8899,7 +8899,7 @@ class WhoopBleClient(
                                     // Silent when it cannot read its inputs: a diagnostic that cannot
                                     // measure says nothing rather than guessing, so the line is absent.
                                     if (rrLine != null) {
-                                        log(rrLine, com.noop.testcentre.TestDomain.UNIVERSAL)
+                                        log(rrLine, com.mova.testcentre.TestDomain.UNIVERSAL)
                                     }
                                 }
                             }
@@ -8946,7 +8946,7 @@ class WhoopBleClient(
                             // These two facts separate those, and the store already has both. Rides EVERY
                             // export, because the wearer who needs it is the one who did not know to turn
                             // a mode on. Pure formatter, no behaviour change. Twin of the Apple emit.
-                            if (testCentre.active(com.noop.testcentre.TestDomain.UNIVERSAL)) {
+                            if (testCentre.active(com.mova.testcentre.TestDomain.UNIVERSAL)) {
                                 // Three indexed reads, so OFF the BLE callback thread: this is
                                 // observability and must never sit in front of the connection path.
                                 ioScope.launch {
@@ -8960,7 +8960,7 @@ class WhoopBleClient(
                                         if (!repository.isWhoop5RrSource(deviceId)) {
                                             null
                                         } else {
-                                            com.noop.analytics.ConnectionTrace.rrTransportLine(
+                                            com.mova.analytics.ConnectionTrace.rrTransportLine(
                                                 strictWhoop5 = true,
                                                 firstRecordedUnix = repository.firstRecordedRrTs(deviceId),
                                                 firstScorableUnix =
@@ -8971,7 +8971,7 @@ class WhoopBleClient(
                                     // Silent when it cannot read its inputs: a diagnostic that cannot
                                     // measure says nothing rather than guessing, so the line is absent.
                                     if (rrLine != null) {
-                                        log(rrLine, com.noop.testcentre.TestDomain.UNIVERSAL)
+                                        log(rrLine, com.mova.testcentre.TestDomain.UNIVERSAL)
                                     }
                                 }
                             }
@@ -9143,7 +9143,7 @@ class WhoopBleClient(
      * packet type the decoder actually read (a rejected frame keeps it). Twin of the Swift
      * `FrameRouter.noteRejectedFrame`.
      */
-    private fun noteRejectedFrame(parsed: com.noop.protocol.ParsedFrame) {
+    private fun noteRejectedFrame(parsed: com.mova.protocol.ParsedFrame) {
         val hadAdmittedClass = rejectTally.payloadCrcOkButEnvelopeRejected > 0
         val reason = rejectTally.note(parsed)
         if (!hadAdmittedClass && rejectTally.payloadCrcOkButEnvelopeRejected > 0) {
@@ -9153,12 +9153,12 @@ class WhoopBleClient(
                     "reached live state before the integrity gate.",
             )
         }
-        if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION) &&
+        if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION) &&
             loggedRejectReasons.add(reason)
         ) {
             log(
                 "frameReject reason=${reason.wireName} type=${parsed.typeName}",
-                com.noop.testcentre.TestDomain.CONNECTION,
+                com.mova.testcentre.TestDomain.CONNECTION,
             )
         }
     }
@@ -9175,7 +9175,7 @@ class WhoopBleClient(
     /** #47: the dispatcher decodes each frame ONCE and threads it here, so a live frame is parsed once
      *  instead of twice (this router path + the live-collector flush). `frame` is still passed for the
      *  byte-level sub-decoders. */
-    private fun handleFrame(frame: ByteArray, parsed: com.noop.protocol.ParsedFrame, replayedOffload: Boolean = false) {
+    private fun handleFrame(frame: ByteArray, parsed: com.mova.protocol.ParsedFrame, replayedOffload: Boolean = false) {
         // ONE gate, the verifier's FULL verdict: header checksum, payload CRC32 and structural length
         // together. This used to be two steps — a parse-succeeded flag, then a separate payload-CRC
         // check — and between them sat the class this change closes: a frame whose payload CRC32 is
@@ -9516,7 +9516,7 @@ class WhoopBleClient(
                     // is a replayed offload record (so a historical event is never mistaken for a live
                     // one), and the 5/MG opaque payload hex — which is where a pack charge would live if
                     // any event carries one. Read-only; sends nothing and decodes nothing into state.
-                    if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
+                    if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
                         val payHex = (parsed.parsed["event_payload_hex"] as? String)
                             ?.let { maskPackAddrInEventPayload(it, frame) }
                         log("[event] $ev${if (replayedOffload) " (replayed offload)" else ""}" +
@@ -9619,9 +9619,9 @@ class WhoopBleClient(
                             // EventNumber entry would rename it and silently break a string match.
                             // A 5/MG event frame carries its event number at offset 10.
                             if (connectedFamily == DeviceFamily.WHOOP5 && frame.size > 10 &&
-                                (frame[10].toInt() and 0xFF) == com.noop.protocol.BatteryPackInfo.PACK_INFO_EVENT
+                                (frame[10].toInt() and 0xFF) == com.mova.protocol.BatteryPackInfo.PACK_INFO_EVENT
                             ) {
-                                com.noop.protocol.BatteryPackInfo.decodeEventFrame(frame)?.let { info ->
+                                com.mova.protocol.BatteryPackInfo.decodeEventFrame(frame)?.let { info ->
                                     val soc = info.socPct
                                     // [displayable] is #1303's gate, not a second copy of it: present, a
                                     // charge, and inside 0..100. Two definitions of one rule is how the
@@ -11315,8 +11315,8 @@ class WhoopBleClient(
         val shouldFlush = synchronized(collectorLock) {
             if (hr in 30..220) stdHr.add(HrRow(ts, hr))
             val source = when (family) {
-                DeviceFamily.WHOOP5 -> com.noop.protocol.RrSourceChannel.WHOOP5_STANDARD
-                DeviceFamily.WHOOP4 -> com.noop.protocol.RrSourceChannel.WHOOP4_STANDARD
+                DeviceFamily.WHOOP5 -> com.mova.protocol.RrSourceChannel.WHOOP5_STANDARD
+                DeviceFamily.WHOOP4 -> com.mova.protocol.RrSourceChannel.WHOOP4_STANDARD
                 else -> null
             }
             for (r in rr) if (r in 250..3000) stdRr.add(RrRow(ts, r, source))
@@ -11933,7 +11933,7 @@ class WhoopBleClient(
             backfiller.sessionRrEmissionLine()?.let { rrLine -> log(rrLine) }
             // #2019: and the v26 optical census, in the same place, so one block says what the offload
             // banked AND whether those optical windows can be reconstructed at all.
-            com.noop.protocol.ppgWaveformCensusLine(
+            com.mova.protocol.ppgWaveformCensusLine(
                 backfiller.sessionPpgWindows, backfiller.sessionPpgWithBase,
                 backfiller.sessionPpgSaturated, backfiller.sessionPpgBaseMin,
                 backfiller.sessionPpgBaseMax,
@@ -12297,14 +12297,14 @@ class WhoopBleClient(
                 offloadGravity = offloadGravity.get(), offloadResp = offloadResp.get(),
                 offloadSkinTemp = offloadSkinTemp.get(), offloadSpo2 = offloadSpo2.get(),
                 offloadSteps = offloadSteps.get(),
-            ), com.noop.testcentre.TestDomain.CONNECTION)
+            ), com.mova.testcentre.TestDomain.CONNECTION)
             // Frames this link REJECTED, per reason. A per-connection readout, so it sits behind the
             // Test Centre's Connection domain (D3) — a resync after a lost notification rejects frames
             // routinely and always did, and that number is explicitly NOT the signal to act on. The one
             // that is (payload CRC32 verified, envelope not) announces itself when it happens, whether
             // or not any test mode is on. Silent when the link rejected nothing.
-            if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
-                rejectTally.summaryLine()?.let { log(it, com.noop.testcentre.TestDomain.CONNECTION) }
+            if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
+                rejectTally.summaryLine()?.let { log(it, com.mova.testcentre.TestDomain.CONNECTION) }
             }
         }
         // Clear the tally with the link, so a second teardown for the same drop cannot re-report it.
@@ -12658,7 +12658,7 @@ class WhoopBleClient(
                 val aclHeld = isStrapAclHeld(dev.address)
                 val passiveReconnect = passiveReconnectDecision(failedReconnectAttempts, aclHeld)
                 log("Disconnected ${disconnectStatusLabel(status)}; reconnecting ${if (passiveReconnect) "passively" else "directly"} in ${directDelay / 1000}s (attempt $failedReconnectAttempts$heldSuffix${if (aclHeld) ", ACL-held" else ""})")
-                // #1030 (ryanbr): cancellable backoff timer (see scheduleReconnect).
+                // #1030 (legacy): cancellable backoff timer (see scheduleReconnect).
                 scheduleReconnect(directDelay) { connectToDevice(dev, autoConnect = passiveReconnect) }
                 // #2406: only the PASSIVE handoff is the silence worth timing. `autoConnect = true` is
                 // not the same thing: the radio-on re-arm, the two bond-loop probes and the launch
@@ -12671,7 +12671,7 @@ class WhoopBleClient(
             } else {
                 val rescanDelay = nextReconnectDelayMs()
                 log("Disconnected ${disconnectStatusLabel(status)}; rescanning in ${rescanDelay / 1000}s (attempt $failedReconnectAttempts$heldSuffix)")
-                // #1030 (ryanbr): cancellable backoff timer (see scheduleReconnect).
+                // #1030 (legacy): cancellable backoff timer (see scheduleReconnect).
                 scheduleReconnect(rescanDelay) { connectFromSystem(selectedModel) }
             }
         } else {
@@ -13242,7 +13242,7 @@ class WhoopBleClient(
     /**
      * The strap log for the "Share strap log" diagnostics export: the earlier runs oldest-first, each under its
      * own header, then a "===== current app session =====" marker and the whole of this run — from disk
-     * ([com.noop.ui.StrapLogArchive]), so the runs before a restart are kept, and this run is not cut to the
+     * ([com.mova.ui.StrapLogArchive]), so the runs before a restart are kept, and this run is not cut to the
      * 5,000 lines [logBuffer] holds. `report.txt` stays chronological and the log-parsing tools read it
      * unchanged. An export taken before this process logs its first line still carries the run before it.
      */
@@ -13314,11 +13314,11 @@ private val PII_ADOPTED_ID_RE = Regex("whoop-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}")
 /**
  * #2092: an Oura device id (`oura-<serial>`) is the same #1303 gap as [PII_ADOPTED_ID_RE], for the OTHER
  * brand. Neither WHOOP rule above matches it, since the prefix isn't "whoop-". Exact same shape (3-char
- * prefix + "…", matching [com.noop.data.OuraSerialIdentity.logSafe]) and the same `-noop`-suffix
- * pair, since the computed-sibling suffix is brand-agnostic — an Oura device gets a `oura-<serial>-noop`
+ * prefix + "…", matching [com.mova.data.OuraSerialIdentity.logSafe]) and the same `-mova`-suffix
+ * pair, since the computed-sibling suffix is brand-agnostic — an Oura device gets a `oura-<serial>-mova`
  * sibling the same way a WHOOP strap does.
  */
-private val PII_OURA_ADOPTED_ID_NOOP_RE = Regex("oura-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}(-noop)")
+private val PII_OURA_ADOPTED_ID_NOOP_RE = Regex("oura-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}(-mova)")
 private val PII_OURA_ADOPTED_ID_RE = Regex("oura-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}")
 
 /**
@@ -13383,7 +13383,7 @@ internal fun whoop5CommandResponsePayload(frame: ByteArray): ByteArray? {
  * Printable ASCII out of the 5/MG payload, trimmed. Mirrors the shape of Swift
  * `FrameRouter.advertisingName`, but off [whoop5CommandResponsePayload] rather than the 4.0 envelope:
  * reading a 5/MG frame with the 4.0 helper does not fail, it returns four bytes of envelope dressed as
- * payload, which is the exact mistake bhelm/noop#4 was.
+ * payload, which is the exact mistake bhelm/mova#4 was.
  *
  * null when the frame carries no payload; null ALSO when the payload holds no printable bytes at all,
  * which is the answer to "did the strap reply with something that is not a name". An empty string

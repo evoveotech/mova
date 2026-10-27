@@ -254,7 +254,7 @@ final class QuietMotionCoverageTests: XCTestCase {
             XCTAssertTrue(src.contains(name),
                           "windowObscured must stay live on \(name)")
         }
-        // The window list MUST be filtered to real app windows. NOOP ships a MenuBarExtra whose
+        // The window list MUST be filtered to real app windows. MOVA ships a MenuBarExtra whose
         // status-item window lives in `NSApplication.shared.windows` forever, so dropping this filter
         // leaves the gate permanently open and the fix silently inert.
         //

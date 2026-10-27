@@ -1,9 +1,9 @@
 # Building MOVA
 
-NOOP is a standalone companion app for WHOOP straps (4.0 and 5.0), with **offline collection and analytics**.
+MOVA is a standalone companion app for WHOOP straps (4.0 and 5.0), with **offline collection and analytics**.
 It pairs directly with the strap over Bluetooth Low Energy, stores everything on-device in SQLite, imports
 WHOOP CSV exports and Apple Health exports, and computes recovery / strain / HRV / sleep locally.
-There is no NOOP cloud or account. Network features and the default-on release check are
+There is no MOVA cloud or account. Network features and the default-on release check are
 documented in the [privacy inventory](PRIVACY_SECURITY.md#11-network-paths-canonical-inventory).
 
 > **Not affiliated with WHOOP, and not a medical device.** "WHOOP" is used only to identify the

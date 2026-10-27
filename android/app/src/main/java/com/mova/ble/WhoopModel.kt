@@ -1,6 +1,6 @@
 package com.mova.ble
 
-import com.noop.protocol.DeviceFamily
+import com.mova.protocol.DeviceFamily
 import java.util.UUID
 
 /**

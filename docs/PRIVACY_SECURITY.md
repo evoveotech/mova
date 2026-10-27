@@ -40,22 +40,22 @@ The main local data paths are:
 |------|-----------|-----------|
 | Live collection | Bluetooth LE, strap → device | Read-only from the strap |
 | File import (Apple Health, WHOOP CSV, nutrition CSV) | User-selected files on disk | Read-only from disk |
-| Apple Health export, incl. iOS "Export for Shortcuts" | On-device, user-initiated | NOOP → your Apple Health, on your device only (§1.3) |
+| Apple Health export, incl. iOS "Export for Shortcuts" | On-device, user-initiated | MOVA → your Apple Health, on your device only (§1.3) |
 
-These local hand-offs do not upload data through NOOP's HTTP clients. What another app or
+These local hand-offs do not upload data through MOVA's HTTP clients. What another app or
 the operating system does with shared data is governed by that service and your settings (§1.3).
 
 <a id="11-network-code-the-four-exceptions"></a>
 
 ### 1.1 Network paths (canonical inventory)
 
-The following table covers NOOP's direct HTTP clients. A path can make several requests;
+The following table covers MOVA's direct HTTP clients. A path can make several requests;
 these are features, not a count of individual requests or destinations.
 
 | Path / platforms | Default and trigger | What is sent | Destination |
 | --- | --- | --- | --- |
 | AI Coach / macOS, iOS, Android (§1.1a) | Unconfigured initially; requests after provider setup for chat, model refresh or enabled briefs | Provider authentication when required; conversation text; health summaries only with data consent; optional chart attachment on Apple/Gemini | Chosen provider or Custom server |
-| Oura history import / opt-in macOS, iOS build (§1.1b) | Compiled out by default; user starts authorization/import | OAuth credentials, authorization/refresh tokens and history query parameters; no existing NOOP health data | `cloud.ouraring.com`, `api.ouraring.com` |
+| Oura history import / opt-in macOS, iOS build (§1.1b) | Compiled out by default; user starts authorization/import | OAuth credentials, authorization/refresh tokens and history query parameters; no existing MOVA health data | `cloud.ouraring.com`, `api.ouraring.com` |
 | Update check / macOS, iOS, Android (§1.1c) | Automatic check **on by default**, at most daily after onboarding/Terms; manual check on tap | Public release `GET`; no health data or app-added user/account identifier | `api.github.com` |
 | Self-hosted push / Android (§1.1d) | Experimental, **off by default**; configured export after offload/launch or on tap; explicit connection test | Bearer authentication; capability `GET`; versioned health batches with local installation/device IDs on export | User-owned HTTP(S) endpoint |
 
@@ -65,7 +65,7 @@ The route overlay is built locally; that does not guarantee the map makes no net
 Opening a web link hands it to a browser; Apple Health/Health Connect and sideloaders have their
 own network and sharing settings. This inventory does not promise those services are offline.
 
-For ordinary strap collection without NOOP's direct HTTP requests: turn off **Check automatically**
+For ordinary strap collection without MOVA's direct HTTP requests: turn off **Check automatically**
 in Settings → About, leave the AI Coach and self-hosted push unconfigured, use a default build
 without the Oura cloud import, and do not tap the manual update check. This does not disable
 platform-service traffic such as the route map.
@@ -109,11 +109,11 @@ The AI Coach sends requests directly to the provider you choose:
   summaries. Scheduled briefs require provider configuration and data consent.
 - **What is not automatically attached.** Raw biometric streams, BLE frames and local device
   identifiers. Text you type and charts you attach can contain personal information.
-- **Your provider, your relationship.** NOOP operates no intermediary. Provider retention and
-  processing policies apply to what you send. The conversation is also stored locally in NOOP.
+- **Your provider, your relationship.** MOVA operates no intermediary. Provider retention and
+  processing policies apply to what you send. The conversation is also stored locally in MOVA.
 
 Code: `Strand/AI/AICoach.swift`, `Strand/AI/AIProvider.swift`, `Strand/AI/Providers/`,
-`Strand/System/CoachBriefScheduler.swift`; Android `com.noop.ai` and `com.noop.ui.CoachViewModel`.
+`Strand/System/CoachBriefScheduler.swift`; Android `com.mova.ai` and `com.mova.ui.CoachViewModel`.
 
 ### 1.1b The Oura history import (compiled out by default, bring your own OAuth app)
 
@@ -165,7 +165,7 @@ both read the **same** public endpoint: `https://api.github.com/repos/evoveotech
 - **"Check for updates"** in Settings → About. Runs only when tapped. It has always existed;
   it was previously undocumented here, which is why this section is new rather than merely amended.
 - **"Check automatically"**, beside it. At most once a day, after onboarding and the
-  Terms gate, NOOP reads that endpoint and — if a newer release exists — puts a row in the Updates
+  Terms gate, MOVA reads that endpoint and — if a newer release exists — puts a row in the Updates
   inbox. **On by default**, and switchable off, at which point it makes no request at all.
 
 What is sent: an unauthenticated `GET` of a public URL, with normal HTTP headers but no app-added
@@ -646,8 +646,8 @@ dedicated source id `nutrition-csv`, alongside your other metrics and entirely o
 
 | Surface | Risk | Mitigation | Where |
 |---------|------|------------|-------|
-| Process | Data exfiltration / network egress | Feature defaults, triggers, destinations and payloads are documented once in the [§1.1 inventory](#11-network-paths-canonical-inventory), including update checks and platform-service boundaries. No NOOP server, account or telemetry. Internet permission is not a destination allow-list. | App HTTP clients and source paths in §1.1 |
-| Oura history import | OAuth token / scope leakage, cross-account data mixing | Compiled out by default (`OURA_CLOUD_IMPORT`, §1.1b); tokens Keychain-only (`kSecAttrAccessibleAfterFirstUnlock`, never UserDefaults/plist); fixed OAuth scopes set at build time; raw + normalized rows partitioned under `deviceId = "oura-api"`; Oura's own scores kept reference-only (`ref_*`/`oura_*` metricSeries keys, never NOOP's Charge/Effort/Rest); `.cloudImport` is structurally priority-2 so it never seizes a WHOOP day; Forget Oura access purges tokens + every `oura-api` row incl. the raw archive | `Strand/Oura/OuraTokenStore.swift`, `Strand/Oura/OuraConnectModel.swift`, `Packages/WhoopStore/Sources/WhoopStore/OuraRawStore.swift` |
+| Process | Data exfiltration / network egress | Feature defaults, triggers, destinations and payloads are documented once in the [§1.1 inventory](#11-network-paths-canonical-inventory), including update checks and platform-service boundaries. No MOVA server, account or telemetry. Internet permission is not a destination allow-list. | App HTTP clients and source paths in §1.1 |
+| Oura history import | OAuth token / scope leakage, cross-account data mixing | Compiled out by default (`OURA_CLOUD_IMPORT`, §1.1b); tokens Keychain-only (`kSecAttrAccessibleAfterFirstUnlock`, never UserDefaults/plist); fixed OAuth scopes set at build time; raw + normalized rows partitioned under `deviceId = "oura-api"`; Oura's own scores kept reference-only (`ref_*`/`oura_*` metricSeries keys, never MOVA's Charge/Effort/Rest); `.cloudImport` is structurally priority-2 so it never seizes a WHOOP day; Forget Oura access purges tokens + every `oura-api` row incl. the raw archive | `Strand/Oura/OuraTokenStore.swift`, `Strand/Oura/OuraConnectModel.swift`, `Packages/WhoopStore/Sources/WhoopStore/OuraRawStore.swift` |
 | Filesystem | Broad disk access | Only `files.user-selected.read-write`; data stays in the sandbox container | `Strand.entitlements`, `Strand/Collect/StorePaths.swift` |
 | BLE frames | Malformed / adversarial packets | CRC8 + CRC32 (+ CRC16 for v5) gating; reject on failure | `WhoopProtocol/Framing.swift`, `Strand/BLE/FrameRouter.swift` |
 | BLE frames | Out-of-bounds reads from short/lying length | `nil`-returning bounds-checked readers; slice clamping; min-length guards | `WhoopProtocol/Interpreter.swift` |

@@ -77,7 +77,7 @@ public enum LivePersistTrace {
     /// back while the Test Centre's HRV or Connection mode is on, which is what those modes are for: gate the
     /// per-sample readout behind the domain, leave the rare-event evidence always on (`AGENTS.md`).
     ///
-    /// Twin of the Kotlin `StandardHrHostReceivedTrace` (`com.noop.ble`), line for line: same window, same
+    /// Twin of the Kotlin `StandardHrHostReceivedTrace` (`com.mova.ble`), line for line: same window, same
     /// rules, same rendered text.
     public struct StandardHRHostReceivedTrace: Sendable {
 

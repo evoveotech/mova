@@ -127,7 +127,7 @@ public func rejectedHistoricalRecords(_ rawFrames: [[UInt8]], family: DeviceFami
         // v16 ECG (#2847): the same clause for the same reason. An intact R16 record's 500 three-byte
         // slots are banked in `ecgWaveformSample` by `extractHistoricalStreams`, so archiving it here as
         // well would hold a second copy of a ~1.5 KB record in a 5 MiB ring whose per-version floor
-        // protects 64 lines — @DX23876 measured an ECG reading evicted to that floor within a couple of
+        // protects 64 lines —  measured an ECG reading evicted to that floor within a couple of
         // hours of ordinary MG traffic, which is the eviction this issue exists to stop competing with.
         // A record that fails the verdict banks no row, so it is archived like any other broken frame.
         //
@@ -520,7 +520,7 @@ public func extractHistoricalStreams(_ parsed: [ParsedFrame],
 ///
 /// The strap sends a 25-sample window as one absolute ADC code plus 24 deltas, so this is the only way to
 /// get back the signal the strap measured: `sample[0] = baseCode`, `sample[i+1] = sample[i] + delta[i]`.
-/// NOOP stores the two as they arrive rather than folding them together, because the delta blob is
+/// MOVA stores the two as they arrive rather than folding them together, because the delta blob is
 /// little-endian i16 and a real code (about 378,000 on the captured fixture) does not fit in one.
 ///
 /// nil when `baseCode` is nil, which is the honest answer for a row written before the base was read: a

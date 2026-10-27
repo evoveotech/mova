@@ -7,7 +7,7 @@
 ## Collection and output
 
 Historical type-47 delivery without configuration writes was observed in
-[goose #24](https://github.com/b-nnett/goose/issues/24). Collection, storage and
+[goose #24](https://github.com/WHOOP 5.0 protocol research/issues/24). Collection, storage and
 packet output are separate controls; use the [configuration reference](PROTOCOL_CONFIGURATION.md)
 for the current contract and per-key polarity. R22 has an [inner record version](PROTOCOL_SENSORS.md#r22-inner-version),
 not a hardware revision. Sensor identity and physiological interpretation remain
@@ -22,13 +22,13 @@ Use the [WHOOP 5 connection profile](PROTOCOL_WHOOP5.md) and
 [format-1 framing](PROTOCOL_TRANSPORT.md#format-1-framing).
 
 <a id="the-enable-sequence-whoop5config"></a>
-<a id="how-noop-uses-it-opt-in-reversible"></a>
+<a id="how-mova-uses-it-opt-in-reversible"></a>
 
 ## Configuration interface
 
 Use the complete [named configuration body](PROTOCOL_CONFIGURATION.md#named-configuration-interface)
 and [feature inventory](PROTOCOL_CONFIGURATION.md#feature-flag-inventory).
-The older NOOP encoder uses a 40-byte key/value block after its revision byte;
+The older MOVA encoder uses a 40-byte key/value block after its revision byte;
 that client implementation is not the current 65-byte semantic request contract.
 Acceptance of truncated bodies remains unresolved. This page supplies no bulk
 “unlock” recipe.
@@ -59,14 +59,14 @@ including this correction in a cross-platform release.
 
 These sources contributed earlier protocol observations and client work:
 
-- [judes.club — Cracking the WHOOP 5 Bluetooth Protocol](https://judes.club/writing/cracking-the-whoop-5-bluetooth-protocol/)
-  and its [interactive specification](https://judes.club/experiments/whoop5/).
-- [Asherlc/dofek protocol notes](https://github.com/Asherlc/dofek/blob/main/docs/whoop-ble-protocol.md).
-- The community Bluetooth capture in [#103](https://github.com/ryanbr/noop/issues/103).
+- [public protocol research — Cracking the WHOOP 5 Bluetooth Protocol](https://public protocol research/writing/cracking-the-whoop-5-bluetooth-protocol/)
+  and its [interactive specification](https://public protocol research/experiments/whoop5/).
+- [public protocol research protocol notes](https://github.com/public protocol research/blob/main/docs/whoop-ble-protocol.md).
+- The community Bluetooth capture in [#103](https://github.com/evoveotech/mova/issues/103).
 
 ## High-rate IMU capture is a separate switch
 
-NOOP’s raw IMU workflow uses command 81 followed by command 106 with `[1,1]`;
+MOVA’s raw IMU workflow uses command 81 followed by command 106 with `[1,1]`;
 stop uses command 82 followed by command 106 with `[1,0]`. Requests, effective
 collection state and packet delivery are separate; see the
 [collection controls](PROTOCOL_CONFIGURATION.md#collection-and-live-stream-coordination)
@@ -74,7 +74,7 @@ and [R21 layout](PROTOCOL_SENSORS.md#r21-six-axis-imu).
 
 ## Honest limits
 
-- **Measurements are not product scores.** NOOP computes its own metrics from
+- **Measurements are not product scores.** MOVA computes its own metrics from
   the available records; decoded measurements do not reproduce WHOOP recovery,
   strain or sleep scores by themselves.
 - **The large records are no longer an undifferentiated type-`0x2F` blob.** Layout v21 (1,244 bytes)
@@ -87,7 +87,7 @@ and [R21 layout](PROTOCOL_SENSORS.md#r21-six-axis-imu).
 
 The documented WHOOP 5 optical layouts do not establish calibrated SpO₂ or a raw
 respiration waveform. Keep R18 byte 82 uninterpreted; see the
-[sensor reference](PROTOCOL_SENSORS.md#r18-biometric-summary). NOOP’s candidate
+[sensor reference](PROTOCOL_SENSORS.md#r18-biometric-summary). MOVA’s candidate
 validation tools are research instrumentation, not a source of validated health metrics.
 
 ### Comparison tool

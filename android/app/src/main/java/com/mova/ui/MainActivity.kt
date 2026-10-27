@@ -348,8 +348,8 @@ object MovaPrefs {
      *  via [AppViewModel]. Distinct from the WHOOP strap's own "broadcast HR" firmware config. */
     const val KEY_HR_BROADCAST = "mova.hrBroadcast"
 
-    const val KEY_ANALYZE_WATERMARK = "noop.analyzeWatermark"
-    const val KEY_STEPS_MOTION_CACHE = "noop.stepsMotionCache.v1"
+    const val KEY_ANALYZE_WATERMARK = "mova.analyzeWatermark"
+    const val KEY_STEPS_MOTION_CACHE = "mova.stepsMotionCache.v1"
 
     /** "Power saving" (#477): when on, MOVA stretches its periodic strap-sync cadence (15 → 45 min) while
      *  the STRAP is discharging at/below [KEY_POWER_SAVING_BATTERY_PCT].
@@ -507,7 +507,7 @@ object MovaPrefs {
         of(context).edit().putString(KEY_STEPS_MOTION_CACHE, payload).apply()
     }
 
-    /** Whether NOOP should hold the strap connection open via a foreground service. Default true. */
+    /** Whether MOVA should hold the strap connection open via a foreground service. Default true. */
     fun backgroundConnection(context: Context): Boolean =
         of(context).getBoolean(KEY_BACKGROUND_CONNECTION, true)
 
@@ -689,11 +689,11 @@ object MovaPrefs {
     }
 
     /** Oura packed-notification A/B (EXPERIMENTAL, default OFF): send the official app's SetNotification mask
-     *  `1c 01 ff` at the next connect instead of NOOP's `3f`. The ring packs ~10 packets per notification for
-     *  the official app (9x the drain throughput) and NOOP's session never gets that shape; the mask is the
+     *  `1c 01 ff` at the next connect instead of MOVA's `3f`. The ring packs ~10 packets per notification for
+     *  the official app (9x the drain throughput) and MOVA's session never gets that shape; the mask is the
      *  first candidate switch (OURA_PROTOCOL.md s2.3). Read once per connect, so turning it off restores `3f`
      *  on the next session — nothing persists on the ring. Twin of iOS AppModel.ouraNotifyMaskFullKey. */
-    const val KEY_OURA_NOTIFY_MASK_FULL = "noop.ouraNotifyMaskFull"
+    const val KEY_OURA_NOTIFY_MASK_FULL = "mova.ouraNotifyMaskFull"
 
     fun ouraNotifyMaskFull(context: Context): Boolean =
         of(context).getBoolean(KEY_OURA_NOTIFY_MASK_FULL, false)
@@ -1107,7 +1107,7 @@ object MovaPrefs {
 
     /** Which gauge Today draws: the GlowRing arc (default) or the liquid vessel it replaced (#2311).
      *
-     *  Android-only, and deliberately NOT Apple's `noop.liquidTodayEnabled`. That key switches between two
+     *  Android-only, and deliberately NOT Apple's `mova.liquidTodayEnabled`. That key switches between two
      *  whole Today SCREENS on iOS and macOS, `LiquidTodayView` (the default there) and the classic
      *  `TodayView`. Android has a single Today screen, so this chooses a gauge inside it and nothing else.
      *
@@ -1117,7 +1117,7 @@ object MovaPrefs {
      *
      *  Defaults to the rings, which is what #2311 shipped; the vessels stay available for anyone who
      *  preferred them. */
-    const val KEY_TODAY_RING_GAUGES = "noop.todayRingGauges"
+    const val KEY_TODAY_RING_GAUGES = "mova.todayRingGauges"
 
     fun todayRingGauges(context: Context): Boolean =
         of(context).getBoolean(KEY_TODAY_RING_GAUGES, true)
@@ -1134,10 +1134,10 @@ object MovaPrefs {
      * new build for every model release. The built-in lists stay as the offline seed.
      */
     fun coachModelsRefreshedAt(context: Context, provider: String): Long =
-        of(context).getLong("noop.coachModelsRefreshed.$provider", 0L)
+        of(context).getLong("mova.coachModelsRefreshed.$provider", 0L)
 
     fun setCoachModelsRefreshedAt(context: Context, provider: String, atMillis: Long) {
-        of(context).edit().putLong("noop.coachModelsRefreshed.$provider", atMillis).apply()
+        of(context).edit().putLong("mova.coachModelsRefreshed.$provider", atMillis).apply()
     }
 
     /** Master switch for the AI Coach, offered in Settings under Bottom bar because the Coach tab is
@@ -1153,7 +1153,7 @@ object MovaPrefs {
      *
      *  Saved provider keys are deliberately KEPT. The switch is meant to be reversible, and wiping a key
      *  a wearer pasted in would make turning it back on a re-setup rather than a flip. */
-    const val KEY_COACH_ENABLED = "noop.coachEnabled"
+    const val KEY_COACH_ENABLED = "mova.coachEnabled"
 
     fun coachEnabled(context: Context): Boolean =
         of(context).getBoolean(KEY_COACH_ENABLED, true)
@@ -1207,7 +1207,7 @@ object MovaPrefs {
      *  suggesting you save it, it NEVER creates a workout on its own (the user taps Save). Default OFF;
      *  when off no detection runs and no card shows, while existing workout history is retained. Mirrors
      *  macOS/iOS @AppStorage("autoDetectWorkouts"). */
-    const val KEY_AUTO_DETECT_WORKOUTS = "noop.autoDetectWorkouts"
+    const val KEY_AUTO_DETECT_WORKOUTS = "mova.autoDetectWorkouts"
 
     fun autoDetectWorkouts(context: Context): Boolean =
         of(context).getBoolean(KEY_AUTO_DETECT_WORKOUTS, false)
@@ -1238,7 +1238,7 @@ object MovaPrefs {
      *  edge survives process death. It used to live only in memory (a service field and a StateFlow
      *  that starts null), so every cold start re-armed the edge and the once-a-day gate then allowed a
      *  fresh notification about an alert that had not transitioned at all (#2586). */
-    const val KEY_ILLNESS_WAS_RAISED = "noop.illnessWasRaised"
+    const val KEY_ILLNESS_WAS_RAISED = "mova.illnessWasRaised"
 
     /** Null means no evaluable history has established a previous state yet. Treating it as clear
      *  would invent a transition on upgrade when an existing two-night warning is already raised. */
@@ -1252,7 +1252,7 @@ object MovaPrefs {
         of(context).edit().putBoolean(KEY_ILLNESS_WAS_RAISED, raised).apply()
     }
 
-    /** Battery alerts, low (≤15%) + charge-complete (100%) strap notifications (#368, thanks @ujix).
+    /** Battery alerts, low (≤15%) + charge-complete (100%) strap notifications (#368, thanks ).
      *  Default ON; gated here and behind the OS notification permission. */
     const val KEY_BATTERY_ALERTS = "mova.batteryAlerts"
 
@@ -1291,7 +1291,7 @@ object MovaPrefs {
     /** The banked reading `onStrapNotSeen` last warned about, as its epoch SECONDS (#2556). Keyed on the
      *  reading rather than a boolean so one stale value cannot re-notify on every app open, while a NEWER
      *  low reading still counts as a new fact. 0 means never. */
-    const val KEY_BATTERY_STALE_ALERTED_TS = "noop.batteryStaleAlertedTs"
+    const val KEY_BATTERY_STALE_ALERTED_TS = "mova.batteryStaleAlertedTs"
 
     fun batteryStaleAlertedTs(context: Context): Long? =
         of(context).getLong(KEY_BATTERY_STALE_ALERTED_TS, 0L).takeIf { it > 0L }
@@ -1523,26 +1523,26 @@ object MovaPrefs {
     }
 
     /** This strap's own newest banked-record timestamp, keyed by BLE address — see
-     *  [com.noop.ble.strapClockPrefKey]. 0 when this strap has never reported a range. */
+     *  [com.mova.ble.strapClockPrefKey]. 0 when this strap has never reported a range. */
     fun strapNewestRecordTsFor(context: Context, peripheralId: String?): Long =
-        com.noop.ble.strapClockPrefKey(peripheralId)?.let { of(context).getLong(it, 0L) } ?: 0L
+        com.mova.ble.strapClockPrefKey(peripheralId)?.let { of(context).getLong(it, 0L) } ?: 0L
 
     /** Stamp a range reply against the strap that sent it. A blank address writes nothing rather than
      *  writing to a key that belongs to no device. */
     fun setStrapNewestRecordTsFor(context: Context, peripheralId: String?, epochSec: Long) {
-        val key = com.noop.ble.strapClockPrefKey(peripheralId) ?: return
+        val key = com.mova.ble.strapClockPrefKey(peripheralId) ?: return
         of(context).edit().putLong(key, epochSec).apply()
     }
 
     /** This strap's own newest banked-record timestamp, keyed by BLE address — see
-     *  [com.noop.ble.strapClockPrefKey]. 0 when this strap has never reported a range. */
+     *  [com.mova.ble.strapClockPrefKey]. 0 when this strap has never reported a range. */
     fun strapNewestRecordTsFor(context: Context, peripheralId: String?): Long =
-        com.noop.ble.strapClockPrefKey(peripheralId)?.let { of(context).getLong(it, 0L) } ?: 0L
+        com.mova.ble.strapClockPrefKey(peripheralId)?.let { of(context).getLong(it, 0L) } ?: 0L
 
     /** Stamp a range reply against the strap that sent it. A blank address writes nothing rather than
      *  writing to a key that belongs to no device. */
     fun setStrapNewestRecordTsFor(context: Context, peripheralId: String?, epochSec: Long) {
-        val key = com.noop.ble.strapClockPrefKey(peripheralId) ?: return
+        val key = com.mova.ble.strapClockPrefKey(peripheralId) ?: return
         of(context).edit().putLong(key, epochSec).apply()
     }
 

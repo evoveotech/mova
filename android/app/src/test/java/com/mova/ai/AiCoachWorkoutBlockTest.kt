@@ -1,9 +1,9 @@
-package com.noop.ai
+package com.mova.ai
 
-import com.noop.data.WhoopDao
-import com.noop.data.WhoopRepository
-import com.noop.data.WorkoutRow
-import com.noop.ui.UnitSystem
+import com.mova.data.WhoopDao
+import com.mova.data.WhoopRepository
+import com.mova.data.WorkoutRow
+import com.mova.ui.UnitSystem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

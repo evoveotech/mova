@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.roundToLong
@@ -18,14 +18,14 @@ import kotlin.math.roundToLong
  * private to this object, so a Kotlin line describes exactly one pass. The Swift twin is one-sidedly
  * looser: its resolver is also called by a manual Test Centre skin-temp backfill, which can land in a
  * concurrent pass's line. The call count is what reveals that, which is one reason it prints.
- * - `dayOwner`: [com.noop.data.DeviceRegistry.dayOwner], the resolver's LOCKED-override lookup, which runs
+ * - `dayOwner`: [com.mova.data.DeviceRegistry.dayOwner], the resolver's LOCKED-override lookup, which runs
  *   on every call before any presence probe. Measured because the first cut of this instrumentation counted
  *   the probe and not the lookup in front of it, and so reported the cheap half of owner resolution while a
  *   warm pass still had seconds unaccounted for.
- * - `ownerHr`: [com.noop.data.WhoopRepository.hasHrInWindow], the day-owner resolver's per-candidate
+ * - `ownerHr`: [com.mova.data.WhoopRepository.hasHrInWindow], the day-owner resolver's per-candidate
  *   presence probe. Runs in BOTH the scoring loop and the sixty-day steps loop, and is skipped entirely on
  *   a default single-strap install (#970), so a two-strap library is the only one that pays it.
- * - `gravityFp`: [com.noop.data.WhoopRepository.gravityFingerprintWindow], the steps loop's per-day motion
+ * - `gravityFp`: [com.mova.data.WhoopRepository.gravityFingerprintWindow], the steps loop's per-day motion
  *   witness. Steps-only.
  *
  * Read with the `stepsMotion reused=N/M` line, this is decisive rather than suggestive: a warm pass that

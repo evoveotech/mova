@@ -10,7 +10,7 @@ import Foundation
 /// repeated 118 — which reads the key NAMES and nothing else.
 ///
 /// `GET_FF_VALUE` (128) is deliberately NOT implemented: the only hands-on report of it
-/// (`johnmiddleton12/wearable`, docs/specs/2026-05-24-whoop-protocol-complete.md §4, run against the
+/// (`external protocol research`, docs/specs/2026-05-24-whoop-protocol-complete.md §4, run against the
 /// author's own WHOOP 4.0 on fw 41.16.6.0) states its reply's value field is contaminated by a stale
 /// shared buffer, so a read of on/off is unreliable. The same session ran the 117→118 loop and got a
 /// complete key dump, which is why the enumerate path is the one built here.

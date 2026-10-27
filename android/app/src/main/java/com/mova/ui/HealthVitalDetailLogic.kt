@@ -1,12 +1,12 @@
 package com.mova.ui
 
-import com.noop.analytics.Baselines
-import com.noop.analytics.StepsDetailBucket
-import com.noop.analytics.StepsDetailDensity
-import com.noop.analytics.StepsDetailGranularity
-import com.noop.analytics.StepsDetailRange
-import com.noop.analytics.StepsDetailReading
-import com.noop.data.Vo2MaxEstimator
+import com.mova.analytics.Baselines
+import com.mova.analytics.StepsDetailBucket
+import com.mova.analytics.StepsDetailDensity
+import com.mova.analytics.StepsDetailGranularity
+import com.mova.analytics.StepsDetailRange
+import com.mova.analytics.StepsDetailReading
+import com.mova.data.Vo2MaxEstimator
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.ResolverStyle
@@ -313,9 +313,9 @@ internal fun projectStepsDetail(
     val points = buckets.map { it.displayDay to it.mean.toDouble() }
     val labels = buckets.map { bucket -> stepsBucketLabel(bucket.displayDay, granularity, resolveString) }
     val accessibility = if (buckets.isEmpty()) {
-        resolveString(com.noop.R.string.steps_no_data, emptyArray())
+        resolveString(com.mova.R.string.steps_no_data, emptyArray())
     } else {
-        resolveString(com.noop.R.string.steps_chart_summary, arrayOf(buckets.size, labels.zip(buckets).joinToString(
+        resolveString(com.mova.R.string.steps_chart_summary, arrayOf(buckets.size, labels.zip(buckets).joinToString(
             separator = "; ",
         ) { (label, bucket) ->
             "$label, ${stepsBucketValueLabel(bucket.mean.toDouble(), granularity, resolveString)}"
@@ -330,9 +330,9 @@ internal fun stepsBucketValueLabel(
     resolveString: (Int, Array<out Any>) -> String = ::uiString,
 ): String =
     if (granularity == StepsDetailGranularity.DAILY) {
-        resolveString(com.noop.R.string.steps_value, arrayOf(java.text.NumberFormat.getIntegerInstance().format(value.toInt())))
+        resolveString(com.mova.R.string.steps_value, arrayOf(java.text.NumberFormat.getIntegerInstance().format(value.toInt())))
     } else {
-        resolveString(com.noop.R.string.steps_mean_value, arrayOf(java.text.NumberFormat.getIntegerInstance().format(value.toInt())))
+        resolveString(com.mova.R.string.steps_mean_value, arrayOf(java.text.NumberFormat.getIntegerInstance().format(value.toInt())))
     }
 
 private fun stepsBucketLabel(
@@ -344,7 +344,7 @@ private fun stepsBucketLabel(
     return when (granularity) {
         StepsDetailGranularity.DAILY -> parsed.format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()))
         StepsDetailGranularity.WEEKLY ->
-            resolveString(com.noop.R.string.steps_week_of, arrayOf(parsed.format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()))))
+            resolveString(com.mova.R.string.steps_week_of, arrayOf(parsed.format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()))))
         StepsDetailGranularity.MONTHLY -> parsed.format(DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault()))
     }
 }
@@ -379,7 +379,7 @@ internal fun vitalHistorySpanDays(points: List<Pair<String, Double>>): Long {
     return (last.toEpochDay() - first.toEpochDay()).coerceAtLeast(0L)
 }
 
-/** #943 (ryanbr): which range chips have anything NEW to show. filterVitalReadings windows off the
+/** #943 (legacy): which range chips have anything NEW to show. filterVitalReadings windows off the
  *  LATEST reading, so with under a week of history every window returned the identical full point set
  *  and all six chips drew the same line (a week of data stretched full-width under a "1Y" label). A
  *  range only differs from its predecessor once the data span EXCEEDS the predecessor's window, so the

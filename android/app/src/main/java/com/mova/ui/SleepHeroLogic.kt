@@ -40,7 +40,7 @@ internal fun navHeaderClockLabel(
     is24h: Boolean,
 ): String? = heroClockLabel
     ?: navDays.getOrNull(offset)
-        ?.let { com.noop.analytics.SleepGroupEdit.groupWindow(it) }
+        ?.let { com.mova.analytics.SleepGroupEdit.groupWindow(it) }
         ?.let { (onset, wake) -> clockLabelFor(onset, wake, is24h) }
 
 /**

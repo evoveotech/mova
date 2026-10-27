@@ -86,7 +86,7 @@ Pre-built apps you can run right now:
 
 Prefer to build it yourself? See [`docs/BUILD.md`](docs/BUILD.md).
 
-Strap collection and analytics work **offline**. NOOP operates no server, account or telemetry service.
+Strap collection and analytics work **offline**. MOVA operates no server, account or telemetry service.
 The release check is **on by default** and sends no health data; turn off **Check automatically**
 in Settings → About to stop automatic checks. Optional features can send data when configured.
 See the canonical [network and privacy inventory](docs/PRIVACY_SECURITY.md#11-network-paths-canonical-inventory)
@@ -294,7 +294,7 @@ The app always tells you what's live now versus still building, both in onboardi
 
 ### Oura ring support
 
-NOOP has **experimental, clean-room** support for the **Oura Ring**. It is not a supported strap and
+MOVA has **experimental, clean-room** support for the **Oura Ring**. It is not a supported strap and
 it is not on the same footing as a WHOOP 4.0: it lives behind the experimental-device path in the
 pairing wizard, and parts of it are permanently limited by what the ring will hand over. It reads real
 data from a ring you own, over Bluetooth, with no Oura account and no Oura cloud — the same rules as
@@ -317,21 +317,21 @@ true beat-to-beat intervals.
 **⚠️ macOS pairing needs a factory-reset ring.** Pairing an Oura ring that is still Bluetooth-bonded
 to a phone (i.e. its only prior bond is with the official Oura app) reproducibly hangs on macOS —
 `connect()` is issued cleanly and no CoreBluetooth callback ever arrives. Factory-resetting the ring
-from the official Oura app first, then pairing with NOOP on macOS, works. Documented in
+from the official Oura app first, then pairing with MOVA on macOS, works. Documented in
 [`docs/OURA_PROTOCOL.md` §3.8](docs/OURA_PROTOCOL.md).
 
 | Input / output | Status |
 |---|---|
 | **Overnight heart rate** | ✅ Works. Reconstructed from the ring's banked inter-beat intervals; validated against a WHOOP strap worn the same night. *Ring 5 ✓* (intervals stream). |
-| **Sleep stages & timeline** | ✅ Works. Uses the **ring's own** hypnogram rather than re-staging it, so the stages are Oura's, shown in NOOP's Sleep screen. |
+| **Sleep stages & timeline** | ✅ Works. Uses the **ring's own** hypnogram rather than re-staging it, so the stages are Oura's, shown in MOVA's Sleep screen. |
 | **Skin temperature** | ✅ Works. *Ring 5 ✓* |
 | **Motion** | ✅ Stored. |
-| **Live wear status** | ✅ Works — NOOP can tell whether the ring is on your finger. |
+| **Live wear status** | ✅ Works — MOVA can tell whether the ring is on your finger. |
 | **Live heart rate** | 🟡 Partial. Only one of the ring's channels ever arrives near-live, and it is quality-filtered, so it does not tile continuously the way a chest-strap or WHOOP feed does. *Ring 5 ✓* |
-| **SpO₂** | 🟡 Mostly there. The ring's own overnight SpO₂ percentage is decoded, stored and drawn on the Deep Timeline, and NOOP can switch the ring's SpO₂ sensing on from its own Test Centre (iOS/macOS) — no Oura account needed. A nightly **Blood Oxygen** number (the per-sample ceiling-at-100 mean the wire's positive bias calls for) is available behind the SpO₂ candidate display toggle in Settings, default off; it has round-matched the value the Oura app displays on every paired night measured so far (4 of 4), which is why it is still labelled a candidate rather than promoted to a scored metric. |
+| **SpO₂** | 🟡 Mostly there. The ring's own overnight SpO₂ percentage is decoded, stored and drawn on the Deep Timeline, and MOVA can switch the ring's SpO₂ sensing on from its own Test Centre (iOS/macOS) — no Oura account needed. A nightly **Blood Oxygen** number (the per-sample ceiling-at-100 mean the wire's positive bias calls for) is available behind the SpO₂ candidate display toggle in Settings, default off; it has round-matched the value the Oura app displays on every paired night measured so far (4 of 4), which is why it is still labelled a candidate rather than promoted to a scored metric. |
 | **Recovery / strain score on a ring-only day** | 🟡 **Sleep and Strain, not Recovery.** The ring's own hypnogram feeds the scorer (#1183), so a ring-only day gets a Sleep score and a Strain score (from the ring's banked and live HR — light on exercise HR, which stays server-gated, see the last row). **Recovery does not score:** it requires an HRV baseline, and the ring's banked intervals cannot give one (see the HRV row), so the Today screen shows no Recovery on a ring-only day. |
-| **Step count** | 🚧 Estimated only, and not shown as a step count. The ring does **not** transmit a step total NOOP can read; what exists is a research estimate derived from activity intensity, which over-reads badly on very active days. |
-| **HRV (RMSSD / SDNN) and the Rhythm screen** | ❌ **Not possible from this data.** The ring banks its intervals in records rather than sending true beat-to-beat values, which inflates HRV spread beyond anything physiological. NOOP **refuses** to show a number here rather than showing a plausible-looking wrong one. |
+| **Step count** | 🚧 Estimated only, and not shown as a step count. The ring does **not** transmit a step total MOVA can read; what exists is a research estimate derived from activity intensity, which over-reads badly on very active days. |
+| **HRV (RMSSD / SDNN) and the Rhythm screen** | ❌ **Not possible from this data.** The ring banks its intervals in records rather than sending true beat-to-beat values, which inflates HRV spread beyond anything physiological. MOVA **refuses** to show a number here rather than showing a plausible-looking wrong one. |
 | **Respiratory rate** | ❌ **Not possible from this data**, for the same reason — it is derived from beat timing, and the ring's banked intervals carry no breathing signal (shuffling them at random produces the identical answer). The Oura app shows respiration because it computes it from data the ring does not transmit. |
 | **Exercise / activity heart rate** | ❌ Server-gated by Oura's cloud; unreachable on a MOVA-only pairing (but see the Auth Key note below). |
 
@@ -584,8 +584,8 @@ external disclosure without written consent from Evoveo Tech.
 ## Docs
 
 - [`CHANGELOG.md`](CHANGELOG.md) — release history and what to expect (also shown in-app under **What's new**).
-- [`DISCLAIMER.md`](DISCLAIMER.md) — trademark, interoperability, and medical/legal notice.
-- [`ATTRIBUTION.md`](ATTRIBUTION.md) — full credits and licensing notes.
+- [Disclaimer](#disclaimer) — trademark, interoperability, and medical/legal notice.
+- [Attribution](#attribution) — credits and licensing notes.
 - [`docs/SCOPE.md`](docs/SCOPE.md) — which WHOOP-app features stay out of scope (and why) versus their local, on-device equivalents.
 - [`project.yml`](project.yml) — XcodeGen project definition (source of `Strand.xcodeproj`).
 

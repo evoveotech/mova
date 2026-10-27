@@ -240,7 +240,7 @@ public enum AnalyticsEngine {
             + "offsetStart=\(offsetAtStart) offsetEnd=\(offsetAtFixedEnd) policy=keep-24h"
     }
 
-    /// Skip the redundant calendar-day re-read in analyzeRecent's per-day scan (#997, ryanbr). For a
+    /// Skip the redundant calendar-day re-read in analyzeRecent's per-day scan (#997, legacy). For a
     /// PAST day the night window `[nightLo, nightHi]` reads through to the NEXT local midnight, so the
     /// calendar day `[dayLo, dayHi]` is a strict SUBSET of the hr/steps/gravity streams already in
     /// memory — the dayHr/daySteps/dayGravity re-reads (~60 per pass, including the big ~86k-row HR

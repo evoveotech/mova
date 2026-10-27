@@ -48,7 +48,7 @@ class GaugeNumeralStyleTest {
             body.contains("AppearancePrefs.gaugeNumerals == GaugeNumeralStyle.SOFT"),
         )
         assertTrue(
-            "SOFT must fall back to the MovaType.number default weight",
+            "SOFT must fall back to the NoopType.number default weight",
             body.contains("FontWeight.SemiBold"),
         )
         assertTrue(
@@ -58,7 +58,7 @@ class GaugeNumeralStyleTest {
         // CODE only. This passed by luck: the comment above the call site happens not to spell
         // "GaugeNumeralStyle", and would have failed the assertion if it did. The same shape bit
         // `BodyClockDialLayoutTests` an hour earlier, where prose describing a rule tripped the rule.
-        val sizingCode = body.substringBefore("style = MovaType.number(")
+        val sizingCode = body.substringBefore("style = NoopType.number(")
             .lines().filterNot { it.trimStart().startsWith("//") }
         assertFalse(
             "the SIZE must not depend on the preference; only the weight may",

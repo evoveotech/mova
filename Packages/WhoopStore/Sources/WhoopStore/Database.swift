@@ -943,7 +943,7 @@ extension WhoopStore {
         }
         // v46-lift-log: the in-app strength log — saved programs and the sessions run from them.
         //
-        // NOOP can already IMPORT a lifting history (Hevy CSV / Liftosaur JSON via LiftingImporter), but
+        // MOVA can already IMPORT a lifting history (Hevy CSV / Liftosaur JSON via LiftingImporter), but
         // that path collapses each workout to a session summary — volume load, set count, top set —
         // because there has never been anywhere to put an individual set. These five tables are that
         // place. A logged session still lands in `workout` like any other (so Workouts / Today / Effort
@@ -976,7 +976,7 @@ extension WhoopStore {
         // Pinned in schema_oracle.json as `ios_only` with a stated reason: the Room twin is a follow-up,
         // not part of this change.
         migrator.registerMigration("v46-lift-log") { db in
-            // The user's own exercise vocabulary. NOOP ships NO exercise catalogue: an exercise is
+            // The user's own exercise vocabulary. MOVA ships NO exercise catalogue: an exercise is
             // whatever the user typed, and it is remembered here the first time they use it so it can
             // be offered back later with the muscle group they gave it. That consistency is what makes
             // a per-muscle-group rollup honest — the same name always resolves to the same group,
@@ -1108,7 +1108,7 @@ extension WhoopStore {
         // banks an ECG generation to the strap's flash as type-47 / revision-16 records, which arrive in
         // the ordinary history offload; #2839 landed the decoder for them and this is the table that decode
         // was missing. Twin of the Android `ecgWaveformSample` (MIGRATION_41_42); same column order and the
-        // same primary key, so a `.noopbak` round-trips byte-for-byte.
+        // same primary key, so a `.movabak` round-trips byte-for-byte.
         //
         // `record` is the record's INNER bytes verbatim, all `Whoop5Ecg.r16InnerLength` of them, and the
         // reasoning for storing the wire form rather than a decoded field set is on `EcgWaveformSample`:
@@ -1132,7 +1132,7 @@ extension WhoopStore {
         //
         // WHY THIS IS NOT THE RAW ARCHIVE AGAIN. `RawHistoryArchive` is a 5 MiB forensic ring whose
         // per-version floor protects 64 informative lines, which for a record of one strap-second is 64
-        // seconds of waveform; @DX23876 measured an ECG reading evicted down to that floor within a
+        // seconds of waveform;  measured an ECG reading evicted down to that floor within a
         // couple of hours on a live MG, because R20 and R21 records compete for the same file constantly.
         // These rows are per device, bounded by their own cap, and nothing else competes for the space.
         //

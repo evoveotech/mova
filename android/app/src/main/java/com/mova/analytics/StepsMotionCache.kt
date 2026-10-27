@@ -1,4 +1,4 @@
-package com.noop.analytics
+package com.mova.analytics
 
 /**
  * Per-day reuse identity for the steps-calibration motion fold in [IntelligenceEngine.analyzeRecent].
@@ -27,8 +27,8 @@ package com.noop.analytics
  * It stays a DERIVED cache and nothing else reads it, so the whole failure surface is one re-fold: a payload
  * that is missing, unreadable, or written by an older fold is discarded rather than repaired.
  *
- * It still does NOT cross the `.noopbak` boundary, and must not start: the key is deliberately absent from
- * [com.noop.data.BackupSettingsCodec.WHITELIST] and its Apple twin. A restore carries the settings and the
+ * It still does NOT cross the `.movabak` boundary, and must not start: the key is deliberately absent from
+ * [com.mova.data.BackupSettingsCodec.WHITELIST] and its Apple twin. A restore carries the settings and the
  * record store, and this describes neither - it describes gravity rows AS THEY WERE ON ONE DEVICE. Shipping
  * it to another device would be the one way to serve a fold whose key no longer witnesses anything, which is
  * the failure every other guard here exists to prevent. A restored device simply re-folds once.

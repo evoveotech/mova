@@ -256,7 +256,7 @@ struct WorkoutRoute: Equatable, Codable {
 enum ActiveRouteStore {
 
     /// Single `UserDefaults` key holding the in-flight `[WorkoutRoutePoint]`. Namespaced like `moments`.
-    static let defaultsKey = "noop.activeWorkoutRoute"
+    static let defaultsKey = "mova.activeWorkoutRoute"
 
     /// Points captured between writes. At `distanceFilter` 5 m that risks roughly 125 m of route to a
     /// kill, for one rewrite per 25 fixes instead of one per fix.
@@ -300,7 +300,7 @@ enum ActiveRouteStore {
 enum RoutePointStore {
 
     /// `UserDefaults` key for one workout's points, suffixed with the same natural key `RouteStore` uses.
-    static func defaultsKey(for mapKey: String) -> String { "noop.workoutRoutePoints." + mapKey }
+    static func defaultsKey(for mapKey: String) -> String { "mova.workoutRoutePoints." + mapKey }
 
     /// Encode / decode are pure so the round-trip is unit-testable. An empty array reads back as nil, so
     /// "recorded no points" and "saved before points existed" are the same absent answer to a caller.

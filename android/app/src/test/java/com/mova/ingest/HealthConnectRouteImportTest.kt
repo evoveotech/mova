@@ -1,6 +1,6 @@
-package com.noop.ingest
+package com.mova.ingest
 
-import com.noop.analytics.RouteMath
+import com.mova.analytics.RouteMath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -63,7 +63,7 @@ class HealthConnectRouteImportTest {
     @Test
     fun encodedRouteIsCrossPlatformCompatible() {
         // The polyline format (Google precision-5) is the same one the iOS RouteMath.encode produces,
-        // so a route imported on Android can be read back on iOS after a .noopbak restore and vice
+        // so a route imported on Android can be read back on iOS after a .movabak restore and vice
         // versa. Pinning a known encoding for three points guards the cross-platform contract.
         val polyline = RouteMath.encode(routePoints)
         // The polyline must be a non-empty ASCII string (Google polyline format uses ASCII 63-126).

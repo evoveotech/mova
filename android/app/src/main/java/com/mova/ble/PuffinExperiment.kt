@@ -44,7 +44,7 @@ class PuffinExperiment(
         get() = prefs.getBoolean(KEY_DEEP_DATA, false)
         set(v) = prefs.edit().putBoolean(KEY_DEEP_DATA, v).apply()
 
-    /** True if the user opted in to "Broadcast heart rate": NOOP enables the family's reversible
+    /** True if the user opted in to "Broadcast heart rate": MOVA enables the family's reversible
      *  direct-broadcast control so the strap advertises the standard Heart Rate Service (0x180D),
      *  pairable by a Garmin/Zwift/gym HR client. Default false.
      *  Mirrors the macOS `PuffinExperiment.broadcastHrKey`. (#181) */
@@ -247,7 +247,7 @@ class PuffinExperiment(
         }
     }
 
-    /** True if the user opted in to "Ask Android to pair" (#1635, default false): NOOP calls
+    /** True if the user opted in to "Ask Android to pair" (#1635, default false): MOVA calls
      *  `BluetoothDevice.createBond()` explicitly instead of relying on a write to the encrypted
      *  characteristic to provoke pairing — which the #1639 bond-state trace showed never happens at all.
      *  Its own switch, like every other probe that changes state outside the app: this one asks the OS to
@@ -367,7 +367,7 @@ class PuffinExperiment(
         fun from(context: Context): PuffinExperiment =
             PuffinExperiment(
                 context.getSharedPreferences(PREFS, Context.MODE_PRIVATE),
-                context.getSharedPreferences(com.noop.ui.NoopPrefs.NAME, Context.MODE_PRIVATE),
+                context.getSharedPreferences(com.mova.ui.NoopPrefs.NAME, Context.MODE_PRIVATE),
             )
     }
 }

@@ -645,7 +645,7 @@ struct WorkoutsView: View {
     ///
     /// A VIEW split, never a delete. Archived rows stay in the database untouched and are one tap away,
     /// which is the whole reason the request for "keep the last 10 and auto-delete the rest" is answered
-    /// this way instead: NOOP has no server and no cloud copy, so pruning real training history would be
+    /// this way instead: MOVA has no server and no cloud copy, so pruning real training history would be
     /// irreversible, and hiding it costs nothing.
     enum Scope: String, CaseIterable, Identifiable {
         case current, archived

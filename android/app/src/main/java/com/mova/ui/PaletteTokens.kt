@@ -300,7 +300,7 @@ object AppearancePrefs {
         private set
 
     /**
-     * Gauge numeral weight (#2346). Deliberately NOT in the `.noopbak` whitelist, matching [mode] beside
+     * Gauge numeral weight (#2346). Deliberately NOT in the `.movabak` whitelist, matching [mode] beside
      * it: that contract carries profile, units and anything that changes a NUMBER, while a display choice
      * is device-local. Adding it would touch a byte-identical cross-platform contract for a preference
      * that means nothing on another device.

@@ -470,9 +470,9 @@ class SourceCoordinator(
                     // The per-sample host-received readout belongs to the modes that exist for it; without one,
                     // the log carries the summary instead (twin of BLEManager's wiring).
                     hostReceivedDetail = {
-                        val tc = com.noop.testcentre.TestCentre.from(ctx)
-                        tc.active(com.noop.testcentre.TestDomain.HRV) ||
-                            tc.active(com.noop.testcentre.TestDomain.CONNECTION)
+                        val tc = com.mova.testcentre.TestCentre.from(ctx)
+                        tc.active(com.mova.testcentre.TestDomain.HRV) ||
+                            tc.active(com.mova.testcentre.TestDomain.CONNECTION)
                     },
                 )
             }

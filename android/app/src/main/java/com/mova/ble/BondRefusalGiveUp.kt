@@ -177,7 +177,7 @@ class BondRefusalGiveUp(
          */
         fun stalePairingGuide(): String =
             """
-            Your strap connects but never finishes pairing with NOOP, so it drops and retries in a loop. This is almost always a stale Bluetooth pairing, usually after a WHOOP firmware update, or the official WHOOP app holding the strap. NOOP works fine once it's re-paired:
+            Your strap connects but never finishes pairing with MOVA, so it drops and retries in a loop. This is almost always a stale Bluetooth pairing, usually after a WHOOP firmware update, or the official WHOOP app holding the strap. MOVA works fine once it's re-paired:
 
             1. Quit the official WHOOP app (or turn off Bluetooth on that phone).
             2. Open Settings → Bluetooth, find your WHOOP, and Forget / Unpair it.

@@ -12,8 +12,8 @@ class WhoopRepositoryTransactionTest {
     @Test
     fun emptyBackfillPassPreservesSeededDetectedHistory() = runBlocking {
         val seededDetected = WorkoutRow(
-            deviceId = "my-whoop-noop", startTs = 1_000L, endTs = 2_000L,
-            sport = "detected", source = "my-whoop-noop", avgHr = 145,
+            deviceId = "my-whoop-mova", startTs = 1_000L, endTs = 2_000L,
+            sport = "detected", source = "my-whoop-mova", avgHr = 145,
         )
         val stored = mutableListOf(seededDetected)
         val daoCalls = mutableListOf<String>()
@@ -29,8 +29,8 @@ class WhoopRepositoryTransactionTest {
     @Test
     fun backfillUpsertsRealRowWithoutTouchingSeededDetectedHistory() = runBlocking {
         val seededDetected = WorkoutRow(
-            deviceId = "my-whoop-noop", startTs = 1_000L, endTs = 2_000L,
-            sport = "detected", source = "my-whoop-noop", avgHr = 145,
+            deviceId = "my-whoop-mova", startTs = 1_000L, endTs = 2_000L,
+            sport = "detected", source = "my-whoop-mova", avgHr = 145,
         )
         val originalManual = WorkoutRow(
             deviceId = "my-whoop", startTs = 1_100L, endTs = 1_900L,
@@ -44,7 +44,7 @@ class WhoopRepositoryTransactionTest {
         repo.persistWorkoutBackfills(listOf(enrichedManual))
 
         assertEquals(listOf("upsertWorkouts"), daoCalls)
-        assertEquals(seededDetected, stored.single { it.source.endsWith("-noop") })
+        assertEquals(seededDetected, stored.single { it.source.endsWith("-mova") })
         assertEquals(enrichedManual, stored.single { it.source == "manual" })
     }
 

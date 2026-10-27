@@ -2195,7 +2195,7 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
                             largeSelectionReadout = isStepsDetail,
                             formatValue = { value ->
                                 stepsSeries?.let {
-                                    if (it.granularity == com.noop.analytics.StepsDetailGranularity.DAILY) stepsBucketValueLabel(value, it.granularity)
+                                    if (it.granularity == com.mova.analytics.StepsDetailGranularity.DAILY) stepsBucketValueLabel(value, it.granularity)
                                     else uiString(R.string.steps_chart_mean, java.text.NumberFormat.getIntegerInstance().format(value))
                                 }
                                     ?: "${detail.format(value)} ${detail.unit}".trim()

@@ -27,7 +27,7 @@ Android Room v39).
   `burst_index`+`base_code`, new `apple_step_hour` + `coach_message` tables,
   RLS policies + pull indexes on all post-V2 tables.
 - **Wire-contract fixes:** `/sync/status` now emits `count` (was `rowCount` —
-  broke the Swift decoder); `NOOP-Sync-Version`/`MOVA-Sync-Version` negotiation
+  broke the Swift decoder); `MOVA-Sync-Version`/`MOVA-Sync-Version` negotiation
   → 406 on unsupported; 4 MiB upload cap; `X-Source-Id` diagnostic header.
 - **Windowed delete** for the four mutable streams (spec §6/§7.2) —
   `window:{deviceId,column,from,to}` on upload; delete is transactional with
@@ -130,7 +130,7 @@ These require infrastructure, credentials, or toolchains not available here:
   server. The transport scaffold (auth, coordinator, HTTP client) exists on
   both; the DB read/write glue is the remaining mobile chunk.
 - **Header-name divergence** — iOS sends `MOVA-Sync-Version`, Android sends
-  `NOOP-Sync-Version`. The server accepts both; pick one canonical name.
+  `MOVA-Sync-Version`. The server accepts both; pick one canonical name.
 - Swift sync client (not compiled — needs macOS/Xcode).
 - Platform builds (.apk / .ipa).
 - Load and security testing.

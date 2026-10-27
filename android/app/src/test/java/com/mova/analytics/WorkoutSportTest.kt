@@ -20,7 +20,7 @@ class WorkoutSportTest {
         assertFalse(WorkoutSport.all.first { it.name == "Yoga" }.isDistanceSport)
     }
 
-    /** Asked for by a user. Pinned because the label is what NOOP stores and shows, while the type is
+    /** Asked for by a user. Pinned because the label is what MOVA stores and shows, while the type is
      *  only what Health Connect is told: a rename of either half silently changes one of those. */
     @Test fun nordicWalking_isOffered_andWritesBackAsWalking() {
         val sport = WorkoutSport.all.first { it.name == "Nordic walking" }
@@ -28,7 +28,7 @@ class WorkoutSportTest {
     }
 
     /** The batch added for WHOOP parity. Pins the writeback type per sport, because a wrong one is
-     *  invisible in NOOP and only shows up in whatever reads Health Connect afterwards. */
+     *  invisible in MOVA and only shows up in whatever reads Health Connect afterwards. */
     @Test fun whoopParitySports_writeBackAsTheTypeTheyBelongTo() {
         fun typeOf(name: String) = WorkoutSport.all.first { it.name == name }.exerciseType
         // Martial arts, not "other": these are the three most-logged styles under that umbrella.

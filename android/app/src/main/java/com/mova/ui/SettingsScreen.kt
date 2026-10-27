@@ -121,28 +121,28 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.noop.BuildConfig
-import com.noop.analytics.Baselines
-import com.noop.analytics.DayCycleMode
-import com.noop.analytics.HrZoneSet
-import com.noop.analytics.HrZones
-import com.noop.analytics.ProfileWeightSync
-import com.noop.analytics.UserProfile
-import com.noop.analytics.Zones
-import com.noop.R
-import com.noop.ble.PuffinExperiment
-import com.noop.ble.WhoopBleClient
+import com.mova.BuildConfig
+import com.mova.analytics.Baselines
+import com.mova.analytics.DayCycleMode
+import com.mova.analytics.HrZoneSet
+import com.mova.analytics.HrZones
+import com.mova.analytics.ProfileWeightSync
+import com.mova.analytics.UserProfile
+import com.mova.analytics.Zones
+import com.mova.R
+import com.mova.ble.PuffinExperiment
+import com.mova.ble.WhoopBleClient
 // #174: the R22 card reads the flag COUNT off Whoop5Config.enableR22Sequence rather than restating it —
 // the hardcoded "15" outlived the sequence growing to 16 and declared success a flag early.
-import com.noop.protocol.Whoop5Config
-import com.noop.protocol.EcgRawDataGateReport
-import com.noop.ble.WhoopModel
-import com.noop.data.DataBackup
-import com.noop.ingest.RawSensorExport
-import com.noop.ingest.WhoopCsvExporter
-import com.noop.testcentre.TestCentre
-import com.noop.testcentre.TestDomain
-import com.noop.update.UpdateCheck
+import com.mova.protocol.Whoop5Config
+import com.mova.protocol.EcgRawDataGateReport
+import com.mova.ble.WhoopModel
+import com.mova.data.DataBackup
+import com.mova.ingest.RawSensorExport
+import com.mova.ingest.WhoopCsvExporter
+import com.mova.testcentre.TestCentre
+import com.mova.testcentre.TestDomain
+import com.mova.update.UpdateCheck
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -230,7 +230,7 @@ class ProfileStore(private val prefs: SharedPreferences) {
      * Opt-in "Use weight from Health Connect", OFF by default. When ON, every Health Connect import
      * copies the newest Health Connect weight into [weightKg] ([HealthConnectWeightSync]) and Settings
      * locks the weight stepper. Android only: Apple platforms have no Health Connect. Deliberately NOT
-     * in the `.noopbak` whitelist, like the other install-specific toggles: a restored device needs its
+     * in the `.movabak` whitelist, like the other install-specific toggles: a restored device needs its
      * own Health Connect grant before this means anything, and there is no Swift twin to keep equal.
      */
     var useHealthConnectWeight: Boolean
@@ -3387,7 +3387,7 @@ fun SettingsScreen(
                 SettingsRowDivider()
                 SettingsToggleRow(
                     title = uiString(R.string.l10n_settings_screen_auto_detect_workouts_bed4cf2a),
-                    detail = "After a sync, NOOP looks over your recent heart rate for a sustained, raised stretch that looks like exercise and offers to save it. It only ever suggests. Nothing is saved until you tap Save, and you can dismiss any suggestion. Turning this off stops future suggestions; workouts already in your history remain. Deliberately conservative, so the odd workout may be missed. On this phone only.",
+                    detail = "After a sync, MOVA looks over your recent heart rate for a sustained, raised stretch that looks like exercise and offers to save it. It only ever suggests. Nothing is saved until you tap Save, and you can dismiss any suggestion. Turning this off stops future suggestions; workouts already in your history remain. Deliberately conservative, so the odd workout may be missed. On this phone only.",
                     checked = autoDetectWorkouts,
                     onCheckedChange = {
                         autoDetectWorkouts = it
@@ -3554,7 +3554,7 @@ fun SettingsScreen(
                             when (again) {
                                 is DataBackup.ImportResult.NeedsRestart -> Toast.makeText(
                                     context,
-                                    "Backup imported. Fully close and reopen NOOP for it to take effect.",
+                                    "Backup imported. Fully close and reopen MOVA for it to take effect.",
                                     Toast.LENGTH_LONG,
                                 ).show()
                                 // Same reason as the first attempt: these carry a next step, and a Toast

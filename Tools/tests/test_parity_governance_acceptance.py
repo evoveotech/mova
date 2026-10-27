@@ -32,7 +32,7 @@ class IssueReferenceTests(unittest.TestCase):
     def test_repository_is_part_of_issue_identity(self) -> None:
         self.assertNotEqual(
             issue_ref.parse_current("evoveotech/mova#17"),
-            issue_ref.parse_current("other/noop#17"),
+            issue_ref.parse_current("other/mova#17"),
         )
 
 
@@ -763,8 +763,8 @@ class GovernanceRatchetTests(unittest.TestCase):
             [], 0,
             json.dumps({
                 "number": 77,
-                "repository_url": "https://api.github.com/repos/other/noop",
-                "html_url": "https://github.com/other/noop/issues/77",
+                "repository_url": "https://api.github.com/repos/other/mova",
+                "html_url": "https://github.com/other/mova/issues/77",
             }),
             "",
         )

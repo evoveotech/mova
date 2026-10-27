@@ -709,7 +709,7 @@ private func decodeWhoop5Historical(_ frame: [UInt8], fb: FieldBuilder, payloadE
 /// `TOGGLE_LABRADOR_RAW_SAVE(125)=1` banks an MG's ECG generation to flash as these, and they arrive in
 /// the ordinary history offload rather than on a live channel, which is why every realtime listen in #891
 /// reported silence while the strap was in fact recording. @ayiskakov found the record carries the ECG,
-/// @meta1971 confirmed the layout and the 500-samples-per-strap-second throughput, and @bhelm had
+/// @meta1971 confirmed the layout and the 500-samples-per-strap-second throughput, and  had
 /// specified the frame in `docs/PROTOCOL_ECG.md` before anyone had decoded one.
 ///
 /// This function reads NO offsets of its own. `Whoop5Ecg.parseR16` is the decoder, it is CRC-gated, and
@@ -1007,7 +1007,7 @@ private func decodeWhoop5CommandResponse(_ frame: [UInt8], fb: FieldBuilder, sch
     //
     // WHICH COUNTER IS WHICH, measured, and the opposite of what #891 first recorded. Byte 11 is the
     // ECHO of the seq THIS HOST sent: @meta1971's paired TX/RX capture matched it in 53 of 53 replies,
-    // and @vishk23 and @DX23876 agreed independently. Byte 9, which `ParsedFrame.seq` carries for a
+    // and  and  agreed independently. Byte 9, which `ParsedFrame.seq` carries for a
     // response, is the STRAP's own counter and matches nothing we sent. The first reading had the two the
     // other way round and no frame could have settled it, because both counters were incrementing
     // together at a near-constant offset; the paired capture is what separated them. Structurally the

@@ -1,14 +1,14 @@
 package com.mova.ui
 
-import com.noop.R
-import com.noop.analytics.BaselineState
-import com.noop.analytics.Baselines
-import com.noop.analytics.ChargeBaselines
-import com.noop.analytics.ChargeDriver
-import com.noop.analytics.RecoveryDrivers
-import com.noop.analytics.RestScorer
-import com.noop.analytics.ScoreConfidence
-import com.noop.data.DailyMetric
+import com.mova.R
+import com.mova.analytics.BaselineState
+import com.mova.analytics.Baselines
+import com.mova.analytics.ChargeBaselines
+import com.mova.analytics.ChargeDriver
+import com.mova.analytics.RecoveryDrivers
+import com.mova.analytics.RestScorer
+import com.mova.analytics.ScoreConfidence
+import com.mova.data.DailyMetric
 import java.time.LocalDate
 import java.time.Instant
 import java.time.ZoneId

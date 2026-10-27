@@ -1,9 +1,9 @@
 # MOVA — Android Port Guide
 
-NOOP is a standalone companion app for WHOOP straps (4.0 and 5.0), with **offline collection and analytics**.
+MOVA is a standalone companion app for WHOOP straps (4.0 and 5.0), with **offline collection and analytics**.
 It pairs directly with the strap over Bluetooth Low Energy, stores everything on-device in SQLite, imports
 WHOOP CSV exports and Apple Health exports, and computes recovery / strain / HRV / sleep locally.
-There is no NOOP cloud or account; collection and analytics need no network connection.
+There is no MOVA cloud or account; collection and analytics need no network connection.
 Optional network features and the default-on update check are documented in the
 [privacy inventory](PRIVACY_SECURITY.md#11-network-paths-canonical-inventory).
 
@@ -304,10 +304,10 @@ total = declaredLength + 8
 | `WHOOP5` | `WHOOP5_MINIMUM_FRAME_BYTES` = **13** | `declaredLength + 8` |
 
 The minima have different evidence. Eleven bytes is structural for WHOOP 4.0 and deliberately admits
-real metadata records with no data after `type/seq/cmd`. Thirteen bytes is NOOP's empirical 5.0/MG
+real metadata records with no data after `type/seq/cmd`. Thirteen bytes is MOVA's empirical 5.0/MG
 policy: Goose's `v5Payload` accepts a self-consistent 12-byte empty-payload envelope, while the real
 fixtures in this tree include 20-byte command responses and 24-/32-byte frames but no 12-byte case.
-Those captures show valid traffic above the floor; they do not prove the boundary, so NOOP's extra
+Those captures show valid traffic above the floor; they do not prove the boundary, so MOVA's extra
 inner-type-byte requirement remains an explicit assumption. The exact size is compared for
 **equality**, rejecting truncation and trailing bytes even when the payload CRC32 over the declared
 range checks out. Keep both constants in step with Swift; changing 13 requires new protocol evidence.

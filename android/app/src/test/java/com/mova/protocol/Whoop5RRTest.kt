@@ -1,4 +1,4 @@
-package com.noop.protocol
+package com.mova.protocol
 
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -67,7 +67,7 @@ class Whoop5RRTest {
                 (standardBytes[it].toInt() and 255) or ((standardBytes[it + 1].toInt() and 255) shl 8)
             }
             assertEquals(pair.getInt("rr_count"), raw.size)
-            val standard = com.noop.ble.StandardHeartRate.parse(standardBytes)!!
+            val standard = com.mova.ble.StandardHeartRate.parse(standardBytes)!!
             val nativeBytes = bytes("native_hex")
             val frame = Framing.parseFrame(nativeBytes, DeviceFamily.WHOOP5)
             assertTrue(frame.ok)

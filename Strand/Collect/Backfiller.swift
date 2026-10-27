@@ -663,7 +663,7 @@ final class Backfiller {
                 // below uses, rather than of a second field list. It used to be that field list, and
                 // #2847 made the two contradict each other: a layout can now decode into its own stream
                 // while carrying none of the three named signals, so the line would print
-                // "UNMAPPED (no motion/HR decoded)" for v16 while the line below reported that NOOP
+                // "UNMAPPED (no motion/HR decoded)" for v16 while the line below reported that MOVA
                 // decodes and stores it. One function means they cannot disagree again.
                 emitConnection({
                     let carries = parsed.contains {

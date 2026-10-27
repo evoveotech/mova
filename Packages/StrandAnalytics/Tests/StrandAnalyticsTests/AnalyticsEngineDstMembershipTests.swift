@@ -175,7 +175,7 @@ final class AnalyticsEngineDstMembershipTests: XCTestCase {
     /// conclusion was false and the omission that produced it was never comparing against the real local
     /// day at all. A flat window scores 1,440 minutes at either offset, so of course the two offsets
     /// agree; the true 23-hour day holds 1,380 of those minutes and the true 25-hour day 1,500, and the
-    /// totals differ accordingly. @kavemang made exactly that comparison in #2694 and it is what
+    /// totals differ accordingly.  made exactly that comparison in #2694 and it is what
     /// disproved the claim.
     ///
     /// So the real shape is a SIGNED error with a direction: a short day over-reports, because the window

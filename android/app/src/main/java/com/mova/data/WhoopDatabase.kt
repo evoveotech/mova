@@ -1108,7 +1108,7 @@ abstract class WhoopDatabase : RoomDatabase() {
          * to put: layout 16 stayed out of [MAPPED_WHOOP5_HISTORICAL_VERSIONS], so every record went down the
          * unmapped route into [RawHistoryArchive] and was evicted from it. That archive is a 5 MiB ring whose
          * per-version floor protects 64 informative lines, which for a one-strap-second record is 64 seconds
-         * of waveform, and @DX23876 measured a reading evicted to that floor within a couple of hours of
+         * of waveform, and  measured a reading evicted to that floor within a couple of hours of
          * ordinary MG traffic.
          *
          * One row per record, holding the record's inner bytes verbatim rather than a decoded field set.

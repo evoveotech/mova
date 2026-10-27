@@ -66,7 +66,7 @@ final class DeviceConfigReadProbeTests: XCTestCase {
         XCTAssertEqual(flagKeys.count, 16, "the write sequence must not inherit read-only discoveries")
         XCTAssertEqual(DeviceConfigReadProbe.knownFlagKeys(for: .whoop4), flagKeys)
         XCTAssertTrue(report.render().contains("includes names observed in strap enumeration"))
-        XCTAssertFalse(report.render().contains("names NOOP already writes; values never read before"))
+        XCTAssertFalse(report.render().contains("names MOVA already writes; values never read before"))
     }
 
     // MARK: - The read-only allowlist (the hard safety constraint)

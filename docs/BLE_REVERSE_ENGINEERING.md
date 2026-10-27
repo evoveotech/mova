@@ -170,7 +170,7 @@ The inner record (`[type][seq][cmd][data…]`) starts at **offset 8** instead of
 payload CRC32 is unchanged from 4.0. The header-check choice is selected through `DeviceFamily.headerCRCKind`; command
 bodies and record layouts have further generation-specific differences.
 
-NOOP accepts a 5.0/MG frame only at **13 bytes or more** (8 header bytes including the CRC16, at
+MOVA accepts a 5.0/MG frame only at **13 bytes or more** (8 header bytes including the CRC16, at
 least the inner type byte, and the 4-byte CRC32 trailer) and exactly `declaredLength + 8` bytes, so
 truncation and trailing bytes are rejected. The 13-byte floor is empirical rather than structural:
 Goose's `v5Payload` accepts the self-consistent 12-byte, zero-payload envelope. The committed real
@@ -239,7 +239,7 @@ choices, not evidence that every alias has an equivalent producer on the strap:
 |---|---|---|
 
 
-### Why NOOP disables it on connect
+### Why MOVA disables it on connect
 
 In the earlier WHOOP 4 sessions described here, the ~2 × 1.9 KB/s stream
 consumed substantial BLE airtime during historical offload. Live delivery alone
@@ -322,7 +322,7 @@ decoded in v1.95 — see "The WHOOP 4.0 type-47 record (version 25)" below).
 `extractHistoricalStreams` (`HistoricalStreams.swift`) turns these into the typed rows
 (`HRSample`, `SpO2Sample`, `SkinTempSample`, `RespSample`, `GravitySample`, …). The raw ADCs are kept
 as-is (`unit: "raw_adc"`). These names do not independently establish physical
-calibration. Current NOOP keeps SpO₂ import-only and treats respiration estimation
+calibration. Current MOVA keeps SpO₂ import-only and treats respiration estimation
 and temperature processing separately; see [current data boundaries](WHOOP5_DEEP_DATA.md#spo₂-and-respiration-interpretation-limits).
 
 ### Safe offload + trim

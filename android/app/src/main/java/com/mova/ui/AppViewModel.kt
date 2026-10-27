@@ -4,32 +4,32 @@ import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.noop.NoopApplication
-import com.noop.alarm.SmartAlarmScheduler
-import com.noop.alarm.SmartAlarmStore
-import com.noop.alarm.WindDownScheduler
-import com.noop.alarm.WindDownStore
-import com.noop.analytics.AnalyticsEngine
-import com.noop.analytics.Baselines
-import com.noop.analytics.ChargeBaselines
-import com.noop.analytics.IllnessSignalEngine
-import com.noop.analytics.IllnessWatch
-import com.noop.analytics.IntelligenceEngine
-import com.noop.analytics.IntelligencePersistence
-import com.noop.analytics.DayCycleIntelligenceIntegration
-import com.noop.analytics.CircadianEngine
-import com.noop.analytics.V5HealthSignals
-import com.noop.analytics.RegistryDayOwnerSource
-import com.noop.analytics.RestScorer
-import com.noop.analytics.RouteMath
-import com.noop.analytics.SleepMark
-import com.noop.analytics.SleepMarkType
-import com.noop.analytics.Sport
-import com.noop.analytics.Calories
-import com.noop.analytics.StrainScorer
-import com.noop.analytics.UserProfile
-import com.noop.analytics.WorkoutSport
-import com.noop.location.GpsSession
+import com.mova.MovaApplication
+import com.mova.alarm.SmartAlarmScheduler
+import com.mova.alarm.SmartAlarmStore
+import com.mova.alarm.WindDownScheduler
+import com.mova.alarm.WindDownStore
+import com.mova.analytics.AnalyticsEngine
+import com.mova.analytics.Baselines
+import com.mova.analytics.ChargeBaselines
+import com.mova.analytics.IllnessSignalEngine
+import com.mova.analytics.IllnessWatch
+import com.mova.analytics.IntelligenceEngine
+import com.mova.analytics.IntelligencePersistence
+import com.mova.analytics.DayCycleIntelligenceIntegration
+import com.mova.analytics.CircadianEngine
+import com.mova.analytics.V5HealthSignals
+import com.mova.analytics.RegistryDayOwnerSource
+import com.mova.analytics.RestScorer
+import com.mova.analytics.RouteMath
+import com.mova.analytics.SleepMark
+import com.mova.analytics.SleepMarkType
+import com.mova.analytics.Sport
+import com.mova.analytics.Calories
+import com.mova.analytics.StrainScorer
+import com.mova.analytics.UserProfile
+import com.mova.analytics.WorkoutSport
+import com.mova.location.GpsSession
 import kotlinx.coroutines.Job
 import com.mova.ble.HrBroadcaster
 import com.mova.ble.LiveState
@@ -209,7 +209,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val ouraBatteryPct: StateFlow<Int?> get() = noopApp.sourceCoordinator.ouraBatteryPct
 
     /** The active ring's link phase, for the Live Console's ring status line + reconnect (#2305). */
-    val ouraLinkPhase: StateFlow<com.noop.ble.OuraLiveSource.LinkPhase>
+    val ouraLinkPhase: StateFlow<com.mova.ble.OuraLiveSource.LinkPhase>
         get() = noopApp.sourceCoordinator.ouraLinkPhase
 
     /** Reconnect the active ring on the user's request from the Live console (#2305). Routed through the
@@ -1121,7 +1121,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     // Null also leaves whatever curve is already stored alone, so a newly placed widget
                     // fills on the next pass without disturbing the other widget snapshots.
                     val stressCurve = if (WidgetSnapshotStore.hasStressWidget(appContext)) {
-                        com.noop.widget.StressWidgetProducer.todayCurve(repo, activeStrapId)
+                        com.mova.widget.StressWidgetProducer.todayCurve(repo, activeStrapId)
                     } else {
                         null
                     }
@@ -1773,7 +1773,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val elapsedSeconds = (endMs - w.startMs) / 1000L
         if (elapsedSeconds < WorkoutEditing.MIN_MANUAL_SPAN_SECONDS) {
             emitWorkoutsTrace {
-                com.noop.analytics.WorkoutsTrace.sessionLine(
+                com.mova.analytics.WorkoutsTrace.sessionLine(
                     event = "discarded", sportKey = WorkoutEditing.traceSportKey(w.sport.name),
                     hrSamples = samples.size, durationSec = elapsedSeconds.toInt(),
                     gpsPoints = if (w.gpsEnabled) track.size else null,
@@ -1887,7 +1887,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     //
     // The screen observes [workouts]; every mutation re-loads it so the list reflects the new state
     // immediately. Loads ALL sources — strap (imported + manual), Apple Health / Health Connect, and
-    // grandfathered DETECTED bouts under "<deviceId>-noop" — then filters out dismissed detected bouts
+    // grandfathered DETECTED bouts under "<deviceId>-mova" — then filters out dismissed detected bouts
     // so legacy history remains visible and removable. Mirrors macOS
     // Repository.workoutRows.
 

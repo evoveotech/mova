@@ -388,7 +388,7 @@ struct StageDetailView: View {
     /// the prior footer, ordered by chart depth (awake / REM / light / deep) so Today and the Sleep detail
     /// agree; the values and colours stay attached to their own stage. No new numbers.
     @ViewBuilder
-    private func stageBreakdownRows(_ s: Stages, palette: SleepStagePalette = .noop) -> some View {
+    private func stageBreakdownRows(_ s: Stages, palette: SleepStagePalette = .mova) -> some View {
         VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
             stageBreakdownRow(.awake, minutes: s.awake, total: s.total, percent: stageSharePercent(.awake, s), palette: palette)
             stageBreakdownRow(.rem,   minutes: s.rem,   total: s.total, percent: stageSharePercent(.rem, s), palette: palette)

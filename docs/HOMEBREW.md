@@ -1,8 +1,8 @@
 # Homebrew Cask (macOS)
 
 > **Status: not currently available.** There is **no working Homebrew tap for this fork**. The original
-> `noopapp/noop` tap referenced by older releases is gone — the upstream `noopapp` GitHub org (and its
-> `homebrew-noop` repo) no longer exists (#1069), so `brew tap noopapp/noop` fails outright.
+> `noopapp/mova` tap referenced by older releases is gone — the upstream `noopapp` GitHub org (and its
+> `homebrew-mova` repo) no longer exists (#1069), so `brew tap noopapp/mova` fails outright.
 >
 > **Install MOVA on macOS by downloading `MOVA.app` directly from
 > [Releases](https://github.com/evoveotech/mova/releases)** — Apple Silicon + Intel, drag to Applications.

@@ -213,7 +213,7 @@ enum MetricCatalog {
     static func inCategory(_ c: String) -> [MetricDescriptor] { all.filter { $0.category == c } }
 
     /// Explicit fused view for the rolling-average tile, not a replacement for source-specific entries.
-    static let combinedStepsSource = "noop-combined-steps"
+    static let combinedStepsSource = "mova-combined-steps"
 
     static func metric(key: String, source: String) -> MetricDescriptor? {
         if key == "steps", source == combinedStepsSource {

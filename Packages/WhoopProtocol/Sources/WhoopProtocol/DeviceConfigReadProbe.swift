@@ -115,7 +115,7 @@ public enum DeviceConfigReadProbe {
     /// about the key.
     public static let deviceConfigDiscoveryKey = "whoop_live_hr_in_adv_ind_pkt"
 
-    /// Names to read, independent of the flags NOOP writes. The four extra WHOOP 5 keys were
+    /// Names to read, independent of the flags MOVA writes. The four extra WHOOP 5 keys were
     /// returned by a complete 117/118 exchange on firmware 50.41.1.0. Their effects and accepted
     /// values are unknown; observing a name does not authorize adding it to the enable sequence.
     /// This macOS hardware investigation intentionally leaves mobile probe plans and decoding unchanged:
@@ -600,7 +600,7 @@ public struct DeviceConfigReadProbeReport: Equatable, Sendable {
                       empty: "(none — no reply was decoded)")
         let writeNames = Set(Whoop5Config.enableR22Sequence.map(\.name))
         let flagTitle = knownFlagKeys.allSatisfy(writeNames.contains)
-            ? "Known feature-flag values (names NOOP already writes; values never read before)"
+            ? "Known feature-flag values (names MOVA already writes; values never read before)"
             : "Known feature-flag values (includes names observed in strap enumeration)"
         sb += section(.knownFlag,
                       title: flagTitle,

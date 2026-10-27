@@ -37,7 +37,7 @@ public extension Color {
         // liquid layer resolves on every frame: `Color.liquidComponents()` asks for
         // `NSColor(self).usingColorSpace(.sRGB)` (`LiquidCore.swift`), which re-invokes this closure,
         // which used to run `trimmingCharacters` + `Scanner.scanHexInt64` over a string. A reporter
-        // profiling NOOP at a third to half a CPU core on macOS found `Color.sRGBComponents(hex:)` and
+        // profiling MOVA at a third to half a CPU core on macOS found `Color.sRGBComponents(hex:)` and
         // `closure #1 in Color.init(light:dark:)` among the hot leaves (#2393).
         //
         // A cache would also have removed the cost, and a cache is the wrong shape for it: it needs a

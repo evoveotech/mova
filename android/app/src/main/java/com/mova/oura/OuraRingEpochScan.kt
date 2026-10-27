@@ -1,4 +1,4 @@
-package com.noop.oura
+package com.mova.oura
 
 /**
  * Group Oura sidecar rows by the ring epoch each one implies, so a session filed under the wrong

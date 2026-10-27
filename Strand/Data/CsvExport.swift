@@ -177,8 +177,8 @@ enum CsvExport {
                 ]
                 // Deflate to a temp path off main; the cheap atomic swap into the user's chosen destination
                 // stays on main (it needs the panel/picker result).
-                // Inside NOOP's own scratch folder, which also gives this one a sweep: staged flat
-                // under a bare UUID it matched no `noop-` prefix, so an interrupted export leaked it.
+                // Inside MOVA's own scratch folder, which also gives this one a sweep: staged flat
+                // under a bare UUID it matched no `mova-` prefix, so an interrupted export leaked it.
                 let out = NoopScratch.file(UUID().uuidString + ".zip")
                 try WhoopCsvExporter.writeArchive(entries: entries, to: out)
                 return out

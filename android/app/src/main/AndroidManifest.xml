@@ -130,7 +130,7 @@
          the standard Health Connect permission dialog — it is granted in Settings or via the
          ExerciseRouteRequestContract dialog. Declaring it here lets a user who has granted it in
          Settings import routes alongside their workouts; without it, the route is gracefully skipped
-         and the workout still imports with its distance/HR. Read-only; NOOP never writes routes. -->
+         and the workout still imports with its distance/HR. Read-only; MOVA never writes routes. -->
     <uses-permission android:name="android.permission.health.READ_EXERCISE_ROUTES" />
     <!-- Water logged in other apps (#949), so drinks tracked by a dedicated hydration app or a smart
          bottle don't have to be entered twice. Read-only; MOVA never writes water back. MUST be
@@ -322,7 +322,7 @@
         <!-- Heart-rate widget (#1957): live bpm with the last three hours as a trace. Same snapshot
              source as the score widgets; the trace is a Bitmap because Glance cannot draw one. -->
         <receiver
-            android:name="com.noop.widget.HrWidgetReceiver"
+            android:name="com.mova.widget.HrWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_hr_name">
             <intent-filter>
@@ -336,7 +336,7 @@
         <!-- Stress widget (#2040): today's intraday stress as the curve the Stress screen draws.
              Same snapshot source as its siblings; the curve is a Bitmap because Glance cannot draw. -->
         <receiver
-            android:name="com.noop.widget.StressWidgetReceiver"
+            android:name="com.mova.widget.StressWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_stress_name">
             <intent-filter>
@@ -350,7 +350,7 @@
         <!-- Heart-rate widget (#1957): live bpm with the last three hours as a trace. Same snapshot
              source as the score widgets; the trace is a Bitmap because Glance cannot draw one. -->
         <receiver
-            android:name="com.noop.widget.HrWidgetReceiver"
+            android:name="com.mova.widget.HrWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_hr_name">
             <intent-filter>
@@ -364,7 +364,7 @@
         <!-- Stress widget (#2040): today's intraday stress as the curve the Stress screen draws.
              Same snapshot source as its siblings; the curve is a Bitmap because Glance cannot draw. -->
         <receiver
-            android:name="com.noop.widget.StressWidgetReceiver"
+            android:name="com.mova.widget.StressWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_stress_name">
             <intent-filter>

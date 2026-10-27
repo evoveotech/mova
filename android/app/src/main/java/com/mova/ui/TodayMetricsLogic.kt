@@ -1,10 +1,10 @@
 package com.mova.ui
 
 import androidx.annotation.StringRes
-import com.noop.R
-import com.noop.analytics.ProfileWeightSync
-import com.noop.data.AppleDaily
-import com.noop.data.WorkoutRow
+import com.mova.R
+import com.mova.analytics.ProfileWeightSync
+import com.mova.data.AppleDaily
+import com.mova.data.WorkoutRow
 
 /**
  * The Today heart-rate card's visible window. TODAY means "the whole selected calendar day" (every

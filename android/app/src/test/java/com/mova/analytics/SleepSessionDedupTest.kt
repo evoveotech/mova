@@ -109,9 +109,9 @@ class SleepSessionDedupTest {
     @Test
     fun healWitness_isHandedOnlyToTheComputedId() {
         val kept = setOf(midnight - 2 * 3600L, midnight + 15 * 3600L)
-        assertEquals(kept, SleepSessionDedup.healWitness("my-whoop-noop", "my-whoop-noop", kept))
-        assertEquals(emptySet<Long>(), SleepSessionDedup.healWitness("oura-Y12", "my-whoop-noop", kept))
-        assertEquals(emptySet<Long>(), SleepSessionDedup.healWitness("oura-Y12", "my-whoop-noop", emptySet()))
+        assertEquals(kept, SleepSessionDedup.healWitness("my-whoop-mova", "my-whoop-mova", kept))
+        assertEquals(emptySet<Long>(), SleepSessionDedup.healWitness("oura-Y12", "my-whoop-mova", kept))
+        assertEquals(emptySet<Long>(), SleepSessionDedup.healWitness("oura-Y12", "my-whoop-mova", emptySet()))
     }
 
     @Test
@@ -124,7 +124,7 @@ class SleepSessionDedupTest {
         val read = session(midnight - 2 * 3600L + 53, midnight + 3 * 3600L + 57 * 60) // 337 min
         val full = session(midnight - 2 * 3600L + 231, midnight + 8 * 3600L + 21 * 60) // 598 min
         val keptStarts = setOf(read.startTs)
-        val ringWitness = SleepSessionDedup.healWitness("oura-Y12", "my-whoop-noop", keptStarts)
+        val ringWitness = SleepSessionDedup.healWitness("oura-Y12", "my-whoop-mova", keptStarts)
         val healed = SleepSessionDedup.dedupe(listOf(read, full), freshStarts = ringWitness)
         assertEquals("the fuller re-serve survives the heal", listOf(full.startTs), healed.kept.map { it.startTs })
         assertEquals(listOf(read.startTs), healed.dropped.map { it.startTs })

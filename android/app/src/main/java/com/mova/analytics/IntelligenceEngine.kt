@@ -977,7 +977,7 @@ object IntelligenceEngine {
                 }
                 val key = rrAwareDayCacheKey(
                     repo, owner, from, to, skinAnchorByOwner[owner],
-                    unlabelledAliasOfWhoop5 = activeWhoop5RR && owner == com.noop.data.WhoopRepository.WHOOP_SOURCE,
+                    unlabelledAliasOfWhoop5 = activeWhoop5RR && owner == com.mova.data.WhoopRepository.WHOOP_SOURCE,
                     // #1575: `&& hrvTraceSink != null` matters. With the HRV trace OFF no detail line
                     // is ever produced, so the flag describes nothing — but it would still flip at
                     // midnight and invalidate yesterday, charging EVERY user an extra day's re-score to
@@ -1045,7 +1045,7 @@ object IntelligenceEngine {
                 continue
             }
             val rr = readRrWindow(rrWindow, repo, owner, from, to,
-                activeWhoop5RR && owner == com.noop.data.WhoopRepository.WHOOP_SOURCE)
+                activeWhoop5RR && owner == com.mova.data.WhoopRepository.WHOOP_SOURCE)
             // ONE read, TWO consumers, and they must not be confused for each other. `forScoring` strips
             // an Oura ring's rows from the STAGER's input: the stager reads this stream as a ~1 Hz raw ADC
             // waveform and peak-detects it, and the ring's rows are a per-window RATE — the wrong shape,
@@ -1518,7 +1518,7 @@ object IntelligenceEngine {
         // ── Charge baselines (#2525). Each baseline is folded from the wearer's OWN nights over the last
         // [ChargeBaselines.windowDays] calendar days, counted back from today; imported vendor nights only
         // SEED it until the own nights alone would be trusted, then drop out (see [ChargeBaselines]). This
-        // is still the recovery fix: the "-noop" nightly avgHrv/restingHr feed the baseline, so a BLE-only
+        // is still the recovery fix: the "-mova" nightly avgHrv/restingHr feed the baseline, so a BLE-only
         // user crosses Baselines.minNightsSeed (4 valid nights) and recovery lights up.
         //
         // Before #2525 the own nights came from this pass's scan window while `hist` (every imported row,
@@ -1555,7 +1555,7 @@ object IntelligenceEngine {
             respCandidateDays.map { it to (respSourceByDay[it] ?: importedDeviceId) },
         )
         val respEpoch = maxOf(recoveryEpoch, respEraEpoch)
-        // HRV honours noop.hrvBaselineEpoch; rhr/resp/skin honour noop.recoveryBaselineEpoch, so the manual
+        // HRV honours mova.hrvBaselineEpoch; rhr/resp/skin honour mova.recoveryBaselineEpoch, so the manual
         // Recalibrate restarts the whole Charge build-up together. A 0.0 epoch drops nothing.
         val hrvHistory = ChargeBaselines.history(
             importedNights { it.avgHrv }, ownNights(nightlyHrvByDay), newestDay, hrvCfg, baselineEpoch,
@@ -3000,13 +3000,13 @@ object IntelligenceEngine {
 
     /** Resolve the active source outside the bytecode-constrained scoring method. */
     private suspend fun activeWhoop5RrPolicy(
-        repo: com.noop.data.WhoopRepository, candidates: List<Pair<String, Int>>, fallback: String,
+        repo: com.mova.data.WhoopRepository, candidates: List<Pair<String, Int>>, fallback: String,
     ): Boolean = repo.isWhoop5RrSource(candidates.firstOrNull { it.second == 0 }?.first ?: fallback)
 
     /** Keep both stream witnesses and the R-R alias policy in the nightly cache key (#29).
      * The two database awaits live here to preserve the scoring method's instrumentation budget. */
     private suspend fun rrAwareDayCacheKey(
-        repo: com.noop.data.WhoopRepository, owner: String, from: Long, to: Long,
+        repo: com.mova.data.WhoopRepository, owner: String, from: Long, to: Long,
         skinAnchor: Double?, unlabelledAliasOfWhoop5: Boolean, hrvWindowDetail: Boolean,
     ): String {
         val (count, maxTs) = repo.hrFingerprintWindow(owner, from, to)
@@ -3016,15 +3016,15 @@ object IntelligenceEngine {
     }
 
     /** The pass-1 R-R sliding read window. Same reason as [hrReadWindow] for living out here. */
-    private fun rrReadWindow(repo: com.noop.data.WhoopRepository, activeWhoop5: Boolean) =
-        SlidingStreamWindow<com.noop.data.RrInterval>({ it.ts }, StreamReadCap.RR) { o, f, t ->
+    private fun rrReadWindow(repo: com.mova.data.WhoopRepository, activeWhoop5: Boolean) =
+        SlidingStreamWindow<com.mova.data.RrInterval>({ it.ts }, StreamReadCap.RR) { o, f, t ->
             repo.rrIntervalsForDevice(o, f, t, StreamReadCap.RR,
-                unlabelledAliasOfWhoop5 = activeWhoop5 && o == com.noop.data.WhoopRepository.WHOOP_SOURCE)
+                unlabelledAliasOfWhoop5 = activeWhoop5 && o == com.mova.data.WhoopRepository.WHOOP_SOURCE)
         }
 
     /** Keep owner-policy lookup out of the bytecode-constrained main scoring method. */
     private suspend fun readRrWindow(
-        window: SlidingStreamWindow<com.noop.data.RrInterval>, repo: com.noop.data.WhoopRepository,
+        window: SlidingStreamWindow<com.mova.data.RrInterval>, repo: com.mova.data.WhoopRepository,
         owner: String, from: Long, to: Long, unlabelledAliasOfWhoop5: Boolean,
     ) = window.rows(owner, from, to,
         allowReuse = !repo.isWhoop5RrSource(owner, unlabelledAliasOfWhoop5))
@@ -3061,7 +3061,7 @@ object IntelligenceEngine {
         skinAnchorResolvedOwners: HashSet<String>,
         skinAnchorScanFrom: Long,
         skinAnchorScanTo: Long,
-        hr: List<com.noop.data.HrSample>,
+        hr: List<com.mova.data.HrSample>,
     ): DaySkinReads {
         val skin = repo.skinTempSamples(owner, from, to, StreamReadCap.SKIN)
         // #93: WHOOP 4.0 raw SpO2 PPG samples for the night; analyzeDay banks the nightly red/IR ADC
@@ -3246,7 +3246,7 @@ object IntelligenceEngine {
     private fun rhrDiagLines(
         day: String,
         rhrFloor: Int?,
-        hr: List<com.noop.data.HrSample>,
+        hr: List<com.mova.data.HrSample>,
         sessions: List<DetectedSleep>,
     ): List<String> {
         if (rhrFloor == null) return emptyList()
@@ -3259,7 +3259,7 @@ object IntelligenceEngine {
     }
 
     /**
-     * The per-day RHR floor-vs-mean diagnostic line (#691). NOOP's [floor] is the WHOOP-style resting
+     * The per-day RHR floor-vs-mean diagnostic line (#691). MOVA's [floor] is the WHOOP-style resting
      * HR , the lowest SUSTAINED 5-min in-bed level (SleepStager picks the min 5-min rolling-mean HR per
      * session, the day takes the min across them) , whereas a "sleeping HR" app reports the night MEAN
      * over the whole asleep span. The mean always sits at-or-above the floor, so MOVA reading lower is

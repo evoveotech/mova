@@ -201,9 +201,9 @@ struct RootView: View {
     /// switch the sidebar selection without owning it — see `NavRouter`.
     @EnvironmentObject var router: NavRouter
     /// The liquid Today (default) vs the classic Today, same flag the iOS shell + Settings toggle read.
-    @AppStorage("noop.liquidTodayEnabled") private var liquidTodayEnabled = true
-    /// The Coach master switch (`noop.coachEnabled`, shared by name with Android and iOS). Default ON.
-    @AppStorage("noop.coachEnabled") private var coachEnabled = true
+    @AppStorage("mova.liquidTodayEnabled") private var liquidTodayEnabled = true
+    /// The Coach master switch (`mova.coachEnabled`, shared by name with Android and iOS). Default ON.
+    @AppStorage("mova.coachEnabled") private var coachEnabled = true
 
     @State private var selection: NavItem? = .today
     /// Which sidebar groups are expanded (S1, #805). Default = the group owning the launch selection

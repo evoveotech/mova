@@ -57,7 +57,7 @@ object OuraCommands {
 
     // MARK: - Notifications / state
 
-    /** The SetNotification mask NOOP has always sent: `3f`. `3f`/`bf`=all per OURA_PROTOCOL.md s4.1. */
+    /** The SetNotification mask MOVA has always sent: `3f`. `3f`/`bf`=all per OURA_PROTOCOL.md s4.1. */
     const val NOTIFICATION_MASK_DEFAULT = 0x3F
     /** The SetNotification mask the official app sends (`ff`, 08-25 HCI capture). Its only known
      *  difference from `3f` is the two high bits, and whether those are what makes the ring pack ~10

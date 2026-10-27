@@ -136,8 +136,8 @@ object LogExport {
 
             val dynamic = com.mova.testcentre.AndroidDiagnostics.dynamicLines(context)
             val header = buildString {
-                appendLine("NOOP strap log (scheduled debug export)")
-                appendLine(com.noop.testcentre.AndroidDiagnostics.appIdentityLine)
+                appendLine("MOVA strap log (scheduled debug export)")
+                appendLine(com.mova.testcentre.AndroidDiagnostics.appIdentityLine)
                 // #453: the rolling BODY is scrubbed by WhoopBleClient.log(), but these HEADER lines never pass
                 // through it - and they carry device ids, which embed a BLE address for a re-added or second
                 // strap. Same redactor, so one export cannot be safe while the other leaks.
@@ -251,8 +251,8 @@ object LogExport {
         mirrorToRollingBuffer(logText)
         val dynamic = com.mova.testcentre.AndroidDiagnostics.dynamicLines(context)
         val header = buildString {
-            appendLine("NOOP strap log")
-            appendLine(com.noop.testcentre.AndroidDiagnostics.appIdentityLine)
+            appendLine("MOVA strap log")
+            appendLine(com.mova.testcentre.AndroidDiagnostics.appIdentityLine)
             // #453: the rolling BODY is scrubbed by WhoopBleClient.log(), but these HEADER lines never pass
             // through it - and they carry device ids, which embed a BLE address for a re-added or second
             // strap. Same redactor, so one export cannot be safe while the other leaks.
@@ -413,11 +413,11 @@ object LogExport {
         val stale = crashVersionCode(crash)?.takeIf { it != runningVersionCode }
         val note = if (stale == null) "" else
             "NOTE: this crash is from build $stale, not the build that wrote this log ($runningVersionCode).\n"
-        return "\n\n" + "─".repeat(40) + "\nLast crash:\n" + note + com.noop.ble.redactStrapLogPii(crash)
+        return "\n\n" + "─".repeat(40) + "\nLast crash:\n" + note + com.mova.ble.redactStrapLogPii(crash)
     }
 
     /**
-     * The version code out of a crash record's `app:` line (`app:    11.8.0-staging (382) · com.noop…`).
+     * The version code out of a crash record's `app:` line (`app:    11.8.0-staging (382) · com.mova…`).
      *
      * Null when the record predates that line or is shaped differently: an unreadable record is left
      * alone rather than guessed at, because a wrong build number in that note would be worse than no

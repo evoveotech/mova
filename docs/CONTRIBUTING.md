@@ -13,8 +13,8 @@ non-negotiable (especially on the Bluetooth path).
 > hardware this software interoperates with. MOVA reads **your own data** off **your own device**;
 > it contains no WHOOP code, firmware, or assets and performs no DRM circumvention. Every derived
 > metric (HR, HRV, recovery, strain, sleep, SpO₂, temperature) is an **approximation** and is **not**
-> clinically validated. See [`../DISCLAIMER.md`](../DISCLAIMER.md) and
-> [`../ATTRIBUTION.md`](../ATTRIBUTION.md). Before proposing a WHOOP-parity feature, check
+> clinically validated. See [`../the README disclaimer`](../the README disclaimer) and
+> [`../the README attribution notes`](../the README attribution notes). Before proposing a WHOOP-parity feature, check
 > [`SCOPE.md`](SCOPE.md) — some WHOOP-app features (diagnostic-style alerts, social/community
 > features, cloud-dependent parity) are out of scope by design, not by oversight.
 
@@ -53,7 +53,7 @@ A few principles run through the whole codebase. Internalize them before opening
    The update check is on by default and sends no health data. Any new network path needs a clear
    justification, disclosure in that inventory and a way to disable it. New hosted services or
    undisclosed network calls do not belong here; see [Scope](SCOPE.md).
-2. **Interoperability, not impersonation.** NOOP talks to a strap the user already owns. It does not
+2. **Interoperability, not impersonation.** MOVA talks to a strap the user already owns. It does not
    log into a WHOOP account, bypass a paywall, or ship WHOOP's proprietary code/firmware/assets/logos.
    Keep contributions on the right side of that line, and keep all WHOOP references *nominative*
    (used only to name the hardware). Some WHOOP-app features stay out of scope on the same grounds —
@@ -184,10 +184,10 @@ reason. It reads exactly these roots and nothing else:
 | platform | in scope |
 | --- | --- |
 | Swift | `Packages/{StrandAnalytics,StrandImport,WhoopStore,WhoopProtocol,OuraProtocol}/Sources/**` |
-| Kotlin | `android/app/src/main/java/com/noop/{analytics,ingest,data,protocol,oura}/**` |
+| Kotlin | `android/app/src/main/java/com/mova/{analytics,ingest,data,protocol,oura}/**` |
 
 Note the asymmetry, because it will bite you: the **app targets are out of Swift scope** (`Strand/`,
-`StrandiOS/`), but `com/noop/data/**` is *in* Kotlin scope. So a Kotlin declaration can be in scope
+`StrandiOS/`), but `com/mova/data/**` is *in* Kotlin scope. So a Kotlin declaration can be in scope
 while the Swift twin it genuinely has lives in an app target the scanner never reads. That gap is
 tracked in #2567.
 
@@ -566,7 +566,7 @@ to the Explore / Compare / tile UI. The catalog is the contract.
    `python3 Tools/parity_ledger.py --refresh-derived` and read
    [The parity ledger](#the-parity-ledger-one-sided-declarations) if it refuses. Watch step 2 in
    particular: `MetricCatalog.swift` sits in `Strand/`, which is *outside* Swift scope, while a
-   Kotlin catalog twin under `com/noop/data/**` is inside Kotlin scope. That pairing is the exact
+   Kotlin catalog twin under `com/mova/data/**` is inside Kotlin scope. That pairing is the exact
    asymmetry described there, not a real parity gap.
 
 > **Verify the key in three places** before you push: what the importer/analyzer *writes*, the

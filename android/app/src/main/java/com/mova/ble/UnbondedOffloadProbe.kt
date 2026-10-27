@@ -292,7 +292,7 @@ internal fun unbondedProbeSupersedesLine(explicitBondOptedIn: Boolean): String =
 /** Prefix of every persisted refusal latch, so opting back in can clear them all without knowing which
  *  straps carry one (#2135). Same reason [UNBONDED_PROBE_SILENT_LINKS_KEY_PREFIX] is a constant, and the
  *  key below is built FROM it so the writer and the sweeper cannot drift apart. */
-internal const val UNBONDED_OFFLOAD_REFUSED_KEY_PREFIX = "noop.unbondedOffloadRefused."
+internal const val UNBONDED_OFFLOAD_REFUSED_KEY_PREFIX = "mova.unbondedOffloadRefused."
 
 /** Persisted key for "this strap refused the unbonded puffin subscriptions". Per device and lowercased,
  *  for the same reason [firmwarePrefKey] is. */
@@ -332,7 +332,7 @@ internal fun unbondedProbeSilentLinksPrefKey(peripheralId: String?): String? =
 /** Prefix of every persisted inconclusive budget, cleared alongside the silence budget when the
  *  experiment is re-armed. #1804: a local teardown charges this instead of the silence budget, and
  *  it has its own larger cap ([UNBONDED_PROBE_MAX_INCONCLUSIVE_LINKS]). */
-internal const val UNBONDED_PROBE_INCONCLUSIVE_LINKS_KEY_PREFIX = "noop.unbondedOffloadInconclusiveLinks."
+internal const val UNBONDED_PROBE_INCONCLUSIVE_LINKS_KEY_PREFIX = "mova.unbondedOffloadInconclusiveLinks."
 
 /** Persisted key for "how many probe links on this strap ended in a LOCAL teardown (status=22)" —
  *  the inconclusive budget of [UNBONDED_PROBE_MAX_INCONCLUSIVE_LINKS], per device. */

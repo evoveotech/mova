@@ -128,8 +128,8 @@ class PiiRedactionTest {
     }
 
     @Test fun keepsTheComputedSiblingMarkerForOuraToo() {
-        assertEquals("Days: oura-2H3…-noop=25",
-                     redactStrapLogPii("Days: oura-2H3B2405003655-noop=25"))
+        assertEquals("Days: oura-2H3…-mova=25",
+                     redactStrapLogPii("Days: oura-2H3B2405003655-mova=25"))
     }
 
     /** An all-digit serial (this repo's own #2075/#2090 evidence) must mask the same as an alphanumeric
@@ -365,7 +365,7 @@ class PiiRedactionTest {
     private fun clientSource(): String {
         var root = java.io.File(System.getProperty("user.dir") ?: ".").canonicalFile
         repeat(4) {
-            val f = java.io.File(root, "android/app/src/main/java/com/noop/ble/WhoopBleClient.kt")
+            val f = java.io.File(root, "android/app/src/main/java/com/mova/ble/WhoopBleClient.kt")
             if (f.isFile) return f.readText()
             root = root.parentFile ?: root
         }

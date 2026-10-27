@@ -259,7 +259,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
         }
         // The ring's own above-the-fold affordance: its link phase and a reconnect, shown until `auth OK`
         // — the same "no link yet" slot the WHOOP callout fills.
-        if (activeIsOura && ringPhase != com.noop.ble.OuraLiveSource.LinkPhase.AUTHENTICATED) {
+        if (activeIsOura && ringPhase != com.mova.ble.OuraLiveSource.LinkPhase.AUTHENTICATED) {
             item {
             RingConnectCallout(phase = ringPhase, onReconnect = { viewModel.reconnectOuraRing() })
             }
@@ -959,11 +959,11 @@ private fun OfflineConnectCallout(scanning: Boolean, onConnect: () -> Unit) {
  * One line per ring link phase, shared by the console centrepiece caption, the above-the-fold callout and
  * the controls row so the three never disagree about what the ring is doing. Twin of Swift `LiveRingCopy`.
  */
-private fun ringStatusCopy(phase: com.noop.ble.OuraLiveSource.LinkPhase, streaming: Boolean): String = when (phase) {
-    com.noop.ble.OuraLiveSource.LinkPhase.DISCONNECTED -> uiString(R.string.l10n_live_screen_ring_not_connected_c2418ea8)
-    com.noop.ble.OuraLiveSource.LinkPhase.CONNECTING -> uiString(R.string.l10n_live_screen_connecting_to_the_ring_af2900ea)
-    com.noop.ble.OuraLiveSource.LinkPhase.AUTHENTICATING -> uiString(R.string.l10n_live_screen_connected_authenticating_fa9da040)
-    com.noop.ble.OuraLiveSource.LinkPhase.AUTHENTICATED ->
+private fun ringStatusCopy(phase: com.mova.ble.OuraLiveSource.LinkPhase, streaming: Boolean): String = when (phase) {
+    com.mova.ble.OuraLiveSource.LinkPhase.DISCONNECTED -> uiString(R.string.l10n_live_screen_ring_not_connected_c2418ea8)
+    com.mova.ble.OuraLiveSource.LinkPhase.CONNECTING -> uiString(R.string.l10n_live_screen_connecting_to_the_ring_af2900ea)
+    com.mova.ble.OuraLiveSource.LinkPhase.AUTHENTICATING -> uiString(R.string.l10n_live_screen_connected_authenticating_fa9da040)
+    com.mova.ble.OuraLiveSource.LinkPhase.AUTHENTICATED ->
         if (streaming) uiString(R.string.l10n_live_screen_live_heart_rate_is_flowing_from_f7f6c4fe)
         else uiString(R.string.l10n_live_screen_connected_waiting_for_live_heart_rate_01d216bb)
 }
@@ -1000,7 +1000,7 @@ private fun RingReconnectButton(onReconnect: () -> Unit) {
 /** The ring's above-the-fold card while it is not yet authenticated: the honest phase line and the only
  *  ring reconnect in the app. Same slot and shape as [OfflineConnectCallout], which is WHOOP-only. */
 @Composable
-private fun RingConnectCallout(phase: com.noop.ble.OuraLiveSource.LinkPhase, onReconnect: () -> Unit) {
+private fun RingConnectCallout(phase: com.mova.ble.OuraLiveSource.LinkPhase, onReconnect: () -> Unit) {
     NoopCard(tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
@@ -1032,7 +1032,7 @@ private fun RingConnectCallout(phase: com.noop.ble.OuraLiveSource.LinkPhase, onR
  *  Disconnect (a stopped ring source would not reconnect for the night; Devices is where a ring is
  *  deactivated). */
 @Composable
-private fun RingControls(phase: com.noop.ble.OuraLiveSource.LinkPhase, streaming: Boolean, onReconnect: () -> Unit) {
+private fun RingControls(phase: com.mova.ble.OuraLiveSource.LinkPhase, streaming: Boolean, onReconnect: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
         Text(ringStatusCopy(phase, streaming), style = NoopType.footnote, color = Palette.textSecondary)
         RingReconnectButton(onReconnect)
@@ -1090,7 +1090,7 @@ private fun lastSyncLabel(live: LiveState): String =
 @Composable
 private fun BodyConsole(
     live: LiveState, bpm: Int?, activeConnection: Boolean, zone: Int, hrMax: Int,
-    activeIsOura: Boolean, ringPhase: com.noop.ble.OuraLiveSource.LinkPhase,
+    activeIsOura: Boolean, ringPhase: com.mova.ble.OuraLiveSource.LinkPhase,
 ) {
     // The liquid hero CARD: a translucent near-black that floats over the day-of-sky so the HR vessel + the
     // white count-up number stay crisp — the card does the contrast work, not a muted sky. A rounded 26
@@ -1121,7 +1121,7 @@ private fun BodyConsole(
 @Composable
 private fun HeartReadout(
     live: LiveState, bpm: Int?, activeConnection: Boolean, zone: Int, hrMax: Int,
-    activeIsOura: Boolean, ringPhase: com.noop.ble.OuraLiveSource.LinkPhase,
+    activeIsOura: Boolean, ringPhase: com.mova.ble.OuraLiveSource.LinkPhase,
 ) {
     // Tint by the live HR zone when streaming, the Effort world otherwise — the workouts/live colour world
     // (UNCHANGED from the hand-drawn ring this replaced: same zone→colour math, same value-sampled tint).

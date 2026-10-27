@@ -1,6 +1,6 @@
-package com.noop.analytics
+package com.mova.analytics
 
-import com.noop.data.HrSample
+import com.mova.data.HrSample
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test

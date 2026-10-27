@@ -1,9 +1,9 @@
 package com.mova.ui
 
-import com.noop.analytics.ChargeBaselines
-import com.noop.analytics.ScoreConfidence
-import com.noop.analytics.ChargeDriverLabel
-import com.noop.data.DailyMetric
+import com.mova.analytics.ChargeBaselines
+import com.mova.analytics.ScoreConfidence
+import com.mova.analytics.ChargeDriverLabel
+import com.mova.data.DailyMetric
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -129,7 +129,7 @@ class RecoveryDriversUiTest {
         val wholeHistory = drivers(days, today, hrvEpoch = 0.0)
         val fromEpoch = drivers(days, today, hrvEpoch = epochOf("2026-01-11"))
 
-        val hrvOf = { rows: List<com.noop.analytics.ChargeDriver> ->
+        val hrvOf = { rows: List<com.mova.analytics.ChargeDriver> ->
             rows.first { it.label == ChargeDriverLabel.HEART_RATE_VARIABILITY }.baseline
         }
         val whole = hrvOf(wholeHistory)

@@ -1,23 +1,23 @@
 package com.mova.protocol
 
-import com.noop.data.BatteryRow
-import com.noop.data.DynAccelDiag
-import com.noop.data.EcgWaveformRow
-import com.noop.data.EventEntry
-import com.noop.data.GravityRow
-import com.noop.data.HrRow
-import com.noop.data.PpgHrRow
-import com.noop.data.PpgWaveformRow
-import com.noop.data.RespRow
-import com.noop.data.RrRow
-import com.noop.data.SkinTempRow
-import com.noop.data.SleepStateRow
-import com.noop.data.V18AuxRow
-import com.noop.data.V18AuxSlot
-import com.noop.data.Spo2Row
-import com.noop.data.StepRow
-import com.noop.data.StreamBatch
-import com.noop.data.StreamPersistence
+import com.mova.data.BatteryRow
+import com.mova.data.DynAccelDiag
+import com.mova.data.EcgWaveformRow
+import com.mova.data.EventEntry
+import com.mova.data.GravityRow
+import com.mova.data.HrRow
+import com.mova.data.PpgHrRow
+import com.mova.data.PpgWaveformRow
+import com.mova.data.RespRow
+import com.mova.data.RrRow
+import com.mova.data.SkinTempRow
+import com.mova.data.SleepStateRow
+import com.mova.data.V18AuxRow
+import com.mova.data.V18AuxSlot
+import com.mova.data.Spo2Row
+import com.mova.data.StepRow
+import com.mova.data.StreamBatch
+import com.mova.data.StreamPersistence
 
 /**
  * How stale the strap RTC must be before the `(wall - device)` offset is applied to a historical record's
@@ -365,7 +365,7 @@ val MAPPED_WHOOP5_HISTORICAL_VERSIONS: Set<Int> = setOf(16, 18, 20, 21, 26)
  * `TOGGLE_LABRADOR_RAW_SAVE(125)=1` banks an MG's ECG generation to flash as these, and they arrive in the
  * ordinary history offload rather than on a live channel, which is why every realtime listen in #891
  * reported silence while the strap was in fact recording. @ayiskakov found the record carries the ECG,
- * @meta1971 confirmed the layout and the 500-samples-per-strap-second throughput, and @bhelm had specified
+ * @meta1971 confirmed the layout and the 500-samples-per-strap-second throughput, and  had specified
  * the frame in `docs/PROTOCOL_ECG.md` before anyone had decoded one.
  *
  * This function reads NO offsets of its own. [Whoop5Ecg.parseR16] is the decoder, it is CRC-gated, and
@@ -574,7 +574,7 @@ private fun decodeWhoop5Historical(frame: ByteArray, limit: Int): Map<String, An
     // @59 a per-step cadence-like byte (never 0; lower when moving faster). Raw — no unit asserted.
     frame.histU8(59, limit)?.let { out["step_cadence"] = it }
     frame.histU8(63, limit)?.let { if (it in 0..2) out["motion_wear_quality"] = it }
-    // @63 also reads as a small validated ACTIVITY-CLASS enum (community finding, #316): 0=still, 1=walk,
+    // @63 also reads as a small validated ACTIVITY-CLASS enum (finding, #316): 0=still, 1=walk,
     // 2=run, 0xFF=invalid. A lightweight, no-cloud per-record activity readout that rides alongside the
     // step counter. Only the four known codes are surfaced — anything else (incl. 0xFF) stores nothing so
     // an unmapped firmware can't inject garbage.
@@ -774,7 +774,7 @@ fun rejectedHistoricalRecords(
         // v16 ECG (#2847): the same clause for the same reason. An intact R16 record is banked whole in
         // `ecgWaveformSample`, so archiving it here too would hold a second copy of a ~1.5 KB record in a
         // 5 MiB ring whose per-version floor protects 64 lines, which is 64 seconds of waveform for a
-        // record of one strap-second. @DX23876 measured a reading evicted to that floor within a couple
+        // record of one strap-second.  measured a reading evicted to that floor within a couple
         // of hours of ordinary MG traffic, and that is the eviction this is meant to stop competing with.
         // A record that fails the verdict banks no row, so it is archived like any other broken frame.
         //
@@ -817,7 +817,7 @@ fun rejectedHistoricalRecords(
         //
         // This used to be `decodeHistorical(...) == null` — did it decode at all. That is the same wrong
         // question the unmapped-layout rule above exists to replace, one step further down: a record that
-        // decodes into channels no engine reads is not data NOOP has kept, it is data NOOP has looked at
+        // decodes into channels no engine reads is not data MOVA has kept, it is data MOVA has looked at
         // and dropped, and the strap frees it on the very next trim ack. Today the two questions give the
         // same answer here, because every layout mapped on this platform either yields a heart rate (v18)
         // or is short-circuited above as having its own durable stream (v26). They stop agreeing the
@@ -1360,7 +1360,7 @@ private fun appendHistBattery(out: MutableList<BatteryRow>, ts: Long, p: Map<Str
  *
  * The strap sends a 25-sample window as one absolute ADC code plus 24 deltas, so this is the only way to
  * get back the signal the strap measured: `sample[0] = baseCode`, `sample[i+1] = sample[i] + delta[i]`.
- * NOOP stores the two as they arrive rather than folding them together, because the delta blob is
+ * MOVA stores the two as they arrive rather than folding them together, because the delta blob is
  * little-endian i16 and a real code (about 378,000 on the captured fixture) does not fit in one.
  *
  * Null when [baseCode] is null, which is the honest answer for a row written before the base was read:

@@ -1,6 +1,6 @@
 package com.mova.ui
 
-import com.noop.R
+import com.mova.R
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
@@ -58,14 +58,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import com.noop.analytics.DaytimeStress
-import com.noop.analytics.HrvFreqDomain
-import com.noop.analytics.StressIndex
-import com.noop.data.DailyMetric
-import com.noop.data.RrInterval
-import com.noop.widget.StressPoint
-import com.noop.widget.StressTrace
-import com.noop.widget.StressWidgetProducer
+import com.mova.analytics.DaytimeStress
+import com.mova.analytics.HrvFreqDomain
+import com.mova.analytics.StressIndex
+import com.mova.data.DailyMetric
+import com.mova.data.RrInterval
+import com.mova.widget.StressPoint
+import com.mova.widget.StressTrace
+import com.mova.widget.StressWidgetProducer
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId

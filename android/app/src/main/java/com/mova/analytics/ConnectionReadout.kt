@@ -304,7 +304,7 @@ object ConnectionReadout {
      *  however many times the loop repeats.
      *
      *  [rssiDbm] answers the question the END STATUS raises and could not previously settle. The dominant
-     *  disconnect in a field log is the supervision timeout, which NOOP itself renders as "the strap went
+     *  disconnect in a field log is the supervision timeout, which MOVA itself renders as "the strap went
      *  out of range or stopped responding" - so the log names range as the leading suspect and then records
      *  nothing about range. Signal was read once per link, seconds after connect, and never again: a 27
      *  minute link carried a single reading from its third second, and ten of twenty-one links in the

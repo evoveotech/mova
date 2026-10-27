@@ -60,15 +60,15 @@ class CoachEnabledPrefDefaultTest {
 
     @Test
     fun `an install that never touched the toggle has coach enabled`() {
-        MovaPrefs.of(context).edit().remove(MovaPrefs.KEY_COACH_ENABLED).commit()
-        assertTrue("unset must read as ON, or upgrades lose the tab", MovaPrefs.coachEnabled(context))
+        NoopPrefs.of(context).edit().remove(NoopPrefs.KEY_COACH_ENABLED).commit()
+        assertTrue("unset must read as ON, or upgrades lose the tab", NoopPrefs.coachEnabled(context))
     }
 
     @Test
     fun `the stored value round-trips in both directions`() {
-        MovaPrefs.setCoachEnabled(context, false)
-        assertFalse(MovaPrefs.coachEnabled(context))
-        MovaPrefs.setCoachEnabled(context, true)
-        assertTrue(MovaPrefs.coachEnabled(context))
+        NoopPrefs.setCoachEnabled(context, false)
+        assertFalse(NoopPrefs.coachEnabled(context))
+        NoopPrefs.setCoachEnabled(context, true)
+        assertTrue(NoopPrefs.coachEnabled(context))
     }
 }

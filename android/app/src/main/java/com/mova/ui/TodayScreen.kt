@@ -154,37 +154,37 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import com.noop.R
-import com.noop.ai.AiKeyStore
-import com.noop.analytics.Baselines
-import com.noop.analytics.ChargeBaselines
-import com.noop.analytics.BatteryEstimator
-import com.noop.analytics.ChargeDriver
-import com.noop.analytics.ChargeDriverLabel
-import com.noop.analytics.ChargeDriverUnit
-import com.noop.analytics.RecoveryDrivers
-import com.noop.analytics.ChargeDriverVerdict
-import com.noop.analytics.DayCycleMode
-import com.noop.analytics.DayCycleIntelligenceIntegration
-import com.noop.analytics.HydrationGoal
-import com.noop.analytics.HydrationStore
-import com.noop.analytics.ReadinessEngine
-import com.noop.analytics.ScoreConfidence
-import com.noop.analytics.SleepMark
-import com.noop.analytics.SleepMarkType
-import com.noop.analytics.StepsEstimateEngine
-import com.noop.analytics.StrainScorer
-import com.noop.ble.WhoopModel
-import com.noop.data.DailyMetric
-import com.noop.protocol.Whoop5RR
-import com.noop.widget.StressPoint
-import com.noop.widget.StressWidgetProducer
-import com.noop.widget.WidgetSnapshotStore
-import com.noop.data.HrBucket
-import com.noop.data.SleepSession
-import com.noop.data.WhoopRepository
-import com.noop.data.WorkoutRow
-import com.noop.ingest.HealthConnectImporter
+import com.mova.R
+import com.mova.ai.AiKeyStore
+import com.mova.analytics.Baselines
+import com.mova.analytics.ChargeBaselines
+import com.mova.analytics.BatteryEstimator
+import com.mova.analytics.ChargeDriver
+import com.mova.analytics.ChargeDriverLabel
+import com.mova.analytics.ChargeDriverUnit
+import com.mova.analytics.RecoveryDrivers
+import com.mova.analytics.ChargeDriverVerdict
+import com.mova.analytics.DayCycleMode
+import com.mova.analytics.DayCycleIntelligenceIntegration
+import com.mova.analytics.HydrationGoal
+import com.mova.analytics.HydrationStore
+import com.mova.analytics.ReadinessEngine
+import com.mova.analytics.ScoreConfidence
+import com.mova.analytics.SleepMark
+import com.mova.analytics.SleepMarkType
+import com.mova.analytics.StepsEstimateEngine
+import com.mova.analytics.StrainScorer
+import com.mova.ble.WhoopModel
+import com.mova.data.DailyMetric
+import com.mova.protocol.Whoop5RR
+import com.mova.widget.StressPoint
+import com.mova.widget.StressWidgetProducer
+import com.mova.widget.WidgetSnapshotStore
+import com.mova.data.HrBucket
+import com.mova.data.SleepSession
+import com.mova.data.WhoopRepository
+import com.mova.data.WorkoutRow
+import com.mova.ingest.HealthConnectImporter
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -8107,7 +8107,7 @@ private fun KeyMetricsEditorDialog(
                     modifier = Modifier.fillMaxWidth(),
                     accessibilityLabel = uiString(R.string.l10n_today_screen_edit_key_metrics_f95e61a4),
                 )
-                // The detailed graphs' trailing window — 1 week / 2 weeks / 1 month (the NOOP signature
+                // The detailed graphs' trailing window — 1 week / 2 weeks / 1 month (the MOVA signature
                 // segmented pill, same control the trend screens use). Only shown while Detailed is on.
                 if (detailed) {
                     SegmentedPillControl(

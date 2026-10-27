@@ -1,6 +1,6 @@
 package com.mova.analytics
 
-import com.noop.data.DailyMetric
+import com.mova.data.DailyMetric
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -389,7 +389,7 @@ class RecoveryDriversTest {
     )
 
     private fun recoveryDailyFixture() = DailyMetric(
-        deviceId = "test-noop", day = "2026-09-09", totalSleepMin = 420.0, efficiency = 0.85,
+        deviceId = "test-mova", day = "2026-09-09", totalSleepMin = 420.0, efficiency = 0.85,
         deepMin = 80.0, remMin = 90.0, lightMin = 250.0, disturbances = 2,
         restingHr = 58, avgHrv = 48.0, recovery = 99.0, strain = 61.0, exerciseCount = 2,
         spo2Pct = 97.0, skinTempDevC = null, respRateBpm = 15.0, steps = 42, activeKcalEst = 1_840.0,

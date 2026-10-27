@@ -1,10 +1,10 @@
 package com.mova.ui
 
-import com.noop.R
-import com.noop.analytics.Baselines
-import com.noop.analytics.ChargeBaselines
-import com.noop.analytics.FusionSource
-import com.noop.data.DailyMetric
+import com.mova.R
+import com.mova.analytics.Baselines
+import com.mova.analytics.ChargeBaselines
+import com.mova.analytics.FusionSource
+import com.mova.data.DailyMetric
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
