@@ -996,6 +996,74 @@ if ($isUpstreamSource) {
     }
 }
 
+# Re-consolidate upstream paths into the renamed tree (only after upstream merge).
+# The fork uses a DEEP rename: upstream keeps com/noop/, NOOPWatch/, NoopLocalAccess/
+# paths while the fork tracks them under com/mova/, MOVAWatch/, MovaLocalAccess/.
+# Any upstream file that lands at an old path (new upstream files, or resurrected
+# copies after a -X theirs merge) is moved to the fork path with identifiers renamed.
+if ($isUpstreamSource) {
+    Write-Host "`n[11b/14] Consolidating upstream paths into the renamed tree..." -ForegroundColor Yellow
+
+    # Old upstream prefix -> fork path prefix. Applied to tracked files only.
+    $pathMap = @(
+        @{ From = "android/app/src/main/java/com/noop/";  To = "android/app/src/main/java/com/mova/" },
+        @{ From = "android/app/src/test/java/com/noop/";  To = "android/app/src/test/java/com/mova/" },
+        @{ From = "NOOPWatch/";                          To = "MOVAWatch/" },
+        @{ From = "NOOPWatchComplications/";             To = "MOVAWatchComplications/" },
+        @{ From = "Packages/NoopLocalAccess/";           To = "Packages/MovaLocalAccess/" },
+        @{ From = "server/Noop/";                        To = "server/Mova/" }
+    )
+
+    $moved = 0
+    foreach ($map in $pathMap) {
+        $oldPrefix = $map.From
+        $oldDir = $oldPrefix.TrimEnd('/')
+        if (-not (Test-Path $oldDir)) { continue }
+        $oldFiles = git ls-files "$oldPrefix*" 2>$null
+        foreach ($f in $oldFiles) {
+            $f = $f.Trim()
+            if (-not $f) { continue }
+            $dest = $map.To + $f.Substring($oldPrefix.Length)
+            $destDir = Split-Path $dest -Parent
+            if (-not (Test-Path $destDir)) { New-Item -ItemType Directory -Path $destDir -Force | Out-Null }
+            # Rename identifiers in the moved file (text files only)
+            try {
+                $raw = Get-Content $f -Raw -ErrorAction Stop
+                if ($null -ne $raw) {
+                    $raw = $raw -creplace 'com\.noopapp\.noop', 'com.evoveo.mova' `
+                                 -creplace 'com\.noop\b', 'com.mova' `
+                                 -creplace '\bNOOP\b', 'MOVA' `
+                                 -creplace '\bNoop\b', 'Mova' `
+                                 -creplace '\bnoop\b', 'mova' `
+                                 -creplace 'noopbak', 'movabak'
+                    Set-Content $dest -Value $raw -NoNewline
+                }
+            } catch {
+                # Binary/unreadable — move verbatim
+                Copy-Item $f $dest -Force
+            }
+            git rm -q --cached "$f" 2>$null | Out-Null
+            Remove-Item $f -Force -ErrorAction SilentlyContinue
+            git add "$dest" 2>$null | Out-Null
+            $moved++
+        }
+        # Remove emptied dirs
+        if ((Test-Path $oldDir) -and -not (Get-ChildItem $oldDir -Recurse -File -ErrorAction SilentlyContinue)) {
+            Remove-Item $oldDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    if ($moved -gt 0) {
+        $stagedConsolidated = git diff --cached --name-only
+        if ($stagedConsolidated) {
+            $null = Invoke-GitCommand "git commit -m 'Consolidate upstream paths into renamed tree after sync [skip ci]'" "Failed to commit path consolidation"
+            Write-Host "  Consolidated $moved upstream file(s) into renamed paths" -ForegroundColor Green
+        }
+    } else {
+        Write-Host "  No resurrected upstream paths — tree already consolidated" -ForegroundColor Green
+    }
+}
+
 # Re-apply the TestFlight/App Store distribution UI gating in SettingsView.swift (only after upstream
 # merge — upstream doesn't have this fork-only feature, so a merge can wipe it out).
 #
