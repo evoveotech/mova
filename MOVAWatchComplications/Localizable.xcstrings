@@ -45,6 +45,12 @@
             "value": "%@ %lld"
           }
         },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %lld"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -108,6 +114,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ in calibrazione"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kalibreert"
           }
         },
         "pl": {
@@ -175,6 +187,12 @@
             "value": "%@ non disponibile"
           }
         },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ niet beschikbaar"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -226,6 +244,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carica"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lading"
           }
         },
         "pt-PT": {
@@ -305,6 +329,12 @@
             "value": "Carica %lld su 100"
           }
         },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lading %lld van 100"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -368,6 +398,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carica %lld · %lld bpm%@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lading %lld · %lld bpm%@"
           }
         },
         "pl": {
@@ -435,6 +471,12 @@
             "value": "Carica %lld%@"
           }
         },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lading %lld%@"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -500,6 +542,12 @@
             "value": "Carica in calibrazione"
           }
         },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lading kalibreert"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -563,6 +611,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carica in calibrazione, servono più dati"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lading kalibreert, meer gegevens nodig"
           }
         },
         "pl": {
@@ -658,6 +712,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carica non aggiornata, ultima sincronizzazione %@. Apri MOVA su iPhone."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lading verouderd, laatst gesynchroniseerd %@. Open MOVA op iPhone."
           }
         },
         "pl": {
@@ -785,6 +845,12 @@
             "value": "Carica datata · %@"
           }
         },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lading verouderd · %@"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -848,6 +914,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carica non disponibile"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lading niet beschikbaar"
           }
         },
         "pl": {
@@ -915,6 +987,12 @@
             "value": "Carica · %@"
           }
         },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lading · %@"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -978,6 +1056,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carica · cal"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lading · cal"
           }
         },
         "pl": {
@@ -1045,6 +1129,12 @@
             "value": "Carica –"
           }
         },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lading –"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1096,6 +1186,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sforzo"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspanning"
           }
         },
         "pt-PT": {
@@ -1155,6 +1251,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carica MOVA"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MOVA Lading"
           }
         },
         "pt-PT": {
@@ -1268,6 +1370,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "MOVA · apri su iPhone"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MOVA · open op iPhone"
           }
         },
         "pl": {
@@ -1395,6 +1503,12 @@
             "value": "MOVA. %@, %@, %@."
           }
         },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MOVA. %@, %@, %@."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1488,6 +1602,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "MOVA. Ancora nessun dato, apri MOVA sul tuo iPhone per sincronizzare."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MOVA. Nog geen gegevens, open MOVA op je iPhone om te synchroniseren."
           }
         },
         "pl": {
@@ -1645,6 +1765,12 @@
             "value": "MOVA. Punteggi non aggiornati, ultima sincronizzazione %@. Apri MOVA su iPhone per aggiornare."
           }
         },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MOVA. Scores verouderd, laatst gesynchroniseerd %@. Open MOVA op iPhone om te vernieuwen."
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -1798,6 +1924,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nessun dato, apri MOVA su iPhone"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen gegevens, open MOVA op iPhone"
           }
         },
         "pl": {
@@ -1955,6 +2087,12 @@
             "value": "Apri MOVA"
           }
         },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open MOVA"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -2068,6 +2206,12 @@
             "value": "Riposo"
           }
         },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rust"
+          }
+        },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
@@ -2125,6 +2269,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "La tua Carica (recupero) sul quadrante, con Sforzo e Riposo nella scheda rettangolare."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je Lading (herstel) op de wijzerplaat, met Inspanning en Rust in de rechthoekige kaart."
           }
         },
         "pt-PT": {
@@ -2210,6 +2360,12 @@
             "value": "tempo fa"
           }
         },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "een tijdje geleden"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -2270,6 +2426,12 @@
           }
         },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cal"
+          }
+        },
+        "nl": {
           "stringUnit": {
             "state": "translated",
             "value": "cal"
@@ -2340,6 +2502,12 @@
             "value": "vecchio"
           }
         },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "oud"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -2405,6 +2573,12 @@
             "value": "apri iPhone"
           }
         },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "open iPhone"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -2468,6 +2642,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "datato"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "verouderd"
           }
         },
         "pl": {
