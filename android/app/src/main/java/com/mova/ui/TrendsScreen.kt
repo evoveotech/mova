@@ -399,7 +399,7 @@ private fun WeeklyDigestNav(
                 MovaCard { WeeklyDigestContent(digest = digest, compact = true) }
             }
             MovaButton(
-                text = "Share recap",
+                text = uiString(R.string.trends_screen_share_recap),
                 leadingIcon = Icons.Filled.IosShare,
                 kind = MovaButtonKind.Secondary,
                 onClick = {

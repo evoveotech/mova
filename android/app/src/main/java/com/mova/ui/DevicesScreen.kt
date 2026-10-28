@@ -873,10 +873,10 @@ private fun DeviceCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     lastSeenLine(device, isLiveConnected, bondRefused) +
-                        (liveFirmware?.let { " · FW $it" } ?: "") +
+                        (liveFirmware?.let { uiString(R.string.devices_screen_fw, it) } ?: "") +
                         voltsSuffix +
                         packSuffix +
-                        (historyLayoutLine(liveHistoryLayout)?.let { " · $it" } ?: ""),
+                        (historyLayoutLine(liveHistoryLayout)?.let { uiString(R.string.devices_screen_format, it) } ?: ""),
                     style = MovaType.footnote,
                     color = Palette.textTertiary,
                     modifier = Modifier.weight(1f),
@@ -1377,6 +1377,111 @@ private fun BatteryPackProbeDialog(
         },
     )
 }
+
+/** cmd-151 probe result: raw hex plus the decoded pack record (or a "waiting…" state), with a Copy
+ *  button. Read-only; dismiss clears the result. */
+@Composable
+private fun BatteryPackProbeResultDialog(
+    text: String,
+    onDismiss: () -> Unit,
+) {
+    val clipboard = LocalClipboardManager.current
+    val waiting = text == WhoopBleClient.WAITING_BATTERY_PACK_PROBE
+    val shown = if (waiting) uiString(R.string.l10n_devices_screen_waiting_for_the_straps_reply_5a06e7ac) else text
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Palette.surfaceOverlay,
+        title = { Text(uiString(R.string.l10n_devices_screen_battery_pack_probe_result_151_df43dff2), style = MovaType.title2, color = Palette.textPrimary) },
+        text = {
+            Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                SelectionContainer {
+                    Text(shown, style = if (waiting) MovaType.subhead else MovaType.mono, color = Palette.textSecondary)
+                }
+            }
+        },
+        confirmButton = {
+            if (!waiting) {
+                TextButton(onClick = { clipboard.setText(AnnotatedString(text)) }) {
+                    Text(uiString(R.string.l10n_devices_screen_copy_af74f7c5), style = MovaType.body, color = Palette.accent)
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(uiString(R.string.l10n_devices_screen_close_bbfa773e), style = MovaType.body, color = Palette.textSecondary)
+            }
+        },
+    )
+}
+
+
+/** cmd-151 probe result: raw hex plus the decoded pack record (or a "waiting…" state), with a Copy
+ *  button. Read-only; dismiss clears the result. */
+@Composable
+private fun BatteryPackProbeResultDialog(
+    text: String,
+    onDismiss: () -> Unit,
+) {
+    val clipboard = LocalClipboardManager.current
+    val waiting = text == WhoopBleClient.WAITING_BATTERY_PACK_PROBE
+    val shown = if (waiting) uiString(R.string.l10n_devices_screen_waiting_for_the_straps_reply_5a06e7ac) else text
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Palette.surfaceOverlay,
+        title = { Text(uiString(R.string.l10n_devices_screen_battery_pack_probe_result_151_df43dff2), style = MovaType.title2, color = Palette.textPrimary) },
+        text = {
+            Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                SelectionContainer {
+                    Text(shown, style = if (waiting) MovaType.subhead else MovaType.mono, color = Palette.textSecondary)
+                }
+            }
+        },
+        confirmButton = {
+            if (!waiting) {
+                TextButton(onClick = { clipboard.setText(AnnotatedString(text)) }) {
+                    Text(uiString(R.string.l10n_devices_screen_copy_af74f7c5), style = MovaType.body, color = Palette.accent)
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(uiString(R.string.l10n_devices_screen_close_bbfa773e), style = MovaType.body, color = Palette.textSecondary)
+            }
+        },
+    )
+}
+
+/** #690 body-location opcode probe: a single read-only send + a full raw-response dump + decoded record.
+ *  Gated to Test Centre → Connection + a live WHOOP at the call site. */
+@Composable
+private fun BodyLocationProbeDialog(
+    onSend: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Palette.surfaceOverlay,
+        title = { Text(uiString(R.string.l10n_devices_screen_body_location_probe_690_re_7def8c39), style = MovaType.title2, color = Palette.textPrimary) },
+        text = {
+            Text(
+                uiString(R.string.l10n_devices_screen_body_location_probe_explainer_a9363239),
+                style = MovaType.subhead,
+                color = Palette.textSecondary,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onSend) {
+                Text(uiString(R.string.l10n_devices_screen_send_probe_read_only_36b318bc), style = MovaType.body, color = Palette.accent)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(uiString(R.string.l10n_devices_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
+            }
+        },
+    )
+}
+
 
 /** cmd-151 probe result: raw hex plus the decoded pack record (or a "waiting…" state), with a Copy
  *  button. Read-only; dismiss clears the result. */
