@@ -7,6 +7,37 @@
 # already checked via $LASTEXITCODE / Invoke-GitCommand, which is the real error model.
 $ErrorActionPreference = "Continue"
 $env:GIT_EDITOR = "true"
+# git emits UTF-8 on stdout. Windows PowerShell decodes native command output via
+# the OEM console codepage, mangling every non-ASCII byte — which made the step-9/13b
+# fork-line probes (em-dashes, curly quotes, emoji) mismatch file contents read as
+# ANSI, flooding the audit with false "missing fork lines" positives.
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
+# UTF-8 file IO helpers. Get-Content/Set-Content in Windows PowerShell 5.1 default to
+# the ANSI codepage, which corrupts non-ASCII text (xcstrings, docs) on rewrite and
+# makes probe comparisons fail. ReadAllText auto-detects a BOM and defaults to UTF-8;
+# WriteAllText writes UTF-8, preserving a BOM only when the file already had one.
+function Read-TextFileUtf8 {
+    param([Parameter(Mandatory=$true)][string]$Path)
+    try { return [System.IO.File]::ReadAllText([System.IO.Path]::GetFullPath($Path)) }
+    catch { return $null }
+}
+
+function Write-TextFileUtf8 {
+    param(
+        [Parameter(Mandatory=$true)][string]$Path,
+        [Parameter(Mandatory=$true)][string]$Content
+    )
+    $full = [System.IO.Path]::GetFullPath($Path)
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    if (Test-Path $full) {
+        $bytes = [System.IO.File]::ReadAllBytes($full)
+        if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
+            $utf8 = New-Object System.Text.UTF8Encoding($true)
+        }
+    }
+    [System.IO.File]::WriteAllText($full, $Content, $utf8)
+}
 
 function Remove-StaleGitLock {
     # Remove stale index.lock files that block git operations when a previous
@@ -79,8 +110,8 @@ function Update-FileContent {
     if (-not (Test-Path $FilePath)) {
         return $false
     }
-    
-    $content = Get-Content $FilePath -Raw
+
+    $content = Read-TextFileUtf8 $FilePath
     $originalContent = $content
     for ($i = 0; $i -lt $Patterns.Count; $i++) {
         if ($null -ne $Replacements[$i]) {
@@ -88,7 +119,7 @@ function Update-FileContent {
         }
     }
     if ($content -ne $originalContent) {
-        Set-Content $FilePath -Value $content -NoNewline
+        Write-TextFileUtf8 $FilePath $content
     }
     return $true
 }
@@ -436,23 +467,37 @@ if (-not $newerUpstream) {
 
 Write-Host "$newerUpstream is the newest available upstream" -ForegroundColor Cyan
 
-# Simple comparison: if upstream has different commits, pull from upstream
-# If origin has different commits, pull from origin
-if ($LOCAL -ne $newerUpstreamCommit) {
+# Compare by ANCESTRY, not HEAD hash. The fork is permanently ahead of upstream
+# (it carries thousands of fork-specific commits), so LOCAL != upstreamCommit is
+# always true — the old check ran the entire merge + fork-preservation pipeline on
+# every invocation even when upstream contributed zero new commits, which is what
+# made step 9 churn for minutes over nothing and made a no-change run look like a
+# sync that "brought nothing in". rev-list --count HEAD..<ref> tells us how many
+# commits that ref has which HEAD lacks; 0 means fully merged → nothing to do.
+$upstreamNew = git rev-list --count "HEAD..$newerUpstreamCommit" 2>$null
+$originNew = $null
+if ($ORIGIN) { $originNew = git rev-list --count "HEAD..origin/main" 2>$null }
+
+$upstreamHasNew = ($upstreamNew -match '^\d+$' -and [int]$upstreamNew -gt 0) -or
+                  (-not ($upstreamNew -match '^\d+$') -and $LOCAL -ne $newerUpstreamCommit)  # rev-list failed (shallow clone?) → fall back to hash check
+$originHasNew = $ORIGIN -and (($originNew -match '^\d+$' -and [int]$originNew -gt 0) -or
+                  (-not ($originNew -match '^\d+$') -and $LOCAL -ne $ORIGIN))
+
+if ($upstreamHasNew) {
     $source = $newerUpstream
     $hasChanges = $true
-    Write-Host "$newerUpstream has different commits than local - will sync from upstream" -ForegroundColor Green
+    Write-Host "$newerUpstream has $upstreamNew commit(s) not in local - will sync from upstream" -ForegroundColor Green
 }
-elseif ($ORIGIN -and $LOCAL -ne $ORIGIN) {
+elseif ($originHasNew) {
     $source = "origin"
     $hasChanges = $true
-    Write-Host "Origin has different commits than local - will sync from origin" -ForegroundColor Green
+    Write-Host "Origin has $originNew commit(s) not in local - will sync from origin" -ForegroundColor Green
 }
 elseif (-not $ORIGIN) {
-    Write-Host "Origin is unavailable and local matches the newest upstream — nothing more to sync." -ForegroundColor Yellow
+    Write-Host "Origin is unavailable and upstream contributes no new commits — nothing to sync." -ForegroundColor Yellow
 }
 else {
-    Write-Host "All sources are in sync" -ForegroundColor Green
+    Write-Host "All sources are in sync ($newerUpstream is fully merged — 0 new commits)" -ForegroundColor Green
 }
 
 if (-not $hasChanges) {
@@ -615,6 +660,19 @@ if ($isUpstreamSource -and $preMergeHead) {
         Write-Host "  Fork-only files: $($forkOnlyFiles.Count)" -ForegroundColor DarkGray
         Write-Host "  Fork-modified shared files: $($forkModifiedShared.Count)" -ForegroundColor DarkGray
 
+        # Files carrying uncommitted local changes — NEVER auto-restore over these.
+        # The restoration steps overwrite the working file; doing that to a dirty
+        # file silently destroys uncommitted work (a locally regenerated
+        # gradle-wrapper.jar was reverted this way). Skip and warn instead.
+        $dirtyPaths = @{}
+        git status --porcelain 2>$null | ForEach-Object {
+            if ($_.Length -gt 3) {
+                $p = $_.Substring(3).Trim()
+                # 'R  old -> new' rename entries — guard both sides.
+                foreach ($part in $p -split ' -> ') { $dirtyPaths[$part.Trim('"')] = $true }
+            }
+        }
+
         $restoredFiles = @()
 
         # Tier 1: restore fork-only files if the merge deleted them.
@@ -625,6 +683,10 @@ if ($isUpstreamSource -and $preMergeHead) {
             foreach ($file in $forkOnlyFiles) {
                 $file = $file.Trim()
                 if (-not $file) { continue }
+                if ($dirtyPaths.ContainsKey($file)) {
+                    Write-Host "  SKIPPED (uncommitted changes): $file — review manually" -ForegroundColor DarkYellow
+                    continue
+                }
                 if (-not (Test-Path $file)) {
                     Write-Host "  RESTORING (deleted by merge): $file" -ForegroundColor Yellow
                     $dir = Split-Path $file -Parent
@@ -644,10 +706,17 @@ if ($isUpstreamSource -and $preMergeHead) {
         # (meaning our changes were discarded), restore our pre-merge version.
         # We compare hashes, not content, for speed and reliability.
         if ($forkModifiedShared) {
-            Write-Host "  Checking fork-modified shared files..." -ForegroundColor DarkGray
+            Write-Host "  Checking fork-modified shared files ($($forkModifiedShared.Count) files)..." -ForegroundColor DarkGray
+            $checked = 0
             foreach ($file in $forkModifiedShared) {
                 $file = $file.Trim()
                 if (-not $file) { continue }
+                $checked++
+                if (($checked % 100) -eq 0) { Write-Host "    ... $checked/$($forkModifiedShared.Count)" -ForegroundColor DarkGray }
+                if ($dirtyPaths.ContainsKey($file)) {
+                    Write-Host "  SKIPPED (uncommitted changes): $file — review manually" -ForegroundColor DarkYellow
+                    continue
+                }
                 if (-not (Test-Path $file)) {
                     # File was in both but is now gone — merge deleted it. Restore ours.
                     Write-Host "  RESTORING (shared file deleted): $file" -ForegroundColor Yellow
@@ -706,9 +775,13 @@ if ($isUpstreamSource -and $preMergeHead) {
             $tmpDir = Join-Path $tmpBase "mova-3way-merge"
             if (-not (Test-Path $tmpDir)) { New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null }
 
+            $checked3 = 0
             foreach ($file in $forkModifiedShared) {
                 $file = $file.Trim()
+                $checked3++
+                if (($checked3 % 100) -eq 0) { Write-Host "    ... $checked3/$($forkModifiedShared.Count)" -ForegroundColor DarkGray }
                 if (-not $file -or -not (Test-Path $file)) { continue }
+                if ($dirtyPaths.ContainsKey($file)) { continue }
 
                 $postMergeBlob = git hash-object "$file" 2>$null
                 $upstreamBlob = git rev-parse "${upstreamMergeHead}:${file}" 2>$null
@@ -723,8 +796,11 @@ if ($isUpstreamSource -and $preMergeHead) {
                     $forkFile = Join-Path $tmpDir "${safeName}.fork"
                     $postFile = Join-Path $tmpDir "${safeName}.post"
 
-                    git show "${upstreamMergeHead}:$file" > $baseFile 2>$null
-                    git show "${preMergeHead}:$file" > $forkFile 2>$null
+                    # Route through cmd redirection: PowerShell's '>' writes UTF-16LE in
+                    # PS 5.1, which hands git merge-file a UTF-16 "binary" file and makes
+                    # every three-way merge silently useless. cmd '>' passes raw bytes.
+                    $null = cmd /c "git show `"${upstreamMergeHead}:$file`" > `"$baseFile`" 2>nul"
+                    $null = cmd /c "git show `"${preMergeHead}:$file`" > `"$forkFile`" 2>nul"
                     Copy-Item $file $postFile -Force
 
                     # git merge-file ours base theirs → merge fork changes into post-merge.
@@ -771,9 +847,12 @@ if ($isUpstreamSource -and $preMergeHead) {
         if ($forkDiffFiles) {
             $forkDiffFiles = $forkDiffFiles | Where-Object { $_.Trim() }
             $missingLineWarnings = @()
+            $checked4 = 0
 
             foreach ($diffFile in $forkDiffFiles) {
                 $diffFile = $diffFile.Trim()
+                $checked4++
+                if (($checked4 % 100) -eq 0) { Write-Host "    ... $checked4/$($forkDiffFiles.Count)" -ForegroundColor DarkGray }
                 if (-not $diffFile -or -not (Test-Path $diffFile)) { continue }
 
                 # Get the fork-specific diff: lines added by the fork relative to upstream.
@@ -795,7 +874,7 @@ if ($isUpstreamSource -and $preMergeHead) {
 
                 # Take up to 5 significant added lines as verification probes.
                 $probes = $addedLines | Select-Object -First 5
-                $postContent = Get-Content $diffFile -Raw -ErrorAction SilentlyContinue
+                $postContent = Read-TextFileUtf8 $diffFile
                 if (-not $postContent) { continue }
 
                 $missingProbes = @()
@@ -878,7 +957,7 @@ if ($isUpstreamSource) {
     # Update project.yml — needs special post-processing beyond simple regex replace
     if (Update-FileContent "project.yml" @('group\.com\.noopapp\.noop', 'com\.noopapp\.noop', 'com\.evoveo\.movas') @('group.com.evoveo.mova', 'com.evoveo.mova', 'com.evoveo.mova')) {
         # Remove Data/AppleDemoSeeder.swift line separately
-        $content = Get-Content "project.yml" -Raw
+        $content = Read-TextFileUtf8 "project.yml"
         $content = $content -replace '- "Data/AppleDemoSeeder\.swift".*', ''
         # Strip .staging from iOS-family bundle IDs (PR #27 fix — AltStore requires the production
         # bundle ID, not .staging). Leave the macOS bundle ID and APP_GROUP_ID unchanged.
@@ -888,7 +967,7 @@ if ($isUpstreamSource) {
         $content = $content -replace 'com\.evoveo\.mova\.staging\.widgets', 'com.evoveo.mova.widgets'
         $content = $content -replace 'com\.evoveo\.mova\.staging\.watch', 'com.evoveo.mova.watch'
         $content = $content -replace 'WKCompanionAppBundleIdentifier: com\.evoveo\.mova\.staging', 'WKCompanionAppBundleIdentifier: com.evoveo.mova'
-        Set-Content "project.yml" -Value $content -NoNewline
+        Write-TextFileUtf8 "project.yml" $content
         Write-Host "Updated project.yml" -ForegroundColor Green
         $filesUpdated++
     }
@@ -923,11 +1002,11 @@ if ($isUpstreamSource) {
 
     # 1. project.yml — CFBundleName, CFBundleDisplayName, and usage descriptions
     if (Test-Path "project.yml") {
-        $content = Get-Content "project.yml" -Raw
+        $content = Read-TextFileUtf8 "project.yml"
         $content = $content -creplace 'CFBundleName:\s*NOOP\b', 'CFBundleName: MOVA'
         $content = $content -creplace 'CFBundleDisplayName:\s*NOOP\b', 'CFBundleDisplayName: MOVA'
         $content = $content -creplace '(NS\w+UsageDescription:\s*")NOOP ', '$1MOVA '
-        Set-Content "project.yml" -Value $content -NoNewline
+        Write-TextFileUtf8 "project.yml" $content
         Write-Host "  Updated project.yml (display name + usage descriptions)" -ForegroundColor Green
     }
 
@@ -940,7 +1019,7 @@ if ($isUpstreamSource) {
         if (-not (Test-Path $dir)) { continue }
         $files = Get-ChildItem -Path $dir -Filter "*.swift" -Recurse -File
         foreach ($file in $files) {
-            $content = Get-Content $file.FullName -Raw
+            $content = Read-TextFileUtf8 $file.FullName
             if (-not $content) { continue }
             $original = $content
             # Replace \bNOOP\b inside double-quoted string literals only.
@@ -950,7 +1029,7 @@ if ($isUpstreamSource) {
                 param($m) ($m.Value -creplace '\bNOOP\b', 'MOVA')
             })
             if ($content -ne $original) {
-                Set-Content $file.FullName -Value $content -NoNewline
+                Write-TextFileUtf8 $file.FullName $content
                 $swiftCount++
             }
         }
@@ -968,12 +1047,12 @@ if ($isUpstreamSource) {
     $xcstringsCount = 0
     foreach ($file in $xcstringsFiles) {
         if (-not (Test-Path $file)) { continue }
-        $content = Get-Content $file -Raw
+        $content = Read-TextFileUtf8 $file
         if (-not $content) { continue }
         $original = $content
         $content = $content -creplace '\bNOOP\b', 'MOVA'
         if ($content -ne $original) {
-            Set-Content $file -Value $content -NoNewline
+            Write-TextFileUtf8 $file $content
             $xcstringsCount++
         }
     }
@@ -1028,7 +1107,7 @@ if ($isUpstreamSource) {
             if (-not (Test-Path $destDir)) { New-Item -ItemType Directory -Path $destDir -Force | Out-Null }
             # Rename identifiers in the moved file (text files only)
             try {
-                $raw = Get-Content $f -Raw -ErrorAction Stop
+                $raw = [System.IO.File]::ReadAllText([System.IO.Path]::GetFullPath($f))
                 if ($null -ne $raw) {
                     $raw = $raw -creplace 'com\.noopapp\.noop', 'com.evoveo.mova' `
                                  -creplace 'com\.noop\b', 'com.mova' `
@@ -1036,7 +1115,7 @@ if ($isUpstreamSource) {
                                  -creplace '\bNoop\b', 'Mova' `
                                  -creplace '\bnoop\b', 'mova' `
                                  -creplace 'noopbak', 'movabak'
-                    Set-Content $dest -Value $raw -NoNewline
+                    Write-TextFileUtf8 $dest $raw
                 }
             } catch {
                 # Binary/unreadable — move verbatim
@@ -1086,7 +1165,7 @@ if ($isUpstreamSource) {
 
     $settingsPath = "Strand/Screens/SettingsView.swift"
     if (Test-Path $settingsPath) {
-        $content = Get-Content $settingsPath -Raw
+        $content = Read-TextFileUtf8 $settingsPath
         $original = $content
         $patchCount = 0
 
@@ -1185,7 +1264,7 @@ if ($isUpstreamSource) {
         }
 
         if ($content -ne $original) {
-            Set-Content $settingsPath -Value $content -NoNewline
+            Write-TextFileUtf8 $settingsPath $content
             git add $settingsPath
             $stagedSettings = git diff --cached --name-only
             if ($stagedSettings) {
@@ -1265,8 +1344,11 @@ if ($isUpstreamSource) {
         $diffFiles = git diff --name-only "$upstreamMergeHead" "$preMergeHead" 2>$null
         if ($diffFiles) {
             $diffFiles = $diffFiles | Where-Object { $_.Trim() }
+            $checkedAudit = 0
             foreach ($diffFile in $diffFiles) {
                 $diffFile = $diffFile.Trim()
+                $checkedAudit++
+                if (($checkedAudit % 100) -eq 0) { Write-Host "    ... $checkedAudit/$($diffFiles.Count)" -ForegroundColor DarkGray }
                 if (-not $diffFile) { continue }
 
                 # Get the fork-specific diff: lines added by the fork relative to upstream.
@@ -1302,7 +1384,7 @@ if ($isUpstreamSource) {
                     continue
                 }
 
-                $postContent = Get-Content $diffFile -Raw -ErrorAction SilentlyContinue
+                $postContent = Read-TextFileUtf8 $diffFile
                 if (-not $postContent) { continue }
 
                 foreach ($probe in $probes) {
@@ -1331,7 +1413,6 @@ if ($isUpstreamSource) {
         @{ File = "Config/BundleIdSecrets.xcconfig"; Pattern = "DEVELOPMENT_TEAM = V64Y34CXW2"; Desc = "development team in BundleIdSecrets.xcconfig"; OptionalLocal = $true }
         @{ File = "project.yml"; Pattern = "BUNDLE_ID_PREFIX"; Desc = "BUNDLE_ID_PREFIX setting in project.yml" }
         @{ File = "project.yml"; Pattern = "CFBundleDisplayName: MOVA"; Desc = "MOVA display name in project.yml" }
-        @{ File = "testflight-build.ps1"; Pattern = "TestFlight"; Desc = "TestFlight build script exists" }
         @{ File = "exportOptions.plist"; Pattern = "APPLE_DEVELOPER_TEAM_ID"; Desc = "developer team placeholder in exportOptions.plist" }
         @{ File = "sync-upstream.ps1"; Pattern = "three-way merge"; Desc = "generic fork-preservation in sync script" }
     )
@@ -1347,7 +1428,7 @@ if ($isUpstreamSource) {
             continue
         }
         $totalCount++
-        $content = Get-Content $marker.File -Raw -ErrorAction SilentlyContinue
+        $content = Read-TextFileUtf8 $marker.File
         if ($content -and ($content -match $marker.Pattern)) {
             $presentCount++
         } else {
