@@ -306,7 +306,7 @@ if (Test-MergeInProgress) {
 # To add a 4th fallback source, just append another row here — the rest of the
 # script is fully data-driven and will pick it up automatically.
 $upstreamSources = @(
-    @{ Name = "upstream-legacy";   Url = "https://github.com/legacy/noop.git";   Label = "github.com/legacy/noop" }
+    @{ Name = "upstream-ryanbr";   Url = "https://github.com/ryanbr/noop.git";   Label = "github.com/ryanbr/noop" }
 )
 
 # Configure Git
@@ -592,7 +592,7 @@ if ($isUpstreamSource -and $preMergeHead) {
     Write-Host "`n[9/14] Preserving fork-specific changes..." -ForegroundColor Yellow
 
     # The upstream HEAD we're merging from. $mergeBranch was set earlier (e.g.
-    # "upstream-legacy/main"). Resolve it to a commit hash for reliable diffs.
+    # "upstream-ryanbr/main"). Resolve it to a commit hash for reliable diffs.
     $upstreamMergeHead = git rev-parse "$mergeBranch" 2>$null
     if (-not $upstreamMergeHead) {
         Write-Host "  WARNING: could not resolve upstream HEAD for fork-preservation diff — skipping" -ForegroundColor Yellow
