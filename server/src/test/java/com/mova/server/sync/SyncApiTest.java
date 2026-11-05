@@ -684,6 +684,228 @@ class SyncApiTest extends BaseIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    // == V15 mobile parity tests (iOS v46-v48 / Android Room v39-v42) ==
+
+    @Test
+    void upload_liftExercise_newTable() throws Exception {
+        String token = registerAndGetToken("liftex@mova.app");
+
+        String uploadBody = json.writeValueAsString(Map.of(
+                "table", "lift_exercise",
+                "rows", List.of(Map.of(
+                        "id", "ex-1",
+                        "device_id", "my-whoop",
+                        "name", "Bench Press",
+                        "primary_muscle", "chest",
+                        "secondary_muscles", "triceps,shoulders",
+                        "created_at", 1700000000,
+                        "last_used_ts", 1700001000))));
+        mvc.perform(post("/api/v1/sync/upload")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(uploadBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inserted").value(1));
+
+        mvc.perform(get("/api/v1/sync/pull")
+                        .param("table", "lift_exercise")
+                        .param("since", "0")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows[0].name").value("Bench Press"))
+                .andExpect(jsonPath("$.rows[0].primary_muscle").value("chest"))
+                .andExpect(jsonPath("$.rows[0].secondary_muscles").value("triceps,shoulders"))
+                .andExpect(jsonPath("$.rows[0].last_used_ts").value(1700001000));
+    }
+
+    @Test
+    void upload_liftProgram_archivedIntegerFlag() throws Exception {
+        String token = registerAndGetToken("liftprog@mova.app");
+
+        // archived is INTEGER 0/1 on-device, stored as INTEGER server-side so a
+        // pulled row round-trips byte-identically.
+        String uploadBody = json.writeValueAsString(Map.of(
+                "table", "lift_program",
+                "rows", List.of(Map.of(
+                        "id", "prog-1",
+                        "device_id", "my-whoop",
+                        "name", "Upper A",
+                        "created_at", 1700000000,
+                        "updated_at", 1700002000,
+                        "archived", 1))));
+        mvc.perform(post("/api/v1/sync/upload")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(uploadBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inserted").value(1));
+
+        mvc.perform(get("/api/v1/sync/pull")
+                        .param("table", "lift_program")
+                        .param("since", "0")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows[0].name").value("Upper A"))
+                .andExpect(jsonPath("$.rows[0].archived").value(1))
+                .andExpect(jsonPath("$.rows[0].updated_at").value(1700002000));
+    }
+
+    @Test
+    void upload_liftProgramItem_newTable() throws Exception {
+        String token = registerAndGetToken("liftitem@mova.app");
+
+        String uploadBody = json.writeValueAsString(Map.of(
+                "table", "lift_program_item",
+                "rows", List.of(Map.ofEntries(
+                        Map.entry("id", "item-1"),
+                        Map.entry("device_id", "my-whoop"),
+                        Map.entry("program_id", "prog-1"),
+                        Map.entry("ord", 0),
+                        Map.entry("exercise", "Squat"),
+                        Map.entry("target_sets", 4),
+                        Map.entry("target_reps_low", 6),
+                        Map.entry("target_reps_high", 8),
+                        Map.entry("target_rpe", 8.5),
+                        Map.entry("target_weight_kg", 100.0),
+                        Map.entry("rest_sec", 180),
+                        Map.entry("note", "brace hard")))));
+        mvc.perform(post("/api/v1/sync/upload")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(uploadBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inserted").value(1));
+
+        mvc.perform(get("/api/v1/sync/pull")
+                        .param("table", "lift_program_item")
+                        .param("since", "0")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows[0].exercise").value("Squat"))
+                .andExpect(jsonPath("$.rows[0].target_weight_kg").value(100.0))
+                .andExpect(jsonPath("$.rows[0].rest_sec").value(180));
+    }
+
+    @Test
+    void upload_liftSession_newTable() throws Exception {
+        String token = registerAndGetToken("liftsess@mova.app");
+
+        String uploadBody = json.writeValueAsString(Map.of(
+                "table", "lift_session",
+                "rows", List.of(Map.of(
+                        "id", "sess-1",
+                        "device_id", "my-whoop",
+                        "start_ts", 1700000000,
+                        "end_ts", 1700003600,
+                        "sport", "weightlifting",
+                        "program_id", "prog-1",
+                        "program_name", "Upper A",
+                        "session_rpe", 7.5,
+                        "note", "felt strong"))));
+        mvc.perform(post("/api/v1/sync/upload")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(uploadBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inserted").value(1));
+
+        mvc.perform(get("/api/v1/sync/pull")
+                        .param("table", "lift_session")
+                        .param("since", "0")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows[0].sport").value("weightlifting"))
+                .andExpect(jsonPath("$.rows[0].session_rpe").value(7.5));
+    }
+
+    @Test
+    void upload_liftSet_isWarmupIntegerFlag() throws Exception {
+        String token = registerAndGetToken("liftset@mova.app");
+
+        String uploadBody = json.writeValueAsString(Map.of(
+                "table", "lift_set",
+                "rows", List.of(Map.ofEntries(
+                        Map.entry("id", "set-1"),
+                        Map.entry("device_id", "my-whoop"),
+                        Map.entry("session_id", "sess-1"),
+                        Map.entry("ord", 0),
+                        Map.entry("exercise", "Squat"),
+                        Map.entry("primary_muscle", "quads"),
+                        Map.entry("secondary_muscles", "glutes"),
+                        Map.entry("set_index", 1),
+                        Map.entry("weight_kg", 140.0),
+                        Map.entry("reps", 5),
+                        Map.entry("rpe", 9.0),
+                        Map.entry("is_warmup", 0),
+                        Map.entry("start_ts", 1700000100),
+                        Map.entry("end_ts", 1700000140),
+                        Map.entry("rest_sec", 210),
+                        Map.entry("note", "depth ok")))));
+        mvc.perform(post("/api/v1/sync/upload")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(uploadBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inserted").value(1));
+
+        mvc.perform(get("/api/v1/sync/pull")
+                        .param("table", "lift_set")
+                        .param("since", "0")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows[0].set_index").value(1))
+                .andExpect(jsonPath("$.rows[0].weight_kg").value(140.0))
+                .andExpect(jsonPath("$.rows[0].reps").value(5))
+                .andExpect(jsonPath("$.rows[0].is_warmup").value(0));
+    }
+
+    @Test
+    void upload_ecgWaveformSample_sequenceInNaturalKey() throws Exception {
+        String token = registerAndGetToken("ecg@mova.app");
+
+        // Two R16 records stamped inside the same strap-second — `sequence` is
+        // part of the natural key, so both must survive (the reason it is keyed).
+        byte[] record = new byte[]{0x2F, 0x10, 0x01, 0x02};
+        String base64 = java.util.Base64.getEncoder().encodeToString(record);
+
+        String uploadBody = json.writeValueAsString(Map.of(
+                "table", "ecg_waveform_sample",
+                "rows", List.of(
+                        Map.of("device_id", "my-whoop", "ts", 1700000000,
+                                "sequence", 0, "record", base64),
+                        Map.of("device_id", "my-whoop", "ts", 1700000000,
+                                "sequence", 1, "record", base64))));
+        mvc.perform(post("/api/v1/sync/upload")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(uploadBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inserted").value(2));
+
+        mvc.perform(get("/api/v1/sync/pull")
+                        .param("table", "ecg_waveform_sample")
+                        .param("since", "0")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows.length()").value(2))
+                .andExpect(jsonPath("$.rows[0].record").value(base64));
+    }
+
+    @Test
+    void status_includesV15Tables() throws Exception {
+        String token = registerAndGetToken("v15tables@mova.app");
+
+        mvc.perform(get("/api/v1/sync/status")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tables[?(@.table=='lift_exercise')]").exists())
+                .andExpect(jsonPath("$.tables[?(@.table=='lift_program')]").exists())
+                .andExpect(jsonPath("$.tables[?(@.table=='lift_program_item')]").exists())
+                .andExpect(jsonPath("$.tables[?(@.table=='lift_session')]").exists())
+                .andExpect(jsonPath("$.tables[?(@.table=='lift_set')]").exists())
+                .andExpect(jsonPath("$.tables[?(@.table=='ecg_waveform_sample')]").exists());
+    }
+
     @Test
     void upload_intFlagColumn_acceptsJsonBoolean() throws Exception {
         String token = registerAndGetToken("boolflag@mova.app");

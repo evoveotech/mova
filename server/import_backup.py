@@ -81,11 +81,12 @@ TABLES = [
 
     ("stepSample", "step_sample", [
         ("deviceId", "device_id"), ("ts", "ts"), ("counter", "counter"),
-        ("activityClass", "activity_class")
+        ("activityClass", "activity_class"), ("synced", "synced")
     ], ["device_id", "ts"]),
 
     ("ppgHrSample", "ppg_hr_sample", [
-        ("deviceId", "device_id"), ("ts", "ts"), ("bpm", "bpm"), ("conf", "conf")
+        ("deviceId", "device_id"), ("ts", "ts"), ("bpm", "bpm"), ("conf", "conf"),
+        ("synced", "synced")
     ], ["device_id", "ts"]),
 
     ("sleepStateSample", "sleep_state_sample", [
@@ -131,7 +132,8 @@ TABLES = [
         ("sport", "sport"), ("source", "source"), ("durationS", "duration_s"),
         ("energyKcal", "energy_kcal"), ("avgHr", "avg_hr"), ("maxHr", "max_hr"),
         ("strain", "strain"), ("distanceM", "distance_m"),
-        ("zonesJSON", "zones_json"), ("notes", "notes"), ("steps", "steps")
+        ("zonesJSON", "zones_json"), ("notes", "notes"),
+        ("routePolyline", "route_polyline"), ("steps", "steps")
     ], ["device_id", "start_ts", "sport"]),
 
     ("appleDaily", "apple_daily", [
@@ -208,6 +210,49 @@ TABLES = [
     ("v18AuxSample", "v18_aux_sample", [
         ("deviceId", "device_id"), ("ts", "ts"), ("fields", "fields")
     ], ["device_id", "ts"]),
+
+    # Lift log (iOS v46 / Room 39_40) — five id-keyed tables.
+    ("liftExercise", "lift_exercise", [
+        ("id", "id"), ("deviceId", "device_id"), ("name", "name"),
+        ("primaryMuscle", "primary_muscle"), ("secondaryMuscles", "secondary_muscles"),
+        ("createdAt", "created_at"), ("lastUsedTs", "last_used_ts")
+    ], ["id"]),
+
+    ("liftProgram", "lift_program", [
+        ("id", "id"), ("deviceId", "device_id"), ("name", "name"),
+        ("note", "note"), ("createdAt", "created_at"), ("updatedAt", "updated_at"),
+        ("archived", "archived")
+    ], ["id"]),
+
+    ("liftProgramItem", "lift_program_item", [
+        ("id", "id"), ("deviceId", "device_id"), ("programId", "program_id"),
+        ("ord", "ord"), ("exercise", "exercise"), ("targetSets", "target_sets"),
+        ("targetRepsLow", "target_reps_low"), ("targetRepsHigh", "target_reps_high"),
+        ("targetRpe", "target_rpe"), ("targetWeightKg", "target_weight_kg"),
+        ("restSec", "rest_sec"), ("note", "note")
+    ], ["id"]),
+
+    ("liftSession", "lift_session", [
+        ("id", "id"), ("deviceId", "device_id"), ("startTs", "start_ts"),
+        ("endTs", "end_ts"), ("sport", "sport"), ("programId", "program_id"),
+        ("programName", "program_name"), ("sessionRpe", "session_rpe"),
+        ("note", "note")
+    ], ["id"]),
+
+    ("liftSet", "lift_set", [
+        ("id", "id"), ("deviceId", "device_id"), ("sessionId", "session_id"),
+        ("ord", "ord"), ("exercise", "exercise"),
+        ("primaryMuscle", "primary_muscle"), ("secondaryMuscles", "secondary_muscles"),
+        ("setIndex", "set_index"), ("weightKg", "weight_kg"), ("reps", "reps"),
+        ("rpe", "rpe"), ("isWarmup", "is_warmup"), ("startTs", "start_ts"),
+        ("endTs", "end_ts"), ("restSec", "rest_sec"), ("note", "note")
+    ], ["id"]),
+
+    # MG ECG record, verbatim inner bytes (iOS v48 / Room 41_42, #2847).
+    ("ecgWaveformSample", "ecg_waveform_sample", [
+        ("deviceId", "device_id"), ("ts", "ts"), ("sequence", "sequence"),
+        ("record", "record")
+    ], ["device_id", "ts", "sequence"]),
 ]
 
 BATCH_SIZE = 10000

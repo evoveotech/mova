@@ -85,7 +85,7 @@ All under `/api/v1/admin/users/{userId}/charts` — read-only, audit-logged:
 
 ## Schema Parity (Mobile vs Backend)
 The backend mirrors the mobile app SQLite schemas (Android Room + Swift GRDB).
-All 27 syncable tables match. V4 migration fixed:
+All 39 syncable tables match (33 app tables + raw_imu_sample retained for older builds + auth/admin tables are separate). Parity is currently at **iOS GRDB v48 / Android Room v42**.
 - `rr_interval.seq` — tiebreaker for equal R-R intervals (both platforms have it)
 - `oura_raw` — Swift-only Oura ring import table (added for iOS user sync)
 
@@ -129,6 +129,7 @@ All 27 syncable tables match. V4 migration fixed:
 - `V12__envelope_encryption_keys.sql` — per-user DEK storage for at-rest envelope encryption (ADR-015)
 - `V13__row_level_security.sql` — RLS tenant policies + `mova_app` role (ADR-016)
 - `V14__mobile_schema_parity_v36_v45.sql` — mobile parity to iOS v36-v45 / Room v39: daily_metric avg_sdnn+skin_temp_c+sleep_hr_only, ppg_waveform_sample burst_index+base_code, apple_step_hour + coach_message tables, RLS, MV refresh
+- `V15__mobile_schema_parity_v46_v48.sql` — mobile parity to iOS v46-v48 / Room v42: 5 lift-log tables (lift_exercise, lift_program, lift_program_item, lift_session, lift_set) + ecg_waveform_sample, mobile-mirrored indexes, RLS, MV refresh. (iOS v47 / Room 40→41 was data-only — no schema change.)
 
 ## Dashboard Charts (Phase 8)
 The user modal in `dashboard.html` has a "📊 Charts" tab (first tab) that shows visualizations mirroring the mobile app:

@@ -179,11 +179,46 @@ public class TableRegistry {
                 List.of("device_id", "ts", "fields"),
                 List.of("device_id", "ts"));
 
+        // Lift log — the in-app strength log (iOS v46 / Android MIGRATION_39_40).
+        // Five id-keyed tables joined manually; archived/is_warmup are INTEGER
+        // 0/1 like every other on-device flag column (no boolColumns entry).
+        register("lift_exercise",
+                List.of("id", "device_id", "name", "primary_muscle",
+                        "secondary_muscles", "created_at", "last_used_ts"),
+                List.of("id"));
+        register("lift_program",
+                List.of("id", "device_id", "name", "note", "created_at",
+                        "updated_at", "archived"),
+                List.of("id"));
+        register("lift_program_item",
+                List.of("id", "device_id", "program_id", "ord", "exercise",
+                        "target_sets", "target_reps_low", "target_reps_high",
+                        "target_rpe", "target_weight_kg", "rest_sec", "note"),
+                List.of("id"));
+        register("lift_session",
+                List.of("id", "device_id", "start_ts", "end_ts", "sport",
+                        "program_id", "program_name", "session_rpe", "note"),
+                List.of("id"));
+        register("lift_set",
+                List.of("id", "device_id", "session_id", "ord", "exercise",
+                        "primary_muscle", "secondary_muscles", "set_index",
+                        "weight_kg", "reps", "rpe", "is_warmup", "start_ts",
+                        "end_ts", "rest_sec", "note"),
+                List.of("id"));
+
+        // Flash-banked MG ECG record (iOS v48 / Android MIGRATION_41_42, #2847).
+        // `sequence` is in the natural key — two R16 records can share a
+        // strap-second at the start of a reading.
+        register("ecg_waveform_sample",
+                List.of("device_id", "ts", "sequence", "record"),
+                List.of("device_id", "ts", "sequence"));
+
         // BYTEA columns — arrive as base64 strings from JSON, must be decoded to byte[]
         blobColumns.add("raw_batch.frames_blob");
         blobColumns.add("ppg_waveform_sample.samples");
         blobColumns.add("raw_imu_sample.samples");
         blobColumns.add("v18_aux_sample.fields");
+        blobColumns.add("ecg_waveform_sample.record");
 
         // BOOLEAN columns — on-device these are INTEGER 0/1, so uploads may carry
         // JSON numbers that PostgreSQL would reject in the upsert. Coerced in

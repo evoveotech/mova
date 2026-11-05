@@ -286,6 +286,12 @@ client uploads the current rows for the window and the server reconciles.
 | `ppg_waveform_sample` / `raw_imu_sample` / `v18_aux_sample` | `device_id`, `ts` | Raw waveform/IMU/aux (`BYTEA` payload). `ppg_waveform_sample` also carries `burst_index`, `base_code`; `raw_imu_sample` was retired on-device (iOS v41 / Room 34→35) and is kept for older app builds only |
 | `oura_raw` | `device_id`, `endpoint`, `document_id` | Oura import (iOS) |
 | `score_input_provenance` | `device_id`, `day`, `key` | Score provenance |
+| `lift_exercise` | `id` | Lift log exercise vocabulary (iOS v46 / Room 39→40); unique per (`device_id`, `name`) |
+| `lift_program` | `id` | Lift log saved programs |
+| `lift_program_item` | `id` | Lift log program lines (targets) |
+| `lift_session` | `id` | Lift log sessions; unique per (`device_id`, `start_ts`, `sport`) — the paired `workout` row's natural key |
+| `lift_set` | `id` | Lift log per-set rows |
+| `ecg_waveform_sample` | `device_id`, `ts`, `sequence` | Flash-banked MG ECG record, verbatim inner bytes (iOS v48 / Room 41→42, #2847). `record` is `BYTEA`; `sequence` is in the natural key because two R16 records can share a strap-second |
 | `raw_batch` | `batch_id` | Raw outbox (transient, prunable) |
 
 ### 7.4 Dedup keys (cross-platform parity)
