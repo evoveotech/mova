@@ -1404,6 +1404,7 @@ public final class BLEManager: NSObject, ObservableObject {
             .removeDuplicates()
             .sink { [weak self] connected in self?.setAppNapExempt(connected) }
         #endif
+        applyBatteryRatedLife()   // #2887: didSet does not run for the initial .persisted value
         // Deliberately NOT seeded from the global key here. It belongs to whichever strap synced last,
         // which on a two-strap install is not the one the screens are scoped to — the misattribution this
         // whole change removes. `seedLastSyncFromActiveStrap` fills it from the ACTIVE strap once the
