@@ -2898,7 +2898,7 @@
     <string name="workouts_screen_active_calorie_heatmap_last_13_weeks">Heatmap der aktiven Kalorien, letzte 13 Wochen</string>
     <string name="workouts_screen_add_workout">Workout hinzufügen</string>
     <string name="compare_screen_add_metric">Metrik hinzufügen</string>
-    <string name="smart_alarm_screen_armed_strap_itself_so_can_buzz">Bewaffnet auf dem gurt selbst, so dass es zu ihrer wachzeit summen kann, auch wenn ihr telefon schläft oder xmovax geschlossen ist. Sendet den genauen Alarmbefehl, den die offizielle App sendet, bestätigtes Summen auf einem echten WHOOP 4.0 (Community-Wire-Capture + On-Device-Test, #535). Halte einen Backup-Alarm für alles, was du wirklich nicht verpassen kannst.</string>
+    <string name="smart_alarm_screen_armed_strap_itself_so_can_buzz">Bewaffnet auf dem gurt selbst, so dass es zu ihrer wachzeit summen kann, auch wenn ihr telefon schläft oder MOVA geschlossen ist. Sendet den genauen Alarmbefehl, den die offizielle App sendet, bestätigtes Summen auf einem echten WHOOP 4.0 (Community-Wire-Capture + On-Device-Test, #535). Halte einen Backup-Alarm für alles, was du wirklich nicht verpassen kannst.</string>
     <string name="health_screen_awaiting_strap">Warte auf Strap</string>
     <string name="live_workout_screen_below_zone_1">Unter Zone 1</string>
     <string name="settings_screen_browse_files">Dateien durchsuchen</string>
