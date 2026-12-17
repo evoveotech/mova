@@ -1106,6 +1106,41 @@ class Backfiller(
             "Synced, but your strap had no stored history to hand over - only its diagnostic output. " +
                 "This usually means its clock has lost sync, so it isn't saving data to flash. Fully " +
                 "charge it to 100%, then reconnect, and it should start banking again."
+
+        /** #1754: the empty-offload banner from the ACTUAL state, so it never blames the clock when this
+         *  connect's GET_CLOCK correlated. Three facts, each with its own next action:
+         *  - `clockCorrelated`: the strap answered GET_CLOCK this connect (not the #700 derived fallback);
+         *  - `noFlashCursor`: the strap reported trim=0xFFFFFFFF (no valid flash cursor);
+         *  - `staleNewest`: its newest stored record is old (dates the silence).
+         *  Byte-identical to the Swift twin (`Backfiller.emptyOffloadBanner`). */
+        fun emptyOffloadBanner(
+            clockCorrelated: Boolean,
+            noFlashCursor: Boolean,
+            staleNewest: Long?,
+            wallNowUnix: Long,
+        ): String {
+            if (staleNewest != null) {
+                if (!clockCorrelated) return staleRecordBanner(staleNewest, wallNowUnix)
+                val ageDays = maxOf(0L, wallNowUnix - staleNewest) / 86_400L
+                return "Newest saved record is $ageDays day(s) old. Clock is fine (checked just now). " +
+                    "Charge to 100% and reconnect; still stuck → Restart strap in Devices, then share a strap log."
+            }
+            if (noFlashCursor) {
+                return if (clockCorrelated) noFlashCursorClockOKBanner else noFlashCursorBanner
+            }
+            return noSensorRecordsBanner
+        }
+
+        /** #1754: a GET_CLOCK answer counts as "clock set" only within a day of the host clock.
+         *  Byte-identical to the Swift twin (`Backfiller.clockReplyIsSet`). */
+        fun clockReplyIsSet(deviceUnix: Long, hostUnix: Long): Boolean =
+            kotlin.math.abs(deviceUnix - hostUnix) <= 86_400L
+
+        /** #1754: no flash cursor, but the clock answered and is set, so the clock advice would mislead.
+         *  Byte-identical to the Swift twin (`Backfiller.noFlashCursorClockOKBanner`). */
+        val noFlashCursorClockOKBanner =
+            "Synced, but the strap had no stored history yet. Clock is fine (checked just now). Wear it " +
+                "an hour and sync again; still empty → share a strap log."
     }
 }
 

@@ -2886,6 +2886,10 @@ class WhoopBleClient(
      *  hello. Cleared in [reset] with the rest of the per-connection state. */
     @Volatile private var loggedFirmwareGate: String? = null
 
+    /** #1754: this connect's clock was correlated from a real GET_CLOCK reply (not the #700 fallback).
+     *  Cleared in [reset] with the rest of the per-connection state. */
+    @Volatile private var clockCorrelatedByReply = false
+
     /** #1635: when the 5/MG CLIENT_HELLO write was issued, so its completion - or the absence of one -
      *  can be reported with an elapsed time. 0 means none is outstanding. Cleared in [reset]. */
     @Volatile private var clientHelloWriteAtMs: Long = 0L
@@ -8987,6 +8991,18 @@ class WhoopBleClient(
                             "frame=${frame.joinToString("") { "%02x".format(it) }}",
                     )
                 }
+                // #1754: "clock is set" only for a reply within a day of the host clock; a 1971 reply
+                // (unset RTC) is a real answer that must NOT read as a correlated, healthy clock. WHOOP4
+                // only, matching the Swift twin's frame-handling branch.
+                if (connectedFamily == DeviceFamily.WHOOP4 &&
+                    respCmd?.startsWith("GET_CLOCK") == true
+                ) {
+                    (parsed.parsed["clock"] as? Number)?.toLong()?.let { device ->
+                        if (Backfiller.clockReplyIsSet(device, System.currentTimeMillis() / 1000L)) {
+                            clockCorrelatedByReply = true
+                        }
+                    }
+                }
                 if (connectedFamily == DeviceFamily.WHOOP4 &&
                     respCmd?.startsWith("TOGGLE_GENERIC_HR_PROFILE") == true
                 ) {
@@ -11469,9 +11485,12 @@ class WhoopBleClient(
                         // advancing flash cursor that banks no sensor records has a different problem
                         // - the sensor front-end or power, not the clock - and telling the user to
                         // charge it sends them away from the real cause.
-                        staleNewestSeen?.let { Backfiller.staleRecordBanner(it, nowSec) }
-                            ?: if (backfiller.sawNoFlashCursor) Backfiller.noFlashCursorBanner
-                                else Backfiller.noSensorRecordsBanner
+                        Backfiller.emptyOffloadBanner(
+                            clockCorrelated = clockCorrelatedByReply,
+                            noFlashCursor = backfiller.sawNoFlashCursor,
+                            staleNewest = staleNewestSeen,
+                            wallNowUnix = nowSec,
+                        )
                     bankedNothing -> null   // banked nothing but not yet sustained - stay silent (matches Swift)
                     // #324/#928: the strap banked records but its newest is dated implausibly in the future
                     // (RTC relatched ahead). #773 drops the samples so nothing is misfiled, but this path
@@ -12343,6 +12362,7 @@ class WhoopBleClient(
         // distinguishable from a pending one.
         familyEstablished = false   // the next link re-establishes it at service discovery
         loggedFirmwareGate = null
+        clockCorrelatedByReply = false
         clientHelloWriteAtMs = 0L
         seq.set(0)
         writeQueue.clear()
