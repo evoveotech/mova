@@ -1111,7 +1111,7 @@ private fun SleepUndoBanner(undo: SleepUndoState, onUndo: () -> Unit) {
     val message = when {
         undo.fromEdit -> uiString(R.string.l10n_sleep_screen_sleep_outside_the_new_times_was_6229881e)
         session.userEdited -> uiString(R.string.sleep_screen_sleep_deleted)
-        else -> uiString(R.string.sleep_screen_sleep_deleted_noop_won_t_detect, startText, endText)
+        else -> uiString(R.string.sleep_screen_sleep_deleted_mova_won_t_detect, startText, endText)
     }
     MovaCard(tint = Palette.restColor) {
         Row(

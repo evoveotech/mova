@@ -3039,7 +3039,7 @@
     <string name="workouts_screen_0_21_strain">0 a 21 esfuerzo</string>
     <string name="workouts_screen_effort_0_100">Esfuerzo (0-100)</string>
     <string name="workouts_screen_strain_0_21">esfuerzo (0-21)</string>
-    <string name="mova_compact_glance_widget_open_noop_connect">Abre MOVA para conectar</string>
+    <string name="mova_compact_glance_widget_open_mova_connect">Abre MOVA para conectar</string>
     <string name="live_screen_recent_intervals_ms">Intervalos recientes: %1$s ms</string>
 
 

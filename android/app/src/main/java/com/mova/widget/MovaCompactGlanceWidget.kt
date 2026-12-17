@@ -136,7 +136,7 @@ private fun CompactWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
             ?: hrLabel
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = snap.heartRate?.let { uiString(R.string.noop_compact_glance_widget_format, it) } ?: "♥ - ",
+                text = snap.heartRate?.let { uiString(R.string.mova_compact_glance_widget_format, it) } ?: "♥ - ",
                 // Dim a carried-over reading so a stale HR can't masquerade as a live one.
                 style = TextStyle(color = if (snap.heartRateStale) textSecondary else textPrimary, fontSize = 13.sp),
                 modifier = GlanceModifier.semantics { contentDescription = hrDescription },
@@ -163,7 +163,7 @@ private fun CompactWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
                         ClockFormat.hourMinutePattern(ClockPrefs.uses24Hour(androidx.glance.LocalContext.current)),
                         java.util.Locale.getDefault(),
                     ).format(Date(snap.updatedAtMs))
-                else -> uiString(R.string.noop_compact_glance_widget_open_noop_connect)
+                else -> uiString(R.string.mova_compact_glance_widget_open_mova_connect)
             },
             style = TextStyle(color = textSecondary, fontSize = 11.sp),
         )

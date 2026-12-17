@@ -3009,7 +3009,7 @@
     <string name="workouts_screen_0_21_strain">0–21 强度</string>
     <string name="workouts_screen_effort_0_100">消耗（0-100）</string>
     <string name="workouts_screen_strain_0_21">强度（0-21）</string>
-    <string name="mova_compact_glance_widget_open_noop_connect">打开 MOVA 以连接</string>
+    <string name="mova_compact_glance_widget_open_mova_connect">打开 MOVA 以连接</string>
     <string name="live_screen_recent_intervals_ms">最近的间隔：%1$s 毫秒</string>
 
 

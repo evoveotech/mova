@@ -245,7 +245,7 @@ fun CoupledScreen(
             // The brief quotes the footer with the brand word, but the hard legal / anonymity rule wins over
             // the illustrative copy: this keeps the exact intent without the branding word. Byte-identical to
             // the Swift footer caption.
-            uiString(R.string.coupled_screen_classic_one_glance_read_noop_s),
+            uiString(R.string.coupled_screen_classic_one_glance_read_mova_s),
             style = MovaType.footnote,
             color = Palette.textTertiary,
             modifier = Modifier.padding(top = 4.dp),
