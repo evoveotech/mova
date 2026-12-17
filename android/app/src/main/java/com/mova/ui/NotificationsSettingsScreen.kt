@@ -88,7 +88,7 @@ import java.util.Calendar
 // package visibility (API 30+), so the App Notifications page enumerates the notifier apps
 // itself: apps that declare POST_NOTIFICATIONS (via the manifest's intent-shaped <queries>
 // entry) plus every app the notification listener has seen post (the Notification Access
-// grant carries their visibility — see com/noop/notif/NotifierAppDiscovery.kt). Preferences
+// grant carries their visibility — see com/mova/notif/NotifierAppDiscovery.kt). Preferences
 // persist in SharedPreferences (the Android counterpart to UserDefaults); the notification
 // listener reads the same prefs, keyed by package name.
 //

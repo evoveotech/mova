@@ -12,6 +12,21 @@ public enum HistoricalLayoutSupport: Equatable, Sendable {
     /// only of these cannot be staged. What is missing is the meaning of the channels, not the layout: the
     /// 5/MG optical record (v20) and raw IMU record (v21) both decode into raw arrays that no engine reads.
     case decodesWithoutNamedSignal
+    /// The layout decodes, carries no scoreable signal, AND its whole payload is persisted in a stream of
+    /// its own, so there is nothing missing and nothing for the user to report (#2847).
+    ///
+    /// This exists because the line for `decodesWithoutNamedSignal` asks the user to report the layout on
+    /// #1992, and for a layout MOVA decodes, stores and deliberately scores nothing from, that request is
+    /// for a report about working software. The MG ECG record is the case: it reaches MOVA only because
+    /// the user took a reading, it is banked whole in `ecgWaveformSample`, and #752 is what keeps anything
+    /// from being derived off it.
+    ///
+    /// WHAT THIS GIVES UP, stated rather than hidden: the staging half of the other line is true of these
+    /// records too, so a night made ONLY of them could not be staged and this case says nothing about
+    /// that. The trade is deliberate, because such a night does not occur — an ECG reading lasts at most
+    /// the strap's own ten minutes and the strap keeps banking its ordinary per-second records throughout,
+    /// so a real offload carrying ECG records carries v18 records as well.
+    case decodesIntoItsOwnStream
     /// This platform has no field map for the layout at all; the record does not decode.
     case unmapped
     /// The layout decodes, carries no scoreable signal, AND its whole payload is persisted in a stream of

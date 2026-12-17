@@ -160,7 +160,7 @@
              narrow intent-shaped query). Apps that post notifications without declaring the
              permission (pre-API-33 targets) are discovered through the notification listener
              itself: the Notification Access grant carries their visibility.
-             See com/noop/notif/NotifierAppDiscovery.kt. -->
+             See com/mova/notif/NotifierAppDiscovery.kt. -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
