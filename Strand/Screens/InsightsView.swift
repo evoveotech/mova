@@ -58,6 +58,18 @@ struct InsightsLoadCache {
     let numericJournalByKey: [String: [String: Double]]
 }
 
+/// Experiment baseline days: outcome-bearing days before `startedDay` the user explicitly answered
+/// NO — the SAME control set Behaviour Effects scores against. A day with no journal row for the
+/// question is in NEITHER behaviours nor controls and belongs to no comparison; counting it as
+/// "without" padded the baseline and let STRONGER SIGNAL fire with zero explicit No days (#2923).
+/// Kotlin twin: `experimentBaselineKeys` in InsightsScreen.kt. Internal so the unit test pins the split.
+func experimentBaselineKeys(outcomeDays: Set<String>, controlDays: Set<String>,
+                            startedDay: String, span: Int) -> [String] {
+    Array(outcomeDays.filter { $0 < startedDay && controlDays.contains($0) }
+        .sorted()
+        .suffix(max(1, span)))
+}
+
 struct InsightsView: View {
     @EnvironmentObject var repo: Repository
     /// Deep-link into the v5 "What moves you" hub (the n-of-1 ranked-effect + dose-response surface).
@@ -806,14 +818,16 @@ struct InsightsView: View {
         let duration = max(1, experimentDurationDays)
         let outcomeDays = outcomeByKey[outcome.key] ?? [:]
         let loggedDays = behaviours[behavior] ?? []
+        let controlDays = controls[behavior] ?? []
 
-        // Baseline = behaviour-ABSENT days BEFORE the start (with/without model, matching
-        // Behaviour Effects). Restricting to absent days is triage fix (c): "Baseline" vs
-        // "Intervention" is now an honest present-vs-absent contrast, not a raw pre/post window.
-        let baselineDays = outcomeDays.keys
-            .filter { $0 < experimentStartedDay && !loggedDays.contains($0) }
-            .sorted()
-            .suffix(max(1, experimentBaselineDays))
+        // Baseline = days the user explicitly answered NO before the start — the SAME control set
+        // Behaviour Effects scores against (triage fix (c) completed: a day never answered is
+        // neither Yes nor No; the old `!loggedDays.contains` counted it as "without", padding the
+        // baseline count and letting STRONGER SIGNAL fire with zero explicit No days). (#2923)
+        let baselineDays = experimentBaselineKeys(outcomeDays: Set(outcomeDays.keys),
+                                                  controlDays: controlDays,
+                                                  startedDay: experimentStartedDay,
+                                                  span: experimentBaselineDays)
         // Intervention = the first `duration` outcome days in the window where the behaviour
         // WAS logged.
         let interventionWindow = outcomeDays.keys

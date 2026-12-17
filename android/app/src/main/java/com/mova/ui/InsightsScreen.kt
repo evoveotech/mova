@@ -1311,6 +1311,17 @@ private fun resolveExperimentBehaviour(candidates: List<String>, saved: String):
     return candidates.firstOrNull()
 }
 
+/** Experiment baseline days: outcome-bearing days before [startedDay] the user explicitly answered
+ *  NO — the SAME control set Behaviour Effects scores against. A day with no journal row for the
+ *  question is in NEITHER behaviours nor controls and belongs to no comparison. Internal (not
+ *  private) so the unit test can pin the split directly. Swift twin: `experimentBaselineKeys`. */
+internal fun experimentBaselineKeys(
+    outcomeDays: Set<String>, controlDays: Set<String>, startedDay: String, span: Int,
+): List<String> = outcomeDays
+    .filter { it < startedDay && it in controlDays }
+    .sorted()
+    .takeLast(span.coerceAtLeast(1))
+
 private fun buildExperimentSnapshot(
     model: InsightModel,
     behaviours: Map<String, Set<String>>,
@@ -1326,14 +1337,13 @@ private fun buildExperimentSnapshot(
     val duration = durationDays.coerceAtLeast(1)
     val outcomeDays = model.outcomeByDay[outcome] ?: emptyMap()
     val loggedDays = behaviours[behaviour] ?: emptySet()
+    val controlDays = model.controls[behaviour] ?: emptySet()
 
-    // Baseline = behaviour-ABSENT days BEFORE the start (with/without model, matching
-    // Behaviour Effects). Restricting to absent days is triage fix (c): "Baseline" vs
-    // "Intervention" is an honest present-vs-absent contrast, not a raw pre/post window.
-    val baselineKeys = outcomeDays.keys
-        .filter { it < startedDay && it !in loggedDays }
-        .sorted()
-        .takeLast(baselineDays.coerceAtLeast(1))
+    // Baseline = days the user explicitly answered NO before the start — the SAME control set
+    // Behaviour Effects scores against (triage fix (c) completed: a day never answered is neither
+    // Yes nor No; the old `!in loggedDays` counted it as "without", padding the baseline count and
+    // letting STRONGER SIGNAL fire with zero explicit No days).
+    val baselineKeys = experimentBaselineKeys(outcomeDays.keys, controlDays, startedDay, baselineDays)
     // Intervention = the first `duration` outcome days from the start where the
     // behaviour WAS logged.
     val interventionWindow = outcomeDays.keys
