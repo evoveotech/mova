@@ -827,10 +827,14 @@ class _NumberExpression:
         token = self._take()
         if not NUMBER_TOKEN.fullmatch(token):
             raise InvalidOperation
-        number = token.replace("_", "").rstrip("fFdDlL")
-        if number.lower().startswith(("0x", "0b", "0o")):
-            return Decimal(int(number, 0))
-        return Decimal(number)
+        number = token.replace("_", "")
+        try:
+            if number.lower().startswith(("0x", "0b", "0o")):
+                # f/F/d/D are hex digits here; radix literals only take the l/L suffix.
+                return Decimal(int(number.rstrip("lL"), 0))
+            return Decimal(number.rstrip("fFdDlL"))
+        except ValueError:
+            raise InvalidOperation
 
     def _peek(self) -> str | None:
         return self.tokens[self.index] if self.index < len(self.tokens) else None
@@ -1577,7 +1581,7 @@ def _base_semantic_state(
             # inventory taken from the unresolved spelling then fails relative_to (#2143, macOS).
             base_root = Path(directory).resolve()
             with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as bundle:
-                bundle.extractall(base_root, filter="data")
+                bundle.extractall(base_root, **({"filter": "data"} if sys.version_info >= (3, 12) else {}))
             inventory = _inventory(base_root)
             expanded = build_twin_map(base_root, inventory)
             semantic_sets = semantic_authority(
@@ -2585,7 +2589,7 @@ def finding_identities_at_git_ref(root: Path, ref: str) -> set[str]:
         base_root = Path(directory).resolve()
         try:
             with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as bundle:
-                bundle.extractall(base_root, filter="data")
+                bundle.extractall(base_root, **({"filter": "data"} if sys.version_info >= (3, 12) else {}))
         except (tarfile.TarError, TypeError) as exc:
             raise ValueError(f"cannot materialize exact base {ref!r}") from exc
         base_map = build_compact_twin_map(base_root)

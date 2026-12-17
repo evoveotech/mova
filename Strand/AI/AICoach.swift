@@ -524,7 +524,7 @@ final class AICoachEngine: ObservableObject {
     /// the existing list intact. Requires a saved key.
     /// When the live catalogue was last pulled for `provider`, keyed per provider so switching does
     /// not hide one provider's stale list behind another's refresh. Kotlin twin:
-    /// `NoopPrefs.coachModelsRefreshedAt`.
+    /// `MovaPrefs.coachModelsRefreshedAt`.
     static func modelsRefreshedKey(_ provider: AIProvider) -> String {
         "ai.modelsRefreshed.\(provider.rawValue)"
     }

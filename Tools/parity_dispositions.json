@@ -1,23 +1,4 @@
 {
   "schema_version": 1,
-  "dispositions": [
-    {
-      "type": "out_of_scope_twin",
-      "kind": "add-unpaired-function",
-      "identity": "kotlin\u0000android/app/src/main/java/com/mova/analytics/IntelligenceEngine.kt::sameStrapArchivedIds/0#1",
-      "identity_sha256": "8e5a6b0f74f3576b3847db8c7e5bdf33eee998f975b335c5bf9d6e90e77ac00f",
-      "platform": "kotlin",
-      "rationale": "Swift IntelligenceEngine.resolveDayOwner finds the archived rows sharing the active row's peripheralId inline in the excluded app layer, from the registry devices it is already handed (#2880); this disposition does not assert behavioral parity.",
-      "twin_path": "Strand/Data/IntelligenceEngine.swift"
-    },
-    {
-      "type": "out_of_scope_twin",
-      "kind": "add-unpaired-function",
-      "identity": "kotlin\u0000android/app/src/main/java/com/mova/analytics/RegistryDayOwnerSource.kt::sameStrapArchivedIds/0#1",
-      "identity_sha256": "58352e17081cbc4c986620ae840f3081260c9e045bcca6d6e105d9e61f8a3d79",
-      "platform": "kotlin",
-      "rationale": "Swift IntelligenceEngine.resolveDayOwner finds the archived rows sharing the active row's peripheralId inline in the excluded app layer, from the registry devices it is already handed (#2880); this disposition does not assert behavioral parity.",
-      "twin_path": "Strand/Data/IntelligenceEngine.swift"
-    }
-  ]
+  "dispositions": []
 }
