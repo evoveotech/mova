@@ -7,6 +7,7 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
 import com.mova.BuildConfig
+import com.mova.ui.MovaPrefs
 
 /**
  * The Android environment-header block (spec section 3.4), bringing Android to the same shape as the iOS

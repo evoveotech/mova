@@ -298,7 +298,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun deletePairedDeviceData(id: String) {
         if (com.mova.testcentre.ImuSessionFileStore(getApplication()).deleteDevice(id)) {
             movaApp.deviceRegistry.deleteDeviceData(id)
-            NoopPrefs.clearAnalyzeWatermark(appContext)
+            MovaPrefs.clearAnalyzeWatermark(appContext)
         }
     }
 
@@ -308,7 +308,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun forgetPairedDevice(id: String) {
         if (com.mova.testcentre.ImuSessionFileStore(getApplication()).deleteDevice(id)) {
             movaApp.deviceRegistry.forget(id)
-            NoopPrefs.clearAnalyzeWatermark(appContext)
+            MovaPrefs.clearAnalyzeWatermark(appContext)
         }
     }
     }

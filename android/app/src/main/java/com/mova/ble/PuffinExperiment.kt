@@ -2,6 +2,7 @@ package com.mova.ble
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.mova.ui.MovaPrefs
 
 /**
  * Opt-in switch for the EXPERIMENTAL WHOOP 5.0/MG ("puffin") protocol probes.
