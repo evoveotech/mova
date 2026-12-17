@@ -30,8 +30,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mova.R
 import com.mova.analytics.HrvAnalyzer
+import com.mova.analytics.IntelligenceEngine
+import com.mova.analytics.StreamReadCap
 import com.mova.data.OuraRespScale
 import com.mova.protocol.DeviceFamily
+import com.mova.protocol.Whoop4SkinTemp
 import com.mova.protocol.skinTempCelsius
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -441,8 +444,21 @@ private suspend fun readTimeline(
             val d = runCatching { vm.pairedDevices() }.getOrDefault(emptyList())
                 .firstOrNull { it.id == deviceId }
             val family = DeviceFamily.forRegistryDevice(d?.model, d?.brand) ?: DeviceFamily.WHOOP5
+            // #2884: a 4.0's ADC offset is per-device, so convert with the anchor the scoring pass learns
+            // (same window, via the shared resolver), not the global reporter anchor. Without it, a strap
+            // whose learned anchor is 995 plotted a 33.2 °C night at 41.6 °C while Today showed 33.2.
+            // Fewer than MIN_ANCHOR_SAMPLES in-band raws falls back to the global anchor, as scoring does.
+            val anchorRaw = if (family == DeviceFamily.WHOOP4) {
+                val nowSec = System.currentTimeMillis() / 1_000L
+                val tzOffset = java.util.TimeZone.getDefault().getOffset(nowSec * 1_000L) / 1_000L
+                val (scanFrom, scanTo) =
+                    StreamReadCap.skinAnchorScanRange(IntelligenceEngine.midnightLocal(nowSec, tzOffset))
+                runCatching { repo.skinTempSamples(deviceId, scanFrom, scanTo, StreamReadCap.SKIN) }
+                    .getOrDefault(emptyList())
+                    .let { scan -> Whoop4SkinTemp.deviceAnchorRaw(scan.map { it.raw }) }
+            } else null
             runCatching { repo.skinTempSamples(deviceId, from, to, 200_000) }.getOrDefault(emptyList())
-                .map { TimelinePoint(it.ts, skinTempCelsius(it.raw, family)) }
+                .map { TimelinePoint(it.ts, skinTempCelsius(it.raw, family, anchorRaw ?: Whoop4SkinTemp.ANCHOR_RAW)) }
         }
         TimelineMetric.Respiration ->
             // Two quantities share this table: a WHOOP's raw respiration ADC waveform (plotted verbatim,
