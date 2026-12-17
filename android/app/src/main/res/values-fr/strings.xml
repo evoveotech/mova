@@ -945,7 +945,7 @@
     <string name="l10n_app_changelog_a_sync_chip_on_today_clearer_37682fc9">Une puce de synchronisation sur Aujourd\'hui, des avertissements de bracelet plus clairs, et l\'allemand complet</string>
     <string name="l10n_app_changelog_a_whole_new_look_titanium_gold_b40e0108">Un tout nouveau look - "Titanium &amp; Gold"</string>
     <string name="l10n_app_changelog_a_whoop_style_today_chart_clearer_9bdd13ff">Un graphique de style WHOOP aujourd\'hui, des temps de sommeil plus clairs - et une grande mise à jour iPhone</string>
-    <string name="l10n_app_changelog_accuracy_reliability_accessibility_a_big_community_43c3787d">Accuracy, reliability &amp; accessibility - a big fixes wave</string>
+    <string name="l10n_app_changelog_accuracy_reliability_accessibility_a_big_community_43c3787d">Précision, fiabilité et accessibilité : une grande vague de correctifs</string>
     <string name="l10n_app_changelog_android_bottom_tab_bar_99b41cad">Android : barre d\'onglet inférieure</string>
     <string name="l10n_app_changelog_android_faster_sync_skin_temp_sync_4f774d79">Android: synchronisation plus rapide, température de la peau, état de synchronisation, alarme</string>
     <string name="l10n_app_changelog_android_gps_route_distance_fix_817a80d6">Correction de distance de route GPS Android</string>
@@ -1111,7 +1111,7 @@
     <string name="l10n_app_changelog_sleep_and_recovery_for_whoop_4_c8f44a56">Sommeil et récupération pour les bracelets WHOOP 4.0 sur le firmware que nous ne pouvions pas lire</string>
     <string name="l10n_app_changelog_sleep_charge_and_workouts_cleaned_up_e21a5381">Sommeil, charge et séances d\'entraînement, nettoyé</string>
     <string name="l10n_app_changelog_sleep_debt_daytime_stress_a_recovery_a92853f3">Sommeil-debt, stress diurne, prévisions de récupération et navigation quotidienne</string>
-    <string name="l10n_app_changelog_sleep_figures_hr_zones_charging_calibration_b209b698">Sleep figures, HR zones, charging &amp; calibration - a major update</string>
+    <string name="l10n_app_changelog_sleep_figures_hr_zones_charging_calibration_b209b698">Données de sommeil, zones de FC, charge et étalonnage : une mise à jour majeure</string>
     <string name="l10n_app_changelog_sleep_fix_for_whoop_4_0_c7a1b13d">Correction du sommeil pour WHOOP 4.0 + étapes précises WHOOP 5/MG</string>
     <string name="l10n_app_changelog_sleep_from_whoop_4_on_more_efe5fd60">Dormir de WHOOP 4 sur plus de firmware (Mac)</string>
     <string name="l10n_app_changelog_sleep_keep_real_nights_when_the_0acb206a">Sommeil : gardez de vraies nuits quand le bracelet se détache</string>

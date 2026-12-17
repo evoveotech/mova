@@ -1068,7 +1068,7 @@
     <string name="l10n_app_changelog_a_sync_chip_on_today_clearer_37682fc9">首页新增同步状态胶囊、更清晰的手环时钟警告，以及完整的德语支持</string>
     <string name="l10n_app_changelog_a_whole_new_look_titanium_gold_b40e0108">全新的外观主题 - “钛金属与暗金”</string>
     <string name="l10n_app_changelog_a_whoop_style_today_chart_clearer_9bdd13ff">类 WHOOP 风格的今日图表、更清晰的睡眠时间点 - 还有重磅的 iPhone 版更新</string>
-    <string name="l10n_app_changelog_accuracy_reliability_accessibility_a_big_community_43c3787d">Accuracy, reliability &amp; accessibility - a big fixes wave</string>
+    <string name="l10n_app_changelog_accuracy_reliability_accessibility_a_big_community_43c3787d">准确性、可靠性和无障碍 —— 大规模修复更新</string>
     <string name="l10n_app_changelog_android_bottom_tab_bar_99b41cad">Android 版：底部导航栏已上线</string>
     <string name="l10n_app_changelog_android_faster_sync_skin_temp_sync_4f774d79">Android 版：更快的同步速度、皮肤体温、同步状态及闹钟底层优化</string>
     <string name="l10n_app_changelog_android_gps_route_distance_fix_817a80d6">Android 版：修复 GPS 轨迹距离计算问题</string>
@@ -1232,7 +1232,7 @@
     <string name="l10n_app_changelog_sleep_and_recovery_for_whoop_4_c8f44a56">针对之前无法解析固件的 WHOOP 4.0 手环，补全睡眠与恢复数据的支持</string>
     <string name="l10n_app_changelog_sleep_charge_and_workouts_cleaned_up_e21a5381">睡眠、充能与运动记录逻辑梳理与优化</string>
     <string name="l10n_app_changelog_sleep_debt_daytime_stress_a_recovery_a92853f3">睡眠负债、日间压力、恢复趋势预测，以及逐日导航功能</string>
-    <string name="l10n_app_changelog_sleep_figures_hr_zones_charging_calibration_b209b698">Sleep figures, HR zones, charging &amp; calibration - a major update</string>
+    <string name="l10n_app_changelog_sleep_figures_hr_zones_charging_calibration_b209b698">睡眠数据、心率区间、充电与校准 —— 重大更新</string>
     <string name="l10n_app_changelog_sleep_fix_for_whoop_4_0_c7a1b13d">WHOOP 4.0 睡眠修复 + 精准的 WHOOP 5/MG 计步功能</string>
     <string name="l10n_app_changelog_sleep_from_whoop_4_on_more_efe5fd60">支持解析更多版本 WHOOP 4 固件的睡眠数据 (Mac 版)</string>
     <string name="l10n_app_changelog_sleep_keep_real_nights_when_the_0acb206a">睡眠：摘下手环时，保留已生成的有效整夜睡眠记录</string>
