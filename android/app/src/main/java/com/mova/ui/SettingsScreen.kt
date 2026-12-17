@@ -437,7 +437,7 @@ class ProfileStore(private val prefs: SharedPreferences) {
     }
 
     companion object {
-        internal const val PREFS = "noop_profile"
+        internal const val PREFS = "mova_profile"
         /** Date of birth as epoch millis — the #146 source of truth for [age]. */
         private const val KEY_DOB = "date_of_birth"
         /** Pre-#146 age key, now kept mirrored from the DOB so the `.movabak` whitelist (Int age)
@@ -776,10 +776,10 @@ fun SettingsScreen(
     var sleepChartStyle by remember { mutableStateOf(UnitPrefs.sleepChartStyle(context)) }
     // In-app quiet motion (#941), default OFF. The process-wide preference observer in MovaMotion makes
     // this take effect on every currently composed looping surface as soon as the switch is flipped.
-    var quietMotion by remember { mutableStateOf(NoopPrefs.quietMotion(context)) }
+    var quietMotion by remember { mutableStateOf(MovaPrefs.quietMotion(context)) }
     // Ring vs vessel gauges on Today (#2311 follow-up), default ON (rings). Unlike quietMotion directly
     // above, this one is NOT live: Today reads it on entry, like the other Today-screen display toggles.
-    var todayRingGauges by remember { mutableStateOf(NoopPrefs.todayRingGauges(context)) }
+    var todayRingGauges by remember { mutableStateOf(MovaPrefs.todayRingGauges(context)) }
     // HRV window (#141) — whole-night vs deep-sleep (WHOOP-style). NOT display-only: it changes the computed
     // avgHrv, so a switch clears the analyze watermark to force a re-score + re-baseline on the next pass.
     var hrvWindow by remember { mutableStateOf(UnitPrefs.hrvWindow(context)) }
@@ -1060,7 +1060,7 @@ fun SettingsScreen(
                         } else {
                             uiString(R.string.l10n_settings_screen_weight_from_health_connect_none_dd3f4884)
                         },
-                        style = NoopType.caption,
+                        style = MovaType.caption,
                         color = Palette.textTertiary,
                     )
                 }
@@ -1702,7 +1702,7 @@ fun SettingsScreen(
                 checked = todayRingGauges,
                 onCheckedChange = {
                     todayRingGauges = it
-                    NoopPrefs.setTodayRingGauges(context, it)
+                    MovaPrefs.setTodayRingGauges(context, it)
                 },
             )
 
@@ -1716,7 +1716,7 @@ fun SettingsScreen(
                 checked = todayRingGauges,
                 onCheckedChange = {
                     todayRingGauges = it
-                    NoopPrefs.setTodayRingGauges(context, it)
+                    MovaPrefs.setTodayRingGauges(context, it)
                 },
             )
 
@@ -2176,13 +2176,13 @@ fun SettingsScreen(
                 if (live.connected && live.whoop5Detected) {
                     var nameDraft5 by remember(live.advertisingName) { mutableStateOf(live.advertisingName ?: "") }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(uiString(R.string.l10n_settings_screen_strap_name_350de547), style = NoopType.subhead, color = Palette.textPrimary)
+                        Text(uiString(R.string.l10n_settings_screen_strap_name_350de547), style = MovaType.subhead, color = Palette.textPrimary)
                         Text(
                             uiString(
                                 if (fiveMgRenameUnlocked) R.string.l10n_settings_screen_experimental_on_a_whoop_5_0_711d5341
                                 else R.string.l10n_settings_screen_renaming_is_not_supported_on_a_02f7af2c,
                             ),
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                         if (fiveMgRenameUnlocked) {
@@ -2190,7 +2190,7 @@ fun SettingsScreen(
                                 value = nameDraft5,
                                 onValueChange = { nameDraft5 = it.take(24) },
                                 singleLine = true,
-                                placeholder = { Text(uiString(R.string.l10n_settings_screen_whoop_a3650379), style = NoopType.body, color = Palette.textTertiary) },
+                                placeholder = { Text(uiString(R.string.l10n_settings_screen_whoop_a3650379), style = MovaType.body, color = Palette.textTertiary) },
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedTextColor = Palette.textPrimary,
@@ -2203,25 +2203,25 @@ fun SettingsScreen(
                                 ),
                             )
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                NoopButton(
+                                MovaButton(
                                     text = uiString(R.string.l10n_settings_screen_rename_d3f4cb89),
                                     leadingIcon = Icons.Filled.Edit,
-                                    kind = NoopButtonKind.Primary,
+                                    kind = MovaButtonKind.Primary,
                                     enabled = live.bonded && nameDraft5.isNotBlank(),
                                     onClick = { vm.ble.renameStrap(nameDraft5) },
                                 )
                                 // Read-only: GET_ADVERTISING_NAME(141), nothing is written. This is how you
                                 // check whether the write above did anything at all.
-                                NoopButton(
+                                MovaButton(
                                     text = uiString(R.string.l10n_settings_screen_check_current_name_read_only_acb2f01a),
                                     leadingIcon = Icons.Filled.Search,
-                                    kind = NoopButtonKind.Secondary,
+                                    kind = MovaButtonKind.Secondary,
                                     enabled = live.bonded,
                                     onClick = { vm.ble.probeAdvertisingName() },
                                 )
                             }
                             (live.renameStatus ?: advertisingNameProbe)?.let {
-                                Text(it, style = NoopType.footnote, color = Palette.textSecondary)
+                                Text(it, style = MovaType.footnote, color = Palette.textSecondary)
                             }
                         }
                     }
@@ -2236,7 +2236,7 @@ fun SettingsScreen(
                         Text(uiString(R.string.l10n_settings_screen_strap_name_350de547), style = MovaType.subhead, color = Palette.textPrimary)
                         Text(
                             uiString(R.string.l10n_settings_screen_rename_your_strap_s_bluetooth_name_6032668b),
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                         OutlinedTextField(
@@ -2556,7 +2556,7 @@ fun SettingsScreen(
                             )
                             Text(
                                 uiString(R.string.l10n_settings_screen_runs_the_continuous_hrv_stream_only_3fed47c5),
-                                style = NoopType.footnote,
+                                style = MovaType.footnote,
                                 color = Palette.textTertiary,
                             )
                         }
@@ -3145,7 +3145,7 @@ fun SettingsScreen(
                 }
                 Text(
                     uiString(R.string.l10n_settings_screen_a_transparent_cardiorespiratory_recipe_that_recovers_eebe00c2),
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textTertiary,
                 )
 
@@ -3181,7 +3181,7 @@ fun SettingsScreen(
                 }
                 Text(
                     uiString(R.string.l10n_settings_screen_reviews_each_scored_wake_block_for_537924ea),
-                    style = NoopType.caption,
+                    style = MovaType.caption,
                     color = Palette.textTertiary,
                 )
 

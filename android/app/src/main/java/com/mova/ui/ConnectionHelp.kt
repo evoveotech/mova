@@ -69,7 +69,7 @@ fun ConnectionHelp(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                 Text(uiString(R.string.l10n_connection_help_whoop_5_mg_experimental_109076ae), style = MovaType.headline, color = Palette.textPrimary)
                 Text(
                     uiString(R.string.l10n_connection_help_your_strap_is_connected_and_we_8ab98ac6),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textSecondary,
                 )
             }

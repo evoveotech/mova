@@ -108,7 +108,7 @@ object DashboardCardPrefs {
 
     /** The enabled cards in display order. An empty/unset value yields the default selection. */
     fun enabled(context: Context): List<DashboardCard> {
-        val prefs = NoopPrefs.of(context)
+        val prefs = MovaPrefs.of(context)
         val enabled = decodeEnabled(prefs.getString(KEY_SELECTION, null))
         // Move an explicit prior opt-in once; removing the old token prevents re-enabling after hiding.
         val legacy = prefs.getString("today.keyMetrics", null)?.split(",")?.map { it.trim() }.orEmpty()

@@ -327,7 +327,7 @@ fun HrvSnapshotScreen(
                 Overline("How this is measured")
                 Text(
                     uiString(R.string.l10n_hrv_snapshot_screen_a_60_second_snapshot_of_your_35f03f7c),
-                    style = NoopType.footnote, color = Palette.textTertiary,
+                    style = MovaType.footnote, color = Palette.textTertiary,
                 )
                 Text(
                     SpotHrvReading.caveatFor(source),
@@ -425,7 +425,7 @@ private fun ResultCard(result: HrvAnalyzer.HrvResult) {
                     Icon(Icons.Filled.WarningAmber, contentDescription = null, tint = Palette.statusWarning)
                     Text(
                         uiString(R.string.l10n_hrv_snapshot_screen_not_enough_clean_beats_sit_still_0893e6c2, result.nClean, result.nInput, HrvAnalyzer.MIN_BEATS),
-                        style = NoopType.footnote, color = Palette.textSecondary,
+                        style = MovaType.footnote, color = Palette.textSecondary,
                     )
                 }
             } else {

@@ -65,7 +65,7 @@ class HrGlanceWidget : GlanceAppWidget() {
         provideContent { HrWidgetContent(snap, dark) }
     }
 
-    /** Same defence as [NoopGlanceWidget.onCompositionError]: swap Glance's built-in error layout for
+    /** Same defence as [MovaGlanceWidget.onCompositionError]: swap Glance's built-in error layout for
      *  ours. The widget heals on the next successful push. */
     override fun onCompositionError(
         context: Context,
@@ -143,7 +143,7 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
             )
             Spacer(GlanceModifier.width(6.dp))
             Text(
-                text = uiString(R.string.l10n_noop_glance_widget_heart_rate_410aa15c),
+                text = uiString(R.string.l10n_mova_glance_widget_heart_rate_410aa15c),
                 style = TextStyle(
                     color = hrTextPrimary(dark), fontSize = 13.sp, fontWeight = FontWeight.Medium,
                 ),
@@ -154,7 +154,7 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
         // Built OUT here, not inside the semantics lambda: #571 recorded that the i18n audit cannot see
         // copy assigned inside one, so a literal written there ships English to every locale. The bare
         // number alone left TalkBack reading "69" with no unit and no idea what it measured.
-        val hrLabel = uiString(R.string.l10n_noop_glance_widget_heart_rate_410aa15c)
+        val hrLabel = uiString(R.string.l10n_mova_glance_widget_heart_rate_410aa15c)
         // Staleness is drawn ONLY by dimming the number, which is a colour-only channel — so TalkBack,
         // and anyone who cannot perceive the dim, was told a carried-over reading was current. Marked on
         // the LIVE side, exactly as the sibling widget settled it (#1799): a stale value then carries no

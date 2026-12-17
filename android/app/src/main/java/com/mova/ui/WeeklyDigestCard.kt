@@ -246,7 +246,7 @@ private fun MetricRow(s: WeeklyMetricSummary, effortScale: EffortScale) {
     ) {
         Text(
             uiString(s.metric.labelRes()),
-            style = NoopType.subhead,
+            style = MovaType.subhead,
             color = Palette.textSecondary,
             modifier = Modifier.width(92.dp),
         )

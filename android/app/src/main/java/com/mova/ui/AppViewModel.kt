@@ -206,15 +206,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val activeIsOura: StateFlow<Boolean> = _activeIsOura.asStateFlow()
 
     /** The active Oura ring's own charge, for the Live Console (#2075). Mirrors [ouraWearState]. */
-    val ouraBatteryPct: StateFlow<Int?> get() = noopApp.sourceCoordinator.ouraBatteryPct
+    val ouraBatteryPct: StateFlow<Int?> get() = movaApp.sourceCoordinator.ouraBatteryPct
 
     /** The active ring's link phase, for the Live Console's ring status line + reconnect (#2305). */
     val ouraLinkPhase: StateFlow<com.mova.ble.OuraLiveSource.LinkPhase>
-        get() = noopApp.sourceCoordinator.ouraLinkPhase
+        get() = movaApp.sourceCoordinator.ouraLinkPhase
 
     /** Reconnect the active ring on the user's request from the Live console (#2305). Routed through the
      *  coordinator so it can only ever reach the ring that is the live source. */
-    fun reconnectOuraRing() = noopApp.sourceCoordinator.reconnectActiveRing()
+    fun reconnectOuraRing() = movaApp.sourceCoordinator.reconnectActiveRing()
 
     /** WHOOP-style day streak (#569): consecutive local days that carry a Charge score, computed on
      *  device from the merged daily metrics. A day "qualifies" when its [com.mova.data.DailyMetric] has a
@@ -555,7 +555,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * `SCAN_FALLBACK_DELAY_MS`, eight seconds, before rotating, with the strap sitting right there.
      */
     private val _selectedModel = MutableStateFlow(
-        resolveSelectedModel(noopApp.persistedWhoopModelOrNull(), NoopPrefs.lastDevice(appContext)?.second),
+        resolveSelectedModel(movaApp.persistedWhoopModelOrNull(), MovaPrefs.lastDevice(appContext)?.second),
     )
     val selectedModel: StateFlow<WhoopModel> = _selectedModel.asStateFlow()
     fun setSelectedModel(model: WhoopModel) {
@@ -789,7 +789,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         ) { imported, own ->
             val nowSec = System.currentTimeMillis() / 1000L
             val tz = java.util.TimeZone.getDefault().getOffset(nowSec * 1000L) / 1000L
-            val prefs = NoopPrefs.of(appContext)
+            val prefs = MovaPrefs.of(appContext)
             ChargeBaselines.resolve(
                 imported = imported,
                 own = own,
@@ -947,7 +947,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     val establishedModel = ble.establishedModel
                     val address = ble.lastDeviceAddress
                     if (establishedModel != null && address != null) {
-                        NoopPrefs.setLastDevice(appContext, address, establishedModel)
+                        MovaPrefs.setLastDevice(appContext, address, establishedModel)
                     }
                 }
                 lastBonded = state.bonded
@@ -1146,7 +1146,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                             batteryPct = LiveConsoleReadout.batteryPercent(
                                 activeIsWhoop = ble.activeDeviceIsWhoop,
                                 whoopPct = live.batteryPct,
-                                ringPct = noopApp.sourceCoordinator.ouraBatteryPct.value,
+                                ringPct = movaApp.sourceCoordinator.ouraBatteryPct.value,
                             ),
                             connected = live.connected,
                             stressSeries = stressCurve?.points ?: emptyList(),
@@ -1199,17 +1199,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     maxHROverride = profileStore.hrMaxOverride.takeIf { it > 0 }?.toDouble(),
                     flagGet = {
                         !IntelligencePersistence.historyRepairIsPending(
-                            effortDone = NoopPrefs.effortRescoreDone(appContext),
-                            sleepWearDone = NoopPrefs.sleepWearRescoreDone(appContext),
+                            effortDone = MovaPrefs.effortRescoreDone(appContext),
+                            sleepWearDone = MovaPrefs.sleepWearRescoreDone(appContext),
                         )
                     },
                     flagSet = {
-                        NoopPrefs.setEffortRescoreDone(appContext)
-                        NoopPrefs.setSleepWearRescoreDone(appContext)
+                        MovaPrefs.setEffortRescoreDone(appContext)
+                        MovaPrefs.setSleepWearRescoreDone(appContext)
                     },
                     // #1567: this rewrites the FULL history once, so a missing owner source would bake the
                     // WHOOP5 skin-temp scale into every day of it.
-                    ownerSource = RegistryDayOwnerSource(noopApp.deviceRegistry),
+                    ownerSource = RegistryDayOwnerSource(movaApp.deviceRegistry),
                     preserveUnscoredHistory = true,
                 )
             }.onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
@@ -1275,8 +1275,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         // the payload is read and written here; without it the sixty-day fold is re-paid in
                         // full after every relaunch. A derived cache — a missing or unreadable payload just
                         // re-folds (see StepsMotionCache).
-                        stepsMotionCacheGet = { NoopPrefs.stepsMotionCache(appContext) },
-                        stepsMotionCacheSet = { NoopPrefs.setStepsMotionCache(appContext, it) },
+                        stepsMotionCacheGet = { MovaPrefs.stepsMotionCache(appContext) },
+                        stepsMotionCacheSet = { MovaPrefs.setStepsMotionCache(appContext, it) },
                         // Manual "Recalibrate baseline" anchor (Settings → Charge advanced). The analytics
                         // layer is Context-free, so read the epoch (whole seconds, written as a Long by the
                         // button) here and thread it down — foldHistory drops every HRV night before it.
@@ -1495,7 +1495,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * BLE client itself no-ops if already connected or the runtime permission isn't granted yet.
      */
     private fun autoReconnectOnLaunch() {
-        val saved = NoopPrefs.lastDevice(appContext) ?: return
+        val saved = MovaPrefs.lastDevice(appContext) ?: return
         // No picker restore here any more. This used to assign `_selectedModel` from `saved.second`,
         // which is what let a wrong family survive every restart and re-store itself. `_selectedModel`
         // is now seeded from the recorded family at construction, and this runs from the tail of the
@@ -1505,7 +1505,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // for a user with background connection off AND for one with no saved strap at all, which is
         // exactly the 5/MG case, since a strap that cannot bond (#1635) never becomes the saved device
         // and so never reached this line in the first place.
-        if (!NoopPrefs.backgroundConnection(appContext)) return
+        if (!MovaPrefs.backgroundConnection(appContext)) return
         // APK updates tear down the old foreground service along with the old process. Re-promote it
         // on the first launch after update/restart before reconnecting, so the persistent notification
         // and long-lived connection both come back without the user toggling the setting again.
@@ -2037,9 +2037,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // the payload is read and written here; without it the sixty-day fold is re-paid in
                 // full after every relaunch. A derived cache — a missing or unreadable payload just
                 // re-folds (see StepsMotionCache).
-                stepsMotionCacheGet = { NoopPrefs.stepsMotionCache(appContext) },
-                stepsMotionCacheSet = { NoopPrefs.setStepsMotionCache(appContext, it) },
-                baselineEpoch = NoopPrefs.of(appContext)
+                stepsMotionCacheGet = { MovaPrefs.stepsMotionCache(appContext) },
+                stepsMotionCacheSet = { MovaPrefs.setStepsMotionCache(appContext, it) },
+                baselineEpoch = MovaPrefs.of(appContext)
                     .getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble(),
                 recoveryEpoch = MovaPrefs.of(appContext)
                     .getLong(Baselines.recoveryBaselineEpochKey, 0L).toDouble(),
@@ -2516,13 +2516,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Packed-notification A/B: toggle the EXPERIMENTAL `ff` SetNotification mask. Read by the Oura source
      *  once per connect (via [SourceCoordinator]), so it takes effect at the next connect, not the current one. */
     fun setOuraNotifyMaskFull(enabled: Boolean) {
-        NoopPrefs.setOuraNotifyMaskFull(appContext, enabled)
-    }
-
-    /** Packed-notification A/B: toggle the EXPERIMENTAL `ff` SetNotification mask. Read by the Oura source
-     *  once per connect (via [SourceCoordinator]), so it takes effect at the next connect, not the current one. */
-    fun setOuraNotifyMaskFull(enabled: Boolean) {
-        NoopPrefs.setOuraNotifyMaskFull(appContext, enabled)
+        MovaPrefs.setOuraNotifyMaskFull(appContext, enabled)
     }
 
     /** #1121: toggle the opt-in rolling "detailed capture" strap-log file. Persisted so it survives a
@@ -3404,7 +3398,7 @@ internal fun elapsedClock(elapsedS: Long): String {
  * it back into the picker lets a wrong value re-store itself on every restart.
  *
  * The same precedence, for the same reason, is already reasoned out in `AndroidDiagnostics.reportedModel`,
- * which picks `detected ?: remembered` so a report cannot invent a model. Note that `NoopPrefs.lastDevice`
+ * which picks `detected ?: remembered` so a report cannot invent a model. Note that `MovaPrefs.lastDevice`
  * widens a MISSING family to WHOOP4 before it ever reaches [remembered], so a null here means "no strap
  * remembered at all", never "remembered without a family" — this function cannot recover the difference
  * and does not try, because both land on WHOOP4 anyway.

@@ -54,7 +54,7 @@ object CoachBriefScheduler {
         // flipped, because cancelling once is not enough: anything that reschedules later (a settings
         // change, a boot receiver, a time edit) would re-arm a background provider call for a wearer who
         // has Coach switched off, and the brief's own flag would still read true.
-        if (!NoopPrefs.coachEnabled(context.applicationContext)) {
+        if (!MovaPrefs.coachEnabled(context.applicationContext)) {
             wm.cancelUniqueWork(WORK_NAME)
             publishToWidgetSync(context, null)
             // A brief already posted stays in the shade until it is swiped away, and tapping it opens Coach.
@@ -117,7 +117,7 @@ object CoachBriefScheduler {
         // worker calls. `reschedule` cancels the work when the switch goes off, but an already-enqueued run
         // can still be in flight when that happens, and it would otherwise reach a provider with the AI
         // switched off.
-        if (!NoopPrefs.coachEnabled(context.applicationContext)) return null
+        if (!MovaPrefs.coachEnabled(context.applicationContext)) return null
         val ctx = context.applicationContext
         val provider = AiKeyStore.readProvider(ctx)
         val model = AiKeyStore.readModel(ctx, provider)

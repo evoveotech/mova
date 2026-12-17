@@ -451,9 +451,9 @@ private fun PostLogNoteBanner(text: String) {
 internal fun AddWorkoutButton(
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
-    kind: NoopButtonKind = NoopButtonKind.Secondary,
+    kind: MovaButtonKind = MovaButtonKind.Secondary,
 ) {
-    NoopButton(
+    MovaButton(
         text = uiString(R.string.l10n_workouts_screen_add_workout_a196a2cc),
         leadingIcon = Icons.Filled.Add,
         kind = kind,
@@ -1562,7 +1562,7 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                 CardDivider()
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Overline("Heart rate", modifier = Modifier.weight(1f))
-                    Text(uiString(R.string.l10n_workouts_screen_hr_zones_293d7175), style = NoopType.footnote, color = Palette.textSecondary)
+                    Text(uiString(R.string.l10n_workouts_screen_hr_zones_293d7175), style = MovaType.footnote, color = Palette.textSecondary)
                     Spacer(Modifier.width(Metrics.space8))
                     Switch(checked = zoneColorsEnabled, onCheckedChange = { zoneColorsEnabled = it })
                 }
@@ -1576,9 +1576,9 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                         verticalArrangement = Arrangement.SpaceBetween,
                         horizontalAlignment = Alignment.End,
                     ) {
-                        Text(hi.toString(), style = NoopType.footnote, color = Palette.textTertiary)
-                        Text(uiString(R.string.today_unit_bpm), style = NoopType.footnote, color = Palette.textSecondary)
-                        Text(lo.toString(), style = NoopType.footnote, color = Palette.textTertiary)
+                        Text(hi.toString(), style = MovaType.footnote, color = Palette.textTertiary)
+                        Text(uiString(R.string.today_unit_bpm), style = MovaType.footnote, color = Palette.textSecondary)
+                        Text(lo.toString(), style = MovaType.footnote, color = Palette.textTertiary)
                     }
                     Spacer(Modifier.width(Metrics.space6))
                     LineChart(
@@ -1587,7 +1587,7 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                         color = Palette.effortColor,
                         fill = true,
                         selectionEnabled = true,
-                        selectionLabelTextSize = NoopType.body.fontSize,
+                        selectionLabelTextSize = MovaType.body.fontSize,
                         timestamps = hrTimes,
                         pointColors = if (zoneColorsEnabled) zoneColors else null,
                         formatValue = { value ->
@@ -1597,11 +1597,11 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                     )
                 }
                 Row(modifier = Modifier.fillMaxWidth().padding(start = Metrics.chartAxisLabelWidth + Metrics.space6)) {
-                    Text(timeLabel(hrTimes.first()), modifier = Modifier.weight(1f), style = NoopType.footnote,
+                    Text(timeLabel(hrTimes.first()), modifier = Modifier.weight(1f), style = MovaType.footnote,
                         color = Palette.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(uiString(R.string.coach_morning_brief_time), modifier = Modifier.weight(1f),
-                        style = NoopType.footnote, color = Palette.textSecondary, textAlign = TextAlign.Center)
-                    Text(timeLabel(hrTimes.last()), modifier = Modifier.weight(1f), style = NoopType.footnote,
+                        style = MovaType.footnote, color = Palette.textSecondary, textAlign = TextAlign.Center)
+                    Text(timeLabel(hrTimes.last()), modifier = Modifier.weight(1f), style = MovaType.footnote,
                         color = Palette.textTertiary, textAlign = TextAlign.End, maxLines = 1,
                         overflow = TextOverflow.Ellipsis)
                 }
@@ -1620,7 +1620,7 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                 if (captured && row.avgHr != null && kotlin.math.abs(row.avgHr - traceMean) > 3.0) {
                     Text(
                         uiString(R.string.l10n_workouts_screen_the_average_above_was_edited_the_0a7881f0),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -1635,7 +1635,7 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                         Overline("HR zones", modifier = Modifier.weight(1f))
                         Text(
                             if (zonesFromImport) "Whoop import" else "From strap HR",
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                     }
@@ -1650,7 +1650,7 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                     Text(
                         if (zonesFromImport) "WHOOP's imported per-zone split for this session."
                         else "Time in each %HRmax zone, derived from the strap's heart rate over this window (approximate).",
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -1669,17 +1669,17 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                     val exportCtx = LocalContext.current
                     val exportScope = rememberCoroutineScope()
                     CardDivider()
-                    Text("Export route", style = NoopType.subhead, color = Palette.textPrimary)
+                    Text("Export route", style = MovaType.subhead, color = Palette.textPrimary)
                     Text(
                         "Save this GPS route as a file to import into Strava, Garmin Connect, or another app. " +
                             "Built on your phone — nothing is uploaded until you choose to share it.",
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space12)) {
-                        NoopButton(
+                        MovaButton(
                             text = "GPX",
-                            kind = NoopButtonKind.Secondary,
+                            kind = MovaButtonKind.Secondary,
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 exportScope.launch {
@@ -1687,9 +1687,9 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                                 }
                             },
                         )
-                        NoopButton(
+                        MovaButton(
                             text = "FIT",
-                            kind = NoopButtonKind.Secondary,
+                            kind = MovaButtonKind.Secondary,
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 exportScope.launch {
@@ -2262,7 +2262,7 @@ private fun SpanTimeField(caption: String, millis: Long, onPick: (Long) -> Unit)
     val context = LocalContext.current
     val label = remember(millis) { SimpleDateFormat("d MMM yyyy, h:mm a", Locale.US).format(java.util.Date(millis)) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(caption, style = NoopType.footnote, color = Palette.textSecondary)
+        Text(caption, style = MovaType.footnote, color = Palette.textSecondary)
         Row(
             modifier = Modifier
                 .fillMaxWidth()

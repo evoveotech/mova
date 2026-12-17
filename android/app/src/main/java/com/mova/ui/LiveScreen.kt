@@ -566,7 +566,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
             if (selectedModel == WhoopModel.WHOOP5_MG) {
                 Text(
                     uiString(R.string.l10n_live_screen_whoop_5_0_mg_pairs_with_b93143f2),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textSecondary,
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                 )
@@ -826,7 +826,7 @@ private fun ConsoleHeader(
     activeIsWhoop: Boolean,
     ouraBatteryPct: Int?,
 ) {
-    NoopCard(padding = 14.dp) {
+    MovaCard(padding = 14.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Badges row — pill + connection-mode badge + a live SYNCING badge during an offload.
             val (label, tone) = when {
@@ -989,7 +989,7 @@ private fun RingReconnectButton(onReconnect: () -> Unit) {
         )
         Text(
             uiString(R.string.l10n_live_screen_reconnect_ring_3111ab8f),
-            style = NoopType.captionNumber,
+            style = MovaType.captionNumber,
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Clip,
@@ -1001,7 +1001,7 @@ private fun RingReconnectButton(onReconnect: () -> Unit) {
  *  ring reconnect in the app. Same slot and shape as [OfflineConnectCallout], which is WHOOP-only. */
 @Composable
 private fun RingConnectCallout(phase: com.mova.ble.OuraLiveSource.LinkPhase, onReconnect: () -> Unit) {
-    NoopCard(tint = Palette.accent) {
+    MovaCard(tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1015,10 +1015,10 @@ private fun RingConnectCallout(phase: com.mova.ble.OuraLiveSource.LinkPhase, onR
                     modifier = Modifier.size(20.dp),
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(ringStatusCopy(phase, streaming = false), style = NoopType.headline, color = Palette.textPrimary)
+                    Text(ringStatusCopy(phase, streaming = false), style = MovaType.headline, color = Palette.textPrimary)
                     Text(
                         uiString(R.string.l10n_live_screen_reconnect_drops_the_current_link_if_afc27801),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textSecondary,
                     )
                 }
@@ -1034,7 +1034,7 @@ private fun RingConnectCallout(phase: com.mova.ble.OuraLiveSource.LinkPhase, onR
 @Composable
 private fun RingControls(phase: com.mova.ble.OuraLiveSource.LinkPhase, streaming: Boolean, onReconnect: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
-        Text(ringStatusCopy(phase, streaming), style = NoopType.footnote, color = Palette.textSecondary)
+        Text(ringStatusCopy(phase, streaming), style = MovaType.footnote, color = Palette.textSecondary)
         RingReconnectButton(onReconnect)
     }
 }
@@ -1187,7 +1187,7 @@ private fun HeartReadout(
             // streaming state" for an hour (#2303).
             if (activeIsOura) ringStatusCopy(ringPhase, streaming = live.connected && live.streamingLiveHR)
             else signalTrustSummary(live, activeConnection),
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.textTertiary,
             textAlign = TextAlign.Center,
         )

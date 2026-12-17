@@ -170,7 +170,7 @@ fun StressScreen(vm: AppViewModel, onBreathe: () -> Unit = {}) {
                     // day of beats, fill in after. Both phases run on Dispatchers.Default rather than on
                     // the LaunchedEffect's main thread, which is what made this a frozen screen instead
                     // of a slow one.
-                    val personal = NoopPrefs.stressPersonalBaseline(context)
+                    val personal = MovaPrefs.stressPersonalBaseline(context)
                     val core = runCatching { loadDaytimeCore(vm, personal) }.getOrNull()
                     daytime = core?.daytime ?: DaytimeStress.Result.EMPTY
                     daytimeUsesPersonalBaseline = core?.usesPersonalBaseline == true
@@ -656,7 +656,7 @@ private fun StressDaytimeSection(
                             R.string.stress_timeline_caption_day
                         }
                     ),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
                 if (day.activityMaskedHours > 0) {
@@ -666,7 +666,7 @@ private fun StressDaytimeSection(
                             day.activityMaskedHours,
                             day.activityMaskedHours,
                         ),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -685,7 +685,7 @@ private fun StressDaytimeSection(
                             R.string.l10n_stress_screen_scored_through_1_s_later_hours_fbb7d6c7,
                             pointTimeLabel(lastScored),
                         ),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -731,7 +731,7 @@ internal fun StressTodayCard(
     val steady = StressRamp.STEADY
     val tense = StressRamp.TENSE
 
-    NoopCard(tint = Palette.stressColor, modifier = modifier) {
+    MovaCard(tint = Palette.stressColor, modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // The SAME title the Customise list offers, so what you added and what appears are
@@ -741,7 +741,7 @@ internal fun StressTodayCard(
                 if (stats != null) {
                     Text(
                         uiString(R.string.trends_complete_04771532, StressTrace.formatLevel(stats.peak.level ?: 0.0), pointTimeLabel(stats.peak.ts)),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textSecondary,
                     )
                 }
@@ -765,7 +765,7 @@ internal fun StressTodayCard(
                             R.string.l10n_today_screen_calibrating_37c2c9bd
                         }
                     ),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = textTertiary,
                 )
             } else {
@@ -784,7 +784,7 @@ internal fun StressTodayCard(
                         verticalArrangement = Arrangement.SpaceBetween,
                     ) {
                         StressTrace.levelTicks().forEach {
-                            Text(it.toString(), style = NoopType.footnote, color = textTertiary)
+                            Text(it.toString(), style = MovaType.footnote, color = textTertiary)
                         }
                     }
                     Spacer(Modifier.width(6.dp))
@@ -883,7 +883,7 @@ internal fun StressTodayCard(
                         if (ticks.size >= 2) {
                             Row(modifier = Modifier.fillMaxWidth()) {
                                 ticks.forEachIndexed { i, ts ->
-                                    Text(pointTimeLabel(ts), style = NoopType.footnote, color = textTertiary)
+                                    Text(pointTimeLabel(ts), style = MovaType.footnote, color = textTertiary)
                                     if (i < ticks.size - 1) Spacer(Modifier.weight(1f))
                                 }
                             }
@@ -893,7 +893,7 @@ internal fun StressTodayCard(
 
                 Text(
                     uiString(R.string.l10n_stress_screen_avg_complete_9c906427, StressTrace.formatLevel(stats.mean)),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = textTertiary,
                 )
                 if (activityMaskedHours > 0) {
@@ -903,7 +903,7 @@ internal fun StressTodayCard(
                             activityMaskedHours,
                             activityMaskedHours,
                         ),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = textTertiary,
                     )
                 }
@@ -1272,7 +1272,7 @@ private fun SustainedBreatheCard(day: DaytimeStress.Result, onBreathe: () -> Uni
             }
             Text(
                 uiString(R.string.l10n_stress_screen_your_last_day_sustainedrun_hours_have_194825dd, day.sustainedRun),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
             MovaButton(
@@ -1442,7 +1442,7 @@ private fun StressTrendSection(model: StressModel, modifier: Modifier = Modifier
                         }
                         Text(
                             uiString(R.string.l10n_stress_screen_avg_complete_9c906427, String.format(Locale.US, "%.1f", avg)),
-                            style = NoopType.captionNumber,
+                            style = MovaType.captionNumber,
                             color = Palette.textSecondary,
                         )
                     }
@@ -1525,7 +1525,7 @@ private fun StressMethodologyCard(model: StressModel, modifier: Modifier = Modif
             )
             Text(
                 uiString(R.string.l10n_stress_screen_we_compare_today_s_resting_heart_a9cd0955),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
             HorizontalDivider(color = Palette.hairline)
@@ -1575,7 +1575,7 @@ private fun androidx.compose.foundation.layout.RowScope.BandLegend(range: String
 private fun StressDaytimeLoading(modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader("Today's Timeline", overline = "Intraday")
-        NoopCard(tint = Palette.stressColor) {
+        MovaCard(tint = Palette.stressColor) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1584,7 +1584,7 @@ private fun StressDaytimeLoading(modifier: Modifier = Modifier) {
             ) {
                 Text(
                     uiString(R.string.l10n_stress_screen_reading_today_s_heart_rate_7491835a),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textTertiary,
                     textAlign = TextAlign.Center,
                 )

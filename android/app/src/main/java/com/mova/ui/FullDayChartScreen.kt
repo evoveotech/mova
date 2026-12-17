@@ -227,7 +227,7 @@ fun FullDayChartScreen(vm: AppViewModel, onBack: () -> Unit) {
 
         // SOURCE PILL — the owned (active) device, with the #574 owned/all scope toggle.
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(sourceName ?: stringResource(R.string.timeline_my_whoop), style = NoopType.footnote, color = Palette.textSecondary)
+            Text(sourceName ?: stringResource(R.string.timeline_my_whoop), style = MovaType.footnote, color = Palette.textSecondary)
             Spacer(Modifier.weight(1f))
             val ownedLabel = stringResource(R.string.timeline_owned)
             val allLabel = stringResource(R.string.timeline_all)
@@ -283,7 +283,7 @@ fun FullDayChartScreen(vm: AppViewModel, onBack: () -> Unit) {
                     Box(modifier = Modifier.fillMaxWidth().height(280.dp), contentAlignment = Alignment.Center) {
                         when {
                             loading && points.isEmpty() ->
-                                Text(stringResource(R.string.timeline_loading_day), style = NoopType.footnote, color = Palette.textTertiary)
+                                Text(stringResource(R.string.timeline_loading_day), style = MovaType.footnote, color = Palette.textTertiary)
                             points.isEmpty() -> {
                                 // #623: the metric is genuinely UNSUPPORTED on this strap only when it's a
                                 // 5.0-family strap that has never produced it — not merely an empty window.
@@ -604,7 +604,7 @@ private fun TimelineTimeAxisLabels(
         modifier = Modifier.fillMaxWidth(),
         content = {
             ticks.forEach { (_, label) ->
-                Text(label, style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
+                Text(label, style = MovaType.footnote, color = Palette.textTertiary, maxLines = 1)
             }
         },
     ) { measurables, constraints ->

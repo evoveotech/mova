@@ -14,7 +14,7 @@ import com.mova.data.LabMarkerRow
 import com.mova.data.WhoopRepository
 import com.mova.ingest.ActivityFileImporter
 import com.mova.ingest.LiftingImporter
-import com.mova.ui.NoopPrefs
+import com.mova.ui.MovaPrefs
 import com.mova.data.WorkoutRow
 import com.mova.ui.UnitFormatter
 import com.mova.ui.UnitSystem

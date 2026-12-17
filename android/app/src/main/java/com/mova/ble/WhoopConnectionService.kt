@@ -31,7 +31,7 @@ import com.mova.location.LocationTracker
 import com.mova.notif.BatteryAlertNotifier
 import com.mova.notif.IllnessAlertNotifier
 import com.mova.ui.LiveConsoleReadout
-import com.mova.ui.NoopPrefs
+import com.mova.ui.MovaPrefs
 import com.mova.ui.appLaunchIntent
 import com.mova.widget.StressWidgetProducer
 import com.mova.widget.WidgetSnapshot
@@ -853,7 +853,7 @@ class WhoopConnectionService : Service() {
          *  drives the collector it sits in. */
         private val STRESS_RESCORE_INTERVAL_MS = StressWidgetProducer.RESCORE_INTERVAL_MS
 
-        private const val CHANNEL_ID = "noop_strap_connection"
+        private const val CHANNEL_ID = "mova_strap_connection"
         private const val NOTIF_ID = 4201
         const val ACTION_STOP = "com.mova.ble.action.STOP_CONNECTION"
 

@@ -10,7 +10,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.mova.R
 import com.mova.data.DailyMetric
-import com.mova.ui.NoopPrefs
+import com.mova.ui.MovaPrefs
 import com.mova.ui.appLaunchIntent
 
 /** Small pure policy so the once-per-day gate is JVM-testable (CallAlertPolicy idiom). */
@@ -52,9 +52,9 @@ object IllnessAlertNotifier {
     @SuppressLint("MissingPermission") // guarded by areNotificationsEnabled() + runCatching
     fun onEvaluated(context: Context, alert: String?) {
         val today = java.time.LocalDate.now().toString()
-        val wasRaised = NoopPrefs.illnessWasRaised(context)
+        val wasRaised = MovaPrefs.illnessWasRaised(context)
         val notify = IllnessAlertPolicy.shouldNotify(
-            alert, wasRaised, NoopPrefs.illnessLastNotifiedDay(context), today,
+            alert, wasRaised, MovaPrefs.illnessLastNotifiedDay(context), today,
         )
         // Recorded before the early return, because this is what makes the edge an edge: a cleared
         // alert has to be written down or the next genuine transition cannot be recognised.
@@ -65,7 +65,7 @@ object IllnessAlertNotifier {
         // a minute to store a boolean that almost never moves, which is the same waste the battery
         // gate below this call site already avoids by keying on actual movement.
         if (wasRaised == null || wasRaised != (alert != null))
-            NoopPrefs.setIllnessWasRaised(context, alert != null)
+            MovaPrefs.setIllnessWasRaised(context, alert != null)
         if (!notify) return
         // Defensive: never let a notify() throw (revoked POST_NOTIFICATIONS, OEM quirk) crash a collector.
         runCatching {

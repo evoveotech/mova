@@ -272,9 +272,9 @@ fun WorkoutStartSection(vm: AppViewModel, onAdd: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            NoopButton(
+            MovaButton(
                 text = uiString(R.string.l10n_workout_start_start_workout_d0f3f2cd),
-                kind = NoopButtonKind.Primary,
+                kind = MovaButtonKind.Primary,
                 onClick = { showSportPicker = true },
                 modifier = Modifier.weight(1f),
             )
@@ -285,7 +285,7 @@ fun WorkoutStartSection(vm: AppViewModel, onAdd: () -> Unit) {
         // PRIMARY here, unlike the pair above. There is no Start to be secondary to, and this is the
         // only action the screen offers, so the secondary treatment would leave a wearer with no strap
         // looking at the faintest control in the app as their sole way forward.
-        AddWorkoutButton(onAdd, Modifier.fillMaxWidth(), kind = NoopButtonKind.Primary)
+        AddWorkoutButton(onAdd, Modifier.fillMaxWidth(), kind = MovaButtonKind.Primary)
     }
 
     if (showSportPicker) {

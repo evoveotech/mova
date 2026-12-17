@@ -643,7 +643,7 @@ object AndroidDiagnostics {
             // nothing at all; the 20 days belonged to a 4.0 last seen 20 days earlier. A verdict about
             // one strap's alarm must not be computed from another strap's clock.
             val newest = com.mova.ble.resolveStrapClockTs(
-                perDevice = com.mova.ui.NoopPrefs.strapNewestRecordTsFor(context, activePeripheralId),
+                perDevice = com.mova.ui.MovaPrefs.strapNewestRecordTsFor(context, activePeripheralId),
                 legacyGlobal = p.getLong("strap.newestRecordTs", 0L),
                 pairedCount = clockPairedCount,
             ) ?: 0L

@@ -1148,7 +1148,7 @@ class PrefsTrimCursorStore(private val prefs: SharedPreferences) : TrimCursorSto
 
     /** Production entry point: the app's private cursor prefs file. */
     constructor(context: Context) : this(
-        context.applicationContext.getSharedPreferences("noop_backfill_cursors", Context.MODE_PRIVATE),
+        context.applicationContext.getSharedPreferences("mova_backfill_cursors", Context.MODE_PRIVATE),
     )
 
     override suspend fun set(name: String, value: Long) {
