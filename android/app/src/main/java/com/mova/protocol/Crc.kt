@@ -2,8 +2,6 @@ package com.mova.protocol
 
 import java.util.zip.CRC32
 
-import java.util.zip.CRC32
-
 /**
  * Frame checksums for the WHOOP wire protocol.
  *

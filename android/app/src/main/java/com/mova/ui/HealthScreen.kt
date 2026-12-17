@@ -523,7 +523,7 @@ private fun SkinTempSuiteSection(
 
         Text(
             uiString(R.string.l10n_health_screen_cycle_phase_body_clock_and_illness_59e2d9a4),
-            style = NoopType.footnote,
+            style = MovaType.footnote,
             color = Palette.textTertiary,
         )
     }
@@ -594,7 +594,7 @@ private fun HealthContributorsSection(day: DailyMetric?) {
                 )
                 Text(
                     uiString(R.string.l10n_health_screen_baselines_learned_on_device_over_14_c107f375),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -1054,7 +1054,7 @@ private fun FitnessAgeHero(
             if (boundSymbol.isNotEmpty() && vo2max != null) {
                 Text(
                     text = uiString(R.string.l10n_health_screen_fitness_age_stops_here_vo_max_383d989a),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -1164,7 +1164,7 @@ private fun FitnessReadinessCard(
                     }
                     Text(
                         uiString(R.string.l10n_health_screen_it_compares_your_resting_heart_rate_e83e00f5),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textSecondary,
                     )
                 }
@@ -1664,7 +1664,7 @@ private fun VitalsSection(
         if (footer) {
             Text(
                 text = uiString(R.string.l10n_health_screen_spo_respiratory_rate_and_skin_temperature_0ae0ad8f),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
         }
@@ -2044,7 +2044,7 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
                         )
                         Text(
                             text = uiString(R.string.l10n_health_screen_one_reading_so_far_your_trend_eaad57f2),
-                            style = NoopType.subhead,
+                            style = MovaType.subhead,
                             color = Palette.textSecondary,
                         )
                     }
@@ -2108,7 +2108,7 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
             overline = "Vital Signs",
             trailing = stepsSeries?.let { "${it.buckets.size} bars" } ?: "${filteredReadings.size} readings",
         )
-        NoopCard {
+        MovaCard {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.Top) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -2120,7 +2120,7 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
                         )
                         Text(
                             text = uiString(if (isStepsDetail) R.string.steps_as_of else R.string.l10n_health_screen_as_of_latest_first_726f20bb, latestLabel),
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                         detail.fallbackNote?.let { note ->
@@ -2144,7 +2144,7 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
                 if (unlockedRanges.size < VitalDetailRange.entries.size) {
                     Text(
                         uiString(if (isStepsDetail) R.string.steps_ranges_hint else R.string.l10n_health_screen_longer_ranges_unlock_as_more_history_d7da5fee),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }

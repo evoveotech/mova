@@ -270,7 +270,7 @@ enum class AppearanceMode(val storageValue: String, val label: String) {
  * How heavy the numeral over a gauge is drawn (#2346).
  *
  * `BOLD` is the shipped look and stays the default, so nothing moves for anyone who does not ask. `SOFT`
- * drops to `NoopType.number`'s own default weight, which is what every other number in the app uses.
+ * drops to `MovaType.number`'s own default weight, which is what every other number in the app uses.
  *
  * Named for the effect rather than a font weight: the reporter asked for "softer", and the two platforms
  * reach it through different weight vocabularies. Twin of the Apple `GaugeNumeralStyle`.
@@ -285,7 +285,7 @@ enum class GaugeNumeralStyle(val storageValue: String) {
     }
 }
 
-/** Theme preference, persisted in `noop_prefs` and mirrored in snapshot state so the toggle is live.
+/** Theme preference, persisted in `mova_prefs` and mirrored in snapshot state so the toggle is live.
  *  [load] is called once from MainActivity before first composition (no flash); [set] writes + flips. */
 object AppearancePrefs {
     private const val FILE = "mova_prefs"

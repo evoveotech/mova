@@ -126,7 +126,7 @@ fun InsightsHubScreen(vm: AppViewModel) {
                 Overline("How to read this", color = Palette.textTertiary)
                 Text(
                     uiString(R.string.l10n_insights_hub_screen_everything_here_is_a_pattern_in_ed2162a6),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }
@@ -161,7 +161,7 @@ private fun MoversSection(
             MovaCard {
                 Text(
                     uiString(R.string.l10n_insights_hub_screen_not_enough_overlap_between_your_journal_0ebdd7a2, outcome.outcomeName.lowercase(Locale.US)),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textTertiary,
                 )
             }
@@ -267,7 +267,7 @@ private fun DoseSection(cards: List<DoseCardData>) {
             MovaCard {
                 Text(
                     uiString(R.string.l10n_insights_hub_screen_log_alcohol_or_late_caffeine_with_dec9dadf),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
             }

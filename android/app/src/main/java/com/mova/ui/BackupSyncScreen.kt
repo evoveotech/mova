@@ -177,7 +177,7 @@ fun BackupSyncScreen() {
                     )
                     Text(
                         uiString(R.string.l10n_backup_sync_screen_tip_a_desktop_drive_dropbox_app_2eaff1e3),
-                        style = NoopType.caption, color = Palette.accent,
+                        style = MovaType.caption, color = Palette.accent,
                     )
                     // #644: these .movabak snapshots are a plain, unencrypted ZIP — pointing this folder
                     // at a cloud sync app (per the tip above) also uploads that readable file there.
@@ -217,7 +217,7 @@ fun BackupSyncScreen() {
                             Text(uiString(R.string.l10n_backup_sync_screen_daily_auto_backup_e5627357), style = MovaType.body, color = Palette.textPrimary)
                             Text(
                                 uiString(R.string.l10n_backup_sync_screen_writes_a_fresh_dated_backup_to_bd964fc5, keep),
-                                style = NoopType.footnote, color = Palette.textTertiary,
+                                style = MovaType.footnote, color = Palette.textTertiary,
                             )
                         }
                         Spacer(Modifier.width(16.dp))
@@ -248,7 +248,7 @@ fun BackupSyncScreen() {
                             Text(uiString(R.string.l10n_backup_sync_screen_keep_last_snapshots_cd5c9ea9), style = MovaType.body, color = Palette.textPrimary)
                             Text(
                                 uiString(R.string.l10n_backup_sync_screen_older_backups_beyond_this_many_are_00b7daa6),
-                                style = NoopType.footnote, color = Palette.textTertiary,
+                                style = MovaType.footnote, color = Palette.textTertiary,
                             )
                         }
                         Spacer(Modifier.width(16.dp))
@@ -377,7 +377,7 @@ fun BackupSyncScreen() {
                     Text(uiString(R.string.l10n_backup_sync_screen_restore_3cbe6d6b), style = MovaType.headline, color = Palette.textPrimary)
                     Text(
                         uiString(R.string.l10n_backup_sync_screen_replace_this_device_s_data_with_b8679c51),
-                        style = NoopType.footnote, color = Palette.textTertiary,
+                        style = MovaType.footnote, color = Palette.textTertiary,
                     )
                     MovaButton(
                         text = uiString(R.string.l10n_backup_sync_screen_restore_from_a_backup_c28917c6),

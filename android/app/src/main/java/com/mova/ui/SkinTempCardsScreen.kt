@@ -157,7 +157,7 @@ fun CycleAwarenessCard(
                     Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = hue, modifier = Modifier.size(16.dp))
                     Text(
                         uiString(R.string.l10n_skin_temp_cards_screen_a_period_is_likely_between_prettyday_bc501b32, prettyDay(w.earliestDay), prettyDay(w.latestDay)),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textSecondary,
                     )
                 }
@@ -204,8 +204,8 @@ fun CycleAwarenessOptInCard(onEnable: () -> Unit) {
                 Text(uiString(R.string.l10n_skin_temp_cards_screen_cycle_awareness_ffb94783), style = MovaType.headline, color = Palette.textPrimary)
             }
             Text(
-                uiString(R.string.l10n_skin_temp_cards_screen_noop_can_read_a_coarse_menstrual_c79e4b85),
-                style = NoopType.subhead,
+                uiString(R.string.l10n_skin_temp_cards_screen_mova_can_read_a_coarse_menstrual_c79e4b85),
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
             PrivacyNote()
@@ -257,7 +257,7 @@ fun BodyClockCard(
                     Overline("Plan · ${plan.estimatedDays}-day shift")
                     Text(
                         uiString(R.string.l10n_skin_temp_cards_screen_day_1_bright_light_clockstring_firstday_43b5fe87, clockString(firstDay.brightLightStartHour), clockString(firstDay.brightLightEndHour), clockString(firstDay.targetSleepHour)),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textSecondary,
                     )
                     Text(plan.note, style = MovaType.footnote, color = Palette.textTertiary)

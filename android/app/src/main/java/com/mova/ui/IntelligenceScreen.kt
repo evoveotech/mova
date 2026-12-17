@@ -213,12 +213,12 @@ private fun ForecastCard(f: RecoveryForecast) {
                 ) {
                     Text(
                         uiString(R.string.l10n_intelligence_screen_you_ll_likely_wake_around_charge_ed3abe2e, charge, band, sleepHoursLabel(f.plannedSleepHours)),
-                        style = NoopType.subhead,
+                        style = MovaType.subhead,
                         color = Palette.textSecondary,
                     )
                     Text(
                         uiString(R.string.l10n_intelligence_screen_estimate_from_today_s_effort_your_667d7560, f.nights),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }
@@ -255,7 +255,7 @@ private fun ExplainerCard(effortScale: EffortScale) {
             }
             Text(
                 uiString(R.string.l10n_intelligence_screen_charge_weighs_your_heart_rate_variability_026745e6, UnitFormatter.effortScaleMax(effortScale)),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
         }
@@ -279,7 +279,7 @@ private fun EmptyNote() {
             )
             Text(
                 uiString(R.string.l10n_intelligence_screen_no_scored_days_yet_sync_your_cdd47684),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
         }

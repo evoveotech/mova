@@ -591,7 +591,7 @@ fun AddDeviceWizard(
             text = {
                 Text(
                     uiString(R.string.l10n_add_device_wizard_make_confirmname_your_active_device_now_90ceb73e, confirmName),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
             },
@@ -829,7 +829,7 @@ private fun OnePhoneWarningCard() {
             )
             Text(
                 uiString(R.string.l10n_add_device_wizard_a_whoop_strap_bonds_to_a_d39bdf4a),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.statusWarning,
             )
         }
@@ -1382,7 +1382,7 @@ private fun OuraConfirmStep(
             }
             Text(
                 uiString(R.string.l10n_add_device_wizard_beta_is_an_on_device_estimate_128563e0),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
         }
@@ -1479,7 +1479,7 @@ private fun OuraFailedStep(reason: String?, onTryAgain: () -> Unit, onUseFileImp
         // Honest recovery reassurance (Swift parity): a failed adopt never bricks the ring.
         Text(
             uiString(R.string.l10n_add_device_wizard_the_ring_is_not_bricked_to_5efd1b3d),
-            style = NoopType.subhead,
+            style = MovaType.subhead,
             color = Palette.textSecondary,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

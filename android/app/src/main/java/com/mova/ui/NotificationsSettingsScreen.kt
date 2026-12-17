@@ -639,7 +639,7 @@ private fun DeliveryNote() {
             )
             Text(
                 uiString(R.string.l10n_notifications_settings_screen_wrist_delivery_needs_notification_access_so_2a14e784),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textSecondary,
             )
         }

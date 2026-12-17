@@ -154,8 +154,8 @@ fun SmartAlarmScreen(vm: AppViewModel) {
             if (enabled && !canSchedule) {
                 RowDividerLocal()
                 Text(
-                    uiString(R.string.l10n_smart_alarm_screen_noop_doesn_t_have_permission_to_5b67cef0),
-                    style = NoopType.footnote,
+                    uiString(R.string.l10n_smart_alarm_screen_mova_doesn_t_have_permission_to_5b67cef0),
+                    style = MovaType.footnote,
                     color = Palette.statusWarning,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -319,7 +319,7 @@ private fun StrapAlarmCard(vm: AppViewModel) {
                 if (live.whoop5Detected && !protocolProbesOn) {
                     Text(
                         uiString(R.string.l10n_smart_alarm_screen_your_whoop_5_mg_won_t_75029bae),
-                        style = NoopType.footnote, color = Palette.statusWarning,
+                        style = MovaType.footnote, color = Palette.statusWarning,
                     )
                 } else if (live.whoop5Detected) {
                     // 5/MG with Protocol probes ON: the rev-4 command arms the strap. One wake was
@@ -400,14 +400,14 @@ private fun WindowCard(
                     // The countdown leads, with the absolute date and time under it, the way a clock
                     // app pairs them. Both come from one resolver, so the two lines cannot disagree.
                     countdown?.let { (relative, stamp) ->
-                        Text(relative, style = NoopType.number(22f), color = Palette.accent)
-                        Text(stamp, style = NoopType.footnote, color = Palette.textSecondary)
+                        Text(relative, style = MovaType.number(22f), color = Palette.accent)
+                        Text(stamp, style = MovaType.footnote, color = Palette.textSecondary)
                     }
                     // The countdown leads, with the absolute date and time under it, the way a clock
                     // app pairs them. Both come from one resolver, so the two lines cannot disagree.
                     countdown?.let { (relative, stamp) ->
-                        Text(relative, style = NoopType.number(22f), color = Palette.accent)
-                        Text(stamp, style = NoopType.footnote, color = Palette.textSecondary)
+                        Text(relative, style = MovaType.number(22f), color = Palette.accent)
+                        Text(stamp, style = MovaType.footnote, color = Palette.textSecondary)
                     }
                     Text(
                         uiString(R.string.l10n_smart_alarm_screen_a_backup_alarm_is_set_for_cf8b94fb, hhmm(deadline)),
@@ -539,11 +539,11 @@ private fun ExplanationCard() {
             }
             Text(
                 uiString(R.string.l10n_smart_alarm_screen_while_you_re_inside_the_window_8700ca3b),
-                style = NoopType.footnote, color = Palette.textSecondary,
+                style = MovaType.footnote, color = Palette.textSecondary,
             )
             Text(
                 uiString(R.string.l10n_smart_alarm_screen_this_is_a_coarse_cue_from_d6bbabe7),
-                style = NoopType.footnote, color = Palette.textTertiary,
+                style = MovaType.footnote, color = Palette.textTertiary,
             )
         }
     }

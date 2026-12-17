@@ -193,7 +193,7 @@ object AppChangelog {
  ),
  Release(
  version = "10.0.0",
- title = uiString(R.string.l10n_app_changelog_make_noop_yours_theme_colours_and_6bdef2a7),
+ title = uiString(R.string.l10n_app_changelog_make_mova_yours_theme_colours_and_6bdef2a7),
  date = "August 2026",
  items = listOf(
  "**Make MOVA yours (#1171, #1172, #1177, #1234).** Pick a chrome accent — Mint, WHOOP Blue, or a custom colour from a full HSV picker — save a named theme preset that coordinates the accent, charts, backdrop and cards together, and set your own photo as the background behind every tab.",
@@ -751,7 +751,7 @@ object AppChangelog {
  )),
  Release(
  version = "6.0.0",
- title = uiString(R.string.l10n_app_changelog_noop_grows_up_it_s_not_823bf2e7),
+ title = uiString(R.string.l10n_app_changelog_mova_grows_up_it_s_not_823bf2e7),
  date = "June 2026",
  items = listOf(
  "**Your WHOOP is no longer the only thing that works.** MOVA now reads standard Bluetooth chest straps and arm bands (like the Polar H10) for live heart rate and HRV, connects to gym machines over the standard FTMS profile (treadmills, bikes, rowers, cross-trainers), and reads standard running and cycling sensors for live speed, cadence and power during a workout. Your WHOOP support is exactly as it was.",
@@ -863,7 +863,7 @@ object AppChangelog {
  ),
  Release(
  version = "5.0.0",
- title = uiString(R.string.l10n_app_changelog_v5_the_raw_signal_release_noop_c109e3f2),
+ title = uiString(R.string.l10n_app_changelog_v5_the_raw_signal_release_mova_c109e3f2),
  date = "June 2026",
  items = listOf(
  "**The big idea.** Everyone else shows you a score their cloud computed, behind a subscription. MOVA reads your strap's raw signals - beat-to-beat timing, red/IR PPG, motion, skin temperature - and does all the maths on your own device, free and offline. And it's the only one that can actually breathe you back down. Seven new things below, plus a tidier home: everything now lives under five places - **Today · What Moves You · Health · Devices & Sources · Settings**.",
@@ -948,10 +948,10 @@ object AppChangelog {
  ),
  Release(
  version = "4.6.1",
- title = uiString(R.string.l10n_app_changelog_noop_has_a_new_home_01b87522),
+ title = uiString(R.string.l10n_app_changelog_mova_has_a_new_home_01b87522),
  date = "June 2026",
  items = listOf(
- "**MOVA now lives at evoveo.tech.** After the project's GitHub was taken offline, MOVA moved to its own independent home - code, releases, the wiki and issues. **Settings → About** now links straight there, and **Check for updates** reads from the new home (if GitHub ever comes back it'll be kept as a mirror). Nothing on your device changed and everything keeps working - this just points the app at where the project lives now. Keeping it online costs real money, so if MOVA is useful to you, please consider a donation. #KeepNOOPAlive",
+ "**MOVA now lives at evoveo.tech.** After the project's GitHub was taken offline, MOVA moved to its own independent home - code, releases, the wiki and issues. **Settings → About** now links straight there, and **Check for updates** reads from the new home (if GitHub ever comes back it'll be kept as a mirror). Nothing on your device changed and everything keeps working - this just points the app at where the project lives now. Keeping it online costs real money, so if MOVA is useful to you, please consider a donation. #KeepMOVAAlive",
  ),
  ),
  Release(
@@ -1044,7 +1044,7 @@ object AppChangelog {
  ),
  Release(
  version = "4.3.0",
- title = uiString(R.string.l10n_app_changelog_light_theme_noop_in_warm_paper_d5b9f463),
+ title = uiString(R.string.l10n_app_changelog_light_theme_mova_in_warm_paper_d5b9f463),
  date = "June 2026",
  items = listOf(
  "**MOVA now has a full Light theme, and you can switch any time.** Settings → Appearance lets you pick **System** (follow your phone), **Light**, or **Dark**. The new Light look is \"warm paper & gold\" - a soft warm-white canvas with crisp navy-ink text and the signature gold deepened so it stays legible on white. Every surface was re-done for it, not just inverted: the ring gauges, frosted cards (now lifted with a soft shadow instead of a glow), charts, the scenic hero, the home-screen widget and even the status bar all adapt. Dark stays exactly as it was. Same data, same layout - your choice of finish.",
@@ -1773,7 +1773,7 @@ object AppChangelog {
  ),
  Release(
  version = "2.6.0",
- title = uiString(R.string.l10n_app_changelog_charge_effort_rest_noop_s_own_8c323656),
+ title = uiString(R.string.l10n_app_changelog_charge_effort_rest_mova_s_own_8c323656),
  date = "June 2026",
  items = listOf(
  "New (Mac, iOS and Android): MOVA now has its own daily scores, all out of 100 - Charge (how recovered and ready you are), Effort (the day cardiovascular + movement load), and Rest (last night sleep quality). They are computed on-device across WHOOP 4.0 and 5.0/MG from published sports-science methods (no WHOOP cloud): Charge folds HRV, resting heart rate, respiration, your skin-temperature deviation and Rest into one readiness number; Effort is your cardiovascular load curve; Rest weighs how long you slept versus your need, efficiency, restorative (deep + REM) sleep and consistency. Renamed from Recovery/Strain/Sleep and rescaled so everything reads on the same 0-100 axis. Imported WHOOP history is rescaled to match. They are honest approximations, not WHOOP scores.",
@@ -1945,7 +1945,7 @@ object AppChangelog {
  ),
  Release(
  version = "1.90",
- title = uiString(R.string.l10n_app_changelog_noop_now_tells_you_when_your_af259fbb),
+ title = uiString(R.string.l10n_app_changelog_mova_now_tells_you_when_your_af259fbb),
  date = "June 2026",
  items = listOf(
  "Improved (Mac and Android): when a sync completes but your strap handed over only its diagnostic output and no stored history - which means its clock has lost sync and it isn't saving data to flash - MOVA now says so, with the fix (fully charge the strap to 100%, then reconnect), instead of silently reporting \"synced.\" It's the single most common reason recovery, sleep and strain stop appearing on a WHOOP 4.0, and it's now told apart from a normal caught-up sync. (#77, #91, #120)",

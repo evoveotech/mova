@@ -2690,7 +2690,7 @@ object OuraHistoryCursorStore {
  * credential — so plain [SharedPreferences], same reasoning as [OuraHistoryCursorStore].
  */
 object OuraSyncAnchorStore {
-    private const val FILE_NAME = "noop_oura_sync_anchor"
+    private const val FILE_NAME = "mova_oura_sync_anchor"
     private const val TICKS_KEY_PREFIX = "sync_anchor_ticks_"
     private const val SECONDS_KEY_PREFIX = "sync_anchor_seconds_"
 

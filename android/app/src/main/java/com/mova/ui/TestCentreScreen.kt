@@ -377,18 +377,18 @@ fun TestCentreScreen(vm: AppViewModel, onOpenGroundTruthCollector: () -> Unit = 
                     )
                     if (ecgProbe || ecgMayBeRunning) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            NoopButton(
+                            MovaButton(
                                 text = stringResource(R.string.raw_diag_ecg_probe_start),
-                                kind = NoopButtonKind.Secondary,
+                                kind = MovaButtonKind.Secondary,
                                 enabled = live.bonded && ecgVariant.isMG && !ecgMayBeRunning,
                                 onClick = { vm.ble.ecgStartCapture(); ecgMayBeRunning = vm.ble.ecgMayBeRunning },
                             )
                             // Offered whenever a capture may be running, even with the toggle off: the OFF
                             // path outlives the opt-in, or a wearer who switches this off mid-capture could
                             // never stop the strap.
-                            NoopButton(
+                            MovaButton(
                                 text = stringResource(R.string.raw_diag_ecg_probe_stop),
-                                kind = NoopButtonKind.Secondary,
+                                kind = MovaButtonKind.Secondary,
                                 enabled = live.bonded && ecgVariant.isMG,
                                 onClick = { vm.ble.ecgStopCapture(); ecgMayBeRunning = vm.ble.ecgMayBeRunning },
                             )
@@ -396,7 +396,7 @@ fun TestCentreScreen(vm: AppViewModel, onOpenGroundTruthCollector: () -> Unit = 
                         if (ecgMayBeRunning) {
                             Text(
                                 stringResource(R.string.raw_diag_ecg_probe_running),
-                                style = NoopType.caption, color = Palette.textSecondary,
+                                style = MovaType.caption, color = Palette.textSecondary,
                             )
                         }
                     }
@@ -417,18 +417,18 @@ fun TestCentreScreen(vm: AppViewModel, onOpenGroundTruthCollector: () -> Unit = 
                     )
                     if (ecgProbe || ecgMayBeRunning) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            NoopButton(
+                            MovaButton(
                                 text = stringResource(R.string.raw_diag_ecg_probe_start),
-                                kind = NoopButtonKind.Secondary,
+                                kind = MovaButtonKind.Secondary,
                                 enabled = live.bonded && ecgVariant.isMG && !ecgMayBeRunning,
                                 onClick = { vm.ble.ecgStartCapture(); ecgMayBeRunning = vm.ble.ecgMayBeRunning },
                             )
                             // Offered whenever a capture may be running, even with the toggle off: the OFF
                             // path outlives the opt-in, or a wearer who switches this off mid-capture could
                             // never stop the strap.
-                            NoopButton(
+                            MovaButton(
                                 text = stringResource(R.string.raw_diag_ecg_probe_stop),
-                                kind = NoopButtonKind.Secondary,
+                                kind = MovaButtonKind.Secondary,
                                 enabled = live.bonded && ecgVariant.isMG,
                                 onClick = { vm.ble.ecgStopCapture(); ecgMayBeRunning = vm.ble.ecgMayBeRunning },
                             )
@@ -436,7 +436,7 @@ fun TestCentreScreen(vm: AppViewModel, onOpenGroundTruthCollector: () -> Unit = 
                         if (ecgMayBeRunning) {
                             Text(
                                 stringResource(R.string.raw_diag_ecg_probe_running),
-                                style = NoopType.caption, color = Palette.textSecondary,
+                                style = MovaType.caption, color = Palette.textSecondary,
                             )
                         }
                     }
@@ -707,7 +707,7 @@ private fun TestModeRow(
             // opens, whose own copy already reads "Nothing leaves this phone until you tap Share".
             // Reuses the Share string this screen already carries, so no new copy and no new locales.
             TextButton(onClick = onReport) {
-                Text(uiString(R.string.l10n_test_centre_screen_share_09ca55ca), color = Palette.accent, style = NoopType.body)
+                Text(uiString(R.string.l10n_test_centre_screen_share_09ca55ca), color = Palette.accent, style = MovaType.body)
             }
         }
     }
@@ -858,8 +858,8 @@ private fun DiagnosticToolsCard(vm: AppViewModel) {
     var polarDebugLogging by remember { mutableStateOf(MovaPrefs.polarDebugLogging(context)) }
     // #1284 residual 3: the experimental Oura onset-keying toggle, shown only when an Oura ring is paired.
     var ouraPaired by remember { mutableStateOf(false) }
-    var ouraOnsetKeying by remember { mutableStateOf(NoopPrefs.ouraOnsetKeying(context)) }
-    var ouraNotifyMaskFull by remember { mutableStateOf(NoopPrefs.ouraNotifyMaskFull(context)) }
+    var ouraOnsetKeying by remember { mutableStateOf(MovaPrefs.ouraOnsetKeying(context)) }
+    var ouraNotifyMaskFull by remember { mutableStateOf(MovaPrefs.ouraNotifyMaskFull(context)) }
     LaunchedEffect(Unit) {
         val paired = runCatching { vm.pairedDevices() }.getOrDefault(emptyList())
         polarIdentity = PolarModel.debugIdentification(paired.firstOrNull { PolarModel.isPolar(it.model) }?.model)
@@ -1312,7 +1312,7 @@ private fun ReportReviewDialog(
                     // ships a report a maintainer can't act on. Twin of the Swift review-sheet warning.
                     Text(
                         uiString(R.string.l10n_test_centre_screen_heads_up_this_test_mode_is_8b82ed69),
-                        style = NoopType.footnote, color = Palette.statusWarning,
+                        style = MovaType.footnote, color = Palette.statusWarning,
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
                 }

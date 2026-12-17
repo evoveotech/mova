@@ -168,13 +168,13 @@ fun MindSection(vm: AppViewModel) {
                                 MIND_GATE_DAYS,
                                 uiPlural(R.plurals.trends_n_days, left, left),
                             ),
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                     } else if (lines.isEmpty()) {
                         Text(
                             uiString(R.string.l10n_mind_section_not_enough_overlapping_history_to_correlate_d36b91f9),
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
                     } else {

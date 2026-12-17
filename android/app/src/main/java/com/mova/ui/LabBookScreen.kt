@@ -228,7 +228,7 @@ fun LabBookScreen(vm: AppViewModel) {
                 }
                 Text(
                     uiString(R.string.l10n_lab_book_screen_bring_in_a_markers_csv_date_1090bec2),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
                 PrimaryActionButton(
@@ -258,7 +258,7 @@ fun LabBookScreen(vm: AppViewModel) {
                         Text(uiString(R.string.l10n_lab_book_screen_keep_your_own_numbers_here_1ca6c8ed), style = MovaType.headline, color = Palette.textPrimary)
                         Text(
                             uiString(R.string.l10n_lab_book_screen_type_in_a_blood_pressure_reading_c276d418),
-                            style = NoopType.subhead,
+                            style = MovaType.subhead,
                             color = Palette.textSecondary,
                         )
                     }
@@ -284,7 +284,7 @@ fun LabBookScreen(vm: AppViewModel) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 uiString(R.string.l10n_lab_book_screen_lab_book_is_a_private_notebook_d07380ca),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
             Text(
@@ -485,7 +485,7 @@ private fun CorrelationResult(
     when {
         signal == null -> Text(
             uiString(R.string.l10n_lab_book_screen_pick_a_wearable_signal_resting_hr_8d8b01a2, window.phrase),
-            style = NoopType.subhead,
+            style = MovaType.subhead,
             color = Palette.textTertiary,
         )
         computing -> Text(uiString(R.string.l10n_lab_book_screen_lining_them_up_c59ee297), style = MovaType.subhead, color = Palette.textTertiary)
@@ -513,7 +513,7 @@ private fun CorrelationResult(
                 Text(insightSentence(markerName, signal.title, r), style = MovaType.subhead, color = Palette.textSecondary)
                 Text(
                     uiString(R.string.l10n_lab_book_screen_n_readings_used_strengthword_r_directionword_298baf9e, n, strengthWord(r), directionWord(r)),
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             }

@@ -289,7 +289,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
                     // would freeze the catalogue for a week with nothing to show for it. The Swift twin
                     // reaches the same point through its `guard !ids.isEmpty`.
                     if (live.isNotEmpty()) {
-                        NoopPrefs.setCoachModelsRefreshedAt(appCtx, p.name, System.currentTimeMillis())
+                        MovaPrefs.setCoachModelsRefreshedAt(appCtx, p.name, System.currentTimeMillis())
                     }
                 }
             } catch (e: Exception) {
@@ -334,7 +334,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
         val appCtx = ctx.applicationContext
         val p = _provider.value
         if (p == AiProvider.CUSTOM || !hasKey(appCtx)) return
-        val last = NoopPrefs.coachModelsRefreshedAt(appCtx, p.name)
+        val last = MovaPrefs.coachModelsRefreshedAt(appCtx, p.name)
         if (!isCatalogueStale(last, System.currentTimeMillis())) return
         refreshModels(appCtx, silent = true)
     }
@@ -448,7 +448,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
         //
         // Before any state is touched, so there is no placeholder turn to unwind and the typed question
         // stays in the composer.
-        if (!NoopPrefs.coachEnabled(ctx.applicationContext)) return
+        if (!MovaPrefs.coachEnabled(ctx.applicationContext)) return
 
         // A transcript from an earlier local day is retired before the new turn is appended. The
         // ViewModel outlives a night (Android keeps the process around for days), so without this the
@@ -487,7 +487,7 @@ class CoachViewModel(app: Application) : AndroidViewModel(app) {
                     consent = consentNow,
                     customBaseUrl = _customBaseUrl.value,
                     customAuthHeader = _customAuthHeader.value,
-                    includeSignals = consentNow && NoopPrefs.coachSignals(appCtx),
+                    includeSignals = consentNow && MovaPrefs.coachSignals(appCtx),
                 ) { delta ->
                     accumulated += delta
                     // Replace the placeholder's text with the accumulated stream so far.

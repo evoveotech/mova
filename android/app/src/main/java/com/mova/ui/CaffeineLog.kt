@@ -216,7 +216,7 @@ fun CaffeineLogCard() {
                     }
                     Text(
                         uiString(R.string.l10n_caffeine_log_have_your_last_caffeine_by_about_16b09033, clockLabel(cutoffMinutes), clockLabel(bedtimeMinutes)),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
                 }

@@ -34,7 +34,7 @@ import com.mova.data.SleepSession
 import com.mova.data.WhoopRepository
 import com.mova.data.WorkoutRow
 import com.mova.ui.HealthConnectWeightSync
-import com.mova.ui.NoopPrefs
+import com.mova.ui.MovaPrefs
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId

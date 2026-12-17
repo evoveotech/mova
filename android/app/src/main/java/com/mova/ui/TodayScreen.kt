@@ -1069,7 +1069,7 @@ fun TodayScreen(
         // Thread the persisted "Recalibrate HRV baseline" epoch (0 = none) so N folds the SAME
         // epoch-aware history the recovery engine folds — otherwise a post-recalibration user's pre-epoch
         // nights inflate the count past the seed gate and the score side wrongly reads NeedsStrap (Bug B).
-        val hrvEpoch = NoopPrefs.of(context).getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble()
+        val hrvEpoch = MovaPrefs.of(context).getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble()
         recoveryCalibrationNights(
             chargeBaselines?.hrvHistory?.values.orEmpty(), chargeBaselines?.hrvHistory?.dayKeys.orEmpty(),
             displayMetric?.recovery != null, hrvEpoch,
@@ -1493,7 +1493,7 @@ fun TodayScreen(
             scanHint?.let { hint ->
                 Text(
                     hint,
-                    style = NoopType.footnote,
+                    style = MovaType.footnote,
                     color = Palette.textSecondary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
@@ -2817,7 +2817,7 @@ private fun ChipCapsule(
             .padding(horizontal = 10.dp),
     ) {
         Icon(icon, contentDescription = desc, tint = tint, modifier = Modifier.size(14.dp))
-        Text(text, style = NoopType.caption, color = tint)
+        Text(text, style = MovaType.caption, color = tint)
         // #689/#815: the optional secondary line (the backlog figure). Dimmer than the count it follows,
         // because the count is the live thing and this is a fixed sample taken at connect. maxLines = 1
         // with ellipsis so a long localisation cannot push the header cluster off a narrow screen
@@ -2825,7 +2825,7 @@ private fun ChipCapsule(
         if (detail != null) {
             Text(
                 detail,
-                style = NoopType.caption,
+                style = MovaType.caption,
                 color = Palette.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -3327,7 +3327,7 @@ private fun HeroRingColumn(
             // component. Two lines at the column's width holds every locale we ship.
             Text(
                 text = caption,
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
                 maxLines = 2,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -3382,7 +3382,7 @@ private fun HeroScoreVessel(
     onTap: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val ringGauges = remember { NoopPrefs.todayRingGauges(context) }
+    val ringGauges = remember { MovaPrefs.todayRingGauges(context) }
     if (ringGauges) {
         GlowRing(
             fraction = fraction.coerceIn(0.0, 1.0).toFloat(),
@@ -3411,11 +3411,11 @@ private fun HeroScoreVessel(
                 value = value,
                 format = format,
                 // #2346: the weight follows the Appearance preference. BOLD is the shipped look and the
-                // default, so nothing moves unless someone asks; SOFT falls back to `NoopType.number`'s
+                // default, so nothing moves unless someone asks; SOFT falls back to `MovaType.number`'s
                 // own default, the weight every other number in the app already uses. The SIZE is not a
                 // preference: it is pinned to the iOS 96-to-26 ratio a few lines up, and moving one
                 // platform alone would break that.
-                style = NoopType.number(
+                style = MovaType.number(
                     numberSp,
                     weight = if (AppearancePrefs.gaugeNumerals == GaugeNumeralStyle.SOFT) {
                         FontWeight.SemiBold
@@ -3592,7 +3592,7 @@ private fun SynthesisHeroCard(
                         if (recoveryCalibration != null) {
                             Text(
                                 detail,
-                                style = NoopType.caption,
+                                style = MovaType.caption,
                                 color = Palette.textSecondary,
                             )
                         }
@@ -3767,7 +3767,7 @@ private fun HeroMetricRows(
     // Gated on something actually being blank, so a night that recovered its vitals stays quiet.
     val hrOnlyNight = showsHrOnlyNote(day, vitalsDay, carriedFromVitals, hrv, rhr)
     // iOS `recoveryVitalsSection`: a frosted card with a "RECOVERY VITALS" header + a "last night · <date>"
-    // on the right, then three `vitalRow`s (26dp mini LIQUID RING + label + value). NoopCard supplies the
+    // on the right, then three `vitalRow`s (26dp mini LIQUID RING + label + value). MovaCard supplies the
     // same neutral surfaceRaised + hairline as iOS's frosted card. Inner spacing 12, matching iOS.
     MovaCard(padding = Metrics.space16) {
         Column(
@@ -3854,7 +3854,7 @@ private fun HeroVitalRow(
     ) {
         // Ring or vessel per the Today gauge preference; both are static here.
         val gaugeCtx = LocalContext.current
-        if (remember { NoopPrefs.todayRingGauges(gaugeCtx) }) {
+        if (remember { MovaPrefs.todayRingGauges(gaugeCtx) }) {
             GlowRing(
                 fraction = (fraction ?: 0.0).coerceIn(0.0, 1.0).toFloat(),
                 value = 0.0,
@@ -3871,7 +3871,7 @@ private fun HeroVitalRow(
                 modifier = Modifier.size(26.dp),
             )
         }
-        Text(label, style = NoopType.subhead, color = Palette.textSecondary, modifier = Modifier.weight(1f))
+        Text(label, style = MovaType.subhead, color = Palette.textSecondary, modifier = Modifier.weight(1f))
         Text(
             displayValue,
             style = MovaType.number(15f),
@@ -3994,7 +3994,7 @@ private fun HostedCardsSection(
     // nothing better has arrived, so a compute that already landed is never overwritten by a stale copy.
     LaunchedEffect(Unit) {
         if (stressCurve.isNotEmpty()) return@LaunchedEffect
-        if (NoopPrefs.stressPersonalBaseline(context)) return@LaunchedEffect
+        if (MovaPrefs.stressPersonalBaseline(context)) return@LaunchedEffect
         val banked = withContext(Dispatchers.IO) {
             runCatching { WidgetSnapshotStore.load(context).stressSeries }.getOrDefault(emptyList())
         }
@@ -4029,7 +4029,7 @@ private fun HostedCardsSection(
                 StressWidgetProducer.todayCurve(
                     viewModel.repo,
                     viewModel.activeStrapId,
-                    personalBaseline = NoopPrefs.stressPersonalBaseline(context),
+                    personalBaseline = MovaPrefs.stressPersonalBaseline(context),
                 )
                     ?.let {
                         stressCurve = it.points
@@ -4055,12 +4055,12 @@ private fun HostedCardsSection(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    // Clipped BEFORE the click. `NoopCard` clips itself, but the ripple draws on this
+                    // Clipped BEFORE the click. `MovaCard` clips itself, but the ripple draws on this
                     // wrapper, so without matching the shape here it would wash square corners over a
                     // rounded card. `Metrics.cardRadius` is the right figure: the 26dp liquid-hero surface
                     // `ChartCard` can wear is hero-only, and none of these opt into it.
                     //
-                    // This used to read "because every hosted card renders through NoopCard", and that was
+                    // This used to read "because every hosted card renders through MovaCard", and that was
                     // the bug (#2109). Six of them open with a bare section header instead, and the clip
                     // was cutting its first glyph. The shape is asked for per card now.
                     .clip(
@@ -4597,7 +4597,7 @@ private fun DashboardCardRow(
         // Ring or vessel per the Today gauge preference. Static either way: the many small gauges
         // cost nothing per frame, which is what the vessel's animated=false bought here too.
         val cardGaugeCtx = LocalContext.current
-        if (remember { NoopPrefs.todayRingGauges(cardGaugeCtx) }) {
+        if (remember { MovaPrefs.todayRingGauges(cardGaugeCtx) }) {
             GlowRing(
                 fraction = (fraction ?: 0.0).coerceIn(0.0, 1.0).toFloat(),
                 value = 0.0,
@@ -4763,9 +4763,9 @@ private fun intStringGrouped(v: Double): String {
 @Composable
 private fun VisibilityItemLabel(title: String, subtitle: String?, color: Color, modifier: Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Metrics.space2)) {
-        Text(title, style = NoopType.body, color = color)
+        Text(title, style = MovaType.body, color = color)
         if (subtitle != null) {
-            Text(subtitle, style = NoopType.caption, color = Palette.textSecondary)
+            Text(subtitle, style = MovaType.caption, color = Palette.textSecondary)
         }
     }
 }
@@ -5418,12 +5418,12 @@ internal fun ChargeBreakdownSheet(
                         ) {
                             Text(
                                 uiString(R.string.l10n_today_screen_see_the_charge_trend_9dcbcff7),
-                                style = NoopType.subhead,
+                                style = MovaType.subhead,
                                 color = Palette.textPrimary,
                             )
                             Text(
                                 uiString(R.string.l10n_today_screen_every_day_s_score_over_time_a00ea7c7),
-                                style = NoopType.caption,
+                                style = MovaType.caption,
                                 color = Palette.textTertiary,
                             )
                         }
@@ -5709,7 +5709,7 @@ private fun RecoveryContributorsSection(day: DailyMetric?, carriedDay: DailyMetr
             )
             Text(
                 uiString(R.string.l10n_today_screen_baselines_learned_on_device_over_14_359f6812),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
         }
@@ -5848,7 +5848,7 @@ private fun ChargeLegacyRrGapNote() {
     // Resolved before the Row: `semantics { }` is not a composable scope, so uiString cannot be called
     // inside it, and reading them once keeps the card and its a11y label on one string.
     val noteA11y = uiString(R.string.l10n_today_screen_state_title_state_detail_f5380609, title, detail)
-    NoopCard {
+    MovaCard {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -5865,8 +5865,8 @@ private fun ChargeLegacyRrGapNote() {
                     .size(Metrics.iconSmall),
             )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = NoopType.headline, color = Palette.textPrimary)
-                Text(detail, style = NoopType.subhead, color = Palette.textSecondary)
+                Text(title, style = MovaType.headline, color = Palette.textPrimary)
+                Text(detail, style = MovaType.subhead, color = Palette.textSecondary)
             }
         }
     }

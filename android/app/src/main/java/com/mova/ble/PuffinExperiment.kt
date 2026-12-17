@@ -18,10 +18,10 @@ import android.content.SharedPreferences
  */
 class PuffinExperiment(
     private val prefs: SharedPreferences,
-    /** NoopPrefs, where the per-strap refusal latch lives. Required, not defaulted: a caller that omitted
+    /** MovaPrefs, where the per-strap refusal latch lives. Required, not defaulted: a caller that omitted
      *  it would silently re-arm into the very state #2135 is about, and [from] is the only construction
      *  site there is, so nothing is served by making it skippable. */
-    private val noopPrefs: SharedPreferences,
+    private val movaPrefs: SharedPreferences,
 ) {
 
     /** True if the user opted in to the WHOOP 5/MG protocol probes (default false). */
@@ -182,8 +182,8 @@ class PuffinExperiment(
                 // #2135: and the refusal latch, the one retirement reason a sweep of THIS file cannot
                 // reach. Same prefix rule, same edge, other file, because it is written at connect time
                 // with a device in hand and so cannot live here.
-                val ne = noopPrefs.edit()
-                noopPrefs.all.keys
+                val ne = movaPrefs.edit()
+                movaPrefs.all.keys
                     .filter { it.startsWith(UNBONDED_OFFLOAD_REFUSED_KEY_PREFIX) }
                     .forEach { ne.remove(it) }
                 ne.apply()
@@ -203,7 +203,7 @@ class PuffinExperiment(
      *
      * The refusal latch could not move here, being written at connect time with a device in hand, and it
      * is exactly the "retired forever, silently" case this paragraph warns about: #2135. The setter is
-     * now handed `NoopPrefs` as well and sweeps the latch by its own prefix, so both files are reachable
+     * now handed `MovaPrefs` as well and sweeps the latch by its own prefix, so both files are reachable
      * from the one place the intent is unambiguous.
      *
      * Unreadable prefs read as 0 — the probe's other gates bound it, and a prefs failure must not be the
@@ -313,24 +313,11 @@ class PuffinExperiment(
          * Default false, reversible in one tap, and additionally gated on MG at the call site: a plain
          * 5.0 has no electrodes.
          */
-        const val KEY_ECG = "noopWhoop5Ecg"
-
-        /**
-         * Opt-in "MG ECG probe" — the Kotlin twin of Apple's `PuffinExperiment.ecgKey`.
-         *
-         * SEPARATE from [KEY_ECG_RAW_DATA]: that one writes a persistent device-config value on the
-         * strap, this one only permits the three TOGGLE_LABRADOR session commands. Reusing one switch
-         * would let a persistent strap write ride in on consent given for a session probe, which is the
-         * same reason the raw-data gate has its own key.
-         *
-         * Default false, reversible in one tap, and additionally gated on MG at the call site: a plain
-         * 5.0 has no electrodes.
-         */
-        const val KEY_ECG = "noopWhoop5Ecg"
+        const val KEY_ECG = "movaWhoop5Ecg"
 
         /** "ECG raw-data gate" opt-in — the `enable_raw_data_w_ecg` strap write (mirrors macOS
          *  `PuffinExperiment.ecgRawDataKey`). (#891) */
-        const val KEY_ECG_RAW_DATA = "noopEcgRawDataGate"
+        const val KEY_ECG_RAW_DATA = "movaEcgRawDataGate"
 
         /** "Ask Android to pair" opt-in — the explicit `createBond()` experiment (#1635). Android-only,
          *  so no macOS key to mirror. */
@@ -367,7 +354,7 @@ class PuffinExperiment(
         fun from(context: Context): PuffinExperiment =
             PuffinExperiment(
                 context.getSharedPreferences(PREFS, Context.MODE_PRIVATE),
-                context.getSharedPreferences(com.mova.ui.NoopPrefs.NAME, Context.MODE_PRIVATE),
+                context.getSharedPreferences(com.mova.ui.MovaPrefs.NAME, Context.MODE_PRIVATE),
             )
     }
 }

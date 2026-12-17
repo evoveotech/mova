@@ -757,7 +757,7 @@ private fun BehaviourSection(
             MovaCard {
                 Text(
                     uiString(R.string.l10n_insights_screen_not_enough_overlap_between_your_journal_0ebdd7a2, outcome.outcomeName.lowercase(Locale.US)),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textTertiary,
                 )
             }
@@ -985,7 +985,7 @@ private fun ExperimentSetupCard(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     uiString(R.string.l10n_insights_screen_pick_one_behaviour_you_log_one_bd34090e),
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
             }

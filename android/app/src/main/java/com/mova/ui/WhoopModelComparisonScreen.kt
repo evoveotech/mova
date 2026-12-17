@@ -136,8 +136,8 @@ private fun IntroCard() {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(uiString(R.string.l10n_whoop_model_comparison_screen_both_straps_are_supported_8545557a), style = MovaType.headline, color = Palette.textPrimary)
             Text(
-                uiString(R.string.l10n_whoop_model_comparison_screen_noop_pairs_with_the_whoop_4_599b088c),
-                style = NoopType.subhead,
+                uiString(R.string.l10n_whoop_model_comparison_screen_mova_pairs_with_the_whoop_4_599b088c),
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
         }
@@ -201,7 +201,7 @@ private fun ReassuranceCard() {
             Text(uiString(R.string.l10n_whoop_model_comparison_screen_on_a_whoop_4_0_32a5968d), style = MovaType.headline, color = Palette.textPrimary)
             Text(
                 uiString(R.string.whoop4_direct_broadcast_explainer),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
         }

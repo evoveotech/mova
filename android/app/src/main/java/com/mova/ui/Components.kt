@@ -1601,7 +1601,7 @@ fun BackupFailureDialog(message: String, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
-        text = { Text(message, style = NoopType.subhead, color = Palette.textSecondary) },
+        text = { Text(message, style = MovaType.subhead, color = Palette.textSecondary) },
         confirmButton = {
             TextButton(onClick = onDismiss) {
                 Text(uiString(R.string.l10n_components_close_bbfa773e), color = Palette.accent)

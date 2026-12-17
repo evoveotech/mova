@@ -525,8 +525,8 @@ object MovaType {
  *  (which sets sensible defaults for the slots we don't override); the MOVA surfaces are all driven
  *  by `Palette.*` directly, so this only feeds Material components (text fields, switches, etc.).
  *  Resolve chrome accents through Palette too, so these controls honor the live accent preference.
- *  NoopTheme installs [t] as Palette.active before building this scheme. */
-internal fun noopColorScheme(t: PaletteTokens, dark: Boolean): ColorScheme {
+ *  MovaTheme installs [t] as Palette.active before building this scheme. */
+internal fun movaColorScheme(t: PaletteTokens, dark: Boolean): ColorScheme {
     val base = if (dark) darkColorScheme() else lightColorScheme()
     return base.copy(
         primary = Palette.accent,

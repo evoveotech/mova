@@ -246,7 +246,7 @@ private fun ExplainerCard() {
             )
             Text(
                 uiString(R.string.l10n_steps_calibration_screen_on_the_days_your_phone_also_2f65a14c),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
         }
@@ -266,12 +266,12 @@ private fun NoMotionNote() {
             }
             Text(
                 uiString(R.string.l10n_steps_calibration_screen_we_re_not_seeing_any_motion_6ac8e092),
-                style = NoopType.subhead,
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
             Text(
-                uiString(R.string.l10n_steps_calibration_screen_open_noop_near_your_strap_and_e08ddd6d),
-                style = NoopType.footnote,
+                uiString(R.string.l10n_steps_calibration_screen_open_mova_near_your_strap_and_e08ddd6d),
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
         }
@@ -349,8 +349,8 @@ private fun ComparisonCard(rows: List<StepsComparisonRow>) {
             Overline("Estimated vs your phone")
             if (rows.isEmpty()) {
                 Text(
-                    uiString(R.string.l10n_steps_calibration_screen_no_days_yet_where_both_noop_71d6005b),
-                    style = NoopType.footnote,
+                    uiString(R.string.l10n_steps_calibration_screen_no_days_yet_where_both_mova_71d6005b),
+                    style = MovaType.footnote,
                     color = Palette.textTertiary,
                 )
             } else {
@@ -422,7 +422,7 @@ private fun ManualAdjustCard(
             Overline("Adjust manually")
             Text(
                 uiString(R.string.l10n_steps_calibration_screen_override_the_automatic_fit_with_your_36a7b6fa),
-                style = NoopType.footnote,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
             )
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

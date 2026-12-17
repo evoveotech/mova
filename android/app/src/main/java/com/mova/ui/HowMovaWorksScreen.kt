@@ -203,8 +203,8 @@ private fun IntroCard() {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Overline("The one rule")
             Text(
-                uiString(R.string.l10n_how_noop_works_screen_noop_never_shows_you_a_number_d1db9958),
-                style = NoopType.subhead,
+                uiString(R.string.l10n_how_mova_works_screen_mova_never_shows_you_a_number_d1db9958),
+                style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {

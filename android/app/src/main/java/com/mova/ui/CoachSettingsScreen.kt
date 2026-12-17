@@ -48,9 +48,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
  *
  * NOT a card-for-card twin of `CoachSettingsView`, which carries five. The two further opt-ins this
  * screen lacks are a pre-existing divergence, not part of the #2243 move: the on-device-signals toggle
- * already lives on the main Settings screen on Android (NoopPrefs.coachSignals, read by both
+ * already lives on the main Settings screen on Android (MovaPrefs.coachSignals, read by both
  * CoachViewModel.send and CoachBriefScheduler), and the Gemini multimodal chart has no Android UI at
- * all, only the unread NoopPrefs.coachMultimodal stub. Worth folding in, separately.
+ * all, only the unread MovaPrefs.coachMultimodal stub. Worth folding in, separately.
  *
  * Reached by the strip on the coach page rather than from the More drawer: the drawer groups mirror
  * the iOS More list one-for-one, and this hangs off Coach on both platforms instead. Swift twin:
@@ -69,8 +69,8 @@ fun CoachSettingsScreen(vm: CoachViewModel) {
     // split: this screen can now be the first one to render them.
     androidx.compose.runtime.LaunchedEffect(Unit) { vm.loadBriefSettings(context) }
 
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
+    val showDayCycleBackground = remember { MovaPrefs.showDayCycleBackground(context) }
+    val skyBehindCards = remember { MovaPrefs.skyBehindCards(context) }
 
     ScreenScaffold(
         title = stringResource(R.string.coach_settings),
@@ -113,12 +113,12 @@ private fun CoachModelCard(vm: CoachViewModel) {
     val availableModels by vm.availableModels.collectAsStateWithLifecycle()
     val refreshingModels by vm.refreshingModels.collectAsStateWithLifecycle()
 
-    NoopCard(padding = 14.dp, tint = Palette.chargeColor) {
+    MovaCard(padding = 14.dp, tint = Palette.chargeColor) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     uiString(R.string.l10n_coach_screen_provider_displayname_model_8b39f761, provider.displayName, model),
-                    style = NoopType.subhead, color = Palette.textPrimary,
+                    style = MovaType.subhead, color = Palette.textPrimary,
                     modifier = Modifier.weight(1f),
                 )
                 RefreshModelsButton(
@@ -149,14 +149,14 @@ private fun CoachModelCard(vm: CoachViewModel) {
 private fun CoachConsentCard(vm: CoachViewModel) {
     val context = LocalContext.current
     val consent by vm.consent.collectAsStateWithLifecycle()
-    NoopCard(padding = 14.dp, tint = Palette.chargeColor) {
+    MovaCard(padding = 14.dp, tint = Palette.chargeColor) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(uiString(R.string.l10n_coach_screen_let_the_coach_use_my_data_405d1188), style = NoopType.subhead, color = Palette.textPrimary)
+                Text(uiString(R.string.l10n_coach_screen_let_the_coach_use_my_data_405d1188), style = MovaType.subhead, color = Palette.textPrimary)
                 Text(
                     if (consent) uiString(R.string.coach_consent_on)
                     else uiString(R.string.coach_consent_off),
-                    style = NoopType.footnote, color = Palette.textTertiary,
+                    style = MovaType.footnote, color = Palette.textTertiary,
                 )
             }
             androidx.compose.material3.Switch(
@@ -180,16 +180,16 @@ private fun MorningBriefCard(vm: CoachViewModel) {
     val generating by vm.briefGenerating.collectAsStateWithLifecycle()
     val status by vm.briefStatus.collectAsStateWithLifecycle()
 
-    NoopCard(padding = 14.dp, tint = Palette.chargeColor) {
+    MovaCard(padding = 14.dp, tint = Palette.chargeColor) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.coach_morning_brief), style = NoopType.subhead, color = Palette.textPrimary)
+                    Text(stringResource(R.string.coach_morning_brief), style = MovaType.subhead, color = Palette.textPrimary)
                     Text(
                         if (enabled)
                             stringResource(R.string.coach_morning_brief_desc)
                         else stringResource(R.string.coach_morning_brief_off),
-                        style = NoopType.footnote, color = Palette.textTertiary,
+                        style = MovaType.footnote, color = Palette.textTertiary,
                     )
                 }
                 androidx.compose.material3.Switch(
@@ -199,7 +199,7 @@ private fun MorningBriefCard(vm: CoachViewModel) {
             }
             if (enabled) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.coach_morning_brief_time), style = NoopType.subhead, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.coach_morning_brief_time), style = MovaType.subhead, color = Palette.textPrimary, modifier = Modifier.weight(1f))
                     TimeChip(
                         minutes = minutes,
                         accessibilityLabel = "Morning brief time",
@@ -208,7 +208,7 @@ private fun MorningBriefCard(vm: CoachViewModel) {
                 }
                 Text(
                     stringResource(R.string.coach_morning_brief_best_effort),
-                    style = NoopType.caption, color = Palette.textTertiary,
+                    style = MovaType.caption, color = Palette.textTertiary,
                 )
                 CoachPrimaryButton(
                     label = if (generating) stringResource(R.string.coach_generating) else stringResource(R.string.coach_generate_now),
@@ -216,7 +216,7 @@ private fun MorningBriefCard(vm: CoachViewModel) {
                     onClick = { vm.generateBriefNow(context) },
                 )
                 if (status != null) {
-                    Text(status.orEmpty(), style = NoopType.footnote, color = Palette.textTertiary)
+                    Text(status.orEmpty(), style = MovaType.footnote, color = Palette.textTertiary)
                 }
             }
         }
@@ -225,7 +225,7 @@ private fun MorningBriefCard(vm: CoachViewModel) {
 
 /**
  * Editable system prompt, the instructions that frame the coach. Collapsed by default; expanding
- * reveals a multi-line field bound to the view model (edits persist to [NoopPrefs] and take effect on
+ * reveals a multi-line field bound to the view model (edits persist to [MovaPrefs] and take effect on
  * the next message) plus a Reset-to-default control.
  */
 @Composable
@@ -241,7 +241,7 @@ private fun CoachInstructions(vm: CoachViewModel) {
     // green, which the plain (non --ci) run does not check.
     val collapseLabel = uiString(R.string.l10n_coach_settings_screen_collapse_coach_instructions_0933974a)
     val editLabel = uiString(R.string.l10n_coach_settings_screen_edit_coach_instructions_63a38c3a)
-    NoopCard(padding = 14.dp, tint = Palette.chargeColor) {
+    MovaCard(padding = 14.dp, tint = Palette.chargeColor) {
         Column(verticalArrangement = Arrangement.spacedBy(if (expanded) 10.dp else 0.dp)) {
             Row(
                 modifier = Modifier
@@ -256,11 +256,11 @@ private fun CoachInstructions(vm: CoachViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(uiString(R.string.l10n_coach_screen_coach_instructions_28a07975), style = NoopType.subhead, color = Palette.textPrimary)
+                    Text(uiString(R.string.l10n_coach_screen_coach_instructions_28a07975), style = MovaType.subhead, color = Palette.textPrimary)
                     Text(
                         if (hasCustom) uiString(R.string.l10n_coach_settings_screen_customised_your_edited_instructions_frame_every_reply_bab91200)
                         else uiString(R.string.l10n_coach_settings_screen_edit_how_the_coach_thinks_and_talks_takes_5104835d),
-                        style = NoopType.footnote, color = Palette.textTertiary,
+                        style = MovaType.footnote, color = Palette.textTertiary,
                     )
                 }
                 Icon(
@@ -279,7 +279,7 @@ private fun CoachInstructions(vm: CoachViewModel) {
                         .fillMaxWidth()
                         .heightIn(min = 140.dp, max = 260.dp)
                         .semantics { contentDescription = uiString(R.string.l10n_coach_screen_coach_instructions_editor_b8f3ad31) },
-                    textStyle = NoopType.body,
+                    textStyle = MovaType.body,
                     singleLine = false,
                     colors = coachFieldColors(),
                     shape = RoundedCornerShape(14.dp),
@@ -291,7 +291,7 @@ private fun CoachInstructions(vm: CoachViewModel) {
                     ) {
                         Text(
                             uiString(R.string.l10n_coach_screen_reset_to_default_39c90eb7),
-                            style = NoopType.footnote,
+                            style = MovaType.footnote,
                             color = if (hasCustom) Palette.accent else Palette.textTertiary,
                         )
                     }

@@ -249,7 +249,7 @@ private fun CoachSetup(vm: CoachViewModel) {
             if (errorMsg != null) {
                 Text(
                     errorMsg,
-                    style = NoopType.subhead,
+                    style = MovaType.subhead,
                     color = Palette.statusCritical,
                     modifier = Modifier.semantics {
                         contentDescription = uiString(R.string.l10n_coach_screen_coach_error_error_ad9c8c46, errorMsg)
@@ -338,7 +338,7 @@ private fun CoachChat(vm: CoachViewModel, onOpenSettings: () -> Unit) {
         // conversation screen on both platforms also keeps that one split identical,
         // which is the part worth keeping identical. The two settings screens do NOT hold the same
         // cards: see CoachSettingsScreen's own note on the two Gemini/signals opt-ins.
-        NoopCard(padding = 14.dp, tint = Palette.chargeColor) {
+        MovaCard(padding = 14.dp, tint = Palette.chargeColor) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // The pill takes the flexible space (ellipsizing a long model id); the actions
                 // keep their intrinsic single-line width so they can never be squeezed into a vertical
@@ -452,7 +452,7 @@ private fun CoachChat(vm: CoachViewModel, onOpenSettings: () -> Unit) {
                 if (keyRejected) {
                     Text(
                         uiString(R.string.coach_key_rejected_hint),
-                        style = NoopType.footnote,
+                        style = MovaType.footnote,
                         color = Palette.textSecondary,
                     )
                 }

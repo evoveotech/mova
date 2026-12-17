@@ -1208,7 +1208,7 @@ private fun Legend(series: List<CompareSeries>) {
                 )
                 Text(
                     uiString(R.string.l10n_compare_screen_s_metric_format_s_realmin_unitsystem_0da2a1f2, s.metric.format(s.realMin, unitSystem, tempUnit), s.metric.format(s.realMax, unitSystem, tempUnit)),
-                    style = NoopType.captionNumber,
+                    style = MovaType.captionNumber,
                     color = Palette.textSecondary,
                 )
             }
