@@ -80,9 +80,12 @@ Pre-built apps you can run right now:
 > - **Still blocked by Play Protect?** It's your call to make for an unsigned app you trust: open the
 >   **Play Store → your profile icon → Play Protect → ⚙ Settings**, toggle **"Scan apps with Play
 >   Protect" off**, install MOVA, then switch it **back on**.
-> - **Reinstalling is safe.** Uninstalling and installing again won't hurt anything — MOVA keeps all
->   data on-device with `allowBackup=false`, so a reinstall simply starts fresh — unless you opted
->   into hosted sync, in which case your data restores from your MOVA account after sign-in.
+> - **Uninstalling clears local app data.** MOVA keeps its data on-device with `allowBackup=false`;
+>   reinstalling starts fresh — unless you opted into hosted sync, in which case your data restores
+>   from your MOVA account after sign-in. Without hosted sync, before uninstalling export a
+>   [`.movabak` backup](docs/FAQ.md#does-my-data-ever-leave-my-device) and save it outside the app
+>   so the local database is not the only copy. Updating a compatible APK in place is different from
+>   uninstalling and reinstalling; do not uninstall merely to update.
 
 Prefer to build it yourself? See [`docs/BUILD.md`](docs/BUILD.md).
 
