@@ -1669,7 +1669,7 @@
     <string name="l10n_settings_screen_icon_716f63b9">Иконка</string>
     <string name="l10n_settings_screen_illness_heads_up_97e10035">Предупреждение о болезни</string>
     <string name="l10n_settings_screen_import_4834caf8">Импортировать…</string>
-    <string name="l10n_settings_screen_importing_overwrites_everything_currently_on_this_297b76ae">Импорт перезаписывает всё, что сейчас на этом телефоне. Ваши старые данные на всякий случай сохраняются в отдельном файле. Чтобы импорт вступил в силу, MOVA нужно перезапустить. Экспорт CSV записывает zip в формате WHOOP из ваших дней, снов, тренировок и журнала, который повторно импортируется в MOVA на Android или Mac. Вычисленные на устройстве строки помечены APPROXIMATE в колонке Source; резервная копия .noopbak остаётся способом восстановления без потерь.</string>
+    <string name="l10n_settings_screen_importing_overwrites_everything_currently_on_this_297b76ae">Импорт перезаписывает всё, что сейчас на этом телефоне. Ваши старые данные на всякий случай сохраняются в отдельном файле. Чтобы импорт вступил в силу, MOVA нужно перезапустить. Экспорт CSV записывает zip в формате WHOOP из ваших дней, снов, тренировок и журнала, который повторно импортируется в MOVA на Android или Mac. Вычисленные на устройстве строки помечены APPROXIMATE в колонке Source; резервная копия .movabak остаётся способом восстановления без потерь.</string>
     <string name="l10n_settings_screen_keep_connected_in_the_background_44499d45">Оставаться подключённым в фоне</string>
     <string name="l10n_settings_screen_keep_mova_alive_overnight_e43b2fba">Держать MOVA активным всю ночь</string>
     <string name="l10n_settings_screen_allow_3ad0e369">Разрешить</string>

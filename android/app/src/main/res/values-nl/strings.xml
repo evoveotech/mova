@@ -1620,7 +1620,7 @@
     <string name="l10n_settings_screen_icon_716f63b9">Icoon</string>
     <string name="l10n_settings_screen_illness_heads_up_97e10035">Ziektesignalering</string>
     <string name="l10n_settings_screen_import_4834caf8">Importeren…</string>
-    <string name="l10n_settings_screen_importing_overwrites_everything_currently_on_this_297b76ae">Importeren overschrijft alles wat nu op deze telefoon staat. Je oude gegevens worden voor de zekerheid in een apart bestand bewaard. MOVA moet opnieuw starten om een import door te voeren. CSV exporteren schrijft een zip in WHOOP-formaat met je dagen, slaap, workouts en dagboek die je opnieuw in MOVA op Android of Mac kunt importeren. Op het apparaat berekende rijen zijn in de kolom Source gemarkeerd als APPROXIMATE; de .noopbak-back-up blijft de verliesvrije manier om terug te zetten.</string>
+    <string name="l10n_settings_screen_importing_overwrites_everything_currently_on_this_297b76ae">Importeren overschrijft alles wat nu op deze telefoon staat. Je oude gegevens worden voor de zekerheid in een apart bestand bewaard. MOVA moet opnieuw starten om een import door te voeren. CSV exporteren schrijft een zip in WHOOP-formaat met je dagen, slaap, workouts en dagboek die je opnieuw in MOVA op Android of Mac kunt importeren. Op het apparaat berekende rijen zijn in de kolom Source gemarkeerd als APPROXIMATE; de .movabak-back-up blijft de verliesvrije manier om terug te zetten.</string>
     <string name="l10n_settings_screen_keep_connected_in_the_background_44499d45">Verbonden blijven op de achtergrond</string>
     <string name="l10n_settings_screen_keep_mova_alive_overnight_e43b2fba">MOVA \'s nachts actief houden</string>
     <string name="l10n_settings_screen_allow_3ad0e369">Toestaan</string>
