@@ -284,6 +284,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun archivePairedDevice(id: String) {
         val devices = runCatching { movaApp.deviceRegistry.all() }.getOrDefault(emptyList())
         movaApp.deviceRegistry.archive(id)
+        if (devices.any { it.id == id && it.status == com.mova.data.DeviceStatus.active.name }) {
+            movaApp.sourceCoordinator.activeDeviceRemoved()
+        }
         if (com.mova.ble.SourceCoordinator.isWhoop(id, devices)) ble.releaseStrap()
     }
 
