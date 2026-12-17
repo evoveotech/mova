@@ -780,7 +780,7 @@ class AiCoach(
         }
     }
 
-    private fun shouldRetryOpenAiModernParams(text: String): Boolean {
+    internal fun shouldRetryOpenAiModernParams(text: String): Boolean {
         val detail = runCatching { parse(text).toString() }.getOrDefault(text).lowercase()
         return detail.contains("max_completion_tokens") ||
             detail.contains("max_tokens") ||
@@ -953,21 +953,52 @@ class AiCoach(
         messages.put(JSONObject().put("role", "system").put("content", systemPrompt))
         for (m in history) messages.put(JSONObject().put("role", m.role).put("content", m.text))
 
+        // #2947: the same 400-retry the non-streaming leg already has — reasoning models reject the
+        // classic temperature/max_tokens shape with a 400 naming them, so retry once with the
+        // max_completion_tokens body before surfacing the error.
+        var failure = executeStreamingStatus(
+            openAiStreamRequest(provider, url, model, messages, key, customAuthHeader, modernParams = false),
+            onDelta,
+        ) { payload -> SseDeltas.openAiDelta(payload) }
+        if (failure != null && failure.first == 400 && shouldRetryOpenAiModernParams(failure.second)) {
+            failure = executeStreamingStatus(
+                openAiStreamRequest(provider, url, model, messages, key, customAuthHeader, modernParams = true),
+                onDelta,
+            ) { payload -> SseDeltas.openAiDelta(payload) }
+        }
+        if (failure != null) throw httpError(provider, failure.first, failure.second)
+    }
+
+    /** Build the streaming OpenAI-compatible chat request. The [modernParams] leg swaps the classic
+     *  `temperature` + `max_tokens` shape for `max_completion_tokens`, matching
+     *  [executeOpenAiCompatible]'s retry body. Internal so the wire shapes are unit-testable. */
+    internal fun openAiStreamRequest(
+        provider: AiProvider,
+        url: String,
+        model: String,
+        messages: JSONArray,
+        key: String?,
+        customAuthHeader: CustomAiAuthHeader,
+        modernParams: Boolean,
+    ): Request {
         val body = JSONObject()
             .put("model", model)
             .put("messages", messages)
-            .put("temperature", 0.6)
-            .put("max_tokens", 4096)
-            .put("stream", true)
-            .toString()
+        if (modernParams) {
+            body.put("max_completion_tokens", 4096)
+        } else {
+            body.put("temperature", 0.6)
+            body.put("max_tokens", 4096)
+        }
+        body.put("stream", true)
 
         val builder = Request.Builder().url(url).addHeader("Content-Type", "application/json")
-            .post(body.toRequestBody(JSON))
+            .post(body.toString().toRequestBody(JSON))
         when (provider) {
             AiProvider.CUSTOM -> applyCustomAuthHeader(builder, key, customAuthHeader)
             else -> if (!key.isNullOrBlank()) builder.addHeader("Authorization", "Bearer $key")
         }
-        executeStreaming(builder.build(), provider, onDelta) { payload -> SseDeltas.openAiDelta(payload) }
+        return builder.build()
     }
 
     /** Stream an Anthropic chat. Same body as [callAnthropic], with `stream: true`. SSE parsed
@@ -998,7 +1029,8 @@ class AiCoach(
             .post(body.toRequestBody(JSON))
             .build()
 
-        executeStreaming(request, provider, onDelta) { payload -> SseDeltas.anthropicDelta(payload) }
+        executeStreamingStatus(request, onDelta) { payload -> SseDeltas.anthropicDelta(payload) }
+            ?.let { (code, text) -> throw httpError(provider, code, text) }
     }
 
     /** Stream a Gemini chat via `:streamGenerateContent?alt=sse`. Same body as [callGemini].
@@ -1033,23 +1065,23 @@ class AiCoach(
             .post(body.toRequestBody(JSON))
             .build()
 
-        executeStreaming(request, provider, onDelta) { payload -> SseDeltas.geminiDelta(payload) }
+        executeStreamingStatus(request, onDelta) { payload -> SseDeltas.geminiDelta(payload) }
+            ?.let { (code, text) -> throw httpError(provider, code, text) }
     }
 
     /** Execute a streaming SSE request, reading the body line-by-line. For each `data:` payload
-     *  line, calls [extractDelta] to get the text chunk and passes it to [onDelta]. Same HTTP
-     *  error mapping as [execute]. K1. */
-    private fun executeStreaming(
+     *  line, calls [extractDelta] to get the text chunk and passes it to [onDelta]. Returns null on
+     *  success; on a non-2xx response returns the (code, body) pair so the caller can retry or map
+     *  it through [httpError]. Network failures still throw the same friendly [Exception]s. K1. */
+    private fun executeStreamingStatus(
         request: Request,
-        provider: AiProvider,
         onDelta: (String) -> Unit,
         extractDelta: (String) -> String?,
-    ) {
+    ): Pair<Int, String>? {
         try {
             http.newCall(request).execute().use { resp ->
                 if (resp.code !in 200..299) {
-                    val body = resp.body?.string().orEmpty()
-                    throw httpError(provider, resp.code, body)
+                    return resp.code to resp.body?.string().orEmpty()
                 }
                 val source = resp.body?.source()
                     ?: throw Exception("The provider returned an empty streaming response.")
@@ -1059,6 +1091,7 @@ class AiCoach(
                     val delta = extractDelta(payload) ?: continue
                     onDelta(delta)
                 }
+                return null
             }
         } catch (e: java.net.UnknownHostException) {
             throw Exception("No internet connection. The coach needs a connection to reach the provider.")
