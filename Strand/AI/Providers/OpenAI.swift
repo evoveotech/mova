@@ -28,8 +28,10 @@ struct OpenAIClient: AIProviderClient {
     }
 
     /// K1: Stream via `stream: true`. Same body as `send`, with `stream: true` added. SSE parsing
-    /// via `SseDeltas.openAiDelta`. The modern-params retry on 400 is NOT streamed (rare path;
-    /// falls back to `send`'s retry). Byte-parity pin in `SseDeltasTests.openAiReassembleMatchesFullReply`.
+    /// via `SseDeltas.openAiDelta`. Carries `send`'s modern-params retry on a 400 (#2947): reasoning
+    /// models reject `temperature`/`max_tokens` and want `max_completion_tokens`, and streaming is
+    /// the default path — without the retry every streamed request to those models failed.
+    /// Byte-parity pin in `SseDeltasTests.openAiReassembleMatchesFullReply`.
     func stream(
         key: String,
         model: String,
@@ -41,19 +43,15 @@ struct OpenAIClient: AIProviderClient {
         var wire: [[String: Any]] = [["role": "system", "content": systemPrompt]]
         for m in messages { wire.append(["role": m.role.rawValue, "content": m.content]) }
 
-        var body: [String: Any] = ["model": model, "messages": wire, "stream": true]
-        body["temperature"] = 0.6
-        body["max_tokens"] = 4096
-
-        var req = URLRequest(url: AIProvider.openAI.endpoint)
-        req.httpMethod = "POST"
-        req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try JSONSerialization.data(withJSONObject: body)
-
-        try await performStreamingRequest(req, session: session) { payload in
-            if let delta = SseDeltas.openAiDelta(payload) {
-                onDelta(delta)
+        do {
+            try await streamOnce(key: key, model: model, wire: wire, modernParams: false, session: session, onDelta: onDelta)
+        } catch let AICoachError.server(code, detail) where code == 400 {
+            let d = detail.lowercased()
+            if d.contains("max_completion_tokens") || d.contains("max_tokens")
+                || d.contains("temperature") || d.contains("unsupported") {
+                try await streamOnce(key: key, model: model, wire: wire, modernParams: true, session: session, onDelta: onDelta)
+            } else {
+                throw AICoachError.server(code, detail)
             }
         }
     }
@@ -76,6 +74,37 @@ struct OpenAIClient: AIProviderClient {
     }
 
     // MARK: Private
+
+    /// One streaming attempt. `modernParams` mirrors `chat`'s retry body: `max_completion_tokens`
+    /// and no `temperature`.
+    private func streamOnce(
+        key: String,
+        model: String,
+        wire: [[String: Any]],
+        modernParams: Bool,
+        session: URLSession,
+        onDelta: (String) -> Void
+    ) async throws {
+        var body: [String: Any] = ["model": model, "messages": wire, "stream": true]
+        if modernParams {
+            body["max_completion_tokens"] = 4096
+        } else {
+            body["temperature"] = 0.6
+            body["max_tokens"] = 4096
+        }
+
+        var req = URLRequest(url: AIProvider.openAI.endpoint)
+        req.httpMethod = "POST"
+        req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+        try await performStreamingRequest(req, session: session) { payload in
+            if let delta = SseDeltas.openAiDelta(payload) {
+                onDelta(delta)
+            }
+        }
+    }
 
     /// `modernParams`: use `max_completion_tokens`, drop `temperature` — required by reasoning models.
     private func chat(
