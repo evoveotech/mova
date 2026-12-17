@@ -1102,7 +1102,7 @@
     <string name="l10n_app_changelog_a_sync_chip_on_today_clearer_37682fc9">Индикатор синхронизации на «Сегодня», понятнее предупреждения о часах браслета и полный немецкий</string>
     <string name="l10n_app_changelog_a_whole_new_look_titanium_gold_b40e0108">Совершенно новый вид — «Титан и золото»</string>
     <string name="l10n_app_changelog_a_whoop_style_today_chart_clearer_9bdd13ff">График «Сегодня» в стиле WHOOP, понятнее время сна — и большое обновление для iPhone</string>
-    <string name="l10n_app_changelog_accuracy_reliability_accessibility_a_big_community_43c3787d">Accuracy, reliability &amp; accessibility - a big fixes wave</string>
+    <string name="l10n_app_changelog_accuracy_reliability_accessibility_a_big_community_43c3787d">Точность, надёжность и доступность — большая волна исправлений</string>
     <string name="l10n_app_changelog_android_bottom_tab_bar_99b41cad">Android: нижняя панель вкладок</string>
     <string name="l10n_app_changelog_android_faster_sync_skin_temp_sync_4f774d79">Android: быстрее синхронизация, температура кожи, статус синхронизации, основа для будильника</string>
     <string name="l10n_app_changelog_android_gps_route_distance_fix_817a80d6">Исправление дистанции GPS-маршрута на Android</string>
@@ -1268,7 +1268,7 @@
     <string name="l10n_app_changelog_sleep_and_recovery_for_whoop_4_c8f44a56">Сон и восстановление для браслетов WHOOP 4.0 на прошивке, которую мы не могли прочитать</string>
     <string name="l10n_app_changelog_sleep_charge_and_workouts_cleaned_up_e21a5381">Сон, Заряд и тренировки — наведён порядок</string>
     <string name="l10n_app_changelog_sleep_debt_daytime_stress_a_recovery_a92853f3">Недосып, дневной стресс, прогноз восстановления и навигация по дням</string>
-    <string name="l10n_app_changelog_sleep_figures_hr_zones_charging_calibration_b209b698">Sleep figures, HR zones, charging &amp; calibration - a major update</string>
+    <string name="l10n_app_changelog_sleep_figures_hr_zones_charging_calibration_b209b698">Показатели сна, пульсовые зоны, зарядка и калибровка — крупное обновление</string>
     <string name="l10n_app_changelog_sleep_fix_for_whoop_4_0_c7a1b13d">Исправление сна для WHOOP 4.0 + точные шаги на WHOOP 5/MG</string>
     <string name="l10n_app_changelog_sleep_from_whoop_4_on_more_efe5fd60">Сон с WHOOP 4 на большем числе прошивок (Mac)</string>
     <string name="l10n_app_changelog_sleep_keep_real_nights_when_the_0acb206a">Сон: сохраняем настоящие ночи, когда браслет снят</string>

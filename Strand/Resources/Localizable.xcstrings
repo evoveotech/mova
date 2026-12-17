@@ -125878,6 +125878,66 @@
             "state": "translated",
             "value": "Evoveo Tech. All rights reserved."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evoveo Tech. Alle Rechte vorbehalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evoveo Tech. Todos los derechos reservados."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evoveo Tech. Tous droits réservés."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evoveo Tech. Tutti i diritti riservati."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evoveo Tech. Wszelkie prawa zastrzeżone."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evoveo Tech. Todos os direitos reservados."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evoveo Tech. Все права защищены."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evoveo Tech. สงวนลิขสิทธิ์"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evoveo Tech. 保留所有权利。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evoveo Tech. 保留一切權利。"
+          }
         }
       }
     },
