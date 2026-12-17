@@ -285,9 +285,9 @@ struct StressView: View {
     /// `StressDaytimeLoading`.
     @ViewBuilder
     private func daytimeLoading() -> some View {
-        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+        VStack(alignment: .leading, spacing: MovaMetrics.gap) {
             SectionHeader("Today's Timeline", overline: "Intraday")
-            NoopCard(tint: StressRamp.calm) {
+            MovaCard(tint: StressRamp.calm) {
                 Text("Reading today's heart rate…")
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textTertiary)
@@ -626,7 +626,7 @@ struct StressView: View {
                         gradient: StressRamp.gradient,
                         valueRange: 0...3,
                         showsArea: true,
-                        height: NoopMetrics.chartHeight,
+                        height: MovaMetrics.chartHeight,
                         valueFormat: { StressTrace.formatLevel($0) },
                         accessibilityLabel: String(localized: "Stress trend"),
                         yDomain: 0...yTop
@@ -1340,8 +1340,8 @@ private struct StressPreviewHarness: View {
                     }
                 }
 
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 168), spacing: NoopMetrics.gap)],
-                          alignment: .leading, spacing: NoopMetrics.gap) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 168), spacing: MovaMetrics.gap)],
+                          alignment: .leading, spacing: MovaMetrics.gap) {
                     StatTile(label: "Stress", value: StressTrace.formatLevel(score),
                              caption: "of 3 · \(band.title)", accent: StressRamp.color(score))
                     StatTile(label: "Resting HR", value: "54 bpm", accent: StrandPalette.metricRose,
@@ -1354,7 +1354,7 @@ private struct StressPreviewHarness: View {
 
                 ChartCard(title: "Stress · M", subtitle: "Daily 0-3 proxy", trailing: "avg 1.5") {
                     TrendChart(points: sampleStressTrend(30), gradient: StressRamp.gradient,
-                               valueRange: 0...3, showsArea: true, height: NoopMetrics.chartHeight,
+                               valueRange: 0...3, showsArea: true, height: MovaMetrics.chartHeight,
                                valueFormat: { StressTrace.formatLevel($0) })
                 } footer: {
                     ChartFooter([("Today", StressTrace.formatLevel(score)), ("Average", "1.5"), ("Days", "30")])

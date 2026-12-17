@@ -276,7 +276,7 @@ struct RootTabView: View {
                     .padding(.horizontal, 14)
                     // Clear the floating tab bar with the same constant every screen uses, or the
                     // session bar sits on top of the tab labels.
-                    .padding(.bottom, NoopMetrics.tabBarClearance)
+                    .padding(.bottom, MovaMetrics.tabBarClearance)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }

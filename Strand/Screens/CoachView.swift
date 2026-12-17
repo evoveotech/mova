@@ -647,7 +647,7 @@ struct CoachView: View {
                     .onSubmit(saveRepairedKey)
                     .accessibilityLabel(coach.keyRejected ? Text("Corrected API key") : Text("API key"))
                 HStack {
-                    NoopButton("Update key", systemImage: "key.fill", kind: .primary, action: saveRepairedKey)
+                    MovaButton("Update key", systemImage: "key.fill", kind: .primary, action: saveRepairedKey)
                         .disabled(keyFix.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     Spacer()
                     if showKeyEditor && !coach.keyRejected {

@@ -111,9 +111,9 @@ struct TrainingLoadCard: View {
                     title: "Training Load",
                     subtitle: subtitle(for: tl),
                     trailing: latest.map { signed($0.balance) },
-                    height: NoopMetrics.chartHeight,
+                    height: MovaMetrics.chartHeight,
                     chart: {
-                        VStack(alignment: .leading, spacing: NoopMetrics.space2) {
+                        VStack(alignment: .leading, spacing: MovaMetrics.space2) {
                             legend
                             TrainingLoadChart(rows: rows)
                         }

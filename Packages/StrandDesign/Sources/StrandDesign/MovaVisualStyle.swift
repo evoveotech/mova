@@ -65,9 +65,9 @@ public struct MovaPanelSurface: View {
         // multiply their compositing work, so iOS uses one theme-aware fill and a thin tinted rim.
         // This changes decorative depth only; card geometry and the design-system colors stay the same.
         shape
-            .fill(NoopVisualStyle.surface)
+            .fill(MovaVisualStyle.surface)
             .overlay(shape.strokeBorder(
-                tint?.opacity(0.14) ?? NoopVisualStyle.borderHighlight.opacity(elevated ? 0.9 : 0.65),
+                tint?.opacity(0.14) ?? MovaVisualStyle.borderHighlight.opacity(elevated ? 0.9 : 0.65),
                 lineWidth: 0.8
             ))
             .opacity(surfaceOpacity)

@@ -964,7 +964,7 @@ struct MetricDetailView: View {
         let win = presentedSeries(for: effRange)
         let fellBack = effRange != range
         return ScrollView {
-            VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
+            VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
                 if loaded && win.isEmpty {
                     // No data in the entire history — keep the range bar for context, then the
                     // honest empty state (no scenic hero floating over nothing). Deliberately
@@ -1489,7 +1489,7 @@ struct MetricDetailView: View {
             title: isStepsDetail ? LocalizedStringKey("Historical trend") : LocalizedStringKey("\(metric.title)"),
             subtitle: subtitle,
             trailing: "\(heroValue) · \(asOf)",
-            height: NoopMetrics.chartHeight + (isStepsDetail ? 70 : 0),
+            height: MovaMetrics.chartHeight + (isStepsDetail ? 70 : 0),
             tint: metricDomain(metric).color
         ) {
             TrendChart(
@@ -1504,7 +1504,7 @@ struct MetricDetailView: View {
                 showsBars: MetricDetailSteps.showsBars(metricKey: metric.key,
                                                        preferredStyleRaw: trendChartStyleRaw),
                 baselineValue: personalBaseline,
-                height: NoopMetrics.chartHeight,
+                height: MovaMetrics.chartHeight,
                 valueFormat: { value in
                     isStepsDetail
                         ? MetricDetailSteps.valueLabel(value, resolution: stepsResolution)

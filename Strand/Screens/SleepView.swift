@@ -316,10 +316,10 @@ struct SleepView: View {
     private var alarmsEntry: some View {
         // Button OUTSIDE the card, as `InsightsView.whatMovesYouLink` and `LabBookView` do: with it inside,
         // only the row content answers a tap and the card's own padding is dead, so the same edge tap works
-        // on Android (where the whole `NoopCard` is clickable) and does nothing here.
+        // on Android (where the whole `MovaCard` is clickable) and does nothing here.
         Button { router.openAlarms() } label: {
-            NoopCard(tint: StrandPalette.restColor) {
-                HStack(spacing: NoopMetrics.gap) {
+            MovaCard(tint: StrandPalette.restColor) {
+                HStack(spacing: MovaMetrics.gap) {
                     Image(systemName: "alarm.fill")
                         .foregroundStyle(StrandPalette.restColor)
                         .accessibilityHidden(true)
@@ -1373,7 +1373,7 @@ struct SleepView: View {
     /// as the prior footer (`s.rem` / `s.deep` / `s.light` / `s.awake` over `s.total`) — no new numbers.
     @ViewBuilder
     private func stageBreakdownRows(_ s: Stages, palette: SleepStagePalette = .mova) -> some View {
-        VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
+        VStack(alignment: .leading, spacing: MovaMetrics.cardInnerSpacing) {
             stageBreakdownRow(.awake, minutes: s.awake, total: s.total, percent: stageSharePercent(.awake, s), palette: palette)
             stageBreakdownRow(.rem,   minutes: s.rem,   total: s.total, percent: stageSharePercent(.rem, s), palette: palette)
             stageBreakdownRow(.light, minutes: s.light, total: s.total, percent: stageSharePercent(.light, s), palette: palette)

@@ -190,7 +190,7 @@ public final class MovaMotionState: ObservableObject {
         let windows = NSApplication.shared.windows
             .filter { $0.styleMask.contains(.titled) }
             .map { WindowVisibility(onScreen: $0.isVisible && $0.occlusionState.contains(.visible)) }
-        let now = NoopMotionState.obscured(windows)
+        let now = MovaMotionState.obscured(windows)
         if windowObscured != now { windowObscured = now }
     }
     #endif
@@ -284,7 +284,7 @@ public struct CountUpText: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     // The system flag alone misses MOVA's own preference and Low Power Mode. Use the same
     // live gate as the decorative loops so a refresh cannot restart suppressed count-up work.
-    @ObservedObject private var motion = NoopMotionState.shared
+    @ObservedObject private var motion = MovaMotionState.shared
     private var poseStill: Bool { motion.poseStill(reduceMotion) }
 
     /// - Parameters:
@@ -373,7 +373,7 @@ private struct StaggeredAppear: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     // Lazy sections enter repeatedly while scrolling. Quiet motion must expose their final pose
     // immediately rather than scheduling another delayed entrance when they become visible.
-    @ObservedObject private var motion = NoopMotionState.shared
+    @ObservedObject private var motion = MovaMotionState.shared
     private var poseStill: Bool { motion.poseStill(reduceMotion) }
 
     func body(content: Content) -> some View {

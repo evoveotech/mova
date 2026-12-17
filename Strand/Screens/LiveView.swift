@@ -301,7 +301,7 @@ struct LiveView: View {
     private var bodyConsole: some View {
         card {
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: NoopMetrics.space6) {
+                HStack(alignment: .center, spacing: MovaMetrics.space6) {
                     LiveHeartReadout(activeIsWhoop: activeIsWhoop, activeIsOura: activeIsOura, hrMax: model.profile.hrMax)
                         .frame(minWidth: 260, maxWidth: 340)
                     Divider().overlay(StrandPalette.hairline)
@@ -719,7 +719,7 @@ struct LiveView: View {
     /// Disconnect (a stopped ring source would not reconnect for the night; Devices is where a ring is
     /// deactivated).
     private var ringControls: some View {
-        VStack(alignment: .leading, spacing: NoopMetrics.rowSpacing) {
+        VStack(alignment: .leading, spacing: MovaMetrics.rowSpacing) {
             Text(LiveRingCopy.status(ringPhase, streaming: ringStreaming))
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textSecondary)
@@ -732,7 +732,7 @@ struct LiveView: View {
     /// coordinator, so it can only reach the ring that is the live source. Enabled in every phase: a ring
     /// parked in `.authenticating` (#2303) is exactly the case this exists for.
     private var ringReconnectButton: some View {
-        NoopButton("Reconnect ring", systemImage: "arrow.clockwise",
+        MovaButton("Reconnect ring", systemImage: "arrow.clockwise",
                    kind: .primary, fullWidth: true) {
             model.reconnectOuraRing()
         }

@@ -1569,7 +1569,7 @@ struct SettingsView: View {
             title: "Live notifications",
             blurb: "Shown on the Lock Screen and in the Dynamic Island. A switch only hides one: MOVA still measures and records everything."
         ) {
-            VStack(alignment: .leading, spacing: NoopMetrics.rowSpacing) {
+            VStack(alignment: .leading, spacing: MovaMetrics.rowSpacing) {
                 liveNotificationSwitch("Live heart rate", isOn: $liveActivityEnabled,
                                        detail: "While the strap is connected.")
                 rowDivider
@@ -1584,7 +1584,7 @@ struct SettingsView: View {
 
     private func liveNotificationSwitch(_ title: LocalizedStringKey, isOn: Binding<Bool>,
                                         detail: LocalizedStringKey) -> some View {
-        VStack(alignment: .leading, spacing: NoopMetrics.space1) {
+        VStack(alignment: .leading, spacing: MovaMetrics.space1) {
             Toggle(isOn: isOn) {
                 Text(title)
                     .font(StrandFont.subhead)
@@ -1763,7 +1763,7 @@ struct SettingsView: View {
             title: "Sync",
             blurb: "How MOVA behaves while it pulls stored history from your strap."
         ) {
-            VStack(alignment: .leading, spacing: NoopMetrics.space2 + 2) {
+            VStack(alignment: .leading, spacing: MovaMetrics.space2 + 2) {
                 Toggle(isOn: $syncKeepScreenOn) {
                     Text("Keep screen on while syncing")
                         .font(StrandFont.subhead)
@@ -2011,7 +2011,7 @@ struct SettingsView: View {
             title: "Experimental · Oura ring all-day heart rate",
             blurb: "Oura ring only. Keeps your ring measuring heart rate through the day, standing it down only for your night. A WHOOP strap is not affected."
         ) {
-            VStack(alignment: .leading, spacing: NoopMetrics.rowSpacing) {
+            VStack(alignment: .leading, spacing: MovaMetrics.rowSpacing) {
                 Toggle(isOn: $ouraAllDayLiveHREnabled) {
                     Text("Oura ring: all-day heart rate & HRV")
                         .font(StrandFont.subhead)

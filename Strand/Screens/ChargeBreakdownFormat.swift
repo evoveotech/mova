@@ -224,7 +224,7 @@ enum ChargeBreakdownFormat {
 /// The same legacy R-R explanation on classic and Liquid Today.
 struct ChargeLegacyRRGapNote: View {
     var body: some View {
-        NoopCard(padding: 14, tint: StrandPalette.chargeColor) {
+        MovaCard(padding: 14, tint: StrandPalette.chargeColor) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "waveform.path.ecg")
                     .font(.system(size: 16, weight: .semibold))

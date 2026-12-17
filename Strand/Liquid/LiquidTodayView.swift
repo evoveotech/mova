@@ -868,7 +868,7 @@ struct LiquidTodayView: View {
             // READ-ONLY, like `stages`: the Stress tab keeps the interactive timeline and this mirrors
             // only the display. `DaytimeLoadLine` is the tab's OWN line, so the host cannot drift into
             // a second drawing of the same day.
-            NoopCard(tint: StressRamp.calm) {
+            MovaCard(tint: StressRamp.calm) {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Stress through the day").strandOverline()
                     if hostedStressHours.contains(where: { $0.level != nil }) {
@@ -2585,7 +2585,7 @@ private struct LiquidLiveHR: View {
                                  tint: tint, height: 92, animated: animated && isLive)
                 }
                 .frame(height: 92)
-                .clipShape(RoundedRectangle(cornerRadius: NoopMetrics.space2, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: MovaMetrics.space2, style: .continuous))
                 .contentShape(Rectangle())
                 .overlay { scrubReadout }
                 .onContinuousHover(coordinateSpace: .local) { phase in
@@ -2653,13 +2653,13 @@ private struct LiquidLiveHR: View {
                     path.move(to: CGPoint(x: x, y: 0))
                     path.addLine(to: CGPoint(x: x, y: geometry.size.height))
                 }
-                .stroke(tint, lineWidth: NoopMetrics.hairlineWidth)
+                .stroke(tint, lineWidth: MovaMetrics.hairlineWidth)
                 Circle().fill(tint).frame(width: 8, height: 8).position(x: x, y: y)
                 (Text("\(Int(series[index].rounded()))").font(StrandFont.captionNumber)
                     + Text(" bpm").font(StrandFont.caption))
                     .foregroundStyle(StrandPalette.textPrimary)
-                    .padding(.horizontal, NoopMetrics.space2)
-                    .padding(.vertical, NoopMetrics.space1)
+                    .padding(.horizontal, MovaMetrics.space2)
+                    .padding(.vertical, MovaMetrics.space1)
                     .background(StrandPalette.surfaceBase.opacity(0.9), in: Capsule())
                     .position(x: min(max(x, 48), max(48, width - 48)), y: 15)
             }

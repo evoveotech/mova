@@ -310,7 +310,7 @@ public struct ChargeSyncIndicator: View {
                     StrandPalette.liquidHeart.opacity(SyncRing.trackOpacity),
                     lineWidth: SyncRing.trackWidth
                 )
-                .padding(NoopMetrics.syncIndicatorArcInset)
+                .padding(MovaMetrics.syncIndicatorArcInset)
             Circle()
                 .trim(from: 0, to: phase.arc)
                 .stroke(
@@ -318,7 +318,7 @@ public struct ChargeSyncIndicator: View {
                     style: StrokeStyle(lineWidth: SyncRing.spinnerWidth, lineCap: .round)
                 )
                 .rotationEffect(.degrees(phase.degrees - 90))
-                .padding(NoopMetrics.syncIndicatorArcInset)
+                .padding(MovaMetrics.syncIndicatorArcInset)
             chunkNumber
         }
     }

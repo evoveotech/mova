@@ -240,7 +240,7 @@ final class QuietMotionCoverageTests: XCTestCase {
     func testGateReadsAllFourSignalsAndStaysLive() throws {
         let root = try repoRoot()
         let src = try String(contentsOf: root.appendingPathComponent(
-            "Packages/StrandDesign/Sources/StrandDesign/NoopMotion.swift"), encoding: .utf8)
+            "Packages/StrandDesign/Sources/StrandDesign/MovaMotion.swift"), encoding: .utf8)
         XCTAssertTrue(src.contains("reduceMotion || isLowPower || quietMotion || windowObscured"),
                       "poseStill must OR all four signals")
         // #2393: the window-visibility term is worthless if nothing ever sets it, and the three

@@ -2495,7 +2495,7 @@ struct TodayView: View {
             // READ-ONLY, like `stages`: the Stress tab keeps the interactive timeline and this mirrors
             // only the display. `DaytimeLoadLine` is the tab's OWN line, so the host cannot drift into
             // a second drawing of the same day.
-            NoopCard(tint: StressRamp.calm) {
+            MovaCard(tint: StressRamp.calm) {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Stress through the day").strandOverline()
                     if hostedStressHours.contains(where: { $0.level != nil }) {
@@ -3658,7 +3658,7 @@ struct TodayView: View {
             // freezing). We don't silently swap in another day's curve here; the honest empty state is the
             // parity-matched fix. The wording lives in `hrEmptyTitle` / `hrEmptyDetail`, which say what was
             // found rather than why. Mirrors the Android HeartRateTrendCard empty branch.
-            VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+            VStack(alignment: .leading, spacing: MovaMetrics.gap) {
                 SectionHeader("Heart Rate", overline: "\(selectedDayOverline)")
                 ChartCard(
                     title: "Beats per minute",

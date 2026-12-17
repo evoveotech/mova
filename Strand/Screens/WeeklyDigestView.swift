@@ -611,7 +611,7 @@ private struct DigestScoreCard: View {
             .contentShape(Circle())
             .onTapGesture { showScaleGuide = true }
             .popover(isPresented: $showScaleGuide, arrowEdge: .bottom) {
-                VStack(spacing: NoopMetrics.space1) {
+                VStack(spacing: MovaMetrics.space1) {
                     Text(summary.metric.localizedName)
                         .font(StrandFont.subhead.weight(.semibold))
                         .foregroundStyle(domain.color)

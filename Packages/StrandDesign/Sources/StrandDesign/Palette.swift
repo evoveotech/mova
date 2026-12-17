@@ -43,7 +43,7 @@ public extension Color {
         // A cache would also have removed the cost, and a cache is the wrong shape for it: it needs a
         // key, a lock (a dynamic provider can resolve off the main thread) and an eviction story, to
         // re-derive per frame a value that cannot change after this line. The tokens are `static let`
-        // (`NoopVisualStyle`, `StrandPalette`), so this runs once per token for the life of the process.
+        // (`MovaVisualStyle`, `StrandPalette`), so this runs once per token for the life of the process.
         // One declaration rather than two `let`s: watchOS resolves straight to the dark hex, so a separate
         // `lightComponents` would be unused on that platform and warn. A pair that is always read as a
         // whole has no such half.

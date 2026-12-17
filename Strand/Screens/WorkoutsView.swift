@@ -619,7 +619,7 @@ struct WorkoutsView: View {
     /// #459 / PERF: the live-workout button is `WorkoutStartControl`, a leaf that owns `AppModel` itself
     /// so this screen doesn't have to — see the comment on `profile`/`intelligence` above.
     private var workoutActionRow: some View {
-        HStack(spacing: NoopMetrics.rowSpacing) {
+        HStack(spacing: MovaMetrics.rowSpacing) {
             WorkoutStartControl()
                 .frame(maxWidth: .infinity)
             addWorkoutButton
