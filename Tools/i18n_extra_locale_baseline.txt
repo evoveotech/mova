@@ -15,6 +15,7 @@ MOVAWatchComplications/Localizable.xcstrings:it 25
 MOVAWatchComplications/Localizable.xcstrings:zh-Hans 25
 MOVAWatchComplications/Localizable.xcstrings:zh-Hant 25
 Strand/Resources/Localizable.xcstrings:it 179
+Strand/Resources/Localizable.xcstrings:th 9
 Packages/StrandDesign/Sources/StrandDesign/Resources/Localizable.xcstrings:it 0
 Packages/StrandDesign/Sources/StrandDesign/Resources/Localizable.xcstrings:ru 1
 Packages/StrandDesign/Sources/StrandDesign/Resources/Localizable.xcstrings:zh-Hans 0

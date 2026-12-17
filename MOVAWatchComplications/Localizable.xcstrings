@@ -62,7 +62,8 @@
             "state" : "translated",
             "value" : "%@ %lld"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "%@ %lld"}}
       }
     },
     "%@ calibrating": {
@@ -126,7 +127,8 @@
             "state" : "translated",
             "value" : "%@校準中"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "%@ การปรับระดับ"}}
       }
     },
     "%@ unavailable": {
@@ -190,7 +192,8 @@
             "state" : "translated",
             "value" : "%@不可用"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "%@ ไม่สามารถใช้ได้"}}
       }
     },
     "Charge": {
@@ -254,7 +257,8 @@
             "state": "translated",
             "value": "Energia"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "ชาร์จ"}}
       }
     },
     "Charge %lld out of 100": {
@@ -318,7 +322,8 @@
             "state" : "translated",
             "value" : "能量 %lld，滿分 100"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "ชาร์จ %lld จาก 100"}}
       }
     },
     "Charge %lld · %lld bpm%@": {
@@ -382,7 +387,8 @@
             "state" : "translated",
             "value" : "能量 %lld · %lld bpm%@"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "ชาร์จ %lld · %lld bpm%@"}}
       }
     },
     "Charge %lld%@": {
@@ -446,7 +452,8 @@
             "state" : "translated",
             "value" : "能量 %lld%@"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "ชาร์จ %lld%@"}}
       }
     },
     "Charge calibrating": {
@@ -510,7 +517,8 @@
             "state" : "translated",
             "value" : "能量校準中"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "กำลังปรับเทียบชาร์จ"}}
       }
     },
     "Charge calibrating, needs more data": {
@@ -574,7 +582,8 @@
             "state" : "translated",
             "value" : "能量校準中，需要更多資料"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "กำลังปรับเทียบชาร์จ ต้องการข้อมูลเพิ่ม"}}
       }
     },
     "Charge out of date, last synced %@. Open MOVA on iPhone.": {
@@ -728,7 +737,8 @@
             "state" : "translated",
             "value" : "能量資料已過期，上次同步 %@。請在 iPhone 上開啟 MOVA。"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "คะแนนชาร์จยังไม่อัปเดต ซิงก์ล่าสุด %@ เปิด NOOP บน iPhone"}}
       }
     },
     "Charge stale · %@": {
@@ -792,7 +802,8 @@
             "state" : "translated",
             "value" : "能量已過期 · %@"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "ชาร์จยังไม่อัปเดต · %@"}}
       }
     },
     "Charge unavailable": {
@@ -856,7 +867,8 @@
             "state" : "translated",
             "value" : "能量不可用"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "ยังไม่มีคะแนนชาร์จ"}}
       }
     },
     "Charge · %@": {
@@ -920,7 +932,8 @@
             "state" : "translated",
             "value" : "能量 · %@"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "ชาร์จ · %@"}}
       }
     },
     "Charge · cal": {
@@ -984,7 +997,8 @@
             "state" : "translated",
             "value" : "能量 · 校準"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "ชาร์จ · ปรับเทียบ"}}
       }
     },
     "Charge –": {
@@ -1048,7 +1062,8 @@
             "state" : "translated",
             "value" : "能量 –"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "ชาร์จ –"}}
       }
     },
     "Effort": {
@@ -1112,7 +1127,8 @@
             "state": "translated",
             "value": "Wysiłek"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "การออกแรง"}}
       }
     },
     "MOVA Charge": {
@@ -1176,7 +1192,8 @@
             "state": "translated",
             "value": "MOVA Energia"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "ค่า NOOP"}}
       }
     },
     "MOVA · open on iPhone": {
@@ -1330,7 +1347,8 @@
             "state" : "translated",
             "value" : "MOVA · 在 iPhone 上開啟"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "NOOP · เปิดบน iPhone"}}
       }
     },
     "MOVA. %@, %@, %@.": {
@@ -1394,7 +1412,8 @@
             "state" : "translated",
             "value" : "MOVA。%@、%@、%@。"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "NOOP. %@, %@, %@."}}
       }
     },
     "MOVA. No data yet, open MOVA on your iPhone to sync.": {
@@ -1548,7 +1567,8 @@
             "state" : "translated",
             "value" : "MOVA。暫無資料，請在 iPhone 上開啟 MOVA 進行同步。"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "ยังไม่มีข้อมูล เปิด NOOP บน iPhone เพื่อสอดคล้อง"}}
       }
     },
     "MOVA. Scores out of date, last synced %@. Open MOVA on iPhone to refresh.": {
@@ -1702,7 +1722,8 @@
             "state" : "translated",
             "value" : "MOVA。評分已過期，上次同步 %@。請在 iPhone 上開啟 MOVA 以重新整理。"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "NOOP. คะแนนหมดอายุ, สินครอน์ดล่าสุด %@ . เปิด NOOP บน iPhone เพื่อปรับปรุง"}}
       }
     },
     "No data, open MOVA on iPhone": {
@@ -1856,7 +1877,8 @@
             "state" : "translated",
             "value" : "無資料，請在 iPhone 上開啟 MOVA"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "ไม่มีข้อมูล เปิด NOOP บน iPhone"}}
       }
     },
     "Open MOVA": {
@@ -2010,7 +2032,8 @@
             "state" : "translated",
             "value" : "開啟 MOVA"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "เปิด NOOP"}}
       }
     },
     "Rest": {
@@ -2074,7 +2097,8 @@
             "state": "translated",
             "value": "Odpoczynek"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "การพักผ่อน"}}
       }
     },
     "Your Charge (recovery) on the watch face, with Effort and Rest in the rectangular card.": {
@@ -2138,7 +2162,8 @@
             "state": "translated",
             "value": "Twoje Energia (odzyskiwanie) na tarczy zegarka, z Wysiłek i Odpoczynek na prostokątnej karcie."
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "ชาร์จ (การฟื้นคืน) ของคุณบนหน้านาฬิกา, ด้วยการออกแรงและพักผ่อนในบัตรเหลี่ยม"}}
       }
     },
     "a while ago": {
@@ -2202,7 +2227,8 @@
             "state" : "translated",
             "value" : "一段時間前"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "เมื่อไม่นานแล้ว"}}
       }
     },
     "cal": {
@@ -2266,7 +2292,8 @@
             "state" : "translated",
             "value" : "校準"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "คาล"}}
       }
     },
     "old": {
@@ -2330,7 +2357,8 @@
             "state" : "translated",
             "value" : "過期"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "เก่า"}}
       }
     },
     "open iPhone": {
@@ -2394,7 +2422,8 @@
             "state" : "translated",
             "value" : "開啟 iPhone"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "เปิด iPhone"}}
       }
     },
     "stale": {
@@ -2458,7 +2487,8 @@
             "state" : "translated",
             "value" : "已過期"
           }
-        }
+        },
+        "th": {"stringUnit": {"state": "translated", "value": "โครงการ"}}
       }
     }
   },
