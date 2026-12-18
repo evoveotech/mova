@@ -155,7 +155,44 @@ xcodegen generate && xcodebuild -project Strand.xcodeproj -scheme Strand \
 | `tools-python.yml` | `unittest discover` over `Tools/` and `Tools/linux-capture` | ubuntu | **active**, NO path filter. The core `Tools/` suites assert on product source (`test_home_i18n.py` reads `TodayScreen.kt`, `AppModel.swift`, the xcstrings catalogues), so no path list describes its inputs. Runs on every PR and every push to `main`. |
 | `tools-python-windows.yml` | The `Tools/linux-capture` tests a second time, under legacy Windows console encodings | windows | **active**, path-filtered to `Tools/linux-capture/**`. Those tests read nothing outside their own package, and the runner bills at twice a Linux minute. |
 | `prune-stale-branches.yml` | Deletes branches whose PR merged or closed unmerged | ubuntu | **active**, weekly + dispatch |
+| `compliance-guard.yml` | App-store/Play pre-submission scan (`app-store-compliance` guard over the repo); any `[CRITICAL]` fails the job. Checks out `evoveotech/app-store-compliance` (upstream main + repo-waiver support, pending upstream merge) | ubuntu | **active**, path-filtered to app paths + weekly cron + dispatch |
 | `fork-testing-build.yml` / `fork-release.yml` | Staging / release builds (apk + mac + ios) | — | on dispatch |
+
+### The compliance gate (app-store / Play pre-submission scan)
+
+The [`app-store-compliance`](https://github.com/mjmirza/app-store-compliance) playbook's guard scans
+the repo for store-rejection patterns and exits 2 on any `[CRITICAL]`. It is wired in at four levels,
+so the same scan runs however a build starts:
+
+- **CI:** `.github/workflows/compliance-guard.yml` — clones the playbook and runs
+  `Tools/compliance-check.sh --enforce`. It checks out **our fork** `evoveotech/app-store-compliance`
+  (upstream `main` + the repo-waiver feature; flip back once upstream merges it).
+- **Android:** `app:complianceGuard` in `android/app/build.gradle.kts` — runs only on `*Release`/bundle
+  tasks or with `-PcomplianceCheck`. On Windows it invokes Git Bash **by absolute path**
+  (`C:\Program Files\Git\bin\bash.exe`): a bare `bash` resolves to the WSL launcher via CreateProcess.
+- **Apple:** `preBuildScripts` on the `Strand` + `MOVAiOS` targets in `project.yml` call
+  `Tools/compliance-check.sh` (re-run `xcodegen generate` after touching them).
+- **Agent hooks:** `.devin/hooks.v1.json` runs `.devin/hooks/compliance_adapter.py` on `exec` calls —
+  it translates Devin's payload to the `tool_info.command_line` shape the guard understands, so an
+  agent submit command is scanned before it runs. A user-level copy lives in Devin/Windsurf config.
+
+The playbook is **not vendored** — the wrapper resolves it from `~/repositories/app-store-compliance`,
+`$APP_STORE_COMPLIANCE_HOME`, or the installed hooks copy; with none found it skips cleanly (advisory)
+or fails (strict). Levers, weakest-first:
+
+- **`compliance-waivers.txt`** (repo root) — one finding id per line, `#`-comment carries the reason.
+  Waived findings print `[WAIVED]` and count in `Summary. ... waived=N`; they never silently drop.
+  Currently waives `APPLE-2.1-STAGING-BACKEND` (the flagged "localhost" strings are the Custom-AI
+  private-endpoint validator, not a backend the app calls). Requires the forked/patched guard.
+- **`APP_STORE_GUARD_OK=1`** — env or repo variable; lets a run pass with criticals standing. Broader
+  and unaudited; prefer waivers.
+- **`MOVA_COMPLIANCE_STRICT=1`** / `--enforce` — makes a missing playbook or criticals fail rather
+  than warn; used by CI.
+
+The scan proves code/config/manifests only. The human checks it cannot see (demo account, privacy
+labels matching runtime, screenshots, review notes) are recorded in `.app-review-readiness.json`
+(template in the playbook's `templates/`). MOVA ships build-from-source/sideloaded today, so findings
+map to a *future* store submission — the gate exists so that day is not a surprise.
 
 **The trap:** `swift-packages` does **NOT** compile the app targets. App-target Swift under
 `Strand/`, `StrandiOS/`, `StrandiOSShared/`, `StrandiOSWidgets/` and the watch targets is validated by

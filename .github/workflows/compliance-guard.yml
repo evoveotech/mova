@@ -5,9 +5,10 @@
 # rejection-risk findings surface before a submission build, not after review.
 # Findings are severity-ranked; any [CRITICAL] finding fails this job.
 #
-# Bypass: set the repository variable APP_STORE_GUARD_OK=1 to let a run pass
-# with findings (e.g. an intentional localhost AI-coach URL). Prefer fixing or
-# documenting the finding over leaving the override on.
+# False positives: record them in compliance-waivers.txt at the repo root with
+# the reason on the same line (prints as [WAIVED], never blocks). Broader
+# bypass: set the repository variable APP_STORE_GUARD_OK=1 to let a run pass
+# with findings. Prefer fixing or waiving over leaving the override on.
 #
 # The playbook is cloned at its latest main on each run: its rule pack is a
 # dated snapshot and warns when sources are >60 days unverified, so tracking
@@ -60,7 +61,9 @@ jobs:
       - name: Checkout compliance playbook
         uses: actions/checkout@v5
         with:
-          repository: mjmirza/app-store-compliance
+          # Fork tracks upstream main + the repo-waiver support (compliance-waivers.txt)
+          # this project uses; flip back to mjmirza/app-store-compliance once it merges.
+          repository: evoveotech/app-store-compliance
           ref: main
           path: app-store-compliance
 

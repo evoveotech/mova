@@ -22,12 +22,12 @@ val requestedReleaseBuild = gradle.startParameter.taskNames.any {
 
 android {
     namespace = "com.mova"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.mova.whoop"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 36
         versionCode = 558
         versionName = "12.1.0"
 
@@ -319,11 +319,11 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
 
-    // --- Home-screen widget (1.1.x: last line compatible with compileSdk 34) ---
+    // --- Home-screen widget (1.1.x: kept pinned; a newer Glance line is a separate upgrade) ---
     implementation("androidx.glance:glance-appwidget:1.1.1")
     // Glance's own POM pins work-runtime 2.7.1 (Oct 2021) — pre-Android-14. Pin a current one
-    // explicitly so the widget scheduler runs on a WorkManager that's maintained for targetSdk 34.
-    // (2.10+ needs compileSdk 35; 2.9.x is the ceiling for this module.)
+    // explicitly so the widget scheduler runs on a maintained WorkManager.
+    // (2.9.x is kept; moving to 2.10+ is a separate upgrade.)
     implementation("androidx.work:work-runtime-ktx:2.9.0")
 
     // --- Activity / lifecycle / navigation ---
@@ -349,7 +349,7 @@ dependencies {
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
 
     // --- Health Connect (optional native Android import of steps/HR/HRV/sleep/etc.) ---
-    // Pinned to alpha07: alpha11+ require compileSdk 35; this module is compileSdk 34.
+    // Pinned to alpha07; moving to alpha11+ is a separate upgrade.
     implementation("androidx.health.connect:connect-client:1.1.0-alpha07")
 
     // --- Unit / instrumentation tests ---
