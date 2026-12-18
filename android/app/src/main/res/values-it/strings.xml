@@ -811,12 +811,12 @@
     <string name="l10n_notifications_settings_screen_voip_calls_96c5a102">Chiamate VoIP</string>
     <string name="l10n_notifications_settings_screen_wrist_alerts_75581d51">Avvisi al polso</string>
     <string name="l10n_notifications_settings_screen_wrist_delivery_needs_notification_access_so_2a14e784">L\'invio al polso richiede l\'Accesso alle notifiche, così MOVA può sapere quali app inviano notifiche you. Nothing leaves this device. Your choices are saved now and apply automatically once access is granted.</string>
-    <string name="l10n_onboarding_screen_a_private_window_into_your_recovery_b8dd2ff2">Una finestra privata sul tuo recupero, sonno e carico. Letti direttamente dalla tua fascia, conservati solo su questo telefono.</string>
+    <string name="l10n_onboarding_screen_a_private_window_into_your_recovery_79205d89">Una finestra privata sul tuo recupero, sonno e carico. Letta direttamente dalla tua fascia — conservata su questo telefono, o nel nostro cloud se accedi.</string>
     <string name="l10n_onboarding_screen_a_quick_word_before_you_connect_5a29015a">Due parole prima di collegarti</string>
     <string name="l10n_onboarding_screen_a_quiet_ongoing_status_97bf2a44">Uno stato discreto e continuo</string>
     <string name="l10n_onboarding_screen_about_you_5c4698b6">Su di te</string>
     <string name="l10n_onboarding_screen_age_ff9f1ff3">Età</string>
-    <string name="l10n_onboarding_screen_all_your_data_none_of_the_6fc6f26d">tutti i tuoi dati, niente cloud</string>
+    <string name="l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c">i tuoi dati, il nostro cloud — o completamente offline</string>
     <string name="l10n_onboarding_screen_back_b52b36b7">Indietro</string>
     <string name="l10n_onboarding_screen_bring_your_history_5b8775c9">Porta la tua cronologia</string>
     <string name="l10n_onboarding_screen_dark_ae1ef014">Scuro</string>

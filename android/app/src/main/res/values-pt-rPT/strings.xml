@@ -713,12 +713,12 @@
     <string name="l10n_notifications_settings_screen_voip_calls_96c5a102">Chamadas VoIP</string>
     <string name="l10n_notifications_settings_screen_wrist_alerts_75581d51">Alertas de pulso</string>
     <string name="l10n_notifications_settings_screen_wrist_delivery_needs_notification_access_so_2a14e784">A entrega do pulso necessita de acesso à notificação para que o MOVA possa ler quais as aplicações que notificam you. Nothing leaves this device. Your choices are saved now and apply automatically once access is granted.</string>
-    <string name="l10n_onboarding_screen_a_private_window_into_your_recovery_b8dd2ff2">Uma janela privada para a tua recuperação, sono e esforço. Lida diretamente da tua bracelete, guardada apenas neste telemóvel.</string>
+    <string name="l10n_onboarding_screen_a_private_window_into_your_recovery_79205d89">Uma janela privada para a tua recuperação, sono e esforço. Lida diretamente da tua bracelete — guardada neste telemóvel, ou na nossa nuvem se iniciares sessão.</string>
     <string name="l10n_onboarding_screen_a_quick_word_before_you_connect_5a29015a">Uma palavra rápida antes de se ligar</string>
     <string name="l10n_onboarding_screen_a_quiet_ongoing_status_97bf2a44">Um estado tranquilo e contínuo</string>
     <string name="l10n_onboarding_screen_about_you_5c4698b6">Sobre ti</string>
     <string name="l10n_onboarding_screen_age_ff9f1ff3">Idade</string>
-    <string name="l10n_onboarding_screen_all_your_data_none_of_the_6fc6f26d">todos os teus dados, nada da cloud</string>
+    <string name="l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c">os teus dados, a nossa nuvem — ou totalmente offline</string>
     <string name="l10n_onboarding_screen_back_b52b36b7">Voltar</string>
     <string name="l10n_onboarding_screen_bring_your_history_5b8775c9">Traz o teu histórico</string>
     <string name="l10n_onboarding_screen_dark_ae1ef014">Escuro</string>

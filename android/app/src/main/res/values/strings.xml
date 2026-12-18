@@ -840,12 +840,12 @@
     <string name="l10n_notifications_settings_screen_voip_calls_96c5a102">VoIP calls</string>
     <string name="l10n_notifications_settings_screen_wrist_alerts_75581d51">Wrist alerts</string>
     <string name="l10n_notifications_settings_screen_wrist_delivery_needs_notification_access_so_2a14e784">Wrist delivery needs Notification Access so MOVA can read which apps notify you. Nothing leaves this device. Your choices are saved now and apply automatically once access is granted.</string>
-    <string name="l10n_onboarding_screen_a_private_window_into_your_recovery_b8dd2ff2">A private window into your recovery, sleep and strain. Read straight from your strap, kept only on this phone.</string>
+    <string name="l10n_onboarding_screen_a_private_window_into_your_recovery_79205d89">A private window into your recovery, sleep and strain. Read straight from your strap — kept on this phone, or in our cloud if you sign in.</string>
     <string name="l10n_onboarding_screen_a_quick_word_before_you_connect_5a29015a">A quick word before you connect</string>
     <string name="l10n_onboarding_screen_a_quiet_ongoing_status_97bf2a44">A quiet, ongoing status</string>
     <string name="l10n_onboarding_screen_about_you_5c4698b6">About you</string>
     <string name="l10n_onboarding_screen_age_ff9f1ff3">Age</string>
-    <string name="l10n_onboarding_screen_all_your_data_none_of_the_6fc6f26d">all your data, none of the cloud</string>
+    <string name="l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c">your data, our cloud — or fully offline</string>
     <string name="l10n_onboarding_screen_back_b52b36b7">Back</string>
     <string name="l10n_onboarding_screen_bring_your_history_5b8775c9">Bring your history</string>
     <string name="l10n_onboarding_screen_dark_ae1ef014">Dark</string>

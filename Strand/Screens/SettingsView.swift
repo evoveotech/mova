@@ -2358,7 +2358,7 @@ struct SettingsView: View {
         SettingsSection(
             icon: "info.circle.fill",
             title: "About",
-            blurb: "MOVA: all your data, none of the cloud."
+            blurb: "MOVA: your data, our cloud — or fully offline."
         ) {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 10) {

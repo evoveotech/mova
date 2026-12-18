@@ -374,14 +374,14 @@ private fun WelcomeStep() {
             }
             Spacer(Modifier.height(18.dp))
             Text(
-                uiString(R.string.l10n_onboarding_screen_all_your_data_none_of_the_6fc6f26d),
+                uiString(R.string.l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c),
                 style = MovaType.title2,
                 color = Palette.textSecondary,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                uiString(R.string.l10n_onboarding_screen_a_private_window_into_your_recovery_b8dd2ff2),
+                uiString(R.string.l10n_onboarding_screen_a_private_window_into_your_recovery_79205d89),
                 style = MovaType.body,
                 color = Palette.textTertiary,
                 textAlign = TextAlign.Center,

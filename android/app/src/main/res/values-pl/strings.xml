@@ -705,12 +705,12 @@
     <string name="l10n_notifications_settings_screen_voip_calls_96c5a102">Połączenia VoIP</string>
     <string name="l10n_notifications_settings_screen_wrist_alerts_75581d51">Alerty na nadgarstku</string>
     <string name="l10n_notifications_settings_screen_wrist_delivery_needs_notification_access_so_2a14e784">Dostawa na nadgarstek wymaga dostępu do powiadomień, aby MOVA mógł odczytać, które aplikacje powiadamiają you. Nothing leaves this device. Your choices are saved now and apply automatically once access is granted.</string>
-    <string name="l10n_onboarding_screen_a_private_window_into_your_recovery_b8dd2ff2">Prywatne okno na regenerację, sen i wysiłek. Czytaj prosto z paska, przechowywanego tylko na tym telefonie.</string>
+    <string name="l10n_onboarding_screen_a_private_window_into_your_recovery_79205d89">Prywatne okno na regenerację, sen i wysiłek. Odczytywane prosto z paska — przechowywane na tym telefonie, albo w naszej chmurze po zalogowaniu.</string>
     <string name="l10n_onboarding_screen_a_quick_word_before_you_connect_5a29015a">Krótkie słowo przed połączeniem</string>
     <string name="l10n_onboarding_screen_a_quiet_ongoing_status_97bf2a44">Spokojny, ciągły stan</string>
     <string name="l10n_onboarding_screen_about_you_5c4698b6">O tobie</string>
     <string name="l10n_onboarding_screen_age_ff9f1ff3">Wiek</string>
-    <string name="l10n_onboarding_screen_all_your_data_none_of_the_6fc6f26d">wszystkie Twoje dane, bez chmury</string>
+    <string name="l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c">Twoje dane, nasza chmura — albo całkowicie offline</string>
     <string name="l10n_onboarding_screen_back_b52b36b7">Wstecz</string>
     <string name="l10n_onboarding_screen_bring_your_history_5b8775c9">Przynieś swoją historię</string>
     <string name="l10n_onboarding_screen_dark_ae1ef014">Ciemny</string>
