@@ -46,7 +46,10 @@ class RowLevelSecurityTest extends BaseIntegrationTest {
     }
 
     private String registerAndGetToken(String email) throws Exception {
-        String body = json.writeValueAsString(Map.of("email", email, "password", "supersecret"));
+        String body = json.writeValueAsString(Map.of("email", email, "password", "supersecret",
+                "acceptedTermsVersion", "2.1",
+                "acceptedPrivacyVersion", "1.0",
+                "ageAttested", true));
         MvcResult result = mvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk()).andReturn();

@@ -1,7 +1,7 @@
 import XCTest
 @testable import Strand
 
-/// Per-weekday smart-alarm scheduling (PR #539, @hkuehl): the alarm only fires on selected weekdays.
+/// Per-weekday smart-alarm scheduling (PR #539): the alarm only fires on selected weekdays.
 /// Covers the pure date math (`AppModel.nextSmartAlarmDate`) and the picker's selection rules
 /// (`SmartAlarmView.alarmToggledWeekday` / `alarmWeekdayIsSelected` / `alarmWeekdaySummary`).
 ///

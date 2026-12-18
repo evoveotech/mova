@@ -78,9 +78,9 @@ docker run -p 8080:8080 \
 
 | Method | Path | Body | Description |
 |---|---|---|---|
-| `POST` | `/api/v1/auth/register` | `{email, password, displayName?}` | Create account |
+| `POST` | `/api/v1/auth/register` | `{email, password, displayName?, acceptedTermsVersion, acceptedPrivacyVersion, ageAttested}` | Create account (consent fields required — GDPR Art 9) |
 | `POST` | `/api/v1/auth/login` | `{email, password}` | Login with email+password |
-| `POST` | `/api/v1/auth/oauth` | `{provider, idToken, email}` | Login/register via Google/Apple |
+| `POST` | `/api/v1/auth/oauth` | `{provider, idToken, email, acceptedTermsVersion?, acceptedPrivacyVersion?, ageAttested?}` | Login/register via Google/Apple (consent fields required only when creating the account) |
 | `POST` | `/api/v1/auth/refresh` | `{refreshToken}` | Rotate tokens; old refresh revoked |
 | `POST` | `/api/v1/auth/logout` | `{refreshToken}` | Revoke refresh token |
 | `POST` | `/api/v1/auth/change-password` | `{currentPassword, newPassword}` | Change password (auth'd); revokes all sessions |

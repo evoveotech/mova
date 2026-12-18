@@ -214,7 +214,7 @@ public struct SkinTempSample: Equatable, Codable {
 /// is a real decode bug: the historical `skin_temp_raw` field is a RAW ADC on the WHOOP 4.0 (v24
 /// `@72`, "degC computed server-side" per the schema) but a CENTIDEGREE register on the 5/MG (v18
 /// `@73`). A single family-blind `raw/100` sent every 4.0 night ~8 °C low, below the 28 °C worn gate,
-/// so skin temp and the illness signal vanished (issue #938, reporter dpguglielmi's 4.0 capture).
+/// so skin temp and the illness signal vanished (issue #938, reporter 4.0 capture).
 ///
 /// - `.whoop5`: `raw / 100`. PROVEN on real 5/MG captures — `Whoop5HistoricalTests` reads worn 3057 =
 ///   30.6 °C and off-wrist 2247 = 22.5 °C, physically right on both ends. Unchanged.
@@ -417,12 +417,12 @@ public struct PpgWaveformSample: Equatable, Codable, Sendable {
 /// form rather than a decoded field set, and that is the deliberate choice:
 ///
 /// * The waveform is 500 three-byte slots holding signed 18-BIT samples, so no i16 blob can hold one and
-///   an i32 blob would be a third larger than the wire for no added meaning. @meta1971 measured the
-///   samples reaching ±126,977 over 13,178,493 of them, which settles the width question with data.
+/// an i32 blob would be a third larger than the wire for no added meaning. Field-measured, the
+///   samples reach ±126,977 over 13,178,493 of them, which settles the width question with data.
 /// * The 22 lead-off halfwords have no attested byte order — `LabradorR16.leadsOffIRaw` documents
 ///   little-endian as the consistent reading rather than a measured one — so a decoded column would bake
 ///   a guess into storage. Verbatim bytes let a later re-reading happen with no re-pull, which is what
-///   @meta1971 asked for on this issue and the reason the whole 46-byte trailer is kept as it arrives.
+///   was asked for on this issue and the reason the whole 46-byte trailer is kept as it arrives.
 /// * Keeping the header too costs 26 bytes and removes every "we stored quality but not progress" call
 ///   from the schema. `Whoop5Ecg.parseR16` is the reader, already pinned byte-for-byte against fixtures
 ///   by `Whoop5EcgR16Tests`, so the row needs no decoder of its own.

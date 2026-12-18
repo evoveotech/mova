@@ -306,7 +306,7 @@ final class TestBundleAssemblerTests: XCTestCase {
         XCTAssertEqual(TestBundleAssembler.fairAllowances(sizes: [("only", 999)], budget: 42), ["only": 42])
     }
 
-    /// The redaction contract for the Oura sidecars (PR review, legacy): the ONLY PII in a raw line is the
+    /// The redaction contract for the Oura sidecars (PR review): the ONLY PII in a raw line is the
     /// ring id, and redactEntries masks it to `<device>` — but ONLY because the producer writes it as a
     /// canonical dashed `uuidString`, the shape the dash-anchored UUID rule matches. This pins that contract
     /// against a representative line in the EXACT `OuraRawDumpLine.encode` shape (schema/deviceId/utc/iso/hex)

@@ -147,7 +147,7 @@ object RawSensorExport {
      * caller took the default — so after a strap re-add this exported the legacy id's streams rather than
      * the strap the user is actually wearing, silently, in the CSV people attach to bug reports. That is
      * the #172/#175 defect exactly: a defaulted strap id that no caller overrides. Removing the default
-     * makes the compiler ask, which is stronger than remembering. (Ported from tanarchytan/mova e4f508f.)
+     * makes the compiler ask, which is stronger than remembering. (Ported from/mova e4f508f.)
      */
     suspend fun export(context: Context, repo: WhoopRepository, deviceId: String) {
         runCatching {

@@ -8,7 +8,7 @@ import StrandAnalytics   // WorkoutsTrace: the dedup-decision line formatter for
 ///   - "whoop"        — WhoopImporter (imported WHOOP session)
 ///   - "apple_health" / "apple-health" — AppleHealthImport
 ///   - "manual"       — AppModel.endWorkout (v1.67 live session) AND the retro add/edit sheet
-///   - "my-whoop-mova"— legacy IntelligenceEngine detected bouts (source == the computed deviceId,
+/// - "my-whoop-mova"— legacy IntelligenceEngine detected bouts (source == the computed deviceId,
 ///                       i.e. it ends in "-mova"). These remain readable/editable but are no longer
 ///                       created or reconciled by `analyzeRecent`.
 ///

@@ -30,7 +30,10 @@ class SyncApiTest extends BaseIntegrationTest {
                 "+" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 8) + "@");
         String body = json.writeValueAsString(Map.of(
                 "email", unique,
-                "password", "supersecret"));
+                "password", "supersecret",
+                "acceptedTermsVersion", "2.1",
+                "acceptedPrivacyVersion", "1.0",
+                "ageAttested", true));
         MvcResult result = mvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))

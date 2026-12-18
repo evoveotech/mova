@@ -66,7 +66,7 @@ extension WhoopStore {
     /// Rolling retention for the v48 ECG table (twin of Kotlin `ECG_WAVEFORM_RETENTION_ROWS`), #2847.
     ///
     /// 36,000 = 60 x 600: SIXTY READINGS AT THE STRAP'S OWN TEN-MINUTE SESSION LIMIT, which is the unit
-    /// this data actually arrives in. @meta1971's month on one MG is the measurement behind the figure:
+    /// this data actually arrives in. the month on one MG is the measurement behind the figure:
     /// 140 readings in 31 days, about 4.5 a day, a median of roughly 3 minutes (182 records), and 7 of
     /// the 140 reaching the 10-minute cap. So the same 36,000 rows holds about 198 readings and 44 days
     /// of that shape, and still 60 readings and 13 days if every single one ran to the strap's limit.

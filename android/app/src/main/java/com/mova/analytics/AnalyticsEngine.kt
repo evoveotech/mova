@@ -45,7 +45,7 @@ object AnalyticsEngine {
 
     /**
      * Skip the redundant calendar-day re-read in [IntelligenceEngine.analyzeRecent]'s per-day scan
-     * (#997, legacy). For a PAST day the night window [nightLo, nightHi] reads through to the NEXT
+     * (#997). For a PAST day the night window [nightLo, nightHi] reads through to the NEXT
      * local midnight, so the calendar day [dayLo, dayHi] is a strict SUBSET of the hr/steps/gravity
      * streams already in memory — the dayHr/daySteps/dayGravity re-reads (~60 per pass, including the
      * big ~86k-row HR ones) re-query rows the caller already holds. When the day span is a
@@ -77,7 +77,7 @@ object AnalyticsEngine {
 
     /**
      * Pair the strap's WRIST_OFF/WRIST_ON events into off-wrist [start, end) intervals for the sleep
-     * detector's fractional wear filter (#500; design credited to j0b-dev's #504). Each WRIST_OFF opens
+     * detector's fractional wear filter (#500; design from the #504). Each WRIST_OFF opens
      * an interval that closes at the next WRIST_ON, or at [windowEnd] if the strap is still off at the
      * end of the read window. An unmatched tail may end earlier when sustained valid HR resumes;
      * explicit OFF/ON pairs are never shortened. Events need not be pre-sorted; kinds are formatted "NAME(n)" (e.g.
@@ -951,7 +951,7 @@ object AnalyticsEngine {
         // window may include adjacent-day samples, so filter to the LOCAL-day key
         // dayString(ts, tzOffset)==day first (#277).
         //
-        // Reading byte @57 ALONE and summing it (the old bug, #132/#276/#316: exzanimo saw ~24× too
+        // Reading byte @57 ALONE and summing it (the old bug, #132/#276/#316: a report saw ~24× too
         // many steps) both ignored the high byte and summed a running total — exploding the count to
         // ~10M/day. Decoding the full u16 and summing wrap-aware DELTAS yields a sane ~14k. ESTIMATE
         // only — not cloud/clinical parity.

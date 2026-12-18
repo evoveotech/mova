@@ -2278,7 +2278,7 @@ private fun stageInsightLine(label: String, minutes: Double, percent: Int): Stri
  * label — so the breakdown rows, the timeline rows and the insight line all read ONE apportionment: they
  * agree with each other and add up, instead of four independent roundings landing on 99/101. The bar
  * fills still track the raw minutes/total fraction. 0 for a night with no minutes. Twin of the Swift
- * SleepView.stageSharePercent. (tanarchytan)
+ * SleepView.stageSharePercent.
  */
 internal fun stageSharePercent(label: String, s: Stages): Int {
     val p = StagePercentages.wholePercentages(listOf(s.awake, s.light, s.deep, s.rem)) ?: return 0

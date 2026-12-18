@@ -422,7 +422,7 @@ final class Repository: ObservableObject {
     /// nothing downstream healed it — `mergeDaily` only bridges imported/computed/phone, never two straps.
     /// Columns that only mean something together move as a GROUP, whole and from one row, so a sleep total
     /// never sits beside another strap's stage minutes: the sleep block, and the raw red/IR PPG pair.
-    /// Across-bucket precedence (`mergeDaily`) is untouched. Ported from tanarchytan/mova @de370b85, reduced
+    /// Across-bucket precedence (`mergeDaily`) is untouched. Ported, reduced
     /// to the columns this DailyMetric carries. Byte-identical twin of Kotlin WhoopRepository.coalesceDay.
     nonisolated static func coalesceDay(_ winner: DailyMetric, _ filler: DailyMetric) -> DailyMetric {
         let sleepFromFiller = winner.totalSleepMin == nil && winner.efficiency == nil &&

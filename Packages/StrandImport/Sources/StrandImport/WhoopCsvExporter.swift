@@ -158,7 +158,7 @@ public enum WhoopCsvExporter {
                 num(d.lightMin), num(d.deepMin), num(d.remMin),
                 // Awake duration is MINUTES; when absent leave the cell empty. (Falling back to the
                 // disturbance COUNT exported a wrong unit that round-tripped on reimport — PR #97
-                // review, tigercraft4.)
+                // review.)
                 num(s["awake_min"]),
                 // "Sleep efficiency %" is WHOOP's 0–100 column → convert the stored 0–1 fraction up,
                 // mirroring the Day Strain conversion above (importer scales it back down).

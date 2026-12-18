@@ -918,7 +918,7 @@ object MovaPrefs {
         of(context).edit().putStringSet(KEY_SMART_ALARM_WEEKDAYS, clean).apply()
     }
 
-    /** Per-weekday wake-time OVERRIDES (reimpl of @MumiZed's PR #554): a map of Calendar.DAY_OF_WEEK
+    /** Per-weekday wake-time OVERRIDES (reimpl of PR #554): a map of Calendar.DAY_OF_WEEK
      *  (1=Sun…7=Sat) → minute-of-day. A day with no entry uses the default [smartAlarmMinutes]. Stored as
      *  a "dow:minute" string set; only valid days (1…7) and minutes [0,1440) survive a load, so a corrupt
      *  entry can never schedule a bogus time. Empty = no overrides (the pre-#554 behaviour). */
@@ -1412,7 +1412,7 @@ object MovaPrefs {
         of(context).edit().putLong(KEY_REPORT_LAST_WORKOUT_TS, ts).apply()
     }
 
-    /** Caffeine late-intake nudge (PR#566, mvanhorn), opt-in, default OFF. When on, the Caffeine card
+    /** Caffeine late-intake nudge (PR#566), opt-in, default OFF. When on, the Caffeine card
      *  shows a cutoff time (the latest you can have caffeine and still clear it below a target residual by
      *  bedtime) and flags an intake logged after that cutoff. [KEY_CAFFEINE_BEDTIME_MIN] is the user's
      *  bedtime as minutes-since-midnight (default 23:00) the cutoff is computed back from. On-device, no

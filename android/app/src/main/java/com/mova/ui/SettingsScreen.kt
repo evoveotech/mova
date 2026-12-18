@@ -1417,7 +1417,7 @@ fun SettingsScreen(
                     )
                 }
                 // #1545: sits directly under the Effort SCALE row on purpose. It shipped in the
-                // experimental block beside the sleep-staging toggles, where @dofimn could not find it —
+                // experimental block beside the sleep-staging toggles, where it could not be found —
                 // a setting built for a specific report is no use if the person who asked for it cannot
                 // locate it. The two rows are different concepts (that one is the display AXIS, this one
                 // is the computation RECIPE) but a user asking "how is my Effort worked out" reaches for

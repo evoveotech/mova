@@ -160,10 +160,6 @@
     <string name="today_customize_show">%1$s tonen</string>
     <string name="terms_title">Voordat je MOVA gebruikt</string>
     <string name="terms_subtitle">Lees de punten hieronder en bevestig daarna elke verklaring.</string>
-    <string name="terms_point_independent_head">Onafhankelijk: niet verbonden aan WHOOP</string>
-    <string name="terms_point_independent_body">MOVA is een onofficieel project: niet verbonden aan, goedgekeurd door of gesponsord door WHOOP, Inc. \"WHOOP\" is hun handelsmerk en wordt alleen gebruikt om de hardware te benoemen waarmee MOVA werkt.</string>
-    <string name="terms_point_tos_head">Het gebruik van MOVA kan in strijd zijn met de Servicevoorwaarden van WHOOP</string>
-    <string name="terms_point_tos_body">Gebruik het alleen met een apparaat dat je bezit, om je eigen gegevens te lezen. Of je het gebruikt (en welk effect dat heeft op je WHOOP-account, abonnement, apparaat of garantie) is jouw beslissing en geheel jouw risico.</string>
     <string name="terms_point_experimental_head">Experimenteel: op eigen risico</string>
     <string name="terms_point_experimental_body">MOVA communiceert met de firmware van je bandje via een onofficieel, onafhankelijk in kaart gebracht protocol. Er blijft een restrisico voor het apparaat, de gegevens erop en de verbinding met officiële diensten. Dat risico neem jij op je.</string>
     <string name="terms_point_medical_head">Geen medisch hulpmiddel, geen medisch advies</string>
@@ -172,8 +168,6 @@
     <string name="terms_point_warranty_body">MOVA is gratis en wordt geleverd \"zoals het is\", zonder garantie. De aansprakelijkheid is beperkt tot het maximum dat de wet die op jou van toepassing is toestaat, en niets hierin neemt bescherming weg die je lokale wet ons niet laat wegnemen.</string>
     <string name="terms_footer">De volledige voorwaarden staan in TERMS.md, dat met MOVA wordt meegeleverd. Dit is geen juridisch advies.</string>
     <string name="terms_attest_head">Bevestig elk van deze punten:</string>
-    <string name="terms_attest_not_affiliated">Ik ben geen werknemer, contractant of gelieerde partij van WHOOP, en ik gebruik MOVA niet namens WHOOP.</string>
-    <string name="terms_attest_own_device">Ik bezit het WHOOP-apparaat dat ik met MOVA ga gebruiken en gebruik het alleen om mijn eigen gegevens te openen. Dat is mijn beslissing en mijn risico, inclusief elk effect op mijn WHOOP-account, abonnement, apparaat of garantie, en het kan in strijd zijn met de Servicevoorwaarden van WHOOP.</string>
     <string name="terms_attest_asis">Ik begrijp dat MOVA onofficieel en experimenteel is, gratis en \"zoals het is\" wordt geleverd zonder garantie, en geen medisch hulpmiddel of medisch advies is.</string>
     <string name="terms_attest_liability">Voor zover de wet het toestaat, zal ik het MOVA-project en zijn bijdragers niet aansprakelijk stellen voor verlies of schade die voortkomt uit mijn gebruik ervan.</string>
     <string name="terms_checkbox">Ik heb deze voorwaarden gelezen en ga ermee akkoord, en ik gebruik MOVA met mijn eigen apparaat en mijn eigen gegevens, op eigen risico.</string>
@@ -1189,7 +1183,7 @@
     <string name="l10n_app_changelog_a_sync_chip_on_today_clearer_37682fc9">Een synchronisatielabel op Vandaag, duidelijkere waarschuwingen over de klok van het bandje, en volledig Duits</string>
     <string name="l10n_app_changelog_a_whole_new_look_titanium_gold_b40e0108">Een compleet nieuwe look - \"Titanium en goud\"</string>
     <string name="l10n_app_changelog_a_whoop_style_today_chart_clearer_9bdd13ff">Een Vandaag-grafiek in WHOOP-stijl, duidelijkere slaaptijden - en een grote iPhone-update</string>
-    <string name="l10n_app_changelog_accuracy_reliability_accessibility_a_big_community_43c3787d">Nauwkeurigheid, betrouwbaarheid en toegankelijkheid - een grote golf fixes uit de community</string>
+    <string name="l10n_app_changelog_accuracy_reliability_accessibility_a_big_community_43c3787d">Nauwkeurigheid, betrouwbaarheid en toegankelijkheid - een grote golf fixes</string>
     <string name="l10n_app_changelog_android_bottom_tab_bar_99b41cad">Android: tabbalk onderaan</string>
     <string name="l10n_app_changelog_android_faster_sync_skin_temp_sync_4f774d79">Android: snellere synchronisatie, huidtemperatuur, synchronisatiestatus, basis voor wekkers</string>
     <string name="l10n_app_changelog_android_gps_route_distance_fix_817a80d6">Android: fix voor afstand van GPS-route</string>
@@ -1355,7 +1349,7 @@
     <string name="l10n_app_changelog_sleep_and_recovery_for_whoop_4_c8f44a56">Slaap en herstel voor WHOOP 4.0-bandjes op de firmware die we niet konden lezen</string>
     <string name="l10n_app_changelog_sleep_charge_and_workouts_cleaned_up_e21a5381">Slaap, Lading en workouts, opgeruimd</string>
     <string name="l10n_app_changelog_sleep_debt_daytime_stress_a_recovery_a92853f3">Slaaptekort, stress overdag, een herstelvoorspelling en navigatie per dag</string>
-    <string name="l10n_app_changelog_sleep_figures_hr_zones_charging_calibration_b209b698">Slaapcijfers, hartslagzones, opladen en kalibratie - een grote update gedreven door de community</string>
+    <string name="l10n_app_changelog_sleep_figures_hr_zones_charging_calibration_b209b698">Slaapcijfers, hartslagzones, opladen en kalibratie - een grote update</string>
     <string name="l10n_app_changelog_sleep_fix_for_whoop_4_0_c7a1b13d">Slaapfix voor WHOOP 4.0 + nauwkeurige stappen voor WHOOP 5/MG</string>
     <string name="l10n_app_changelog_sleep_from_whoop_4_on_more_efe5fd60">Slaap van WHOOP 4 op meer firmware (Mac)</string>
     <string name="l10n_app_changelog_sleep_keep_real_nights_when_the_0acb206a">Slaap: echte nachten blijven bewaard als het bandje af gaat</string>

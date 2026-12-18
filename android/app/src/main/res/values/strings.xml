@@ -177,10 +177,10 @@
          `TermsGateView`. The binding text is in the terms gate code — bump Terms.CURRENT_VERSION on material change. -->
     <string name="terms_title">Before you use MOVA</string>
     <string name="terms_subtitle">Please read the points below, then confirm each statement.</string>
-    <string name="terms_point_independent_head">Independent: not affiliated with WHOOP</string>
-    <string name="terms_point_independent_body">MOVA is an unofficial project: not affiliated with, endorsed by, or sponsored by WHOOP, Inc. \"WHOOP\" is their trademark, used only to name the hardware MOVA works with.</string>
-    <string name="terms_point_tos_head">Using MOVA may breach WHOOP\'s Terms of Service</string>
-    <string name="terms_point_tos_body">Use it only with a device you own, to read your own data. Whether to use it (and any effect on your WHOOP account, subscription, device, or warranty) is your decision, and your risk alone.</string>
+    <string name="terms_point_independent_head">Independent: not affiliated with any device maker</string>
+    <string name="terms_point_independent_body">MOVA is an unofficial project: not affiliated with, endorsed by, or sponsored by WHOOP, Inc., Oura, Polar, Xiaomi, or any other device maker. Their trademarks are used only to name the hardware MOVA works with.</string>
+    <string name="terms_point_tos_head">Using MOVA may breach your device maker\'s Terms of Service</string>
+    <string name="terms_point_tos_body">Use it only with a device you own, to read your own data. Whether to use it (and any effect on your device-maker account, subscription, the device itself, or its warranty) is your decision, and your risk alone.</string>
     <string name="terms_point_experimental_head">Experimental: at your own risk</string>
     <string name="terms_point_experimental_body">MOVA talks to your strap\'s firmware over an unofficial, independently-mapped protocol. There is a residual risk to the device, its data, and its connection to official services. You assume that risk.</string>
     <string name="terms_point_medical_head">Not a medical device, not medical advice</string>
@@ -191,8 +191,8 @@
     <!-- Affirmative attestations: each is a SEPARATE tick, all required before Accept enables. English is
          the binding wording (mirrors macOS `Terms.attestations`); the gate text is the full terms. -->
     <string name="terms_attest_head">Please confirm each of these:</string>
-    <string name="terms_attest_not_affiliated">I am not a WHOOP employee, contractor, or affiliate, and I am not using MOVA on WHOOP\'s behalf.</string>
-    <string name="terms_attest_own_device">I own the WHOOP device I will use with MOVA and will only use it to access my own data. Doing so is my decision and my risk, including any effect on my WHOOP account, subscription, device, or warranty, and it may breach WHOOP\'s Terms of Service.</string>
+    <string name="terms_attest_not_affiliated">I am not an employee, contractor, or affiliate of WHOOP or of any other device maker MOVA works with, and I am not using MOVA on their behalf.</string>
+    <string name="terms_attest_own_device">I own each device I will use with MOVA and will only use it to access my own data. Doing so is my decision and my risk, including any effect on my device-maker account, subscription, device, or warranty, and it may breach that maker\'s Terms of Service.</string>
     <string name="terms_attest_asis">I understand MOVA is unofficial and experimental, is provided free and \"as is\" with no warranty, and is not a medical device or medical advice.</string>
     <string name="terms_attest_liability">To the fullest extent the law allows, I will not hold the MOVA project or its contributors liable for any loss or damage arising from my use of it.</string>
     <string name="terms_checkbox">I have read and accept these terms, and I\'m using MOVA with my own device and my own data, at my own risk.</string>
@@ -2916,7 +2916,7 @@
     <string name="workouts_screen_active_calorie_heatmap_last_13_weeks">Active-calorie heatmap, last 13 weeks</string>
     <string name="workouts_screen_add_workout">Add Workout</string>
     <string name="compare_screen_add_metric">Add metric</string>
-    <string name="smart_alarm_screen_armed_strap_itself_so_can_buzz">Armed on the strap itself, so it can buzz at your wake time even if your phone is asleep or MOVA is closed. Sends the exact alarm command the official app sends, confirmed buzzing on a real WHOOP 4.0 (community wire capture + on-device test, #535). Keep a backup alarm for anything you truly can\'t miss.</string>
+    <string name="smart_alarm_screen_armed_strap_itself_so_can_buzz">Armed on the strap itself, so it can buzz at your wake time even if your phone is asleep or MOVA is closed. Sends the exact alarm command the official app sends, confirmed buzzing on a real WHOOP 4.0 (public wire capture + on-device test, #535). Keep a backup alarm for anything you truly can\'t miss.</string>
     <string name="health_screen_awaiting_strap">Awaiting strap</string>
     <string name="live_workout_screen_below_zone_1">Below Zone 1</string>
     <string name="settings_screen_browse_files">Browse files</string>

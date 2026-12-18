@@ -31,6 +31,16 @@ public class UserAccount {
 
     private String suspendedReason;
 
+    // Legal consent record (GDPR Art 9(2)(a) / Art 7): which text was accepted,
+    // the minimum-age attestation, and the server-side acceptance timestamp.
+    private String termsVersion;
+
+    private String privacyVersion;
+
+    private Boolean ageAttested;
+
+    private Instant consentedAt;
+
     @Column(name = "created_at", updatable = false)
     private Instant createdAt;
 

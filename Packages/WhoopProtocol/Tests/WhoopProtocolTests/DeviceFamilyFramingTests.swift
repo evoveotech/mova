@@ -319,8 +319,8 @@ final class DeviceFamilyFramingTests: XCTestCase {
         XCTAssertEqual(body, Self.hex("040100f15365be0f2f980000000000000000071e"))
         XCTAssertEqual(AlarmPayload.disableRev2(), [0x02, 0xFF])
         XCTAssertEqual(AlarmPayload.runAlarmRev2(), [0x02, 0x01])
-        // #926: overallLoop counts the repeats AFTER the first pulse (hardware-confirmed on a 5/MG by
-        // @dwehrmann), so ONE buzz is 0 — and that is byte-for-byte the literal both send() paths shipped
+        // #926: overallLoop counts the repeats AFTER the first pulse (hardware-confirmed on a 5/MG),
+        // so ONE buzz is 0 — and that is byte-for-byte the literal both send() paths shipped
         // for years, which is why the old single buzz was the observed behaviour.
         XCTAssertEqual(MaverickHaptics.notificationBuzz(loops: 1),
                        [0x01, 47, 152, 0, 0, 0, 0, 0, 0, 0, 0, 0])

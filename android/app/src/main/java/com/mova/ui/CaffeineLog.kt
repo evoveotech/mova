@@ -115,7 +115,7 @@ internal fun removeCaffeineIntake(context: Context, id: String): List<CaffeineIn
     return next
 }
 
-// MARK: - Cutoff window (PR#566, mvanhorn) — local-time helpers over the pure CaffeineDecay math.
+// MARK: - Cutoff window (PR#566) — local-time helpers over the pure CaffeineDecay math.
 
 /** Minutes since local midnight for an epoch-seconds timestamp — so an intake's clock time can be
  *  compared against the cutoff. Pure given a fixed clock; uses the device timezone. */
@@ -147,7 +147,7 @@ fun CaffeineLogCard() {
     val nowSec = System.currentTimeMillis() / 1000L
     val estimate = CaffeineActiveEstimate.compute(intakes, nowSec)
 
-    // Cutoff nudge (PR#566, mvanhorn) — opt-in, default OFF. SharedPreferences isn't reactive, so the
+    // Cutoff nudge (PR#566) — opt-in, default OFF. SharedPreferences isn't reactive, so the
     // toggle + bedtime mirror into local state and write straight through. The cutoff time is derived
     // purely from the bedtime via CaffeineDecay; no notification — a quiet inline hint only.
     var cutoffEnabled by remember { mutableStateOf(MovaPrefs.caffeineCutoffEnabled(context)) }
@@ -173,7 +173,7 @@ fun CaffeineLogCard() {
 
                 CaffeineDivider()
 
-                // Cutoff nudge (PR#566, mvanhorn): the latest you can have caffeine and still clear most of
+                // Cutoff nudge (PR#566): the latest you can have caffeine and still clear most of
                 // it by bed. Opt-in. When on, shows the cutoff time (derived from your bedtime) and flags a
                 // late intake below. A guide from the same half-life model, not a rule.
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

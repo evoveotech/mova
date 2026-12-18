@@ -109,7 +109,7 @@ class WorkoutHrDeviceKeyTest {
     }
 
     @Test fun `manual workout on a re-added strap reads the active union, not the stale my-whoop`() {
-        // #836/#928 (bartmuskala): a manual workout is always stored under deviceId "my-whoop"
+        // #836/#928: a manual workout is always stored under deviceId "my-whoop"
         // (WorkoutEditing.buildManualRow), regardless of which strap actually recorded the live HR. On a
         // re-added or second strap, the live trace banks under the strap's fresh id ("whoop-aabbcc"), not
         // under "my-whoop" — so reading only "my-whoop" (the pre-fix behaviour) hit an empty window and
@@ -121,7 +121,7 @@ class WorkoutHrDeviceKeyTest {
     }
 
     @Test fun `passing the canonical id as activeStrapId defeats the union entirely`() {
-        // #1601 (bartmuskala again, same symptom as the test above): the union fix only works if the
+        // #1601 (same symptom as the test above): the union fix only works if the
         // caller HANDS IT the active strap. `fillWorkoutHrFromStrap` took a `strapDeviceId` defaulting to
         // the canonical id and both UI call sites left it defaulted, so an imported row resolved to the
         // canonical id ALONE — while the detail sheet's chart, zones and HR-recovery resolved the real

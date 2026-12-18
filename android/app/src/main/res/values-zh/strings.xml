@@ -72,10 +72,6 @@
     <string name="today_customize_show">显示%1$s</string>
     <string name="terms_title">在使用 MOVA 之前</string>
     <string name="terms_subtitle">请仔细阅读以下要点，并确认每一项声明。</string>
-    <string name="terms_point_independent_head">独立开发：与 WHOOP 无关</string>
-    <string name="terms_point_independent_body">MOVA 是一个非官方的独立开源项目：未隶属、未获授权也未由 WHOOP, Inc. 赞助。“WHOOP”仅为其商标，在此仅用于说明 MOVA 所适配的硬件设备。</string>
-    <string name="terms_point_tos_head">使用 MOVA 可能违反 WHOOP 的服务条款</string>
-    <string name="terms_point_tos_body">请仅在您个人拥有的设备上使用，并仅用于读取您自己的健康数据。是否使用本软件（及其对您的 WHOOP 账户、订阅、设备或保修可能产生的任何影响）完全由您自行决定，并由您独自承担所有风险。</string>
     <string name="terms_point_experimental_head">实验性质：风险自负</string>
     <string name="terms_point_experimental_body">MOVA 通过非官方的独立逆向协议与您的手环固件进行通信。这可能对设备本身、内部数据以及其与官方服务的连接产生潜在风险。您必须自行承担该风险。</string>
     <string name="terms_point_medical_head">非医疗设备，不提供医疗建议</string>
@@ -84,8 +80,6 @@
     <string name="terms_point_warranty_body">MOVA 是免费且“按原样”提供的，不提供任何形式的保修。我们的责任在适用法律允许的最大范围内受到限制，但这并不排除您当地法律赋予您的不可剥夺的权利。</string>
     <string name="terms_footer">完整的条款请参阅 MOVA 附带的 MOVA 文件。此内容不构成法律建议。</string>
     <string name="terms_attest_head">请确认以下每一项：</string>
-    <string name="terms_attest_not_affiliated">我不是 WHOOP 的员工、承包商或附属人员，我也不是代表 WHOOP 使用 MOVA。</string>
-    <string name="terms_attest_own_device">我拥有将与 MOVA 一起使用的 WHOOP 设备，并且仅用于访问我自己的数据。这样做是我个人的决定并由我承担风险，包括对我的 WHOOP 账户、订阅、设备或保修的任何影响，且我了解这可能违反 WHOOP 的服务条款。</string>
     <string name="terms_attest_asis">我了解 MOVA 是非官方和实验性质的，免费且“按原样”提供，无任何保修，且不是医疗设备，也不提供医疗建议。</string>
     <string name="terms_attest_liability">在法律允许的最大范围内，对于因我使用 MOVA 而引起的任何损失或损害，我不会追究 MOVA 项目或其代码贡献者的责任。</string>
     <string name="terms_checkbox">我已阅读并接受上述条款，我正在使用我个人的设备和数据，风险由我自己承担。</string>
@@ -2857,7 +2851,7 @@
     <string name="workouts_screen_active_calorie_heatmap_last_13_weeks">活动卡路里热力图，最近 13 周</string>
     <string name="workouts_screen_add_workout">添加锻炼</string>
     <string name="compare_screen_add_metric">添加指标</string>
-    <string name="smart_alarm_screen_armed_strap_itself_so_can_buzz">直接在手环上设置，因此即使手机休眠或 MOVA 已关闭，它也能在你的起床时间震动。发送与官方应用完全相同的闹钟命令，已在真实的 WHOOP 4.0 上确认可以震动（社区抓包 + 设备实测，#535）。对于绝不能错过的事项请保留备用闹钟。</string>
+    <string name="smart_alarm_screen_armed_strap_itself_so_can_buzz">直接在手环上设置，因此即使手机休眠或 MOVA 已关闭，它也能在你的起床时间震动。发送与官方应用完全相同的闹钟命令，已在真实的 WHOOP 4.0 上确认可以震动（公开抓包 + 设备实测，#535）。对于绝不能错过的事项请保留备用闹钟。</string>
     <string name="health_screen_awaiting_strap">等待手环</string>
     <string name="live_workout_screen_below_zone_1">低于区间 1</string>
     <string name="settings_screen_browse_files">浏览文件</string>

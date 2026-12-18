@@ -1384,7 +1384,7 @@ struct SleepView: View {
     /// The night's four stages as whole percentages that sum to exactly 100 (largest-remainder), so the
     /// breakdown rows, the timeline rows and the stage-bar read-out all print ONE apportionment: they agree
     /// with each other and add up. The bar fills still track the raw `minutes / total` fraction. Falls back
-    /// to 0 for a night with no minutes. Twin of Android `stageSharePercent`. (tanarchytan)
+    /// to 0 for a night with no minutes. Twin of Android `stageSharePercent`.
     private func stageSharePercent(_ stage: SleepStage, _ s: Stages) -> Int {
         guard let p = StagePercentages.wholePercentages([s.awake, s.light, s.deep, s.rem]) else { return 0 }
         switch stage {

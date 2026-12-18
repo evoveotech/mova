@@ -88,7 +88,7 @@ final class LiquidBatteryDisplayTests: XCTestCase {
                        .notActiveDevice)
     }
 
-    /// The distinction @pipiche38 asked for on #2216. A strap that IS active and disconnected is offline,
+    /// The distinction asked for on #2216. A strap that IS active and disconnected is offline,
     /// a real claim worth making. A strap that is not the active device is a different answer entirely,
     /// and collapsing the two told a wearer with a streaming ring that their strap was not connected.
     func testNotActiveIsNotTheSameAnswerAsOffline() {

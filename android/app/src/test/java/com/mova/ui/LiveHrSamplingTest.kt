@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The live-HR hero's 1 Hz sampling tick (#941, legacy). The old buffer appended on VALUE CHANGE, and
+ * The live-HR hero's 1 Hz sampling tick (#941). The old buffer appended on VALUE CHANGE, and
  * the smoothed bpm StateFlow conflates duplicates, so a steady heart rate banked zero points and the
  * time-axis chart drew a phantom ramp across the quiet stretch. The clock tick banks the latest value
  * every second through [appendLiveHrSample]; these tests pin the tick's guard + cap contract:

@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Tests SleepStager's off-wrist backstop (#500), FRACTIONAL rule (#504; design credited to j0b-dev).
+ * Tests SleepStager's off-wrist backstop (#500), FRACTIONAL rule (#504).
  * A wrist-OFF stretch reads as perfectly still gravity with no contrary motion, so the gravity spine
  * classifies it as sleep — and because the off-wrist epochs carry zero/missing HR the daytime guard
  * treats them as "missing data" and lets them through. The backstop measures off-wrist COVERAGE — the
@@ -74,7 +74,7 @@ class SleepStagerOffWristTest {
 
     @Test
     fun realNightWithShortOffWristTailIsKept_hrGapPath() {
-        // THE critical case j0b-dev's #504 designed (HR-gap path): a real overnight night whose detected
+        // THE critical case #504 designed (HR-gap path): a real overnight night whose detected
         // still period over-extends into a SHORT off-wrist morning tail — the user takes the strap off
         // shortly after waking, so the tail flatlines to no HR — is KEPT. The old binary guard dropped the
         // WHOLE night on that one trailing gap; the fractional rule keeps it (the tail is < 50% of the

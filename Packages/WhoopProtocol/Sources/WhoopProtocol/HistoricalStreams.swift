@@ -264,7 +264,7 @@ public func extractHistoricalStreams(_ parsed: [ParsedFrame],
             // night never lands on the right day. A historical record can never post-date its own
             // capture, so when corrected overshoots wall time the offset was bogus — keep the raw ts.
             // The genuine stale case (strap behind real time) has corrected <= wallClockRef, so this
-            // guard is a no-op there. (PR #471, @cataboysbusiness-debug)
+            // guard is a no-op there. (PR #471)
             candidate = corrected <= wallClockRef + snapGranularity ? corrected : rawTs
         }
         // Final ingest gate (#547): drop the record if the resolved ts is implausible — either by the

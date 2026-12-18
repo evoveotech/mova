@@ -6,7 +6,7 @@ import XCTest
 ///
 /// #194 proposed reading the v25 record's optical PPG waveform on an odd byte grid and routing it through
 /// the existing `PpgHr` lane to recover HR (the way v26/WHOOP-5 does). The original evidence was "60 bpm
-/// on 3 resting sessions". @legacy then **withdrew** that result: concatenating N samples/record before
+/// on 3 resting sessions". That result was then **withdrawn**: concatenating N samples/record before
 /// autocorrelating manufactures a self-similarity at lag = N, which peaks at `60·fs/N` (= 60 bpm at
 /// fs=N=24) *regardless of the real HR* — it reports the record PERIOD, not physiology. We accepted this,
 /// audited the shipped v26 lane for the same trap, and added the boundary-gated
@@ -16,7 +16,7 @@ import XCTest
 /// (`Whoop4HistoricalV25Tests`), and documents two facts a future v25-PPG decoder must respect:
 ///
 ///   1. **The bare-autocorrelation "60 bpm" is the concatenation artifact.** At the start offset where
-///      legacy saw it (15), varying samples-per-record N makes the reported bpm track `1440/N` EXACTLY
+///      the original report saw it (15), varying samples-per-record N makes the reported bpm track `1440/N` EXACTLY
 ///      (16→90 … 24→60 … 30→48) — the record period 60·fs/N, with no stable pulse underneath.
 ///
 ///   2. **The v2.8.6 notch does NOT fully neutralise this artifact, so the START BYTE is load-bearing.**
@@ -87,7 +87,7 @@ final class Whoop4HistoricalV25PpgTests: XCTestCase {
 
     /// The decisive disproof: at the original offset (15) the bare-autocorrelation "bpm" is the concatenation
     /// artifact, not HR. Vary samples-per-record N and the reported bpm tracks `1440/N` EXACTLY
-    /// (16→90 … 24→60 … 30→48), i.e. the record period 60·fs/N. (#194, legacy.)
+    /// (16→90 … 24→60 … 30→48), i.e. the record period 60·fs/N. (#194)
     func testConcatenationArtifactTracksRecordPeriodNotHr() {
         let start = 15
         for N in [16, 18, 20, 24, 30] {

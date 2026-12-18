@@ -15,7 +15,7 @@ import Foundation
 ///
 /// The rule, in order:
 ///  - `perDevice` wins: this strap's own stamp, from its own completed offload.
-///  - `legacyGlobal` ONLY when `pairedCount` is 1. The old key cannot say which strap it belongs to, so
+/// - `legacyGlobal` ONLY when `pairedCount` is 1. The old key cannot say which strap it belongs to, so
 ///    it is trustworthy exactly when there is only one strap it could have come from — which keeps a
 ///    single-strap install reading correctly across the upgrade instead of resetting to "never".
 ///  - otherwise nil, meaning "this strap has never synced". For a strap in that state it is not a

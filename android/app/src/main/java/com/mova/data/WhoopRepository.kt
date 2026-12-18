@@ -2604,7 +2604,7 @@ class WhoopRepository(
          * Rolling retention for the v42 ECG table (#2847). Swift twin: `WhoopStore.ecgWaveformRetentionRows`.
          *
          * 36,000 = 60 × 600: SIXTY READINGS AT THE STRAP'S OWN TEN-MINUTE SESSION LIMIT, which is the unit
-         * this data actually arrives in. @meta1971's month on one MG is the measurement behind the figure:
+         * this data actually arrives in. the month on one MG is the measurement behind the figure:
          * 140 readings in 31 days, about 4.5 a day, a median of roughly 3 minutes (182 records), and 7 of
          * the 140 reaching the 10-minute cap. So the same 36,000 rows holds about 198 readings and 44 days
          * of that shape, and still 60 readings and 13 days if every one ran to the strap's limit. At
@@ -2996,7 +2996,7 @@ class WhoopRepository(
             // whole: the earlier (active) list keeps every column it carries and later lists fill only what
             // it left null. Whole-row first-wins let a hollow row (steps and nothing else) discard a
             // complete one, and nothing downstream healed it — [mergeDaily] only bridges imported/computed/
-            // phone, never two straps. Ported from tanarchytan/mova @de370b85.
+            // phone, never two straps. Ported.
             for (list in lists) for (d in list) {
                 val held = byDay[d.day]
                 byDay[d.day] = if (held == null) d else coalesceDay(held, d)
@@ -3013,7 +3013,7 @@ class WhoopRepository(
          * sleep total never sits beside another strap's stage minutes: the sleep block, and the raw red/IR
          * PPG pair. A group moves only when [winner] is null across the WHOLE group. [winner]'s deviceId +
          * day stay, so the folded row keeps the identity the union already gave it. Across-bucket precedence
-         * ([mergeDaily]) is untouched. Ported from tanarchytan/mova @de370b85, reduced to the columns this
+         * ([mergeDaily]) is untouched. Ported, reduced to the columns this
          * DailyMetric carries (upstream has no sleep-need / recovery-index / HR-zone / skin-abs columns).
          * Byte-identical twin of Swift Repository.coalesceDay.
          */

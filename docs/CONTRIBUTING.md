@@ -705,6 +705,12 @@ Schema lives in `Packages/WhoopStore/Sources/WhoopStore/Database.swift` as a **v
   Contributions are accepted inbound=outbound: by submitting a PR you license your change under
   the same terms.
 
+- **DCO sign-off required.** Every commit in a PR must carry a Developer Certificate of Origin
+  sign-off (`git commit -s` → `Signed-off-by: Your Name <you@example.com>`). By signing off you
+  certify the change is your own work — or work you have the right to submit — and that you agree
+  to license it under the project's terms. PRs without sign-off on every commit will be asked to
+  amend before review.
+
 ---
 
 ## Versioning

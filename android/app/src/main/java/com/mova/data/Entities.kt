@@ -734,7 +734,7 @@ data class PpgWaveformSampleEntity(
  *
  * [record] is the record's INNER bytes verbatim, all [Whoop5Ecg.R16_INNER_LENGTH] of them, from the
  * packet-type byte to the alignment byte. The wire form rather than a decoded field set, because:
- * the waveform is 500 three-byte slots of signed 18-BIT samples (@meta1971 measured them reaching
+ * the waveform is 500 three-byte slots of signed 18-BIT samples (field-measured reaching
  * +/-126,977 over 13,178,493 samples), so no integer blob holds one and an i32 blob would be a third
  * larger than the wire for no added meaning; the 22 lead-off halfwords have no attested byte order, so a
  * decoded column would bake a guess into storage; and [Whoop5Ecg.parseR16] is already pinned

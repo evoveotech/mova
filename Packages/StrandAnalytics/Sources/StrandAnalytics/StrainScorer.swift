@@ -20,7 +20,7 @@ import WhoopProtocol
 //        a. Edwards-STYLE 5-zone summation (default): sample contributes its zone weight
 //           (1..5 at 50/60/70/80/90 %HRR cut-offs) × duration.
 //           STYLE, not Edwards: Edwards (1993) defines its five zones on %HRmax, and these cut-offs
-//           are read off %HRR (#2835, @yashkgp). With HRmax 190 and RHR 50, 133 bpm is 70 %HRmax and
+// are read off %HRR (#2835). With HRmax 190 and RHR 50, 133 bpm is 70 %HRmax and
 //           so zone 3 by the source, against 59 %HRR and zone 1 here. The %HRR reading is deliberate
 //           and stays: it is the quantity this whole file is built on, every other stage of the
 //           pipeline is Karvonen reserve, and re-cutting the zones on %HRmax would move every user's
@@ -150,7 +150,7 @@ public enum StrainScorer {
     public static let hrmaxPercentile: Double = 99.5
 
     /// Banister coefficients.
-    /// Banister's two coefficients, which are a PAIR and must travel as one (#2835, @yashkgp).
+    /// Banister's two coefficients, which are a PAIR and must travel as one (#2835).
     ///
     /// Morton, Fitz-Clarke and Banister (1990) publish `0.64·e^(1.92x)` for men and `0.86·e^(1.67x)` for
     /// women. This file used to hold the exponent as two sex-selected constants and the coefficient as a

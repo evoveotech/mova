@@ -254,7 +254,7 @@ private fun ExplainerCard() {
 }
 
 /** Shown when the strap has banked NO motion yet (sampleMotion == null) — the real reason a fresh
- *  WHOOP 4.0 reads zero steps (#37 bringiton321). Steps come from the strap's synced motion history,
+ *  WHOOP 4.0 reads zero steps (#37). Steps come from the strap's synced motion history,
  *  so without a backfill there's nothing to estimate from — calibration can't help until it syncs. */
 @Composable
 private fun NoMotionNote() {

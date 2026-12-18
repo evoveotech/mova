@@ -43,6 +43,10 @@ public class AuthService {
                 .email(email)
                 .passwordHash(passwordEncoder.encode(req.password()))
                 .displayName(req.displayName())
+                .termsVersion(req.acceptedTermsVersion())
+                .privacyVersion(req.acceptedPrivacyVersion())
+                .ageAttested(true)
+                .consentedAt(Instant.now())
                 .build();
         user = userRepo.save(user);
         return issueTokens(user);
@@ -80,9 +84,22 @@ public class AuthService {
             if (email != null && !email.isBlank() && userRepo.existsByEmail(email)) {
                 user = userRepo.findByEmail(email).orElseThrow();
             } else {
+                // New account via OAuth — same consent requirement as password
+                // registration (GDPR Art 9(2)(a)); a sign-in to an existing
+                // account does not re-collect it.
+                if (req.acceptedTermsVersion() == null || req.acceptedTermsVersion().isBlank()
+                        || req.acceptedPrivacyVersion() == null || req.acceptedPrivacyVersion().isBlank()
+                        || !Boolean.TRUE.equals(req.ageAttested())) {
+                    throw new IllegalArgumentException(
+                            "Terms, privacy and age consents are required to create an account");
+                }
                 user = UserAccount.builder()
                         .email(email != null && !email.isBlank() ? email : provider + ":" + providerUserId)
                         .displayName(null)
+                        .termsVersion(req.acceptedTermsVersion())
+                        .privacyVersion(req.acceptedPrivacyVersion())
+                        .ageAttested(true)
+                        .consentedAt(Instant.now())
                         .build();
                 user = userRepo.save(user);
             }

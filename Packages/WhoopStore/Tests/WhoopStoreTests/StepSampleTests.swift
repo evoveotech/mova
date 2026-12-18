@@ -91,7 +91,7 @@ final class StepSampleTests: XCTestCase {
 
     /// #316, a step sample's `activityClass` (0=still / 1=walk / 2=run) survives a write+read round-trip,
     /// and a nil class (the @63 byte was 0xFF/invalid/absent) round-trips back as nil (an absent class stays
-    /// absent, never a fabricated 0/"still"). This is the chain the tigercraft4 PR #901 botched on Apple:
+    /// absent, never a fabricated 0/"still"). This is the chain PR #901 botched on Apple:
     /// it SELECTed a column that didn't exist. Here the v19 migration + INSERT + SELECT carry it end to end.
     func testActivityClassRoundTrips() async throws {
         let store = try await WhoopStore.inMemory()

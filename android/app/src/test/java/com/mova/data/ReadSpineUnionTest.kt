@@ -100,7 +100,7 @@ class ReadSpineUnionTest {
 
     /** #-: a day two straps in the bucket both cover is coalesced per COLUMN, not taken whole — a hollow
      *  winner (steps and nothing else) keeps every column the other strap's fully-scored row carries,
-     *  instead of the old whole-row first-wins that discarded it. Ported from tanarchytan/mova @de370b85. */
+     *  instead of the old whole-row first-wins that discarded it. Ported. */
     @Test
     fun aHollowWinningRowKeepsTheOtherStrapsColumns() {
         val day = "2026-07-29"

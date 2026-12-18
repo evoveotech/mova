@@ -8,7 +8,7 @@ import StrandAnalytics
 /// i18n: the By-Day core labels (Effort/Charge/Rest/HRV/RHR) and the Charge-model "Effort" heading are
 /// looked up via `String(localized:)` so non-English locales (e.g. German, issue #1020) actually
 /// translate them instead of rendering the English literal. pt-PT catalog strings adopted from
-/// tigercraft4's PR #1018 (marked needs_review — machine ES→PT conversion pending native review).
+/// PR #1018 (marked needs_review — machine ES→PT conversion pending native review).
 struct IntelligenceView: View {
     @EnvironmentObject var intelligence: IntelligenceEngine
     // NOTE: IntelligenceView deliberately does NOT observe `LiveState`. A connected strap publishes at

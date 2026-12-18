@@ -240,7 +240,7 @@ final class Backfiller {
     /// Distinct historical layout versions logged this session. Unlike `loggedUnmappedVersions` (which
     /// only fires for layouts MOVA can't decode), this surfaces the layout on a HEALTHY sync too, so a
     /// shared strap log always reveals what the strap emits (v18/v24/v25/v26). Mirrors the Android
-    /// Backfiller (PR #241, legacy); reset per session in `begin`.
+    /// Backfiller (PR #241); reset per session in `begin`.
     private var loggedLayoutVersions: Set<Int> = []
 
     /// SpO2 RE dump (PR #945, reimplemented): how many full-record dumps this session emitted, bounded by
@@ -861,7 +861,7 @@ final class Backfiller {
             }
             // Log + hex-sample the GENUINE rejects whenever there are any — INCLUDING a partially-decoded
             // chunk (some good rows alongside CRC-failed / unmapped records), which used to archive those
-            // raw bytes with no log line at all (only the all-empty case was observable). (legacy, PR #123)
+            // raw bytes with no log line at all (only the all-empty case was observable). (PR #123)
             if !rejected.isEmpty {
                 log?("Backfill: \(rejected.count) undecodable sensor record(s) of \(frames.count) frame(s) (trim=\(trim)) — archiving raw bytes before ack (CRC/unmapped layout).")
                 // #91 / #30: dump a hex sample of the genuine rejects so an unmapped firmware's record

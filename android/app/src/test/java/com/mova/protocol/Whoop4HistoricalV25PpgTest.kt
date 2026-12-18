@@ -12,7 +12,7 @@ import org.junit.Test
  *
  * #194 proposed reading the v25 record's optical PPG waveform on an odd byte grid and routing it through
  * the existing [PpgHr] lane to recover HR. The original "60 bpm on 3 resting sessions" evidence was
- * WITHDRAWN by @legacy: concatenating N samples/record before autocorrelating manufactures a
+ * WITHDRAWN: concatenating N samples/record before autocorrelating manufactures a
  * self-similarity at lag = N, peaking at `60·fs/N` (= 60 bpm at fs=N=24) regardless of the real HR — it
  * reports the record PERIOD, not physiology. We accepted this and added the boundary-gated [PpgHr]
  * record-rate notch (v2.8.6).
@@ -73,7 +73,7 @@ class Whoop4HistoricalV25PpgTest {
         }
     }
 
-    /** The artifact: at offset 15, bare bpm tracks the record period 1440/N exactly (#194, legacy). */
+    /** The artifact: at offset 15, bare bpm tracks the record period 1440/N exactly (#194). */
     @Test fun concatenationArtifactTracksRecordPeriodNotHr() {
         val start = 15
         for (n in listOf(16, 18, 20, 24, 30)) {

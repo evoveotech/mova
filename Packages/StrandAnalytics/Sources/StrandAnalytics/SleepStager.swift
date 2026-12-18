@@ -197,7 +197,7 @@ public enum SleepStager {
     // sleep run is a strong off-wrist proxy that works even when explicit WRIST_OFF events are absent;
     // explicit WRIST_OFF→WRIST_ON intervals (when the store surfaces them) sharpen it. A run is dropped
     // only when that coverage reaches maxOffWristSleepFraction of its duration (the FRACTIONAL rule from
-    // j0b-dev's #504), so a real night that over-extends into a SHORT off-wrist tail survives. This is
+    // #504), so a real night that over-extends into a SHORT off-wrist tail survives. This is
     // independent of the daytime band — off-wrist time is off-wrist day or night, and a night-tail
     // continuation does NOT exempt it.
     /// A contiguous HR-sample gap of at least this many minutes contributes to a candidate run's
@@ -207,7 +207,7 @@ public enum SleepStager {
     /// sample is partially uncovered.
     public static let offWristHRGapMin: Int = 20
 
-    /// FRACTIONAL off-wrist rejection (#500), design credited to j0b-dev's #504 analysis. A candidate
+    /// FRACTIONAL off-wrist rejection (#500), design from the #504 analysis. A candidate
     /// sleep run is dropped ONLY when its off-wrist coverage — the UNION of its long HR-gap spans and
     /// any WRIST_OFF→WRIST_ON intervals overlapping it — is at least this fraction of its duration. The
     /// earlier guard dropped the WHOLE run on ANY contiguous HR gap or ANY single WRIST_OFF blip, which
@@ -1268,7 +1268,7 @@ public enum SleepStager {
     }
 
     /// Fractional off-wrist coverage of a candidate run [p.start, p.end] in [0, 1] (#500).
-    /// Design credited to j0b-dev's #504 analysis: instead of a binary drop on ANY HR gap or ANY single
+    /// design from the #504 analysis: instead of a binary drop on ANY HR gap or ANY single
     /// WRIST_OFF blip, we measure how much of the run is off-wrist and let the caller drop it only past
     /// `maxOffWristSleepFraction`. Coverage = (length of the UNION of) the HR-gap spans (`offWristHRGapSpans`)
     /// AND the supplied WRIST_OFF→WRIST_ON `wristOff` intervals, clipped to the run, divided by duration.
@@ -1552,7 +1552,7 @@ public enum SleepStager {
                     detail: "hrSleepBaselineMult=\(hrSleepBaselineMult) baseline=\(baseline.map { Int($0) } ?? -1)"))
                 continue
             }
-            // Off-wrist backstop (#500), FRACTIONAL rule (design credited to j0b-dev's #504 analysis):
+            // Off-wrist backstop (#500), FRACTIONAL rule (design from the #504 analysis):
             // a wrist-OFF stretch is still gravity with no HR, so it slips past both the gravity spine
             // and the daytime guard's "missing data" path. Measure off-wrist COVERAGE — the union of the
             // run's long HR-coverage gaps (the must-have proxy) and any WRIST_OFF→WRIST_ON intervals

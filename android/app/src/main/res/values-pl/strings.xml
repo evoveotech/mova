@@ -72,10 +72,6 @@
     <string name="today_customize_show">Pokaż %1$s</string>
     <string name="terms_title">Zanim użyjesz MOVA</string>
     <string name="terms_subtitle">Prosimy o zapoznanie się z poniższymi punktami, a następnie potwierdzenie każdego stwierdzenia.</string>
-    <string name="terms_point_independent_head">Niezależny: niezwiązany z WHOOP</string>
-    <string name="terms_point_independent_body">MOVA to nieoficjalny projekt: nie powiązany, nie wspierany ani sponsorowany przez WHOOP, Inc. `WHOOP\" jest ich znakiem towarowym, używanym jedynie do określenia sprzętu, z którym współpracuje MOVA.</string>
-    <string name="terms_point_tos_head">Korzystanie z MOVA może naruszyć Warunki korzystania z usługi WHOOP</string>
-    <string name="terms_point_tos_body">Używaj go tylko z posiadanym urządzeniem, aby odczytać własne dane. To, czy z niego skorzystać (i jaki będzie to miało wpływ na Twoje konto WHOOP, subskrypcję, urządzenie lub gwarancję) to Twoja decyzja i wyłącznie Twoje ryzyko.</string>
     <string name="terms_point_experimental_head">Eksperymentalnie: na własne ryzyko</string>
     <string name="terms_point_experimental_body">MOVA komunikuje się z oprogramowaniem Twojego paska za pośrednictwem nieoficjalnego, niezależnie mapowanego protokołu. Istnieje ryzyko resztkowe dla urządzenia, jego danych i połączenia z oficjalnymi usługami. Zakładasz to ryzyko.</string>
     <string name="terms_point_medical_head">Nie jest to wyrób medyczny ani porada lekarska</string>
@@ -84,8 +80,6 @@
     <string name="terms_point_warranty_body">MOVA jest bezpłatny i dostarczany „tak jak jest”, bez gwarancji. Odpowiedzialność jest ograniczona w maksymalnym zakresie, na jaki pozwala obowiązujące Cię prawo, i nic tutaj nie usuwa zabezpieczeń, których Twoje lokalne prawo nie pozwoli nam usunąć.</string>
     <string name="terms_footer">Pełne warunki znajdują się w pliku MOVA, dostarczanym z MOVA. To nie jest porada prawna.</string>
     <string name="terms_attest_head">Potwierdź każdy z nich:</string>
-    <string name="terms_attest_not_affiliated">Nie jestem pracownikiem, wykonawcą ani podmiotem stowarzyszonym WHOOP i nie używam MOVA w imieniu WHOOP.</string>
-    <string name="terms_attest_own_device">Posiadam urządzenie WHOOP, którego będę używać z MOVA i będę go używać wyłącznie w celu uzyskania dostępu do własnych danych. Robię to na własną rękę i na moje ryzyko, włączając w to wpływ na moje konto WHOOP, subskrypcję, urządzenie lub gwarancję, a także może to naruszyć Warunki świadczenia usług WHOOP.</string>
     <string name="terms_attest_asis">Rozumiem, że MOVA jest nieoficjalny i eksperymentalny, jest dostarczany bezpłatnie, „tak jak jest”, bez gwarancji i nie jest urządzeniem medycznym ani poradą medyczną.</string>
     <string name="terms_attest_liability">W najszerszym zakresie, na jaki pozwala prawo, nie będę pociągał projektu MOVA ani jego współpracowników do odpowiedzialności za jakiekolwiek straty lub szkody powstałe w wyniku korzystania z niego.</string>
     <string name="terms_checkbox">Przeczytałem i akceptuję te warunki oraz używam MOVA na własnym urządzeniu i własnych danych, na własne ryzyko.</string>
@@ -2903,7 +2897,7 @@
     <string name="workouts_screen_active_calorie_heatmap_last_13_weeks">Mapa cieplna aktywnych kalorii, ostatnie 13 tygodni</string>
     <string name="workouts_screen_add_workout">Dodaj trening</string>
     <string name="compare_screen_add_metric">Dodaj metrykę</string>
-    <string name="smart_alarm_screen_armed_strap_itself_so_can_buzz">Uzbrojony w sam pasek, dzięki czemu może wibrować, gdy się obudzisz, nawet jeśli Twój telefon jest uśpiony lub MOVA jest zamknięty. Wysyła dokładną komendę alarmową wysyłaną przez oficjalną aplikację, potwierdzone brzęczenie na prawdziwym WHOOP 4.0 (przechwytywanie połączeń społecznościowych + test na urządzeniu, #535). Zachowaj alarm zapasowy na wypadek wszystkiego, czego naprawdę nie możesz przegapić.</string>
+    <string name="smart_alarm_screen_armed_strap_itself_so_can_buzz">Uzbrojony w sam pasek, dzięki czemu może wibrować, gdy się obudzisz, nawet jeśli Twój telefon jest uśpiony lub MOVA jest zamknięty. Wysyła dokładną komendę alarmową wysyłaną przez oficjalną aplikację, potwierdzone brzęczenie na prawdziwym WHOOP 4.0 (publiczne przechwytywanie połączeń + test na urządzeniu, #535). Zachowaj alarm zapasowy na wypadek wszystkiego, czego naprawdę nie możesz przegapić.</string>
     <string name="health_screen_awaiting_strap">Czekam na pasek</string>
     <string name="live_workout_screen_below_zone_1">Poniżej Strefy 1</string>
     <string name="settings_screen_browse_files">Przeglądaj pliki</string>

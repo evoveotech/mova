@@ -24,7 +24,7 @@ public enum MaverickHaptics {
     /// `[REVISION_1][waveFormEffect1..8][loopControlForEffects u16 LE = 0][overallLoop]`.
     ///
     /// `overallLoop` counts the repeats that follow the FIRST pulse, not the total, so `loops` is written
-    /// as `loops - 1`. HARDWARE-CONFIRMED on a real WHOOP 5/MG by @dwehrmann (#926): writing 3 produced
+    /// as `loops - 1`. HARDWARE-CONFIRMED on a real WHOOP 5/MG (#926): writing 3 produced
     /// FOUR buzzes. The model also explains the behaviour that shipped for years — the hardcoded `0` in
     /// `BLEManager.send` / `WhoopBleClient.send` meant "no repeats", which is exactly the single identical
     /// buzz every BuzzPattern used to give; a reading where 0 meant "zero buzzes" would predict silence.

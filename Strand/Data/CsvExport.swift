@@ -155,7 +155,7 @@ enum CsvExport {
                 // omitted (read only the two MOVA sources), matching the cycles/sleep exclusion.
                 // Dedup by (startTs, sport), imported (deviceId) first so it wins. The same session can
                 // exist under both ids (e.g. a reimported export + BLE re-detection), which double-counted
-                // it in the CSV and inflated totals on reimport. (PR #97 review, tigercraft4.)
+                // it in the CSV and inflated totals on reimport. (PR #97 review.)
                 var seenWorkouts = Set<String>()
                 let workouts = (impWorkouts + compWorkouts)
                     .filter { seenWorkouts.insert("\($0.startTs)|\($0.sport)").inserted }
@@ -197,7 +197,7 @@ enum CsvExport {
             }
 
             // Swap the freshly-written temp zip into place. Deleting the destination before a write that
-            // can throw destroyed the user's previous export on failure (PR #97 review, tigercraft4).
+            // can throw destroyed the user's previous export on failure (PR #97 review).
             // replaceItemAt is atomic on APFS; the original survives a failed write.
             if FileManager.default.fileExists(atPath: dest.path) {
                 _ = try FileManager.default.replaceItemAt(dest, withItemAt: tmp)

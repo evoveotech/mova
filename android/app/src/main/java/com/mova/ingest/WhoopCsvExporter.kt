@@ -187,7 +187,7 @@ object WhoopCsvExporter {
                     num(d.lightMin), num(d.deepMin), num(d.remMin),
                     // "Awake duration (min)" is MINUTES — the daily row doesn't carry it, so leave
                     // the cell empty. (Writing the disturbance COUNT here exported a wrong unit
-                    // that round-tripped on reimport — PR #97 review, tigercraft4. Swift parity.)
+                    // that round-tripped on reimport — PR #97 review. Swift parity.)
                     "",
                     // "Sleep efficiency %" is WHOOP's 0–100 column → lift the stored 0–1 fraction,
                     // rounded to 4 decimals of a percent so num()'s shortest-round-trip Double
@@ -362,7 +362,7 @@ object WhoopCsvExporter {
         // intentionally omitted, matching the cycles/sleep cut. Dedup by (startTs, sport), imported
         // first so it wins — the same session can exist under both sides (e.g. a reimported export +
         // BLE re-detection), which double-counted it in the CSV and inflated totals on reimport.
-        // (PR #97 review, tigercraft4. Swift parity.)
+        // (PR #97 review. Swift parity.)
         val seenWorkouts = HashSet<String>()
         val workouts = (repo.workoutsUnion(deviceId, 0L, hi) + repo.detectedWorkoutsUnion(deviceId, 0L, hi))
             .filter { seenWorkouts.add("${it.startTs}|${it.sport}") }

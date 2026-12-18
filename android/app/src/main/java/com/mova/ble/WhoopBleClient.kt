@@ -1267,7 +1267,7 @@ class WhoopBleClient(
         private const val WITHOUT_RESPONSE_PACE_MS = 8L
         /** Delay before reading link RSSI after connect — past the bond/MTU/discovery handshake so the
          *  read can't occupy the single GATT op slot the critical setup commands need. Diagnostic only.
-         *  (PR #241, legacy.) */
+         *  (PR #241) */
         private const val RSSI_READ_DELAY_MS = 3000L
 
         /**
@@ -2727,12 +2727,12 @@ class WhoopBleClient(
 
     /** True once the confirmed-write bond ACK lands (Swift `didBond`). @Volatile: written in a GATT
      *  callback (binder thread on API 26/27) and read in the onBondWatchdog / keepAlive main-looper
-     *  timers, so it needs cross-thread visibility. (legacy, #1032) */
+     *  timers, so it needs cross-thread visibility. (#1032) */
     @Volatile
     private var didBond = false
 
     /** Runs the connect handshake EXACTLY ONCE per connection (Swift `connectHandshakeDone`). @Volatile:
-     *  written in a GATT callback (binder thread), read in beginBackfill (main-looper timer). (legacy, #1032) */
+     *  written in a GATT callback (binder thread), read in beginBackfill (main-looper timer). (#1032) */
     @Volatile
     private var connectHandshakeDone = false
 
@@ -4617,7 +4617,7 @@ class WhoopBleClient(
             // into overallLoop instead. The prior is not a guess: AlarmPayload already ships the SAME
             // effects (47,152) with loopControl=0 and overallLoop=7 (AlarmPayloadTest:62), so a non-zero
             // overallLoop is an established part of a real maverick body. HARDWARE-CONFIRMED on a real
-            // 5/MG by @dwehrmann: writing 3 produced four buzzes, so the field counts repeats AFTER the
+            // 5/MG: writing 3 produced four buzzes, so the field counts repeats AFTER the
             // first pulse — see [maverickHapticBody] for the measurement and the byte layout.
             val isHaptics = cmd == CommandNumber.RUN_HAPTICS_PATTERN
             val puffinCmd = if (isHaptics) 0x13 else cmd.rawValue
@@ -6771,8 +6771,8 @@ class WhoopBleClient(
      *  that's genuinely out of range stops hammering BLE — the Android twin of the iOS
      *  failedConnectAttempts schedule (BLEManager.swift didFailToConnect, #414). Bumped per scheduled
      *  reconnect; reset to 0 on STATE_CONNECTED and on an explicit user Connect. @Volatile because the
-     *  GATT callbacks (where it's read/reset) land on binder-pool threads on API 26/27. (#48, adopt
-     *  from legacy — reimplemented under MovaApp) */
+     *  GATT callbacks (where it's read/reset) land on binder-pool threads on API 26/27. (#48, adopted
+     *  and reimplemented under MovaApp) */
     @Volatile
     /** #2406: when a PASSIVE reconnect was handed to Android, or null when none is outstanding. The
      *  client does nothing while such a wait runs — no scan, no timer — so without this the log cannot
@@ -9210,7 +9210,7 @@ class WhoopBleClient(
                         // off — so flip the charging pill directly instead of waiting on the ~8-min
                         // BATTERY_LEVEL cadence, which was the only thing moving it before. Same historical-
                         // replay exclusion as the battery event: a replayed offload event must not move the
-                        // LIVE pill. Ported from tanarchytan/mova @72ac14d9.
+                        // LIVE pill. Ported.
                         if (shouldApplyChargingFromBatteryEvent(replayedOffload)) {
                             if (ev.startsWith("CHARGING_ON")) {
                                 _state.update { s -> s.copy(charging = true) }
@@ -10573,7 +10573,7 @@ class WhoopBleClient(
                             //
                             // That costs nothing real. The latch is only set after five consecutive
                             // refusals, so "latched, and pairing now works" needs something to have
-                            // CHANGED — new firmware, the strap put into pairing mode (@Zebsi235's MG) —
+                            // CHANGED — new firmware, the strap put into pairing mode (a real MG) —
                             // and a user who has changed something taps Connect. Voiding the verdict on
                             // the mere REQUEST voided it on a hope this strap never fulfils, every eleven
                             // seconds. The pairing experiment itself is untouched in the window that

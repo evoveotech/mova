@@ -387,7 +387,7 @@ extension SleepModel {
     /// genuine long sleepers. Age isn't plumbed to this screen (age: nil → adult target); wiring it
     /// would only raise it for under-18s. One need across every surface that states a need: the debt
     /// tile, the ledger, the "hours vs needed" tile and Coupled's "slept / needed" line, agreeing with the
-    /// engine. (#242; need-unification from #464 by . Hours vs needed used to divide by the
+    /// engine. (#242; need-unification from #464. Hours vs needed used to divide by the
     /// descriptive mean instead, so the same screen measured one night against two different needs.)
     static func debtNeedMin(days: [DailyMetric]) -> Double {
         AnalyticsEngine.Rest.personalizedNeedHours(

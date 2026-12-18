@@ -51,7 +51,7 @@ object CaffeineDecay {
         halfLifeHours: Double = DEFAULT_HALF_LIFE_HOURS,
     ): Boolean = fractionRemaining(hoursElapsed, halfLifeHours) > threshold
 
-    // MARK: - Cutoff window (PR#566, mvanhorn) — the latest caffeine time before bed.
+    // MARK: - Cutoff window (PR#566) — the latest caffeine time before bed.
     //
     // Reframes [hoursUntilFraction] as a clock-friendly "stop drinking after" cutoff: given a bedtime and
     // an acceptable residual fraction at bedtime, the cutoff is [bedtime − hoursUntilFraction(target)]. A

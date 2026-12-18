@@ -613,13 +613,11 @@
           "de": {"stringUnit": {"state": "translated", "value": "Sieht nach einem Workout am %@ zwischen %@ und %@ aus (Ø HF %lld, %lld Min.). Speichern?"}}, "es": {"stringUnit": {"state": "translated", "value": "Parece un entrenamiento el %@ entre %@ y %@ (FC media %lld, %lld min). ¿Guardarlo?"}}, "fr": {"stringUnit": {"state": "translated", "value": "Cela ressemble à une séance le %@ entre %@ et %@ (FC moy. %lld, %lld min). L'enregistrer ?"}}, "it": {"stringUnit": {"state": "translated", "value": "Sembra un allenamento del %@ tra %@ e %@ (FC media %lld, %lld min). Salvarlo?"}}, "pl": {"stringUnit": {"state": "translated", "value": "To wygląda na trening %@ między %@ a %@ (śr. tętno %lld, %lld min). Zapisać?"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Parece um treino em %@ entre %@ e %@ (FC média %lld, %lld min). Guardar?"}}, "ru": {"stringUnit": {"state": "translated", "value": "Похоже на тренировку %@ с %@ до %@ (средний пульс %lld, %lld мин). Сохранить?"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "看起来是 %@ 的一次 %@-%@ 锻炼（平均心率 %lld，%lld 分钟）。保存吗？"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "看起來是 %@ 的一次 %@-%@ 鍛鍊（平均心率 %lld，%lld 分鐘）。要儲存嗎？"}},
           "th": {"stringUnit": {"state": "translated", "value": "ดูเหมือนการออกกำลังกายใน %@ ประมาณ %@ - %@ (avg HR %lld , %lld นาที)."}}
         } },
-        "I am not a WHOOP employee, contractor, or affiliate, and I am not using MOVA on WHOOP's behalf.": { "localizations": {
-          "de": {"stringUnit": {"state": "translated", "value": "Ich bin kein WHOOP-Mitarbeiter, -Auftragnehmer oder -Partner und nutze MOVA nicht im Auftrag von WHOOP."}}, "es": {"stringUnit": {"state": "translated", "value": "No soy empleado, contratista ni afiliado de WHOOP, y no utilizo MOVA en nombre de WHOOP."}}, "fr": {"stringUnit": {"state": "translated", "value": "Je ne suis ni employé, ni sous-traitant, ni affilié de WHOOP, et je n'utilise pas MOVA pour le compte de WHOOP."}}, "it": {"stringUnit": {"state": "translated", "value": "Non sono un dipendente, un collaboratore o un affiliato di WHOOP e non utilizzo MOVA per conto di WHOOP."}}, "pl": {"stringUnit": {"state": "translated", "value": "Nie jestem pracownikiem, wykonawcą ani podmiotem powiązanym WHOOP i nie używam MOVA w imieniu WHOOP."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Não sou empregado, prestador de serviços nem afiliado da WHOOP, e não utilizo o MOVA em nome da WHOOP."}}, "ru": {"stringUnit": {"state": "translated", "value": "Я не являюсь сотрудником, подрядчиком или аффилированным лицом WHOOP и не использую MOVA от имени WHOOP."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "我不是 WHOOP 的员工、承包商或关联方，也不代表 WHOOP 使用 MOVA。"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "我不是 WHOOP 的員工、承包商或關聯方，也不代表 WHOOP 使用 MOVA。"}},
-          "th": {"stringUnit": {"state": "translated", "value": "ผมไม่ใช่พนักงานของ WHOOP หรือผู้รับเหมา หรือบริษัทที่เกี่ยวข้อง และผมไม่ได้ใช้ MOVA ในนามของ WHOOP"}}
+        "I am not an employee, contractor, or affiliate of WHOOP or of any other device maker MOVA works with, and I am not using MOVA on their behalf.": { "localizations": {
+          "de": {"stringUnit": {"state": "translated", "value": "Ich bin kein Mitarbeiter, Auftragnehmer oder Partner von WHOOP oder eines anderen Geräteherstellers, mit dem MOVA arbeitet, und nutze MOVA nicht in deren Auftrag."}}, "es": {"stringUnit": {"state": "translated", "value": "No soy empleado, contratista ni afiliado de WHOOP ni de ningún otro fabricante de dispositivos con el que funcione MOVA, y no uso MOVA en su nombre."}}, "fr": {"stringUnit": {"state": "translated", "value": "Je ne suis ni employé, ni sous-traitant, ni affilié de WHOOP ni d'aucun autre fabricant d'appareils avec lequel MOVA fonctionne, et je n'utilise pas MOVA pour leur compte."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Não sou empregado, prestador de serviços nem afiliado da WHOOP ou de qualquer outro fabricante de dispositivos com o qual o MOVA funcione, e não utilizo o MOVA em seu nome."}}
         } },
-        "I own the WHOOP device I will use with MOVA and will only use it to access my own data. Doing so is my decision and my risk, including any effect on my WHOOP account, subscription, device, or warranty, and it may breach WHOOP's Terms of Service.": { "localizations": {
-          "de": {"stringUnit": {"state": "translated", "value": "Das WHOOP-Gerät, das ich mit MOVA nutzen werde, gehört mir, und ich nutze es nur, um auf meine eigenen Daten zuzugreifen. Das ist meine Entscheidung und mein Risiko, einschließlich jeder Auswirkung auf mein WHOOP-Konto, mein Abo, das Gerät oder die Garantie, und es kann gegen WHOOPs Nutzungsbedingungen verstoßen."}}, "es": {"stringUnit": {"state": "translated", "value": "Soy propietario del dispositivo WHOOP que usaré con MOVA y solo lo usaré para acceder a mis propios datos. Hacerlo es mi decisión y mi riesgo, incluido cualquier efecto en mi cuenta WHOOP, suscripción, dispositivo o garantía, y puede infringir los Términos de Servicio de WHOOP."}}, "fr": {"stringUnit": {"state": "translated", "value": "Je suis propriétaire de l'appareil WHOOP que j'utiliserai avec MOVA et je ne m'en servirai que pour accéder à mes propres données. C'est ma décision et mon risque, y compris tout effet sur mon compte WHOOP, mon abonnement, mon appareil ou ma garantie, et cela peut enfreindre les conditions d'utilisation de WHOOP."}}, "it": {"stringUnit": {"state": "translated", "value": "Sono proprietario del dispositivo WHOOP che userò con MOVA e lo userò solo per accedere ai miei dati. È una mia decisione e un mio rischio, compreso qualsiasi effetto sul mio account WHOOP, sull'abbonamento, sul dispositivo o sulla garanzia, e può violare i Termini di Servizio di WHOOP."}}, "pl": {"stringUnit": {"state": "translated", "value": "Jestem właścicielem urządzenia WHOOP, którego użyję z MOVA, i użyję go wyłącznie w celu dostępu do własnych danych. To moja decyzja i moje ryzyko, w tym wszelki wpływ na moje konto WHOOP, subskrypcję, urządzenie lub gwarancję, i może to naruszać Warunki korzystania z usługi WHOOP."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Sou proprietário do dispositivo WHOOP que utilizarei com o MOVA e utilizá-lo-ei apenas para aceder aos meus próprios dados. Fazê-lo é a minha decisão e o meu risco, incluindo qualquer efeito na minha conta WHOOP, subscrição, dispositivo ou garantia, e pode violar os Termos de Serviço da WHOOP."}}, "ru": {"stringUnit": {"state": "translated", "value": "Я являюсь владельцем устройства WHOOP, которое буду использовать с MOVA, и буду использовать его только для доступа к своим собственным данным. Это моё решение и мой риск, включая любые последствия для моей учётной записи WHOOP, подписки, устройства или гарантии, и это может нарушать Условия обслуживания WHOOP."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "我拥有将与 MOVA 一起使用的 WHOOP 设备，并且只会用它访问我自己的数据。这样做是我自己的决定和风险，包括对我的 WHOOP 账户、订阅、设备或保修产生的任何影响，并且可能违反 WHOOP 的服务条款。"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "我擁有將與 MOVA 一起使用的 WHOOP 裝置，並且只會用它存取我自己的資料。這樣做是我自己的決定和風險，包括對我的 WHOOP 帳戶、訂閱、裝置或保固產生的任何影響，並且可能違反 WHOOP 的服務條款。"}},
-          "th": {"stringUnit": {"state": "translated", "value": "ผมเป็นเจ้าของอุปกรณ์ WHOOP ที่ผมจะใช้กับ MOVA และจะใช้มันเพียงเพื่อเข้าถึงข้อมูลของผมเอง การทำเช่นนั้นคือการตัดสินใจของฉันและเสี่ยงของฉัน, รวมถึงผลต่อบัญชี, สมัครสมาชิก, อุปกรณ์หรือประกันของฉัน"}}
+        "I own each device I will use with MOVA and will only use it to access my own data. Doing so is my decision and my risk, including any effect on my device-maker account, subscription, device, or warranty, and it may breach that maker's Terms of Service.": { "localizations": {
+          "de": {"stringUnit": {"state": "translated", "value": "Mir gehört jedes Gerät, das ich mit MOVA verwende, und ich nutze es nur, um auf meine eigenen Daten zuzugreifen. Das ist meine Entscheidung und mein Risiko, einschließlich etwaiger Auswirkungen auf mein Herstellerkonto, mein Abo, das Gerät oder die Garantie, und es kann gegen die Nutzungsbedingungen des Herstellers verstoßen."}}, "es": {"stringUnit": {"state": "translated", "value": "Soy propietario de cada dispositivo que usaré con MOVA y solo lo usaré para acceder a mis propios datos. Hacerlo es mi decisión y mi riesgo, incluido cualquier efecto en mi cuenta del fabricante, suscripción, dispositivo o garantía, y puede infringir las condiciones de servicio de ese fabricante."}}, "fr": {"stringUnit": {"state": "translated", "value": "Je possède chaque appareil que j'utiliserai avec MOVA et je ne l'utiliserai que pour accéder à mes propres données. C'est ma décision et mon risque, y compris tout effet sur mon compte fabricant, abonnement, appareil ou garantie, et cela peut enfreindre les conditions d'utilisation de ce fabricant."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Sou proprietário de cada dispositivo que irei usar com o MOVA e utilizá-lo-ei apenas para aceder aos meus próprios dados. Fazê-lo é a minha decisão e o meu risco, incluindo qualquer efeito na minha conta do fabricante, subscrição, dispositivo ou garantia, e pode violar os termos de serviço desse fabricante."}}
         } },
         "I understand MOVA is unofficial and experimental, is provided free and \"as is\" with no warranty, and is not a medical device or medical advice.": { "localizations": {
           "de": {"stringUnit": {"state": "translated", "value": "Mir ist klar, dass MOVA inoffiziell und experimentell ist, kostenlos und „wie besehen“ ohne Gewährleistung bereitgestellt wird und weder ein Medizinprodukt noch medizinischer Rat ist."}}, "es": {"stringUnit": {"state": "translated", "value": "Entiendo que MOVA es no oficial y experimental, se proporciona gratis y \"como está\" sin garantía, y no es un dispositivo médico ni consejo médico."}}, "fr": {"stringUnit": {"state": "translated", "value": "Je comprends que MOVA est non officiel et expérimental, qu'il est fourni gratuitement et « en l'état » sans garantie, et qu'il n'est ni un dispositif médical ni un avis médical."}}, "it": {"stringUnit": {"state": "translated", "value": "Comprendo che MOVA non è ufficiale ed è sperimentale, è fornito gratuitamente e \"così com'è\" senza garanzia, e non è un dispositivo medico né un consiglio medico."}}, "pl": {"stringUnit": {"state": "translated", "value": "Rozumiem, że MOVA jest nieoficjalny i eksperymentalny, jest dostarczany bezpłatnie i w stanie takim, jakim jest, bez gwarancji, oraz nie jest wyrobem medycznym ani poradą medyczną."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Compreendo que o MOVA é não oficial e experimental, é fornecido gratuitamente e \"tal como está\", sem garantia, e não é um dispositivo médico nem aconselhamento médico."}}, "ru": {"stringUnit": {"state": "translated", "value": "Я понимаю, что MOVA является неофициальным и экспериментальным, предоставляется бесплатно и «как есть» без каких-либо гарантий и не является медицинским изделием или медицинской консультацией."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "我了解 MOVA 是非官方的实验性项目，免费且“按原样”提供，不提供任何保证，并且不是医疗设备或医疗建议。"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "我了解 MOVA 是非官方的實驗性專案，免費且「按原樣」提供，不提供任何保證，並且不是醫療器材或醫療建議。"}},
@@ -100476,66 +100474,9 @@
         "th": {"stringUnit": {"state": "translated", "value": "อิสระและทดลอง"}}
       }
     },
-    "Independent: not affiliated with WHOOP": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unabhängig: nicht mit WHOOP verbunden"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Independiente: no afiliado a WHOOP"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Indépendant : non affilié à WHOOP"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Indipendente: non affiliato a WHOOP"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Onafhankelijk: niet verbonden aan WHOOP"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Независимый проект: не связан с WHOOP"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "独立开发：与 WHOOP 无关"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Independente: não afiliado à WHOOP"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Niezależny: niezwiązany z WHOOP"
-          }
-        },
-        "th": {"stringUnit": {"state": "translated", "value": "อิสระ: ไม่เกี่ยวข้องกับ WHOOP"}}
-      }
-    },
+    "Independent: not affiliated with any device maker": { "localizations": {
+      "de": {"stringUnit": {"state": "translated", "value": "Unabhängig: keinerlei Verbindung zu Geräteherstellern"}}, "es": {"stringUnit": {"state": "translated", "value": "Independiente: sin afiliación con ningún fabricante de dispositivos"}}, "fr": {"stringUnit": {"state": "translated", "value": "Indépendant : aucune affiliation avec un fabricant d'appareils"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Independente: sem afiliação a qualquer fabricante de dispositivos"}}
+    } },
     "Informational only, not medical advice.": {
       "localizations": {
         "de": {
@@ -119434,66 +119375,9 @@
         "th": {"stringUnit": {"state": "translated", "value": "MOVA เป็นโครงการส่วนตัวที่เปิดเผย: ไม่ใช่แอป WHOOP และไม่ได้เกี่ยวข้องกับ WHOOP. มันอ่านสายเชือกที่คุณเป็นเจ้าของ, บนอุปกรณ์ของคุณเอง"}}
       }
     },
-    "MOVA is an unofficial project: not affiliated with, endorsed by, or sponsored by WHOOP, Inc. \"WHOOP\" is their trademark, used only to name the hardware MOVA works with.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA ist ein inoffizielles Projekt: nicht mit WHOOP, Inc. verbunden, nicht von ihr unterstützt oder gesponsert. „WHOOP“ ist deren Marke und wird nur verwendet, um die Hardware zu benennen, mit der MOVA arbeitet."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA es un proyecto no oficial: no afiliado, respaldado por, o patrocinado por WHOOP, Inc. \"WHOOP\" es su marca, utilizado sólo para nombrar el hardware con el que trabaja MOVA."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA est un projet non officiel : il n'est ni affilié à, ni approuvé par, ni sponsorisé par WHOOP, Inc. « WHOOP » est leur marque déposée, utilisée uniquement pour désigner le matériel avec lequel MOVA fonctionne."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA è un progetto non ufficiale: non è affiliato, approvato né sponsorizzato da WHOOP, Inc. \"WHOOP\" è un loro marchio, usato solo per indicare l'hardware con cui funziona MOVA."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA is een onofficieel project: niet verbonden aan, goedgekeurd door of gesponsord door WHOOP, Inc. \"WHOOP\" is hun handelsmerk en wordt alleen gebruikt om de hardware te benoemen waarmee MOVA werkt."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA — неофициальный проект: не связан с WHOOP, Inc., не одобрен и не спонсируется ею. «WHOOP» — их товарный знак, используемый здесь только для обозначения оборудования, с которым работает MOVA."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA 是一个非官方的独立开源项目：未隶属、未获授权也未由 WHOOP, Inc. 赞助。“WHOOP”仅为其商标，在此仅用于说明 MOVA 所适配的硬件设备。"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA é um projeto não oficial: não afiliado, endossado ou patrocinado pela WHOOP, Inc. \"WHOOP\" é a tua marca comercial, utilizada apenas para nomear o hardware com o qual a MOVA trabalha."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA to nieoficjalny projekt: nie powiązany, nie wspierany ani sponsorowany przez WHOOP, Inc. „WHOOP” jest ich znakiem towarowym, używanym jedynie do określenia sprzętu, z którym współpracuje MOVA."
-          }
-        },
-        "th": {"stringUnit": {"state": "translated", "value": "โครงการ MOVA เป็นโครงการที่ไม่เป็นทางการ ไม่เกี่ยวข้องกับ WHOOP, Inc. หรือได้รับการสนับสนุนจาก WHOOP"}}
-      }
-    },
+    "MOVA is an unofficial project: not affiliated with, endorsed by, or sponsored by WHOOP, Inc., Oura, Polar, Xiaomi, or any other device maker. Their trademarks are used only to name the hardware MOVA works with.": { "localizations": {
+      "de": {"stringUnit": {"state": "translated", "value": "MOVA ist ein inoffizielles Projekt: nicht mit WHOOP, Inc., Oura, Polar, Xiaomi oder einem anderen Gerätehersteller verbunden, nicht von ihnen unterstützt oder gesponsert. Deren Marken werden nur verwendet, um die Hardware zu benennen, mit der MOVA arbeitet."}}, "es": {"stringUnit": {"state": "translated", "value": "MOVA es un proyecto no oficial: no está afiliado, respaldado ni patrocinado por WHOOP, Inc., Oura, Polar, Xiaomi ni ningún otro fabricante de dispositivos. Sus marcas se usan solo para nombrar el hardware con el que funciona MOVA."}}, "fr": {"stringUnit": {"state": "translated", "value": "MOVA est un projet non officiel : il n'est ni affilié, ni approuvé, ni parrainé par WHOOP, Inc., Oura, Polar, Xiaomi ou tout autre fabricant d'appareils. Leurs marques ne sont utilisées que pour nommer le matériel avec lequel MOVA fonctionne."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "O MOVA é um projeto não oficial: não é afiliado, apoiado nem patrocinado pela WHOOP, Inc., Oura, Polar, Xiaomi ou qualquer outro fabricante de dispositivos. As respetivas marcas são usadas apenas para identificar o hardware com o qual o MOVA funciona."}}
+    } },
     "MOVA is free and always will be, nothing is locked. It cost real money and a lot of unpaid hours to build, and there's a Windows app, an Android app and an iOS app I want to ship next. If it's useful to you and you want to help with the development and testing costs, even a few quid in crypto genuinely keeps it moving, and honestly it keeps me motivated to keep building.": {
       "localizations": {
         "de": {
@@ -194200,66 +194084,9 @@
         "th": {"stringUnit": {"state": "translated", "value": "ใช้การนำเข้าไฟล์สำหรับ Oura"}}
       }
     },
-    "Use it only with a device you own, to read your own data. Whether to use it (and any effect on your WHOOP account, subscription, device, or warranty) is your decision, and your risk alone.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nutze es nur mit einem Gerät, das dir gehört, um deine eigenen Daten zu lesen. Ob du es nutzt (und jede Auswirkung auf dein WHOOP-Konto, Abo, Gerät oder deine Garantie), ist deine Entscheidung und allein dein Risiko."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Úsalo sólo con un dispositivo que posees, para leer tus propios datos. Ya sea para utilizarlo (y cualquier efecto en su cuenta WHOOP, suscripción, dispositivo o garantía) es su decisión, y su riesgo solo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utilisez-le uniquement avec un appareil qui vous appartient, pour lire vos propres données. L'utiliser ou non (et tout effet sur votre compte WHOOP, votre abonnement, votre appareil ou votre garantie) est votre décision, et votre risque seul."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usalo solo con un dispositivo di tua proprietà, per leggere i tuoi dati. Decidere se usarlo (e qualsiasi effetto sul tuo account WHOOP, abbonamento, dispositivo o garanzia) spetta a te, e il rischio è solo tuo."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gebruik het alleen met een apparaat dat je bezit, om je eigen gegevens te lezen. Of je het gebruikt (en welk effect dat heeft op je WHOOP-account, abonnement, apparaat of garantie) is jouw beslissing en geheel jouw risico."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Используйте это только с устройством, которое принадлежит вам, для чтения ваших собственных данных. Решение об использовании (и любые последствия для вашего аккаунта WHOOP, подписки, устройства или гарантии) — целиком на вашей ответственности."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请仅在您个人拥有的设备上使用，并仅用于读取您自己的健康数据。是否使用本软件（及其对您的 WHOOP 账户、订阅、设备或保修可能产生的任何影响）完全由您自行决定，并由您独自承担所有风险。"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usa-o apenas com um dispositivo que seja teu, para ler os teus próprios dados. A decisão de o usar (e qualquer efeito na tua conta WHOOP, subscrição, dispositivo ou garantia) é tua, e o risco é só teu."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Używaj go tylko z posiadanym urządzeniem, aby odczytać własne dane. To, czy z niego skorzystać (i jaki będzie to miało wpływ na Twoje konto WHOOP, subskrypcję, urządzenie lub gwarancję) to Twoja decyzja i wyłącznie Twoje ryzyko."
-          }
-        },
-        "th": {"stringUnit": {"state": "translated", "value": "ใช้มันเพียงกับอุปกรณ์ที่คุณมี เพื่ออ่านข้อมูลของคุณเอง ไม่ว่าจะใช้มัน (และผลต่อบัญชี WHOOP, สมัครสมาชิก, อุปกรณ์หรือประกัน) เป็นการตัดสินใจของคุณ และเป็นความเสี่ยงของคุณคนเดียว"}}
-      }
-    },
+    "Use it only with a device you own, to read your own data. Whether to use it (and any effect on your device-maker account, subscription, the device itself, or its warranty) is your decision, and your risk alone.": { "localizations": {
+      "de": {"stringUnit": {"state": "translated", "value": "Nutze es nur mit einem Gerät, das dir gehört, um deine eigenen Daten zu lesen. Ob du es nutzt (und jede Auswirkung auf dein Herstellerkonto, dein Abo, das Gerät selbst oder dessen Garantie), ist deine Entscheidung und allein dein Risiko."}}, "es": {"stringUnit": {"state": "translated", "value": "Úsalo solo con un dispositivo de tu propiedad, para leer tus propios datos. Usarlo (y cualquier efecto sobre tu cuenta del fabricante, suscripción, el propio dispositivo o su garantía) es tu decisión, y solo tu riesgo."}}, "fr": {"stringUnit": {"state": "translated", "value": "Utilisez-le uniquement avec un appareil qui vous appartient, pour lire vos propres données. L'utiliser (et toute conséquence sur votre compte fabricant, votre abonnement, l'appareil lui-même ou sa garantie) relève de votre décision et de votre seul risque."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Usa-o apenas com um dispositivo que possuas, para leres os teus próprios dados. A decisão de o usar, incluindo qualquer efeito na tua conta do fabricante, subscrição, o próprio dispositivo ou a respetiva garantia, é tua e o risco é só teu."}}
+    } },
     "Use my resonance pace": {
       "localizations": {
         "de": {
@@ -194455,66 +194282,9 @@
         "th": {"stringUnit": {"state": "translated", "value": "การใช้"}}
       }
     },
-    "Using MOVA may breach WHOOP's Terms of Service": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Nutzung von MOVA kann gegen WHOOPs Nutzungsbedingungen verstoßen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utilizar MOVA puede violar los Términos de servicio de WHOOP"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utiliser MOVA peut enfreindre les conditions d'utilisation de WHOOP"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L'uso di MOVA potrebbe violare i Termini di servizio di WHOOP"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Het gebruik van MOVA kan in strijd zijn met de Servicevoorwaarden van WHOOP"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Использование MOVA может нарушать условия использования WHOOP"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用 MOVA 可能违反 WHOOP 的服务条款"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A utilização do MOVA pode violar os Termos de Serviço do WHOOP"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Korzystanie z MOVA może naruszyć Warunki świadczenia usług WHOOP"
-          }
-        },
-        "th": {"stringUnit": {"state": "translated", "value": "การใช้ MOVA อาจละเมิดเงื่อนไขการบริการของ WHOOP"}}
-      }
-    },
+    "Using MOVA may breach your device maker's Terms of Service": { "localizations": {
+      "de": {"stringUnit": {"state": "translated", "value": "Die Nutzung von MOVA kann gegen die Nutzungsbedingungen deines Geräteherstellers verstoßen"}}, "es": {"stringUnit": {"state": "translated", "value": "Usar MOVA puede infringir las condiciones de servicio del fabricante de tu dispositivo"}}, "fr": {"stringUnit": {"state": "translated", "value": "L'utilisation de MOVA peut enfreindre les conditions d'utilisation du fabricant de votre appareil"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "A utilização do MOVA pode violar os termos de serviço do fabricante do teu dispositivo"}}
+    } },
     "Using MOVA on iPhone": {
       "localizations": {
         "de": {

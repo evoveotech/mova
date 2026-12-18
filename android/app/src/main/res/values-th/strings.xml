@@ -160,10 +160,6 @@
     <string name="today_customize_show">แสดง %1$s</string>
     <string name="terms_title">ก่อนใช้ MOVA</string>
     <string name="terms_subtitle">กรุณาอ่านข้อความด้านล่าง แล้วยืนยันการแสดงแต่ละคำ</string>
-    <string name="terms_point_independent_head">อิสระ: ไม่เกี่ยวข้องกับ WHOOP</string>
-    <string name="terms_point_independent_body">โครงการ MOVA เป็นโครงการที่ไม่เป็นทางการ ไม่เกี่ยวข้องกับ WHOOP, Inc. หรือได้รับการสนับสนุนจาก WHOOP</string>
-    <string name="terms_point_tos_head">การใช้ MOVA อาจละเมิดเงื่อนไขการบริการของ WHOOP</string>
-    <string name="terms_point_tos_body">ใช้มันเพียงกับอุปกรณ์ที่คุณมี เพื่ออ่านข้อมูลของคุณเอง ไม่ว่าจะใช้มัน (และผลต่อบัญชี WHOOP, สมัครสมาชิก, อุปกรณ์หรือประกัน) เป็นการตัดสินใจของคุณ และเป็นความเสี่ยงของคุณคนเดียว</string>
     <string name="terms_point_experimental_head">การทดลอง: ด้วยความเสี่ยงของคุณเอง</string>
     <string name="terms_point_experimental_body">MOVA พูดกับ firmware ของสายเชือกของคุณ ผ่านโปรโตคอลที่ไม่ได้เป็นทางการ ที่ถูกนำมาแสดงโดยอิสระ มีความเสี่ยงที่เหลือต่ออุปกรณ์ ข้อมูลของมัน และการเชื่อมต่อกับบริการอย่างเป็นทางการ</string>
     <string name="terms_point_medical_head">ไม่เป็นเครื่องมือทางการแพทย์ ไม่มีคำแนะนำทางการแพทย์</string>
@@ -172,8 +168,6 @@
     <string name="terms_point_warranty_body">MOVA เป็นฟรี และให้บริการ \"อย่างเป็นจริง\" โดยไม่มีรับประกัน ความรับผิดชอบจำกัดมากที่สุด ที่กฎหมายที่ใช้กับคุณอนุญาต</string>
     <string name="terms_footer">ข้อตกลงทั้งหมดอยู่ใน TERMS.md พร้อมส่ง MOVA นี่ไม่ใช่คำปรึกษาทางกฎหมาย</string>
     <string name="terms_attest_head">กรุณายืนยันทุกอันนี้</string>
-    <string name="terms_attest_not_affiliated">ผมไม่ใช่พนักงานของ WHOOP หรือผู้รับเหมา หรือบริษัทที่เกี่ยวข้อง และผมไม่ได้ใช้ MOVA ในนามของ WHOOP</string>
-    <string name="terms_attest_own_device">ผมเป็นเจ้าของอุปกรณ์ WHOOP ที่ผมจะใช้กับ MOVA และจะใช้มันเพียงเพื่อเข้าถึงข้อมูลของผมเอง การทำเช่นนั้นคือการตัดสินใจของฉันและเสี่ยงของฉัน, รวมถึงผลต่อบัญชี, สมัครสมาชิก, อุปกรณ์หรือประกันของฉัน</string>
     <string name="terms_attest_asis">ผมเข้าใจว่า MOVA ไม่เป็นทางการและทดลอง มีให้บริการฟรี และ \"เช่นนั้น\" โดยไม่มีประกัน</string>
     <string name="terms_attest_liability">ในขอบเขตที่กฎหมายอนุญาต ผมจะไม่รับผิดชอบโครงการ MOVA หรือผู้ร่วมมือกับโครงการนั้น สำหรับความเสียหายหรือความเสียหายใด ๆ ที่เกิดขึ้นจากการใช้งานของผม</string>
     <string name="terms_checkbox">ผมได้อ่านและยอมรับเงื่อนไขเหล่านี้ และผมใช้ MOVA ด้วยอุปกรณ์ของผมเอง และข้อมูลของผมเองด้วยความเสี่ยงของผมเอง</string>
@@ -1188,7 +1182,7 @@
     <string name="l10n_app_changelog_a_sync_chip_on_today_clearer_37682fc9">จิปสัญลักษณ์ในวันนี้ คำเตือนสายสายที่ชัดเจนกว่า และภาษาเยอรมันครบ</string>
     <string name="l10n_app_changelog_a_whole_new_look_titanium_gold_b40e0108">ลุคใหม่ทั้งสิ้น - \"ทิตานิียมและทอง\"</string>
     <string name="l10n_app_changelog_a_whoop_style_today_chart_clearer_9bdd13ff">ตารางวันนี้แบบ WHOOP เวลานอนที่ชัดเจนกว่า และการอัพเดท iPhone ที่ใหญ่</string>
-    <string name="l10n_app_changelog_accuracy_reliability_accessibility_a_big_community_43c3787d">ความแม่นยำ ความน่าเชื่อถือ &amp; การเข้าถึง - ลื่นใหญ่ของชุมชนแก้ไข</string>
+    <string name="l10n_app_changelog_accuracy_reliability_accessibility_a_big_community_43c3787d">ความแม่นยำ ความน่าเชื่อถือ &amp; การเข้าถึง - ลื่นใหญ่ของการแก้ไข</string>
     <string name="l10n_app_changelog_android_bottom_tab_bar_99b41cad">Android: แบ์แท็บด้านล่าง</string>
     <string name="l10n_app_changelog_android_faster_sync_skin_temp_sync_4f774d79">Android: การสอดคล้องเร็วขึ้น, อุณหภูมิของผิว, สถานการณ์การสอดคล้อง, ระวังพื้นฐาน</string>
     <string name="l10n_app_changelog_android_gps_route_distance_fix_817a80d6">ปรับระยะทาง GPS เส้นทาง Android</string>

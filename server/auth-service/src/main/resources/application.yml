@@ -54,7 +54,7 @@ app:
 
   bootstrap:
     super-admin-email: ${BOOTSTRAP_SUPER_ADMIN_EMAIL:superadmin@auth.local}
-    super-admin-password: ${BOOTSTRAP_SUPER_ADMIN_PASSWORD:ChangeMe@123!}
+    super-admin-password: ${BOOTSTRAP_SUPER_ADMIN_PASSWORD:?BOOTSTRAP_SUPER_ADMIN_PASSWORD environment variable is required}
     default-tenant-name: ${BOOTSTRAP_TENANT_NAME:System}
     default-client-name: ${BOOTSTRAP_CLIENT_NAME:Default}
 

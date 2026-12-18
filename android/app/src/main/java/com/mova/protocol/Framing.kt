@@ -653,7 +653,7 @@ object Framing {
      * allowlist grows).
      *
      * WHICH COUNTER IS WHICH, measured, and the opposite of what #891 first recorded. Byte 11 is the ECHO
-     * of the seq THIS HOST sent: @meta1971's paired TX/RX capture matched it in 53 of 53 replies, and
+     * of the seq THIS HOST sent: the paired TX/RX capture matched it in 53 of 53 replies, and
      *  and  agreed independently. Byte 9, which the parsed `seq` carries for a response,
      * is the STRAP's own counter and matches nothing we sent. The first reading had the two the other way
      * round and no frame could have settled it, because both counters were incrementing together at a

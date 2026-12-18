@@ -1679,10 +1679,10 @@
     <string name="today_customize_show">Afficher %1$s</string>
     <string name="terms_title">Avant d\'utiliser MOVA</string>
     <string name="terms_subtitle">Veuillez lire les points ci-dessous, puis confirmer chaque déclaration.</string>
-    <string name="terms_point_independent_head">Indépendant : non affilié à WHOOP</string>
-    <string name="terms_point_independent_body">MOVA est un projet non officiel : il n\'est pas affilié, soutenu ou parrainé par WHOOP, Inc. \"WHOOP\" est leur marque de commerce, utilisé uniquement pour nommer le matériel MOVA fonctionne avec.</string>
-    <string name="terms_point_tos_head">Utiliser MOVA peut enfreindre les conditions d\'utilisation de WHOOP</string>
-    <string name="terms_point_tos_body">Utilisez-le uniquement avec un appareil qui vous appartient, pour lire vos propres données. L\'utiliser ou non (et tout effet sur votre compte WHOOP, votre abonnement, votre appareil ou votre garantie) est votre décision, et votre risque seul.</string>
+    <string name="terms_point_independent_head">Indépendant : aucune affiliation avec un fabricant d\'appareils</string>
+    <string name="terms_point_independent_body">MOVA est un projet non officiel : il n\'est ni affilié, ni approuvé, ni parrainé par WHOOP, Inc., Oura, Polar, Xiaomi ou tout autre fabricant d\'appareils. Leurs marques ne sont utilisées que pour nommer le matériel avec lequel MOVA fonctionne.</string>
+    <string name="terms_point_tos_head">L\'utilisation de MOVA peut enfreindre les conditions d\'utilisation du fabricant de votre appareil</string>
+    <string name="terms_point_tos_body">Utilisez-le uniquement avec un appareil qui vous appartient, pour lire vos propres données. L\'utiliser (et toute conséquence sur votre compte fabricant, votre abonnement, l\'appareil lui-même ou sa garantie) relève de votre décision et de votre seul risque.</string>
     <string name="terms_point_experimental_head">Expérimental : à vos risques et périls</string>
     <string name="terms_point_experimental_body">MOVA communique avec le micrologiciel de votre bracelet via un protocole non officiel, cartographié de manière indépendante. Il subsiste un risque résiduel pour l\'appareil, ses données et sa connexion aux services officiels. Vous assumez ce risque.</string>
     <string name="terms_point_medical_head">Pas un dispositif médical, pas un avis médical</string>
@@ -1691,8 +1691,8 @@
     <string name="terms_point_warranty_body">MOVA est gratuit et fourni \"as is\", sans garantie. La responsabilité est limitée dans la mesure maximale que la loi qui s\'applique à vous permet, et rien ici ne supprime les protections de votre loi locale ne nous permet pas de supprimer.</string>
     <string name="terms_footer">Les conditions complètes se trouvent dans MOVA, fourni avec MOVA. Ceci n\'est pas un conseil juridique.</string>
     <string name="terms_attest_head">Veuillez confirmer chacun de ces éléments :</string>
-    <string name="terms_attest_not_affiliated">Je ne suis pas un employé, entrepreneur ou affilié de WHOOP, et je n\'utilise pas MOVA au nom de WHOOP\.</string>
-    <string name="terms_attest_own_device">Je possède l\'appareil WHOOP que je vais utiliser avec MOVA et je ne l\'utiliserai que pour accéder à mes propres données. Ce faisant est ma décision et mon risque, y compris tout effet sur mon compte WHOOP, abonnement, appareil, ou garantie, et il peut enfreindre les Conditions de service de WHOOP\.</string>
+    <string name="terms_attest_not_affiliated">Je ne suis ni employé, ni sous-traitant, ni affilié de WHOOP ni d\'aucun autre fabricant d\'appareils avec lequel MOVA fonctionne, et je n\'utilise pas MOVA pour leur compte.</string>
+    <string name="terms_attest_own_device">Je possède chaque appareil que j\'utiliserai avec MOVA et je ne l\'utiliserai que pour accéder à mes propres données. C\'est ma décision et mon risque, y compris tout effet sur mon compte fabricant, abonnement, appareil ou garantie, et cela peut enfreindre les conditions d\'utilisation de ce fabricant.</string>
     <string name="terms_attest_asis">Je comprends que MOVA est non officiel et expérimental, est fourni gratuitement et \"as is\" sans garantie, et n\'est pas un dispositif médical ou un conseil médical.</string>
     <string name="terms_attest_liability">Dans toute la mesure permise par la loi, je ne tiendrai pas le projet MOVA ou ses contributeurs responsables de toute perte ou dommage découlant de mon utilisation de celui-ci.</string>
     <string name="terms_checkbox">J\'ai lu et j\'accepte ces conditions, et j\'utilise MOVA avec mon propre appareil et mes propres données, à mes propres risques.</string>
@@ -2886,7 +2886,7 @@
     <string name="workouts_screen_active_calorie_heatmap_last_13_weeks">Carte thermique des calories actives, 13 dernières semaines</string>
     <string name="workouts_screen_add_workout">Ajouter un entraînement</string>
     <string name="compare_screen_add_metric">Ajouter une métrique</string>
-    <string name="smart_alarm_screen_armed_strap_itself_so_can_buzz">Armé sur la sangle elle-même, il peut bourdonner à votre réveil même si votre téléphone est endormi ou MOVA est fermé. Envoie la commande d\'alarme exacte que l\'application officielle envoie, confirmé bourdonnement sur un vrai WHOOP 4.0 (prise de fil communautaire + test sur l\'appareil, #535). Gardez une alarme de secours pour tout ce que vous ne pouvez vraiment pas manquer.</string>
+    <string name="smart_alarm_screen_armed_strap_itself_so_can_buzz">Armé sur la sangle elle-même, il peut bourdonner à votre réveil même si votre téléphone est endormi ou MOVA est fermé. Envoie la commande d\'alarme exacte que l\'application officielle envoie, confirmé bourdonnement sur un vrai WHOOP 4.0 (prise de fil publique + test sur l\'appareil, #535). Gardez une alarme de secours pour tout ce que vous ne pouvez vraiment pas manquer.</string>
     <string name="health_screen_awaiting_strap">En attente du bracelet</string>
     <string name="live_workout_screen_below_zone_1">Sous la zone 1</string>
     <string name="settings_screen_browse_files">Parcourir les fichiers</string>

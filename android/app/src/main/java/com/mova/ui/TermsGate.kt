@@ -32,7 +32,7 @@ import com.mova.R
  * `Terms.currentVersion`. The full text ships in this file.
  */
 object Terms {
-    const val CURRENT_VERSION = "2.0"
+    const val CURRENT_VERSION = "2.1"
 
     /**
      * Plain-English summary of the §1–§6 terms — kept identical to the macOS `Terms.points`. Each is

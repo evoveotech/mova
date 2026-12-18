@@ -1447,7 +1447,7 @@ final class IntelligenceEngine: ObservableObject {
                 // NORMAL detected-night staging path , not only the userEdited self-heal restage.
                 // V2 is the default staging engine for EVERY strap (the toggle defaults on); turn it off to
                 // fall back to V1. WHOOP 4.0 is unvalidated either way — V2 can over-stage on sparse motion
-                // (#319) and V1 can badly UNDER-stage deep/REM (kavemang, #347), so neither is proven; the
+                // (#319) and V1 can badly UNDER-stage deep/REM (#347), so neither is proven; the
                 // toggle is the honest escape until real 4.0 ground truth settles it (#271/#319). Matches the
                 // self-heal restage below, which reads the same toggle.
                 let useSleepStagerV2 = PuffinExperiment.experimentalSleepV2Enabled

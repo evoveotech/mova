@@ -187,7 +187,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
     /// 16-digit identifier this way, unredacted, into a public issue. Never touches decode: only what
     /// `rawDump?.record` sees changes.
     ///
-    /// `tail` (PR #2090 review, legacy): `frames` only covers what `OuraFraming.parseOuterFrames` fully
+    /// `tail` (PR #2090 review): `frames` only covers what `OuraFraming.parseOuterFrames` fully
     /// consumed — it silently drops an incomplete trailing frame (`guard i + total <= bytes.count else {
     /// break }`), which is ORDINARY, not rare: the Reassembler exists precisely because notifications
     /// split mid-frame. A caller reconstructing the sidecar from `frames` alone therefore loses that
@@ -206,7 +206,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
     /// itself, rather than duplicating that arithmetic at the call site. Kept CoreBluetooth-free and
     /// `nonisolated static` so it is testable directly, the same as `rawDumpBytes`.
     ///
-    /// CORRECTION (PR #2090 review, legacy, self-caught 6 minutes after suggesting the tail in the first
+    /// CORRECTION (PR #2090 review, self-caught 6 minutes after suggesting the tail in the first
     /// place): appending the tail unconditionally would put the serial BACK. When the frame split across
     /// notifications is itself a GetProductInfo reply, `parseOuterFrames` stops right at it, so the
     /// unconsumed remainder starts with `0x19` and continues straight into the ASCII serial - exactly

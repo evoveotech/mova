@@ -12,7 +12,7 @@ import org.junit.Test
  * The historical `skin_temp_raw` register is on DIFFERENT scales per family: a CENTIDEGREE value on the
  * 5/MG v18 (@73) but a RAW ADC on the WHOOP 4.0 v24 (@72). A single family-blind `raw/100` sent every 4.0
  * night ~8 °C low, below the 28 °C worn gate, so skin temp + the illness signal vanished (issue #938,
- * reporter dpguglielmi's 4.0 capture: worn steady raw ~826, no-contact floor ~510).
+ * a reported 4.0 capture: worn steady raw ~826, no-contact floor ~510).
  */
 class SkinTempConversionTest {
 

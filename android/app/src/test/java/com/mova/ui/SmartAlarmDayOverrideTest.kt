@@ -8,7 +8,7 @@ import java.util.Calendar
 import java.util.TimeZone
 
 /**
- * Per-weekday wake-time OVERRIDES for the smart alarm (PR #554 reimpl, @MumiZed). The default "Wake at"
+ * Per-weekday wake-time OVERRIDES for the smart alarm (PR #554 reimpl). The default "Wake at"
  * time applies to every firing day UNLESS that day has an override, in which case the override time is
  * used. Covers the date math in [nextSmartAlarmEpochSec]'s new [dayOverrides] arg. Mirrors the macOS
  * SmartAlarmDayOverrideTests. Empty override map must be byte-for-byte the pre-#554 behaviour.

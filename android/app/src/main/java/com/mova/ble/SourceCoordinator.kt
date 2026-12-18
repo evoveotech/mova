@@ -192,7 +192,7 @@ class SourceCoordinator(
     /** Serializes [reconcile] so two device switches — or [start] racing [onActiveDeviceChanged] — can't
      *  interleave on the multi-threaded [scope] (Dispatchers.IO is a pool) and leak a half-torn-down live
      *  source. The Swift twin gets this free from `@MainActor`; on Android we serialize the state machine
-     *  explicitly. The persist launches stay OUTSIDE this lock (they touch no coordinator state). (legacy, #1031) */
+     *  explicitly. The persist launches stay OUTSIDE this lock (they touch no coordinator state). (#1031) */
     private val reconcileLock = Mutex()
 
     /**

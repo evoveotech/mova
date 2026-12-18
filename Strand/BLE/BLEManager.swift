@@ -1163,7 +1163,7 @@ public final class BLEManager: NSObject, ObservableObject {
     // suspension, where the timer never fires — so the attempt counter never reached two, let alone three,
     // and nothing was outstanding with CoreBluetooth in the meantime. The escalation could only be reached
     // by an app that was already awake, which is exactly when it is least needed. Reported with a measured
-    // overnight failure and this diagnosis by @justinjor-bit.
+    // overnight failure and this diagnosis.
     //
     // A standing connect is passive — no timeout, no scan, nothing written to the strap — so issuing it
     // immediately costs nothing that a timed retry was protecting against. The one shape that can hot-loop,
@@ -5870,7 +5870,7 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
     /// What `centralManagerDidUpdateState` should do about an `.unauthorized` central state, decided
     /// from the TCC grant (`CBManager.authorization`) rather than the transient central state alone.
     /// Pure and stateless so the #391 discrimination is pinnable by a unit test without CoreBluetooth
-    /// plumbing. Design from digitalerdude's #407; test seam per tigercraft4's #407 review.
+    /// plumbing. Design from #407; test seam per #407 review.
     enum UnauthorizedAction: Equatable {
         /// The grant itself reads denied/restricted — a genuine denial; latch the #280/#295 banner now.
         case showRegrantBanner
@@ -5946,7 +5946,7 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
             // iOS+macOS up to that parity rather than adding a new behaviour.
             switch central.state {
             case .unauthorized:
-                // #391 (design from digitalerdude's #407): CoreBluetooth on macOS can transiently report
+                // #391 (design from #407): CoreBluetooth on macOS can transiently report
                 // `.unauthorized` during the cold-start settling window (before the central finishes
                 // connecting to bluetoothd) even when the TCC grant is fine — the state then advances to
                 // .poweredOff/.poweredOn on the next callback and the strap connects. The `authorization`
@@ -7506,7 +7506,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
     /// UNCHANGED, so 5/MG behaviour is byte-identical to before + the new diagnostic lines. Flip the 5/MG call
     /// to `feedsSync: true` once a real 5.0/MG strap confirms the newest/oldest decode is correct.
     private func handleDataRangeResponse(_ frame: [UInt8], cmdOff: Int, feedsSync: Bool) {
-        // #451: the decoded "newest" can latch a stale/wrong-epoch field (claypilat saw 2024 when the real
+        // #451: the decoded "newest" can latch a stale/wrong-epoch field (a field log saw 2024 when the real
         // newest was 2026). To tell a genuinely-stale strap apart from a frame-alignment bug in
         // dataRangeNewestUnix WITHOUT guessing, dump the raw GET_DATA_RANGE response bytes (logged
         // unconditionally, even if decode returns nil) so the field offsets are inspectable from a strap log.

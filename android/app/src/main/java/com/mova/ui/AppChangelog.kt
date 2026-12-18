@@ -68,7 +68,7 @@ object AppChangelog {
  "**An Oura ring that reads its own packets correctly (#2237, #2240, #2253).** A notification that tiles exactly into several packets is read in full instead of stopping at the first. A young ring no longer adopts the wrong anchor unit, settled by adjacency rather than by guessing, and a diagnostic reports which ring epoch each row believes in.",
  "**WHOOP 5 readings that admit when they failed (#2193, #2223, #1985, #2230).** A failed flag read is no longer reported as though it were a value, on either platform. The frame integrity verdict reaches every consumer rather than being narrowed on the way, and the strap family recorded is the one actually established.",
  "**Charts that stop redrawing the whole screen (#2295, #2288, #2263, #2258).** Workouts and Sleep no longer re-evaluate their entire bodies on every live heart-rate tick. Three charts that had no tooltip gained one, two uncapped series are downsampled, the sleep motion trace computes its peak once, and the Apple stress level rounds the way Android's does.",
- "**Steps charts, and an optional 30-day average .** The steps charts are clearer, with a 30-day average card you can turn on.",
+ "**Steps charts, and an optional 30-day average.** The steps charts are clearer, with a 30-day average card you can turn on.",
  "**Apple Health that keeps up (#2279, #2291, #2296, #2251, #2271).** A deferred re-score now publishes once it lands rather than being missed, workouts are observed for live delivery, and a backgrounded pass paces itself under the CPU limit iOS enforces. A CSV import no longer turns a correct SDNN into RMSSD on the way back out.",
  "**Smaller corrections.** The morning recap waits until 05:00 rather than arriving overnight (#2290). Stat labels no longer run into their neighbour (#2292). Battery says whose charge it is on all seven surfaces, not three (#2216). A night is named by the evening it belongs to (#2235). The Deep Timeline source row names the active device (#2276).",
  "**Localization.** Chinese is complete in both scripts across the app and the watch complications (#2226, #2227, #2228, #2244), the French recovery and strain words are repaired (#2247), the theme picker says light rather than lightweight (#2249), and a gap that let UI copy ship English in every locale is closed, taking the Home screen and the terms you agree to with it (#2299, #2250).",
@@ -116,12 +116,12 @@ object AppChangelog {
  "**A coach you can hold a conversation with (#1862).** Replies stream in as they are written rather than arriving in one lump, the conversation is kept between sessions, and it can speak and be spoken to. A morning brief sums up the night behind you. There are widgets and Siri shortcuts, and an optional Today launcher card that stays off until you turn it on.",
  "**Your heart rate on the home screen (#1957).** A widget showing live bpm with the recent trace behind it, on both platforms, laid out by your launcher rather than fighting it.",
  "**Charts that claim less (#2007, #2011, #2027, #2028).** Points are spaced by date, so a week you did not wear the strap takes the width it actually spans instead of closing up. Daily scores draw as bars, because a line between two days asserts the value travelled through everything in between and it did not. The Line and Bars setting now applies to the detail charts as well as Trends, and HRV and Resting HR carry a dashed rule at your own baseline, so a number means something without you having to remember what is normal for you.",
- "**Skin temperature reads as a temperature (#1845, # #111 ).** The Health screen and the explorer now lead with the measured value, with a Settings choice if you prefer the difference from your baseline, and it applies across the whole window rather than only the newest night. A Fahrenheit import is converted on the way in instead of being filed as Celsius.",
- "**Sleep that survives a broken night (# #1855 ).** A night chopped into fragments too short to count on their own is bridged into the night it was, instead of scoring as nothing. Drag across the filled hypnogram to read the clock time under your finger. A night measured from heart rate alone now reports the HRV it actually measured, and the night label counts from today rather than from the newest record you happen to hold.",
+ "**Skin temperature reads as a temperature (#1845, #111).** The Health screen and the explorer now lead with the measured value, with a Settings choice if you prefer the difference from your baseline, and it applies across the whole window rather than only the newest night. A Fahrenheit import is converted on the way in instead of being filed as Celsius.",
+ "**Sleep that survives a broken night (#1855).** A night chopped into fragments too short to count on their own is bridged into the night it was, instead of scoring as nothing. Drag across the filled hypnogram to read the clock time under your finger. A night measured from heart rate alone now reports the HRV it actually measured, and the night label counts from today rather than from the newest record you happen to hold.",
  "**Steps that know when you were asleep (#1572).** The step count and the day boundary now follow your own sleep rather than midnight, so a late night stops splitting one day's activity across two.",
  "**A wake time for each day of the week (#1859).** Set Saturday later than Tuesday. The per-day override drives the strap alarm and the backup notification, not just the phone.",
- "**Re-scores that take a fraction of the time (#1538 ).** The steps calibration no longer re-reads sixty days of movement on every pass, and what it learns now survives a restart. On a worn library that phase went from roughly thirty-three seconds to under three.",
- "**A strap log that reports instead of assuming (# #1881 ).** A connection your phone is already holding is no longer read as the strap refusing to pair, the strap you selected is the one that gets connected and credited, and a bond that ends now says why in language that reads the same in every locale. Serial numbers are masked wherever a log can be shared.",
+ "**Re-scores that take a fraction of the time (#1538).** The steps calibration no longer re-reads sixty days of movement on every pass, and what it learns now survives a restart. On a worn library that phase went from roughly thirty-three seconds to under three.",
+ "**A strap log that reports instead of assuming (#1881).** A connection your phone is already holding is no longer read as the strap refusing to pair, the strap you selected is the one that gets connected and credited, and a bond that ends now says why in language that reads the same in every locale. Serial numbers are masked wherever a log can be shared.",
  "**Russian, German that speaks to you as du, and smaller corrections.** Routes now import from Apple Health and Health Connect (#1205). The battery pack reports its own charge without overriding the strap gauge (#1935). Body measurements and exercise distance carry separate unit preferences (#1913), and the readings table prints each unit once (#1942).",
  ),
  ),
@@ -176,7 +176,7 @@ object AppChangelog {
  "**A VO₂max without measuring your waist (#1391).** If MOVA knows your resting heart rate it can estimate VO₂max from age and sex alone, and it says which method it used rather than presenting one number as if there were only one way to get it.",
  "**Much less battery spent re-scoring (#1005).** A per-day cache stops MOVA recomputing days whose data hasn't changed — the single biggest background drain on Android — and \"Low refresh\" now offers hourly syncing at any charge.",
  "**Apple Health write-back and hourly steps (#1432, #1429).** Workouts can flow back into Apple Health automatically, and iPhone steps import hour by hour with a 90-day backfill.",
- "**More of the Oura ring read honestly .** The ring's own breath rate is shown as instrumentation (#1384, #1450), its skin-temp gate now fits a ring's independently-clocked sensors (#1467), and Rhythm says \"no data\" outright on hardware that cannot produce the reading (#1360).",
+ "**More of the Oura ring read honestly.** The ring's own breath rate is shown as instrumentation (#1384, #1450), its skin-temp gate now fits a ring's independently-clocked sensors (#1467), and Rhythm says \"no data\" outright on hardware that cannot produce the reading (#1360).",
  ),
  ),
  Release(
@@ -184,7 +184,7 @@ object AppChangelog {
  title = uiString(R.string.l10n_app_changelog_personalized_heart_rate_zones_compare_and_8d89ee2a),
  date = "August 2026",
  items = listOf(
- "**Personalized heart-rate zones (#531).** Set your own BPM thresholds in a Settings editor; every zone read-out, and your .movabak backup, uses them.",
+ "**Personalized heart-rate zones (#531).** Set your own BPM thresholds in a Settings editor; every zone read-out, and your.movabak backup, uses them.",
  "**Compare and switch between straps (#1300).** A two-strap comparison card correlates two straps you own, and a switcher flips which one is active — without ever mixing their data.",
  "**More honest HRV and sleep.** An over-counted night's HRV reading is now captioned \"unverified\" (#1118); sleep debt is measured against your personalized need (#1348); and duplicate/​phantom Oura sleep nights are collapsed (#1284).",
  "**More of your Oura ring decoded (#1384, #1359).** The ring's own breath rate and step features are decoded and shown as instrumentation — read off the ring, never scored.",
@@ -456,7 +456,7 @@ object AppChangelog {
  "**The live heart-rate graph reads true.** A steady heart rate no longer draws a slow phantom ramp on the Health screen.",
  "**Chart range chips make sense on new accounts.** W, M, 3M, 6M, 1Y and ALL unlock as your history grows instead of drawing identical charts in your first week, and they behave the same on iPhone, Mac and Android.",
  "**Editing a sleep can no longer blank the screen.** A late-night edit that rolled the bed time across midnight could hide the whole sleep screen. The editor corrects the obvious case and degrades gracefully instead. Your data was never lost.",
- "**And more.** Week in Review is honest about short weeks and respects your Effort scale everywhere , Android can add a device without dropping a live strap, Lab Book imports markers from a CSV including European decimals, and the Apple Watch and design system are localised in step with the phone.",
+ "**And more.** Week in Review is honest about short weeks and respects your Effort scale everywhere, Android can add a device without dropping a live strap, Lab Book imports markers from a CSV including European decimals, and the Apple Watch and design system are localised in step with the phone.",
  ),
  ),
  Release(
@@ -564,7 +564,7 @@ object AppChangelog {
  "**A batch of fixes.** The Deep Timeline HRV chart was plotting raw heartbeat intervals, not HRV, now it shows real, filtered HRV (#803). Cycle Awareness is only offered where it applies and has a proper off switch (#801). The app no longer gets sluggish after a very large Apple Health import (#797). And WHOOP 4.0 steps now explain that the strap has no step counter, rather than looking broken (#807).",
  "**Bug reporting got much better.** When the first people used the new Test Centre it showed us two flaws in the reporting itself, both fixed: reports were arriving empty (the Report button wasn't including the log), and a test mode could capture nothing without saying so. The export now fills the report in for you, runs a completeness check, carries a strap-clock and data-source line so the trickiest problems diagnose themselves, and verifies nothing private survived the privacy scrub.",
  "**Small wins.** Swipe or tap arrows to move between days. Delete a hydration entry and set a custom container size. See each workout's effort number on its detail.",
- "Thank you to everyone who became a tester this week. Several of these came straight from your reports.",
+ "Several of these came straight from tester reports.",
  )),
  Release(
  version = "7.3.1",
@@ -678,7 +678,7 @@ object AppChangelog {
  items = listOf(
  "**The Deep Timeline can reach your other days now.** It used to only ever show today, so if today was still syncing it looked empty even though your history was right there. It now lets you step back through previous days, and it opens on your most recent day with data instead of a blank today.",
  "**Manual workouts fill in their numbers straight away, and you can set the exact start time.** When you add a workout over a window your strap was recording, its average and peak heart rate, strain and calories now appear immediately from your strap data. And the Add Workout sheet now has a proper start date and time picker instead of \"minutes ago\", matching the iPhone and Mac.",
- "**Coach tables render properly.** When the AI Coach answers with a small comparison table, it now shows as a real grid instead of raw `| ... |` text, matching the Mac and iPhone.",
+ "**Coach tables render properly.** When the AI Coach answers with a small comparison table, it now shows as a real grid instead of raw `|.. |` text, matching the Mac and iPhone.",
  "**Russian is here.** Full Russian translation on the Apple side; Android language support is still on the way.",
  "**Storage clean-up (iPhone).** A failed or retried Apple Health import could strand a multi-gigabyte copy the Storage screen never saw; MOVA now reclaims those leftovers automatically. (No Android-facing change - this was an iPhone import path.)",
  ),
@@ -702,7 +702,7 @@ object AppChangelog {
  "**Storage, cleaned up.** Added a Storage screen so you can see what's using space and clear it safely (the matching iPhone import bloat is fixed too).",
  "**Clearer steps, alarms and Mac.** Steps now tells you exactly how many more days it needs to calibrate (and shows your imported phone steps directly), the Mac explains that R22 deep data needs an iPhone or Android, and inactivity nudges and your smart alarm can now also reach you as a phone notification.",
  "**Tighter sleep dates.** A WHOOP with a wandering clock could re-send records stamped with wrong dates and scramble which night was which. MOVA now checks each record against the strap's own data range and drops the impossible ones (#547).",
- "**Polish + a share card.** No more black band under the camera notch , profile photos import the right way up, Fitbit imports are faster, and the strap scan backs off to save battery during reconnects . Plus a new share card overlaying your Charge, Effort and Rest on a photo (#559).",
+ "**Polish + a share card.** No more black band under the camera notch, profile photos import the right way up, Fitbit imports are faster, and the strap scan backs off to save battery during reconnects. Plus a new share card overlaying your Charge, Effort and Rest on a photo (#559).",
  "**Spot HRV won't fake it.** An on-demand HRV reading now refuses to give a number when too much of the capture was noise, instead of showing you a shaky one.",
  )),
  Release(
@@ -721,9 +721,9 @@ object AppChangelog {
  "**Naps, spotted on your device.** Opt in and MOVA notices a likely nap from your motion and offers it for a one-tap add. Nothing is logged automatically, and it never touches your real sleep scores.",
  "**WHOOP 4.0 sleep on older firmware.** Straps on an older offload layout that used to bank nothing now hand over the motion MOVA needs to stage sleep.",
  "**More at a glance.** A new 2x2 Android home-screen widget shows Charge, Effort and Rest together, plus optional morning-recap and post-workout notifications, both off by default and no AI involved.",
- "**Caffeine cutoff and per-day alarms.** Set a \"no caffeine after\" time with a gentle late-intake nudge , and set different smart-alarm wake times per weekday .",
+ "**Caffeine cutoff and per-day alarms.** Set a \"no caffeine after\" time with a gentle late-intake nudge, and set different smart-alarm wake times per weekday.",
  "**WHOOP 4.0 gets more.** Broadcast your heart rate out from a 4.0, not just a 5.0; a clearer steps calibration; and honest \"what your strap can and can't read\" copy instead of bare dashes. On Android, removing a device now properly releases the Bluetooth link so the band can re-pair.",
- "**Polish and fixes.** Fixed the iPhone score-ring overlap, a battery-friendly skip of the idle background re-score , last-synced time that survives a restart , a charging bolt on the Live screen, a Linux raw-capture import, and German is now fully translated.",
+ "**Polish and fixes.** Fixed the iPhone score-ring overlap, a battery-friendly skip of the idle background re-score, last-synced time that survives a restart, a charging bolt on the Live screen, a Linux raw-capture import, and German is now fully translated.",
  )),
  Release(
  version = "6.0.3",
@@ -1274,7 +1274,7 @@ object AppChangelog {
  title = uiString(R.string.l10n_app_changelog_hand_correct_your_sleep_times_smaller_6154b854),
  date = "June 2026",
  items = listOf(
- "Smaller, shareable backups: exporting now produces a compressed .movabak file - typically 80-90% smaller (a 100 MB+ backup becomes ~10-20 MB), small enough to share over email or messaging. iPhone, Mac and Android all read each other's, and older uncompressed backups still import fine.",
+ "Smaller, shareable backups: exporting now produces a compressed.movabak file - typically 80-90% smaller (a 100 MB+ backup becomes ~10-20 MB), small enough to share over email or messaging. iPhone, Mac and Android all read each other's, and older uncompressed backups still import fine.",
  "Sleep (iPhone/Mac): you can now hand-correct a night's bed/wake times with a pencil on the Sleep tab - MOVA re-stages from the raw sensor data and the correction survives the next strap sync. (Android already has bed/wake editing; durable-edit parity is tracked.)",
  ),
  ),
@@ -1319,7 +1319,7 @@ object AppChangelog {
  items = listOf(
  "Smart alarm: it now re-arms every day, so a strap that stays connected keeps waking you past the first morning (iPhone, Mac and Android). On WHOOP 5/MG the strap's firmware alarm correctly stays behind the Experimental toggle until it's confirmed.",
  "More honest numbers: workout calories now count sparse heart-rate streams properly without ever over-counting your whole day; heart-rate zones are no longer inflated by a gap when the strap is off your wrist; daytime stress no longer false-alarms from your overnight sleep; and the recovery baseline reads your imported data cleanly.",
- "On Android specifically: workout rows are now tappable with a detail sheet, and the sleep-consistency tile no longer reads a false 0% ( #370, #367). The Rest confidence dot now matches iPhone/Mac (#373).",
+ "On Android specifically: workout rows are now tappable with a detail sheet, and the sleep-consistency tile no longer reads a false 0% (#370, #367). The Rest confidence dot now matches iPhone/Mac (#373).",
  "Shared in lockstep with iPhone/Mac: the smart-alarm daily re-arm, the calorie/zone/stress/recovery accuracy fixes above, and the safer data handling (a failed import keeps your existing data; the AI Coach never reuses a key across providers).",
  "Several fixes in this release are iPhone/Mac-only by nature (VoiceOver on the HR chart, Reduce Motion on the breathing orb, Dynamic Type, Live-Activity end-on-disconnect, background-restore decoding, the Mac menu-bar toggle); Android is versioned in lockstep so every platform tells the same story.",
  ),
@@ -1751,7 +1751,7 @@ object AppChangelog {
  date = "June 2026",
  items = listOf(
  "Fixed (Mac): the download was accidentally an Apple-Silicon-only build, so it could not launch on Intel Macs at all. It now ships as a true universal binary that runs natively on both Intel and Apple Silicon.",
- "Fixed (iPhone): importing a WHOOP export or Apple Health .zip on a sideloaded build - the file picker was greying out the .zip so nothing could be selected. iOS now offers only the file types it can actually open, so the .zip is selectable again.",
+ "Fixed (iPhone): importing a WHOOP export or Apple Health.zip on a sideloaded build - the file picker was greying out the.zip so nothing could be selected. iOS now offers only the file types it can actually open, so the.zip is selectable again.",
  "New (iPhone): an AltStore / SideStore source for one-tap updates on sideloaded installs - add https://raw.githubusercontent.com/legacy/mova/main/altstore-source.json as a source in AltStore or SideStore. Reimplemented from (#178).",
  ),
  ),
@@ -1800,7 +1800,7 @@ object AppChangelog {
  title = uiString(R.string.l10n_app_changelog_split_sleep_every_block_counted_one_3106596d),
  date = "June 2026",
  items = listOf(
- "Fixed (Mac and iOS): on a Bluetooth-only setup (no import), a day recorded as multiple sleep blocks showed only one block - the others were silently hidden. All blocks are now read from both sources, and a split day reads as ONE night: totals summed, the gap between blocks preserved in the hypnogram, and the \"N nights ago\" label counts days, not blocks. A night crossing midnight shows its span (e.g. \"Fri 13 → Sat 14 Jun\"). Implemented from PR #173 . Android equivalent follows shortly (its day totals were already correct).",
+ "Fixed (Mac and iOS): on a Bluetooth-only setup (no import), a day recorded as multiple sleep blocks showed only one block - the others were silently hidden. All blocks are now read from both sources, and a split day reads as ONE night: totals summed, the gap between blocks preserved in the hypnogram, and the \"N nights ago\" label counts days, not blocks. A night crossing midnight shows its span (e.g. \"Fri 13 → Sat 14 Jun\"). Implemented from PR #173. Android equivalent follows shortly (its day totals were already correct).",
  ),
  ),
  Release(
@@ -1808,9 +1808,9 @@ object AppChangelog {
  title = uiString(R.string.l10n_app_changelog_skin_temperature_unblocked_on_mac_ios_9cb6276c),
  date = "June 2026",
  items = listOf(
- "Fixed (Mac and iOS): skin temperature from the strap was being read on the wrong scale, which made every real night look impossibly cold and silently discarded it - so the nightly skin-temp deviation never appeared. Real nights now read correctly (matching Android), and your deviation builds after a few nights of wear. (#166, PR #97 review - )",
+ "Fixed (Mac and iOS): skin temperature from the strap was being read on the wrong scale, which made every real night look impossibly cold and silently discarded it - so the nightly skin-temp deviation never appeared. Real nights now read correctly (matching Android), and your deviation builds after a few nights of wear. (#166, PR #97 review -)",
  "Fixed (Mac and iOS): the strap log no longer prints a stale \"layout v25/v26 … doesn't decode yet\" warning for layouts MOVA has decoded for a while. (#156)",
- "Fixed (all platforms): the CSV export wrote the sleep-disturbance count into the \"Awake duration (min)\" column - the cell is now left empty rather than carrying the wrong unit. Also: workouts present as both an import and an on-device detection are no longer exported twice, free-text fields are guarded against spreadsheet formula injection, and a failed export on macOS can no longer destroy your previous export file. (PR #97 review - )",
+ "Fixed (all platforms): the CSV export wrote the sleep-disturbance count into the \"Awake duration (min)\" column - the cell is now left empty rather than carrying the wrong unit. Also: workouts present as both an import and an on-device detection are no longer exported twice, free-text fields are guarded against spreadsheet formula injection, and a failed export on macOS can no longer destroy your previous export file. (PR #97 review -)",
  ),
  ),
  Release(
@@ -1993,7 +1993,7 @@ object AppChangelog {
  "New (Android): browse the last 3 days on Today, Sleep and Vital Signs - flip between Today, Yesterday and 2 days ago from the same screen.",
  "New (Android): charts are now interactive on Sleep, Trends and the new Vital Signs detail - tap and swipe across the line to read off the exact value at any point.",
  "New (Android): Vital Signs is now a first-class screen reachable from the menu - your resting HR, HRV, SpO₂, skin temperature and respiratory rate with their recent history and context in one place.",
- "Improved (Android): more robust background reconnect - the long-lived connection and its persistent notification come back cleanly after an app update or restart. (A contribution - thank you.) (Mac: version bump only.)",
+ "Improved (Android): more robust background reconnect - the long-lived connection and its persistent notification come back cleanly after an app update or restart. (Mac: version bump only.)",
  ),
  ),
  Release(
@@ -2120,7 +2120,7 @@ object AppChangelog {
  title = uiString(R.string.l10n_app_changelog_gps_tracked_workouts_android_1cf07bd1),
  date = "June 2026",
  items = listOf(
- "New (Android): when you start a workout you now pick a sport (searchable), and your phone's GPS records the route, distance and pace as you go. Live distance + pace show on the workout card; at the end the route draws right on the Live screen - entirely offline, no maps are fetched. The session can also write to Health Connect (opt-in, under Data Sources). Builds on the manual workout tracking from v1.67. A community request. (Mac: version bump only.)",
+ "New (Android): when you start a workout you now pick a sport (searchable), and your phone's GPS records the route, distance and pace as you go. Live distance + pace show on the workout card; at the end the route draws right on the Live screen - entirely offline, no maps are fetched. The session can also write to Health Connect (opt-in, under Data Sources). Builds on the manual workout tracking from v1.67. (Mac: version bump only.)",
  ),
  ),
  Release(
@@ -2154,7 +2154,7 @@ object AppChangelog {
  "New (Mac): \"History synced N ago\" in Today and the menu bar, so you can see at a glance when your strap last offloaded.",
  "New (Mac): the illness early-warning can post a system notification when it first flags a day (opt-in, off by default, once per day); Android already did this.",
  "New (Mac): a firmware wake-up alarm for WHOOP 5/MG - experimental: arming is confirmed, but a strap-driven wake hasn't been verified yet, so don't rely on it as your only alarm there. WHOOP 4 is the proven path.",
- "Most of this release came from a generous contribution - thank you.",
+ "Most of this release came from a single large change set.",
  ),
  ),
  Release(
@@ -2186,7 +2186,7 @@ object AppChangelog {
  title = uiString(R.string.l10n_app_changelog_android_faster_sync_skin_temp_sync_4f774d79),
  date = "June 2026",
  items = listOf(
- "New (Android): a batch of WHOOP 5/MG improvements, . Sync is faster and more reliable - MOVA now negotiates a larger Bluetooth packet size on connect, so a full history record rides one packet instead of being chopped into fragments. The Live screen now tells you the honest truth about syncing: \"History synced N ago,\" or a clear note if a sync stalled - no more silent guessing for a cloud-free app. Skin-temperature deviation now builds offline from the strap's own nights (wear-gated, in-bed only, baseline-seeded like recovery - APPROXIMATE), which also re-arms the illness early-warning signal. And the recovery ring now shows \"Calibrating - N of 4 nights\" while it learns your baseline, instead of a blank \"No Data.\" Also groundwork for a 5/MG firmware wake alarm - it's behind the Experimental toggle and UNCONFIRMED (help us verify it actually wakes you before relying on it). Mac: version bump only.",
+ "New (Android): a batch of WHOOP 5/MG improvements,. Sync is faster and more reliable - MOVA now negotiates a larger Bluetooth packet size on connect, so a full history record rides one packet instead of being chopped into fragments. The Live screen now tells you the honest truth about syncing: \"History synced N ago,\" or a clear note if a sync stalled - no more silent guessing for a cloud-free app. Skin-temperature deviation now builds offline from the strap's own nights (wear-gated, in-bed only, baseline-seeded like recovery - APPROXIMATE), which also re-arms the illness early-warning signal. And the recovery ring now shows \"Calibrating - N of 4 nights\" while it learns your baseline, instead of a blank \"No Data.\" Also groundwork for a 5/MG firmware wake alarm - it's behind the Experimental toggle and UNCONFIRMED (help us verify it actually wakes you before relying on it). Mac: version bump only.",
  ),
  ),
  Release(
@@ -2383,7 +2383,7 @@ object AppChangelog {
  title = uiString(R.string.l10n_app_changelog_check_for_updates_736b9062),
  date = "June 2026",
  items = listOf(
- "New: a Check for updates button in Settings → About. It asks GitHub for the latest version and, if there's a newer one, links you straight to the download - so you're not stuck on an old build. It runs ONLY when you tap it: no background checks, no auto-updating, and nothing about you is sent - it just reads the latest version number. Manual, and in your control.",
+ "New: a Check for updates button in Settings → About. It asks GitHub for the latest version, if there's a newer one, links you straight to the download - so you're not stuck on an old build. It runs ONLY when you tap it: no background checks, no auto-updating, and nothing about you is sent - it just reads the latest version number. Manual, and in your control.",
  ),
  ),
  Release(
@@ -2638,7 +2638,7 @@ object AppChangelog {
  title = uiString(R.string.l10n_app_changelog_fix_bonded_but_no_live_data_fbab40a4),
  date = "June 2026",
  items = listOf(
- "Fixed an Android bug where the strap would connect and bond but show no live data at all - heart rate, battery, worn and events all blank - on some phones (it shows up reliably on newer Android). A Bluetooth callback-threading race let the pairing write starve the data-stream subscriptions; MOVA now pins all Bluetooth callbacks to one thread and retries a momentarily-busy subscription, so the stream comes up reliably. Reported, diagnosed and hardware-verified by a community contributor.",
+ "Fixed an Android bug where the strap would connect and bond but show no live data at all - heart rate, battery, worn and events all blank - on some phones (it shows up reliably on newer Android). A Bluetooth callback-threading race let the pairing write starve the data-stream subscriptions; MOVA now pins all Bluetooth callbacks to one thread and retries a momentarily-busy subscription, so the stream comes up reliably. Reported, diagnosed and hardware-verified in the field.",
  ),
  ),
  Release(
@@ -2655,7 +2655,7 @@ object AppChangelog {
  title = uiString(R.string.l10n_app_changelog_whoop_5_mg_frame_capture_mac_9e84ee52),
  date = "June 2026",
  items = listOf(
- "Mac: new opt-in “Record puffin frames” under Settings → Experimental. While connected to a WHOOP 5/MG strap it logs the raw frames - each stamped with your live heart rate as a cross-check - to a file you can export, so 5/MG owners can contribute the data we need to decode recovery, strain and sleep. Read-only, off by default; WHOOP 4.0 is unaffected. Built on contributions toward the 5/MG protocol.",
+ "Mac: new opt-in “Record puffin frames” under Settings → Experimental. While connected to a WHOOP 5/MG strap it logs the raw frames - each stamped with your live heart rate as a cross-check - to a file you can export, so 5/MG owners can contribute the data we need to decode recovery, strain and sleep. Read-only, off by default; WHOOP 4.0 is unaffected.",
  ),
  ),
  Release(
@@ -2680,7 +2680,7 @@ object AppChangelog {
  title = uiString(R.string.l10n_app_changelog_live_heart_rate_that_doesn_t_b6b4ca9a),
  date = "June 2026",
  items = listOf(
- "Fixed live heart rate freezing on a stale number mid-session. MOVA now keeps the strap's realtime stream re-armed and, if the link goes quiet, quietly reconnects on its own - no more disconnect-and-reconnect by hand to un-stick it. (Android now matches how the Mac app already behaved.)",
+ "Fixed live heart rate freezing on a stale number mid-session. MOVA now keeps the strap's realtime stream re-armed, if the link goes quiet, quietly reconnects on its own - no more disconnect-and-reconnect by hand to un-stick it. (Android now matches how the Mac app already behaved.)",
  "Hardened the Bluetooth frame reader so a single corrupt packet can't wedge the live stream until you reconnect.",
  ),
  ),

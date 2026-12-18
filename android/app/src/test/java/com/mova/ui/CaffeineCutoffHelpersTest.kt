@@ -11,7 +11,7 @@ import java.util.TimeZone
 
 /**
  * Pins the local-time mapping the caffeine cutoff UI does on top of the pure [com.mova.analytics.CaffeineDecay]
- * math (PR#566, mvanhorn): an intake's epoch-seconds → minutes-since-LOCAL-midnight, and the "is this intake
+ * math (PR#566): an intake's epoch-seconds → minutes-since-LOCAL-midnight, and the "is this intake
  * past the cutoff" wrapper. Timezone is pinned to UTC so the wall-clock mapping is deterministic on any host.
  */
 class CaffeineCutoffHelpersTest {

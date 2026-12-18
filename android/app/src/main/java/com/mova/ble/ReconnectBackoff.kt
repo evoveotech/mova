@@ -7,7 +7,7 @@ package com.mova.ble
  * 60s and then holds at the 60s ceiling. Pure + side-effect-free so it's unit-testable in isolation
  * from the GATT machinery; [WhoopBleClient] owns the attempt counter and resets it on a real connect.
  *
- * Reimplemented under MovaApp from the upstream reconnect-backoff adoption (credit: legacy, #48).
+ * Reimplemented under MovaApp from the upstream reconnect-backoff adoption (#48).
  */
 internal object ReconnectBackoff {
 

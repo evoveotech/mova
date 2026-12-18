@@ -8,7 +8,7 @@ import java.util.Calendar
 import java.util.TimeZone
 
 /**
- * Per-weekday smart-alarm scheduling (PR #539, @hkuehl): the strap alarm only fires on selected
+ * Per-weekday smart-alarm scheduling (PR #539): the strap alarm only fires on selected
  * weekdays. Covers the pure date math ([nextSmartAlarmEpochSec]) and the picker's selection rules
  * ([toggledSmartAlarmWeekday] / [smartAlarmWeekdayIsSelected] / [smartAlarmWeekdaySummary]). Mirrors
  * the macOS SmartAlarmWeekdayTests.

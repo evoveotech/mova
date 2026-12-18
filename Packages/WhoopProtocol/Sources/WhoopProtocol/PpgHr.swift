@@ -68,7 +68,7 @@ public enum PpgHr {
     /// Subtract the record-synchronous (period = `fs`) component of `x` — the artifact a per-record DC
     /// step / phase reset injects. It autocorrelates strongly at lag = fs (= 60 bpm at 24 Hz), so a
     /// sub-60-bpm sleeper would otherwise SNAP to 60 because fundamental-period preference picks the
-    /// smaller lag (#194, legacy).
+    /// smaller lag (#194).
     ///
     /// CRUCIAL: a true ~60-bpm pulse is ALSO period-fs (one cycle per record), so a blind column-mean
     /// subtraction would erase a real 60 bpm. The discriminator is the record BOUNDARY: an artifact

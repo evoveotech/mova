@@ -364,9 +364,9 @@ val MAPPED_WHOOP5_HISTORICAL_VERSIONS: Set<Int> = setOf(16, 18, 20, 21, 26)
  *
  * `TOGGLE_LABRADOR_RAW_SAVE(125)=1` banks an MG's ECG generation to flash as these, and they arrive in the
  * ordinary history offload rather than on a live channel, which is why every realtime listen in #891
- * reported silence while the strap was in fact recording. @ayiskakov found the record carries the ECG,
- * @meta1971 confirmed the layout and the 500-samples-per-strap-second throughput, and  had specified
- * the frame in `docs/PROTOCOL_ECG.md` before anyone had decoded one.
+ * reported silence while the strap was in fact recording. The record carries the ECG; the layout and
+ * the 500-samples-per-strap-second throughput were confirmed on real straps, and the frame was already
+ * specified in `docs/PROTOCOL_ECG.md` before anyone had decoded one.
  *
  * This function reads NO offsets of its own. [Whoop5Ecg.parseR16] is the decoder, it is CRC-gated, and
  * `Whoop5EcgR16Test` pins it byte-for-byte; all that happens here is publishing what it already read. A
@@ -994,7 +994,7 @@ fun extractHistoricalStreams(
             // 2081), silently breaking sleep & recovery because the night never lands on the right day.
             // A record can't post-date its own capture, so when corrected overshoots wall time the offset
             // was bogus — keep the raw ts. Genuine stale (strap behind real time) has corrected <= wall,
-            // so this is a no-op there. (PR #471, @cataboysbusiness-debug)
+            // so this is a no-op there. (PR #471)
             if (corrected > wallClockRef + snapGranularity) rawTs else corrected
         }
         if (!plausible(candidate)) {

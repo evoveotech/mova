@@ -41,7 +41,7 @@ class RrVersionRundownTest {
         return out
     }
 
-    private fun vRyanbr(beats: List<Beat>): Double =
+    private fun vLegacy(beats: List<Beat>): Double =
         rmssd(HrvAnalyzer.cleanRR(dedupTsRr(beats).map { it.rrMs.toDouble() }))
 
     private fun vTwoPr(beats: List<Beat>): Double =
@@ -96,7 +96,7 @@ class RrVersionRundownTest {
         rows.append("|---|---|---|---|---|---|---|---|---|---|---|\n")
 
         var sumRef = 0.0
-        var errRyanbr = 0.0
+        var errLegacy = 0.0
         var errTwoPr = 0.0
         var errRrOpt = 0.0
         val n = 24
@@ -106,31 +106,31 @@ class RrVersionRundownTest {
             val dup = 3 + (i % 5) * 2                        // 3..11 equal same-second pairs
             val ect = 2 + (i % 4) * 2                        // 2..8 out-of-range artifacts
             val (beats, ref) = genWindow(seed = 1000L + i, nBeats = nBeats, baseRr = baseRr, nEqualDup = dup, nEctopic = ect)
-            val vR = vRyanbr(beats); val vP = vTwoPr(beats); val vO = vRrOpt(beats)
-            sumRef += ref; errRyanbr += abs(vR - ref); errTwoPr += abs(vP - ref); errRrOpt += abs(vO - ref)
+            val vL = vLegacy(beats); val vP = vTwoPr(beats); val vO = vRrOpt(beats)
+            sumRef += ref; errLegacy += abs(vL - ref); errTwoPr += abs(vP - ref); errRrOpt += abs(vO - ref)
             rows.append(
-                "| ${i + 1} | ${baseRr.roundToInt()} | $dup | $ect | ${f(ref)} | ${f(vR)} | ${f(abs(vR - ref))} | " +
+                "| ${i + 1} | ${baseRr.roundToInt()} | $dup | $ect | ${f(ref)} | ${f(vL)} | ${f(abs(vL - ref))} | " +
                     "${f(vP)} | ${f(abs(vP - ref))} | ${f(vO)} | ${f(abs(vO - ref))} |\n"
             )
         }
-        val maeR = errRyanbr / n; val maeP = errTwoPr / n; val maeO = errRrOpt / n
+        val maeL = errLegacy / n; val maeP = errTwoPr / n; val maeO = errRrOpt / n
         rows.append("\n## Mean absolute error vs true rhythm (ms), over $n windows\n\n")
         rows.append("| version | MAE | vs legacy |\n|---|---|---|\n")
-        rows.append("| legacy base | ${f(maeR)} | - |\n")
-        rows.append("| + 2 PRs (seq #163) | ${f(maeP)} | ${pct(maeR, maeP)} |\n")
-        rows.append("| rr-opt (gap-aware) | ${f(maeO)} | ${pct(maeR, maeO)} |\n")
+        rows.append("| legacy base | ${f(maeL)} | - |\n")
+        rows.append("| + 2 PRs (seq #163) | ${f(maeP)} | ${pct(maeL, maeP)} |\n")
+        rows.append("| rr-opt (gap-aware) | ${f(maeO)} | ${pct(maeL, maeO)} |\n")
         rows.append("\nMean reference RMSSD ${f(sumRef / n)} ms.\n")
 
         File("build").mkdirs()
         val out = File("build/rr-rundown.md")
         out.writeText(rows.toString())
         println("RR-RUNDOWN written to ${out.absolutePath}")
-        println("MAE legacy=${f(maeR)} +2PR=${f(maeP)} rr-opt=${f(maeO)}")
+        println("MAE legacy=${f(maeL)} +2PR=${f(maeP)} rr-opt=${f(maeO)}")
 
         // Accuracy must improve monotonically as each fix lands.
-        assertTrue("seq fix should not worsen error", maeP <= maeR + 1e-9)
+        assertTrue("seq fix should not worsen error", maeP <= maeL + 1e-9)
         assertTrue("gap-aware should not worsen error", maeO <= maeP + 1e-9)
-        assertTrue("rr-opt should be the most accurate", maeO <= maeR + 1e-9)
+        assertTrue("rr-opt should be the most accurate", maeO <= maeL + 1e-9)
     }
 
     private fun f(x: Double): String = if (x.isNaN()) "nan" else String.format("%.2f", x)

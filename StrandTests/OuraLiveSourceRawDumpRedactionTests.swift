@@ -32,7 +32,7 @@ final class OuraLiveSourceRawDumpRedactionTests: XCTestCase {
         XCTAssertEqual(OuraLiveSource.rawDumpBytes([hr, productInfo, battery]), encoded([hr, battery]))
     }
 
-    /// PR #2090 review (legacy): `parseOuterFrames` silently drops an incomplete trailing frame
+    /// PR #2090 review: `parseOuterFrames` silently drops an incomplete trailing frame
     /// (`guard i + total <= bytes.count else { break }`) — ordinary, not rare, since the Reassembler
     /// exists precisely because notifications split mid-frame. A caller reconstructing the sidecar from
     /// `frames` alone therefore loses that unconsumed remainder. Reproduces the exact worked example from

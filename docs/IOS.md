@@ -127,7 +127,7 @@ Prefer to build it yourself (which also grants HealthKit/widgets under your own 
 [PR #42](https://github.com/evoveotech/mova/pull/42) port onto current `main` is summarised in **"Lessons from the fold-in"**
 below.
 
-> 🛠️ **Signing it under your own Apple ID** (thanks @gingerbeardman for the original recipe). Apple
+> 🛠️ **Signing it under your own Apple ID.** Apple
 > requires a bundle id and app group unique to *your* developer account — otherwise the build collides
 > with any other MOVA install already on your device (an AltStore/SideStore sideload, or someone
 > else's build). Two steps:

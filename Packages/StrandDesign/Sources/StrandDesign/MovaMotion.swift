@@ -179,7 +179,7 @@ public final class MovaMotionState: ObservableObject {
         // `canBecomeMain` describes a window's CURRENT STATE, not its kind: a hidden or miniaturised
         // window answers false, so the real window left the filtered list at exactly the moment the gate
         // should have closed, the list went empty, and the empty-list rule below then read that as "not
-        // obscured". Two individually reasonable decisions cancelling out. @nichtlegacy measured it:
+        // obscured". Two individually reasonable decisions cancelling out. Field-measured:
         //
         //     visible     all=3  cbm=1  titled=2 (one on screen)   obscured=N
         //     hidden      all=4  cbm=0  titled=2 (none on screen)  obscured=N, should be Y

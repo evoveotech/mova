@@ -57,9 +57,16 @@ link is persisted. From then on, the client uses MOVA tokens, not provider token
 Password accounts (email + password) are also supported for users who prefer them:
 
 ```http
-POST /api/v1/auth/register   {"email","password","displayName"}
+POST /api/v1/auth/register   {"email","password","displayName",
+                              "acceptedTermsVersion","acceptedPrivacyVersion","ageAttested"}
 POST /api/v1/auth/login       {"email","password"}
 ```
+
+Registration and OAuth **account creation** must carry the user's consent record
+(GDPR Art 9(2)(a) / Art 7): which Terms version and Privacy Policy version were
+accepted, plus the minimum-age attestation (`ageAttested`, must be `true`). The
+server stores these on `user_account` with a server-side `consented_at`
+timestamp. OAuth sign-in to an **existing** account does not re-collect consent.
 
 ### 1.2 Token model
 

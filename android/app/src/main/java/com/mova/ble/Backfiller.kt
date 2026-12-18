@@ -293,7 +293,7 @@ class Backfiller(
      * Distinct historical record-layout versions logged this session. Before this, only the unmapped/
      * reject path surfaced a version, so a HEALTHY log never revealed which layout the strap emits
      * (v24/v25 on 4.0, v18/v26 on 5/MG) — exactly the firmware→layout signal triage needs. Reset in
-     * [begin]; each distinct layout is logged once per session. (PR #241, legacy.)
+     * [begin]; each distinct layout is logged once per session. (PR #241.)
      */
     private val loggedLayoutVersions = HashSet<Int>()
     /** #1008: 1-based chunk counter for the per-chunk `hist clock` diag line, so a strap log can be read

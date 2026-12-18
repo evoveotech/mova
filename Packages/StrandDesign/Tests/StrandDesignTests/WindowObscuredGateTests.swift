@@ -10,7 +10,7 @@ import XCTest
 /// the empty-list rule read that as "not obscured". No test over a summary can see that, because the
 /// summary is where the information was already lost.
 ///
-/// So the cases below are the window states @nichtlegacy measured on the shipped build, expressed the
+/// So the cases below are the window states field-measured on the shipped build, expressed the
 /// way `refreshWindowObscured` now expresses them:
 ///
 ///     visible     titled=2 (one on screen)   obscured=N

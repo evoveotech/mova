@@ -1114,7 +1114,7 @@ extension WhoopStore {
         // reasoning for storing the wire form rather than a decoded field set is on `EcgWaveformSample`:
         // the samples are signed 18-BIT so no integer blob fits them, the lead-off halfwords have no
         // attested byte order, and `Whoop5Ecg.parseR16` is already pinned byte-for-byte as the reader.
-        // @meta1971 measured samples reaching +/-126,977 over 13,178,493 of them, which is what settles
+        // Field-measured samples reach +/-126,977 over 13,178,493 of them, which is what settles
         // the width question with data rather than with a guess.
         //
         // `sequence` is the strap's own record index, lifted out of `record` so a reading can be ordered

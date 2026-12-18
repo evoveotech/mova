@@ -209,7 +209,7 @@ object Whoop5EcgProbe {
     /**
      * How long one run listens, in seconds, chosen by what started it.
      *
-     * [CAPTURE] is 60 rather than 30 because of @meta1971's field timing in #891: across five MG sessions
+     * [CAPTURE] is 60 rather than 30 because of the field timing in #891: across five MG sessions
      * the strap's terminal frame (classifier state 2, progress 100) landed 38 to 39 s after the first live
      * frame, so a 30 s window could not reach a completed reading on ANY strap or firmware. The verdict
      * sheet landing at 30 s made that worse than a missed deadline: Stop is the next control a person
@@ -225,7 +225,7 @@ object Whoop5EcgProbe {
      * the verdict at 22 s rather than holding the sheet for the rest of the window.
      *
      * AN EVIDENCE WINDOW, NOT A GUARANTEE, and 10 s does not cover the measured spread. The first figure
-     * here came from @meta1971's original five MG sessions, where the field cleared 2 to 9 s past the
+     * here came from the original five MG sessions, where the field cleared 2 to 9 s past the
      * terminal frame. Their later 16-run series on the same firmware is much wider: the first valid value
      * landed between 3 s BEFORE and 17 s after the verdict frame in 9 runs, at +113 and +120 s in 2, and
      * never at all before the recording ended in 5 (those recordings ran 20 to 144 s past the verdict). By

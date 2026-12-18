@@ -82,10 +82,10 @@
          a courtesy translation; the binding text stays the English MOVA. -->
     <string name="terms_title">Bevor du MOVA benutzt</string>
     <string name="terms_subtitle">Bitte lies und akzeptiere die Punkte unten.</string>
-    <string name="terms_point_independent_head">Unabhängig: nicht mit WHOOP verbunden</string>
-    <string name="terms_point_independent_body">MOVA ist ein inoffizielles Projekt: nicht mit WHOOP, Inc. verbunden, nicht von ihr unterstützt oder gesponsert. „WHOOP“ ist deren Marke und wird nur verwendet, um die Hardware zu benennen, mit der MOVA arbeitet.</string>
-    <string name="terms_point_tos_head">Die Nutzung von MOVA kann gegen WHOOPs Nutzungsbedingungen verstoßen</string>
-    <string name="terms_point_tos_body">Nutze es nur mit einem Gerät, das dir gehört, um deine eigenen Daten zu lesen. Ob du es nutzt (und jede Auswirkung auf dein WHOOP-Konto, Abo, Gerät oder deine Garantie), ist deine Entscheidung und allein dein Risiko.</string>
+    <string name="terms_point_independent_head">Unabhängig: keinerlei Verbindung zu Geräteherstellern</string>
+    <string name="terms_point_independent_body">MOVA ist ein inoffizielles Projekt: nicht mit WHOOP, Inc., Oura, Polar, Xiaomi oder einem anderen Gerätehersteller verbunden, nicht von ihnen unterstützt oder gesponsert. Deren Marken werden nur verwendet, um die Hardware zu benennen, mit der MOVA arbeitet.</string>
+    <string name="terms_point_tos_head">Die Nutzung von MOVA kann gegen die Nutzungsbedingungen deines Geräteherstellers verstoßen</string>
+    <string name="terms_point_tos_body">Nutze es nur mit einem Gerät, das dir gehört, um deine eigenen Daten zu lesen. Ob du es nutzt (und jede Auswirkung auf dein Herstellerkonto, dein Abo, das Gerät selbst oder dessen Garantie), ist deine Entscheidung und allein dein Risiko.</string>
     <string name="terms_point_experimental_head">Experimentell: auf eigenes Risiko</string>
     <string name="terms_point_experimental_body">MOVA spricht mit der Firmware deines Straps über ein inoffizielles, unabhängig rekonstruiertes Protokoll. Es bleibt ein Restrisiko für das Gerät, seine Daten und seine Verbindung zu offiziellen Diensten. Dieses Risiko übernimmst du.</string>
     <string name="terms_point_medical_head">Kein Medizinprodukt, kein medizinischer Rat</string>
@@ -94,8 +94,8 @@
     <string name="terms_point_warranty_body">MOVA ist kostenlos und wird „wie besehen“ bereitgestellt, ohne Gewährleistung. Die Haftung ist im maximal zulässigen Umfang des für dich geltenden Rechts begrenzt, und nichts hier nimmt dir Schutz, den dein lokales Recht uns nicht zu nehmen erlaubt.</string>
     <string name="terms_footer">Die vollständigen Bedingungen stehen in MOVA, das mit MOVA ausgeliefert wird. Das ist keine Rechtsberatung.</string>
     <string name="terms_attest_head">Bitte bestätige jeden dieser Punkte:</string>
-    <string name="terms_attest_not_affiliated">Ich bin kein Mitarbeiter, Auftragnehmer oder Partner von WHOOP und nutze MOVA nicht im Auftrag von WHOOP.</string>
-    <string name="terms_attest_own_device">Das WHOOP-Gerät, das ich mit MOVA verwende, gehört mir, und ich nutze es nur, um auf meine eigenen Daten zuzugreifen. Das ist meine Entscheidung und mein Risiko, einschließlich etwaiger Auswirkungen auf mein WHOOP-Konto, mein Abonnement, mein Gerät oder meine Garantie, und es kann gegen die Nutzungsbedingungen von WHOOP verstoßen.</string>
+    <string name="terms_attest_not_affiliated">Ich bin kein Mitarbeiter, Auftragnehmer oder Partner von WHOOP oder eines anderen Geräteherstellers, mit dem MOVA arbeitet, und nutze MOVA nicht in deren Auftrag.</string>
+    <string name="terms_attest_own_device">Mir gehört jedes Gerät, das ich mit MOVA verwende, und ich nutze es nur, um auf meine eigenen Daten zuzugreifen. Das ist meine Entscheidung und mein Risiko, einschließlich etwaiger Auswirkungen auf mein Herstellerkonto, mein Abo, das Gerät oder die Garantie, und es kann gegen die Nutzungsbedingungen des Herstellers verstoßen.</string>
     <string name="terms_attest_asis">Mir ist bewusst, dass MOVA inoffiziell und experimentell ist, kostenlos und „wie besehen“ ohne Gewährleistung bereitgestellt wird und weder ein Medizinprodukt noch eine medizinische Beratung darstellt.</string>
     <string name="terms_attest_liability">Soweit gesetzlich zulässig, mache ich das MOVA-Projekt oder seine Mitwirkenden nicht für Verluste oder Schäden haftbar, die aus meiner Nutzung entstehen.</string>
     <string name="terms_checkbox">Ich habe diese Bedingungen gelesen und akzeptiere sie, und ich nutze MOVA mit meinem eigenen Gerät und meinen eigenen Daten, auf eigenes Risiko.</string>
@@ -2900,7 +2900,7 @@
     <string name="workouts_screen_active_calorie_heatmap_last_13_weeks">Heatmap der aktiven Kalorien, letzte 13 Wochen</string>
     <string name="workouts_screen_add_workout">Workout hinzufügen</string>
     <string name="compare_screen_add_metric">Metrik hinzufügen</string>
-    <string name="smart_alarm_screen_armed_strap_itself_so_can_buzz">Bewaffnet auf dem gurt selbst, so dass es zu ihrer wachzeit summen kann, auch wenn ihr telefon schläft oder MOVA geschlossen ist. Sendet den genauen Alarmbefehl, den die offizielle App sendet, bestätigtes Summen auf einem echten WHOOP 4.0 (Community-Wire-Capture + On-Device-Test, #535). Halte einen Backup-Alarm für alles, was du wirklich nicht verpassen kannst.</string>
+    <string name="smart_alarm_screen_armed_strap_itself_so_can_buzz">Bewaffnet auf dem gurt selbst, so dass es zu ihrer wachzeit summen kann, auch wenn ihr telefon schläft oder MOVA geschlossen ist. Sendet den genauen Alarmbefehl, den die offizielle App sendet, bestätigtes Summen auf einem echten WHOOP 4.0 (öffentliches Wire-Capture + On-Device-Test, #535). Halte einen Backup-Alarm für alles, was du wirklich nicht verpassen kannst.</string>
     <string name="health_screen_awaiting_strap">Warte auf Strap</string>
     <string name="live_workout_screen_below_zone_1">Unter Zone 1</string>
     <string name="settings_screen_browse_files">Dateien durchsuchen</string>

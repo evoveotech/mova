@@ -1,0 +1,18 @@
+{
+  "app": "MOVA",
+  "version": "0.1",
+  "generated": "2026-12-19",
+  "note": "Human app-review readiness record — items the automated compliance guard cannot see. Statuses are honest; 'pending' means not yet done.",
+  "checks": [
+    { "id": "privacy-policy", "status": "draft", "notes": "docs/PRIVACY_POLICY.md drafted; needs counsel review + TODO fields filled" },
+    { "id": "terms-of-use", "status": "partial", "notes": "In-app clickwrap gate exists (Terms v2.1); hosted-service ToS not yet published" },
+    { "id": "consent-record", "status": "done", "notes": "Server records terms/privacy version + age attestation at registration (V16 migration)" },
+    { "id": "demo-account", "status": "pending", "notes": "No review demo account provisioned" },
+    { "id": "privacy-labels", "status": "pending", "notes": "App-store privacy nutrition labels must match runtime behavior" },
+    { "id": "screenshots", "status": "pending", "notes": "Store screenshots not prepared" },
+    { "id": "review-notes", "status": "pending", "notes": "Reviewer notes (BLE device requirement, account-free mode) not drafted" },
+    { "id": "trademark", "status": "pending", "notes": "MOVA name clearance undecided (ENTERPRISE-ROLLOUT gate item 6)" },
+    { "id": "health-claims", "status": "ok", "notes": "Not-a-medical-device disclaimer + scope rules enforced in docs and app copy" },
+    { "id": "erasure-path", "status": "done", "notes": "Account deletion anonymizes PII and revokes sessions (server AccountController)" }
+  ]
+}

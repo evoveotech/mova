@@ -271,7 +271,7 @@ final class SleepStagerTests: XCTestCase {
         XCTAssertEqual(sessions.count, 1, "a worn night with dense, gap-free HR must still register")
     }
 
-    /// THE critical case j0b-dev's #504 designed (HR-gap path): a real overnight night whose detected
+    /// THE critical case #504 designed (HR-gap path): a real overnight night whose detected
     /// still period over-extends into a SHORT off-wrist morning tail — the user takes the strap off
     /// shortly after waking, so the tail flatlines to no HR — is KEPT. The old binary guard dropped the
     /// WHOLE night on that one trailing gap; the fractional rule keeps it because the tail is < 50% of

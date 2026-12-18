@@ -3137,7 +3137,7 @@ struct StepsCalibrationSheet: View {
     }
 
     /// Shown when the strap has banked NO motion yet (sampleMotion is nil) — the real reason a fresh
-    /// WHOOP 4.0 shows zero steps (#37 bringiton321). Steps are built from the strap's synced motion
+    /// WHOOP 4.0 shows zero steps (#37). Steps are built from the strap's synced motion
     /// history, so without a backfill there is nothing to estimate from — calibration can't help yet.
     ///
     /// #107: family-aware. A 4.0 streams motion automatically → "let it sync" is right. A 5/MG only streams

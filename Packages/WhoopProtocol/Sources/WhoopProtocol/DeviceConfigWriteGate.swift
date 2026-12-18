@@ -47,7 +47,7 @@ import Foundation
 /// `SELECT_WRIST` returns SUCCESS for a no-op and FAILURE for a real change, so a result byte says nothing
 /// reliable about whether state moved. Every write from this path is therefore followed by a
 /// `GET_DEVICE_CONFIG_VALUE(121)` read of the same key, and only the value that comes back is reported.
-/// (Framing owed to @legacy on #891.)
+/// (Framing owed to #891.)
 ///
 /// ## The allowlist is key-aware, not just opcode-aware
 ///

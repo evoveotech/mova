@@ -92,7 +92,10 @@ Pre-built apps you can run right now:
 
 Prefer to build it yourself? See [`docs/BUILD.md`](docs/BUILD.md).
 
-Strap collection and analytics work **offline**. MOVA operates no server, account or telemetry service.
+Strap collection and analytics work **offline**. Without an account nothing leaves the
+device — no server sync, no telemetry. Sign in with a MOVA account and the hosted
+backend keeps a secondary copy synced across devices; it is opt-in only and deletable
+via account removal.
 The release check is **on by default** and sends no health data; turn off **Check automatically**
 in Settings → About to stop automatic checks. Optional features can send data when configured.
 See the canonical [network and privacy inventory](docs/PRIVACY_SECURITY.md#11-network-paths-canonical-inventory)
@@ -566,7 +569,8 @@ consent; exports and platform services have their own boundaries.
 
 MOVA is built and maintained by **Evoveo Tech**. It contains no WHOOP proprietary code,
 firmware, logos, or assets, and performs no DRM circumvention. Third-party components
-are credited in [`NOTICE`](NOTICE).
+and protocol-research provenance are credited in [`NOTICE`](NOTICE) and
+[`ATTRIBUTION.md`](ATTRIBUTION.md).
 
 ---
 
@@ -607,8 +611,7 @@ are listed separately from current guides.
 ## Activity
 
 A live snapshot of the last 30 days — issues, pull requests, pushes, and the people moving MOVA
-forward. Huge thanks to everyone filing reports, sharing strap logs, and reverse-engineering the
-protocol alongside us — this project is built on it.
+forward.
 
 ---
 *MOVA is built and maintained by Evoveo Tech under the PolyForm Noncommercial License 1.0.0.*

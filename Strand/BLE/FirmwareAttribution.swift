@@ -10,7 +10,7 @@ import Foundation
 /// The rule, in order:
 ///  - `live` wins: it came from THIS connection's handshake.
 ///  - `perDevice` next: this device's own persisted value, from a previous connection.
-///  - `legacyGlobal` ONLY when `pairedCount` is 1. The old global key cannot say which strap it belongs
+/// - `legacyGlobal` ONLY when `pairedCount` is 1. The old global key cannot say which strap it belongs
 ///    to, so it is trustworthy exactly when there is only one strap it could have come from. This keeps a
 ///    single-strap install reading correctly across the upgrade instead of showing "unknown" until the
 ///    next connect; a multi-strap install refuses it, which is the bug.

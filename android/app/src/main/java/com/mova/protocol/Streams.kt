@@ -213,7 +213,7 @@ object Whoop4SkinTemp {
  * real decode bug: the historical `skin_temp_raw` field is a RAW ADC on the WHOOP 4.0 (v24 @72, "degC
  * computed server-side" per the schema) but a CENTIDEGREE register on the 5/MG (v18 @73). A single
  * family-blind `raw/100` sent every 4.0 night ~8 °C low, below the 28 °C worn gate, so skin temp and the
- * illness signal vanished (issue #938, reporter dpguglielmi's 4.0 capture).
+ * illness signal vanished (issue #938, a reported 4.0 capture).
  *
  * - [DeviceFamily.WHOOP5]: `raw / 100`. PROVEN on real 5/MG captures (Whoop5HistoricalTests: worn 3057 =
  *   30.6 °C, off-wrist 2247 = 22.5 °C). Unchanged.

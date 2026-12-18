@@ -5953,7 +5953,7 @@ private fun MetricGrid(
     // outside the window and the line cannot — but neither can now show data the other has no access to,
     // which is what made this tile render a number above a blank panel.
     spo2CandidateByDay: Map<String, Double> = emptyMap(),
-    // PER-FIELD skin-temp carry (legacy review, PR #1589): same reason as spo2CarryDay/respCarryDay —
+    // PER-FIELD skin-temp carry (PR #1589 review): same reason as spo2CarryDay/respCarryDay —
     // carriedDay (lastScoredRecoveryDay) is a whole-row carry that lands on rows with null
     // skinTempDevC, so the Key Metrics tile falls through to the last row that actually has a
     // reading. Mirrors the "Your Cards" DashboardCard.SKIN_TEMP path's skinTempDay fallback and iOS
