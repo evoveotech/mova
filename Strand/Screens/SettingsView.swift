@@ -1672,7 +1672,7 @@ struct SettingsView: View {
         SettingsSection(
             icon: "drop.fill",
             title: "Features",
-            blurb: "Optional trackers, off by default. Turn them on to add their cards. Everything stays on \(Platform.deviceNounPhrase)."
+            blurb: "Optional trackers, off by default. Turn them on to add their cards. They stay on \(Platform.deviceNounPhrase) unless you sign in to sync."
         ) {
             VStack(alignment: .leading, spacing: MovaMetrics.space2 + 2) {
                 Toggle(isOn: $hydrationEnabled) {
@@ -1684,7 +1684,7 @@ struct SettingsView: View {
                 .tint(StrandPalette.accent)
                 .accessibilityHint("Adds a water-log card to your dashboard")
 
-                Text("Adds a fluid log and an effort-adjusted daily goal. Log a sip, cup or bottle to fill your progress ring. Data stays on this device.")
+                Text("Adds a fluid log and an effort-adjusted daily goal. Log a sip, cup or bottle to fill your progress ring. Data stays on this device unless you sign in to sync.")
                     .font(StrandFont.caption)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -2628,7 +2628,7 @@ struct SettingsView: View {
                 .accessibilityLabel("Project home and source code on GitHub")
                 }
 
-                Text("A standalone companion for your WHOOP. Everything stays on this device: your history, your live stream, your numbers. Nothing is uploaded. MOVA is an independent, experimental project, not the WHOOP app.")
+                Text("A standalone companion for your WHOOP. Everything lives on this device — your history, your live stream, your numbers. Sign in and our cloud keeps a synced copy on every device; stay signed out and nothing is uploaded. MOVA is an independent, experimental project, not the WHOOP app.")
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

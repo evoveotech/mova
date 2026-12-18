@@ -412,7 +412,7 @@ private fun WhatItDoesStep() {
             FeatureRow(
                 icon = Icons.Filled.Lock,
                 tint = Palette.statusPositive,
-                title = uiString(R.string.l10n_onboarding_screen_own_your_data_offline_997fe15e),
+                title = uiString(R.string.l10n_onboarding_screen_your_data_your_choice_a7d2b6c7),
                 body = uiString(R.string.onboarding_local_data_body),
             )
         }
@@ -448,7 +448,7 @@ private fun BluetoothStep() {
             InfoCard(
                 icon = Icons.Filled.Lock,
                 tint = Palette.statusPositive,
-                title = uiString(R.string.l10n_onboarding_screen_nothing_leaves_your_phone_502d5d0c),
+                title = uiString(R.string.l10n_onboarding_screen_no_server_in_the_middle_539e2d47),
                 message = uiString(R.string.onboarding_bluetooth_local_body),
             )
             Checkline(uiString(R.string.onboarding_bluetooth_permission))

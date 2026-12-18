@@ -150,7 +150,7 @@ fun MarkerEditorScreen(
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.sectionGap)) {
             Text(uiString(R.string.l10n_marker_editor_screen_add_a_reading_ed7708ee), style = MovaType.title2, color = Palette.textPrimary)
             Text(
-                uiString(R.string.l10n_marker_editor_screen_type_in_a_number_from_your_c2f4ffb8),
+                uiString(R.string.l10n_marker_editor_screen_type_in_a_number_from_your_edc0c0f0),
                 style = MovaType.subhead,
                 color = Palette.textSecondary,
             )
@@ -259,7 +259,7 @@ fun MarkerEditorScreen(
             }
 
             Text(
-                uiString(R.string.l10n_marker_editor_screen_lab_book_keeps_your_own_numbers_9085ce2c),
+                uiString(R.string.l10n_marker_editor_screen_lab_book_keeps_your_own_numbers_2d00efb0),
                 style = MovaType.footnote,
                 color = Palette.textTertiary,
             )

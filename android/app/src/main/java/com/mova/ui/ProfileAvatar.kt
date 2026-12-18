@@ -35,7 +35,7 @@ import java.io.File
 
 // MARK: - Profile picture (optional, on-device avatar)
 //
-// An OPTIONAL profile photo, kept entirely on this phone — never uploaded (MOVA is offline). The
+// An OPTIONAL profile photo, kept entirely on this phone — avatars are never uploaded (not part of sync). The
 // picked image's bytes are downscaled to ~256px, re-encoded as a small JPEG, and written to a single
 // file in the app-private filesDir; only the file path + an "is set" flag live in SharedPreferences.
 //

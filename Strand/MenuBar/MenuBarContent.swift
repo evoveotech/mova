@@ -156,7 +156,7 @@ public struct MenuBarContent: View {
                 Text("MOVA")
                     .font(StrandFont.headline)
                     .foregroundStyle(StrandPalette.textPrimary)
-                Text("ALL YOUR DATA · NONE OF THE CLOUD")
+                Text("YOUR DATA · OUR CLOUD · YOUR CHOICE")
                     .font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textTertiary)

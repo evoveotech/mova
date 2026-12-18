@@ -396,9 +396,9 @@ struct WorkoutDetailView: View {
         // imported line carries the privacy claim without the "recorded on your device" the original
         // string opens with, which is the part that was untrue for a route another app collected.
         case .apple, .whoop, .lifting, .activityFile:
-            return String(localized: "This stays on your device. It is never uploaded, never synced, never shared.")
+            return String(localized: "This stays on your device unless you sign in to sync.")
         case .detected, .manual:
-            return String(localized: "Your GPS route for this session, recorded and stored on your device. Nothing leaves your phone.")
+            return String(localized: "Your GPS route for this session, recorded and stored on your device. It only leaves it if you sign in to sync.")
         }
     }
 

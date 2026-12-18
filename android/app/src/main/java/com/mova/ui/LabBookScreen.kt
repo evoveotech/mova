@@ -182,7 +182,7 @@ fun LabBookScreen(vm: AppViewModel) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(countLine(markers), style = MovaType.headline, color = Palette.textPrimary)
                         Text(
-                            uiString(R.string.l10n_lab_book_screen_all_stays_on_this_phone_nothing_9a966c1c),
+                            uiString(R.string.l10n_lab_book_screen_stays_on_this_phone_unless_7a001f2d),
                             style = MovaType.footnote,
                             color = Palette.textTertiary,
                         )
@@ -227,7 +227,7 @@ fun LabBookScreen(vm: AppViewModel) {
                     Text(uiString(R.string.l10n_lab_book_screen_import_readings_7ad0d28f), style = MovaType.headline, color = Palette.textPrimary, modifier = Modifier.weight(1f))
                 }
                 Text(
-                    uiString(R.string.l10n_lab_book_screen_bring_in_a_markers_csv_date_1090bec2),
+                    uiString(R.string.l10n_lab_book_screen_bring_in_a_markers_csv_date_f8e413ad),
                     style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )
@@ -257,7 +257,7 @@ fun LabBookScreen(vm: AppViewModel) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(uiString(R.string.l10n_lab_book_screen_keep_your_own_numbers_here_1ca6c8ed), style = MovaType.headline, color = Palette.textPrimary)
                         Text(
-                            uiString(R.string.l10n_lab_book_screen_type_in_a_blood_pressure_reading_c276d418),
+                            uiString(R.string.l10n_lab_book_screen_type_in_a_blood_pressure_reading_f07029b3),
                             style = MovaType.subhead,
                             color = Palette.textSecondary,
                         )

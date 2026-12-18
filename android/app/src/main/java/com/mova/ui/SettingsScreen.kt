@@ -3945,7 +3945,7 @@ fun SettingsScreen(
                 }
 
                 Text(
-                    uiString(R.string.l10n_settings_screen_a_standalone_companion_for_your_whoop_7a132b5a),
+                    uiString(R.string.l10n_settings_screen_a_standalone_companion_for_your_whoop_880862fa),
                     style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )

@@ -128,7 +128,7 @@ struct FusedRecordView: View {
 
     private var subtitle: LocalizedStringKey {
         if isMultiSource {
-            return "\(dayLabel) · best signal per metric, from \(record.contributingSourceCount) sources. Everything stays on \(deviceNoun)."
+            return "\(dayLabel) · best signal per metric, from \(record.contributingSourceCount) sources. Leaves it only if you sign in to sync."
         }
         return "\(dayLabel) · your record, on \(deviceNoun)."
     }

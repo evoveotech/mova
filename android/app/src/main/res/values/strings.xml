@@ -592,7 +592,7 @@
     <string name="l10n_health_screen_as_of_latest_first_726f20bb">as of %1$s</string>
     <string name="l10n_health_screen_as_of_one_first_2b409612">as of %1$s</string>
     <string name="l10n_health_screen_baselines_learned_on_device_over_14_c107f375">Baselines learned on-device over 14 days. Bars read each signal against a typical adult range (approximate, not medical advice).</string>
-    <string name="l10n_health_screen_cycle_phase_body_clock_and_illness_59e2d9a4">Cycle phase, body-clock and illness heads-up are approximations computed on your device from your own nightly temperature, heart rate and HRV: observations about your own numbers, never a diagnosis. They never leave this phone.</string>
+    <string name="l10n_health_screen_cycle_phase_body_clock_and_illness_9fcf71ed">Cycle phase, body-clock and illness heads-up are approximations computed on your device from your own nightly temperature, heart rate and HRV: observations about your own numbers, never a diagnosis. They leave this phone only if you sign in to sync.</string>
     <string name="l10n_health_screen_date_eb9a4bc1">Date</string>
     <string name="l10n_health_screen_detail_format_latest_second_detail_unit_9664278b">%1$s %2$s</string>
     <string name="l10n_health_screen_detail_format_one_second_detail_unit_6fde90d3">%1$s %2$s</string>
@@ -727,8 +727,8 @@
     <string name="l10n_journal_log_save_efc007a3">Save</string>
     <string name="l10n_lab_book_screen_a_private_notebook_not_a_medical_f63242cb">A private notebook, not a medical service.</string>
     <string name="l10n_lab_book_screen_about_lab_book_37bf2691">About Lab Book</string>
-    <string name="l10n_lab_book_screen_all_stays_on_this_phone_nothing_9a966c1c">All stays on this phone. Nothing is sent anywhere.</string>
-    <string name="l10n_lab_book_screen_bring_in_a_markers_csv_date_1090bec2">Bring in a markers CSV (date, marker, value, unit). Names that match the catalog fold onto your existing markers; anything else comes in as a custom marker. Rows that can\'t be read are skipped and counted, never guessed. Everything you import stays on this phone.</string>
+    <string name="l10n_lab_book_screen_stays_on_this_phone_unless_7a001f2d">Stays on this phone unless you sign in to sync. Nothing is sent anywhere without your account.</string>
+    <string name="l10n_lab_book_screen_bring_in_a_markers_csv_date_f8e413ad">Bring in a markers CSV (date, marker, value, unit). Names that match the catalog fold onto your existing markers; anything else comes in as a custom marker. Rows that can\'t be read are skipped and counted, never guessed. Everything you import stays on this phone unless you sign in to sync.</string>
     <string name="l10n_lab_book_screen_choose_a_wearable_signal_to_compare_05a4b2bc">Choose a wearable signal to compare</string>
     <string name="l10n_lab_book_screen_clear_719ea396">Clear</string>
     <string name="l10n_lab_book_screen_delete_this_reading_b5c92bda">Delete this reading</string>
@@ -747,7 +747,7 @@
     <string name="l10n_lab_book_screen_read_the_full_note_3fd0e4d1">Read the full note</string>
     <string name="l10n_lab_book_screen_reading_your_logbook_e31992b0">Reading your logbook…</string>
     <string name="l10n_lab_book_screen_these_are_your_own_numbers_shown_7667508d">These are your own numbers shown back to you. MOVA doesn\'t decide whether any value is normal, high or low.</string>
-    <string name="l10n_lab_book_screen_type_in_a_blood_pressure_reading_c276d418">Type in a blood-pressure reading or a cholesterol value from your last appointment. It stays on this phone, and over time you\'ll see how it lines up with your sleep, heart rate and recovery.</string>
+    <string name="l10n_lab_book_screen_type_in_a_blood_pressure_reading_f07029b3">Type in a blood-pressure reading or a cholesterol value from your last appointment. It stays on this phone unless you sign in to sync, and over time you\'ll see how it lines up with your sleep, heart rate and recovery.</string>
     <string name="l10n_lab_book_screen_what_lab_book_is_and_isn_f28686df">What Lab Book is (and isn\'t)</string>
     <string name="l10n_live_screen_manage_devices_e5c277ff">Manage devices</string>
     <string name="l10n_live_screen_max_hr_6acd9e07">Max HR</string>
@@ -788,13 +788,13 @@
     <string name="l10n_marker_editor_screen_date_taken_76edfcab">Date taken</string>
     <string name="l10n_marker_editor_screen_def_displayname_def_canonicalunit_e86ef8de">%1$s, %2$s</string>
     <string name="l10n_marker_editor_screen_entered_together_stored_as_two_markers_af8f3ba0">Entered together; stored as two markers so each lines up cleanly against your signals.</string>
-    <string name="l10n_marker_editor_screen_lab_book_keeps_your_own_numbers_9085ce2c">Lab Book keeps your own numbers - it doesn\'t test, read, or judge them, and it\'s not medical advice. Everything stays on this phone.</string>
+    <string name="l10n_marker_editor_screen_lab_book_keeps_your_own_numbers_2d00efb0">Lab Book keeps your own numbers - it doesn\'t test, read, or judge them, and it\'s not medical advice. Everything stays on this phone unless you sign in to sync.</string>
     <string name="l10n_marker_editor_screen_no_match_add_it_as_a_ad5c59ec">No match. Add it as a custom marker below.</string>
     <string name="l10n_marker_editor_screen_mova_never_fills_this_in_it_7be9653b">MOVA never fills this in - it only shows back exactly what you type from your own report.</string>
     <string name="l10n_marker_editor_screen_search_markers_103981e0">Search markers</string>
     <string name="l10n_marker_editor_screen_search_markers_e_g_ldl_ferritin_66c17802">Search markers (e.g. LDL, ferritin)</string>
     <string name="l10n_marker_editor_screen_stored_as_canonicalunit_0bf7f702">Stored as %1$s.</string>
-    <string name="l10n_marker_editor_screen_type_in_a_number_from_your_c2f4ffb8">Type in a number from your own report. It stays on this phone.</string>
+    <string name="l10n_marker_editor_screen_type_in_a_number_from_your_edc0c0f0">Type in a number from your own report. It stays on this phone unless you sign in to sync.</string>
     <string name="l10n_mind_section_how_are_you_feeling_today_5667deff">How are you feeling today?</string>
     <string name="l10n_mind_section_line_title_sentence_6d3418f9">%1$s: %2$s</string>
     <string name="l10n_mind_section_logged_today_0071a46c">Logged today</string>
@@ -862,9 +862,9 @@
     <string name="l10n_onboarding_screen_light_a36ef8ab">Light</string>
     <string name="l10n_onboarding_screen_make_it_yours_54135155">Make it yours</string>
     <string name="l10n_onboarding_screen_no_whoop_you_can_still_continue_ec58d88d">No WHOOP? You can still continue. Pair a heart-rate strap (Polar, Wahoo, Coospo, Garmin HRM…)</string>
-    <string name="l10n_onboarding_screen_nothing_leaves_your_phone_502d5d0c">Nothing leaves your phone</string>
+    <string name="l10n_onboarding_screen_no_server_in_the_middle_539e2d47">No server in the middle</string>
     <string name="l10n_onboarding_screen_onboardingprogress_6e1e5c29">onboardingProgress</string>
-    <string name="l10n_onboarding_screen_own_your_data_offline_997fe15e">Your data, your way</string>
+    <string name="l10n_onboarding_screen_your_data_your_choice_a7d2b6c7">Your data, your choice</string>
     <string name="l10n_onboarding_screen_page_total_50b38f9a">%1$s / %2$s</string>
     <string name="l10n_onboarding_screen_put_your_strap_on_031d4807">Put your strap on</string>
     <string name="l10n_onboarding_screen_see_recovery_clearly_d8db34a9">See recovery, clearly</string>
@@ -1598,8 +1598,8 @@
     <string name="rhythm_consent_point_3_body">Beat-to-beat timing varies for many ordinary reasons: breathing, movement, an imperfect optical reading, or the occasional extra or skipped beat that most healthy people have.</string>
     <string name="rhythm_consent_point_4_title">It is not a substitute for a professional</string>
     <string name="rhythm_consent_point_4_body">If you feel unwell or are worried about your heart, contact a qualified professional; in an emergency, your local emergency service. Do not rely on MOVA.</string>
-    <string name="rhythm_consent_point_5_title">Everything stays on your device</string>
-    <string name="rhythm_consent_point_5_body">All of this is computed on your own device from data you already have. No heartbeat data leaves it.</string>
+    <string name="rhythm_consent_point_5_title">Computed on your device</string>
+    <string name="rhythm_consent_point_5_body">All of this is computed on your own device from data you already have. If you sign in, your data syncs to our cloud; without one, nothing leaves.</string>
     <string name="live_scan_rescan">Re-scan</string>
     <string name="hrv_snapshot_saved">Saved</string>
     <string name="intervals_restart">Restart</string>
@@ -1610,7 +1610,7 @@
     <string name="workout_sessions_select">Select</string>
     <string name="l10n_rhythm_screen_turn_on_rhythm_2275168c">Turn on Rhythm</string>
     <string name="l10n_settings_screen_1f_cardopacity_100_toint_51f10397">%1$s%%</string>
-    <string name="l10n_settings_screen_a_standalone_companion_for_your_whoop_7a132b5a">A standalone companion for your WHOOP. Everything stays on this phone: your history, your live stream, your numbers. Nothing is uploaded.</string>
+    <string name="l10n_settings_screen_a_standalone_companion_for_your_whoop_880862fa">A standalone companion for your WHOOP. Everything lives on this phone — your history, your live stream, your numbers. Sign in and our cloud keeps a synced copy on every device; stay signed out and nothing is uploaded.</string>
     <string name="l10n_settings_screen_a_transparent_cardiorespiratory_recipe_that_recovers_eebe00c2">A transparent cardiorespiratory recipe that recovers deep and REM better than the older V1 staging, and is now the default. It only changes how already-detected nights are split into stages (detection and scores are unchanged); turn it off to fall back to V1. Takes effect on the next nights staged.</string>
     <string name="l10n_settings_screen_about_6b21fb79">About</string>
     <string name="l10n_settings_screen_advanced_4d064726">Advanced</string>
@@ -1883,7 +1883,7 @@
     <string name="l10n_trends_explore_screen_resting_hr_26677094">Resting HR</string>
     <string name="l10n_trends_explore_screen_sleep_3cac34e6">Sleep</string>
     <string name="l10n_trends_explore_screen_sleep_efficiency_b4b5c293">Sleep Efficiency</string>
-    <string name="l10n_trends_report_a_clean_shareable_one_page_pdf_a3c4f889">A clean, shareable one-page PDF of your recovery, sleep, HRV, resting heart rate and strain over a date range. Built and saved on your phone - nothing leaves the device.</string>
+    <string name="l10n_trends_report_a_clean_shareable_one_page_pdf_444b2673">A clean, shareable one-page PDF of your recovery, sleep, HRV, resting heart rate and strain over a date range. Built and saved on your phone - it only leaves when you share it.</string>
     <string name="l10n_trends_report_export_pdf_3dd7d56a">Export PDF</string>
     <string name="l10n_trends_report_the_share_sheet_can_save_the_ecddbca7">The share sheet can save the PDF to Files, or send it on.</string>
     <string name="l10n_trends_report_trends_report_pdf_481e8a5f">Trends report (PDF)</string>
@@ -2061,7 +2061,7 @@
     <string name="onboarding_expectation_scores_body">Live heart rate is instant. Recovery, strain and sleep sharpen as MOVA learns your baseline over your first nights of wear. Want your history now? Import your WHOOP export in Data Sources and it backfills in about a minute.</string>
     <string name="onboarding_expectation_local_body">No account needed — MOVA talks only to your strap and keeps everything local. Sign in and our cloud takes care of a synced copy on every device. Your data is yours alone.</string>
     <string name="onboarding_bluetooth_subtitle">MOVA uses Bluetooth to find your strap. When you continue, allow the permission so it can scan.</string>
-    <string name="onboarding_bluetooth_local_body">MOVA talks to your strap directly over Bluetooth Low Energy. There\'s no server in the middle. The connection is local, and so is every reading it pulls in.</string>
+    <string name="onboarding_bluetooth_local_body">MOVA talks to your strap directly over Bluetooth Low Energy. There\'s no server in the middle. Every reading lands on this phone — and only reaches our cloud if you sign in to sync.</string>
     <string name="onboarding_bluetooth_permission">When Android asks, allow Bluetooth so MOVA can scan and connect.</string>
     <string name="onboarding_whoop_pairing_mode">WHOOP 5.0/MG may need pairing mode the first time, with the official WHOOP app closed.</string>
     <string name="onboarding_wear_subtitle">The sensor needs skin contact before data starts to mean anything.</string>

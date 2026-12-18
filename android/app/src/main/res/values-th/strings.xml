@@ -815,7 +815,6 @@
     <string name="l10n_onboarding_screen_a_quiet_ongoing_status_97bf2a44">สถานการณ์ที่เงียบสงบ</string>
     <string name="l10n_onboarding_screen_about_you_5c4698b6">เกี่ยวกับคุณ</string>
     <string name="l10n_onboarding_screen_age_ff9f1ff3">อายุ</string>
-    <string name="l10n_onboarding_screen_all_your_data_none_of_the_6fc6f26d">ข้อมูลทั้งหมดของคุณ ไม่มีอะไรจากเมฆ</string>
     <string name="l10n_onboarding_screen_back_b52b36b7">ย้อนกลับ</string>
     <string name="l10n_onboarding_screen_bring_your_history_5b8775c9">นำประวัติศาสตร์ของคุณ</string>
     <string name="l10n_onboarding_screen_dark_ae1ef014">มืด</string>
@@ -1830,7 +1829,7 @@
     <string name="l10n_trends_explore_screen_resting_hr_26677094">HR ที่พัก</string>
     <string name="l10n_trends_explore_screen_sleep_3cac34e6">การนอน</string>
     <string name="l10n_trends_explore_screen_sleep_efficiency_b4b5c293">ประสิทธิภาพการนอน</string>
-    <string name="l10n_trends_report_a_clean_shareable_one_page_pdf_a3c4f889">พีดีเอฟที่สะอาดและสามารถแบ่งปันได้ ในหนึ่งหน้า ของการฟื้นตัวของคุณ นอน HRV การเต้นหัวใจในการพักผ่อน และความเครียดในระยะเวลา</string>
+    <string name="l10n_trends_report_a_clean_shareable_one_page_pdf_444b2673">พีดีเอฟหนึ่งหน้าที่เรียบร้อยและแบ่งปันได้ สรุปการฟื้นตัว การนอนหลับ HRV อัตราการเต้นหัวใจขณะพัก และความเข้มข้นในช่วงวันที่เลือก สร้างและบันทึกบนโทรศัพท์ของคุณ - จะออกจากเครื่องก็ต่อเมื่อคุณแชร์เท่านั้น</string>
     <string name="l10n_trends_report_export_pdf_3dd7d56a">ขายส่ง PDF</string>
     <string name="l10n_trends_report_the_share_sheet_can_save_the_ecddbca7">แผ่นแบ่งปันสามารถบันทึก PDF ไปยังไฟล์ หรือส่งมันไป</string>
     <string name="l10n_trends_report_trends_report_pdf_481e8a5f">รายงานแนวทาง (PDF)</string>
@@ -2849,4 +2848,15 @@
     <string name="energy_net">สุทธิ</string>
     <string name="energy_net_per_day">สุทธิต่อวัน</string>
     <string name="energy_no_intake">ยังไม่มีแคลอรีที่กินในช่วงนี้ นำเข้า CSV โภชนาการในส่วนแหล่งข้อมูล แล้วเปิดหน้าจอนี้อีกครั้ง</string>
+    <string name="l10n_health_screen_cycle_phase_body_clock_and_illness_9fcf71ed">ระยะของรอบเดือน นาฬิกาชีวภาพ และการแจ้งเตือนความเจ็บป่วย เป็นการประมาณที่คำนวณบนอุปกรณ์ของคุณจากอุณหภูมิกลางคืน อัตราการเต้นหัวใจ และ HRV ของคุณเอง: เป็นการสังเกตตัวเลขของคุณ ไม่ใช่การวินิจฉัย ข้อมูลเหล่านี้จะออกจากโทรศัพท์เครื่องนี้เฉพาะเมื่อคุณเข้าสู่ระบบเพื่อซิงก์เท่านั้น</string>
+    <string name="l10n_lab_book_screen_stays_on_this_phone_unless_7a001f2d">เก็บไว้บนโทรศัพท์เครื่องนี้ เว้นแต่คุณจะเข้าสู่ระบบเพื่อซิงก์ ไม่มีอะไรถูกส่งไปไหนโดยไม่มีบัญชีของคุณ</string>
+    <string name="l10n_lab_book_screen_bring_in_a_markers_csv_date_f8e413ad">นำเข้าไฟล์ CSV ของมาร์กเกอร์ (วันที่, มาร์กเกอร์, ค่า, หน่วย) ชื่อที่ตรงกับแคตตาล็อกจะรวมเข้ากับมาร์กเกอร์ที่มีอยู่ รายการอื่นจะเข้ามาเป็นมาร์กเกอร์ที่กำหนดเอง แถวที่อ่านไม่ได้จะถูกข้ามและนับ ไม่เดา ทุกอย่างที่คุณนำเข้าจะอยู่บนโทรศัพท์เครื่องนี้ เว้นแต่คุณจะเข้าสู่ระบบเพื่อซิงก์</string>
+    <string name="l10n_lab_book_screen_type_in_a_blood_pressure_reading_f07029b3">พิมพ์ค่าความดันโลหิตหรือค่าคอเลสเตอรอลจากการนัดหมายล่าสุดของคุณ ข้อมูลจะอยู่บนโทรศัพท์เครื่องนี้ เว้นแต่คุณจะเข้าสู่ระบบเพื่อซิงก์ และเมื่อเวลาผ่านไปคุณจะเห็นว่ามันสัมพันธ์กับการนอน อัตราการเต้นหัวใจ และการฟื้นตัวของคุณอย่างไร</string>
+    <string name="l10n_marker_editor_screen_lab_book_keeps_your_own_numbers_2d00efb0">Lab Book เก็บตัวเลขของคุณเอง - ไม่ได้ตรวจ อ่าน หรือตัดสิน และไม่ใช่คำแนะนำทางการแพทย์ ทุกอย่างอยู่บนโทรศัพท์เครื่องนี้ เว้นแต่คุณจะเข้าสู่ระบบเพื่อซิงก์</string>
+    <string name="l10n_marker_editor_screen_type_in_a_number_from_your_edc0c0f0">พิมพ์ตัวเลขจากรายงานของคุณเอง ข้อมูลจะอยู่บนโทรศัพท์เครื่องนี้ เว้นแต่คุณจะเข้าสู่ระบบเพื่อซิงก์</string>
+    <string name="l10n_onboarding_screen_a_private_window_into_your_recovery_79205d89">หน้าต่างส่วนตัวสู่การฟื้นตัว การนอนหลับ และความเข้มข้นของคุณ อ่านตรงจากสายรัดข้อมือ - เก็บไว้บนโทรศัพท์เครื่องนี้ หรือในคลาวด์ของเราหากคุณเข้าสู่ระบบ</string>
+    <string name="l10n_onboarding_screen_no_server_in_the_middle_539e2d47">ไม่มีเซิร์ฟเวอร์คั่นกลาง</string>
+    <string name="l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c">ข้อมูลของคุณ คลาวด์ของเรา — หรือออฟไลน์ทั้งหมด</string>
+    <string name="l10n_onboarding_screen_your_data_your_choice_a7d2b6c7">ข้อมูลของคุณ ทางเลือกของคุณ</string>
+    <string name="l10n_settings_screen_a_standalone_companion_for_your_whoop_880862fa">แอปคู่หูแบบสแตนด์อะโลนสำหรับ WHOOP ของคุณ ทุกอย่างอยู่บนโทรศัพท์เครื่องนี้ - ประวัติ สตรีมสด และตัวเลขของคุณ เข้าสู่ระบบแล้วคลาวด์ของเราจะเก็บสำเนาที่ซิงก์ไว้บนทุกอุปกรณ์ ไม่เข้าสู่ระบบก็ไม่มีอะไรถูกอัปโหลด</string>
 </resources>

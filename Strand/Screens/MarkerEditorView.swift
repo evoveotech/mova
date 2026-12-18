@@ -52,7 +52,7 @@ struct MarkerEditorView: View {
 
     var body: some View {
         ScreenScaffold(title: "Add a reading",
-                       subtitle: "Type in a number from your own report. It stays on \(Platform.deviceNounPhrase).") {
+                       subtitle: "Type in a number from your own report. It stays on \(Platform.deviceNounPhrase) unless you sign in to sync.") {
             VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
                 markerSection
                 if selection != nil || addingCustom {
@@ -325,7 +325,7 @@ struct MarkerEditorView: View {
     // MARK: - Disclaimer + footer
 
     private var disclaimerNote: some View {
-        Text("Lab Book keeps your own numbers. It doesn't test, read, or judge them, and it's not medical advice. Everything stays on \(Platform.deviceNounPhrase).")
+        Text("Lab Book keeps your own numbers. It doesn't test, read, or judge them, and it's not medical advice. Everything stays on \(Platform.deviceNounPhrase) unless you sign in to sync.")
             .font(StrandFont.footnote)
             .foregroundStyle(StrandPalette.textTertiary)
             .fixedSize(horizontal: false, vertical: true)

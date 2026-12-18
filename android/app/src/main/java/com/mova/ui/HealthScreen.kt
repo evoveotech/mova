@@ -521,7 +521,7 @@ private fun SkinTempSuiteSection(
         signals?.bodyClock?.let { BodyClockCard(estimate = it) }
 
         Text(
-            uiString(R.string.l10n_health_screen_cycle_phase_body_clock_and_illness_59e2d9a4),
+            uiString(R.string.l10n_health_screen_cycle_phase_body_clock_and_illness_9fcf71ed),
             style = MovaType.footnote,
             color = Palette.textTertiary,
         )
