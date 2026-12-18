@@ -178,7 +178,7 @@
     <string name="terms_attest_liability">ในขอบเขตที่กฎหมายอนุญาต ผมจะไม่รับผิดชอบโครงการ MOVA หรือผู้ร่วมมือกับโครงการนั้น สำหรับความเสียหายหรือความเสียหายใด ๆ ที่เกิดขึ้นจากการใช้งานของผม</string>
     <string name="terms_checkbox">ผมได้อ่านและยอมรับเงื่อนไขเหล่านี้ และผมใช้ MOVA ด้วยอุปกรณ์ของผมเอง และข้อมูลของผมเองด้วยความเสี่ยงของผมเอง</string>
     <string name="terms_accept">ยอมรับ และ ต่อไป</string>
-    <string name="trends_subtitle">สายของคุณในเวลา</string>
+    <string name="trends_subtitle">คะแนนและค่าการวัดของร่างกายคุณเปลี่ยนไปอย่างไรในรายวัน รายสัปดาห์ และรายเดือน</string>
     <string name="trends_trailing">การติดตาม</string>
     <string name="trends_trailing_days">วันหลัง %1$d</string>
     <string name="trends_all_history">ประวัติทั้งหมด</string>
@@ -213,7 +213,7 @@
     <string name="trends_not_enough_data">ข้อมูลไม่พอสำหรับหน้าต่างนี้</string>
     <string name="trends_empty_title">โปรแกรมต้องการประวัติศาสตร์</string>
     <string name="trends_empty_body">เทรนด์ต้องการประวัติศาสตร์เพื่อวาด นำเข้าโอกซ์ปอร์ต WHOOP ของคุณไปในแหล่งข้อมูล เพื่อดูสัปดาห์ หลายเดือน และปีทันที</string>
-    <string name="explore_subtitle">ทุกสัญญาณ ทุบซึ้ง</string>
+    <string name="explore_subtitle">ค่าทุกรายการที่ MOVA เก็บไว้ จัดกลุ่มตามประเภท แตะเพื่อดูประวัติแบบละเอียด</string>
     <string name="explore_import_title">นำเข้าประวัติของคุณก่อน</string>
     <string name="explore_import_body">นำเข้าประวัติของคุณก่อน การส่งออก WHOOP ในแหล่งข้อมูล เติมเต็มทุกเมตรที่คุณสามารถสำรวจที่นี่ในเวลาประมาณ 1 นาที</string>
     <string name="deep_timeline_title">ระยะเวลาลึก</string>
@@ -2035,7 +2035,7 @@
     <string name="recording_chip_detail_connected_no_data">ไม่มีจังหวะหัวใจสด หรือประวัติการสอดคล้อง</string>
     <string name="score_state_title_calibrating">การปรับระดับ</string>
     <string name="l10n_stress_glance_widget_resumes_in_the_morning_a640b49f">บำรุงชีวิตตอนเช้า</string>
-    <string name="stress_screen_subtitle">อัตโนมัติในการใช้งานตลอดวันที่ตื่น</string>
+    <string name="stress_screen_subtitle">ร่างกายของคุณดูเครียดแค่ไหนขณะตื่น ประเมินจากอัตราการเต้นของหัวใจและความแปรปรวนของอัตราการเต้นหัวใจ</string>
     <string name="stress_timeline_caption_day">ราคานี้คือ 0 – 3 ของเวลาตื่นตัวทุกชั่วโมง ซึ่งถูกวัดจากช่วงเวลาที่สงบของคุณเองในวันนี้</string>
     <string name="stress_timeline_caption_personal">ราคาคือ 0 – 3 ตัวแทนของแต่ละชั่วโมงที่ตื่นขึ้น โดยการวัดจากเส้นประกอบเวลากลางวันส่วนตัวของคุณ (วิธีที่วันของคุณใช้กันโดยทั่วไป) บาร์ด้านล่างแบ่งวันของคุณออกเป็นช่วงเวลาสงบ เต็มสติ และความเครียดสูง</string>
     <plurals name="stress_hours_excluded_moving">
@@ -2807,4 +2807,10 @@
     <string name="today_customize_live_session_availability">ปรากฏในวันนี้เมื่อการสัมมนาสดเปิดอยู่ใน การตั้งค่า หรือการสัมมนามีกิจกรรม</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">วันนี้ทางของคุณ การเต้นของหัวใจใด ๆ แอพสามารถอ่าน</string>
     <string name="sleep_debt_from_whoop">จาก WHOOP</string>
+    <string name="compare_screen_subtitle">วางค่าสองถึงสี่รายการบนกราฟเดียวเพื่อดูว่าค่าเหล่านั้นขึ้นลงไปด้วยกันหรือไม่</string>
+    <string name="insights_screen_subtitle">ดูว่านิสัยที่คุณบันทึก เช่น แอลกอฮอล์หรือมื้อดึก สัมพันธ์กับคะแนนที่ดีขึ้นหรือแย่ลงหรือไม่ และค่าใดที่เคลื่อนไหวไปด้วยกัน</string>
+    <string name="live_screen_subtitle">อัตราการเต้นของหัวใจและค่าอื่นๆ ของคุณตอนนี้ ความแม่นยำที่สายอ่านค่า และตัวควบคุมสำหรับบันทึกสิ่งที่ส่งมา</string>
+    <string name="sleep_screen_subtitle">คุณนอนนานแค่ไหนและนอนดีแค่ไหน ทีละคืน</string>
+    <string name="workouts_screen_subtitle">การออกกำลังกายทั้งหมดของคุณในที่เดียว บันทึกโดยสายรัดข้อมือหรือนำเข้า</string>
+    <string name="intelligence_screen_subtitle">ค่า Charge, Effort และ Rest ของแต่ละวัน คำนวณโดย MOVA บนอุปกรณ์นี้ ไม่มีการส่งข้อมูลออนไลน์</string>
 </resources>

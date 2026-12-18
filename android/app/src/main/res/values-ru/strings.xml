@@ -177,7 +177,7 @@
     <string name="terms_attest_liability">В максимальной степени, допускаемой законом, я не буду возлагать на проект MOVA или его участников ответственность за любые убытки или ущерб, возникшие в результате моего использования.</string>
     <string name="terms_checkbox">Я прочитал(а) и принимаю эти условия и использую MOVA со своим устройством и своими данными на свой страх и риск.</string>
     <string name="terms_accept">Принять и продолжить</string>
-    <string name="trends_subtitle">Ваша история во времени.</string>
+    <string name="trends_subtitle">Как ваши оценки и показатели тела менялись по дням, неделям и месяцам.</string>
     <string name="trends_trailing">Последние</string>
     <string name="trends_trailing_days">Последние %1$d дней</string>
     <string name="trends_all_history">Вся история</string>
@@ -209,7 +209,7 @@
     <string name="trends_not_enough_data">Недостаточно данных за выбранный период.</string>
     <string name="trends_empty_title">Для трендов нужна история</string>
     <string name="trends_empty_body">Для построения трендов нужна история. Импортируйте данные WHOOP в разделе «Источники данных», чтобы сразу увидеть данные за недели, месяцы и годы.</string>
-    <string name="explore_subtitle">Каждый показатель, в одном касании.</string>
+    <string name="explore_subtitle">Все показатели, которые хранит MOVA, по группам. Нажмите на любой, чтобы увидеть его историю подробно.</string>
     <string name="explore_import_title">Сначала импортируйте историю</string>
     <string name="explore_import_body">Сначала импортируйте историю. Данные WHOOP из раздела «Источники данных» примерно за минуту заполнят все показатели, доступные для анализа здесь.</string>
     <string name="deep_timeline_title">Подробная шкала времени</string>
@@ -2066,7 +2066,7 @@
     <string name="recording_chip_detail_connected_no_data">Пока нет ни пульса в реальном времени, ни синхронизированной истории в этой сессии.</string>
     <string name="score_state_title_calibrating">Калибровка</string>
     <string name="l10n_stress_glance_widget_resumes_in_the_morning_a640b49f">Возобновится утром</string>
-    <string name="stress_screen_subtitle">Вегетативная нагрузка в течение дня бодрствования</string>
+    <string name="stress_screen_subtitle">Насколько напряжённым выглядел ваш организм во время бодрствования — по пульсу и вариабельности сердечного ритма.</string>
     <string name="stress_timeline_caption_day">Линия показывает показатель 0–3 за каждый час бодрствования относительно ваших собственных спокойных часов сегодня. Полоса ниже делит день на периоды низкого, умеренного и высокого стресса.</string>
     <string name="stress_timeline_caption_personal">Линия показывает показатель 0–3 за каждый час бодрствования относительно вашей личной дневной нормы (обычного хода ваших дней). Полоса ниже делит день на периоды низкого, умеренного и высокого стресса.</string>
     <plurals name="stress_hours_excluded_moving">
@@ -3075,4 +3075,10 @@
     <string name="l10n_notifications_settings_screen_app_notifications_00e65fd6">Уведомления приложений</string>
     <string name="l10n_notifications_settings_screen_choose_apps_72d037f2">Выбрать приложения</string>
     <string name="l10n_notifications_settings_screen_scanning_installed_04ab2344">Сканирование установленных приложений…</string>
+    <string name="compare_screen_subtitle">Выведите от двух до четырёх показателей на один график, чтобы увидеть, растут и падают ли они вместе.</string>
+    <string name="insights_screen_subtitle">Связаны ли привычки, которые вы отмечаете, например алкоголь или поздний ужин, с лучшими или худшими оценками, и какие показатели меняются вместе.</string>
+    <string name="live_screen_subtitle">Ваш пульс и другие показатели прямо сейчас, насколько хорошо браслет их считывает, и кнопки для записи того, что он передаёт.</string>
+    <string name="sleep_screen_subtitle">Сколько и насколько хорошо вы спали, ночь за ночью.</string>
+    <string name="workouts_screen_subtitle">Все ваши тренировки в одном месте: записанные браслетом или импортированные.</string>
+    <string name="intelligence_screen_subtitle">Ваши Заряд, Усилие и Отдых за каждый день, рассчитанные самим MOVA на этом устройстве. Ничего не отправляется в интернет.</string>
 </resources>

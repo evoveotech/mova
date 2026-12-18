@@ -90,7 +90,7 @@
     <string name="terms_attest_liability">W najszerszym zakresie, na jaki pozwala prawo, nie będę pociągał projektu MOVA ani jego współpracowników do odpowiedzialności za jakiekolwiek straty lub szkody powstałe w wyniku korzystania z niego.</string>
     <string name="terms_checkbox">Przeczytałem i akceptuję te warunki oraz używam MOVA na własnym urządzeniu i własnych danych, na własne ryzyko.</string>
     <string name="terms_accept">Zaakceptuj i kontynuuj</string>
-    <string name="trends_subtitle">Wątek Ciebie z biegiem czasu.</string>
+    <string name="trends_subtitle">Jak zmieniały się Twoje wyniki i pomiary ciała na przestrzeni dni, tygodni i miesięcy.</string>
     <string name="trends_trailing">Kończący</string>
     <string name="trends_trailing_days">Końcowe dni %1$d</string>
     <string name="trends_all_history">Cała historia</string>
@@ -128,7 +128,7 @@
     <string name="trends_not_enough_data">Za mało danych dla tego okna.</string>
     <string name="trends_empty_title">Trendy potrzebują historii, aby rysować</string>
     <string name="trends_empty_body">Trendy potrzebują historii, aby rysować. Zaimportuj eksport WHOOP do źródeł danych, aby natychmiast zobaczyć tygodnie, miesiące i lata.</string>
-    <string name="explore_subtitle">Każdy sygnał, głębokość jednego dotknięcia.</string>
+    <string name="explore_subtitle">Każdy pomiar, który przechowuje MOVA, pogrupowany według rodzaju. Stuknij jeden, aby zobaczyć jego historię ze szczegółami.</string>
     <string name="explore_import_title">Najpierw zaimportuj swoją historię</string>
     <string name="explore_import_body">Najpierw zaimportuj swoją historię. Eksport WHOOP w źródłach danych wypełnia wszystkie metryki, które możesz tu zbadać w ciągu około minuty.</string>
     <string name="deep_timeline_title">Głęboka oś czasu</string>
@@ -1966,7 +1966,7 @@
     <string name="recording_chip_detail_connected_no_data">W tej sesji nie ma jeszcze tętna na żywo ani zsynchronizowanej historii.</string>
     <string name="score_state_title_calibrating">Kalibracja</string>
     <string name="l10n_stress_glance_widget_resumes_in_the_morning_a640b49f">Wznowi się rano</string>
-    <string name="stress_screen_subtitle">Obciążenie autonomiczne w ciągu dnia</string>
+    <string name="stress_screen_subtitle">Jak zestresowany wydawał się Twój organizm w ciągu dnia, oceniony na podstawie tętna i zmienności rytmu serca.</string>
     <string name="stress_timeline_caption_day">Linia pokazuje wskaźnik 0–3 dla każdej godziny czuwania, oceniany względem Twoich dzisiejszych spokojnych godzin. Pasek poniżej dzieli dzień na okresy niskiego, umiarkowanego i wysokiego stresu.</string>
     <string name="stress_timeline_caption_personal">Linia pokazuje wskaźnik 0–3 dla każdej godziny czuwania, oceniany względem Twojej osobistej dziennej linii bazowej (typowego przebiegu Twoich dni). Pasek poniżej dzieli dzień na okresy niskiego, umiarkowanego i wysokiego stresu.</string>
     <plurals name="stress_hours_excluded_moving">
@@ -3075,4 +3075,10 @@
     <string name="l10n_notifications_settings_screen_app_notifications_00e65fd6">Powiadomienia aplikacji</string>
     <string name="l10n_notifications_settings_screen_choose_apps_72d037f2">Wybierz aplikacje</string>
     <string name="l10n_notifications_settings_screen_scanning_installed_04ab2344">Skanowanie zainstalowanych aplikacji…</string>
+    <string name="compare_screen_subtitle">Umieść od dwóch do czterech pomiarów na jednym wykresie, aby sprawdzić, czy rosną i spadają razem.</string>
+    <string name="insights_screen_subtitle">Czy nawyki, które zapisujesz, takie jak alkohol czy późne posiłki, idą w parze z lepszymi lub gorszymi wynikami, i które pomiary zmieniają się razem.</string>
+    <string name="live_screen_subtitle">Twoje tętno i inne pomiary w tej chwili, jak dobrze opaska je odczytuje, oraz przyciski do nagrywania tego, co wysyła.</string>
+    <string name="sleep_screen_subtitle">Jak długo i jak dobrze spałeś, noc po nocy.</string>
+    <string name="workouts_screen_subtitle">Wszystkie Twoje treningi w jednym miejscu, zarejestrowane przez opaskę lub zaimportowane.</string>
+    <string name="intelligence_screen_subtitle">Twoja Energia, Wysiłek i Odpoczynek dla każdego dnia, wyliczane przez sam MOVA na tym urządzeniu. Nic nie jest wysyłane do sieci.</string>
 </resources>

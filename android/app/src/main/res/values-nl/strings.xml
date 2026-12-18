@@ -178,7 +178,7 @@
     <string name="terms_attest_liability">Voor zover de wet het toestaat, zal ik het MOVA-project en zijn bijdragers niet aansprakelijk stellen voor verlies of schade die voortkomt uit mijn gebruik ervan.</string>
     <string name="terms_checkbox">Ik heb deze voorwaarden gelezen en ga ermee akkoord, en ik gebruik MOVA met mijn eigen apparaat en mijn eigen gegevens, op eigen risico.</string>
     <string name="terms_accept">Accepteren en doorgaan</string>
-    <string name="trends_subtitle">De rode draad van jou door de tijd.</string>
+    <string name="trends_subtitle">Hoe je scores en lichaamsmetingen over dagen, weken en maanden zijn veranderd.</string>
     <string name="trends_trailing">Voortschrijdend</string>
     <string name="trends_trailing_days">Afgelopen %1$d dagen</string>
     <string name="trends_all_history">Volledige geschiedenis</string>
@@ -214,7 +214,7 @@
     <string name="trends_not_enough_data">Niet genoeg gegevens voor deze periode.</string>
     <string name="trends_empty_title">Trends hebben geschiedenis nodig</string>
     <string name="trends_empty_body">Trends hebben geschiedenis nodig. Importeer je WHOOP-export in Gegevensbronnen om meteen weken, maanden en jaren te zien.</string>
-    <string name="explore_subtitle">Elk signaal, één tik diep.</string>
+    <string name="explore_subtitle">Elke meting die MOVA bewaart, gegroepeerd per type. Tik erop om de geschiedenis in detail te zien.</string>
     <string name="explore_import_title">Importeer eerst je geschiedenis</string>
     <string name="explore_import_body">Importeer eerst je geschiedenis. Een WHOOP-export in Gegevensbronnen vult in ongeveer een minuut elke meetwaarde die je hier kunt verkennen.</string>
     <string name="deep_timeline_title">Gedetailleerde tijdlijn</string>
@@ -2045,7 +2045,7 @@
     <string name="recording_chip_detail_connected_no_data">Nog geen live hartslag of gesynchroniseerde geschiedenis in deze sessie.</string>
     <string name="score_state_title_calibrating">Kalibreren</string>
     <string name="l10n_stress_glance_widget_resumes_in_the_morning_a640b49f">Gaat \'s ochtends verder</string>
-    <string name="stress_screen_subtitle">Autonome belasting over je wakkere dag</string>
+    <string name="stress_screen_subtitle">Hoe gestrest je lichaam wakker leek, beoordeeld aan de hand van je hartslag en hartslagvariabiliteit.</string>
     <string name="stress_timeline_caption_day">De lijn is de indicator 0–3 van elk wakker uur, afgezet tegen je eigen rustige uren van vandaag. De balk hieronder verdeelt je dag in rustige, gemiddelde en hoge stresstijd.</string>
     <string name="stress_timeline_caption_personal">De lijn is de indicator 0–3 van elk wakker uur, afgezet tegen je persoonlijke basislijn overdag (hoe je eigen dagen meestal verlopen). De balk hieronder verdeelt je dag in rustige, gemiddelde en hoge stresstijd.</string>
     <plurals name="stress_hours_excluded_moving">
@@ -2829,4 +2829,10 @@
     <string name="today_customize_live_session_availability">Verschijnt vandaag als Live sessies is ingeschakeld in Instellingen of als er een sessie actief is.</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Vandaag op jouw manier, hartslag die elke app kan lezen, en Italiaans</string>
     <string name="sleep_debt_from_whoop">Van WHOOP</string>
+    <string name="compare_screen_subtitle">Zet twee tot vier metingen op één grafiek om te zien of ze samen stijgen en dalen.</string>
+    <string name="insights_screen_subtitle">Of de gewoonten die je bijhoudt, zoals alcohol of late maaltijden, samenhangen met betere of slechtere scores, en welke metingen meebewegen.</string>
+    <string name="live_screen_subtitle">Je hartslag en andere metingen op dit moment, hoe goed de band ze uitleest, en knoppen om vast te leggen wat hij verstuurt.</string>
+    <string name="sleep_screen_subtitle">Hoe lang en hoe goed je hebt geslapen, nacht voor nacht.</string>
+    <string name="workouts_screen_subtitle">Al je workouts op één plek, opgenomen door je band of geïmporteerd.</string>
+    <string name="intelligence_screen_subtitle">Je Charge, Effort en Rest van elke dag, door MOVA zelf op dit apparaat berekend. Er wordt niets online verstuurd.</string>
 </resources>
