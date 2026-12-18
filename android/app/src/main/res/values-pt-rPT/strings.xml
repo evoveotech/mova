@@ -679,7 +679,7 @@
     <string name="l10n_mova_compact_glance_widget_effort_660752e7">ESFORÇO</string>
     <string name="l10n_mova_compact_glance_widget_heart_rate_410aa15c">Frequência cardíaca</string>
     <string name="l10n_mova_compact_glance_widget_rest_cbaaa181">DESCANSO</string>
-    <string name="l10n_mova_compact_glance_widget_strap_battery_a6c7f09c">Bateria de pega</string>
+    <string name="l10n_mova_compact_glance_widget_strap_battery_a6c7f09c">Bateria da bracelete</string>
     <string name="l10n_mova_glance_widget_charge_49a8cb83">CARGA</string>
     <string name="l10n_mova_glance_widget_effort_660752e7">ESFORÇO</string>
     <string name="l10n_mova_glance_widget_heart_rate_410aa15c">Frequência cardíaca</string>
@@ -1450,7 +1450,7 @@
     <string name="l10n_rhythm_screen_before_you_turn_on_rhythm_e85a832c">Antes de ativar o ritmo</string>
     <string name="l10n_rhythm_screen_i_understand_this_is_an_experimental_3dab06e6">Entendo que este é um recurso experimental de bem-estar, não um dispositivo médico ou um diagnóstico.</string>
     <string name="l10n_rhythm_screen_not_now_e4571490">Agora não</string>
-    <string name="l10n_rhythm_screen_this_is_a_wellness_visualization_not_3409b935">Esta é uma visualização de bem-estar, não um teste de rastreio. Não diz para consultar um médico e não refere nenhuma condição. Este não é um conselho legal ou médico.</string>
+    <string name="l10n_rhythm_screen_this_is_a_wellness_visualization_not_3409b935">Esta é uma visualização de bem-estar, não um teste de rastreio. Não te diz para ires a um médico e não refere nenhuma doença. Isto não é aconselhamento jurídico nem médico.</string>
     <string name="rhythm_consent_point_1_title">Experimental e não um dispositivo médico</string>
     <string name="rhythm_consent_point_1_body">Esta é uma visualização experimental de bem-estar do teu ritmo de batida a batida. NÃO é um ECG e não pode diagnosticar, detetar ou descartar qualquer problema cardíaco.</string>
     <string name="rhythm_consent_point_2_title">É uma imagem, não um veredicto</string>
@@ -1469,7 +1469,7 @@
     <string name="notifications_buzzes_wrist">Vibra o teu pulso</string>
     <string name="data_sources_nothing_imported">Nada importado</string>
     <string name="workout_sessions_select">Selecionar</string>
-    <string name="l10n_rhythm_screen_turn_on_rhythm_2275168c">Ative o ritmo</string>
+    <string name="l10n_rhythm_screen_turn_on_rhythm_2275168c">Ativar o Ritmo</string>
     <string name="l10n_settings_screen_1f_cardopacity_100_toint_51f10397">%1$s%%</string>
     <string name="l10n_settings_screen_a_standalone_companion_for_your_whoop_7a132b5a">Um companheiro independente para o teu WHOOP. Tudo fica neste telemóvel: o teu histórico, a tua transmissão em direto, os teus números. Nada é carregado.</string>
     <string name="l10n_settings_screen_a_transparent_cardiorespiratory_recipe_that_recovers_eebe00c2">Uma receita cardiorrespiratória transparente que recupera melhor o REM profundo e o REM do que os mais antigos V1 staging, and is now the default. It only changes how already-detected nights are split into stages (detection and scores are unchanged); turn it off to fall back to V1. Takes effect on the next nights staged.</string>
