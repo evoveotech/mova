@@ -2827,4 +2827,5 @@
     <string name="raw_diag_ecg_probe_running">Er kan nog een opname actief zijn op dit bandje. Het oordeel komt in het bandjelog.</string>
     <string name="today_customize_live_session_availability">Verschijnt vandaag als Live sessies is ingeschakeld in Instellingen of als er een sessie actief is.</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Vandaag op jouw manier, hartslag die elke app kan lezen, en Italiaans</string>
+    <string name="sleep_debt_from_whoop">Van WHOOP</string>
 </resources>

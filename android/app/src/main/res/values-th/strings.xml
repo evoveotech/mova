@@ -2805,4 +2805,5 @@
     <string name="raw_diag_ecg_probe_running">การจับกุมอาจยังคงเกิดขึ้นในสายนี้ คำตัดสินจะไปสู่บันทึกของสาย</string>
     <string name="today_customize_live_session_availability">ปรากฏในวันนี้เมื่อการสัมมนาสดเปิดอยู่ใน การตั้งค่า หรือการสัมมนามีกิจกรรม</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">วันนี้ทางของคุณ การเต้นของหัวใจใด ๆ แอพสามารถอ่าน</string>
+    <string name="sleep_debt_from_whoop">จาก WHOOP</string>
 </resources>
