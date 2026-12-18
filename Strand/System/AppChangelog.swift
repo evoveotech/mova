@@ -2527,7 +2527,7 @@ enum AppChangelog {
  body: String(localized: "Live heart rate is instant. Recovery, strain and sleep sharpen as MOVA learns your baseline over your first nights of wear. Want your history now? Import your WHOOP export in Data Sources and it backfills in about a minute.")),
  Expectation(
  icon: "lock.shield",
- title: String(localized: "Everything stays on your device"),
- body: String(localized: "No account, no cloud, no sync. MOVA talks only to your strap and keeps everything local. Your data is yours alone.")),
+ title: String(localized: "Your data, your choice"),
+ body: String(localized: "No account needed — MOVA talks only to your strap and keeps everything local. Sign in and our cloud takes care of a synced copy on every device. Your data is yours alone.")),
  ]
 }

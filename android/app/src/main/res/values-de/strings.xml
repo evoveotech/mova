@@ -491,7 +491,7 @@
     <string name="l10n_devices_screen_you_removed_your_active_strap_choose_2ac91d48">Du hast deinen aktiven Strap entfernt. Wähle, welches gekoppelte Band deine Live-Daten liefert, oder lass keins aktiv und kopple später eins.</string>
     <string name="l10n_fused_record_screen_contrib_source_displayname_fusionformat_value_contrib_d182dd7f">%1$s, %2$s</string>
     <string name="l10n_fused_record_screen_done_e9b450d1">Fertig</string>
-    <string name="l10n_fused_record_screen_fused_on_devicenoun_nothing_leaves_it_8a1e6a3d">Fused auf %1$s. Nichts verlässt es: kein Konto, keine Cloud.</string>
+    <string name="l10n_fused_record_screen_fused_on_devicenoun_nothing_leaves_it_8a1e6a3d">Auf %1$s zusammengeführt. Verlässt es nur, wenn du dich zum Synchronisieren anmeldest.</string>
     <string name="l10n_fused_record_screen_mova_picks_the_best_sourced_number_5e48b86a">MOVA wählt die Zahl mit der besten Quelle und zeigt dir, woher jede stammt. Es ist für Wellness und Neugier. Es diagnostiziert nicht und ersetzt keinen medizinischen Rat.</string>
     <string name="l10n_fused_record_screen_mova_shows_the_winner_source_displayname_4a3892cc">MOVA zeigt die %1$s Lesung, weil es %2$s für diese Metrik: eine höhere Vertrauensquelle hier, nicht ein Urteil, dass die anderen falsch sind.</string>
     <string name="l10n_fused_record_screen_other_source_displayname_agrees_fusionformat_value_78e29c2a">%1$s stimmt zu: %2$s</string>
@@ -644,7 +644,7 @@
     <string name="l10n_lab_book_screen_it_s_a_notebook_not_a_45835e98">Es ist ein Notizbuch, kein Labor. MOVA stellt die Zahlen, die du eingibst, nebeneinander. Es testet, liest oder beurteilt sie nicht. Kein medizinischer Rat.</string>
     <string name="l10n_lab_book_screen_keep_your_own_numbers_here_1ca6c8ed">Bewahre deine eigenen Werte hier auf</string>
     <string name="l10n_lab_book_screen_lab_book_f966c140">Laborbuch</string>
-    <string name="l10n_lab_book_screen_lab_book_is_a_private_notebook_d07380ca">Lab Book ist ein privates Notizbuch, kein medizinischer Dienst. MOVA speichert und ordnet die Zahlen you enter. It doesn\'t test, read, diagnose, or advise. Your records never leave this phone; there\'s no account or cloud, so it isn\'t \"HIPAA-covered.\" Always rely on your doctor or pharmacist to interpret results.</string>
+    <string name="l10n_lab_book_screen_lab_book_is_a_private_notebook_d07380ca">Lab Book ist ein privates Notizbuch, kein medizinischer Dienst. MOVA speichert und ordnet die von dir eingegebenen Werte. Es testet, liest, diagnostiziert oder berät nicht. Deine Einträge bleiben auf diesem Telefon, es sei denn, du meldest dich zum Synchronisieren an. MOVA ist kein Gesundheitsdienstleister und daher nicht \"HIPAA-covered\". Verlasse dich bei der Interpretation immer auf deinen Arzt oder Apotheker.</string>
     <string name="l10n_lab_book_screen_lining_them_up_c59ee297">Werden ausgerichtet…</string>
     <string name="l10n_lab_book_screen_markername_signal_title_e9c07909">%1$s ↔ %2$s</string>
     <string name="l10n_lab_book_screen_n_readings_line_up_but_there_27bfb506">%1$s-Messwerte stimmen überein, aber es gibt nicht genug Variation, um eine Beziehung zu berechnen.</string>
@@ -772,7 +772,7 @@
     <string name="l10n_onboarding_screen_no_whoop_you_can_still_continue_ec58d88d">Kein WHOOP? Du kannst trotzdem fortfahren. Verbinde später unter „Geräte“ einen Herzfrequenzgurt von Polar, Wahoo, Coospo oder Garmin oder ein Fitnessgerät. Alternativ kannst du unter „Datenquellen“ Daten aus WHOOP, Apple Health, Oura, Fitbit, Garmin und weiteren Diensten importieren. Beides ist jederzeit möglich.</string>
     <string name="l10n_onboarding_screen_nothing_leaves_your_phone_502d5d0c">Deine Daten bleiben lokal</string>
     <string name="l10n_onboarding_screen_onboardingprogress_6e1e5c29">Onboarding Fortschritt</string>
-    <string name="l10n_onboarding_screen_own_your_data_offline_997fe15e">Deine Daten bleiben bei dir</string>
+    <string name="l10n_onboarding_screen_own_your_data_offline_997fe15e">Deine Daten, deine Wahl</string>
     <string name="l10n_onboarding_screen_page_total_50b38f9a">%1$s / %2$s</string>
     <string name="l10n_onboarding_screen_put_your_strap_on_031d4807">Leg deinen Strap an</string>
     <string name="l10n_onboarding_screen_see_recovery_clearly_d8db34a9">Deine Erholung auf einen Blick</string>
@@ -1189,7 +1189,7 @@
     <string name="l10n_app_changelog_effort_scale_fix_for_imported_data_aad0344d">Fix der Aufwandsskala für importierte Daten</string>
     <string name="l10n_app_changelog_estimated_steps_for_your_whoop_4_e961cade">Geschätzte Schritte für deinen WHOOP 4.0</string>
     <string name="l10n_app_changelog_everything_a_whole_new_look_hydration_0f648fc3">Alles: ein ganz neues Aussehen, Flüssigkeitszufuhr, automatische Workout-Erkennung und intelligenter Schlaf</string>
-    <string name="l10n_app_changelog_everything_stays_on_your_device_575125e9">Alles bleibt auf deinem Gerät</string>
+    <string name="l10n_app_changelog_everything_stays_on_your_device_575125e9">Deine Daten, deine Entscheidung</string>
     <string name="l10n_app_changelog_experimental_unlocking_whoop_5_0_mg_d665f836">Experimentell: WHOOP 5.0/MG Deep Data freischalten</string>
     <string name="l10n_app_changelog_export_your_raw_sensor_data_csv_59cfa009">Exportiere deine rohen Sensordaten (CSV)</string>
     <string name="l10n_app_changelog_faster_and_fewer_sharp_edges_6bbd66c7">Schneller und weniger scharfe Kanten</string>
@@ -1947,12 +1947,12 @@
     <string name="onboarding_three_promises">Drei klare Versprechen.</string>
     <string name="onboarding_recovery_body">Ein übersichtlicher Ring bündelt HRV, Ruhepuls und Schlaf und zeigt dir, ob heute Leistung oder Erholung angesagt ist.</string>
     <string name="onboarding_live_hr_body">Verbinde dein WHOOP, einen Herzfrequenzgurt oder ein Fitnessgerät und verfolge jeden Herzschlag in Echtzeit – mit Herzfrequenzzonen, die zu deinem Profil passen. Du hast bereits Daten aus anderen Quellen? Importiere sie aus WHOOP, Apple Health, Oura, Fitbit oder Garmin.</string>
-    <string name="onboarding_local_data_body">Alles bleibt auf diesem Smartphone. Kein Konto, keine Synchronisierung, keine Cloud.</string>
+    <string name="onboarding_local_data_body">Alles bleibt auf diesem Smartphone — melde dich an, und unsere Cloud kümmert sich darum; bleib abgemeldet, und nichts verlässt es.</string>
     <string name="onboarding_expectations_subtitle">Ein paar ehrliche Worte vorab – damit es keine Überraschungen gibt.</string>
     <string name="onboarding_expectation_independent_body">MOVA ist ein persönliches, offenes Projekt – nicht die WHOOP-App und nicht mit WHOOP verbunden. Die App liest die Daten deines Straps direkt auf deinem Gerät aus. Sieh MOVA als leistungsfähiges, aber noch nicht fertiges Projekt.</string>
     <string name="onboarding_expectation_whoop_support_body">WHOOP 4.0 ist getestet und funktioniert vollständig. Beim neueren WHOOP 5.0/MG funktioniert der Live-Puls bereits, an weiterführenden Messwerten wie Erholung, Belastung und Schlaf wird jedoch noch gearbeitet. MOVA zeigt dir immer, was bereits funktioniert und was sich noch in Entwicklung befindet.</string>
     <string name="onboarding_expectation_scores_body">Der Live-Puls ist sofort verfügbar. Die Werte für Erholung, Belastung und Schlaf werden genauer, sobald MOVA in den ersten Nächten deine persönlichen Ausgangswerte kennenlernt. Du möchtest deinen bisherigen Verlauf direkt sehen? Importiere deinen WHOOP-Export unter „Datenquellen“ und deine bisherigen Daten stehen dir sofort in MOVA zur Verfügung.</string>
-    <string name="onboarding_expectation_local_body">Kein Konto, keine Cloud, keine Synchronisierung. MOVA kommuniziert nur mit deinem Strap und speichert alles lokal. Deine Daten gehören dir – und nur dir.</string>
+    <string name="onboarding_expectation_local_body">Kein Konto nötig — MOVA kommuniziert nur mit deinem Strap und hält alles lokal. Melde dich an, und unsere Cloud kümmert sich um eine synchronisierte Kopie auf jedem Gerät. Deine Daten gehören dir – und nur dir.</string>
     <string name="onboarding_bluetooth_subtitle">MOVA verwendet Bluetooth, um deinen Strap zu finden. Erlaube beim Fortfahren den Bluetooth-Zugriff, damit MOVA danach suchen kann.</string>
     <string name="onboarding_bluetooth_local_body">MOVA kommuniziert über Bluetooth Low Energy direkt mit deinem Strap. Es gibt keinen dazwischengeschalteten Server. Die Verbindung ist lokal – genau wie alle ausgelesenen Daten.</string>
     <string name="onboarding_bluetooth_permission">Erlaube MOVA den Bluetooth-Zugriff, wenn Android danach fragt, damit die App nach deinem Strap suchen und sich damit verbinden kann.</string>
@@ -2072,7 +2072,7 @@
     <string name="cycle_tracker_delete_all">Alle löschen</string>
     <string name="cycle_tracker_empty">Noch keine Periodenbeginne protokolliert.</string>
     <string name="cycle_tracker_delete_day">%1$s löschen</string>
-    <string name="cycle_tracker_privacy">Diese Daten verlassen dein Gerät nur, wenn du selbst ein Backup exportierst.</string>
+    <string name="cycle_tracker_privacy">Diese Daten bleiben auf deinem Gerät — sie verlassen es nur, wenn du dich zum Synchronisieren anmeldest oder selbst ein Backup exportierst.</string>
     <string name="cycle_tracker_done">Fertig</string>
     <string name="cycle_tracker_delete_title">Alle protokollierten Periodenbeginne löschen?</string>
     <string name="cycle_tracker_delete_message">Dadurch wird der auf diesem Gerät gespeicherte Verlauf der Periodenbeginne dauerhaft gelöscht. Der Sensorverlauf bleibt unverändert.</string>

@@ -46,7 +46,7 @@ cask "mova" do
 
   url "https://github.com/${ORG}/${REPO}/releases/download/v#{version}/MOVA-macos-v#{version}.zip"
   name "MOVA"
-  desc "Standalone, fully offline companion app for WHOOP straps"
+  desc "Standalone, local-first companion app for WHOOP straps"
   homepage "https://github.com/${ORG}/${REPO}"
 
   app "MOVA.app"

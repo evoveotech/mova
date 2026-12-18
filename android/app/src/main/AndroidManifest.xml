@@ -4,9 +4,10 @@
 
     <!--
       MOVA is offline by default. It talks to the strap over BLE and stores everything
-      locally (Room). INTERNET supports only explicit opt-ins: the bring-your-own-key
-      AI Coach and Experimental one-way push to a user-owned endpoint. No account,
-      MOVA server, telemetry, or network dependency is introduced by this permission.
+      locally (Room). INTERNET supports only explicit opt-ins: MOVA account sync to
+      our hosted backend, the bring-your-own-key AI Coach and Experimental one-way
+      push to a user-owned endpoint. No account is required — nothing network-bound
+      runs unless the user turns it on.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
 

@@ -82302,69 +82302,74 @@
         "th": {"stringUnit": {"state": "translated", "value": "ทุกอย่างที่นี่เป็นรูปแบบในวันที่คุณได้บันทึกไว้เอง: การเชื่อมโยงกับขนาดผลและความมั่นใจ, ไม่เคยเป็นสาเหตุหรือการวินิจฉัย. รูปแบบประชากรถูกแสดงให้เห็นว่า  – 典型 –  และเสมอไปถูกยกเว้นโดยข้อมูลของคุณเอง เมื่อคุณมีเพียงพอจากมัน. ประมาณ, ไม่ใช่คะแนน WHOOP – ; ไม่ใช่อุปกรณ์แพทย์"}}
       }
     },
-    "Everything lives on %@. No account, no sync, no cloud. Your thread is yours alone.": {
+    "Everything lives on %@ — sign in and our cloud takes care of it; stay signed out and it never leaves. Your thread is yours alone.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alles lebt auf %@. Kein Konto, kein Sync, keine Cloud. Dein Chat-Verlauf gehört dir allein."
+            "value": "Alles bleibt auf %@ — melde dich an, und unsere Cloud kümmert sich darum; bleib abgemeldet, und nichts verlässt es. Dein Thread gehört dir allein."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todo vive en %@. Sin cuenta, sin sincronización, sin nube. Tu conversación es solo tuya."
+            "value": "Todo vive en %@ — inicia sesión y nuestra nube se encarga de ello; si no inicias sesión, nada sale. Tu hilo es solo tuyo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tout vit sur %@. Pas de compte, pas de synchronisation, pas de cloud. Votre fil n'appartient qu'à vous."
+            "value": "Tout reste sur %@ — connectez-vous et notre cloud s'en occupe ; restez hors ligne et rien ne part. Votre fil vous appartient."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tutto risiede su %@. Niente account, niente sincronizzazione, niente cloud. La tua conversazione è solo tua."
+            "value": "Tutto vive su %@ — accedi e il nostro cloud se ne occupa; resta offline e nulla esce. Il tuo filo è solo tuo."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alles staat op %@. Geen account, geen synchronisatie, geen cloud. Jouw draad is alleen van jou."
+            "value": "Alles blijft op %@ — log in en onze cloud zorgt ervoor; blijf uitgelogd en er gaat niets weg. Je thread is van jou alleen."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tudo vive em %@. Sem conta, sem sincronização, sem cloud. A tua conversa é só tua."
+            "value": "Tudo fica em %@ — inicia sessão e a nossa cloud trata disso; fica offline e nada sai. A tua linha é só tua."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Всё хранится на %@. Без аккаунта, без синхронизации, без облака. Ваша переписка принадлежит только вам."
+            "value": "Всё хранится на %@ — войди, и наше облако позаботится об этом; не входи — и ничего не уходит. Твоя лента — только твоя."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "一切都留在 %@ 上。没有账号、没有同步、没有云端。你的对话只属于你。"
+            "value": "一切都保存在 %@ 上——登录后我们的云端会为你打理；不登录，一切都不会离开。你的时间线只属于你。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "一切都保存在 %@ 上。沒有帳號、沒有同步、沒有雲端。你的對話只屬於你自己。"
+            "value": "一切都保存在 %@ 上——登入後我們的雲端會為你打理；不登入，一切都不會離開。你的時間線只屬於你。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wszystko żyje na %@. Bez konta, bez synchronizacji, bez chmury. Twój wątek jest wyłącznie Twój."
+            "value": "Wszystko dzieje się na %@ — zaloguj się, a nasza chmura się tym zajmie; bez logowania nic nie opuszcza urządzenia. Twój wątek jest tylko Twój."
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "ทุกอย่างมีชีวิตอยู่บน %@ ไม่มีบัญชี, ไม่มีการสอดคล้อง, ไม่มีเมฆ สายของคุณเป็นของคุณคนเดียว"}}
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ทุกอย่างอยู่บน %@ — เข้าสู่ระบบแล้วคลาวด์ของเราจะดูแลให้; ไม่เข้าสู่ระบบ ไม่มีอะไรออกไป เธรดของคุณเป็นของคุณคนเดียว"
+          }
+        }
       }
     },
     "Everything stays on %@. Bring your history in once, then it's yours.": {
@@ -82504,69 +82509,74 @@
         "th": {"stringUnit": {"state": "translated", "value": "ทุกอย่างจะอยู่บนแม็กนี้ นำประวัติของคุณมาครั้งหนึ่ง แล้วมันจะเป็นของคุณ"}}
       }
     },
-    "Everything stays on your device": {
+    "Your data, your choice": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alles bleibt auf deinem Gerät"
+            "value": "Deine Daten, deine Entscheidung"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todo se queda en tu dispositivo"
+            "value": "Tus datos, tu elección"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tout reste sur votre appareil"
+            "value": "Vos données, votre choix"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tutto resta sul tuo dispositivo"
+            "value": "I tuoi dati, la tua scelta"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alles blijft op je apparaat"
+            "value": "Jouw data, jouw keuze"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tudo permanece no teu dispositivo"
+            "value": "Os teus dados, a tua escolha"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Всё остаётся на вашем устройстве"
+            "value": "Твои данные — твой выбор"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "一切都留在你的设备上"
+            "value": "你的数据，你来选择"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "一切都留在你的裝置上"
+            "value": "你的資料，你來選擇"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wszystko pozostaje na Twoim urządzeniu"
+            "value": "Twoje dane, Twój wybór"
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "ทุกอย่างคงอยู่บนเครื่องของคุณ"}}
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อมูลของคุณ คุณเลือกเอง"
+          }
+        }
       }
     },
     "Exact model unknown. Shows what every WHOOP can do. * on-device estimate · no SpO₂ % off the strap (import a WHOOP CSV for that).": {
@@ -88448,69 +88458,74 @@
         "th": {"stringUnit": {"state": "translated", "value": "ความแข็งแรงทางการทำงาน"}}
       }
     },
-    "Fused on %@. Nothing leaves it: no account, no cloud.": {
+    "Fused on %@. Leaves it only if you sign in to sync.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zusammengeführt auf %@. Nichts verlässt es: kein Konto, keine Cloud."
+            "value": "Auf %@ zusammengeführt. Verlässt es nur, wenn du dich zum Synchronisieren anmeldest."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fusionado en %@. Nada sale de ahí: sin cuenta, sin nube."
+            "value": "Fusionado en %@. Solo sale si inicias sesión para sincronizar."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fusionné sur %@. Rien n'en sort : pas de compte, pas de cloud."
+            "value": "Fusionné sur %@. Ne le quitte que si vous vous connectez pour synchroniser."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fuso su %@. Niente esce, nessun account, nessun cloud."
+            "value": "Fusi su %@. Esce solo se accedi per sincronizzare."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Samengevoegd op %@. Er verlaat niets het apparaat: geen account, geen cloud."
+            "value": "Gefuseerd op %@. Verlaat het alleen als je inlogt om te synchroniseren."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fundido em %@. Não sai nada: nenhuma conta, nenhuma nuvem."
+            "value": "Fundido em %@. Só sai se iniciares sessão para sincronizar."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Объединено на %@. Ничего не покидает устройство: без аккаунта, без облака."
+            "value": "Сведено на %@. Покидает устройство только при входе для синхронизации."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 %@ 上融合。没有任何内容离开它，无账户，无云端。"
+            "value": "在 %@ 上融合。只有登录同步后才会离开设备。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 %@ 上融合。沒有任何內容離開它，無帳戶，無雲端。"
+            "value": "在 %@ 上融合。只有登入同步後才會離開裝置。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Połączone z %@. Nic go nie opuszcza: żadne konto, żadna chmura."
+            "value": "Zestawiono na %@. Opuszcza je tylko po zalogowaniu do synchronizacji."
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "สับสนใน %@ ไม่มีอะไรทิ้งมัน: ไม่มีบัญชี, ไม่มีเมฆ"}}
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รวมบน %@ ออกจากเครื่องก็ต่อเมื่อคุณเข้าสู่ระบบเพื่อซิงก์เท่านั้น"
+          }
+        }
       }
     },
     "Garmin watch": {
@@ -88578,69 +88593,74 @@
         "th": {"stringUnit": {"state": "translated", "value": "นาฬิกา Garmin"}}
       }
     },
-    "Generated by MOVA on %@ · all on-device, no account, no cloud.": {
+    "Generated by MOVA on %@ · computed on-device.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erstellt von MOVA auf %@ · alles auf dem Gerät, kein Konto, keine Cloud."
+            "value": "Erstellt von MOVA auf %@ · auf dem Gerät berechnet."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Generado por MOVA el %@ · todo en el dispositivo, sin cuenta, sin nube."
+            "value": "Generado por MOVA en %@ · calculado en el dispositivo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Généré par MOVA le %@ · tout sur l'appareil, pas de compte, pas de cloud."
+            "value": "Généré par MOVA sur %@ · calculé sur l'appareil."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Generato da MOVA su %@ · tutto sul dispositivo, nessun account, nessun cloud."
+            "value": "Generato da MOVA su %@ · calcolato sul dispositivo."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gemaakt door MOVA op %@ · alles op het apparaat, geen account, geen cloud."
+            "value": "Gegenereerd door MOVA op %@ · op het apparaat berekend."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gerado por MOVA em %@ · tudo no dispositivo, sem conta, sem cloud."
+            "value": "Gerado pelo MOVA em %@ · calculado no dispositivo."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Создано в MOVA на %@ · всё на устройстве, без аккаунта, без облака."
+            "value": "Создано MOVA на %@ · рассчитано на устройстве."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "由 MOVA 于 %@ 生成 · 全部在设备本地，无账户，无云端。"
+            "value": "由 MOVA 在 %@ 生成 · 全部在设备上计算。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "由 MOVA 於 %@ 生成 · 全部在裝置本地，無帳戶，無雲端。"
+            "value": "由 MOVA 在 %@ 產生 · 全部在裝置上計算。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wygenerowane przez MOVA na %@ · wszystko na urządzeniu, bez konta, bez chmury."
+            "value": "Wygenerowano przez MOVA na %@ · obliczone na urządzeniu."
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "สร้างโดย MOVA บน %@ · ทั้งหมดบนอุปกรณ์, ไม่มีบัญชี, ไม่มีเมฆ."}}
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สร้างโดย MOVA บน %@ · คำนวณบนอุปกรณ์"
+          }
+        }
       }
     },
     "Get Started": {
@@ -103923,69 +103943,74 @@
         "th": {"stringUnit": {"state": "translated", "value": "ภายในวัน"}}
       }
     },
-    "It all stays on your strap and %@: no account, no cloud.": {
+    "It all stays on your strap and %@ — our cloud only joins in if you sign in.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alles bleibt auf deinem Strap und %@: kein Konto, keine Cloud."
+            "value": "Alles bleibt auf deinem Strap und %@ — unsere Cloud kommt nur dazu, wenn du dich anmeldest."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todo permanece en tu pulsera y en %@: sin cuenta, sin nube."
+            "value": "Todo queda en tu correa y en %@ — nuestra nube solo entra si inicias sesión."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tout reste sur votre bracelet et %@ : pas de compte, pas de cloud."
+            "value": "Tout reste sur votre strap et %@ — notre cloud n'intervient que si vous vous connectez."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tutto resta sulla tua fascia e su %@: nessun account, nessun cloud."
+            "value": "Tutto resta sulla tua fascia e su %@ — il nostro cloud entra in gioco solo se accedi."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alles blijft op je bandje en %@: geen account, geen cloud."
+            "value": "Alles blijft op je strap en %@ — onze cloud doet alleen mee als je inlogt."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fica tudo na tua bracelete e %@: sem conta, sem nuvem."
+            "value": "Tudo fica na tua bracelete e em %@ — a nossa cloud só entra se iniciares sessão."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Всё остаётся на вашем браслете и %@: без аккаунта, без облака."
+            "value": "Всё остаётся на твоём браслете и %@ — наше облако подключается только при входе."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "一切都留在你的手环和 %@ 上：无账号，无云端。"
+            "value": "一切都保留在你的手环和 %@ 上——只有登录后我们的云端才会参与。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "一切都留在你的手環和 %@ 上：沒有帳號，沒有雲端。"
+            "value": "一切都保留在你的手環和 %@ 上——只有登入後我們的雲端才會參與。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wszystko pozostaje na Twoim pasku i %@: bez konta, bez chmury."
+            "value": "Wszystko zostaje na Twoim pasku i %@ — nasza chmura włącza się tylko po zalogowaniu."
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "มันอยู่บนเชือกของคุณและ %@: ไม่มีบัญชี, ไม่มีเมฆ."}}
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ทุกอย่างอยู่บนสายรัดและ %@ — คลาวด์ของเราจะมีส่วนร่วมก็ต่อเมื่อคุณเข้าสู่ระบบเท่านั้น"
+          }
+        }
       }
     },
     "It is a picture, not a verdict": {
@@ -106381,69 +106406,74 @@
         "th": {"stringUnit": {"state": "translated", "value": "บันทึกการทดลอง"}}
       }
     },
-    "Lab Book is a private notebook, not a medical service. MOVA stores and lines up the numbers you enter. It doesn't test, read, diagnose, or advise. Your records never leave %@; there's no account or cloud, so it isn't \"HIPAA-covered.\" Always rely on your doctor or pharmacist to interpret results.": {
+    "Lab Book is a private notebook, not a medical service. MOVA stores and lines up the numbers you enter. It doesn't test, read, diagnose, or advise. Your records stay on %@ unless you sign in to sync. MOVA isn't a healthcare provider, so it isn't \"HIPAA-covered.\" Always rely on your doctor or pharmacist to interpret results.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Laborbuch ist ein privates Notizbuch, kein medizinischer Dienst. MOVA speichert die Zahlen, die du eingibst, und stellt sie nebeneinander. Es testet, liest, diagnostiziert und berät nicht. Deine Aufzeichnungen verlassen %@ nie; es gibt kein Konto und keine Cloud, es ist also nicht „HIPAA-abgedeckt“. Verlass dich bei der Interpretation von Ergebnissen immer auf Arzt oder Apotheke."
+            "value": "Lab Book ist ein privates Notizbuch, kein medizinischer Dienst. MOVA speichert und ordnet die von dir eingegebenen Werte. Es testet, liest, diagnostiziert oder berät nicht. Deine Einträge bleiben auf %@, es sei denn, du meldest dich zum Synchronisieren an. MOVA ist kein Gesundheitsdienstleister und daher nicht \"HIPAA-covered\". Verlasse dich bei der Interpretation immer auf deinen Arzt oder Apotheker."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El Cuaderno de laboratorio es un cuaderno privado, no un servicio médico. MOVA almacena y alinea los números que introduces. No analiza, interpreta, diagnostica ni aconseja. Tus registros nunca salen de %@; no hay cuenta ni nube, así que no está \"cubierto por HIPAA\". Confía siempre en tu médico o farmacéutico para interpretar los resultados."
+            "value": "Lab Book es un cuaderno privado, no un servicio médico. MOVA guarda y ordena los valores que introduces. No analiza, lee, diagnostica ni aconseja. Tus registros se quedan en %@ a menos que inicies sesión para sincronizar. MOVA no es un proveedor sanitario, por lo que no está \"cubierto por HIPAA\". Confía siempre en tu médico o farmacéutico para interpretar los resultados."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le Carnet de laboratoire est un carnet privé, pas un service médical. MOVA stocke et aligne les chiffres que vous saisissez. Il ne les analyse, ne les lit, ne les diagnostique ni ne les conseille. Vos enregistrements ne quittent jamais %@ ; il n'y a ni compte ni cloud, ce n'est donc pas « couvert par la loi HIPAA ». Fiez-vous toujours à votre médecin ou pharmacien pour interpréter les résultats."
+            "value": "Lab Book est un carnet privé, pas un service médical. MOVA stocke et aligne les valeurs que vous saisissez. Il ne teste pas, ne lit pas, ne diagnostique pas et ne conseille pas. Vos relevés restent sur %@ sauf si vous vous connectez pour synchroniser. MOVA n'est pas un professionnel de santé et n'est donc pas \"couverte par HIPAA\". Fiez-vous toujours à votre médecin ou pharmacien pour interpréter les résultats."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il Quaderno di laboratorio è un taccuino privato, non un servizio medico. MOVA memorizza e allinea i numeri che inserisci, non li analizza, legge, diagnostica o consiglia. I tuoi record non lasciano mai %@; non c'è account né cloud, quindi non è \"coperto da HIPAA\". Affidati sempre al tuo medico o farmacista per interpretare i risultati."
+            "value": "Lab Book è un quaderno privato, non un servizio medico. MOVA archivia e allinea i valori che inserisci. Non testa, non legge, non diagnostica e non consiglia. I tuoi dati restano su %@ a meno che tu non acceda per sincronizzare. MOVA non è un operatore sanitario, quindi non è \"coperta da HIPAA\". Affidati sempre al tuo medico o farmacista per interpretare i risultati."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Labboek is een privénotitieboek, geen medische dienst. MOVA bewaart de getallen die je invoert en zet ze naast elkaar. Het test, leest, diagnosticeert of adviseert niet. Je gegevens verlaten %@ nooit; er is geen account of cloud, dus het valt niet onder \"HIPAA\". Vertrouw voor het interpreteren van uitslagen altijd op je arts of apotheker."
+            "value": "Lab Book is een privénotitieboek, geen medische dienst. MOVA slaat de door jou ingevoerde waarden op en zet ze op een rij. Het test, leest, diagnosticeert of adviseert niet. Je gegevens blijven op %@ tenzij je inlogt om te synchroniseren. MOVA is geen zorgverlener en dus niet \"HIPAA-covered\". Vertrouw voor de interpretatie altijd op je arts of apotheker."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Lab Book é um caderno privado, não um serviço médico. O MOVA armazena e alinha os números introduzidos. Não testa, lê, diagnostica ou aconselha. Os teus registos nunca saem de %@; não há conta ou cloud, pelo que não é \"coberto pela HIPAA\". Confie sempre no teu médico ou farmacêutico para interpretar os resultados."
+            "value": "O Lab Book é um bloco de notas privado, não um serviço médico. O MOVA guarda e alinha os valores que introduces. Não testa, não lê, não diagnostica nem aconselha. Os teus registos ficam em %@, a menos que inicies sessão para sincronizar. O MOVA não é um prestador de cuidados de saúde, pelo que não é \"abrangido pela HIPAA\". Confia sempre no teu médico ou farmacêutico para interpretar os resultados."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "«Лабораторный журнал» — это личный блокнот, а не медицинский сервис. MOVA сохраняет и сопоставляет числа, которые вы вводите. Он их не анализирует, не считывает, не диагностирует и не даёт рекомендаций. Ваши записи никогда не покидают %@; нет ни аккаунта, ни облака, поэтому это не «подпадает под HIPAA». Всегда полагайтесь на врача или фармацевта для интерпретации результатов."
+            "value": "Lab Book — личный блокнот, а не медицинская услуга. MOVA хранит и выстраивает введённые тобой значения. Он не тестирует, не читает, не диагностирует и не советует. Твои записи остаются на %@, если ты не войдёшь для синхронизации. MOVA не является медицинским провайдером, поэтому не подпадает под HIPAA. Для интерпретации результатов всегда полагайся на врача или фармацевта."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "实验手记是一个私密的笔记本，而非医疗服务。MOVA 存储并排列对齐你录入的数字，它不检测、不解读、不诊断、也不建议。你的记录绝不会离开 %@；没有账户或云端，因此它不受「HIPAA 保护」。请始终依靠你的医生或药剂师来解读结果。"
+            "value": "Lab Book 是私人记录本，不是医疗服务。MOVA 会保存并排列你录入的数值，不做检测、解读、诊断或建议。除非你登录并开启同步，否则你的记录只保存在 %@ 上。MOVA 不是医疗服务提供方，因此不受 HIPAA 约束。解读结果时请始终咨询医生或药剂师。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "實驗手記是一個私密的筆記本，而非醫療服務。MOVA 儲存並排列對齊你錄入的數字，它不檢測、不解讀、不診斷、也不建議。你的記錄絕不會離開 %@；沒有帳戶或雲端，因此它不受「HIPAA 保護」。請始終依靠你的醫生或藥劑師來解讀結果。"
+            "value": "Lab Book 是私人記錄本，不是醫療服務。MOVA 會保存並排列你錄入的數值，不做檢測、解讀、診斷或建議。除非你登入並開啟同步，否則你的記錄只保存在 %@ 上。MOVA 不是醫療服務提供方，因此不受 HIPAA 約束。解讀結果時請始終諮詢醫生或藥劑師。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lab Book to prywatny notatnik, a nie usługa medyczna. MOVA przechowuje i ustawia w linii wprowadzone liczby. Nie testuje, nie czyta, nie diagnozuje ani nie doradza. Twoje dane nigdy nie opuszczają %@; nie ma konta ani chmury, więc nie jest „objęte ustawą HIPAA”. Zawsze należy polegać na interpretacji wyników przez lekarza lub farmaceutę."
+            "value": "Lab Book to prywatny notes, a nie usługa medyczna. MOVA przechowuje i porządkuje wprowadzone przez Ciebie wartości. Nie testuje, nie odczytuje, nie diagnozuje i nie doradza. Twoje wpisy zostają na %@, chyba że zalogujesz się do synchronizacji. MOVA nie jest dostawcą usług medycznych, więc nie jest \"objęta HIPAA\". Do interpretacji wyników zawsze polegaj na lekarzu lub farmaceucie."
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "หนังสือห้องปฏิบัติการเป็นบันทึกส่วนตัว ไม่ใช่บริการทางการแพทย์. MOVA จะเก็บและจัดลำดับเลขที่คุณใส่มันไม่ได้ตรวจสอบ, อ่าน, ติดวินิจฉัยหรือให้คำปรึกษา รายงานของคุณไม่เคยออกจาก %@ ; ไม่มีบัญชีหรือเมฆ, จึงไม่ \" HIPAA ครอบคลุม\"."}}
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lab Book เป็นสมุดบันทึกส่วนตัว ไม่ใช่บริการทางการแพทย์ MOVA จัดเก็บและเรียงลำดับตัวเลขที่คุณป้อน ไม่ได้ทดสอบ อ่าน วินิจฉัย หรือให้คำแนะนำ บันทึกของคุณอยู่บน %@ เว้นแต่คุณจะเข้าสู่ระบบเพื่อซิงก์ MOVA ไม่ใช่ผู้ให้บริการด้านสุขภาพ จึงไม่อยู่ภายใต้ HIPAA ให้พึ่งพาแพทย์หรือเภสัชกรของคุณในการแปลผลเสมอ"
+          }
+        }
       }
     },
     "Lab Book keeps your own numbers. It doesn't test, read, or judge them, and it's not medical advice. Everything stays on %@.": {
@@ -123677,78 +123707,6 @@
         "th": {"stringUnit": {"state": "translated", "value": "MOVA อ่านอัตราเต้นของหัวใจ HRV ปริมาณเต้นของหัวใจที่พัก นอน ขั้นตอนพลังงาน และ VO2 แม็กซ์ จาก Apple Health เพื่อคำนวณคะแนนของคุณ ทั้งหมดจะอยู่บน iPhone นี้"}}
       }
     },
-    "MOVA scores your recovery, strain and sleep itself, on-device, no cloud.": {
-      "extractionState": "stale",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA berechnet deine Erholung, Belastung und deinen Schlaf selbst, auf dem Gerät, ohne Cloud."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA scores your recovery, strain and sleep itself, on-device, no cloud."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA calcula tu recuperación, esfuerzo y sueño por sí mismo: en el dispositivo, sin nube."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA calcule lui-même votre récupération, effort et sommeil, sur l'appareil, sans cloud."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA calcola da sé il tuo recupero, carico e sonno, sul dispositivo, senza cloud."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA berekent zelf je herstel, belasting en slaap, op het apparaat, geen cloud."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O MOVA avalia a tua recuperação, esforço e sono, no dispositivo, sem cloud."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA сам рассчитывает восстановление, нагрузку и показатели сна, прямо на устройстве, без облака."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA 自行计算你的恢复、强度和睡眠评分，，在设备本地，无需云端。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA 自行計算你的恢復、強度和睡眠評分，，在裝置本地，無需雲端。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA ocenia Twoją regenerację, wysiłek i sam sen, na urządzeniu, bez chmury."
-          }
-        },
-        "th": {"stringUnit": {"state": "translated", "value": "MOVA ตรวจสอบการฟื้นตัวของคุณ ความเหนื่อยล้าและความหลับเอง"}}
-      }
-    },
     "MOVA shows the %@ reading because it %@ for this metric: a higher-trust source here, not a verdict that the others are wrong.": {
       "localizations": {
         "de": {
@@ -127250,69 +127208,74 @@
         "th": {"stringUnit": {"state": "translated", "value": "ไม่มี WHOOP? คุณยังคงสามารถดำเนินการได้ คู่สายเต้นหัวใจ (Polar, Wahoo, Coospo, Garmin HRM...) หรือเครื่องกีฬาในหมวด Devices หรือนำเข้าจาก WHOOP, Apple Health, Oura, Fitbit, Garmin และอื่นๆ ในหมวดข้อมูล"}}
       }
     },
-    "No account, no cloud, no sync. MOVA talks only to your strap and keeps everything local. Your data is yours alone.": {
+    "No account needed — MOVA talks only to your strap and keeps everything local. Sign in and our cloud takes care of a synced copy on every device. Your data is yours alone.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein Konto, keine Cloud, kein Sync. MOVA spricht nur mit deinem Strap und behält alles lokal. Deine Daten gehören dir allein."
+            "value": "Kein Konto nötig — MOVA kommuniziert nur mit deinem Strap und hält alles lokal. Melde dich an, und unsere Cloud kümmert sich um eine synchronisierte Kopie auf jedem Gerät. Deine Daten gehören dir – und nur dir."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin cuenta, sin nube, sin sincronización. MOVA solo se comunica con tu pulsera y mantiene todo en local. Tus datos son solo tuyos."
+            "value": "No necesitas cuenta — MOVA solo se comunica con tu pulsera y mantiene todo en local. Inicia sesión y nuestra nube cuida una copia sincronizada en cada dispositivo. Tus datos son solo tuyos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pas de compte, pas de cloud, pas de synchronisation. MOVA ne communique qu'avec votre bracelet et garde tout en local. Vos données n'appartiennent qu'à vous."
+            "value": "Aucun compte requis — MOVA communique uniquement avec votre bracelet et conserve tout en local. Connectez-vous et notre cloud prend soin d'une copie synchronisée sur chaque appareil. Vos données n'appartiennent qu'à vous."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessun account, nessun cloud, nessuna sincronizzazione. MOVA parla solo con la tua fascia e tiene tutto in locale. I tuoi dati sono solo tuoi."
+            "value": "Nessun account necessario — MOVA parla solo con la tua fascia e tiene tutto in locale. Accedi e il nostro cloud si prende cura di una copia sincronizzata su ogni dispositivo. I tuoi dati sono solo tuoi."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geen account, geen cloud, geen synchronisatie. MOVA praat alleen met je bandje en houdt alles lokaal. Je gegevens zijn alleen van jou."
+            "value": "Geen account nodig — MOVA praat alleen met je strap en houdt alles lokaal. Log in en onze cloud zorgt voor een gesynchroniseerde kopie op elk apparaat. Jouw data is van jou alleen."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sem conta, sem cloud, sem sincronização. O MOVA fala apenas com a tua bracelete e mantém tudo local. Os teus dados são só teus."
+            "value": "Não precisas de conta — o MOVA comunica apenas com a tua bracelete e mantém tudo local. Inicia sessão e a nossa cloud cuida de uma cópia sincronizada em cada dispositivo. Os teus dados são só teus."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ни аккаунта, ни облака, ни синхронизации. MOVA общается только с вашим браслетом и хранит всё локально. Ваши данные принадлежат только вам."
+            "value": "Аккаунт не нужен — MOVA общается только с твоим браслетом и хранит всё локально. Войди — и наше облако позаботится о синхронизированной копии на каждом устройстве. Твои данные — только твои."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "没有账号，没有云端，没有同步。MOVA 只与你的手环通信，一切都留在本地。你的数据只属于你。"
+            "value": "无需账号——MOVA 只与你的手环通信，一切保存在本地。登录后我们的云端会帮你在每台设备上同步数据。你的数据只属于你。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "沒有帳號、沒有雲端、沒有同步。MOVA 只與你的手環通信，一切都留在本機。你的資料只屬於你。"
+            "value": "無需帳號——MOVA 只與你的手環通訊，一切保存在本機。登入後我們的雲端會幫你在每台裝置上同步資料。你的資料只屬於你。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bez konta, bez chmury, bez synchronizacji. MOVA komunikuje się tylko z Twoim paskiem i utrzymuje wszystko lokalnie. Twoje dane są wyłącznie Twoje."
+            "value": "Konto nie jest potrzebne — MOVA komunikuje się tylko z Twoim paskiem i trzyma wszystko lokalnie. Zaloguj się, a nasza chmura zadba o zsynchronizowaną kopię na każdym urządzeniu. Twoje dane są wyłącznie Twoje."
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "ไม่มีบัญชี ไม่มีเมฆ ไม่มีการสอดคล้อง โนอ๊ปพูดกับสายเชือกของคุณเท่านั้น และเก็บทุกอย่างไว้ที่ท้องถิ่น ข้อมูลของคุณเป็นของคุณคนเดียว"}}
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่ต้องมีบัญชี — MOVA คุยกับสายรัดของคุณเท่านั้นและเก็บทุกอย่างไว้ในเครื่อง เข้าสู่ระบบแล้วคลาวด์ของเราจะดูแลสำเนาที่ซิงก์ไว้บนทุกอุปกรณ์ ข้อมูลของคุณเป็นของคุณคนเดียว"
+          }
+        }
       }
     },
     "No active stream": {
@@ -141139,69 +141102,74 @@
         "th": {"stringUnit": {"state": "translated", "value": "กดความเหมาะสมอัตโนมัติกับค่าของขั้นตอนต่อการเคลื่อนไหวของคุณเอง มันมีประโยชน์ หากโทรศัพท์ของคุณไม่มีประวัติขั้นตอนที่จะเรียนรู้จากมัน หรือประมาณการทำงานสูงหรือต่ำอย่างต่อเนื่อง ยกมันกลับสู่อัตโนมัติโดยดึงไปทางซ้ายสุด"}}
       }
     },
-    "Own your data, offline": {
+    "Your data, your way": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Besitze deine Daten, offline"
+            "value": "Deine Daten, deine Wahl"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus datos son tuyos, sin conexión"
+            "value": "Tus datos, a tu manera"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos données vous appartiennent, hors ligne"
+            "value": "Vos données, à votre façon"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "I tuoi dati sono tuoi, offline"
+            "value": "I tuoi dati, a modo tuo"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bezit je gegevens, offline"
+            "value": "Jouw data, jouw keuze"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seja proprietário dos teus dados, offline"
+            "value": "Os teus dados, à tua maneira"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ваши данные принадлежат вам, офлайн"
+            "value": "Твои данные — по-твоему"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "离线掌控你的数据"
+            "value": "你的数据，你做主"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "離線擁有你的資料"
+            "value": "你的資料，你做主"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Posiadaj swoje dane w trybie offline"
+            "value": "Twoje dane, po Twojemu"
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "เจ้าของข้อมูลของคุณ offline"}}
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อมูลของคุณ เลือกเอง"
+          }
+        }
       }
     },
     "Owned": {
@@ -214883,69 +214851,74 @@
         "th": {"stringUnit": {"state": "translated", "value": "รูปโปรไฟล์ของคุณ"}}
       }
     },
-    "Your records never leave %@. There's no account, no cloud, no MOVA server. Because MOVA is an independent app you run yourself (not a healthcare provider), it isn't \"HIPAA-covered,\" and that protection doesn't apply here; the safety comes from the data being local-only and yours.": {
+    "Your records stay on %@ unless you sign in to sync — then MOVA's backend keeps a synced copy under your account. Because MOVA is an independent app you run yourself (not a healthcare provider), it isn't \"HIPAA-covered,\" and that protection doesn't apply here; the safety comes from the data being yours and local-first.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine Aufzeichnungen verlassen %@ nie. Es gibt kein Konto, keine Cloud, keinen MOVA-Server. Weil MOVA eine unabhängige App ist, die du selbst betreibst (kein Gesundheitsdienstleister), ist es nicht „HIPAA-abgedeckt“, und dieser Schutz greift hier nicht; die Sicherheit kommt daher, dass die Daten nur lokal und deine sind."
+            "value": "Deine Einträge bleiben auf %@, es sei denn, du meldest dich zum Synchronisieren an — dann bewahrt MOVAs Backend unter deinem Konto eine synchronisierte Kopie auf. Da MOVA eine unabhängige App ist, die du selbst betreibst (kein Gesundheitsdienstleister), ist sie nicht \"HIPAA-covered\" und dieser Schutz gilt hier nicht; die Sicherheit kommt davon, dass die Daten dir gehören und lokal-first sind."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus registros nunca salen de %@. No hay cuenta, ni nube, ni servidor de MOVA. Como MOVA es una app independiente que ejecutas tú mismo (no un proveedor de salud), no está \"cubierta por HIPAA\" y esa protección no aplica aquí; la seguridad viene de que los datos son solo locales y tuyos."
+            "value": "Tus registros se quedan en %@ a menos que inicies sesión para sincronizar — entonces el backend de MOVA guarda una copia sincronizada bajo tu cuenta. Como MOVA es una app independiente que ejecutas tú (no un proveedor sanitario), no está \"cubierta por HIPAA\" y esa protección no aplica aquí; la seguridad viene de que los datos son tuyos y local-first."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos données ne quittent jamais %@. Il n'y a pas de compte, pas de cloud, pas de serveur MOVA. Comme MOVA est une application indépendante que vous exécutez vous-même (pas un prestataire de santé), elle n'est pas « couverte par la HIPAA », et cette protection ne s'applique pas ici ; la sécurité vient du fait que les données sont uniquement locales et à vous."
+            "value": "Vos relevés restent sur %@ sauf si vous vous connectez pour synchroniser — le backend de MOVA conserve alors une copie synchronisée sous votre compte. MOVA étant une app indépendante que vous exécutez vous-même (pas un professionnel de santé), elle n'est pas \"couverte par HIPAA\" et cette protection ne s'applique pas ici ; la sécurité vient du fait que les données sont à vous et local-first."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "I tuoi dati non lasciano mai %@. Non c'è nessun account, nessun cloud, nessun server MOVA. Poiché MOVA è un'app indipendente che gestisci tu (non un fornitore sanitario), non è \"coperta da HIPAA\" e quella protezione non si applica qui; la sicurezza deriva dal fatto che i dati sono solo locali e tuoi."
+            "value": "I tuoi dati restano su %@ a meno che tu non acceda per sincronizzare — in tal caso il backend di MOVA conserva una copia sincronizzata sotto il tuo account. Poiché MOVA è un'app indipendente che esegui tu (non un operatore sanitario), non è \"coperta da HIPAA\" e tale protezione non si applica qui; la sicurezza deriva dal fatto che i dati sono tuoi e local-first."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Je gegevens verlaten %@ nooit. Er is geen account, geen cloud, geen MOVA-server. Omdat MOVA een onafhankelijke app is die je zelf draait (geen zorgverlener), valt het niet onder \"HIPAA\", en die bescherming geldt hier niet; de veiligheid komt doordat de gegevens alleen lokaal staan en van jou zijn."
+            "value": "Je gegevens blijven op %@ tenzij je inlogt om te synchroniseren — dan bewaart MOVA's backend een gesynchroniseerde kopie onder jouw account. Omdat MOVA een onafhankelijke app is die je zelf draait (geen zorgverlener), is het niet \"HIPAA-covered\" en geldt die bescherming hier niet; de veiligheid komt voort uit het feit dat de data van jou is en local-first."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Os teus registos nunca saem de %@. Não há conta, nem cloud, nem servidor do MOVA. Como o MOVA é uma app independente que tu próprio corres (e não um prestador de cuidados de saúde), não está «abrangido pela HIPAA» e essa proteção não se aplica aqui; a segurança vem de os dados serem apenas locais e teus."
+            "value": "Os teus registos ficam em %@ a menos que inicies sessão para sincronizar — nesse caso, o backend do MOVA guarda uma cópia sincronizada na tua conta. Por ser uma app independente que executas tu próprio (não um prestador de cuidados de saúde), o MOVA não é \"abrangido pela HIPAA\" e essa proteção não se aplica aqui; a segurança vem do facto de os dados serem teus e local-first."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ваши данные никогда не покидают %@. Нет ни аккаунта, ни облака, ни сервера MOVA. Поскольку MOVA — независимое приложение, которое вы запускаете сами (а не поставщик медицинских услуг), оно не подпадает под действие HIPAA, и эта защита здесь не применяется; безопасность обеспечивается тем, что данные хранятся только локально и принадлежат только вам."
+            "value": "Твои записи остаются на %@, если ты не войдёшь для синхронизации — тогда бэкенд MOVA хранит синхронизированную копию в твоём аккаунте. Поскольку MOVA — независимое приложение, которое ты используешь сам (а не медицинский провайдер), оно не подпадает под HIPAA и эта защита здесь не применяется; безопасность обеспечивается тем, что данные принадлежат тебе и хранятся локально в первую очередь."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的记录绝不会离开 %@。没有账户、没有云端、没有 MOVA 服务器。由于 MOVA 是你自己运行的独立应用（并非医疗服务提供方），它不属于「HIPAA 覆盖范围」，该保护在此不适用；安全性来自数据仅存本地且完全属于你。"
+            "value": "除非你登录并开启同步，否则你的记录只保存在 %@ 上——同步后 MOVA 后端会在你的账户下保存一份同步副本。MOVA 是你自己运行的独立应用（不是医疗服务提供方），因此不受 HIPAA 约束，该保护在此不适用；安全性来自数据属于你且本地优先。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的記錄永遠不會離開 %@。沒有帳號、沒有雲端、沒有 MOVA 伺服器。因為 MOVA 是你自己運行的獨立應用程式（不是醫療服務提供者），它不屬於「HIPAA 涵蓋範圍」，該保護在此並不適用；安全來自資料僅存於本機且完全屬於你。"
+            "value": "除非你登入並開啟同步，否則你的記錄只保存在 %@ 上——同步後 MOVA 後端會在你的帳戶下保存一份同步副本。MOVA 是你自己執行的獨立應用（不是醫療服務提供方），因此不受 HIPAA 約束，該保護在此不適用；安全性來自資料屬於你且本地優先。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Twoje dane nigdy nie opuszczają %@. Nie ma konta, nie ma chmury, nie ma serwera MOVA. Ponieważ MOVA to niezależna aplikacja, którą sam uruchamiasz (a nie podmiot świadczący opiekę zdrowotną), nie jest ona „objęta ustawą HIPAA” i ta ochrona nie ma w tym przypadku zastosowania; bezpieczeństwo wynika z faktu, że dane są dostępne wyłącznie lokalnie i należą do Ciebie."
+            "value": "Twoje wpisy zostają na %@, chyba że zalogujesz się do synchronizacji — wtedy backend MOVA przechowuje zsynchronizowaną kopię na Twoim koncie. Ponieważ MOVA to niezależna aplikacja, którą sam uruchamiasz (nie dostawca usług medycznych), nie jest \"objęta HIPAA\" i ta ochrona tu nie obowiązuje; bezpieczeństwo wynika z tego, że dane są Twoje i local-first."
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "รายงานของคุณไม่เคยออกจาก %@ . ไม่มีบัญชี, ไม่มีเมฆ, ไม่มีเซอร์เวอร์ MOVA. เนื่องจาก MOVA เป็นแอพอิสระที่คุณใช้เอง (ไม่ใช่ผู้ให้บริการรักษาสุขภาพ), มันไม่ได้ \"ปกป้องโดย HIPAA\", และคุ้มครองนั้นไม่บังคับที่นี่; ความปลอดภัยมาจากข้อมูลที่อยู่ในพื้นที่เท่านั้นและของคุณ"}}
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "บันทึกของคุณอยู่บน %@ เว้นแต่คุณจะเข้าสู่ระบบเพื่อซิงก์ — จากนั้นแบ็กเอนด์ของ MOVA จะเก็บสำเนาที่ซิงก์ไว้ภายใต้บัญชีของคุณ เนื่องจาก MOVA เป็นแอปอิสระที่คุณใช้เอง (ไม่ใช่ผู้ให้บริการด้านสุขภาพ) จึงไม่อยู่ภายใต้ HIPAA และการคุ้มครองนั้นไม่ใช้ที่นี่; ความปลอดภัยมาจากการที่ข้อมูลเป็นของคุณและเป็น local-first"
+          }
+        }
       }
     },
     "Your resonance pace": {
@@ -235603,69 +235576,74 @@
         "th": {"stringUnit": {"state": "translated", "value": "โปรแกรม Theme"}}
       }
     },
-    "This never leaves your device unless you export a backup yourself.": {
+    "This stays on your device — it only leaves it if you sign in to sync or export a backup yourself.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Daten verlassen dein Gerät nur, wenn du selbst ein Backup exportierst."
+            "value": "Diese Daten bleiben auf deinem Gerät — sie verlassen es nur, wenn du dich zum Synchronisieren anmeldest oder selbst ein Backup exportierst."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estos datos solo salen de tu dispositivo si tú mismo exportas una copia de seguridad."
+            "value": "Estos datos se quedan en tu dispositivo — solo salen si inicias sesión para sincronizar o exportas tú mismo una copia de seguridad."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ces données ne quittent votre appareil que si vous exportez vous-même une sauvegarde."
+            "value": "Ces données restent sur votre appareil — elles ne le quittent que si vous vous connectez pour synchroniser ou exportez vous-même une sauvegarde."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questi dati lasciano il tuo dispositivo solo se esporti personalmente un backup."
+            "value": "Questi dati restano sul tuo dispositivo — lo lasciano solo se accedi per sincronizzare o esporti personalmente un backup."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dit verlaat je apparaat nooit, tenzij je zelf een back-up exporteert."
+            "value": "Deze gegevens blijven op je apparaat — ze verlaten het alleen als je inlogt om te synchroniseren of zelf een backup exporteert."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estes dados só saem do teu dispositivo se exportares uma cópia de segurança."
+            "value": "Estes dados ficam no teu dispositivo — só saem se iniciares sessão para sincronizar ou exportares tu próprio uma cópia de segurança."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Эти данные покидают ваше устройство, только если вы сами экспортируете резервную копию."
+            "value": "Эти данные остаются на твоём устройстве — они покидают его только при входе для синхронизации или при экспорте резервной копии."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "除非你主动导出备份，否则这些数据不会离开你的设备。"
+            "value": "这些数据保留在你的设备上——只有当你登录并开启同步或主动导出备份时才会离开设备。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "除非你主動匯出備份，否則這些資料不會離開你的裝置。"
+            "value": "這些資料保留在你的裝置上——只有當你登入並開啟同步或主動匯出備份時才會離開裝置。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "To nigdy nie opuści Twojego urządzenia, chyba że sam wyeksportujesz kopię zapasową."
+            "value": "Te dane zostają na Twoim urządzeniu — opuszczają je tylko, gdy zalogujesz się do synchronizacji albo sam wyeksportujesz kopię zapasową."
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "มันไม่เคยออกจากอุปกรณ์ของคุณ เว้นแต่คุณส่งสำรองเอง"}}
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อมูลนี้จะอยู่บนอุปกรณ์ของคุณ — จะออกจากอุปกรณ์ก็ต่อเมื่อคุณเข้าสู่ระบบเพื่อซิงก์หรือส่งออกข้อมูลสำรองเองเท่านั้น"
+          }
+        }
       }
     },
     "Cycle tracker": {

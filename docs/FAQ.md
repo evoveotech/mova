@@ -48,7 +48,7 @@ into something diagnosable.
 ## Does my data ever leave my device?
 
 No, unless you export it yourself or explicitly enable an optional network path. Without an account,
-MOVA operates no servers, accounts, telemetry, or cloud sync on your behalf. The AI Coach sends a
+MOVA operates no servers, telemetry, or cloud sync on your behalf. The AI Coach sends a
 compact summary only when you ask it a question. Android's Experimental self-hosted push can send
 fresh database rows after offload,
 at app-launch catch-up, or when the user explicitly selects **Export now**,

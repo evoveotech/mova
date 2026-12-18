@@ -581,7 +581,7 @@
     <string name="l10n_devices_screen_you_removed_your_active_strap_choose_2ac91d48">You removed your active strap. Choose which paired band provides your live data, or leave none active and pair one later.</string>
     <string name="l10n_fused_record_screen_contrib_source_displayname_fusionformat_value_contrib_d182dd7f">%1$s, %2$s</string>
     <string name="l10n_fused_record_screen_done_e9b450d1">Done</string>
-    <string name="l10n_fused_record_screen_fused_on_devicenoun_nothing_leaves_it_8a1e6a3d">Fused on %1$s. Nothing leaves it: no account, no cloud.</string>
+    <string name="l10n_fused_record_screen_fused_on_devicenoun_nothing_leaves_it_8a1e6a3d">Fused on %1$s. Leaves it only if you sign in to sync.</string>
     <string name="l10n_fused_record_screen_mova_picks_the_best_sourced_number_5e48b86a">MOVA picks the best-sourced number and shows you where each came from. It\'s for wellness and curiosity. It doesn\'t diagnose or replace medical advice.</string>
     <string name="l10n_fused_record_screen_mova_shows_the_winner_source_displayname_4a3892cc">MOVA shows the %1$s reading because it %2$s for this metric: a higher-trust source here, not a verdict that the others are wrong.</string>
     <string name="l10n_fused_record_screen_other_source_displayname_agrees_fusionformat_value_78e29c2a">%1$s agrees: %2$s</string>
@@ -736,7 +736,7 @@
     <string name="l10n_lab_book_screen_it_s_a_notebook_not_a_45835e98">It\'s a notebook, not a lab. MOVA lines up the numbers you enter. It doesn\'t test, read, or judge them. Not medical advice.</string>
     <string name="l10n_lab_book_screen_keep_your_own_numbers_here_1ca6c8ed">Keep your own numbers here</string>
     <string name="l10n_lab_book_screen_lab_book_f966c140">Lab Book</string>
-    <string name="l10n_lab_book_screen_lab_book_is_a_private_notebook_d07380ca">Lab Book is a private notebook, not a medical service. MOVA stores and lines up the numbers you enter. It doesn\'t test, read, diagnose, or advise. Your records never leave this phone; there\'s no account or cloud, so it isn\'t \"HIPAA-covered.\" Always rely on your doctor or pharmacist to interpret results.</string>
+    <string name="l10n_lab_book_screen_lab_book_is_a_private_notebook_d07380ca">Lab Book is a private notebook, not a medical service. MOVA stores and lines up the numbers you enter. It doesn\'t test, read, diagnose, or advise. Your records stay on this phone unless you sign in to sync. MOVA isn\'t a healthcare provider, so it isn\'t \"HIPAA-covered.\" Always rely on your doctor or pharmacist to interpret results.</string>
     <string name="l10n_lab_book_screen_lining_them_up_c59ee297">Lining them up…</string>
     <string name="l10n_lab_book_screen_markername_signal_title_e9c07909">%1$s ↔ %2$s</string>
     <string name="l10n_lab_book_screen_n_readings_line_up_but_there_27bfb506">%1$s readings line up, but there isn\'t enough variation to compute a relationship.</string>
@@ -864,7 +864,7 @@
     <string name="l10n_onboarding_screen_no_whoop_you_can_still_continue_ec58d88d">No WHOOP? You can still continue. Pair a heart-rate strap (Polar, Wahoo, Coospo, Garmin HRM…)</string>
     <string name="l10n_onboarding_screen_nothing_leaves_your_phone_502d5d0c">Nothing leaves your phone</string>
     <string name="l10n_onboarding_screen_onboardingprogress_6e1e5c29">onboardingProgress</string>
-    <string name="l10n_onboarding_screen_own_your_data_offline_997fe15e">Own your data, offline</string>
+    <string name="l10n_onboarding_screen_own_your_data_offline_997fe15e">Your data, your way</string>
     <string name="l10n_onboarding_screen_page_total_50b38f9a">%1$s / %2$s</string>
     <string name="l10n_onboarding_screen_put_your_strap_on_031d4807">Put your strap on</string>
     <string name="l10n_onboarding_screen_see_recovery_clearly_d8db34a9">See recovery, clearly</string>
@@ -1283,7 +1283,7 @@
     <string name="l10n_app_changelog_effort_scale_fix_for_imported_data_aad0344d">Effort scale fix for imported data</string>
     <string name="l10n_app_changelog_estimated_steps_for_your_whoop_4_e961cade">Estimated steps for your WHOOP 4.0</string>
     <string name="l10n_app_changelog_everything_a_whole_new_look_hydration_0f648fc3">Everything: a whole new look, hydration, automatic workout detection, and smarter sleep</string>
-    <string name="l10n_app_changelog_everything_stays_on_your_device_575125e9">Everything stays on your device</string>
+    <string name="l10n_app_changelog_everything_stays_on_your_device_575125e9">Your data, your choice</string>
     <string name="l10n_app_changelog_experimental_unlocking_whoop_5_0_mg_d665f836">Experimental: unlocking WHOOP 5.0/MG deep data</string>
     <string name="l10n_app_changelog_export_your_raw_sensor_data_csv_59cfa009">Export your raw sensor data (CSV)</string>
     <string name="l10n_app_changelog_faster_and_fewer_sharp_edges_6bbd66c7">Faster, and fewer sharp edges</string>
@@ -2054,12 +2054,12 @@
     <string name="onboarding_three_promises">Three quiet promises.</string>
     <string name="onboarding_recovery_body">A calm ring rolls HRV, resting heart rate and sleep into one read on whether to push or rest.</string>
     <string name="onboarding_live_hr_body">Connect a WHOOP, a heart-rate strap or a gym machine and watch each beat in real time, with zones that match your profile. Already have history elsewhere? Import it from WHOOP, Apple Health, Oura, Fitbit or Garmin.</string>
-    <string name="onboarding_local_data_body">Everything lives on this phone. No account, no sync, no cloud.</string>
+    <string name="onboarding_local_data_body">Everything lives on this phone — sign in and our cloud takes care of it; stay signed out and it never leaves.</string>
     <string name="onboarding_expectations_subtitle">A few honest words, so nothing is a surprise.</string>
     <string name="onboarding_expectation_independent_body">MOVA is a personal, open project - not the WHOOP app, and not affiliated with WHOOP. It reads a strap you own, on your own device. Treat it as a capable work-in-progress rather than a finished product.</string>
     <string name="onboarding_expectation_whoop_support_body">WHOOP 4.0 is tested and works end to end. WHOOP 5.0/MG is newer: live heart rate works today, but deeper metrics (recovery, strain, sleep) for 5/MG are still being figured out. MOVA always tells you what\'s live versus still building.</string>
     <string name="onboarding_expectation_scores_body">Live heart rate is instant. Recovery, strain and sleep sharpen as MOVA learns your baseline over your first nights of wear. Want your history now? Import your WHOOP export in Data Sources and it backfills in about a minute.</string>
-    <string name="onboarding_expectation_local_body">No account, no cloud, no sync. MOVA talks only to your strap and keeps everything local. Your data is yours alone.</string>
+    <string name="onboarding_expectation_local_body">No account needed — MOVA talks only to your strap and keeps everything local. Sign in and our cloud takes care of a synced copy on every device. Your data is yours alone.</string>
     <string name="onboarding_bluetooth_subtitle">MOVA uses Bluetooth to find your strap. When you continue, allow the permission so it can scan.</string>
     <string name="onboarding_bluetooth_local_body">MOVA talks to your strap directly over Bluetooth Low Energy. There\'s no server in the middle. The connection is local, and so is every reading it pulls in.</string>
     <string name="onboarding_bluetooth_permission">When Android asks, allow Bluetooth so MOVA can scan and connect.</string>
@@ -2180,7 +2180,7 @@
     <string name="cycle_tracker_delete_all">Delete all</string>
     <string name="cycle_tracker_empty">No period starts logged yet.</string>
     <string name="cycle_tracker_delete_day">Delete %1$s</string>
-    <string name="cycle_tracker_privacy">This never leaves your device unless you export a backup yourself.</string>
+    <string name="cycle_tracker_privacy">This stays on your device — it only leaves it if you sign in to sync or export a backup yourself.</string>
     <string name="cycle_tracker_done">Done</string>
     <string name="cycle_tracker_delete_title">Delete all logged period starts?</string>
     <string name="cycle_tracker_delete_message">This permanently removes the on-device period-start history. Sensor history is not changed.</string>

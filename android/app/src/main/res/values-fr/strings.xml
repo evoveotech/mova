@@ -309,7 +309,7 @@
     <string name="l10n_devices_screen_you_removed_your_active_strap_choose_2ac91d48">Vous avez retiré votre bracelet actif. Choisissez quelle bande associée fournit vos données en direct, ou n\'en laissez aucune active et associez-en une plus tard.</string>
     <string name="l10n_fused_record_screen_contrib_source_displayname_fusionformat_value_contrib_d182dd7f">%1$s, %2$s</string>
     <string name="l10n_fused_record_screen_done_e9b450d1">Terminé</string>
-    <string name="l10n_fused_record_screen_fused_on_devicenoun_nothing_leaves_it_8a1e6a3d">Fumé sur %1$s. Rien ne le laisse : pas de compte, pas de nuage.</string>
+    <string name="l10n_fused_record_screen_fused_on_devicenoun_nothing_leaves_it_8a1e6a3d">Fusionné sur %1$s. Ne le quitte que si vous vous connectez pour synchroniser.</string>
     <string name="l10n_fused_record_screen_mova_picks_the_best_sourced_number_5e48b86a">MOVA choisit le chiffre le mieux documenté et vous montre d\'où vient chacun. C\'est pour le bien-être et la curiosité. Il ne diagnostique pas et ne remplace pas un avis médical.</string>
     <string name="l10n_fused_record_screen_mova_shows_the_winner_source_displayname_4a3892cc">MOVA montre la lecture de %1$s parce qu\'il %2$s pour cette métrique: une source de confiance plus élevée ici, pas un verdict que les autres ont tort.</string>
     <string name="l10n_fused_record_screen_other_source_displayname_agrees_fusionformat_value_78e29c2a">%1$s accepte : %2$s</string>
@@ -462,7 +462,7 @@
     <string name="l10n_lab_book_screen_it_s_a_notebook_not_a_45835e98">C\'est un carnet, pas un laboratoire. MOVA aligne les chiffres que vous saisissez. Il ne les analyse, ne les lit ni ne les juge. Pas un avis médical.</string>
     <string name="l10n_lab_book_screen_keep_your_own_numbers_here_1ca6c8ed">Gardez vos propres chiffres ici</string>
     <string name="l10n_lab_book_screen_lab_book_f966c140">Carnet de laboratoire</string>
-    <string name="l10n_lab_book_screen_lab_book_is_a_private_notebook_d07380ca">Lab Book est un cahier privé, pas un service médical. MOVA stocke et range les numéros you enter. It doesn\'t test, read, diagnose, or advise. Your records never leave this phone; there\'s no account or cloud, so it isn\'t \"HIPAA-covered.\" Always rely on your doctor or pharmacist to interpret results.</string>
+    <string name="l10n_lab_book_screen_lab_book_is_a_private_notebook_d07380ca">Lab Book est un carnet privé, pas un service médical. MOVA stocke et aligne les valeurs que vous saisissez. Il ne teste pas, ne lit pas, ne diagnostique pas et ne conseille pas. Vos relevés restent sur ce téléphone sauf si vous vous connectez pour synchroniser. MOVA n\'est pas un professionnel de santé et n\'est donc pas \"couverte par HIPAA\". Fiez-vous toujours à votre médecin ou pharmacien pour interpréter les résultats.</string>
     <string name="l10n_lab_book_screen_lining_them_up_c59ee297">Alignement en cours…</string>
     <string name="l10n_lab_book_screen_markername_signal_title_e9c07909">%1$s ↓ %2$s</string>
     <string name="l10n_lab_book_screen_n_readings_line_up_but_there_27bfb506">Les lectures %1$s sont alignées, mais il n\'y a pas assez de variation pour calculer une relation.</string>
@@ -590,7 +590,7 @@
     <string name="l10n_onboarding_screen_no_whoop_you_can_still_continue_ec58d88d">Pas de WHOOP ? Vous pouvez continuer. Associez un bracelet de fréquence cardiaque (Polar, Wahoo, Coospo, Garmin HRM...)</string>
     <string name="l10n_onboarding_screen_nothing_leaves_your_phone_502d5d0c">Rien ne laisse ton téléphone</string>
     <string name="l10n_onboarding_screen_onboardingprogress_6e1e5c29">à bord Progrès accomplis</string>
-    <string name="l10n_onboarding_screen_own_your_data_offline_997fe15e">Vos données vous appartiennent, hors ligne</string>
+    <string name="l10n_onboarding_screen_own_your_data_offline_997fe15e">Vos données, à votre façon</string>
     <string name="l10n_onboarding_screen_page_total_50b38f9a">%1$s / %2$s</string>
     <string name="l10n_onboarding_screen_put_your_strap_on_031d4807">Mettez votre bracelet</string>
     <string name="l10n_onboarding_screen_see_recovery_clearly_d8db34a9">Voir récupération, clairement</string>
@@ -1007,7 +1007,7 @@
     <string name="l10n_app_changelog_effort_scale_fix_for_imported_data_aad0344d">Correction de l\'échelle d\'effort pour les données importées</string>
     <string name="l10n_app_changelog_estimated_steps_for_your_whoop_4_e961cade">Étapes estimées pour votre WHOOP 4.0</string>
     <string name="l10n_app_changelog_everything_a_whole_new_look_hydration_0f648fc3">Tout : un tout nouveau look, une hydratation, une détection automatique d\'entraînement et un sommeil plus intelligent</string>
-    <string name="l10n_app_changelog_everything_stays_on_your_device_575125e9">Tout reste sur votre appareil</string>
+    <string name="l10n_app_changelog_everything_stays_on_your_device_575125e9">Vos données, votre choix</string>
     <string name="l10n_app_changelog_experimental_unlocking_whoop_5_0_mg_d665f836">Expérimental: déverrouillage de données profondes WHOOP 5.0/MG</string>
     <string name="l10n_app_changelog_export_your_raw_sensor_data_csv_59cfa009">Exportez vos données de capteur brut (CSV)</string>
     <string name="l10n_app_changelog_faster_and_fewer_sharp_edges_6bbd66c7">Plus vite et moins de bords tranchants</string>
@@ -1933,12 +1933,12 @@
     <string name="onboarding_three_promises">Trois promesses discrètes.</string>
     <string name="onboarding_recovery_body">Un anneau épuré réunit la VFC, la fréquence cardiaque au repos et le sommeil en une seule indication pour savoir s\'il vaut mieux faire un effort ou se reposer.</string>
     <string name="onboarding_live_hr_body">Connectez un WHOOP, une ceinture cardio ou une machine de sport et suivez chaque battement en temps réel, avec des zones adaptées à votre profil. Vous avez déjà un historique ailleurs ? Importez-le depuis WHOOP, Apple Santé, Oura, Fitbit ou Garmin.</string>
-    <string name="onboarding_local_data_body">Tout reste sur ce téléphone. Pas de compte, pas de synchronisation, pas de cloud.</string>
+    <string name="onboarding_local_data_body">Tout reste sur ce téléphone — connectez-vous et notre cloud s\'en occupe ; restez hors ligne et rien ne part.</string>
     <string name="onboarding_expectations_subtitle">Quelques mots honnêtes, pour éviter toute surprise.</string>
     <string name="onboarding_expectation_independent_body">MOVA est un projet personnel et ouvert : ce n\'est pas l\'application WHOOP et il n\'est pas affilié à WHOOP. Il lit un bracelet qui vous appartient sur votre propre appareil. Considérez-le comme un projet performant encore en développement, et non comme un produit fini.</string>
     <string name="onboarding_expectation_whoop_support_body">WHOOP 4.0 est testé et fonctionne de bout en bout. WHOOP 5.0/MG est plus récent : la fréquence cardiaque en direct fonctionne déjà, mais les métriques plus avancées (récupération, effort et sommeil) pour 5/MG sont encore en développement. MOVA vous indique toujours ce qui est disponible et ce qui est encore en cours de développement.</string>
     <string name="onboarding_expectation_scores_body">La fréquence cardiaque en direct est disponible instantanément. La récupération, l\'effort et le sommeil gagnent en précision à mesure que MOVA apprend votre référence pendant les premières nuits de port. Vous voulez voir votre historique maintenant ? Importez votre export WHOOP dans Sources de données : il sera ajouté en une minute environ.</string>
-    <string name="onboarding_expectation_local_body">Pas de compte, pas de cloud, pas de synchronisation. MOVA communique uniquement avec votre bracelet et conserve tout en local. Vos données n\'appartiennent qu\'à vous.</string>
+    <string name="onboarding_expectation_local_body">Aucun compte requis — MOVA communique uniquement avec votre bracelet et conserve tout en local. Connectez-vous et notre cloud prend soin d\'une copie synchronisée sur chaque appareil. Vos données n\'appartiennent qu\'à vous.</string>
     <string name="onboarding_bluetooth_subtitle">MOVA utilise le Bluetooth pour trouver votre bracelet. Lorsque vous continuez, accordez l\'autorisation afin qu\'il puisse le rechercher.</string>
     <string name="onboarding_bluetooth_local_body">MOVA communique directement avec votre bracelet via Bluetooth Low Energy. Aucun serveur ne sert d\'intermédiaire. La connexion est locale, tout comme chaque mesure récupérée.</string>
     <string name="onboarding_bluetooth_permission">Lorsque Android vous le demande, autorisez le Bluetooth afin que MOVA puisse rechercher votre bracelet et s\'y connecter.</string>
@@ -2058,7 +2058,7 @@
     <string name="cycle_tracker_delete_all">Tout supprimer</string>
     <string name="cycle_tracker_empty">Aucun début de règles enregistré pour le moment.</string>
     <string name="cycle_tracker_delete_day">Supprimer %1$s</string>
-    <string name="cycle_tracker_privacy">Ces données ne quittent votre appareil que si vous exportez vous-même une sauvegarde.</string>
+    <string name="cycle_tracker_privacy">Ces données restent sur votre appareil — elles ne le quittent que si vous vous connectez pour synchroniser ou exportez vous-même une sauvegarde.</string>
     <string name="cycle_tracker_done">Terminé</string>
     <string name="cycle_tracker_delete_title">Supprimer tous les débuts de règles enregistrés ?</string>
     <string name="cycle_tracker_delete_message">Cela supprime définitivement l’historique des débuts de règles enregistré sur cet appareil. L’historique du capteur reste inchangé.</string>

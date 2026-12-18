@@ -5,9 +5,11 @@ labels: enhancement
 ---
 
 <!--
-MOVA stays fully offline and on-device by design. Requests that would require
-a server, an account, cloud sync, or sending data off the device are out of
-scope — see the README and DISCLAIMER for what MOVA is and isn't.
+MOVA is local-first by design: everything works fully offline, and the MOVA
+account / hosted sync is opt-in — it can never become a requirement. Requests
+that would make sign-in mandatory, phone home behavioural telemetry, or break
+the no-account path are out of scope — see the README and DISCLAIMER for what
+MOVA is and isn't.
 -->
 
 ## The problem

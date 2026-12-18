@@ -4,7 +4,7 @@
 
 <h1 align="center">MOVA</h1>
 
-<p align="center"><b>Any strap. Your data. Your cloud — one MOVA account, every device. No account? Fully offline.</b></p>
+<p align="center"><b>Any strap. Your data. Our cloud — we take care of your data. One MOVA account, every device. No account? That's fine — store locally, fully offline for you.</b></p>
 
 <p align="center"><sub>Now in the all-new <b>Liquid Metal</b> design: one living look across iPhone, Android and Mac.</sub></p>
 
@@ -156,7 +156,7 @@ that premise:
   straight off the strap over Bluetooth. With a MOVA account it's stored on our
   servers as well, so your history syncs across devices and comes back on any new
   install. Without one, it stays in a local SQLite database and never leaves.
-- **Your account, your cloud.** A free MOVA account gives you hosted sync and
+- **Your account, our cloud.** A free MOVA account gives you hosted sync and
   device migration — the same "sign in anywhere, pick up where you left off"
   experience as any modern app. And MOVA never logs into a WHOOP account and
   never hits a WHOOP server: it does not bypass any login, paywall, or DRM; it

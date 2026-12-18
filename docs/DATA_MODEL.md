@@ -1,8 +1,10 @@
 # MOVA — On-Device Data Model
 
-MOVA is a standalone, fully offline companion app for WHOOP straps (4.0 and 5.0). It talks to
+MOVA is a standalone, local-first companion app for WHOOP straps (4.0 and 5.0). It talks to
 the user's own strap directly over Bluetooth Low Energy — no WHOOP cloud or account
-is involved, and stores everything it decodes locally in a single SQLite database.
+is involved — and stores everything it decodes locally in a single SQLite database. With an
+optional MOVA account a synced copy also lives on MOVA's backend; without one, nothing
+leaves the device.
 This document describes that on-device database: every table, its columns, natural keys, indexes,
 and the migration history that produced the current schema.
 

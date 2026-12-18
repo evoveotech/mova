@@ -291,7 +291,7 @@
     <string name="l10n_devices_screen_you_removed_your_active_strap_choose_2ac91d48">Quitaste tu pulsera activa. Elige qué banda emparejada proporciona tus datos en vivo, o no dejes ninguna activa y empareja una después.</string>
     <string name="l10n_fused_record_screen_contrib_source_displayname_fusionformat_value_contrib_d182dd7f">%1$s, %2$s</string>
     <string name="l10n_fused_record_screen_done_e9b450d1">Listo</string>
-    <string name="l10n_fused_record_screen_fused_on_devicenoun_nothing_leaves_it_8a1e6a3d">Fused on %1$s. Nada lo deja: sin cuenta, sin nube.</string>
+    <string name="l10n_fused_record_screen_fused_on_devicenoun_nothing_leaves_it_8a1e6a3d">Fusionado en %1$s. Solo sale si inicias sesión para sincronizar.</string>
     <string name="l10n_fused_record_screen_mova_picks_the_best_sourced_number_5e48b86a">MOVA elige el número con mejor fuente y te muestra de dónde vino cada uno. Es para bienestar y curiosidad. No diagnostica ni reemplaza el consejo médico.</string>
     <string name="l10n_fused_record_screen_mova_shows_the_winner_source_displayname_4a3892cc">MOVA muestra la lectura %1$s porque %2$s para esta métrica: una fuente de mayor confianza aquí, no un veredicto que los otros están equivocados.</string>
     <string name="l10n_fused_record_screen_other_source_displayname_agrees_fusionformat_value_78e29c2a">%1$s acepta: %2$s</string>
@@ -444,7 +444,7 @@
     <string name="l10n_lab_book_screen_it_s_a_notebook_not_a_45835e98">Es un cuaderno, no un laboratorio. MOVA alinea los números que introduces. No los analiza, interpreta ni juzga. No es consejo médico.</string>
     <string name="l10n_lab_book_screen_keep_your_own_numbers_here_1ca6c8ed">Guarda tus propios números aquí</string>
     <string name="l10n_lab_book_screen_lab_book_f966c140">Cuaderno de laboratorio</string>
-    <string name="l10n_lab_book_screen_lab_book_is_a_private_notebook_d07380ca">Lab Book es un cuaderno privado, no un servicio médico. MOVA almacena y alinea los números you enter. It doesn\'t test, read, diagnose, or advise. Your records never leave this phone; there\'s no account or cloud, so it isn\'t \"HIPAA-covered.\" Always rely on your doctor or pharmacist to interpret results.</string>
+    <string name="l10n_lab_book_screen_lab_book_is_a_private_notebook_d07380ca">Lab Book es un cuaderno privado, no un servicio médico. MOVA guarda y ordena los valores que introduces. No analiza, lee, diagnostica ni aconseja. Tus registros se quedan en este teléfono a menos que inicies sesión para sincronizar. MOVA no es un proveedor sanitario, por lo que no está \"cubierto por HIPAA\". Confía siempre en tu médico o farmacéutico para interpretar los resultados.</string>
     <string name="l10n_lab_book_screen_lining_them_up_c59ee297">Alineándolos…</string>
     <string name="l10n_lab_book_screen_markername_signal_title_e9c07909">%1$s ↔ %2$s</string>
     <string name="l10n_lab_book_screen_n_readings_line_up_but_there_27bfb506">Las lecturas %1$s se alinean, pero no hay suficiente variación para calcular una relación.</string>
@@ -572,7 +572,7 @@
     <string name="l10n_onboarding_screen_no_whoop_you_can_still_continue_ec58d88d">¿No WHOOP? Aún puedes continuar. Pare una correa de corazón (Polar, Wahoo, Coospo, Garmin HRM...)</string>
     <string name="l10n_onboarding_screen_nothing_leaves_your_phone_502d5d0c">Nada deja tu teléfono.</string>
     <string name="l10n_onboarding_screen_onboardingprogress_6e1e5c29">a bordo Progresos</string>
-    <string name="l10n_onboarding_screen_own_your_data_offline_997fe15e">Tus datos son tuyos, sin conexión</string>
+    <string name="l10n_onboarding_screen_own_your_data_offline_997fe15e">Tus datos, a tu manera</string>
     <string name="l10n_onboarding_screen_page_total_50b38f9a">%1$s / %2$s</string>
     <string name="l10n_onboarding_screen_put_your_strap_on_031d4807">Ponte la pulsera</string>
     <string name="l10n_onboarding_screen_see_recovery_clearly_d8db34a9">Ver recuperación, claramente</string>
@@ -989,7 +989,7 @@
     <string name="l10n_app_changelog_effort_scale_fix_for_imported_data_aad0344d">Effort scale fix for imported data</string>
     <string name="l10n_app_changelog_estimated_steps_for_your_whoop_4_e961cade">Pasos estimados para su WHOOP 4.0</string>
     <string name="l10n_app_changelog_everything_a_whole_new_look_hydration_0f648fc3">Todo: un aspecto completamente nuevo, hidratación, detección automática de ejercicios y sueño más inteligente</string>
-    <string name="l10n_app_changelog_everything_stays_on_your_device_575125e9">Todo se queda en tu dispositivo</string>
+    <string name="l10n_app_changelog_everything_stays_on_your_device_575125e9">Tus datos, tu elección</string>
     <string name="l10n_app_changelog_experimental_unlocking_whoop_5_0_mg_d665f836">Experimental: desbloquear datos profundos WHOOP 5.0/MG</string>
     <string name="l10n_app_changelog_export_your_raw_sensor_data_csv_59cfa009">Exporte sus datos de sensores brutos (CSV)</string>
     <string name="l10n_app_changelog_faster_and_fewer_sharp_edges_6bbd66c7">Más rápido y menos bordes afilados</string>
@@ -1915,12 +1915,12 @@
     <string name="onboarding_three_promises">Tres promesas discretas.</string>
     <string name="onboarding_recovery_body">Un anillo sereno combina la VFC, la frecuencia cardíaca en reposo y el sueño en una sola lectura para saber si conviene esforzarte o descansar.</string>
     <string name="onboarding_live_hr_body">Conecta un WHOOP, una banda de frecuencia cardíaca o una máquina de gimnasio y observa cada latido en tiempo real, con zonas adaptadas a tu perfil. ¿Ya tienes un historial en otro servicio? Impórtalo desde WHOOP, Apple Health, Oura, Fitbit o Garmin.</string>
-    <string name="onboarding_local_data_body">Todo se guarda en este teléfono. Sin cuenta, sin sincronización y sin nube.</string>
+    <string name="onboarding_local_data_body">Todo vive en este teléfono — inicia sesión y nuestra nube se encarga de ello; si no inicias sesión, nada sale.</string>
     <string name="onboarding_expectations_subtitle">Unas palabras honestas para que nada te sorprenda.</string>
     <string name="onboarding_expectation_independent_body">MOVA es un proyecto personal y abierto: no es la app de WHOOP ni está afiliado a WHOOP. Lee una pulsera que es tuya en tu propio dispositivo. Considéralo un proyecto capaz pero aún en desarrollo, no un producto terminado.</string>
     <string name="onboarding_expectation_whoop_support_body">WHOOP 4.0 está probado y funciona de principio a fin. WHOOP 5.0/MG es más reciente: la frecuencia cardíaca en vivo ya funciona, pero las métricas más avanzadas (recuperación, esfuerzo y sueño) para 5/MG aún están en desarrollo. MOVA siempre te indica qué está disponible y qué sigue en desarrollo.</string>
     <string name="onboarding_expectation_scores_body">La frecuencia cardíaca en vivo está disponible al instante. La recuperación, el esfuerzo y el sueño se afinan a medida que MOVA aprende tu línea base durante las primeras noches de uso. ¿Quieres ver tu historial ahora? Importa tu exportación de WHOOP en Fuentes de datos y se incorporará en aproximadamente un minuto.</string>
-    <string name="onboarding_expectation_local_body">Sin cuenta, sin nube y sin sincronización. MOVA solo se comunica con tu pulsera y mantiene todo en local. Tus datos son solo tuyos.</string>
+    <string name="onboarding_expectation_local_body">No necesitas cuenta — MOVA solo se comunica con tu pulsera y mantiene todo en local. Inicia sesión y nuestra nube cuida una copia sincronizada en cada dispositivo. Tus datos son solo tuyos.</string>
     <string name="onboarding_bluetooth_subtitle">MOVA usa Bluetooth para encontrar tu pulsera. Cuando continúes, concede el permiso para que pueda buscarla.</string>
     <string name="onboarding_bluetooth_local_body">MOVA se comunica directamente con tu pulsera mediante Bluetooth Low Energy. No hay ningún servidor de por medio. La conexión es local, igual que cada lectura que recibe.</string>
     <string name="onboarding_bluetooth_permission">Cuando Android te lo pida, permite el acceso a Bluetooth para que MOVA pueda buscar tu pulsera y conectarse.</string>
@@ -2040,7 +2040,7 @@
     <string name="cycle_tracker_delete_all">Eliminar todo</string>
     <string name="cycle_tracker_empty">Aún no se ha registrado ningún inicio del período.</string>
     <string name="cycle_tracker_delete_day">Eliminar %1$s</string>
-    <string name="cycle_tracker_privacy">Estos datos solo salen de tu dispositivo si tú mismo exportas una copia de seguridad.</string>
+    <string name="cycle_tracker_privacy">Estos datos se quedan en tu dispositivo — solo salen si inicias sesión para sincronizar o exportas tú mismo una copia de seguridad.</string>
     <string name="cycle_tracker_done">Listo</string>
     <string name="cycle_tracker_delete_title">¿Eliminar todos los inicios de período registrados?</string>
     <string name="cycle_tracker_delete_message">Esto elimina permanentemente el historial de inicios de período guardado en este dispositivo. El historial del sensor no cambia.</string>
