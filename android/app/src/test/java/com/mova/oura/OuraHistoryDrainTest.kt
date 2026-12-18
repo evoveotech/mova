@@ -227,7 +227,7 @@ class OuraHistoryDrainTest {
         )
     }
 
-    // MARK: in-session continuation cursor (open_oura drain_events `progressed`)
+    // MARK: in-session continuation cursor (ext drain_events `progressed`)
 
     @Test
     fun testContinuationCursorAdvancesPastMaxSeen() {

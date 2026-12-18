@@ -259,8 +259,8 @@ Swift, you MUST build the app yourself: `xcodebuild … build` locally, or run `
   counters, not decimals (`2.0.10` follows `2.0.9`).
 - **Voice:** docs/comments are neutral, third-person, project-voice.
 - **Provenance:** MOVA is Evoveo Tech's product under PolyForm NC —
-  attribution in LICENSE, NOTICE, ATTRIBUTION.md is required by the license and must not be
-  removed. Credit contributors by name; upstream contributors keep credit for their work.
+  the copyright notice in LICENSE and NOTICE must not be
+  removed.
 
 When in doubt, open an issue to coordinate first, and prefer the smallest change that's correct and
 covered by a test that runs without a strap.

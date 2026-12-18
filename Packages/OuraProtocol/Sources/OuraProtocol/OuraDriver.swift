@@ -194,8 +194,8 @@ public final class OuraDriver {
                 return []
             }
             // Continuation fetch at the ADVANCED cursor (max seen ring-time + 1), same shape as the
-            // initial request — open_oura `drain_events` re-issues `req_get_event(start, 255, -1)` every
-            // batch. The old open_ring "ack-fetch" (max=0 at a non-advancing cursor) made the ring
+            // initial request — ext `drain_events` re-issues `req_get_event(start, 255, -1)` every
+            // batch. The old ext "ack-fetch" (max=0 at a non-advancing cursor) made the ring
             // RESTART serving from that cursor: the observed same-window re-serve loop (s5.3).
             return [OuraCommands.getEvents(cursor: cursor, maxEvents: 255)]
         }
@@ -305,7 +305,7 @@ public final class OuraDriver {
     public static let syncTimeAnchorAdjacencyTicks: Int64 = 36_000   // 1 hour of 100 ms ticks
 
     /// Resolve the 0x13 SyncTime-response device timestamp into ring TICKS, or nil when no unambiguous
-    /// reading exists. ringverse BLE.md labels the field "seconds" but the ring's record clock runs in
+    /// reading exists. ext BLE.md labels the field "seconds" but the ring's record clock runs in
     /// 100 ms ticks, so both readings are tried: the raw value (already ticks) and value×10 (seconds→
     /// ticks). A candidate is plausible iff it falls in `[lowerBoundTicks − adjacency, lowerBoundTicks +
     /// syncTimeAnchorWindowTicks]` — the ring's clock at the reply sits after any ring-time known BEFORE
@@ -445,12 +445,12 @@ public final class OuraDriver {
             return (OuraDecoders.decodeMotionPeriod(record) ?? []).map { OuraEvent.motion($0) }
         case .motion:
             // 0x47 motion_events: the ring's averaged accel vector (orientation + avg x/y/z ×8 +
-            // high_intensity), the same shape as a WHOOP 4.0 gravity sample. open_oura `decode_motion`,
+            // high_intensity), the same shape as a WHOOP 4.0 gravity sample. ext `decode_motion`,
             // OURA_PROTOCOL.md s6.13. Tier-A.
             return OuraDecoders.decodeMotionEvents(record).map { [OuraEvent.motionEvent($0)] } ?? []
 
         // --- Tier A: Sleep phase (2-bit codes are verified) ---
-        // 0x4B/0x4E/0x5A are the three hypnogram aliases (open_oura decode_sleep_phases); 0x4B was
+        // 0x4B/0x4E/0x5A are the three hypnogram aliases (ext decode_sleep_phases); 0x4B was
         // previously misfiled as a Tier-B sleep summary. Same validated layout, one decoder.
         case .sleepPhaseB, .sleepPhase, .sleepPhaseAlt:
             return (OuraDecoders.decodeSleepPhase(record) ?? []).map { OuraEvent.sleepPhase($0) }
@@ -528,7 +528,7 @@ public final class OuraDriver {
             return [.realStepsFields(fields)]
         case .sleepPeriodInfo:
             // Split out of the raw-bytes .tierB wrapper, same as .activityInfo: this tag has a cited
-            // third-party layout ([open_ring]) whose field NAMES are what our own §6.12 was missing, and
+            // third-party layout ([ext]) whose field NAMES are what our own §6.12 was missing, and
             // whose declared invariants our captures uphold. Still Tier B - only reached behind
             // allowTierB (gated above). ONE field of it is durable: OuraStreamMapping maps `breathsPerMin`
             // to a respSample row under the ring's OWN deviceId, and on a ring night AnalyticsEngine takes

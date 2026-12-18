@@ -7,7 +7,7 @@
 ## Collection and output
 
 Historical type-47 delivery without configuration writes was observed in
-[goose #24](https://github.com/WHOOP 5.0 protocol research/issues/24). Collection, storage and
+[community research #24](https://github.com/WHOOP 5.0 protocol research/issues/24). Collection, storage and
 packet output are separate controls; use the [configuration reference](PROTOCOL_CONFIGURATION.md)
 for the current contract and per-key polarity. R22 has an [inner record version](PROTOCOL_SENSORS.md#r22-inner-version),
 not a hardware revision. Sensor identity and physiological interpretation remain

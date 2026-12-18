@@ -253,8 +253,8 @@ class OuraDriver(
                 emptyList()
             } else {
                 // Continuation fetch at the ADVANCED cursor (max seen ring-time + 1), same shape as the
-                // initial request — open_oura drain_events re-issues (start, 255, -1) every batch. The
-                // old open_ring "ack-fetch" (max=0 at a non-advancing cursor) made the ring RESTART its
+                // initial request — ext drain_events re-issues (start, 255, -1) every batch. The
+                // old ext "ack-fetch" (max=0 at a non-advancing cursor) made the ring RESTART its
                 // serve from that cursor: the observed same-window re-serve loop (s5.3). Parity with
                 // Swift 2bbdaa42.
                 listOf(OuraCommands.getEvents(cursor = after.cursor, maxEvents = 255))
@@ -468,7 +468,7 @@ class OuraDriver(
                 (OuraDecoders.decodeMotionPeriod(record) ?: emptyList()).map { OuraEvent.MotionEvent(it) }
             OuraEventTag.MOTION ->
                 // 0x47 motion_events: the ring's averaged accel vector (orientation + avg x/y/z ×8 +
-                // high_intensity), the same shape as a WHOOP 4.0 gravity sample. open_oura decode_motion,
+                // high_intensity), the same shape as a WHOOP 4.0 gravity sample. ext decode_motion,
                 // OURA_PROTOCOL.md s6.13. Tier-A. Byte-identical twin of Swift.
                 OuraDecoders.decodeMotionEvents(record)?.let { listOf(OuraEvent.MotionVectorEvent(it)) }
                     ?: emptyList()
@@ -562,7 +562,7 @@ class OuraDriver(
             }
             OuraEventTag.SLEEP_PERIOD_INFO -> {
                 // Split out of the raw-bytes TierB wrapper, same as ActivityInfo: this tag has a cited
-                // third-party layout ([open_ring]) whose field NAMES are what our own s6.12 was missing,
+                // third-party layout ([ext]) whose field NAMES are what our own s6.12 was missing,
                 // and whose declared invariants our captures uphold. Still Tier B - only reached behind
                 // allowTierB (gated above). ONE field of it is durable: OuraStreamMapping maps
                 // `breathsPerMin` to a respSample row under the ring's OWN deviceId, and on a ring night
@@ -720,7 +720,7 @@ class OuraDriver(
 
         /**
          * Resolve the 0x13 SyncTime-response device timestamp into ring TICKS, or null when no
-         * unambiguous reading exists. ringverse BLE.md labels the field "seconds" but the ring's record
+         * unambiguous reading exists. ext BLE.md labels the field "seconds" but the ring's record
          * clock runs in 100 ms ticks, so both readings are tried: the raw value (already ticks) and
          * value×10 (seconds→ticks). A candidate is plausible iff it falls in `[lowerBoundTicks −
          * adjacency, lowerBoundTicks + SYNC_TIME_ANCHOR_WINDOW_TICKS]` — the ring's clock at the reply

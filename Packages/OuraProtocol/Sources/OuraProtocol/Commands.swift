@@ -21,18 +21,18 @@ public enum OuraCommands {
     // The SpO2 feature id. Per OURA_PROTOCOL.md s7.1.
     public static let featureSpO2: UInt8 = 0x04
     // The real-steps feature id (`activity/real_steps`). Nominally server-flag-gated per
-    // OURA_PROTOCOL.md s7.1/s7.3 [open_oura-feat], but on-device 2026-08-25 real-steps status reads
+    // OURA_PROTOCOL.md s7.1/s7.3 [ext-feat], but on-device 2026-08-25 real-steps status reads
     // came back enabled (status=1) from BOTH an authenticated Oura-app session and MOVA's own fully
     // offline, unauthenticated read of the same ring — the gate is ring-side state, not tied to which
     // client asks or whether that client is cloud-authenticated. Do not assume "off for MOVA" without
     // checking a live read.
     public static let featureRealSteps: UInt8 = 0x0B
     // The exercise-HR (AWHR) feature id — data arrives as `0x73`/`0x74`. Server-flag-gated per
-    // OURA_PROTOCOL.md s7.1 [ring4-ble]. Per s7.5, open_oura reports this one respects a local
+    // OURA_PROTOCOL.md s7.1 [ring4-ble]. Per s7.5, ext reports this one respects a local
     // `setFeatureMode` write on a consumer ring.
     public static let featureExerciseHR: UInt8 = 0x03
     // The CVA PPG sampler feature id — feeds `0x81` raw PPG. Server-flag-gated per OURA_PROTOCOL.md
-    // s7.1 [ring4-ble]. Per s7.5, open_oura reports this one respects a local `setFeatureMode` write
+    // s7.1 [ring4-ble]. Per s7.5, ext reports this one respects a local `setFeatureMode` write
     // on a consumer ring.
     public static let featureCvaPpg: UInt8 = 0x0D
 
@@ -81,7 +81,7 @@ public enum OuraCommands {
 
     /// SyncTime (`0x12`): hand the ring the current wall-clock so it can emit a usable `0x42` UTC anchor
     /// (§5.5). Layout `12 09 <unix_secs: u64 LE (8 B)> <tz: i8 half-hours>` — unix **seconds**, 8-byte
-    /// little-endian, one signed timezone byte in 30-minute units. Matches the authoritative open_oura
+    /// little-endian, one signed timezone byte in 30-minute units. Matches the authoritative ext
     /// `req_sync_time(secs, 0)` ([oura-proto]/[oura-link], OURA_PROTOCOL.md §5.4/§9.2). Supersedes an
     /// earlier reverse-engineered guess (`token` + `unix_s/256` in 3 bytes + `0xF6` trailer) that did NOT
     /// match the native client. `tzHalfHours` defaults to 0 (UTC), exactly as the reference client sends;
@@ -165,7 +165,7 @@ public enum OuraCommands {
     /// Read the SpO2 feature status, `2f 02 20 04` — the SAME `0x20` READ verb as `dhr_read`, NOT the
     /// `0x22` set-mode enable. The `0x21` reply carries feature/mode/status/state/subscription; SpO2 is
     /// server-flag-gated (`health/spo2`), so the reply is the ring's own report of whether it will emit
-    /// SpO2. Read-only diagnostic — never enables anything, never writes a mode. [open_oura-feat]
+    /// SpO2. Read-only diagnostic — never enables anything, never writes a mode. [ext-feat]
     public static func spo2ReadStatus() -> OuraCommand {
         OuraCommand(label: "spo2_status", bytes: [0x2F, 0x02, 0x20, featureSpO2])
     }
@@ -174,7 +174,7 @@ public enum OuraCommands {
     /// the ring's own real_steps gate state — NOT reliably "off" for an offline ring: on-device
     /// 2026-08-25 this read back status=1 (enabled) from MOVA's own unauthenticated connection, matching
     /// the real Oura app's read of the same ring byte-for-byte. Read-only diagnostic either way — never
-    /// enables anything, never writes a mode. [open_oura-feat]
+    /// enables anything, never writes a mode. [ext-feat]
     public static func realStepsReadStatus() -> OuraCommand {
         OuraCommand(label: "realsteps_status", bytes: [0x2F, 0x02, 0x20, featureRealSteps])
     }
@@ -188,7 +188,7 @@ public enum OuraCommands {
     }
 
     /// Write a feature's MODE: `2f 03 22 <id> <mode>`. UNVALIDATED on MOVA's own hardware — see
-    /// OURA_PROTOCOL.md s7.5: [open_oura-feat] reports this write bypassing the account gate for
+    /// OURA_PROTOCOL.md s7.5: [ext-feat] reports this write bypassing the account gate for
     /// several features on a consumer ring, tested there only with mode=0x01 (automatic); mode=0x00
     /// ("off") always reverts. Gated to Test Centre / explicit user action only — nothing in
     /// `OuraDriver`'s own flow produces this call.

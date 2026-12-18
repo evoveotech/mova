@@ -216,12 +216,12 @@ public struct OuraBattery: Equatable, Sendable, Codable {
     }
 }
 
-/// The 2-bit sleep-phase code values, per open_oura's VALIDATED `decode_sleep_phases` mapping
+/// The 2-bit sleep-phase code values, per ext's VALIDATED `decode_sleep_phases` mapping
 /// (events.rs `PHASE = ["deep", "light", "rem", "awake"]`): 0=deep, 1=light, 2=rem, 3=awake.
 ///
 /// CORRECTION (2026-07-11): MOVA previously mapped 0=awake/2=deep/3=rem from the same unverified doc
 /// as the rest of s6.12. Two live captures contradict that: phase records decoded AT WAKE (wearer
-/// demonstrably awake) carry code 3 — awake under open_oura's mapping, "REM" under the old one. The
+/// demonstrably awake) carry code 3 — awake under ext's mapping, "REM" under the old one. The
 /// raw code is what persists (`stage.rawValue`); only these LABELS changed, so stored rows are stable.
 public enum OuraSleepStage: Int, Sendable, Equatable, Codable {
     case deep  = 0
@@ -266,10 +266,10 @@ public struct OuraMotion: Equatable, Sendable, Codable {
 }
 
 /// One decoded 0x47 `motion_events` record: the ring's OWN averaged accelerometer vector for the period,
-/// plus an orientation code and a high-intensity count (open_oura `decode_motion`, clean-room fact
+/// plus an orientation code and a high-intensity count (ext `decode_motion`, clean-room fact
 /// citation; OURA_PROTOCOL.md s6.13). This is the SAME shape as a WHOOP 4.0 gravity sample — an averaged
 /// `(x, y, z)` vector, NOT a per-sample raw accel — so it can feed the same motion pipeline. Axis values
-/// are the signed record bytes scaled ×8 (open_oura's convention); the LSB→g scale for MOVA's stager is
+/// are the signed record bytes scaled ×8 (ext's convention); the LSB→g scale for MOVA's stager is
 /// a downstream calibration, so this struct carries the ring's raw ×8 integers, unscaled and honest.
 public struct OuraMotionEvent: Equatable, Sendable, Codable {
     public let ringTimestamp: UInt32
@@ -278,7 +278,7 @@ public struct OuraMotionEvent: Equatable, Sendable, Codable {
     /// Seconds of motion in the window (record byte0, low 5 bits: `b0 & 0x1f`, 0…31). A direct
     /// motion-intensity measure — arguably the cleanest activity signal for sleep staging.
     public let motionSeconds: Int
-    /// Averaged X/Y/Z, signed record byte × 8 (open_oura `decode_motion`).
+    /// Averaged X/Y/Z, signed record byte × 8 (ext `decode_motion`).
     public let avgX: Int
     public let avgY: Int
     public let avgZ: Int
@@ -374,7 +374,7 @@ public struct OuraActivityInfo: Equatable, Sendable, Codable {
 }
 
 /// One decoded `0x7E`/`0x7F` real_steps_features record: 14 unpacked feature values from a 14-byte
-/// bit-packed body. THIRD-PARTY FORMULA ([oura-rs] - Th0rgal/open_oura `crates/oura-protocol/src/
+/// bit-packed body. THIRD-PARTY FORMULA ([oura-rs] - Th0rgal/ext `crates/oura-protocol/src/
 /// events.rs`, clean-room fact citation, no code copied; the source itself marks this decode
 /// `"_status": "unvalidated"`): two of the 14 fields (index 0 and 8) are genuine 9-bit values built as
 /// `byte*2 + carry_bit`, where the carry bit is stolen from the MSB of a neighboring byte (index 3 for
@@ -410,10 +410,10 @@ public struct OuraRealStepsFields: Equatable, Sendable, Codable {
 }
 
 /// One decoded `0x6A` sleep_period_info record: the ring's OWN per-window sleep summary — an average
-/// heart rate and, notably, a **breath rate**. THIRD-PARTY FIELD NAMES ([open_ring]
+/// heart rate and, notably, a **breath rate**. THIRD-PARTY FIELD NAMES ([ext]
 /// `decode_sleep_period_info_2` / native `parse_api_sleep_period_info`, clean-room fact citation, no
 /// code copied; the multipliers are its `.rodata` constants). Our own §6.12 already carried the right
-/// OFFSETS and the right `/8.0` from [ringverse] but no names, and mistyped `average_hr` as an `int8`
+/// OFFSETS and the right `/8.0` from [ext] but no names, and mistyped `average_hr` as an `int8`
 /// with no `× 0.5`.
 ///
 /// STRUCTURALLY VERIFIED on four consecutive real Gen 3 overnights (2026-08-05→09, 3 493 records):
@@ -540,7 +540,7 @@ public enum OuraEvent: Equatable, Sendable {
     }
 
     /// The record's envelope ring-time, when it carries one (battery is a plain response, not a log
-    /// record). Feeds the history drain's in-session continuation cursor: open_oura's `drain_events`
+    /// record). Feeds the history drain's in-session continuation cursor: ext's `drain_events`
     /// advances `start` past the max timestamp of EVERY event in a batch, whatever its tag.
     public var envelopeRingTimestamp: UInt32? {
         switch self {

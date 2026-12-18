@@ -64,7 +64,7 @@ public enum OuraEventTag: UInt8, Sendable, CaseIterable, Codable {
 
     // --- Sleep phase codes (Tier A: 2-bit phase codes are byte-for-byte verified) ---
     // 0x4B/0x4E/0x5A are the three aliases the ring emits for the SAME hypnogram layout — a header byte
-    // then 2-bit phase codes, 4 per byte MSB-first (open_oura `0x4b | 0x4e | 0x5a => decode_sleep_phases`,
+    // then 2-bit phase codes, 4 per byte MSB-first (ext `0x4b | 0x4e | 0x5a => decode_sleep_phases`,
     // events.rs). 0x4B was previously misfiled as a Tier-B "sleep summary"; it is the same validated
     // phase stream as the other two. Per OURA_PROTOCOL.md s6.12.
     case sleepPhaseB      = 0x4B   // sleep_phase_details alias (was sleepSummaryB), OURA_PROTOCOL.md s6.12
@@ -91,7 +91,7 @@ public enum OuraEventTag: UInt8, Sendable, CaseIterable, Codable {
              .sleepSummaryF, .activityInfo, .activitySummary1, .activitySummary2,
              .realSteps1, .realSteps2, .spo2Smoothed,
              // 0x6A sleep_period_info: the field NAMES come from a single decompiled-binary source
-             // ([open_ring]); MOVA's own captures confirm the layout's declared invariants and the
+             // ([ext]); MOVA's own captures confirm the layout's declared invariants and the
              // fixed-point scales. Tier B on DECODE PROVENANCE — third-party names, not Oura
              // documentation — not on doubt that the ring measures respiration: `breath` is the ring's
              // own value read off the wire, and it feeds respRateBpm (see OuraSleepPeriodInfo).

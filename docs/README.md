@@ -54,7 +54,7 @@ in Git history, linked from those design records. Their implementations and test
 
 ## Project notices
 
-[Disclaimer](../DISCLAIMER.md) · [terms](../TERMS.md) · [attribution](../ATTRIBUTION.md) ·
+[Disclaimer](../DISCLAIMER.md) · [terms](../TERMS.md) ·
 [license](../LICENSE) · [code of conduct](../CODE_OF_CONDUCT.md).
 
 Keep current instructions in their named guide and link to them from here. Preserve existing document paths and

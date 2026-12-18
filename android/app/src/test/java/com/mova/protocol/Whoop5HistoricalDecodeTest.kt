@@ -143,7 +143,7 @@ class Whoop5HistoricalDecodeTest {
     fun spo2Candidate82SurfacesOnlyInBandValues() {
         // #103: the @82 SpO2 candidate surfaces ONLY the tri-mode in-band values (70–100). The raw byte
         // stays under aux_byte_82 in every mode; sentinels (bit-7: 0x80/0xA0), diagnostic codes (<70
-        // nonzero) and the awake 0 must NOT produce a candidate — mirroring gen5.rs's filter(70..=100).
+        // nonzero) and the awake 0 must NOT produce a candidate — mirroring an RE decode's filter(70..=100).
         // Instrumentation only: this key must never be wired into spo2Pct or any score. Twin of the Swift
         // testHistoricalV18Spo2Candidate82TriMode.
         val base = decodeHistorical(bytes(wornV18), DeviceFamily.WHOOP5)!!

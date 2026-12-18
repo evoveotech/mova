@@ -31,14 +31,14 @@ import OuraProtocol
 public enum OuraStreamMapping {
     /// WhoopEvent.kind for the ring's own HRV 0x5D tag. The payload carries the honestly-labelled decoded
     /// fields `pair_index` / `hr_bpm` / `rmssd_ms` — the 0x5D body is a run of `(u8 avg HR bpm, u8 avg
-    /// RMSSD ms)` pairs, one per 5-min bucket (layout pinned to open_oura, OURA_PROTOCOL.md s6.9). This is
+    /// RMSSD ms)` pairs, one per 5-min bucket (layout pinned to ext, OURA_PROTOCOL.md s6.9). This is
     /// the ring's OWN summary tag, NOT Oura's readiness score, and NOT MOVA's scoring RMSSD (that is
     /// reconstructed from `rr`). Each bucket is stamped at its own 5-min offset (see `.hrv` below) so the
     /// per-bucket series survives the (deviceId, ts, kind) event key. Must match the Kotlin twin exactly.
     public static let hrvEventKind = "OURA_HRV"
     /// WhoopEvent.kind for a decoded sleep-phase code (2-bit: awake/light/deep/rem).
     public static let sleepPhaseEventKind = "OURA_SLEEP_PHASE"
-    /// WhoopEvent.kind for a decoded 0x47 motion_events window (open_oura `decode_motion`). The payload
+    /// WhoopEvent.kind for a decoded 0x47 motion_events window (ext `decode_motion`). The payload
     /// carries the ring's OWN per-window motion summary — `orientation` / `motion_seconds` / `x` / `y` / `z`
     /// (avg accel ×8) / `low_intensity` / `high_intensity` (the last two absent on a short record). This is
     /// INSTRUMENTATION: an honest activity signal, never scored and never fed to the sleep stager (0x47 is
@@ -88,7 +88,7 @@ public enum OuraStreamMapping {
 
             case .hrv(let v):
                 // The ring's OWN 0x5D 5-min bucket: average HR (bpm) + average RMSSD (ms), both u8, no
-                // scaling (layout pinned to open_oura's (u8 hr, u8 rmssd) pairs — the byte->unit scaling
+                // scaling (layout pinned to ext's (u8 hr, u8 rmssd) pairs — the byte->unit scaling
                 // that was "unpinned" is now known, so these are honestly labelled, not raw bytes).
                 // `pair_index` is the bucket's position in the record. This is the ring's open summary
                 // tag, NOT Oura's readiness score; MOVA's own scoring RMSSD still comes from the IBI

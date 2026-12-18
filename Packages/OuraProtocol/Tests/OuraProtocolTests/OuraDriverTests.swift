@@ -205,7 +205,7 @@ final class OuraDriverTests: XCTestCase {
         XCTAssertEqual(start[1].bytes, [0x10, 0x09, 0x00, 0x00, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF])
 
         // More data -> continuation fetch at the ADVANCED cursor, SAME shape as the initial request
-        // (max 255, open_oura drain_events). The old max=0 "ack" made the ring restart its serve.
+        // (max 255, ext drain_events). The old max=0 "ack" made the ring restart its serve.
         let cont = d.nextStep(after: .historyCursorAdvanced(cursor: 0x12345678, moreData: true))
         XCTAssertEqual(cont.count, 1)
         XCTAssertEqual(cont[0].bytes, [0x10, 0x09, 0x78, 0x56, 0x34, 0x12, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF])
@@ -434,9 +434,9 @@ final class OuraDriverTests: XCTestCase {
 
     func testSleepPhase0x4BReclassifiedAsTierAHypnogram() {
         // 0x4B was previously a Tier-B "sleep summary" (dropped by default). It is actually a hypnogram
-        // alias (open_oura `0x4b | 0x4e | 0x5a => decode_sleep_phases`), so it now decodes with the SAME
+        // alias (ext `0x4b | 0x4e | 0x5a => decode_sleep_phases`), so it now decodes with the SAME
         // validated 2-bit phase decoder as 0x4E/0x5A and emits Tier-A sleep-phase events even when
-        // allowTierB == false. Same payload as the 0x4E golden; open_oura's validated stage mapping
+        // allowTierB == false. Same payload as the 0x4E golden; ext's validated stage mapping
         // (0=deep, 1=light, 2=rem, 3=awake) -> codes 1,2,3,0 = light, rem, awake, deep.
         XCTAssertEqual(OuraEventTag(rawValue: 0x4B), .sleepPhaseB)
         XCTAssertEqual(OuraEventTag.sleepPhaseB.tier, .tierA)
@@ -684,7 +684,7 @@ final class OuraDriverTests: XCTestCase {
         ])
     }
 
-    // MARK: - Notification-level ingest (open_oura: one record per notification)
+    // MARK: - Notification-level ingest (ext: one record per notification)
 
     func testIngestDecodesOneRecordPerNotification() {
         let d = OuraDriver(ringGen: .gen3, authKey: key)

@@ -592,7 +592,7 @@ class OuraLiveSource(
     private var drainStartedAtMs: Long? = null
 
     /**
-     * The cursor the LAST GetEvents request was issued at — the `start` of open_oura's progress test
+     * The cursor the LAST GetEvents request was issued at — the `start` of ext's progress test
      * (`next > start`). Continuation requests must advance past it or the drain stops.
      */
     private var lastRequestCursor = 0L
@@ -600,7 +600,7 @@ class OuraLiveSource(
     /**
      * True between a `0x11` summary that wants more data and the batch-quiet continuation request. The
      * ring emits the summary EARLY (observed before its batch finished streaming), so the next request
-     * waits for the stream to go quiet — open_oura's `transact()` collects until a 1.5 s silence for
+     * waits for the stream to go quiet — ext's `transact()` collects until a 1.5 s silence for
      * the same reason. Re-requesting mid-stream at a stale cursor restarts the ring's serve.
      */
     private var pendingContinuation = false
@@ -629,7 +629,7 @@ class OuraLiveSource(
 
     /**
      * The recent 0x49 sleep_summary_1 windows (rt, start/end offsets in MINUTES BEFORE the event time,
-     * ringverse-validated): each pairs with the hypnogram burst of the SAME finalization so its end
+     * ext-validated): each pairs with the hypnogram burst of the SAME finalization so its end
      * anchors at the TRUE sleep end (`event − end_offset`) instead of the write moment (observed trailing
      * the real sleep end by 10–43 min). A COLLECTION, not a single slot: a drain can carry an overnight
      * AND a daytime nap, and keeping only the latest let the nap's 0x49 clobber the overnight's before
@@ -686,7 +686,7 @@ class OuraLiveSource(
     }
 
     /**
-     * Handle a `0x11` GetEvents summary (open_oura `EventBatchSummary`): the drain continues while
+     * Handle a `0x11` GetEvents summary (ext `EventBatchSummary`): the drain continues while
      * `bytes_left > 0` and is complete at `bytes_left == 0`. The response's byte-count is NEVER
      * persisted — persisting it and comparing byte-counts across sessions as clocks was the #91
      * re-dump loop. The durable resume point is the newest STORED sample's ring-time, committed at
@@ -713,7 +713,7 @@ class OuraLiveSource(
         // More data behind this batch. Do NOT re-request yet: the ring emits the 0x11 summary EARLY
         // (observed arriving before its batch finished streaming), and a mid-stream request at a stale
         // cursor restarts the serve from that cursor (the 5x same-window re-serve, 2026-07-12). Wait
-        // for the batch to go quiet, then continue from max-seen-ring-time + 1 (open_oura drain_events).
+        // for the batch to go quiet, then continue from max-seen-ring-time + 1 (ext drain_events).
         pendingContinuation = true
         handler.removeCallbacks(batchQuietRunnable)
         handler.postDelayed(batchQuietRunnable, batchQuietMs)
@@ -721,7 +721,7 @@ class OuraLiveSource(
 
     /**
      * The batch went quiet after a more-data summary: issue the next GetEvents at the ADVANCED cursor,
-     * or end the drain when the batch made no progress (open_oura `!progressed → break` — re-sending a
+     * or end the drain when the batch made no progress (ext `!progressed → break` — re-sending a
      * non-advancing cursor is exactly what loops the ring).
      */
     private fun continueDrainAfterQuiet(): Unit = guardedCallback("batch-quiet") {
@@ -1073,7 +1073,7 @@ class OuraLiveSource(
     }
 
     /**
-     * Anchor from the 0x13 SyncTime response (ringverse: the ring's clock counter when it processed
+     * Anchor from the 0x13 SyncTime response (ext: the ring's clock counter when it processed
      * our SyncTime, paired with host wall-clock at receipt). The tick unit is disambiguated against a
      * known ring-time (raw ticks vs seconds×10: exactly one must be plausible, or, on a ring under ~5 days
      * of clock where both are, exactly one must sit within an hour of the floor). At connect the only
@@ -1891,7 +1891,7 @@ class OuraLiveSource(
                 val summary = OuraFraming.parseGetEventsResponse(frame.body)
                 if (summary != null) handleHistorySummary(summary)
             } else if (frame.op == OuraFraming.syncTimeResponseOp) {
-                // The `0x13` SyncTime response is ALSO an OUTER frame ([ringverse BLE.md]): it carries the
+                // The `0x13` SyncTime response is ALSO an OUTER frame ([ext BLE.md]): it carries the
                 // ring's CURRENT clock counter, which paired with the host wall-clock right now is a
                 // DETERMINISTIC anchor — the 0x42 record is only logged when the ring actually adjusts its
                 // clock, so an already-synced ring can serve a whole drain with no anchor (2026-07-13).
@@ -1915,7 +1915,7 @@ class OuraLiveSource(
             val records = reassembler.feed(IntArray(nonSecure.size) { nonSecure[it] })
             for (rec in records) {
                 // HISTORY-LOG records (the live-HR path is ingestLiveHRPush via routeSecure): every
-                // envelope ring-time advances the drain's in-session continuation cursor (open_oura
+                // envelope ring-time advances the drain's in-session continuation cursor (ext
                 // drain_events tracks the max timestamp of EVERY batch event), and while a continuation
                 // is pending the batch-quiet window stays open as long as records keep arriving.
                 val events = d.ingest(rec)
@@ -2157,7 +2157,7 @@ class OuraLiveSource(
             is OuraEvent.TierB -> {
                 // 0x71 green_ibi_amp FIXTURE CAPTURE (upstream #287/#333): unlike the other Tier-B
                 // tags, EVERY occurrence is logged (up to a flood cap) with its envelope rt, length,
-                // full raw bytes, and the ringverse candidate decode side by side — a verified decoder
+                // full raw bytes, and the ext candidate decode side by side — a verified decoder
                 // needs several real payloads cross-checked against concurrent live-HR R-R. Never
                 // persisted, never scored (OuraStreamMapping drops TierB unconditionally).
                 if (e.value.kind == "green_ibi_amp") {
@@ -2169,9 +2169,9 @@ class OuraLiveSource(
                         val candStr = if (cand != null) {
                             val ibis = cand.samples.drop(1).joinToString(",") { it.ibiMs.toString() }
                             val amps = cand.samples.joinToString(",") { (it.amplitude ?: 0).toString() }
-                            "candidate [ringverse]: shift=${cand.shift} ibis_ms=[$ibis] amps=[$amps]"
+                            "candidate [ext]: shift=${cand.shift} ibis_ms=[$ibis] amps=[$amps]"
                         } else {
-                            "candidate [ringverse]: GATE FAILED (len != 14 or reserved bit set)"
+                            "candidate [ext]: GATE FAILED (len != 14 or reserved bit set)"
                         }
                         log("Oura: 0x71 green_ibi_amp #$greenIbiAmpCount rt=${e.value.ringTimestamp} " +
                             "len=${e.value.rawPayload.size} raw: $hex | $candStr")
@@ -2180,7 +2180,7 @@ class OuraLiveSource(
                         }
                     }
                 } else {
-                    // 0x49 sleep_summary_1 window (ringverse, VALIDATED 2026-07-13: both uint16 LE
+                    // 0x49 sleep_summary_1 window (ext, VALIDATED 2026-07-13: both uint16 LE
                     // fields are MINUTES BEFORE the event time — the tracked sleep window). Stash for
                     // the hypnogram burst of the SAME finalization (it follows right after) and log the
                     // window as an independent cross-check of the reconstruction axis. Tier-B: log-only.
@@ -2193,13 +2193,13 @@ class OuraLiveSource(
                         if (recentSleepWindows049.size > RECENT_SLEEP_WINDOWS_049_CAP) {
                             recentSleepWindows049.subList(0, recentSleepWindows049.size - RECENT_SLEEP_WINDOWS_049_CAP).clear()
                         }
-                        log("Oura: 0x49 sleep window candidate [ringverse] offsets start-${startOff}min " +
+                        log("Oura: 0x49 sleep window candidate [ext] offsets start-${startOff}min " +
                             "end-${endOff}min")
                     }
                     // Other Tier-B tags (real_steps / activity-summary / sleep-summary / smoothed-SpO2,
                     // OURA_PROTOCOL.md s7.3; PR #960): logged ONCE PER KIND with the raw bytes so we can
                     // see whether the ring sends these tags at all and collect capture material - e.g.
-                    // real_steps 0x7E/0x7F was assumed server-flag-gated OFF ([open_oura-feat]), which
+                    // real_steps 0x7E/0x7F was assumed server-flag-gated OFF ([ext-feat]), which
                     // made its absence self-explanatory. That no longer holds: the ring's own status read
                     // came back ENABLED on-device (#1629), so gating does NOT explain why these tags never
                     // arrive, and whether that is the ring's doing or a decode gap is currently unknown.
@@ -2242,7 +2242,7 @@ class OuraLiveSource(
                 }
             }
             is OuraEvent.SleepPeriodInfo -> {
-                // 0x6A sleep_period_info (Tier B - third-party field NAMES [open_ring] over offsets our
+                // 0x6A sleep_period_info (Tier B - third-party field NAMES [ext] over offsets our
                 // own s6.12 already had; see OuraSleepPeriodInfo). Logged with the DECODED values every
                 // time, like 0x50 MET rather than once-per-kind: its cadence is a modest ~5 min and the
                 // series is what the respiration ledger is reconstructed from, sample by sample.
@@ -2526,7 +2526,7 @@ class OuraLiveSource(
         val NOTIFY_UUID: UUID = UUID.fromString(OuraGatt.notifyCharacteristicUUID)
 
         /** Settle time between disabling and re-enabling the notify subscription on the watchdog's
-         *  TOGGLE_NOTIFY step — open_ring's value for the same CCCD round-trip. Swift: `authToggleGap`. */
+         *  TOGGLE_NOTIFY step — ext's value for the same CCCD round-trip. Swift: `authToggleGap`. */
         const val AUTH_TOGGLE_GAP_MS = 2_500L
 
         /** The standard client-characteristic-configuration descriptor (0x2902). */

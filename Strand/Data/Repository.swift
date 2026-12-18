@@ -1939,7 +1939,7 @@ final class Repository: ObservableObject {
     /// real Gen 3 capture the `0x6F` channel spans 81–106 and **47 % of its 22,516 samples read above
     /// 100** (peak at 103–104). Those are genuinely `0x6F` — the sidecar's `unit` tag proves it, and only
     /// 208 `dc_raw` rows land in that band — so they are not contamination. But real SpO2 CANNOT exceed
-    /// 100 %, and open_oura's own pipeline clamps its computed SpO2 to [85, 100]
+    /// 100 %, and ext's own pipeline clamps its computed SpO2 to [85, 100]
     /// (`docs/spo2-calibration.md`, tag `0x8b` path). So a smooth distribution peaking at 103–104 points
     /// at an un-modelled offset/transform in MOVA's `0x6F` decode, NOT at real overshoot. Clamping here
     /// would HIDE that discrepancy behind a flat line at 100; keeping the bound at 110 leaves it visible

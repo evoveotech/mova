@@ -12,7 +12,7 @@ package com.mova.oura
 // THE RECONSTRUCTION: the burst's written codes and interior gaps form a sequence at 30 s/code,
 // ENDING at the anchored burst end. Trailing unwritten flash pad has no elapsed time. Laying the
 // remaining codes backward recovers the real window. The 30 s epoch
-// is triple-confirmed: open_oura's sleepnet.md ("DEEP/LIGHT/REM/WAKE classification at 30-second
+// is triple-confirmed: ext's sleepnet.md ("DEEP/LIGHT/REM/WAKE classification at 30-second
 // intervals"), the observed window math (1,196 codes over a ~10 h night), and the 0x49 summary's
 // window minutes over those same codes. The burst end itself is the matching 0x49 window's TRUE
 // sleep end when available (the write moment trails it by 10–43 min observed) — that pairing lives

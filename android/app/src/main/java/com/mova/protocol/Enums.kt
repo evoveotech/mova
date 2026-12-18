@@ -250,7 +250,7 @@ enum class CommandNumber(val rawValue: Int) {
     // MOVA exposes this only through the explicitly user-started Ground Truth collector.
     TOGGLE_IMU_MODE(106),
     // GET_EXTENDED_BATTERY_INFO (98) — read-only extended battery read (mV etc.). The NUMBER is disputed
-    // (#592): an independent APK decompile reads this family 11 lower (87), while whoomp's table says 98 —
+    // (#592): an independent APK decompile reads this family 11 lower (87), while community research's table says 98 —
     // partially supported by a real WHOOP 5 (fw 50.38.1.0) ANSWERING 98, though with a short stub that
     // could be valid-but-minimal or a generic unknown-command ack. Sent ONLY by probeExtendedBatteryInfo()
     // (user-initiated, Test Centre → Connection gated, never automatic); the raw COMMAND_RESPONSE is

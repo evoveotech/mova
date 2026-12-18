@@ -10,7 +10,7 @@ package com.mova.oura
  *
  * Two cursors, deliberately separate:
  *  - [maxSeenRingTime] tracks EVERY history record (anchored or not) and steers only the in-session
- *    CONTINUATION requests (open_oura `drain_events` advances `start = max_ts + 1` per batch — a
+ *    CONTINUATION requests (ext `drain_events` advances `start = max_ts + 1` per batch — a
  *    non-advancing re-request makes the ring restart its serve: the observed 5x re-serve loop).
  *  - [maxStoredRingTime] tracks only anchored, STORED samples and is the only value the DURABLE
  *    cursor may commit from (honest-data invariant).
@@ -33,7 +33,7 @@ class OuraHistoryDrain {
     var maxSeenRingTime: Long = 0
         private set
 
-    /** History records seen since the last GetEvents request — open_oura's `batch_events` progress test. */
+    /** History records seen since the last GetEvents request — ext's `batch_events` progress test. */
     var eventsSinceLastRequest: Long = 0
         private set
 
@@ -98,7 +98,7 @@ class OuraHistoryDrain {
     }
 
     /**
-     * The cursor for the NEXT in-session GetEvents request, or null to stop (open_oura `drain_events`:
+     * The cursor for the NEXT in-session GetEvents request, or null to stop (ext `drain_events`:
      * `progressed = batch_events > 0 && next > start; if !progressed break`). Re-sending a
      * non-advancing cursor makes the ring RESTART serving from it, so a flat batch ends the drain
      * instead of retrying. On advance, the batch counter re-arms for the next request's progress test.

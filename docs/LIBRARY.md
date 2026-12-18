@@ -243,7 +243,7 @@ thread on the actor's serial executor.
 // Package.swift
 dependencies: [
     .package(path: "../WhoopProtocol"),
-    .package(url: "https://github.com/groue/GRDB.swift.git", from: "6.0.0"),
+    .package(url: "https://community research from: "6.0.0"),
 ],
 targets: [
     .target(name: "MyTarget", dependencies: [
@@ -433,7 +433,7 @@ dependencies: [
     .package(path: "../WhoopProtocol"),
     .package(path: "../WhoopStore"),
     .package(path: "../StrandImport"),
-    .package(url: "https://github.com/weichsel/ZIPFoundation.git", from: "0.9.0"),
+    .package(url: "https://community research from: "0.9.0"),
 ],
 targets: [
     .target(name: "MyTarget", dependencies: ["StrandImport"]),

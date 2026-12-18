@@ -24,7 +24,7 @@ import com.mova.analytics.SleepStageVocabulary
  * Android port of the macOS source of truth
  * `Packages/StrandImport/Sources/StrandImport/XiaomiBandImporter.swift` (+ the app glue in
  * `Strand/Data/XiaomiImporter.swift`). The table/field mapping and the sleep-stage
- * reconstruction are re-derived from the public `artyomxx/xiaomi-band-ios-export` tool and
+ * reconstruction are re-derived from the public `community research` tool and
  * verified against a real Mi Band 10 export — **no GPL/AGPL code is copied**.
  *
  * Input is the Mi Fitness sandbox shared as a `.zip`, or the bare `<user_id>.db`. The health

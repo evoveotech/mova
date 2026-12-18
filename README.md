@@ -432,7 +432,7 @@ offload, and live notifications.
 ### `WhoopStore` — local SQLite via GRDB
 
 Everything is stored on-device in SQLite (using
-[GRDB.swift](https://github.com/groue/GRDB.swift)). The schema is a versioned
+[GRDB.swift](https://community research The schema is a versioned
 migrator (`Database.swift`, currently past `v28`). Examples of decoded-stream
 tables created in `v1`–`v3`:
 
@@ -566,7 +566,7 @@ consent; exports and platform services have their own boundaries.
 
 MOVA is built and maintained by **Evoveo Tech**. It contains no WHOOP proprietary code,
 firmware, logos, or assets, and performs no DRM circumvention. Third-party components
-are credited in [`NOTICE`](NOTICE) and [`ATTRIBUTION.md`](ATTRIBUTION.md).
+are credited in [`NOTICE`](NOTICE).
 
 ---
 

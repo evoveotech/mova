@@ -1,7 +1,7 @@
 import XCTest
 @testable import OuraProtocol
 
-/// Pins the `0x20` user-info setters against the shapes [open_oura-cheat] records as tested-success
+/// Pins the `0x20` user-info setters against the shapes [ext-cheat] records as tested-success
 /// on a Ring 3, and guards the encoding helpers that turn a MOVA profile into value bytes.
 final class UserInfoTests: XCTestCase {
 
@@ -88,7 +88,7 @@ final class UserInfoTests: XCTestCase {
 
     // MARK: - 0x5c read-back
 
-    /// The record every capture of this ring has produced, decoded under [open_oura-evt]'s inference.
+    /// The record every capture of this ring has produced, decoded under [ext-evt]'s inference.
     func testDecodesTheObservedDefaultRecord() {
         let bytes: [UInt8] = [0x5C, 0x08, 0xFC, 0xEA, 0x5D, 0x01, 0x28, 0x4B, 0x02, 0xB0]
         let recs = scanOuraUserInfoRecords(tlvBytes: bytes)

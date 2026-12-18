@@ -11,7 +11,7 @@ import Foundation
 // THE RECONSTRUCTION: the burst's written codes and interior gaps form a sequence at 30 s/code,
 // ENDING at the anchored burst end. Trailing unwritten flash pad has no elapsed time. Laying the
 // remaining codes backward from the end recovers the real window. The
-// 30 s epoch is triple-confirmed: open_oura's sleepnet.md ("DEEP/LIGHT/REM/WAKE classification at
+// 30 s epoch is triple-confirmed: ext's sleepnet.md ("DEEP/LIGHT/REM/WAKE classification at
 // 30-second intervals"), the observed window math (1,196 codes over a ~23:35-09:00 night), and the
 // 0x49 summary's 600-minute window over those same 1,196 codes (~30.1 s/code).
 //

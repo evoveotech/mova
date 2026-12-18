@@ -76,7 +76,7 @@ object OuraStreamMapping {
 
                 is OuraEvent.Hrv -> {
                     // The ring's OWN 0x5D 5-min bucket: avg HR (bpm) + avg RMSSD (ms), both u8, no scaling
-                    // (layout pinned to open_oura's (u8 hr, u8 rmssd) pairs — honestly labelled now). NOT
+                    // (layout pinned to ext's (u8 hr, u8 rmssd) pairs — honestly labelled now). NOT
                     // Oura's readiness score, and NOT used as MOVA's RMSSD (that comes from `rr`). Keys/values
                     // IDENTICAL to the Swift twin so both platforms emit the same OURA_HRV payload.
                     //

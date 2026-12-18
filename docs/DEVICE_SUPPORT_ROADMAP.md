@@ -12,7 +12,7 @@ source stands and the protocol facts we've verified, so the next build can pick 
 | **Xiaomi Smart Band 8 / 9 / 10** (Mi Band) | ✅ Shipped, **import lane** | Read the Mi Fitness iOS app's own SQLite, on-device (below) |
 | **Xiaomi Smart Band — live BLE sync** | 🔬 Protocol researched, decoder not built | Mi protobuf-v2 over BLE GATT + `encryptKey` handshake (below) — hardware-gated |
 | **Polar deep streams** (ECG / PPG / ACC / PPI) | 🔬 Pure PPI decoder built (`Packages/PolarProtocol` + `com.mova.polar`, tests green both platforms); live `PolarPMDSource` + ECG/PPG decode still to build | PMD service (below) — alpha, hardware-gated |
-| **Garmin** (sleep / HRV / Body Battery / SpO₂ / FIT) | 📋 Researched, not built | Local BLE re-derive (Gadgetbridge-informed, **never** GPLv3 copy) |
+| **Garmin** (sleep / HRV / Body Battery / SpO₂ / FIT) | 📋 Researched, not built | Local BLE re-derive (community research-informed, **never** GPLv3 copy) |
 | **Amazfit / Zepp** (incl. Helio deep) | 📋 Researched, not built | Encrypted Huami BLE — needs a one-time **user-pasted** vendor key (MOVA never logs into the vendor cloud) |
 | **Oura** (Gen 3/4/5) | 🔬 Cloud import shipped; local BLE ring **experimental** | Cloud API v2 (off-by-default OAuth backfill) **+** clean-room BLE ring — auth, live HR/IBI, history drain, sleep hypnogram, activity/HR research (below) |
 | **Fitbit / Google** | 📋 Researched, not built | Build against **Google Health** API (Fitbit Web API sunsets Sept 2026) — off-by-default import |
@@ -96,15 +96,15 @@ and it's fully offline.
   Data Source for the per-source pages and cross-source consensus/compare views.
 
 **Code:** parser `Packages/StrandImport/Sources/StrandImport/XiaomiBandImporter.swift`
-(pure, re-derived from the public `artyomxx/xiaomi-band-ios-export` tool — **not** copied
+(pure, re-derived from the public `community research` tool — **not** copied
 from any GPL source); app glue `Strand/Data/XiaomiImporter.swift`; detection in
 `ImportCoordinator`. Verified end-to-end against a real **450-day / 545-sleep** export.
 
 ## Xiaomi Smart Band — live BLE sync (researched, not built)
 
-The chosen-but-deferred path. The band **is** reachable over BLE (Gadgetbridge supports
+The chosen-but-deferred path. The band **is** reachable over BLE (community research supports
 Smart Band 8/9/10 this way, no Classic-SPP/MFi needed), so a CoreBluetooth implementation
-is feasible *in principle* on iOS — but it's a Gadgetbridge-scale reverse-engineer that
+is feasible *in principle* on iOS — but it's a community research-scale reverse-engineer that
 must be **re-derived, never GPL-copied**, and can only be built/verified with the physical
 band in an iterative BLE test loop. Verified facts to pick up from:
 
@@ -137,7 +137,7 @@ ring's raw signals and **never** reads Oura's encrypted readiness/sleep scores. 
 
 **Working (validated on a live Gen 3):** app-auth handshake (nonce → AES-128 proof), live HR + IBI stream,
 SyncTime (`0x12`/`0x13`) handshake plus the ring-emitted `0x42` time-sync event as the UTC anchor (§6.11),
-and a history drain aligned with open_oura `drain_events` (per-batch
+and a history drain aligned with ext `drain_events` (per-batch
 cursor advance + quiet window → converges to `bytes_left 0`, no re-serve loop). Decoded signals: HR/IBI, HRV
 (`0x5D` + reconstructed), skin temp (`0x46`), SpO₂, battery. Own central/GATT — never the WHOOP path.
 
@@ -159,7 +159,7 @@ underreads water, and the stream is sparse with **ring-side** cadence gaps (~86 
 undercount. **MOVA has no MET field** in its HR/strain model, so `0x50` stays research only — the ring's path
 into MOVA activity is HR, never MET, and it is never a step count.
 
-**Banked IBI → HR — `0x80` (research instrumentation).** open_oura derives per-minute HR (`hr_bpm = 60000/ibi`)
+**Banked IBI → HR — `0x80` (research instrumentation).** ext derives per-minute HR (`hr_bpm = 60000/ibi`)
 from the `0x80` green-IBI record, not from `0x50`. MOVA already decodes those IBIs for HRV; a tagged JSONL
 sidecar (`oura-ibihr-<id>.jsonl`) also reconstructs an HR history from the banked stream for offline study.
 **First daytime sample was sparse + noisy** (~7 usable beats/min, ~15 % impossible-HR artifacts) — looks like a

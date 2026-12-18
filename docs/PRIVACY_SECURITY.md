@@ -79,9 +79,9 @@ The package manifests reference dependency *download* URLs that Swift Package Ma
 resolves at build time, never at runtime:
 
 ```
-Packages/WhoopStore/Package.swift   → https://github.com/groue/GRDB.swift.git
-Packages/StrandImport/Package.swift → https://github.com/weichsel/ZIPFoundation.git
-Packages/NoopLocalAccess/Package.swift → https://github.com/groue/GRDB.swift.git
+Packages/WhoopStore/Package.swift   → https://community research
+Packages/StrandImport/Package.swift → https://community research
+Packages/NoopLocalAccess/Package.swift → https://community research
 ```
 
 GRDB.swift is the SQLite layer; ZIPFoundation is the archive reader used by the
@@ -684,8 +684,8 @@ hardware the user owns, used for interoperability:
 - **`WHOOP 5.0 protocol research`** — the WHOOP 5.0 protocol (the `fd4b0001-…` service family, the
   CRC16-Modbus header, and the "puffin" packet types) the v5 decode path is ported
   from.
-- **`groue/GRDB.swift`** — the SQLite persistence layer.
-- **`weichsel/ZIPFoundation`** — the archive reader used by the importers.
+- **`community research`** — the SQLite persistence layer.
+- **`community research`** — the archive reader used by the importers.
 
 See [Attribution](../README.md#attribution) and [Disclaimer](../README.md#disclaimer) for the full attribution and good-faith
 notice. MOVA contains no WHOOP proprietary code, firmware, binaries, logos, or

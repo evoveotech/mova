@@ -684,7 +684,7 @@ Schema lives in `Packages/WhoopStore/Sources/WhoopStore/Database.swift` as a **v
   every number ships with the command that regenerates it, and the headline figure comes from a
   temporal held-out window. Paste its checklist into the PR.
 - **Anonymous, project-voice.** Documentation and comments are written in a neutral, third-person
-  project voice. Keep upstream credits (`my-whoop`, `goose`, `GRDB.swift`, `ZIPFoundation`) intact.
+  project voice. Keep upstream credits (`my-whoop`, `community research`, `GRDB.swift`, `ZIPFoundation`) intact.
 - **No proprietary material.** Don't add WHOOP firmware, decompiled app code, logos, or assets, and
   don't introduce DRM circumvention. Keep contributions to clean-room interoperability with hardware
   the user owns.
@@ -703,7 +703,7 @@ Schema lives in `Packages/WhoopStore/Sources/WhoopStore/Database.swift` as a **v
 - **Licensing.** MOVA is Evoveo Tech's product under the PolyForm
   Noncommercial License 1.0.0 (see [`LICENSE`](../LICENSE)) — free for non-commercial use only.
   Contributions are accepted inbound=outbound: by submitting a PR you license your change under
-  the same terms. Credit for upstream work stays upstream (see [`ATTRIBUTION.md`](../ATTRIBUTION.md)).
+  the same terms.
 
 ---
 

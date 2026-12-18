@@ -3,7 +3,7 @@ import WhoopProtocol
 
 /// Curated, SAFE WHOOP command set for *sending* to the strap.
 ///
-/// Raw values are the on-wire command codes (from whoomp/scripts/packet.py `CommandNumber`).
+/// Raw values are the on-wire command codes (from community research/scripts/packet.py `CommandNumber`).
 /// This is intentionally a *subset*: DESTRUCTIVE commands that wipe data or brick the strap
 /// (firmware load/DFU, force-trim, ship-mode, fuel-gauge reset) stay deliberately EXCLUDED so the
 /// in-app command sender can never form those bytes.
@@ -79,8 +79,8 @@ public enum WhoopCommand: UInt8, CaseIterable {
     case startRawData          = 81
     case stopRawData           = 82
     /// UNCONFIRMED number (#592): no build in this repo's history has ever SENT 96 (`git log -S` finds no
-    /// send site), so the value rests on whoomp's table alone — an independent APK decompile reads this
-    /// family 11 lower (85/86/87). Two mechanisms could explain that shift without whoomp being wrong: the
+    /// send site), so the value rests on community research's table alone — an independent APK decompile reads this
+    /// family 11 lower (85/86/87). Two mechanisms could explain that shift without community research being wrong: the
     /// EVENT space has HIGH_FREQ_SYNC_PROMPT/ENABLED/DISABLED at exactly 96/97/98 (a decompile reading a
     /// neighbouring table lands −11), or enum ordinals vs wire values (ordinal drift grows with value,
     /// matching the reporter's low anchor 29 agreeing while 96 reads −11). Unresolved — see #592.
@@ -310,7 +310,7 @@ public enum WhoopCommand: UInt8, CaseIterable {
 
     /// Build a complete, framed COMMAND packet ready to write to char 61080002.
     ///
-    /// Layout (verified against whoomp's WhoopPacket.framed_packet):
+    /// Layout (verified against community research's WhoopPacket.framed_packet):
     /// `[0xAA][len u16 LE][crc8(len bytes)][type=35][seq][cmd][payload...][crc32 LE]`
     /// - `len` = (3 + payload.count) + 4  (inner type+seq+cmd+payload, plus the 4 envelope bytes)
     /// - `crc8` is over the 2 length bytes only

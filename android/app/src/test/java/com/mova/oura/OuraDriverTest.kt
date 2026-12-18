@@ -237,7 +237,7 @@ class OuraDriverTest {
         )
 
         // More data -> continuation fetch at the ADVANCED cursor, SAME shape as the initial request
-        // (max 255, open_oura drain_events). The old max=0 "ack" made the ring restart its serve.
+        // (max 255, ext drain_events). The old max=0 "ack" made the ring restart its serve.
         val cont = d.nextStep(OuraTransition.HistoryCursorAdvanced(cursor = 0x12345678L, moreData = true))
         assertEquals(1, cont.size)
         assertArrayEquals(
@@ -253,8 +253,8 @@ class OuraDriverTest {
 
     @Test
     fun testSyncTimeCommandIsU64SecondsPlusTz() {
-        // 12 09 <unix_seconds:8 LE> <tz:1> (s5.4, ringverse/open_oura layout — on-device proven; the
-        // old open_ring token/counter/0xF6 guess never anchored on real hardware).
+        // 12 09 <unix_seconds:8 LE> <tz:1> (s5.4, ext/ext layout — on-device proven; the
+        // old ext token/counter/0xF6 guess never anchored on real hardware).
         val cmd = OuraCommands.syncTime(0x1061BCL, tzHalfHours = 4)
         assertEquals("sync_time", cmd.label)
         assertArrayEquals(

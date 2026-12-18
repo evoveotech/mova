@@ -384,7 +384,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
     private var greenIbiAmpLengths: Set<Int> = []
     private static let greenIbiAmpLogCap = 50
 
-    /// The recent 0x49 sleep_summary_1 windows (ringverse: start/end offsets in MINUTES BEFORE the event
+    /// The recent 0x49 sleep_summary_1 windows (ext: start/end offsets in MINUTES BEFORE the event
     /// time), stashed so the hypnogram burst each one belongs to can anchor its END at the TRUE sleep end
     /// (`event − end_offset`) instead of the SleepNet WRITE moment. Validated 2026-07-13: the write
     /// trailed the real sleep end by 43 min, shifting the whole reconstructed night +43 min; the 0x49
@@ -670,7 +670,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
     // arrive by. Neither temp nor SpO2 is ever pushed live on this hardware; both are banked overnight and
     // retrievable only by asking the ring for its history.
 
-    /// The GetEvents resume cursor — a CLIENT-managed event-envelope ring-time (open_oura
+    /// The GetEvents resume cursor — a CLIENT-managed event-envelope ring-time (ext
     /// `nextEventToSync`), loaded from `OuraHistoryCursorStore` on connect and COMMITTED only when a
     /// drain completes (from `maxStoredRingTime`). 0 = fetch everything the ring has banked.
     ///
@@ -702,12 +702,12 @@ public final class OuraLiveSource: NSObject, ObservableObject {
     private var currentSyncAnchor: (ringTicks: UInt32, unixSeconds: Int64)?
     /// Wall-clock start of the current drain; `drain`'s deadline guard force-stops one running too long.
     private var drainStartedAt: Date?
-    /// The cursor the LAST GetEvents request was issued at — the `start` of open_oura's progress test
+    /// The cursor the LAST GetEvents request was issued at — the `start` of ext's progress test
     /// (`next > start`). Continuation requests must advance past it or the drain stops.
     private var lastRequestCursor: UInt32 = 0
     /// True between a `0x11` summary that wants more data and the batch-quiet continuation request. The
     /// ring emits the summary EARLY (observed before its batch finished streaming), so the next request
-    /// waits for the stream to go quiet — open_oura's `transact()` collects until a 1.5 s silence for the
+    /// waits for the stream to go quiet — ext's `transact()` collects until a 1.5 s silence for the
     /// same reason. Re-requesting mid-stream at a stale cursor restarts the ring's serve (the re-serve loop).
     private var pendingContinuation = false
     /// Debounce for the batch-quiet window: restarted on every history record while a continuation is
@@ -772,11 +772,11 @@ public final class OuraLiveSource: NSObject, ObservableObject {
         historyFetchTimer = nil
     }
 
-    /// Handle a `0x11` GetEvents summary (open_oura `EventBatchSummary`): the drain continues while
+    /// Handle a `0x11` GetEvents summary (ext `EventBatchSummary`): the drain continues while
     /// `bytes_left > 0` and is complete at `bytes_left == 0`. The response's byte-count is NEVER persisted
     /// — persisting it and comparing byte-counts across sessions as clocks was the #91 re-dump loop.
     ///
-    /// The durable resume point (open_oura `nextEventToSync`) is the newest STORED history sample's
+    /// The durable resume point (ext `nextEventToSync`) is the newest STORED history sample's
     /// ring-time (`maxStoredRingTime`), committed here when the drain completes. A genuine ring reboot is
     /// caught by `sawPreResumeData` — a stored sample OLDER than where we sought means the ring's clock
     /// reset (or it ignored the seek), so next connect does a full pull rather than resume from a
@@ -803,13 +803,13 @@ public final class OuraLiveSource: NSObject, ObservableObject {
         // More data behind this batch. Do NOT re-request yet: the ring emits the 0x11 summary EARLY
         // (observed arriving before its batch finished streaming), and a mid-stream request at a stale
         // cursor restarts the serve from that cursor (the 5x same-window re-serve, 2026-07-12). Wait for
-        // the batch to go quiet, then continue from max-seen-ring-time + 1 (open_oura drain_events).
+        // the batch to go quiet, then continue from max-seen-ring-time + 1 (ext drain_events).
         pendingContinuation = true
         restartBatchQuietTimer()
     }
 
     /// The batch went quiet after a more-data summary: issue the next GetEvents at the ADVANCED cursor,
-    /// or end the drain when the batch made no progress (open_oura `!progressed → break` — re-sending a
+    /// or end the drain when the batch made no progress (ext `!progressed → break` — re-sending a
     /// non-advancing cursor is exactly what loops the ring).
     private func continueDrainAfterQuiet() {
         stopBatchQuietTimer()
@@ -1042,7 +1042,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
 
     /// Persist a closed hypnogram burst with its RECONSTRUCTED time axis: codes laid backward at the
     /// 30 s SleepNet epoch from the anchored burst END. The end is the matching 0x49 window's TRUE
-    /// sleep end (`event − end_offset` min, ringverse-validated within minutes of the wearer's report)
+    /// sleep end (`event − end_offset` min, ext-validated within minutes of the wearer's report)
     /// when one arrived in the same finalization burst; otherwise the last record's envelope time (the
     /// analysis WRITE moment — observed trailing the real sleep end by 10–43 min, so 0x49 wins when
     /// available). Logs the reconstructed window + stage minutes so a capture is self-evident.
@@ -1196,7 +1196,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
         pendingUnanchoredBursts.removeAll()
     }
 
-    /// Record a STORED history sample's ring-time toward the resume cursor (open_oura `nextEventToSync`).
+    /// Record a STORED history sample's ring-time toward the resume cursor (ext `nextEventToSync`).
     /// Called only where a sample resolved a REAL anchored time and was enqueued — never for a no-anchor
     /// wall-clock fallback. Also flags a reboot: a real sample older than where we sought this fetch.
     private func noteStoredHistoryRingTime(_ rt: UInt32) {
@@ -1795,7 +1795,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
     /// per full drain, and zero in some), so this costs nothing when nothing happens and is the only
     /// readout the write experiment has. Nothing here persists, scores, or acts on the values.
     ///
-    /// Field names are [open_oura-evt]'s INFERENCE (`_status: inferred`), so the raw four bytes are
+    /// Field names are [ext-evt]'s INFERENCE (`_status: inferred`), so the raw four bytes are
     /// printed first and the named split second — if the inference is wrong, the log still carries the
     /// evidence to re-derive it.
     private func observeUserInfoRecords(in bytes: [UInt8]) {
@@ -1807,7 +1807,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
             log("Oura: 0x5c user_information raw=\(rec.rawHex) rt=\(rec.ringTimestamp)"
                 + (rec.isFirmwareDefault ? " (FIRMWARE DEFAULTS)" : " (NOT the firmware defaults)")
                 + (changed ? " CHANGED from \(lastUserInfoRecord?.rawHex ?? "?")" : "")
-                + " | inferred [open_oura-evt]: age=\(rec.ageYears) weight=\(rec.weightKg)kg"
+                + " | inferred [ext-evt]: age=\(rec.ageYears) weight=\(rec.weightKg)kg"
                 + " sex=\(rec.sexCode) height=\(rec.heightCm)cm" + sinceWrite)
             lastUserInfoRecord = rec
             // One readout per write is the experiment; keep the marker so a SECOND 0x5c in the same
@@ -1909,7 +1909,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
                 }
                 startReengageTimer()
                 startHistoryFetchTimer()
-                // §5.3 step 1 / open_oura sync recipe: hand the ring the current UTC BEFORE draining
+                // §5.3 step 1 / ext sync recipe: hand the ring the current UTC BEFORE draining
                 // history so it can emit a usable 0x42 time-sync anchor (§5.5). Without this a short
                 // resume drain carries NO 0x42 at all — every fetched record stays "[no anchor yet]",
                 // the night's hypnogram gets wall-clock-stamped at connect time, and the resume cursor
@@ -2055,7 +2055,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
 
     /// Fold TLV records decoded from the notify stream — these are HISTORY-LOG records (the live-HR path
     /// is `ingestLiveHRPush`): every envelope ring-time advances the drain's in-session continuation
-    /// cursor (open_oura `drain_events` tracks the max timestamp of EVERY batch event), and while a
+    /// cursor (ext `drain_events` tracks the max timestamp of EVERY batch event), and while a
     /// continuation is pending the batch-quiet window stays open as long as records keep arriving.
     private func ingestHistory(_ events: [OuraEvent]) {
         guard !events.isEmpty else { return }
@@ -2296,7 +2296,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
                 // 0x71 green_ibi_amp FIXTURE CAPTURE (#287/#333): unlike the other Tier-B tags,
                 // EVERY occurrence is logged (up to a flood cap) with its anchored time, envelope rt,
                 // length, and full raw bytes — a verified decoder needs several real payloads (5 IBI
-                // deltas + 6 amplitudes + [2:0] shift per open_oura decode_green_ibi_and_amp), and the
+                // deltas + 6 amplitudes + [2:0] shift per ext decode_green_ibi_and_amp), and the
                 // anchored time is what aligns each record with concurrent live-HR R-R (the ground truth).
                 // Never persisted, never scored (OuraStreamMapping drops .tierB unconditionally).
                 if summary.kind == "green_ibi_amp" {
@@ -2307,16 +2307,16 @@ public final class OuraLiveSource: NSObject, ObservableObject {
                         let when = utc.map { Self.cursorDateFormatter.string(from: Date(timeIntervalSince1970: TimeInterval($0))) } ?? "no anchor yet"
                         let hex = summary.rawPayload.map { String(format: "%02x", $0) }.joined(separator: " ")
                         var line = "Oura: 0x71 green_ibi_amp #\(greenIbiAmpCount) [\(when)] rt=\(summary.ringTimestamp) len=\(summary.rawPayload.count) raw: \(hex)"
-                        // Side-by-side CANDIDATE decode (ringverse p_green_ibi_and_amp @0x503960, Tier-B):
+                        // Side-by-side CANDIDATE decode (ext p_green_ibi_and_amp @0x503960, Tier-B):
                         // printed for the R-R cross-check only, never stored. nil = gate failed (length /
                         // reserved bit), which is itself capture evidence.
                         if let cand = OuraDecoders.decodeGreenIBIAmpCandidate(payload: summary.rawPayload,
                                                                               ringTimestamp: summary.ringTimestamp) {
                             let ibis = cand.samples.dropFirst().map { String($0.ibiMs) }.joined(separator: ",")
                             let amps = cand.samples.map { String($0.amplitude ?? 0) }.joined(separator: ",")
-                            line += " | candidate [ringverse]: shift=\(cand.shift) ibis_ms=[\(ibis)] amps=[\(amps)]"
+                            line += " | candidate [ext]: shift=\(cand.shift) ibis_ms=[\(ibis)] amps=[\(amps)]"
                         } else {
-                            line += " | candidate [ringverse]: GATE FAILED (len != 14 or reserved bit set)"
+                            line += " | candidate [ext]: GATE FAILED (len != 14 or reserved bit set)"
                         }
                         log(line)
                         if greenIbiAmpCount == Self.greenIbiAmpLogCap {
@@ -2325,7 +2325,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
                     }
                     break
                 }
-                // 0x49 sleep_summary_1 window candidate (ringverse, VALIDATED against our own samples:
+                // 0x49 sleep_summary_1 window candidate (ext, VALIDATED against our own samples:
                 // 600/10 on the 2026-07-11→12 night = write−600 min → write−10 min = 23:30→09:20, matching
                 // the reconstructed hypnogram): both uint16 LE fields are MINUTES BEFORE the event time —
                 // start_offset / end_offset of the ring's tracked sleep window. Logged EVERY occurrence
@@ -2345,15 +2345,15 @@ public final class OuraLiveSource: NSObject, ObservableObject {
                     if let utc = driver.unixSeconds(forRingTimestamp: summary.ringTimestamp) {
                         let startStr = Self.cursorDateFormatter.string(from: Date(timeIntervalSince1970: TimeInterval(utc - startOff * 60)))
                         let endStr = Self.cursorDateFormatter.string(from: Date(timeIntervalSince1970: TimeInterval(utc - endOff * 60)))
-                        log("Oura: 0x49 sleep window candidate [ringverse] \(startStr) -> \(endStr) (event-\(startOff)/-\(endOff) min)")
+                        log("Oura: 0x49 sleep window candidate [ext] \(startStr) -> \(endStr) (event-\(startOff)/-\(endOff) min)")
                     } else {
-                        log("Oura: 0x49 sleep window candidate [ringverse] offsets start-\(startOff)min end-\(endOff)min [no anchor yet]")
+                        log("Oura: 0x49 sleep window candidate [ext] offsets start-\(startOff)min end-\(endOff)min [no anchor yet]")
                     }
                 }
                 // Other Tier-B tags (real_steps / activity-summary / sleep-summary / smoothed-SpO2,
                 // OURA_PROTOCOL.md s7.3; PR #960): logged ONCE PER KIND with the raw bytes so we can see
                 // whether the ring sends these tags at all and collect capture material - e.g. real_steps
-                // 0x7E/0x7F is server-flag-gated OFF by default ([open_oura-feat]), so its continued
+                // 0x7E/0x7F is server-flag-gated OFF by default ([ext-feat]), so its continued
                 // absence here is the ring's doing, not a decode gap.
                 if !loggedTierBKinds.contains(summary.kind) {
                     loggedTierBKinds.insert(summary.kind)
@@ -2411,7 +2411,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
                 }
 
             case .sleepPeriodInfo(let info):
-                // 0x6A sleep_period_info (Tier B - third-party field NAMES [open_ring] over offsets our
+                // 0x6A sleep_period_info (Tier B - third-party field NAMES [ext] over offsets our
                 // own §6.12 already had; see OuraSleepPeriodInfo). Logged with the DECODED values every
                 // time, like 0x50 MET rather than once-per-kind: its cadence is a modest ~5 min and the
                 // series is what the respiration ledger is reconstructed from, sample by sample.
@@ -2539,7 +2539,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
     // MARK: - Auth watchdog (#2304)
 
     /// Settle time between disabling and re-enabling the notify subscription on the `.toggleNotify`
-    /// step — open_ring's value for the same CCCD round-trip.
+    /// step — ext's value for the same CCCD round-trip.
     private static let authToggleGap: TimeInterval = 2.5
 
     /// Start (or restart) the nonce clock: called on every `get_nonce` write of the session — the `.ready`
@@ -3239,7 +3239,7 @@ extension OuraLiveSource: @preconcurrency CBPeripheralDelegate {
                 handleHistorySummary(summary)
             }
         }
-        // The `0x13` SyncTime response is ALSO an outer frame (ringverse BLE.md), peeked the same
+        // The `0x13` SyncTime response is ALSO an outer frame (ext BLE.md), peeked the same
         // non-destructive way: it carries the ring's CURRENT clock counter, which paired with the host
         // wall-clock right now is a DETERMINISTIC anchor — the 0x42 record is only logged when the ring
         // actually adjusts its clock, so an already-synced ring can serve a whole drain with no anchor
@@ -3362,7 +3362,7 @@ extension OuraLiveSource: @preconcurrency CBPeripheralDelegate {
         return true
     }
 
-    /// Anchor from the 0x13 SyncTime response (ringverse BLE.md `13 05 <device_ts:4LE> <status:1>`):
+    /// Anchor from the 0x13 SyncTime response (ext BLE.md `13 05 <device_ts:4LE> <status:1>`):
     /// the ring's clock counter at the moment it processed our SyncTime, paired with the host wall-clock
     /// at receipt. The tick unit is disambiguated against a known ring-time
     /// (OuraDriver.syncTimeAnchorCandidate — raw ticks vs seconds×10: exactly one must be plausible, or,

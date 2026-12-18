@@ -34,7 +34,7 @@ final class DecoderGoldenTests: XCTestCase {
 
     func testGreenIBIQuality0x80RealCapture() {
         // Real 0x80 record from an overnight capture: 7 samples. Six are quality 1 and form a clean
-        // ~70 bpm train; the 7th (846 ms) is quality 3 and must be rejected. Validated against open_oura.
+        // ~70 bpm train; the 7th (846 ms) is quality 3 and must be rejected. Validated against ext.
         let rec = record("801202000100698c660e652a6a09670f6d2b693e")
         let ibis = OuraDecoders.decodeGreenIBIQuality(rec)
         XCTAssertEqual(ibis?.map { $0.ibiMs }, [844, 822, 810, 849, 831, 875])
@@ -45,7 +45,7 @@ final class DecoderGoldenTests: XCTestCase {
     func testIBIAmplitude0x60RealCapture() {
         // Real 0x60 record from an overnight capture: six IBIs forming a coherent ~60 bpm train under
         // the byte-scatter layout (the old linear-bitstream decode scrambled all but the first).
-        // Validated against open_oura parse_api_ibi_and_amplitude_event.
+        // Validated against ext parse_api_ibi_and_amplitude_event.
         let rec = record("601202000100807b77757a78e4ddccd4e8d79d33")
         let ibis = OuraDecoders.decodeIBIAmplitude(rec)
         XCTAssertEqual(ibis?.map { $0.ibiMs }, [1028, 987, 958, 938, 976, 967])
@@ -204,7 +204,7 @@ final class DecoderGoldenTests: XCTestCase {
     // MARK: - 0x4E sleep phase (2-bit codes MSB-first; header byte skipped)
 
     func testSleepPhase0x4E() {
-        // header 0x00, phase byte 0x6C = bits 01 10 11 00 = codes 1,2,3,0. Per open_oura's VALIDATED
+        // header 0x00, phase byte 0x6C = bits 01 10 11 00 = codes 1,2,3,0. Per ext's VALIDATED
         // mapping (0=deep, 1=light, 2=rem, 3=awake) -> light, rem, awake, deep.
         let rec = record("4e0602000100006c")
         let phases = OuraDecoders.decodeSleepPhase(rec)
@@ -339,7 +339,7 @@ final class DecoderGoldenTests: XCTestCase {
     // MARK: - 0x47 motion events (averaged accel vector)
 
     func testMotionEvents0x47() {
-        // open_oura decode_motion vector: body [0x6f,0x0c,0x1d,0x07,0x0c,0x07].
+        // ext decode_motion vector: body [0x6f,0x0c,0x1d,0x07,0x0c,0x07].
         // byte0 0x6f: orientation = 0x6f>>5 = 3, motion_seconds = 0x6f&0x1f = 15.
         // avg x/y/z = 12/29/7 signed ×8 = 96/232/56. low=0x0c&0x3f=12, high=0x07&0x3f=7.
         let rec = OuraRecord(type: OuraEventTag.motion.rawValue, ringTimestamp: rt,
@@ -361,7 +361,7 @@ final class DecoderGoldenTests: XCTestCase {
     }
 
     func testMotionEvents0x47IntensityValidityBitRejectsRecord() {
-        // A set 0x40 bit in the intensity byte means INVALID per open_oura → the whole record decodes nil.
+        // A set 0x40 bit in the intensity byte means INVALID per ext → the whole record decodes nil.
         XCTAssertNil(OuraDecoders.decodeMotionEvents(   // byte5 0x47 has 0x40 set
             OuraRecord(type: OuraEventTag.motion.rawValue, ringTimestamp: rt, payload: [0x00, 0, 0, 0, 0x00, 0x47])))
         XCTAssertNil(OuraDecoders.decodeMotionEvents(   // byte4 0x40 set
@@ -475,9 +475,9 @@ final class DecoderGoldenTests: XCTestCase {
         XCTAssertEqual(hr, OuraHR(ringTimestamp: rt, bpm: 59, ibiMs: 1025))
     }
 
-    // MARK: - 0x71 green_ibi_and_amp CANDIDATE decode (ringverse @0x503960, #287)
+    // MARK: - 0x71 green_ibi_and_amp CANDIDATE decode (ext @0x503960, #287)
 
-    /// Inverse of the firmware's scrambled packing (ringverse `p_green_ibi_and_amp`): middle-8 bytes
+    /// Inverse of the firmware's scrambled packing (ext `p_green_ibi_and_amp`): middle-8 bytes
     /// at p[4..0] (ds0..ds4), amplitude bytes p[6..10] carry the mantissa in bits [7:1] and the
     /// PAIRED IBI's low bit in bit [0] (ds4..ds0 order), bits [2:1] of ds1..ds4 pack into p[12]
     /// two bits at a time, ds0's into p[13] bits [7:6] alongside the shift field.

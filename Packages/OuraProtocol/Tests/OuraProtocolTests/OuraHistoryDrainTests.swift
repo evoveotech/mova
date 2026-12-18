@@ -208,7 +208,7 @@ final class OuraHistoryDrainTests: XCTestCase {
         XCTAssertTrue(d.onSummary(bytesLeft: 1000, moreData: true, elapsedSeconds: 1))
     }
 
-    // MARK: in-session continuation cursor (open_oura drain_events `progressed`)
+    // MARK: in-session continuation cursor (ext drain_events `progressed`)
 
     func testContinuationCursorAdvancesPastMaxSeen() {
         var d = OuraHistoryDrain()

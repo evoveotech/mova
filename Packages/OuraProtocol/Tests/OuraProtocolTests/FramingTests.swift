@@ -2,7 +2,7 @@ import XCTest
 @testable import OuraProtocol
 
 /// Framing tests: outer command/response frames, the 0x2F secure-session sub-frame, and the TLV
-/// inner-record parse — open_oura's ONE-packet-per-notification model (lenient `len`, no buffering,
+/// inner-record parse — ext's ONE-packet-per-notification model (lenient `len`, no buffering,
 /// no multi-record loop, no byte-drop resync).
 final class FramingTests: XCTestCase {
     private func bytes(_ s: String) -> [UInt8] {
@@ -145,7 +145,7 @@ final class FramingTests: XCTestCase {
         XCTAssertNil(OuraFraming.parseRecord([0x7B, 0x06, 0x02, 0x00, 0x01]))   // only 5 bytes
     }
 
-    // MARK: - Lenient parse (open_oura Packet::parse): len need not equal notification length
+    // MARK: - Lenient parse (ext Packet::parse): len need not equal notification length
 
     func testParseRecordIgnoresTrailingBytesBeyondLen() {
         // A notification carrying a complete record PLUS trailing bytes (BLE padding, or a following
@@ -158,7 +158,7 @@ final class FramingTests: XCTestCase {
     }
 
     func testParseRecordTooBigLenUsesWhatArrived() {
-        // `len` claims a longer payload than the notification carries. open_oura tolerates the
+        // `len` claims a longer payload than the notification carries. ext tolerates the
         // disagreement and uses the bytes present, rather than waiting for (and swallowing) the next
         // notification. Here len=0x0A (payload 6) but only 2 payload bytes arrived.
         let rec = OuraFraming.parseRecord(bytes("7b0a0200010003ca"))
@@ -285,10 +285,10 @@ final class FramingTests: XCTestCase {
         XCTAssertEqual(r.bufferedByteCount, 0)
     }
 
-    // MARK: - 0x13 SyncTime response (ringverse BLE.md: device_ts u32 LE + status)
+    // MARK: - 0x13 SyncTime response (ext BLE.md: device_ts u32 LE + status)
 
     func testParseSyncTimeResponse() {
-        // ringverse example body: 4b ed a9 00 00 -> device_ts 0x00A9ED4B, status 0.
+        // ext example body: 4b ed a9 00 00 -> device_ts 0x00A9ED4B, status 0.
         let r = OuraFraming.parseSyncTimeResponse(bytes("4beda90000"))
         XCTAssertEqual(r?.deviceTimestamp, 0x00A9_ED4B)
         XCTAssertEqual(r?.status, 0)

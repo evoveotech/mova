@@ -22,13 +22,13 @@ Structured like `Packages/WhoopProtocol` (swift-tools 5.9, `.iOS(.v16)/.macOS(.v
 
 Swift modules under `Sources/OuraProtocol/`:
 - `OuraGatt.swift` — UUIDs: service `98ED0001-A541-11E4-B6A0-0002A5D5C51B`, write `…0002`, notify `…0003`, Ring-5 extra `…0004/5/6`, MTU 247 (brief/known facts).
-- `Framing.swift` — encode command frame `2f <opcode-lo> <opcode-hi> [payload]`; reassemble notification fragments → complete records (open_oura cheatsheet; ringverse BLE.md).
-- `Auth.swift` — pure crypto state machine: `GetAuthNonce` (`2f012b`), accept 15-byte nonce, AES-128/ECB/PKCS7-pad with the install key, build `Authenticate` (`2f112d` + ciphertext); `InstallKey` (opcode `0x24`, 16-byte key, post-factory-reset). Key injected, never hardcoded (brief; open_ring PROTOCOL.md).
-- `Commands.swift` — opcode builders incl. Ring-3 live-HR enable (relue): `2f0220` → `2f032202 03` → `2f032602 02`; subscribe-events / battery / fetch-buffered (relue heartbeat-monitoring.md; open_oura).
-- `EventTags.swift` — tag dictionary enum: hr=0x55, ibi=0x44, ibiAmp=0x60, hrvRmssd=0x5d, spo2=0x6F/0x70/0x77, temp=0x46/0x75, sleepPhase∈{0x49,0x4B,0x4C,0x4E,0x4F,0x58}, ppg, motion, battery, met (ringverse oura/BLE.md; open_ring).
-- `Decoders.swift` — pure per-tag byte→value decoders; each returns nil on a malformed/short record (open_ring PROTOCOL.md layouts).
+- `Framing.swift` — encode command frame `2f <opcode-lo> <opcode-hi> [payload]`; reassemble notification fragments → complete records (ext cheatsheet; ext BLE.md).
+- `Auth.swift` — pure crypto state machine: `GetAuthNonce` (`2f012b`), accept 15-byte nonce, AES-128/ECB/PKCS7-pad with the install key, build `Authenticate` (`2f112d` + ciphertext); `InstallKey` (opcode `0x24`, 16-byte key, post-factory-reset). Key injected, never hardcoded (brief; ext PROTOCOL.md).
+- `Commands.swift` — opcode builders incl. Ring-3 live-HR enable (ext): `2f0220` → `2f032202 03` → `2f032602 02`; subscribe-events / battery / fetch-buffered (ext heartbeat-monitoring.md; ext).
+- `EventTags.swift` — tag dictionary enum: hr=0x55, ibi=0x44, ibiAmp=0x60, hrvRmssd=0x5d, spo2=0x6F/0x70/0x77, temp=0x46/0x75, sleepPhase∈{0x49,0x4B,0x4C,0x4E,0x4F,0x58}, ppg, motion, battery, met (ext oura/BLE.md; ext).
+- `Decoders.swift` — pure per-tag byte→value decoders; each returns nil on a malformed/short record (ext PROTOCOL.md layouts).
 - `OuraEvents.swift` — decoded structs the driver emits (OuraHR/OuraIBI/OuraHRV/OuraSpO2/OuraTemp/OuraSleepPhase/OuraBattery).
-- `RingGen.swift` — `enum OuraRingGen { gen3, gen4, gen5 }` + per-gen caps/MTU/command-set + best-effort `recognise(advertisedName:)`/`from(model:)` (open_oura ring-5/ring-3; open_ring ring-4).
+- `RingGen.swift` — `enum OuraRingGen { gen3, gen4, gen5 }` + per-gen caps/MTU/command-set + best-effort `recognise(advertisedName:)`/`from(model:)` (ext ring-5/ring-3; ext ring-4).
 - `OuraDriver.swift` — public transport-agnostic state machine: `nextStep(after:) -> [Command]` (scan→auth→enable→stream) + `ingest(record:) -> [OuraEvent]`. Holds NO BLE handle; this is what makes the protocol headless-testable.
 - `Sources/oura-decode/main.swift` — CLI replaying captured raw records → decoded events (mirrors whoop-decode).
 
@@ -71,7 +71,7 @@ Decoded events map onto the EXISTING `Streams` and persist under the ring's devi
 ## 5. Ring-gen (3/4/5) identity + per-gen capability
 
 - Carried on `PairedDevice.model` ("Oura Ring 3/4/5") — no schema change; `OuraRingGen.from(model:)` recovers it; `RingGen.capabilities` drives the registered capability set + DevicesView copy.
-- Per-gen behaviour in RingGen/Commands: gen5 → MTU 247 + notify chars `…0004/5/6`; gen3 → relue live-HR triplet; enable/subscribe sets selected by gen. Detection at scan is best-effort, confirmed by the model the user picks. One transport handles all gens by swapping command sets, not code paths.
+- Per-gen behaviour in RingGen/Commands: gen5 → MTU 247 + notify chars `…0004/5/6`; gen3 → ext live-HR triplet; enable/subscribe sets selected by gen. Detection at scan is best-effort, confirmed by the model the user picks. One transport handles all gens by swapping command sets, not code paths.
 
 ## Ordered file-by-file work breakdown (each unit independently buildable → safe to fan out)
 
@@ -94,7 +94,7 @@ Decoded events map onto the EXISTING `Streams` and persist under the ring's devi
 
 **Phase F — wizard + DevicesView (depends on D+C).** F1/F1′ AddDeviceWizard (swap scanner, real prep/pick/register). F2/F2′ DevicesView/DevicesScreen Oura capability card + needsPairing state.
 
-**Phase G — cleanup.** G1 delete OuraProbeSource.swift/.kt + wizard refs once D/F land; keep the Oura file-import lane (StrandImport/OuraExportParser.swift) as documented fallback. G2 update ATTRIBUTION.md/protocol docs to cite RE resources facts-only.
+**Phase G — cleanup.** G1 delete OuraProbeSource.swift/.kt + wizard refs once D/F land; keep the Oura file-import lane (StrandImport/OuraExportParser.swift) as documented fallback. G2 update protocol docs.
 
 **Verification (per build-env memory):** Phases A/B/C via SPM `swift test` (OuraProtocol, WhoopStore) + Android JVM tests; D/E/F via the live-sim screenshot harness; central build-verify of all three platforms once at the end (no per-lane gradle).
 

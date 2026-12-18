@@ -219,7 +219,7 @@ final class OuraStreamMappingTests: XCTestCase {
     // MARK: - Sleep phase -> events[OURA_SLEEP_PHASE]
 
     func testSleepPhaseMapsToEventWithPhaseCode() {
-        // Raw codes persist per open_oura's validated mapping (deep=0, light=1, rem=2, awake=3). Each
+        // Raw codes persist per ext's validated mapping (deep=0, light=1, rem=2, awake=3). Each
         // code arrives with its RECONSTRUCTED ts (30 s-spaced by OuraHypnogramAssembler upstream), so
         // the mapping stores the given ts verbatim — no synthetic index offset.
         let s = OuraStreamMapping.streams(from: [

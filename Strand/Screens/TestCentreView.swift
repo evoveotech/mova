@@ -122,7 +122,7 @@ struct TestCentreView: View {
 
     // Feature-mode write EXPERIMENT (see OuraCommands.setFeatureMode, OURA_PROTOCOL.md s7.5). Nothing
     // here fires automatically. Scoped to SpO2 / real-steps / exercise-HR / CVA-PPG-sampler — the
-    // features [open_oura-feat]'s local-write evidence actually covers — and mode off/automatic only,
+    // features [ext-feat]'s local-write evidence actually covers — and mode off/automatic only,
     // the only mode value that evidence covers. Daytime HR and resting HR are deliberately excluded:
     // daytime HR already has its own dedicated live-HR enable path (different mode value, 0x03
     // connected_live, wired into wear detection — don't duplicate it here), and resting HR has no

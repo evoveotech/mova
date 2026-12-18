@@ -85,7 +85,7 @@ data class OuraRecord(val type: Int, val ringTimestamp: Long, val payload: IntAr
 }
 
 /**
- * The parsed result of a 0x11 GetEvents response (OURA_PROTOCOL.md s5.2), per open_oura's
+ * The parsed result of a 0x11 GetEvents response (OURA_PROTOCOL.md s5.2), per ext's
  * `EventBatchSummary`. Kotlin twin of the Swift `(eventsReceived: UInt8, bytesLeft: UInt32,
  * moreData: Bool)` tuple. The summary carries **no cursor** — the resume position is a CLIENT-managed
  * event-envelope ring-time (see OuraHistoryDrain), never read back from here.
@@ -99,7 +99,7 @@ data class OuraRecord(val type: Int, val ringTimestamp: Long, val payload: IntAr
 data class GetEventsSummary(val eventsReceived: Int, val bytesLeft: Long, val moreData: Boolean)
 
 /**
- * The parsed result of a 0x13 SyncTime response (OURA_PROTOCOL.md s5.4, [ringverse BLE.md]):
+ * The parsed result of a 0x13 SyncTime response (OURA_PROTOCOL.md s5.4, [ext BLE.md]):
  * `current_device_timestamp:4 LE  status:1`. The device timestamp is the ring's own clock counter AT
  * THE MOMENT it processed our SyncTime — paired with the host wall-clock at receipt it forms a
  * deterministic ring-time→UTC anchor available at EVERY connect (the 0x42 record is only logged when
@@ -127,7 +127,7 @@ object OuraFraming {
     const val batteryResponseOp = 0x0D
 
     /**
-     * The SyncTime response outer opcode (OURA_PROTOCOL.md s5.4, [ringverse BLE.md]). Below the
+     * The SyncTime response outer opcode (OURA_PROTOCOL.md s5.4, [ext BLE.md]). Below the
      * event-tag range, so it round-trips safely through the TLV decoder as an "unknown tag" no-op if a
      * caller fails to special-case it. Kotlin twin of Swift's syncTimeResponseOp.
      */
@@ -137,7 +137,7 @@ object OuraFraming {
     const val minRecordLen = 4
 
     /**
-     * Parse a 0x11 GetEvents response body per open_oura's `EventBatchSummary`:
+     * Parse a 0x11 GetEvents response body per ext's `EventBatchSummary`:
      * `events_received:1  sleep_analysis_progress:1  bytes_left:4LE  [pad:2]` (OURA_PROTOCOL.md s5.2).
      * The drain loop runs until `bytes_left == 0`; there is NO resume cursor in this packet. Returns
      * null on a short body. Byte-identical twin of Swift's parseGetEventsResponse (#91 fix).
@@ -154,7 +154,7 @@ object OuraFraming {
 
     /**
      * Parse a 0x13 SyncTime response body: `current_device_timestamp:4 LE  status:1` (s5.4,
-     * [ringverse BLE.md]). ringverse labels the field "seconds" but the tick unit is unconfirmed; the
+     * [ext BLE.md]). ext labels the field "seconds" but the tick unit is unconfirmed; the
      * caller disambiguates against the persisted resume cursor (OuraDriver.syncTimeAnchorCandidate).
      * Returns null on a short body. Byte-identical twin of Swift's parseSyncTimeResponse.
      */
@@ -207,9 +207,9 @@ object OuraFraming {
     }
 
     /**
-     * Parse one TLV inner record LENIENTLY, per open_oura's `Packet::parse` (protocol.rs): the payload
+     * Parse one TLV inner record LENIENTLY, per ext's `Packet::parse` (protocol.rs): the payload
      * is whatever bytes are present up to `min(2 + len, bytes.size)`. The `len` field is NOT required
-     * to equal the notification length; open_oura tolerates that disagreement, and honoring it is what
+     * to equal the notification length; ext tolerates that disagreement, and honoring it is what
      * keeps MOVA from (a) minting phantom records out of a "too-small" len's leftover bytes or (b)
      * swallowing the next notification on a "too-big" len. Returns null only when the 4 timestamp
      * bytes are not even present (`size < 6`) or `len < 4` — a genuinely unusable frame, never a guess
@@ -258,13 +258,13 @@ object OuraFraming {
 
 /**
  * Turn each BLE notification into its TLV inner record(s): ONE lenient packet per notification,
- * matching open_oura's `Packet::parse` (protocol.rs), with NO cross-notification buffering and NO
+ * matching ext's `Packet::parse` (protocol.rs), with NO cross-notification buffering and NO
  * byte-drop resync — plus the one case the ring has been seen to send that the one-packet model
  * loses: a notification that tiles EXACTLY into several complete packets (see [feed]).
  *
  * WHY (parity with Swift `dae3d7a4`, the phantom-storm fix): the previous model treated the byte
  * stream as continuous — it buffered partial trailing bytes and looped extracting `2+len` records.
- * Whenever a packet's `len` disagreed with the notification length — which open_oura explicitly
+ * Whenever a packet's `len` disagreed with the notification length — which ext explicitly
  * tolerates — a too-small `len` made the loop mint phantom records from the leftover bytes (aliased
  * `0x42`/`0x85`/`0x57`/`0x70` tags → the reject/drop storm), and a too-big `len` made it wait and
  * swallow the following notification. Parsing exactly one lenient packet per notification removes
@@ -279,7 +279,7 @@ class OuraReassembler {
         feed(IntArray(fragment.size) { fragment[it].toInt() and 0xFF })
 
     /**
-     * Parse one notification value into at most one record (open_oura `Packet::parse`, lenient).
+     * Parse one notification value into at most one record (ext `Packet::parse`, lenient).
      * Returns `[]` when the notification is not a usable TLV record (too short, or `len < 4`). Never
      * buffers, never spans, never resyncs — a garbled notification is dropped whole, not walked
      * byte-by-byte.

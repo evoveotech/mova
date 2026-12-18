@@ -9,7 +9,7 @@ import org.junit.Test
 
 /**
  * Framing tests: outer command/response frames, the 0x2F secure-session sub-frame, and the TLV
- * inner-record parse — open_oura's ONE-packet-per-notification model (lenient `len`, no buffering,
+ * inner-record parse — ext's ONE-packet-per-notification model (lenient `len`, no buffering,
  * no multi-record loop, no byte-drop resync). Kotlin twin of the Swift FramingTests.swift.
  *
  * PARITY NOTE: every fixture hex string here is byte-for-byte identical to the Swift FramingTests
@@ -60,7 +60,7 @@ class FramingTest {
         assertEquals(0x57, battery?.percent)   // 87%
     }
 
-    // MARK: - GetEvents response (0x11, s5.2 — open_oura EventBatchSummary, #91 twin)
+    // MARK: - GetEvents response (0x11, s5.2 — ext EventBatchSummary, #91 twin)
 
     @Test
     fun testParseGetEventsResponseMoreDataFollows() {
@@ -89,11 +89,11 @@ class FramingTest {
         assertNull(OuraFraming.parseGetEventsResponse(bytes("ff0012")))
     }
 
-    // MARK: - SyncTime response (0x13, s5.4 [ringverse]) + anchor tick disambiguation
+    // MARK: - SyncTime response (0x13, s5.4 [ext]) + anchor tick disambiguation
 
     @Test
     fun testParseSyncTimeResponse() {
-        // ringverse example body: 4b ed a9 00 00 -> device_ts 0x00A9ED4B, status 0.
+        // ext example body: 4b ed a9 00 00 -> device_ts 0x00A9ED4B, status 0.
         val resp = OuraFraming.parseSyncTimeResponse(bytes("4beda90000"))
         assertEquals(0x00A9_ED4BL, resp?.deviceTimestamp)
         assertEquals(0, resp?.status)
@@ -281,7 +281,7 @@ class FramingTest {
         assertNull(OuraFraming.parseRecord(intArrayOf(0x7B, 0x03, 0x00, 0x01, 0x02)))
     }
 
-    // MARK: - Lenient TLV parse + one-packet-per-notification reassembler (open_oura Packet::parse,
+    // MARK: - Lenient TLV parse + one-packet-per-notification reassembler (ext Packet::parse,
     // twin of Swift dae3d7a4 — the phantom-storm fix)
 
     @Test

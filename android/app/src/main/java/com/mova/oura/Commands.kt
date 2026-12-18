@@ -28,7 +28,7 @@ object OuraCommands {
     // The SpO2 feature id. Per OURA_PROTOCOL.md s7.1.
     const val featureSpO2 = 0x04
     // The real-steps feature id (`activity/real_steps`). Nominally server-flag-gated per
-    // OURA_PROTOCOL.md s7.1/s7.3 [open_oura-feat], but on-device 2026-08-25 real-steps status reads
+    // OURA_PROTOCOL.md s7.1/s7.3 [ext-feat], but on-device 2026-08-25 real-steps status reads
     // came back enabled (status=1) from BOTH an authenticated Oura-app session and MOVA's own fully
     // offline, unauthenticated read of the same ring - the gate is ring-side state, not tied to which
     // client asks or whether that client is cloud-authenticated. Do not assume "off for MOVA" without
@@ -81,11 +81,11 @@ object OuraCommands {
 
     /**
      * SyncTime: `12 09 <unix_seconds:8 LE> <tz:1>` — unix seconds as uint64 LE, then the timezone as a
-     * SIGNED byte in HALF-HOURS from UTC. Per OURA_PROTOCOL.md s5.4 [ringverse BLE.md][open_oura
+     * SIGNED byte in HALF-HOURS from UTC. Per OURA_PROTOCOL.md s5.4 [ext BLE.md][ext
      * `req_sync_time`]; on-device proven 2026-07-12 (this layout made the ring emit its first 0x42 and
      * anchored history). Byte-identical twin of Swift's syncTime.
      *
-     * SUPERSEDED (open_ring): the previous `token + unix_s/256 + 0xF6` layout never anchored on real
+     * SUPERSEDED (ext): the previous `token + unix_s/256 + 0xF6` layout never anchored on real
      * hardware. `tzHalfHours` defaults to 0 (UTC), exactly as the reference client sends; MOVA does its
      * own LOCAL-day bucketing downstream regardless of what the ring is told here.
      */
@@ -178,7 +178,7 @@ object OuraCommands {
      * Read the SpO2 feature status, `2f 02 20 04` — the SAME `0x20` READ verb as `dhr_read`, NOT the `0x22`
      * set-mode enable. The `0x21` reply carries feature/mode/status/state/subscription; SpO2 is server-flag-
      * gated (`health/spo2`), so the reply is the ring's own report of whether it will emit SpO2. Read-only
-     * diagnostic — never enables anything, never writes a mode. [open_oura-feat]
+     * diagnostic — never enables anything, never writes a mode. [ext-feat]
      */
     fun spo2ReadStatus(): OuraCommand =
         OuraCommand("spo2_status", intArrayOf(0x2F, 0x02, 0x20, featureSpO2))
@@ -188,7 +188,7 @@ object OuraCommands {
      * the ring's own real_steps gate state - NOT reliably "off" for an offline ring: on-device
      * 2026-08-25 this read back status=1 (enabled) from MOVA's own unauthenticated connection, matching
      * the real Oura app's read of the same ring byte-for-byte. Read-only diagnostic either way - never
-     * enables anything, never writes a mode. [open_oura-feat]
+     * enables anything, never writes a mode. [ext-feat]
      */
     fun realStepsReadStatus(): OuraCommand =
         OuraCommand("realsteps_status", intArrayOf(0x2F, 0x02, 0x20, featureRealSteps))

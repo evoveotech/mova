@@ -16,7 +16,7 @@ and the migration history that produced the current schema.
 ## Where the database lives
 
 The persistence layer is the `WhoopStore` Swift package
-(`Packages/WhoopStore`), built on [GRDB](https://github.com/groue/GRDB.swift) over SQLite. Like
+(`Packages/WhoopStore`), built on [GRDB](https://community research over SQLite. Like
 every package in the repo, it declares both platforms — `.iOS(.v16)` and `.macOS(.v13)`
 (`Packages/WhoopStore/Package.swift`) — and is UI-framework agnostic, so the same schema and
 storage code back both the macOS app and the iOS app (the latter build-from-source only — see

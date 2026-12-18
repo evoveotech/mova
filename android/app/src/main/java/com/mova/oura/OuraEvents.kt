@@ -225,13 +225,13 @@ data class OuraTemp(val ringTimestamp: Long, val celsius: Double)
 data class OuraBattery(val percent: Int, val voltageMv: Int? = null, val charging: Boolean? = null)
 
 /**
- * The 2-bit sleep-phase code values, per open_oura's VALIDATED `decode_sleep_phases` mapping
+ * The 2-bit sleep-phase code values, per ext's VALIDATED `decode_sleep_phases` mapping
  * (events.rs `PHASE = ["deep", "light", "rem", "awake"]`): 0=deep, 1=light, 2=rem, 3=awake.
  *
  * CORRECTION (2026-07-12, PARITY twin of Swift `OuraSleepStage`): the old mapping
  * (0=awake/2=deep/3=REM) came from the same unverified doc as the rest of s6.12 and was contradicted
  * by live captures — phase records decoded AT WAKE (wearer demonstrably awake) carry code 3, which is
- * awake under open_oura's mapping and "REM" under the old one. The raw wire code persists unchanged
+ * awake under ext's mapping and "REM" under the old one. The raw wire code persists unchanged
  * (`stage.raw` is what's stored); only these LABELS changed, byte-identical on both platforms.
  */
 enum class OuraSleepStage(val raw: Int) {
@@ -280,10 +280,10 @@ data class OuraMotion(val ringTimestamp: Long, val index: Int, val state: OuraMo
 
 /**
  * One decoded 0x47 motion_events record: the ring's OWN averaged accelerometer vector for the period,
- * plus an orientation code and a high-intensity count (open_oura decode_motion, clean-room fact citation;
+ * plus an orientation code and a high-intensity count (ext decode_motion, clean-room fact citation;
  * OURA_PROTOCOL.md s6.13). Same shape as a WHOOP 4.0 gravity sample — an averaged (x, y, z) vector, NOT
  * per-sample raw accel — so it can feed the same motion pipeline. Axis values are the signed record bytes
- * scaled ×8 (open_oura's convention); the LSB→g scale for the sleep stager is a downstream calibration, so
+ * scaled ×8 (ext's convention); the LSB→g scale for the sleep stager is a downstream calibration, so
  * this holds the ring's raw ×8 integers, unscaled and honest. Twin of Swift OuraMotionEvent.
  */
 data class OuraMotionEvent(
@@ -366,7 +366,7 @@ data class OuraActivityInfo(val ringTimestamp: Long, val state: Int, val met: Li
 
 /**
  * One decoded `0x7E`/`0x7F` real_steps_features record: 14 unpacked feature values from a 14-byte
- * bit-packed body. THIRD-PARTY FORMULA ([oura-rs] - Th0rgal/open_oura `crates/oura-protocol/src/
+ * bit-packed body. THIRD-PARTY FORMULA ([oura-rs] - Th0rgal/ext `crates/oura-protocol/src/
  * events.rs`, clean-room fact citation, no code copied; the source itself marks this decode
  * `"_status": "unvalidated"`): two of the 14 fields (index 0 and 8) are genuine 9-bit values built as
  * `byte*2 + carry_bit`, where the carry bit is stolen from the MSB of a neighboring byte (index 3 for
@@ -395,10 +395,10 @@ data class OuraRealStepsFields(val tag: Int, val ringTimestamp: Long, val fields
 
 /**
  * One decoded `0x6A` sleep_period_info record: the ring's OWN per-window sleep summary - an average
- * heart rate and, notably, a **breath rate**. THIRD-PARTY FIELD NAMES ([open_ring]
+ * heart rate and, notably, a **breath rate**. THIRD-PARTY FIELD NAMES ([ext]
  * `decode_sleep_period_info_2` / native `parse_api_sleep_period_info`, clean-room fact citation, no code
  * copied; the multipliers are its `.rodata` constants). Our own s6.12 already carried the right OFFSETS
- * and the right `/8.0` from [ringverse] but no names, and mistyped `average_hr` as an `int8` with no
+ * and the right `/8.0` from [ext] but no names, and mistyped `average_hr` as an `int8` with no
  * `* 0.5`.
  *
  * STRUCTURALLY VERIFIED on four consecutive real Gen 3 overnights (2026-08-05->09, 3,493 records): every
@@ -534,7 +534,7 @@ sealed class OuraEvent {
 
     /**
      * The record's envelope ring-time, when it carries one (battery is a plain response, not a log
-     * record). Feeds the history drain's in-session continuation cursor: open_oura's `drain_events`
+     * record). Feeds the history drain's in-session continuation cursor: ext's `drain_events`
      * advances `start` past the max timestamp of EVERY event in a batch, whatever its tag.
      * Byte-identical twin of Swift's envelopeRingTimestamp.
      */

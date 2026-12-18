@@ -610,7 +610,7 @@ private fun decodeWhoop5Historical(frame: ByteArray, limit: Int): Map<String, An
         out["sleep_state_byte"] = it
     }
     // @82 a single raw byte adjacent to the flag byte; nonzero only while sleep_state = asleep.
-    // #103 SpO2 candidate: a decompile-sourced decode (gen5.rs `spo2_pct`, reimplemented here as a
+    // #103 SpO2 candidate: a decompile-sourced decode (an RE decode `spo2_pct`, reimplemented here as a
     // protocol fact with attribution, like the other RE work) reads @82 (= inner 74) as a strap-computed
     // SpO2 % scalar, tri-mode: 70–100 = a real %, bit-7 values (0x80/0xA0…) = saturation sentinels,
     // other sub-70 nonzero = diagnostic codes, populated only during sleep. Evidence is SPLIT: an

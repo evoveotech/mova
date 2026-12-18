@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * Pins why the Oura scan callback must NOT gate discovery on the advertised name (open_oura issue #13).
+ * Pins why the Oura scan callback must NOT gate discovery on the advertised name (ext issue #13).
  *
  * The measured bug: `OuraLiveSource.scanCallback` dropped every result whose name did not recognise as
  * Oura (`ExperimentalBrand.recognise(name) != OURA`). A BONDED ring often stops advertising a local name,

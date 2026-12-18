@@ -85,7 +85,7 @@ public enum OuraDecoders {
     /// capture decoded to an 82% beat-to-beat >200ms "jump" rate (not a heartbeat train). This
     /// byte-scatter layout, cross-checked against the same capture, yields a coherent ~60 bpm train
     /// (10% jump rate) that tracks the night's sleep stages and its day/night dip. Validated against
-    /// the `open_oura` decompiled `parse_api_ibi_and_amplitude_event`.
+    /// the `ext` decompiled `parse_api_ibi_and_amplitude_event`.
     /// - Parameter channel: which tag's record this is. 0x60 and 0x44 share this layout byte for byte,
     ///   so they share the decoder — but they are different tags on the wire, and the caller states
     ///   which one it routed here so the beat carries its true origin (#1071 follow-up). Defaults to
@@ -117,7 +117,7 @@ public enum OuraDecoders {
 
     // MARK: - Green IBI + amplitude CANDIDATE decode (0x71; s6.2, #287)
 
-    /// CANDIDATE decode of the 0x71 green_ibi_and_amp_event, ported verbatim from ringverse's
+    /// CANDIDATE decode of the 0x71 green_ibi_and_amp_event, ported verbatim from ext's
     /// `p_green_ibi_and_amp` (parse.js, firmware @0x503960): 5 densely bit-packed 11-bit IBIs +
     /// amplitudes (7-bit mantissa << shift), first entry amplitude-only (`ibiMs == 0`), timestamps
     /// walking backward from the event time by each IBI in turn (caller's job — entries are returned
@@ -127,7 +127,7 @@ public enum OuraDecoders {
     /// TIER-B (#287): this layout has NO verified MOVA capture yet — the result is for the 0x71
     /// fixture-capture log ONLY (side-by-side with the raw bytes, cross-checked against concurrent
     /// live-HR R-R), never a stored rrInterval. Promote only after a real capture validates it.
-    /// Payload indexing: ringverse's `b[i]` spans the whole frame (type/len/rt4/body); our `payload`
+    /// Payload indexing: ext's `b[i]` spans the whole frame (type/len/rt4/body); our `payload`
     /// starts at spec offset 6, so `b[i] == payload[i-6]`. Strict 14-byte gate (= wire len 18).
     public static func decodeGreenIBIAmpCandidate(payload p: [UInt8], ringTimestamp: UInt32)
         -> (shift: Int, samples: [OuraIBI])? {
@@ -165,7 +165,7 @@ public enum OuraDecoders {
     /// NOTE (#511, decode fix): the previous layout read a little-endian u16 and masked bits 0-10, placing
     /// the high byte in the LOW bits — a bit-order error that scrambled the interval (real-capture
     /// within-record jitter 583ms). This high-byte-first layout with the `quality == 1` gate yields a
-    /// clean beat train (45ms jitter) and keeps MORE good beats. Validated against `open_oura`.
+    /// clean beat train (45ms jitter) and keeps MORE good beats. Validated against `ext`.
     public static func decodeGreenIBIQuality(_ rec: OuraRecord) -> [OuraIBI]? {
         let b = rec.payload
         guard b.count >= 2 else { return nil }
@@ -215,7 +215,7 @@ public enum OuraDecoders {
     // MARK: - HRV / RMSSD (0x5D; s6.9)
 
     /// Decode the 0x5D hrv_event: a run of `(u8 avg HR bpm, u8 avg RMSSD ms)` pairs, ONE per 5-min bucket
-    /// (per open_oura `decode_hrv` / OURA_PROTOCOL.md s6.9). The previous layout read a 4-byte
+    /// (per ext `decode_hrv` / OURA_PROTOCOL.md s6.9). The previous layout read a 4-byte
     /// `(u16 time, int8, int8)` stride — a mis-framing: it garbled the first (hr,rmssd) byte-pair into a
     /// bogus `time_ms`, sign-flipped the RMSSD byte, and only its `b1` accidentally landed on a real HR
     /// byte. Both bytes are UNSIGNED (no scaling). Returns nil on an empty or ODD-length body (a partial
@@ -264,7 +264,7 @@ public enum OuraDecoders {
     ///
     /// UNIT TAG: these samples carry the default `unit: "raw"`, which is a legacy CHANNEL label, not a
     /// claim about the quantity — 0x6F is a firmware-computed PERCENTAGE (s6.5, corroborated by
-    /// open_oura), unlike 0x77 which really is a raw DC channel and tags itself `"dc_raw"`. The string
+    /// ext), unlike 0x77 which really is a raw DC channel and tags itself `"dc_raw"`. The string
     /// is deliberately left alone: it is a persisted column (`Database.swift` spo2 `unit`), no consumer
     /// branches on it (only the CLI dump and one log line read it), and rewriting it would split stored
     /// history across two spellings of the same channel for a cosmetic gain. Kotlin matches exactly.
@@ -398,7 +398,7 @@ public enum OuraDecoders {
     /// voltage estimate as uint16 LE at body[4..6] (fallback only). charging_progress at body[1],
     /// recommended_flag at body[2]. Per OURA_PROTOCOL.md s6.10. Returns nil on a short body.
     ///
-    /// CONFLICT (s6.10): open_oura-r3 reads percent at body[0], open_ring reads voltage at [4]. MOVA
+    /// CONFLICT (s6.10): ext-r3 reads percent at body[0], ext reads voltage at [4]. MOVA
     /// rule: percent from body[0]; voltage from [4..6] is a fixture-validated fallback estimate only.
     public static func decodeBattery(_ body: [UInt8]) -> OuraBattery? {
         guard body.count >= 3 else { return nil }
@@ -453,7 +453,7 @@ public enum OuraDecoders {
     // MARK: - Feature-status read reply (0x2F sub-op 0x21; s5.6 / s7.1)
 
     /// Decode a feature-status read reply's SUB-BODY (the bytes AFTER the `0x21` sub-op) into
-    /// `feature, mode, status, state, subscription`, the ring's own feature report [open_oura-feat]. The
+    /// `feature, mode, status, state, subscription`, the ring's own feature report [ext-feat]. The
     /// observed daytime-HR reply is `2f 06 21 02 01 11 02 00` → sub-body `02 01 11 02 00`. Returns nil on a
     /// short body (< 5) so a truncated reply never fabricates a status. READ-ONLY diagnostic.
     public static func decodeFeatureStatus(_ subBody: [UInt8]) -> OuraFeatureStatus? {
@@ -475,7 +475,7 @@ public enum OuraDecoders {
     // MARK: - Sleep phase, 2-bit codes (0x4E / 0x5A; s6.12)
 
     /// Decode the 0x4E/0x5A sleep_phase_details: byte6 = header; phase codes are 2-bit, 4 per byte
-    /// (bits [7:6][5:4][3:2][1:0]); codes 0=deep, 1=light, 2=rem, 3=awake per open_oura's VALIDATED
+    /// (bits [7:6][5:4][3:2][1:0]); codes 0=deep, 1=light, 2=rem, 3=awake per ext's VALIDATED
     /// `decode_sleep_phases` mapping (see OuraSleepStage). Returns nil on a short body. The header
     /// byte is skipped; phase bytes follow.
     public static func decodeSleepPhase(_ rec: OuraRecord) -> [OuraSleepPhase]? {
@@ -533,7 +533,7 @@ public enum OuraDecoders {
 
     /// Decode the 0x6A sleep_period_info: a fixed 10-byte body carrying the ring's OWN per-window sleep
     /// summary — an average heart rate and a CANDIDATE breath rate. Field names and multipliers are a
-    /// clean-room fact citation of [open_ring]'s `decode_sleep_period_info_2`
+    /// clean-room fact citation of [ext]'s `decode_sleep_period_info_2`
     /// (`parse_api_sleep_period_info`, multipliers from its `.rodata` block); no code is copied. See
     /// `OuraSleepPeriodInfo` for what our own captures do and do not establish, and OURA_PROTOCOL.md
     /// s6.12.
@@ -615,7 +615,7 @@ public enum OuraDecoders {
     // MARK: - Motion events, averaged accel vector (0x47; s6.13)
 
     /// Decode a 0x47 `motion_events` record: a compact per-window motion summary. Layout is a
-    /// byte-for-byte port of open_oura's `decode_motion` / native `parse_api_motion_events`
+    /// byte-for-byte port of ext's `decode_motion` / native `parse_api_motion_events`
     /// (clean-room fact citation; OURA_PROTOCOL.md s6.13):
     ///   byte0 >> 5      = orientation (0…7)
     ///   byte0 & 0x1f    = motion_seconds (0…31)
@@ -696,7 +696,7 @@ public enum OuraDecoders {
     }
 
     /// Decode a `0x7E`/`0x7F` real_steps_features record's bit-packed field block.
-    /// Formula ([oura-rs] - Th0rgal/open_oura `crates/oura-protocol/src/events.rs`, clean-room fact
+    /// Formula ([oura-rs] - Th0rgal/ext `crates/oura-protocol/src/events.rs`, clean-room fact
     /// citation, no code copied): fields 0 and 8 are 9-bit values built as `byte*2 + carry_bit`, where
     /// the carry bit is the MSB of a neighboring byte (block byte 3's MSB for field 0, block byte 11's
     /// MSB for field 8) - the same byte then also supplies field 3 / field 11 from its own low 7 bits.

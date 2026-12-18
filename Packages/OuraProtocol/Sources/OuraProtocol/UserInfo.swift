@@ -6,13 +6,13 @@ import Foundation
 // the ring, and nothing in OuraDriver's flow produces them - they exist to answer one question:
 // does writing 0x20 change what tag 0x5c reports? See OuraUserInfoWrite for why that is open.
 //
-// Platform-pure value types. Facts cited per OURA_PROTOCOL.md; wire shapes per [open_oura-cheat]
+// Platform-pure value types. Facts cited per OURA_PROTOCOL.md; wire shapes per [ext-cheat]
 // (docs/horizon-ring3-protocol-cheatsheet.md), which records these five setters as tested-success on
 // a Ring 3 - writing ZEROS. No published capture writes a real value, which is exactly the gap.
 
 /// The `0x20` user-info fields, keyed by the `type` byte the ring echoes back in its `0x21` reply.
 ///
-/// Value widths are taken from the tested request shapes in [open_oura-cheat]: gender/unit carry two
+/// Value widths are taken from the tested request shapes in [ext-cheat]: gender/unit carry two
 /// value bytes, height/weight three, date-of-birth nine. The width is a FACT (the ring acked those
 /// exact lengths); the *encoding* inside those bytes is not - see `OuraUserInfoWrite`.
 public enum OuraUserInfoField: UInt8, CaseIterable, Sendable {
@@ -22,7 +22,7 @@ public enum OuraUserInfoField: UInt8, CaseIterable, Sendable {
     case dateOfBirth = 0x05
     case unit = 0x06
 
-    /// Number of value bytes that follow the type byte, per the acked shapes in [open_oura-cheat].
+    /// Number of value bytes that follow the type byte, per the acked shapes in [ext-cheat].
     public var valueByteCount: Int {
         switch self {
         case .gender, .unit: return 2
@@ -44,7 +44,7 @@ public enum OuraUserInfoField: UInt8, CaseIterable, Sendable {
 }
 
 /// The ring's `0x21` reply to a `0x20` write: `21 02 <type> <result>`. `result == 0` is success on
-/// every shape [open_oura-cheat] recorded.
+/// every shape [ext-cheat] recorded.
 public struct OuraUserInfoAck: Equatable, Sendable {
     public let field: OuraUserInfoField
     public let result: UInt8
@@ -78,7 +78,7 @@ public enum OuraUserInfoWrite {
                            bytes: [0x20, len, field.rawValue] + value)
     }
 
-    /// The zero/"empty" writes recorded as tested-success in [open_oura-cheat]. Useful as the restore
+    /// The zero/"empty" writes recorded as tested-success in [ext-cheat]. Useful as the restore
     /// step after an experiment, and as the golden shapes the tests pin.
     public static func clear(_ field: OuraUserInfoField) -> OuraCommand {
         // Safe by construction: the width comes from the field itself, so `command` cannot throw.
@@ -113,7 +113,7 @@ public enum OuraUserInfoWrite {
     }
 
     /// Gender as the code `0x5c` byte 2 uses: 0 male, 1 female, anything else unspecified
-    /// [open_oura-evt]. CANDIDATE encoding - that mapping is read off the *event* decoder, and nothing
+    /// [ext-evt]. CANDIDATE encoding - that mapping is read off the *event* decoder, and nothing
     /// proves the setter shares it.
     public static func gender(_ code: UInt8) throws -> OuraCommand {
         try command(.gender, value: try encodeLE(UInt32(code), width: OuraUserInfoField.gender.valueByteCount))
@@ -121,7 +121,7 @@ public enum OuraUserInfoWrite {
 
     /// Map MOVA's `sex` string onto the `0x5c` gender code. Anything that is not male/female is
     /// "unspecified", which is the value `bmr_schofield` documents as the both-sexes average
-    /// [open_oura-evt] - so nonbinary and unset both land on the ring's own neutral path.
+    /// [ext-evt] - so nonbinary and unset both land on the ring's own neutral path.
     public static func genderCode(forSex sex: String) -> UInt8 {
         switch sex.lowercased() {
         case "male": return 0
@@ -156,7 +156,7 @@ public func parseOuraUserInfoAck(_ bytes: [UInt8]) -> OuraUserInfoAck? {
 
 /// One decoded `0x5c` `user_information` record — the read-back side of the experiment.
 ///
-/// The field meanings are [open_oura-evt]'s inference (`_status: inferred`), not a recovered parser,
+/// The field meanings are [ext-evt]'s inference (`_status: inferred`), not a recovered parser,
 /// so they are reported as named bytes and nothing here treats them as authoritative. MOVA does not
 /// score or store any of it; the record exists to answer whether a `0x20` write moves these bytes.
 public struct OuraUserInfoRecord: Equatable, Sendable {
@@ -179,7 +179,7 @@ public struct OuraUserInfoRecord: Equatable, Sendable {
     }
 
     /// `28 4b 02 b0` — the value every capture of this ring has produced, and the same bytes
-    /// [open_oura-evt] read off a factory-reset ring. Used only to label a log line "(defaults)".
+    /// [ext-evt] read off a factory-reset ring. Used only to label a log line "(defaults)".
     public static let firmwareDefaults: [UInt8] = [0x28, 0x4B, 0x02, 0xB0]
     public var isFirmwareDefault: Bool { raw == Self.firmwareDefaults }
 

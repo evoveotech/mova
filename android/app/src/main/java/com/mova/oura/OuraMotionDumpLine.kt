@@ -5,7 +5,7 @@ package com.mova.oura
  * Kotlin twin of Swift `OuraMotionDumpLine`. Byte-identical output (fixed key order), so the two platforms'
  * JSONL corpora are interchangeable.
  *
- * WHY a sidecar and not a stream/table (yet): the 0x47 decode is Tier-A (validated against open_oura's
+ * WHY a sidecar and not a stream/table (yet): the 0x47 decode is Tier-A (validated against ext's
  * `decode_motion`), but mapping its averaged (x, y, z) vector into a durable gravitySample needs the LSB→g
  * scale the sleep stager's 0.01 g stillness threshold depends on, and that scale can only be pinned from a
  * STILL capture (issue #804). Until then, decode + store + log the vector BESIDE the incumbent, never feed
@@ -17,7 +17,7 @@ package com.mova.oura
  */
 object OuraMotionDumpLine {
     /** Bump when the record shape changes so a downstream reader can branch on `schema`. v2 corrects the
-     *  layout to open_oura's decode_motion (orientation = b0>>5, adds motion_seconds + low_intensity,
+     *  layout to ext's decode_motion (orientation = b0>>5, adds motion_seconds + low_intensity,
      *  masks intensities to 0x3f). */
     const val SCHEMA = 2
 
@@ -29,7 +29,7 @@ object OuraMotionDumpLine {
      *   - iso:           human-readable UTC of `utc` (convenience for eyeballing).
      *   - orientation:   0..7 orientation code (record byte0 >> 5).
      *   - motionSeconds: seconds of motion in the window (record byte0 & 0x1f, 0..31).
-     *   - x/y/z:         the ring's averaged accel vector, signed record byte × 8 (open_oura convention).
+     *   - x/y/z:         the ring's averaged accel vector, signed record byte × 8 (ext convention).
      *   - low/highIntensity: period intensity counts (record byte4/byte5 & 0x3f); null ⇒ JSON `null`.
      */
     fun encode(

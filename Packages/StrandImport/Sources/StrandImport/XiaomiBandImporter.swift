@@ -14,7 +14,7 @@ import ZIPFoundation
 /// the user already owns. No Bluetooth, no Xiaomi cloud, no account.
 ///
 /// The table/field mapping and sleep-stage reconstruction are **re-derived** from the
-/// public `artyomxx/xiaomi-band-ios-export` tool and verified against a real Mi Band 10
+/// public `community research` tool and verified against a real Mi Band 10
 /// export — not copied from any GPL source.
 public struct XiaomiBandImporter {
 

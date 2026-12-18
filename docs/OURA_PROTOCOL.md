@@ -5,35 +5,35 @@
 **Authorship:** This is MOVA's own original specification. Every protocol *fact* (UUID, opcode, byte layout, tag value) is cited to a reverse-engineering reference read for facts only. No source code was copied from any RE repo. MOVA decodes raw signals plus the ring's own HRV/sleep tags and runs MOVA's own scoring; MOVA never touches Oura's encrypted PyTorch scores.
 
 **Citation keys used below:**
-- **[open_ring]** - LogosIsLife/open_ring `PROTOCOL.md` (GPL-3.0; byte-for-byte verified vs ~953k records, Ring 4). Treat as the authoritative framing/layout source where repos conflict.
-- **[ringverse]** - ringverse/protocol `oura/BLE.md`, `oura/events/EVENTS.md` (no-license; Ring 4 event-tag dictionary + layouts), and `oura/storage.md` (the official iOS app's local SQLite schema, cited only for §3.7's key-extraction recipe).
-- **[open_oura-r3]** - Th0rgal/open_oura `docs/horizon-ring3-protocol-cheatsheet.md` (no-license; Ring 3).
-- **[open_oura-r5]** - Th0rgal/open_oura `docs/ring-5-observations.md` (Ring 5).
-- **[open_oura-feat]** - Th0rgal/open_oura `docs/ring-features.md` (feature gating).
-- **[open_oura-spo2]** - Th0rgal/open_oura `docs/spo2-calibration.md` (branch `swim-sessions-and-rdata-spike`; no-license, facts cited only, no code copied). Classes `0x6F`/`0x70` as firmware-computed percentages and documents the `0x8b` ratio-of-ratios path with the app's quadratic coefficients. The coefficients are attributed there to the decompiled Oura app (`com/ouraring/oura/workitem/data/items/d.java`); they are recorded here as CITED FACTS for interoperability, not reproduced implementation - MOVA does not receive `0x8b` and implements none of it.
-- **[relue]** - relue/oura_ring_reverse `docs/.../heartbeat_replication_guide.md` and `heartbeat_complete_flow.md` (no-license; Ring 3 live-HR).
-- **[oura-rs]** - Th0rgal/open_oura `crates/oura-protocol/src/events.rs` (no-license Rust clean-room decoder; facts cited only, no code copied). Its event tags marked `"_status": "unvalidated"` are treated the same as our Tier B - plausible, not ground-truth-confirmed.
-- **[open_oura-act]** - Th0rgal/open_oura `crates/oura-cli/src/activity_model.rs` (no-license; facts cited only). The activity classifier's input assembly reads four SEPARATE event tags — `met`←`0x50`, motion←`0x47`, temp←`0x46`, `hr_bpm`←`0x80` — establishing which tag each signal comes from (notably HR from the `0x80` IBI record, not `0x50`).
-- **[open_oura-viz]** - Th0rgal/open_oura `crates/oura-cli/src/viz.rs` + `motion_server.rs` + `crates/oura-link/src/client.rs` (no-license; facts cited only, no code copied). A live 3-D motion visualiser fed by the ring's real-time accelerometer stream. Cited for the live-ACM request/response shape, an accelerometer counts-per-g figure, and its own statement that the **gyroscope is not on the live BLE channel** (RData-only), so yaw is unobservable.
-- **[open_oura-ctl]** - phoenixdo-eth/open_oura `crates/oura-cli/src/control.rs`, commit `b45b534a` 2026-07-16 (no-license; facts cited only, no code copied). **A FORK, not upstream:** the file has never landed in Th0rgal/open_oura, the commit is AI-co-authored, and its unit tests feed synthetic samples rather than captures — weight its claims below upstream ones. Cited for a second, independently-derived accelerometer counts-per-g figure and for a tilt-angle convention that conflicts with [open_oura-viz].
+- **[ext]** - LogosIsLife/ext `PROTOCOL.md` (GPL-3.0; byte-for-byte verified vs ~953k records, Ring 4). Treat as the authoritative framing/layout source where repos conflict.
+- **[ext]** - ext/protocol `oura/BLE.md`, `oura/events/EVENTS.md` (no-license; Ring 4 event-tag dictionary + layouts), and `oura/storage.md` (the official iOS app's local SQLite schema, cited only for §3.7's key-extraction recipe).
+- **[ext-r3]** - Th0rgal/ext `docs/horizon-ring3-protocol-cheatsheet.md` (no-license; Ring 3).
+- **[ext-r5]** - Th0rgal/ext `docs/ring-5-observations.md` (Ring 5).
+- **[ext-feat]** - Th0rgal/ext `docs/ring-features.md` (feature gating).
+- **[ext-spo2]** - Th0rgal/ext `docs/spo2-calibration.md` (branch `swim-sessions-and-rdata-spike`; no-license, facts cited only, no code copied). Classes `0x6F`/`0x70` as firmware-computed percentages and documents the `0x8b` ratio-of-ratios path with the app's quadratic coefficients. The coefficients are attributed there to the decompiled Oura app (`com/ouraring/oura/workitem/data/items/d.java`); they are recorded here as CITED FACTS for interoperability, not reproduced implementation - MOVA does not receive `0x8b` and implements none of it.
+- **[ext]** - ext/oura_ring_reverse `docs/.../heartbeat_replication_guide.md` and `heartbeat_complete_flow.md` (no-license; Ring 3 live-HR).
+- **[oura-rs]** - Th0rgal/ext `crates/oura-protocol/src/events.rs` (no-license Rust clean-room decoder; facts cited only, no code copied). Its event tags marked `"_status": "unvalidated"` are treated the same as our Tier B - plausible, not ground-truth-confirmed.
+- **[ext-act]** - Th0rgal/ext `crates/oura-cli/src/activity_model.rs` (no-license; facts cited only). The activity classifier's input assembly reads four SEPARATE event tags — `met`←`0x50`, motion←`0x47`, temp←`0x46`, `hr_bpm`←`0x80` — establishing which tag each signal comes from (notably HR from the `0x80` IBI record, not `0x50`).
+- **[ext-viz]** - Th0rgal/ext `crates/oura-cli/src/viz.rs` + `motion_server.rs` + `crates/oura-link/src/client.rs` (no-license; facts cited only, no code copied). A live 3-D motion visualiser fed by the ring's real-time accelerometer stream. Cited for the live-ACM request/response shape, an accelerometer counts-per-g figure, and its own statement that the **gyroscope is not on the live BLE channel** (RData-only), so yaw is unobservable.
+- **[ext-ctl]** - phoenixdo-eth/ext `crates/oura-cli/src/control.rs`, commit `b45b534a` 2026-07-16 (no-license; facts cited only, no code copied). **A FORK, not upstream:** the file has never landed in Th0rgal/ext, the commit is AI-co-authored, and its unit tests feed synthetic samples rather than captures — weight its claims below upstream ones. Cited for a second, independently-derived accelerometer counts-per-g figure and for a tilt-angle convention that conflicts with [ext-viz].
 - **[ring4-ble]** - Defying/oura-ring4-ble `docs/apk-findings.md` + `docs/protocol-notes.md` (no-license; APK static-analysis + Ring-4 BLE captures, facts cited only). Confirms the framing/auth/tag set is generation-invariant (Ring 4 == Ring 3) and pins the full feature-ID table + the feature mode / subscription enums; also confirms the app derives BPM as `round(60000 / ibi_ms)`.
 - **[TechInsights]** / **[System Plus]** - public Gen 3 teardowns identifying the IMU as a **Bosch Sensortec BMI160** (`techinsights.com/ebook/oura-ring-gen-3-smart-ring`, `reverse-costing.com/teardowns/oura-ring-gen3`). Hardware identification only.
 - **[BMI160 datasheet]** - Bosch Sensortec BMI160 datasheet (BST-BMI160-DS000), public vendor documentation. Cited for the part's own `STEP_CNT` register (§2.11.36) — a capability the ring HAS and does NOT expose, not an Oura protocol fact.
 - **[Oura blog]** - Oura's public product blog (`ouraring.com/blog/activity-improvements/`), cited for Oura's own statement that "Real Steps" (March 2025) is a machine-learning model. A vendor statement about behaviour, not a layout source.
 
-> **CONFLICT NOTE (resolution rule):** The relue archive file `event_data_definition.md` describes events as **protobuf varint** records (e.g. `0x55` SLEEP_HR with field tags). This contradicts the **byte-for-byte verified TLV framing** in [open_ring] and [ringverse]. The TLV/bit-packed model from [open_ring]/[ringverse] is authoritative for our decoders; the protobuf description is treated as unverified/likely AI-fabricated and is NOT used. Where a layout is only attested by a single no-license, AI-generated doc, it is marked **(UNVERIFIED)** and our decoder must gate it behind a fixture test before trusting it.
+> **CONFLICT NOTE (resolution rule):** The ext archive file `event_data_definition.md` describes events as **protobuf varint** records (e.g. `0x55` SLEEP_HR with field tags). This contradicts the **byte-for-byte verified TLV framing** in [ext] and [ext]. The TLV/bit-packed model from [ext]/[ext] is authoritative for our decoders; the protobuf description is treated as unverified/likely AI-fabricated and is NOT used. Where a layout is only attested by a single no-license, AI-generated doc, it is marked **(UNVERIFIED)** and our decoder must gate it behind a fixture test before trusting it.
 
 ---
 
 ## 1. GATT Layout
 
 ### 1.1 Base service (all generations)
-- **Service UUID:** `98ED0001-A541-11E4-B6A0-0002A5D5C51B` [open_ring][ringverse][open_oura-r3]
+- **Service UUID:** `98ED0001-A541-11E4-B6A0-0002A5D5C51B` [ext][ext][ext-r3]
 - **Write characteristic (phone → ring):** `98ED0002-A541-11E4-B6A0-0002A5D5C51B`
-  - ATT handle observed `0x0015`, **Write Without Response** (ATT op `0x12`) [open_ring][ringverse]
+  - ATT handle observed `0x0015`, **Write Without Response** (ATT op `0x12`) [ext][ext]
 - **Notify characteristic (ring → phone):** `98ED0003-A541-11E4-B6A0-0002A5D5C51B`
-  - ATT handle observed `0x0012`, notifications via Handle-Value-Notification (ATT op `0x1B`) [open_ring][ringverse]
-- **GATT channel id:** `0x0004` [ringverse]
+  - ATT handle observed `0x0012`, notifications via Handle-Value-Notification (ATT op `0x1B`) [ext][ext]
+- **GATT channel id:** `0x0004` [ext]
 
 > Implementation note for MOVA: subscribe to `...0003` notifications, then write commands to `...0002` with `.withoutResponse`. Do **not** assume write-with-response.
 
@@ -41,29 +41,29 @@
 
 | Aspect | Gen 3 (Horizon) | Gen 4 | Gen 5 |
 |---|---|---|---|
-| Service `…0001` | yes | yes | yes (same layout) [open_oura-r5] |
+| Service `…0001` | yes | yes | yes (same layout) [ext-r5] |
 | Write `…0002` | yes | yes | yes |
 | Notify `…0003` | yes | yes | yes |
-| Extra char `…0004` | - | - | **present**: read,write,notify,indicate [open_oura-r5] |
-| Extra char `…0005` | - | - | **present**: write,notify [open_oura-r5] |
-| Extra char `…0006` | - | - | **present**: write,notify [open_oura-r5] |
-| MTU | 203 [open_oura-r3] | 247 [open_ring] | 247 [open_oura-r5] |
+| Extra char `…0004` | - | - | **present**: read,write,notify,indicate [ext-r5] |
+| Extra char `…0005` | - | - | **present**: write,notify [ext-r5] |
+| Extra char `…0006` | - | - | **present**: write,notify [ext-r5] |
+| MTU | 203 [ext-r3] | 247 [ext] | 247 [ext-r5] |
 
-- Ring 5 keeps "the **same** GATT layout, framing, and app-auth flow as the Ring 3/4 … no new opcodes, event tags, or fundamental framing changes." [open_oura-r5]
+- Ring 5 keeps "the **same** GATT layout, framing, and app-auth flow as the Ring 3/4 … no new opcodes, event tags, or fundamental framing changes." [ext-r5]
 - The functional roles of Ring-5 chars `…0004/0005/0006` are **unconfirmed** in the RE corpus - leave them unused in v1; do not write to them.
 
 ### 1.3 MTU negotiation
-- Notifications stream up to the negotiated MTU (max payload = MTU − 3 ATT bytes). Default BlueZ MTU is 23 unless negotiated. [open_ring]
+- Notifications stream up to the negotiated MTU (max payload = MTU − 3 ATT bytes). Default BlueZ MTU is 23 unless negotiated. [ext]
 - **MOVA rule:** immediately after subscribing to `…0003`, request ATT MTU = **247** (Gen 4/5) or **203** (Gen 3). On iOS/CoreBluetooth the MTU is auto-negotiated; read `maximumWriteValueLength` and `CBPeripheral.maximumWriteValueLength(for: .withoutResponse)` and clamp writes. On Android, call `requestMtu(247)` before the first command.
 
 ---
 
 ## 2. Framing / Chunking
 
-Two distinct layers ride on the same characteristics. The first byte disambiguates: a value present in the **opcode table (§4)** → outer command/response frame; otherwise → an inner event-record stream. [open_ring]
+Two distinct layers ride on the same characteristics. The first byte disambiguates: a value present in the **opcode table (§4)** → outer command/response frame; otherwise → an inner event-record stream. [ext]
 
 ### 2.1 Outer frame (command + command-response)
-All multi-byte integers are **little-endian**. [open_ring][ringverse]
+All multi-byte integers are **little-endian**. [ext][ext]
 
 ```
 +--------+--------+------------------------+
@@ -72,31 +72,31 @@ All multi-byte integers are **little-endian**. [open_ring][ringverse]
 ```
 - `op` - opcode (§4)
 - `len` - number of body bytes following
-- Multiple outer frames may be packed into a single ATT notification value. **Consumer rule:** loop `consume(2 + len)` until the buffer is exhausted. [open_ring]
+- Multiple outer frames may be packed into a single ATT notification value. **Consumer rule:** loop `consume(2 + len)` until the buffer is exhausted. [ext]
 
 ### 2.2 Extended / secure-session frame (opcode `0x2F`)
 Opcode `0x2F` carries a sub-operation as the **first body byte**:
 ```
 2F <len> <subop> <subop-body…>
 ```
-Sub-op table in §4.2. [open_ring][open_oura-r3]
+Sub-op table in §4.2. [ext][ext-r3]
 
 ### 2.3 Inner event record (TLV) - the event stream
-Returned during history fetch (`0x10`/`0x11`) and live streaming. Each record: [open_ring]
+Returned during history fetch (`0x10`/`0x11`) and live streaming. Each record: [ext]
 ```
 +--------+--------+--------+--------+--------+--------+------------------+
 | type:1 | len:1  | ctr_lo | ctr_hi | ses_lo | ses_hi | payload: len-4   |
 +--------+--------+--------+--------+--------+--------+------------------+
 ```
-- `type` - event tag (≥ `0x41`, §6) [ringverse]
-- `len` - body length, **`len ≥ 4`** (covers the 4 timestamp bytes + payload) [open_ring]
-- `ctr` (u16 LE) + `ses` (u16 LE) → **`ringTimestamp = (session << 16) | counter`** [open_ring]
+- `type` - event tag (≥ `0x41`, §6) [ext]
+- `len` - body length, **`len ≥ 4`** (covers the 4 timestamp bytes + payload) [ext]
+- `ctr` (u16 LE) + `ses` (u16 LE) → **`ringTimestamp = (session << 16) | counter`** [ext]
 - payload length = `len − 4`
 
-> [ringverse]'s EVENTS.md states the header as `type:1, len:1, ringTimestamp:u32 LE` (i.e. it treats the 4 counter/session bytes as one u32). These are two equivalent views of the same 4 bytes; MOVA stores `ringTimestamp` as a single u32 LE and derives counter/session only if a generation needs the split. [open_ring][ringverse]
+> [ext]'s EVENTS.md states the header as `type:1, len:1, ringTimestamp:u32 LE` (i.e. it treats the 4 counter/session bytes as one u32). These are two equivalent views of the same 4 bytes; MOVA stores `ringTimestamp` as a single u32 LE and derives counter/session only if a generation needs the split. [ext][ext]
 
-- **Total record length = `len + 2`.** [ringverse]
-- Several records may pack into one notification; consume `2 + len` per record and loop. [open_ring]
+- **Total record length = `len + 2`.** [ext]
+- Several records may pack into one notification; consume `2 + len` per record and loop. [ext]
   **Measured 2026-09-15 (Gen 3, iOS, raw sidecar):** the ring does both, per session. Every MOVA history
   drain captured to date arrives one packet per ≤ 20-byte notification (40,696 notifications across two
   bundles, each one exactly `2 + len` long); the same ring serving the official app on the same link
@@ -119,7 +119,7 @@ There is no application-level fragmentation header beyond the TLV `len`. A recor
 
 ## 3. Authentication Handshake
 
-### 3.1 Key materials (three independent layers) [open_ring]
+### 3.1 Key materials (three independent layers) [ext]
 
 | Layer | Size | Purpose |
 |---|---|---|
@@ -127,11 +127,11 @@ There is no application-level fragmentation header beyond the TLV `len`. A recor
 | LE Privacy IRK | 16 B | resolves the ring's rotating private address |
 | Application `auth_key` | 16 B (AES-128) | the app-level challenge key (§3.2–3.4) |
 
-- On a **factory-reset** ring, BLE link encryption (OS-level pairing/bond) is **mandatory** before any protocol command can be written. [open_oura-r3]
-- The application auth handshake is **session-scoped**: it must be re-run on every new BLE connection. [open_ring][open_oura-r3]
+- On a **factory-reset** ring, BLE link encryption (OS-level pairing/bond) is **mandatory** before any protocol command can be written. [ext-r3]
+- The application auth handshake is **session-scoped**: it must be re-run on every new BLE connection. [ext][ext-r3]
 
 ### 3.2 Install our own key (opcode `0x24`) - post-factory-reset only
-Used once after a factory reset to provision MOVA's own 16-byte AES key into the ring: [ringverse][open_oura-r3]
+Used once after a factory reset to provision MOVA's own 16-byte AES key into the ring: [ext][ext-r3]
 ```
 phone → ring:  24 10 <16-byte key>          (SetAuthKey; 0x10 = 16-byte len)
 ring  → phone: 25 01 00                       (status 0x00 = OK)
@@ -143,24 +143,24 @@ MOVA stores its 16-byte key locally (Keychain on iOS, EncryptedSharedPreferences
 phone → ring:  2f 01 2b                        (GetAuthNonce)
 ring  → phone: 2f 10 2c <nonce: 15 bytes>      (18 B total)
 ```
-[open_ring][ringverse][open_oura-r3]
+[ext][ext][ext-r3]
 
 ### 3.4 Compute proof (AES-128-ECB challenge)
-[open_ring][ringverse]
+[ext][ext]
 - Plaintext = `nonce (15 B) ‖ 0x01 (1 B)` = 16 B, then **PKCS#5/PKCS#7 full-block padding** appends `0x10 × 16` → 32 B total.
 - Cipher = **AES-128/ECB/PKCS5Padding** with our 16-byte `auth_key`.
 - **proof = first 16 bytes of the ciphertext.**
 
-> Padding detail per [open_ring]: `AES_128_ECB(auth_key, nonce ‖ 0x01 ‖ pad)[:16]`. The trailing `0x01` byte and full-block `0x10` padding are load-bearing - the ring computes the same and compares the first block. Implement this exactly; do not strip padding before encrypt.
+> Padding detail per [ext]: `AES_128_ECB(auth_key, nonce ‖ 0x01 ‖ pad)[:16]`. The trailing `0x01` byte and full-block `0x10` padding are load-bearing - the ring computes the same and compares the first block. Implement this exactly; do not strip padding before encrypt.
 
 ### 3.5 Submit proof (sub-op `0x11` → response `0x2E`)
 ```
 phone → ring:  2f 11 2d <proof: 16 bytes>      (19 B total)
 ring  → phone: 2f 02 2e <status>
 ```
-[open_ring][ringverse][open_oura-r3]
+[ext][ext][ext-r3]
 
-**Status byte (`0x2E`):** [ringverse]
+**Status byte (`0x2E`):** [ext]
 | Value | Meaning |
 |---|---|
 | `0x00` | Success |
@@ -169,7 +169,7 @@ ring  → phone: 2f 02 2e <status>
 | `0x03` | Not the original onboarded device |
 
 ### 3.6 Pre-auth readable / gated commands
-Before app-auth, the ring answers a small set unauthenticated: firmware (`0x08`), product serial/hardware (`0x18`). Auth-required commands return `2f 02 2f 01` until authenticated: battery (`0x0c`), history events (`0x10`), feature status (`0x2f…0x20`), realtime/feature-latest. [open_oura-r3][open_oura-r5]
+Before app-auth, the ring answers a small set unauthenticated: firmware (`0x08`), product serial/hardware (`0x18`). Auth-required commands return `2f 02 2f 01` until authenticated: battery (`0x0c`), history events (`0x10`), feature status (`0x2f…0x20`), realtime/feature-latest. [ext-r3][ext-r5]
 
 ### 3.7 Advanced pairing: using the ring's genuine app-issued `auth_key` (optional, user-recipe)
 §3.2 provisions **MOVA's own** key, which only works post-factory-reset and does not carry any of the account's server-side feature entitlements (§7.1). An alternative — entirely optional, and only usable with **your own** ring/account/iPhone — is to pair MOVA with the **same** `auth_key` the real Oura app already uses. Because that key is tied to the account, the ring keeps whatever cloud `ClientConfiguration` (SpO2, Exercise HR, real-steps, …) the real app has already unlocked for it (§7.1 documents the 2026-07-30 observation this produced).
@@ -178,8 +178,8 @@ Before app-auth, the ring answers a small set unauthenticated: firmware (`0x08`)
 
 1. Pair the ring with the genuine Oura app first, **with an active paid membership on the account**, and enable the features you want (e.g. SpO2 — [Oura support: Blood Oxygen Sensing](https://support.ouraring.com/hc/en-us/articles/7328398760851-Blood-Oxygen-Sensing-SpO2), steps/activity — [Oura support: How Oura Measures Steps](https://support.ouraring.com/hc/en-us/articles/360025576833-How-Oura-Measures-Steps-Activity)). These toggles are account-side settings, not something MOVA can set.
 2. On the same Mac, start a **local, unencrypted** iPhone backup (Finder → device → Back Up Now). No jailbreak, no decryption bypass — this is Apple's own standard backup mechanism over your own data.
-3. Browse the backup with a third-party backup explorer (e.g. "iBackup Viewer") and locate the Oura app's container: search for `AppDomain-com.ouraring.oura`, then under it `<UUID>/assa.sqlite` (UUID is uppercase). [ringverse: `oura/storage.md`]
-4. Extract `assa.sqlite` and open it with any SQLite browser. Per [ringverse]'s `oura/storage.md`, the ring's id and key live in table `ringconfiguration`:
+3. Browse the backup with a third-party backup explorer (e.g. "iBackup Viewer") and locate the Oura app's container: search for `AppDomain-com.ouraring.oura`, then under it `<UUID>/assa.sqlite` (UUID is uppercase). [ext: `oura/storage.md`]
+4. Extract `assa.sqlite` and open it with any SQLite browser. Per [ext]'s `oura/storage.md`, the ring's id and key live in table `ringconfiguration`:
    ```sql
    SELECT id, auth_key FROM ringconfiguration;
    ```
@@ -220,73 +220,73 @@ the Oura app clears it first.
 ## 4. Opcode Table
 
 ### 4.1 Top-level opcodes
-Compiled from [ringverse] (BLE.md) and [open_ring] (PROTOCOL.md); examples are exact bytes from the sources.
+Compiled from [ext] (BLE.md) and [ext] (PROTOCOL.md); examples are exact bytes from the sources.
 
 | Op | Name | Dir | Example / form | Notes |
 |---:|---|---|---|---|
-| `0x06` | RealtimeMeas / identity_req | →ring | `06 04 <mode> <flags> 00 00` | realtime enable control; rare in pairing [open_ring][open_oura-r3] |
-| `0x07` | identity_resp | ←ring | | [open_ring] |
-| `0x08` | GetFirmwareVersion | →ring | `08 03 00 00 00` | pre-auth OK [ringverse][open_oura-r3] |
-| `0x09` | FirmwareVersion resp | ←ring | `09 12 …` | API/FW/BL/BT/MAC (§4.3) [ringverse] |
-| `0x0A` | RunSelfTest | →ring | `0a 04 ff ff ff ff` | [ringverse][open_oura-r3] |
-| `0x0B` | SelfTest resp | ←ring | `0b 04 ff ff ff ff` | [ringverse] |
-| `0x0C` | GetBattery | →ring | `0c 00` | auth-gated after key set [ringverse][open_oura-r3] |
-| `0x0D` | Battery resp | ←ring | `0d 06 …` | §6.10 [ringverse][open_ring] |
-| `0x0E` | StartFirmwareUpdate / soft_reset | →ring | `0e 01 ff` | reboot 22–35 s; DANGEROUS [open_ring] |
-| `0x0F` | resp to `0x0E` | ←ring | status `0x00`=accept | [open_ring] |
-| `0x10` | GetEvents (history fetch) | →ring | `10 09 <rt:4 LE> <max:1> <flags:4 LE>` | auth-gated; §5 [ringverse][open_ring] |
-| `0x11` | GetEvents resp / summary | ←ring | `11 08 …` | §5.2 [ringverse][open_ring] |
-| `0x12` | SyncTime | →ring | `12 09 <…> ` | §5.4 [ringverse][open_ring] |
-| `0x13` | SyncTime resp | ←ring | `13 05 …` | [ringverse][open_ring] |
-| `0x16` | SetBleMode | →ring | `16 01 <mode>` | `00`=normal, `01`/`02`=fast-HR [ringverse][open_ring] |
-| `0x17` | SetBleMode resp | ←ring | `17 01 <mode>` | [ringverse] |
-| `0x18` | GetProductInfo | →ring | `18 03 <offset> 00 10` | serial `08 00 10`; hw `18 00 10` [ringverse][open_oura-r3] |
-| `0x19` | ProductInfo resp | ←ring | | [ringverse] |
-| `0x1A` | FactoryReset | →ring | | DANGEROUS [ringverse] |
-| `0x1B` | FactoryReset resp | ←ring | | [ringverse] |
-| `0x1C` | SetNotification / state_cmd | →ring | `1c 01 <flags>` | `00`=none, `3f`/`bf`=all [ringverse][open_ring][open_oura-r3] |
-| `0x1D` | SetNotification resp | ←ring | `1d 01 00` | [ringverse] |
-| `0x1E` | state_query | →ring | | [open_ring] |
-| `0x1F` | state_query resp | ←ring | | [open_ring] |
-| `0x20` | SetUserInfo | →ring | `20 03 <type> …` | [ringverse][open_oura-r3] |
-| `0x21` | SetUserInfo resp | ←ring | | [ringverse] |
-| `0x24` | SetAuthKey | →ring | `24 10 <16-byte key>` | §3.2 [ringverse] |
-| `0x25` | SetAuthKey resp | ←ring | `25 01 00` | [ringverse] |
-| `0x26` | EnableFlightMode | →ring | `26 02 <…>` | [ringverse] |
-| `0x28` | CheckSleepAnalysis / data_flush | →ring | `28 01 <force>` | `28 01 00` flush flash buffer [ringverse][open_ring][open_oura-r3] |
-| `0x29` | resp to `0x28` | ←ring | `29 01 00` | [ringverse][open_ring] |
-| `0x2B` | DFU / fw_progress | both | | OTA [ringverse][open_ring] |
-| `0x2C` | fw_bulk | both | | OTA payload [open_ring] |
-| `0x2F` | Extended / SecureSession | both | `2f <len> <subop> …` | §4.2 [ringverse][open_ring] |
-| `0x31` | SetRingMode | →ring | `31 04 <4-byte mode> 00 00` | `00000000`=normal, `01000000`=fast-HR [open_oura-r3] |
-| `0x32` | SetRingMode resp | ←ring | | [ringverse][open_oura-r3] |
-| `0x37` | SetManufacturingInfo | →ring | | [ringverse] |
-| `0x38` | resp to `0x37` | ←ring | | [ringverse] |
-| `0x39` | SyncManufacturingInfo | →ring | `39 00` | [ringverse][open_oura-r3] |
-| `0x3A` | resp to `0x39` | ←ring | | [ringverse] |
+| `0x06` | RealtimeMeas / identity_req | →ring | `06 04 <mode> <flags> 00 00` | realtime enable control; rare in pairing [ext][ext-r3] |
+| `0x07` | identity_resp | ←ring | | [ext] |
+| `0x08` | GetFirmwareVersion | →ring | `08 03 00 00 00` | pre-auth OK [ext][ext-r3] |
+| `0x09` | FirmwareVersion resp | ←ring | `09 12 …` | API/FW/BL/BT/MAC (§4.3) [ext] |
+| `0x0A` | RunSelfTest | →ring | `0a 04 ff ff ff ff` | [ext][ext-r3] |
+| `0x0B` | SelfTest resp | ←ring | `0b 04 ff ff ff ff` | [ext] |
+| `0x0C` | GetBattery | →ring | `0c 00` | auth-gated after key set [ext][ext-r3] |
+| `0x0D` | Battery resp | ←ring | `0d 06 …` | §6.10 [ext][ext] |
+| `0x0E` | StartFirmwareUpdate / soft_reset | →ring | `0e 01 ff` | reboot 22–35 s; DANGEROUS [ext] |
+| `0x0F` | resp to `0x0E` | ←ring | status `0x00`=accept | [ext] |
+| `0x10` | GetEvents (history fetch) | →ring | `10 09 <rt:4 LE> <max:1> <flags:4 LE>` | auth-gated; §5 [ext][ext] |
+| `0x11` | GetEvents resp / summary | ←ring | `11 08 …` | §5.2 [ext][ext] |
+| `0x12` | SyncTime | →ring | `12 09 <…> ` | §5.4 [ext][ext] |
+| `0x13` | SyncTime resp | ←ring | `13 05 …` | [ext][ext] |
+| `0x16` | SetBleMode | →ring | `16 01 <mode>` | `00`=normal, `01`/`02`=fast-HR [ext][ext] |
+| `0x17` | SetBleMode resp | ←ring | `17 01 <mode>` | [ext] |
+| `0x18` | GetProductInfo | →ring | `18 03 <offset> 00 10` | serial `08 00 10`; hw `18 00 10` [ext][ext-r3] |
+| `0x19` | ProductInfo resp | ←ring | | [ext] |
+| `0x1A` | FactoryReset | →ring | | DANGEROUS [ext] |
+| `0x1B` | FactoryReset resp | ←ring | | [ext] |
+| `0x1C` | SetNotification / state_cmd | →ring | `1c 01 <flags>` | `00`=none, `3f`/`bf`=all [ext][ext][ext-r3] |
+| `0x1D` | SetNotification resp | ←ring | `1d 01 00` | [ext] |
+| `0x1E` | state_query | →ring | | [ext] |
+| `0x1F` | state_query resp | ←ring | | [ext] |
+| `0x20` | SetUserInfo | →ring | `20 03 <type> …` | [ext][ext-r3] |
+| `0x21` | SetUserInfo resp | ←ring | | [ext] |
+| `0x24` | SetAuthKey | →ring | `24 10 <16-byte key>` | §3.2 [ext] |
+| `0x25` | SetAuthKey resp | ←ring | `25 01 00` | [ext] |
+| `0x26` | EnableFlightMode | →ring | `26 02 <…>` | [ext] |
+| `0x28` | CheckSleepAnalysis / data_flush | →ring | `28 01 <force>` | `28 01 00` flush flash buffer [ext][ext][ext-r3] |
+| `0x29` | resp to `0x28` | ←ring | `29 01 00` | [ext][ext] |
+| `0x2B` | DFU / fw_progress | both | | OTA [ext][ext] |
+| `0x2C` | fw_bulk | both | | OTA payload [ext] |
+| `0x2F` | Extended / SecureSession | both | `2f <len> <subop> …` | §4.2 [ext][ext] |
+| `0x31` | SetRingMode | →ring | `31 04 <4-byte mode> 00 00` | `00000000`=normal, `01000000`=fast-HR [ext-r3] |
+| `0x32` | SetRingMode resp | ←ring | | [ext][ext-r3] |
+| `0x37` | SetManufacturingInfo | →ring | | [ext] |
+| `0x38` | resp to `0x37` | ←ring | | [ext] |
+| `0x39` | SyncManufacturingInfo | →ring | `39 00` | [ext][ext-r3] |
+| `0x3A` | resp to `0x39` | ←ring | | [ext] |
 
 ### 4.2 `0x2F` secure-session sub-ops
 
 | Sub | Form | Meaning | Cite |
 |---:|---|---|---|
-| `0x01` | `2f 01 2b` | request nonce | [open_ring][open_oura-r3] |
-| `0x02` | `2f 02 …` | sec_cfg / status / capability page (`2f 02 01 <page>`) | [open_ring][open_oura-r3] |
-| `0x10` | `2f 10 2c <nonce:15>` | nonce response | [open_ring] |
-| `0x11` | `2f 11 2d <proof:16>` | proof submission | [open_ring] |
-| `0x20` | `2f 02 20 <feature>` | feature/param **read** | [open_ring][relue] |
-| `0x21` | `2f 06 21 <feature> <mode> <status> <state> <sub>` | feature read **response** | [open_ring][open_oura-r3] |
-| `0x22` | `2f 03 22 <feature> <value>` | param **write byte 0** (enable) | [open_ring][relue] |
-| `0x23` | `2f 03 23 <feature> <status>` | ack to `0x22` | [relue] |
-| `0x26` | `2f 03 26 <feature> <value>` | param **write byte 2** (subscribe) | [open_ring][relue] |
-| `0x27` | `2f 03 27 <feature> <status>` | ack to `0x26` | [relue] |
-| `0x28` | `2f 0f 28 …` | param **push notification** (carries live-HR samples) | [open_ring][relue] |
-| `0x2C` | `2f 10 2c <nonce>` | nonce response (alias view) | [open_ring] |
-| `0x2D` | `2f 11 2d <proof>` | proof submission (alias view) | [open_ring] |
-| `0x2E` | `2f 02 2e <status>` | handshake completion | [open_ring][ringverse] |
+| `0x01` | `2f 01 2b` | request nonce | [ext][ext-r3] |
+| `0x02` | `2f 02 …` | sec_cfg / status / capability page (`2f 02 01 <page>`) | [ext][ext-r3] |
+| `0x10` | `2f 10 2c <nonce:15>` | nonce response | [ext] |
+| `0x11` | `2f 11 2d <proof:16>` | proof submission | [ext] |
+| `0x20` | `2f 02 20 <feature>` | feature/param **read** | [ext][ext] |
+| `0x21` | `2f 06 21 <feature> <mode> <status> <state> <sub>` | feature read **response** | [ext][ext-r3] |
+| `0x22` | `2f 03 22 <feature> <value>` | param **write byte 0** (enable) | [ext][ext] |
+| `0x23` | `2f 03 23 <feature> <status>` | ack to `0x22` | [ext] |
+| `0x26` | `2f 03 26 <feature> <value>` | param **write byte 2** (subscribe) | [ext][ext] |
+| `0x27` | `2f 03 27 <feature> <status>` | ack to `0x26` | [ext] |
+| `0x28` | `2f 0f 28 …` | param **push notification** (carries live-HR samples) | [ext][ext] |
+| `0x2C` | `2f 10 2c <nonce>` | nonce response (alias view) | [ext] |
+| `0x2D` | `2f 11 2d <proof>` | proof submission (alias view) | [ext] |
+| `0x2E` | `2f 02 2e <status>` | handshake completion | [ext][ext] |
 
 ### 4.3 Firmware response (`0x09`) decode
-`09 12 <API:3> <FW:3> <BL:3> <BT:3> <MAC:6>` - e.g. API `2.0.0`, FW `3.4.3`, BL `1.0.1`, BT `5.0.12`, MAC little-endian last-6. [open_oura-r3][open_oura-r5]
-Gen 5 example `0912 020100 020103 010001 090329 665544332211`. [open_oura-r5]
+`09 12 <API:3> <FW:3> <BL:3> <BT:3> <MAC:6>` - e.g. API `2.0.0`, FW `3.4.3`, BL `1.0.1`, BT `5.0.12`, MAC little-endian last-6. [ext-r3][ext-r5]
+Gen 5 example `0912 020100 020103 010001 090329 665544332211`. [ext-r5]
 **MOVA uses byte[2] of the API triplet (generation marker via product info) to branch decoder behaviour - see §7.**
 
 ---
@@ -297,17 +297,17 @@ Gen 5 example `0912 020100 020103 010001 090329 665544332211`. [open_oura-r5]
 ```
 10 09 <ringTimestamp:4 LE> <max_events:1> <flags:4 LE>
 ```
-[open_ring][ringverse]
-- `ringTimestamp` - cursor; ring streams records with `rt > cursor`. `0x00000000` = full dump. [open_ring]
-- `max_events` - up to 255 records to fetch; `0x00` = ack-only (advance cursor without data). [open_ring]
-- `flags` - phone sends `0xFFFFFFFF`. [open_ring][open_oura-r3]
-- Canonical example: `10 09 00 00 00 00 08 ff ff ff ff` (cursor 0, max 8). [open_oura-r3]
+[ext][ext]
+- `ringTimestamp` - cursor; ring streams records with `rt > cursor`. `0x00000000` = full dump. [ext]
+- `max_events` - up to 255 records to fetch; `0x00` = ack-only (advance cursor without data). [ext]
+- `flags` - phone sends `0xFFFFFFFF`. [ext][ext-r3]
+- Canonical example: `10 09 00 00 00 00 08 ff ff ff ff` (cursor 0, max 8). [ext-r3]
 
 ### 5.2 GetEvents response / summary (`0x11`)
 ```
 11 08 <events_received:1> <progress:1> <bytes_left:4 LE> <pad:2>
 ```
-[open_oura `EventBatchSummary`]
+[ext `EventBatchSummary`]
 - `events_received` - COUNT of events in the batch (`0xFF` = 255, the legacy max). NOT a status byte.
 - `progress` - `sleepAnalysisProgress`, informational only (never a block).
 - `bytes_left` - the ring's remaining buffered bytes; the drain is done at `bytes_left == 0`.
@@ -315,8 +315,8 @@ Gen 5 example `0912 020100 020103 010001 090329 665544332211`. [open_oura-r5]
   value is `bytes_left`, and persisting it as a cursor caused the #91 full re-dump loop.
 - Observed on-device (2026-07-12): the `0x11` can arrive BEFORE its batch finishes streaming.
 
-### 5.3 Canonical fetch loop (MOVA, aligned with open_oura `drain_events`)
-1. SyncTime (§5.4). 2. Optionally `28 01 00` to flush flash-buffered events first. [open_ring]
+### 5.3 Canonical fetch loop (MOVA, aligned with ext `drain_events`)
+1. SyncTime (§5.4). 2. Optionally `28 01 00` to flush flash-buffered events first. [ext]
    - **⚠️ ONE CLIENT GETS THE HISTORY, AND ONLY ONE (observed, MOVA 2026-08-02).** The ring bonds to a
      single client at a time, and in practice **whichever client drains a period's history consumes it —
      the other gets nothing for those days**. Confirmed by a user who alternated MOVA and the official
@@ -324,7 +324,7 @@ Gen 5 example `0912 020100 020103 010001 090329 665544332211`. [open_oura-r5]
      user-visible consequence of using MOVA with a ring whose Oura Cloud history also matters, and it
      blocks any same-night MOVA-vs-Cloud comparison (see §6.5).
    - **CAUSE UNVERIFIED, and MOVA may be responsible.** MOVA sends `28 01 00` at the START of every
-     history fetch (`OuraDriver`, `.startHistoryFetch`), unconditionally, even though [open_ring]
+     history fetch (`OuraDriver`, `.startHistoryFetch`), unconditionally, even though [ext]
      documents it as OPTIONAL. Two readings of "flush" are equally plausible and have OPPOSITE
      implications:
      - **(A) it CLEARS the flash buffer** — then MOVA is destroying data the Oura app would otherwise
@@ -339,18 +339,18 @@ Gen 5 example `0912 020100 020103 010001 090329 665544332211`. [open_oura-r5]
    - **How to test it:** one session with `28 01 00` suppressed. If MOVA still receives the full backlog,
      reading (A) is supported and the command can be dropped — which would also un-block the §6.5
      same-night comparison. If recent records go missing, reading (B) is right and it must stay.
-3. Send `0x10` with the stored cursor, `max=255`, flags `FF FF FF FF` (open_oura's `flags=-1`).
-4. Collect the batch until the stream goes QUIET (~1.5 s of no records — open_oura's `transact()`
+3. Send `0x10` with the stored cursor, `max=255`, flags `FF FF FF FF` (ext's `flags=-1`).
+4. Collect the batch until the stream goes QUIET (~1.5 s of no records — ext's `transact()`
    window). The `0x11` summary is NOT an end-of-batch marker (§5.2); never re-request mid-stream.
 5. Next cursor = max envelope ring-time seen across ALL batch records + 1. If the batch had no records,
-   or the cursor did not advance past the previous request's, STOP (open_oura `!progressed`).
+   or the cursor did not advance past the previous request's, STOP (ext `!progressed`).
 6. Repeat from step 3 while the summary reports `bytes_left > 0`; done at `bytes_left == 0`.
 
-**SUPERSEDED (open_ring):** an earlier revision taught an ack-fetch (`max=0`, cursor =
+**SUPERSEDED (ext):** an earlier revision taught an ack-fetch (`max=0`, cursor =
 `last_ring_timestamp`) ~100 ms after the records. Re-sending `0x10` at a non-advancing cursor — and
 especially mid-stream — makes the ring RESTART serving from that cursor: observed on-device 2026-07-12
 as five identical ~955 KB re-serves of one window while the tail (`bytes_left` 409 KB) was never
-reached. open_oura has no ack-fetch; every request is the same `(cursor, max=255, flags=-1)` shape
+reached. ext has no ack-fetch; every request is the same `(cursor, max=255, flags=-1)` shape
 with the cursor advanced per batch.
 
 ### 5.4 SyncTime (`0x12`) and its response (`0x13`)
@@ -358,52 +358,52 @@ with the cursor advanced per batch.
 12 09 <unix_seconds:8 LE> <tz:1>
 ```
 `unix_seconds` = host UTC as uint64 seconds; `tz` = signed offset in HALF-HOURS from UTC.
-[ringverse BLE.md][open_oura `req_sync_time`] — validated on-device 2026-07-12 (this layout made the
+[ext BLE.md][ext `req_sync_time`] — validated on-device 2026-07-12 (this layout made the
 ring emit its first 0x42 and anchored history).
 
 Response:
 ```
 13 05 <current_device_timestamp:4 LE> <status:1>
 ```
-`current_device_timestamp` is the ring's OWN clock counter when it processed the SyncTime. [ringverse]
+`current_device_timestamp` is the ring's OWN clock counter when it processed the SyncTime. [ext]
 **MOVA anchor use (2026-07-13):** paired with the host wall-clock at receipt this is a DETERMINISTIC
 ring-time→UTC anchor available at every connect. Needed because the `0x42` time_sync_ind record is
 only logged when the ring actually ADJUSTS its clock — an already-synced ring can serve an entire
-drain with no 0x42 (observed: a whole night parked unanchored). ringverse labels the field "seconds"
+drain with no 0x42 (observed: a whole night parked unanchored). ext labels the field "seconds"
 while the record clock runs in 100 ms ticks; MOVA disambiguates raw-ticks vs seconds×10 against the
 persisted resume cursor (exactly one reading must land within cursor…cursor+7 days) and adopts
 nothing when ambiguous.
 
-**SUPERSEDED (open_ring):** `12 09 <token:1> <counter:3 LE> 00 00 00 00 f6` with
+**SUPERSEDED (ext):** `12 09 <token:1> <counter:3 LE> 00 00 00 00 f6` with
 `counter = floor(unix_seconds/256)` and response `13 05 <ack> <counter_echo:3 LE> 00` — that request
 layout never anchored on real hardware.
 
 ### 5.5 Ring-time → UTC anchoring
-- The ring clock is in **ticks**: default **100 ms/tick** (10 Hz); burst mode **1 ms/tick** (`factor_flag=1`). [open_ring]
+- The ring clock is in **ticks**: default **100 ms/tick** (10 Hz); burst mode **1 ms/tick** (`factor_flag=1`). [ext]
 - Anchor from event `0x42` (time-sync ind, §6.11): set `anchor.utc_ms` from the event's epoch and `anchor.ring_time` from current `ringTimestamp`.
-- Conversion: `utc_ms = anchor.utc_ms + factor × (target_rt − anchor.ring_time)`, `factor ∈ {100,1}`. [open_ring]
-- On `0x41` (ring start) with `rt` regression → invalidate anchor (zero it). [open_ring]
-- `0x85` RTC beacon gives 1-second-granularity `unix_s` as a secondary source. [open_ring]
+- Conversion: `utc_ms = anchor.utc_ms + factor × (target_rt − anchor.ring_time)`, `factor ∈ {100,1}`. [ext]
+- On `0x41` (ring start) with `rt` regression → invalidate anchor (zero it). [ext]
+- `0x85` RTC beacon gives 1-second-granularity `unix_s` as a secondary source. [ext]
 
 ### 5.6 Live-HR realtime enable (Gen 3 verified; same path Gen 4/5)
-Three writes to `…0002`, each gated on its ACK; daytime-HR feature id = `0x02`: [relue][open_oura-r3]
+Three writes to `…0002`, each gated on its ACK; daytime-HR feature id = `0x02`: [ext][ext-r3]
 ```
 1) 2f 02 20 02      → ACK 2f 06 21 02 01 11 02 00     (read DHR feature status)
 2) 2f 03 22 02 03   → ACK 2f 03 23 02 00              (enable: byte0 = 3)
 3) 2f 03 26 02 02   → ACK 2f 03 27 02 00              (subscribe: byte2 = 2)
 ```
-**HR/IBI then streams ~1 Hz** as `0x2F` sub-op `0x28` push notifications: [relue][open_ring]
+**HR/IBI then streams ~1 Hz** as `0x2F` sub-op `0x28` push notifications: [ext][ext]
 ```
 2f 0f 28 02 XX 02 00 00 <IBI_L> <IBI_H> 00 00 00 00 YY ZZ 7f
 ```
-- IBI at body bytes 8–9: **`ibi_ms = ((byte9 & 0x0F) << 8) | byte8`** (12-bit, LE-ish nibble) [relue]
-- **`bpm = round(60000 / ibi_ms)`** [relue]
-- Example `[08,09] = 01 04` → `ibi = 1025 ms` → ≈ 59 BPM. [relue]
+- IBI at body bytes 8–9: **`ibi_ms = ((byte9 & 0x0F) << 8) | byte8`** (12-bit, LE-ish nibble) [ext]
+- **`bpm = round(60000 / ibi_ms)`** [ext]
+- Example `[08,09] = 01 04` → `ibi = 1025 ms` → ≈ 59 BPM. [ext]
 
 **Disable:** `2f 03 22 02 00` → ACK `2f 03 23 02 00`.
 
 > **Correction (2026-08-19):** an earlier draft of this line, and MOVA's own `liveHRDisable()`, wrote
-> mode byte **0x01** here on the strength of [relue][open_oura-r3]'s "stream stops on ACK" report. But
+> mode byte **0x01** here on the strength of [ext][ext-r3]'s "stream stops on ACK" report. But
 > §7.2's APK-sourced feature-mode table (the citation this doc itself treats as authoritative over
 > earlier drafts) defines `0x01` as **"automatic"**, not "off" — `0x00` is off. §7.4's own worked
 > example shows mode=1 read back *while daytime-HR is actively streaming*, which is hard to square with
@@ -412,40 +412,40 @@ Three writes to `…0002`, each gated on its ACK; daytime-HR feature id = `0x02`
 > volume, including resumptions with no reconnect in between — the signature of the ring's own
 > adaptive/motion-triggered "automatic" sampling, not a keep-alive wearing off. Byte corrected to
 > `0x00` here and in `Commands.swift`/`Commands.kt`; unvalidated on hardware as of this edit — see the
-> worklog for the next capture's result. [relue][open_oura-r3]'s original report may reflect a
+> worklog for the next capture's result. [ext][ext-r3]'s original report may reflect a
 > transient quiet window inside the ~20 s auto-revert (§5.7) rather than a genuine off state.
 
 Also send the matching unsubscribe when tearing down a live session: `2f 03 26 02 00` → ACK
 `2f 03 27 02 00`. Step 3 of the enable triplet above leaves the ring subscribed at "latest"
 (byte2 = 2); the mode-disable write alone never turns that subscription back off.
 
-> Behaviour caveat: [open_oura-r3] reports that on its Ring-3 unit, realtime `0x06`-based enabling ACK'd but emitted no stream within 60–90 s, whereas the `0x2F`/feature-`0x02` path above produced ~1 Hz IBI. **MOVA must use the feature-`0x02` (`0x2F`) path, not `0x06`,** and treat absence of `0x28` pushes within ~10 s as "not streaming → retry/reseat."
+> Behaviour caveat: [ext-r3] reports that on its Ring-3 unit, realtime `0x06`-based enabling ACK'd but emitted no stream within 60–90 s, whereas the `0x2F`/feature-`0x02` path above produced ~1 Hz IBI. **MOVA must use the feature-`0x02` (`0x2F`) path, not `0x06`,** and treat absence of `0x28` pushes within ~10 s as "not streaming → retry/reseat."
 
 ### 5.7 DHR auto-revert
-Daytime-HR auto-reverts after ~20 s; MOVA re-engages every ~15 s while a live session is open. [open_ring]
+Daytime-HR auto-reverts after ~20 s; MOVA re-engages every ~15 s while a live session is open. [ext]
 
 ---
 
 ## 6. Event / Record Byte Layouts
 
-All records share the §2.3 TLV header (`type`, `len`, 4-byte `ringTimestamp`). Body offsets below are **relative to the start of the record** (offset 6 = first body byte). All multi-byte values **little-endian** unless stated. [ringverse]
+All records share the §2.3 TLV header (`type`, `len`, 4-byte `ringTimestamp`). Body offsets below are **relative to the start of the record** (offset 6 = first body byte). All multi-byte values **little-endian** unless stated. [ext]
 
 ### 6.1 IBI + amplitude - `0x60` `ibi_and_amplitude_event` (18 B)
 - Fixed 14-byte body (bytes 6–19) holding 6 IBIs + amplitudes, **byte-scatter packed** — each IBI is
-  gathered from SCATTERED bytes, NOT a linear bitstream. [oura-rs][ringverse]
+  gathered from SCATTERED bytes, NOT a linear bitstream. [oura-rs][ext]
 - **Shift exponent** = low nibble `[3:0]` of the last body byte (`b[13]`); if `n=7` then `shift=0`, else `shift=n+1`. [oura-rs]
 - Each **IBI** (ms), for `k` in 0…5: `(b[6+k] & 1) | (b[k] << 3) | <2 high bits from the b[12]/b[13] nibbles>`
   — i.e. 1 LSB from an amplitude byte, 8 mid bits from `b[k]`, 2 high bits from the pack bytes. [oura-rs]
 - Each **amplitude** = `(b[6+k] >> 1) << shift` (7-bit mantissa `[7:1]` shifted by the exponent). [oura-rs]
-- Per-sample timestamp: walk backward from event UTC by each IBI duration. [ringverse]
-- **WARNING (2026-07-12, ringverse ingest):** ringverse's `p_ibi_and_amplitude` shows the byte order
+- Per-sample timestamp: walk backward from event UTC by each IBI duration. [ext]
+- **WARNING (2026-07-12, ext ingest):** ext's `p_ibi_and_amplitude` shows the byte order
   is **SCRAMBLED** (each 11-bit IBI rebuilt from three non-adjacent pieces, exact indices in
   parse.js), while MOVA's `decodeIBIAmplitude` reads the fields with a naive SEQUENTIAL BitReader —
   the two do not agree, so our 0x60 IBI values are SUSPECT until cross-checked against concurrent
   live-HR R-R (same method as the 0x71 fixture plan). Part of the parked history-IBI work.
 
 ### 6.2 Green-LED IBI+amp - `0x71` `green_ibi_and_amp_event` (18 B)
-Full layout per ringverse `p_green_ibi_and_amp` (parse.js, firmware `@0x503960`); payload = 14 body
+Full layout per ext `p_green_ibi_and_amp` (parse.js, firmware `@0x503960`); payload = 14 body
 bytes (indices below are payload offsets = spec offsets − 6). Strict length gate: wire len == 18.
 - `p13` (spec byte 19): bit `[3]` RESERVED — set means a firmware-layout mismatch, do not decode;
   `s = p13 & 7`, `shift = (s == 7) ? 0 : s + 1`.
@@ -460,7 +460,7 @@ ibi4 = (p6  & 1) | (p0 << 3) | ((p12 >> 5) & 6)
 - 5 amplitudes: `amp[i] = (p[6+i] >> 1) << shift` (7-bit mantissa in bits `[7:1]` of `p6..p10`).
 - Emission order: first entry is **amplitude-only** (`ibi = 0`, `amp[0]`), then 5 entries
   `{ibi[i], amp[i]}`; per-sample timestamps walk BACKWARD from the event UTC by each IBI (same
-  model as 0x60). `p5`/`p11` unused. [ringverse]
+  model as 0x60). `p5`/`p11` unused. [ext]
 - MOVA: `OuraDecoders.decodeGreenIBIAmpCandidate` implements this verbatim as a **Tier-B CANDIDATE**
   (#287) — used only in the 0x71 fixture-capture log, side by side with the raw bytes, until a real
   capture cross-checked against concurrent live-HR R-R validates it.
@@ -469,12 +469,12 @@ ibi4 = (p6  & 1) | (p0 << 3) | ((p12 >> 5) & 6)
   (the first emitted entry reuses `amp[0]`).
 
 ### 6.3 SpO2 IBI+amp - `0x6E` `spo2_ibi_and_amplitude_event` (17 B)
-- Byte 6: bits `[7:6]` = flag(1)+shift(3); bits `[3:0]` = mode(4). [ringverse]
-- 5 IBIs as 8-bit counts ×8, read bytes 11→7 (reverse). [ringverse]
-- 7 amplitudes: first `byte<<3`, rest `byte<<shift`. [ringverse]
+- Byte 6: bits `[7:6]` = flag(1)+shift(3); bits `[3:0]` = mode(4). [ext]
+- 5 IBIs as 8-bit counts ×8, read bytes 11→7 (reverse). [ext]
+- 7 amplitudes: first `byte<<3`, rest `byte<<shift`. [ext]
 
 ### 6.4 Green IBI quality - `0x80` `green_ibi_quality_event` (4–18 B, 2 B/sample)
-Per 2-byte sample, **high byte first** (NOT a little-endian u16): [oura-rs][ringverse]
+Per 2-byte sample, **high byte first** (NOT a little-endian u16): [oura-rs][ext]
 ```
 ibi_ms  = (b1 & 0x07) | (b0 << 3)   ; 11-bit, b0 = high 8 bits, b1[2:0] = low 3 bits
 quality = (b1 >> 3) & 0x03
@@ -485,10 +485,10 @@ physiological (300–2000 ms). (Up to 7 samples per 14-byte record.) [oura-rs]
 **Validated (decode fix):** the earlier reading treated the pair as a little-endian u16 masked to bits 0–10,
 placing the high byte in the LOW bits — a bit-order error (real-capture within-record jitter 583 ms). The
 high-byte-first layout with the `quality == 1` gate yields a clean beat train (45 ms jitter) and keeps more
-good beats. Matches `open_oura`'s `parse_api_green_ibi_quality_event`. (Same class of fix as `0x60`, §6.1.)
+good beats. Matches `ext`'s `parse_api_green_ibi_quality_event`. (Same class of fix as `0x60`, §6.1.)
 
 **IBI → HR (MOVA research, Tier-B):** each accepted sample is a per-beat interval, so an instantaneous HR
-follows as `60000 / IBI_ms`. open_oura feeds this record's per-minute HR (`hr_bpm`) into its activity
+follows as `60000 / IBI_ms`. ext feeds this record's per-minute HR (`hr_bpm`) into its activity
 classifier (`oura-cli/src/activity_model.rs`, alongside `met`←`0x50`, motion←`0x47`, temp←`0x46`) — i.e. HR
 comes from THIS record, not from the `0x50` MET record. MOVA already decodes these IBIs for HRV; a diagnostic
 sidecar (`oura-ibihr-<id>.jsonl`, records tagged by source event `0x80`/`0x60`/`0x6E`/`0x44`) also
@@ -499,7 +499,7 @@ BUG above (wrong bit layout), not a ring limitation. With the corrected layout, 
 that tracks the reconstructed hypnogram** — i.e. usable as an overnight HR/HRV source. Daytime/activity is
 sparser (~43 % coverage — wrist motion thins the banked beats) but the surviving beats are clean and HR
 tracks effort (rest ≈ 59 → moderate ≈ 100 bpm). Still Tier-B, never scored; promotion to
-`restingHr`/`avgHrv` is gated on multi-night validation against a reference. [open_oura-act]
+`restingHr`/`avgHrv` is gated on multi-night validation against a reference. [ext-act]
 
 **Caveats (2026-07-20):** two things bound "usable overnight HR". (a) It is CONDITIONAL on the ring being
 worn — a night on the charger still banks a hypnogram + skin-temp but essentially no IBIs (the whole
@@ -512,8 +512,8 @@ sidecar (anchored correctly) is right, but the datastore's `rrInterval` is not, 
 like its sibling banked streams (`.hrv`/`.temp`/`.spo2`/`.sleepPhase`) — the fix in PR #677 (pending merge).
 
 ### 6.5 SpO2 per-sample - `0x6F` `spo2_event` (5–18 B, 1 s spacing)
-- Byte 6: bits `[7:4]` = SpO2 base (<<7); bits `[3:0]` = status flag. [ringverse]
-- One `uint8` SpO2 value per second from byte 7 onward; optional `0xFF` terminator. [ringverse]
+- Byte 6: bits `[7:4]` = SpO2 base (<<7); bits `[3:0]` = status flag. [ext]
+- One `uint8` SpO2 value per second from byte 7 onward; optional `0xFF` terminator. [ext]
 - **Each sample is stored at its OWN second (#1070).** The record carries ONE `ringTimestamp` for all of
   its samples, but `spo2Sample` is keyed `(deviceId, ts)` — writing them all at the record time collided
   12 of every 13 away on insert, and the loss is permanent because the ring trims its banked history once
@@ -530,7 +530,7 @@ like its sibling banked streams (`.hrv`/`.temp`/`.spo2`/`.sleepPhase`) — the f
   `OnConflictStrategy.IGNORE`), so the survivor is the older record's *last* sample — the anchor-exact
   one — and what is dropped is the newer record's most back-extrapolated sample. Keeping both would
   require sub-second timestamps; the row key is seconds.
-- **`0x6F` is a FIRMWARE-COMPUTED PERCENTAGE, not a raw ADC** — independently documented by open_oura
+- **`0x6F` is a FIRMWARE-COMPUTED PERCENTAGE, not a raw ADC** — independently documented by ext
   (`docs/spo2-calibration.md`, branch `swim-sessions-and-rdata-spike`), which classes `0x6F`
   (`API_SPO2_EVENT`) and `0x70` (`API_SPO2_SMOOTHED_EVENT`) as firmware-computed percentages, distinct
   from the raw ratio path in §6.5.1 below. This corroborates MOVA's own read (the decoder's `#968` note:
@@ -546,7 +546,7 @@ like its sibling banked streams (`.hrv`/`.temp`/`.spo2`/`.sleepPhase`) — the f
   | max | 99.4 | **107** |
   | samples > 100 | **0** | **51 %** |
 
-  - **Two independent decoders agree byte-for-byte.** MOVA (break at the first `0xFF`) and open_oura's
+  - **Two independent decoders agree byte-for-byte.** MOVA (break at the first `0xFF`) and ext's
     `decode_spo2` (strip only a TRAILING `0xFF` sentinel, keep the rest) produce **identical** output on
     this corpus — same count, mean, median and max — because there is **not one mid-payload `0xFF` in
     9,076 records** (27 bodies end in the sentinel). So the header-byte-then-percentages reading is
@@ -554,13 +554,13 @@ like its sibling banked streams (`.hrv`/`.temp`/`.spo2`/`.sleepPhase`) — the f
   - **The decode's SHAPE is right; only its LEVEL is wrong.** The series is smooth and physiological:
     within-record range median **1**, consecutive |Δ| median **0** / p95 **1** — a real slow-moving SpO2
     trace, not noise or a mis-framed field.
-  - **The `[7:4]` "SpO2 base" nibble does NOT explain it.** [ringverse] describes byte 6's high nibble as
+  - **The `[7:4]` "SpO2 base" nibble does NOT explain it.** [ext] describes byte 6's high nibble as
     a base; empirically it does not correlate with the record's own level (**r = +0.10**; low nibble
     +0.02). Skipping byte 0 is correct — an earlier attempt to ADD `base << 7` produced impossible ~223 %
     readings.
   - **No simple correction reconciles it.** An additive −2.39 or multiplicative ×0.976 (either would
     centre the mean) still leaves values above the physical ceiling.
-  - **A clamp is part of the answer but not all of it.** Applying the **[85, 100]** clamp open_oura
+  - **A clamp is part of the answer but not all of it.** Applying the **[85, 100]** clamp ext
     documents for the `0x8b` path brings the mean to 98.44 — within **0.85** of truth — which is why the
     Cloud never shows >100. But it pins **58 %** of samples at exactly 100, which no real night does, and
     no offset+clamp pair reproduces both statistics (−2 matches the mean but not the median; −4 the median
@@ -568,7 +568,7 @@ like its sibling banked streams (`.hrv`/`.temp`/`.spo2`/`.sleepPhase`) — the f
   - **Conclusion: the wire→percentage transform is UNKNOWN.** A clamp is clearly applied downstream; some
     additional level shift also appears to be. NOT corrected here — no same-night ground truth pins it,
     and choosing an offset would fabricate a calibration. **`0x6F` data appears unexplored:**
-    [open_oura-spo2] states plainly that they *"don't capture those, and that R→% math lives in
+    [ext-spo2] states plainly that they *"don't capture those, and that R→% math lives in
     firmware"*, so this corpus may be the first look at the tag's real distribution.
   - **⚠️ WHY THIS MAY STAY OPEN — the obvious test is structurally blocked.** Separating offset from clamp
     needs a same-night comparison, i.e. an Oura Cloud export overlapping a BLE capture. **That cannot be
@@ -683,7 +683,7 @@ like its sibling banked streams (`.hrv`/`.temp`/`.spo2`/`.sleepPhase`) — the f
 
 ### 6.5.1 SpO2 ratio-of-ratios - `0x8b` `spo2_r_pi_event` — **NOT OBSERVED in MOVA captures**
 - Carries the raw **ratio-of-ratios `r`** plus a **perfusion index `pi`** (quality parameter). This is the
-  input the official app converts to a percentage, NOT a percentage itself. [open_oura-spo2]
+  input the official app converts to a percentage, NOT a percentage itself. [ext-spo2]
 - **Conversion (app-side, `libecore` `EcoreWrapper.nativeCalculateSpO2Simple`):**
   `SpO2(%) = a·r² + b·r + c`, clamped to **[85, 100]**, with hardware-specific coefficients:
 
@@ -694,7 +694,7 @@ like its sibling banked streams (`.hrv`/`.temp`/`.spo2`/`.sleepPhase`) — the f
 
   The two sets differ by <1 % on test data, so the mapping is robust to picking the wrong one; the Ring 5
   mapping is unconfirmed in app 7.18. A naive generic `110 − 25·r` reads ~91 % against a calibrated ~93.4 %
-  — i.e. materially worse. [open_oura-spo2]
+  — i.e. materially worse. [ext-spo2]
 - **MOVA has NEVER received `0x8b`**: 0 occurrences across every capture checked (vs 5,585 × `0x6F` and
   21,706 × `0x77` in the same files), and it is absent from `OuraEventTag`. Whether that is
   generation-specific (the published coefficients name Gen4/Oreo and Cooper), server-flag gated like SpO2
@@ -703,44 +703,44 @@ like its sibling banked streams (`.hrv`/`.temp`/`.spo2`/`.sleepPhase`) — the f
   still open (above).
 
 ### 6.6 SpO2 smoothed/stable - `0x70` `spo2_smoothed`/`spo2_stable` ; `0x7B` `spo2_stable_event` (6 B)
-- `0x7B`: single **uint16 big-endian** at bytes 6–7. **(big-endian - exception to LE rule)** [ringverse]
-- `0x70` present in tag dictionary as smoothed SpO2; layout **(UNVERIFIED)** - gate on fixtures. [ringverse]
+- `0x7B`: single **uint16 big-endian** at bytes 6–7. **(big-endian - exception to LE rule)** [ext]
+- `0x70` present in tag dictionary as smoothed SpO2; layout **(UNVERIFIED)** - gate on fixtures. [ext]
 
 ### 6.7 SpO2 DC - `0x77` `spo2_dc_event` (variable)
-- Byte 6: bit`[7]`=HDR low bit; bit`[6]`=`hasBase`; bits`[5:4]`=scale shift. [ringverse]
-- If `hasBase`: bytes 7–9 = 24-bit LE base. [ringverse]
-- Remaining: sign-magnitude int8 deltas; `v=(int8)raw; mag=|v|<<scale; out = v<0 ? -mag : mag`, accumulated. [ringverse]
+- Byte 6: bit`[7]`=HDR low bit; bit`[6]`=`hasBase`; bits`[5:4]`=scale shift. [ext]
+- If `hasBase`: bytes 7–9 = 24-bit LE base. [ext]
+- Remaining: sign-magnitude int8 deltas; `v=(int8)raw; mag=|v|<<scale; out = v<0 ? -mag : mag`, accumulated. [ext]
 
 ### 6.8 Skin temperature
-- **`0x46` `temp_event`** (10–18 B, even len): up to 7 samples, each **int16 LE ÷ 100 = °C**. [ringverse]
-- **`0x69` `temp_period`** (6 B): single **int16 LE ÷ 100 = °C**. [ringverse]
-- **`0x75` `sleep_temp_event`** (6–18 B, 30 s spacing): values **uint16 LE ÷ 100 = °C**, timestamps walk backward from event UTC. [ringverse]
+- **`0x46` `temp_event`** (10–18 B, even len): up to 7 samples, each **int16 LE ÷ 100 = °C**. [ext]
+- **`0x69` `temp_period`** (6 B): single **int16 LE ÷ 100 = °C**. [ext]
+- **`0x75` `sleep_temp_event`** (6–18 B, 30 s spacing): values **uint16 LE ÷ 100 = °C**, timestamps walk backward from event UTC. [ext]
 
 ### 6.9 HRV / RMSSD - `0x5D` `hrv_event` (even-length body, 5-min buckets)
 - Body is a run of **`(u8 avg HR bpm, u8 avg RMSSD ms)` PAIRS**, one per 5-min bucket — HR at even byte offsets, RMSSD at odd; both **UNSIGNED, no scaling**. Decodes to nil on an empty or odd-length body. [oura-rs]
-- **DECODE CORRECTION:** earlier drafts read a 4-byte `time_ms(2 LE) + int8 + int8` stride [ringverse]; that mis-framed the first byte-pair into a bogus `time_ms`, sign-flipped the RMSSD byte, and only its `b1` accidentally landed on a real HR byte. Corrected to the pair layout above and validated against a real overnight capture: the HR byte tracks sleeping HR (~52 bpm), matching the #511 IBI-derived median.
+- **DECODE CORRECTION:** earlier drafts read a 4-byte `time_ms(2 LE) + int8 + int8` stride [ext]; that mis-framed the first byte-pair into a bogus `time_ms`, sign-flipped the RMSSD byte, and only its `b1` accidentally landed on a real HR byte. Corrected to the pair layout above and validated against a real overnight capture: the HR byte tracks sleeping HR (~52 bpm), matching the #511 IBI-derived median.
 - **TAIL PADDING — a `00 00` pair is FILL, not a bucket.** A record that closes early (the last one before a disconnect, or at the end of a wear period) pads its tail with a `00 00` pair. Observed on a real Gen 3 overnight (2026-08-07, 22 records): 2 were partial and both padded — `48/128 47/137 46/171 47/159 48/176 0/0` and `54/75 54/61 55/45 0/0`. **MOVA rule:** skip a pair whose bytes are BOTH zero, at decode, so an absent bucket stays absent rather than becoming a fabricated `hr_bpm: 0` reading in the same series as real ones (#1128). The test is both bytes, not the HR byte alone: a lone zero beside a non-zero RMSSD has never been observed, and would be a different fault worth leaving visible. A skipped pair still CONSUMES its bucket index, because the consumer derives the bucket's wall-clock from that index and the record's pair COUNT (`bucketTs = ts - (count - index) * 300`, s6.9.1) — renumbering the survivors, or leaving the pad out of `count`, would slide every bucket in that record. Inferred from two partial records, not firmware-documented; a stricter rule would key off the record's declared length if that length is ever shown trustworthy.
 #### 6.9.1 Bucket ORDER — the first pair is the OLDEST, and `ts` ends the span
 - The record's **FIRST** byte-pair is its **OLDEST** 5-min bucket, and the record's own timestamp marks the **END** of the span it covers. So a bucket is placed at `bucketTs = ts - (count - index) * 300`, where `count` is the record's total pair count **including any `00 00` pad dropped at decode** — the LAST pair's five minutes end exactly at `ts`.
 - This matches the two sibling per-record series rather than contradicting them: `0x6F` SpO2 lays its samples back from the record time (s6.5) and the sleep-phase burst lays its codes backward from its anchored end (s6.11). A bucket is an **INTERVAL** stamped at its start, not an instant, which is the one-cadence difference from SpO2's `count - 1 - index`.
 - **DECODE CORRECTION (#1167):** MOVA previously used `bucketTs = ts - index * 300`, i.e. index 0 at the record time walking backward — which mirrors every bucket within its own record (up to +30 / −20 min out on a 6-pair record). Measured against an independent reconstruction (median HR of the `0x60` beats in each 5-min window — a different tag and a different decoder) over three consecutive Gen 3 overnights (2026-08-06/07/08): **r = +0.970 / +0.959 / +0.894** with the ordering documented here, against **−0.079 / +0.629 / +0.111** with the old one. Reversing within the same span (zero shift) collapses the best night to **+0.060**, and a ±900 s shift scan finds a single sharp optimum on this ordering and none on the old one — so it is the ORDER being measured, not a clock offset. Inferred from three captures on one ring; not firmware-documented.
 
-- **MOVA note:** `0x5D` is the ring's own summary HR+RMSSD tag; MOVA also reconstructs RMSSD/SDNN itself from the IBI streams (`0x60`/`0x80`) for its own scoring (we do not consume Oura's encrypted scores). [open_ring][oura-rs]
+- **MOVA note:** `0x5D` is the ring's own summary HR+RMSSD tag; MOVA also reconstructs RMSSD/SDNN itself from the IBI streams (`0x60`/`0x80`) for its own scoring (we do not consume Oura's encrypted scores). [ext][oura-rs]
 
 ### 6.10 Battery - `0x0D` response (8 B body)
-- Layout: `percent, charging_progress, recommended_flag, 3 unknown bytes`. [open_oura-r3]
-- Voltage as **uint16 LE at body offset [4..6]** per [open_ring]. **CONFLICT:** [open_oura-r3] reads percent at body[0]; [open_ring] reads voltage at [4]. **MOVA rule:** read percent at body[0]; derive a voltage-based estimate from [4..6] only as a fallback, fixture-validated per generation.
+- Layout: `percent, charging_progress, recommended_flag, 3 unknown bytes`. [ext-r3]
+- Voltage as **uint16 LE at body offset [4..6]** per [ext]. **CONFLICT:** [ext-r3] reads percent at body[0]; [ext] reads voltage at [4]. **MOVA rule:** read percent at body[0]; derive a voltage-based estimate from [4..6] only as a fallback, fixture-validated per generation.
 
 ### 6.11 Time-sync ind - `0x42` (15 B)
-- Bytes 6–13: an int64 LE epoch value; byte 14: int8 timezone offset in 30-min units (×1800 = seconds). [ringverse]
-- **UNIT = unix SECONDS, not milliseconds.** [ringverse] documents this field as epoch milliseconds, but that citation is unverified and wrong: on real Gen 3 hardware the wire value is unix seconds. Treating it as milliseconds anchors every history-fetched sample to roughly Jan 1970 (about 1000x too early). **MOVA rule:** the decoder (`OuraDecoders.decodeTimeSync`) stays a faithful byte-level parse of the documented layout - `OuraTimeSync.epochMs` still names what the doc claims - but the driver multiplies the decoded value by 1000 before using it as the ms-scale UTC anchor (`OuraDriver`, the `.timeSync` ingest case). Treat this as a single-generation data point until a second ring/generation confirms it.
+- Bytes 6–13: an int64 LE epoch value; byte 14: int8 timezone offset in 30-min units (×1800 = seconds). [ext]
+- **UNIT = unix SECONDS, not milliseconds.** [ext] documents this field as epoch milliseconds, but that citation is unverified and wrong: on real Gen 3 hardware the wire value is unix seconds. Treating it as milliseconds anchors every history-fetched sample to roughly Jan 1970 (about 1000x too early). **MOVA rule:** the decoder (`OuraDecoders.decodeTimeSync`) stays a faithful byte-level parse of the documented layout - `OuraTimeSync.epochMs` still names what the doc claims - but the driver multiplies the decoded value by 1000 before using it as the ms-scale UTC anchor (`OuraDriver`, the `.timeSync` ingest case). Treat this as a single-generation data point until a second ring/generation confirms it.
 - **CRASH-SAFETY RULE: bounds-check any multi-byte wire arithmetic before use.** A full cursor-0 history dump (a ring never synced before) can surface a `0x42` record deep in the backlog whose raw epoch value is wildly implausible (near `Int64.max`) - a misaligned/corrupt record rather than a real time-sync (§2.4: "each notification contains whole frames/records" is the verified-corpus norm, not a guarantee). A naive seconds→ms `× 1000` on such a value overflows `Int64` and traps. **Any arithmetic on a raw multi-byte wire field must be plausibility-checked before use, never trusted as automatically well-formed.** MOVA's driver gates the time-sync / RTC-beacon anchor to a 2020–2035 unix-seconds window before converting (`OuraDriver.plausibleAnchorMs`), rejecting anything outside it as an undecodable record rather than crashing or anchoring to garbage.
-- This is the primary UTC anchor (§5.5). [open_ring][ringverse]
+- This is the primary UTC anchor (§5.5). [ext][ext]
 
 ### 6.12 Sleep architecture
-- **`0x4B` / `0x4E` / `0x5A` `sleep_phase_details`** (≥19 B): byte6 = header; phase codes are **2-bit**, 4 per byte (bits `[7:6][5:4][3:2][1:0]`); codes **0=deep, 1=light, 2=rem, 3=awake** per open_oura's VALIDATED `decode_sleep_phases` (events.rs `PHASE = ["deep","light","rem","awake"]`). **CORRECTION:** an earlier revision of this line taught `0=awake, 1=light, 2=deep, 3=REM` from [ringverse] (unverified); live captures contradicted it (records decoded at wake carry code 3 = awake under open_oura's mapping), and both platform decoders inherited the bug from this exact text. [open_oura]
+- **`0x4B` / `0x4E` / `0x5A` `sleep_phase_details`** (≥19 B): byte6 = header; phase codes are **2-bit**, 4 per byte (bits `[7:6][5:4][3:2][1:0]`); codes **0=deep, 1=light, 2=rem, 3=awake** per ext's VALIDATED `decode_sleep_phases` (events.rs `PHASE = ["deep","light","rem","awake"]`). **CORRECTION:** an earlier revision of this line taught `0=awake, 1=light, 2=deep, 3=REM` from [ext] (unverified); live captures contradicted it (records decoded at wake carry code 3 = awake under ext's mapping), and both platform decoders inherited the bug from this exact text. [ext]
 - **`0x6A` `sleep_period_info`** (14 B declared length ⇒ a fixed **10-byte body**) — **the ring's own
-  average HR and a breath rate.** Body offsets, names and multipliers per [open_ring]
+  average HR and a breath rate.** Body offsets, names and multipliers per [ext]
   (`decode_sleep_period_info_2` / `parse_api_sleep_period_info`; the four `× …` constants are its
   `.rodata` block):
 
@@ -758,7 +758,7 @@ like its sibling banked streams (`.hrv`/`.temp`/`.spo2`/`.sleepPhase`) — the f
 
   ⚠️ **The `motion_count` guard differs by ONE between the two independent re-derivations of the same
   native function, and our corpus cannot settle it.** MOVA (the table above and both platform decoders)
-  rejects a body with `motion_count ≥ 121`; [open_oura]'s `decode_sleep_period_info` (PR #15, merged
+  rejects a body with `motion_count ≥ 121`; [ext]'s `decode_sleep_period_info` (PR #15, merged
   2026-08-31) rejects `≥ 120`. Both cite the same `RepNumericRangeError` throw in
   `parse_api_sleep_period_info`, so one of the two readings is off by one — settling it needs the binary,
   not more nights. **Measured impact: none.** Across **8 075** distinct `0x6A` records in MOVA's capture
@@ -771,10 +771,10 @@ like its sibling banked streams (`.hrv`/`.temp`/`.spo2`/`.sleepPhase`) — the f
   ≥ 121, not ≥ 120.)
 
   **CORRECTION to this line's previous revision**, which read *"bytes6–9 four int8 metrics; bytes10–11
-  `uint8/8.0`; byte12 motion-seconds; byte13 sleep-state int8; bytes14–15 uint16 LE/65536"* [ringverse]:
+  `uint8/8.0`; byte12 motion-seconds; byte13 sleep-state int8; bytes14–15 uint16 LE/65536"* [ext]:
   the OFFSETS were right and the `/8.0` was right, but there were **no names** — so the tag looked like
   four anonymous metrics rather than a heart rate and a respiration channel — and `average_hr` was typed
-  `int8` with **no `× 0.5`**, which reads every value above 63.5 bpm as a negative number. [ringverse]
+  `int8` with **no `× 0.5`**, which reads every value above 63.5 bpm as a negative number. [ext]
   calls bytes 4/5 `field_a` / `field_b`; neither source MOVA already carried named them.
 
   **MOVA verification, four consecutive real Gen 3 overnights (2026-08-05 → 08-09, 3 493 records):**
@@ -849,10 +849,10 @@ like its sibling banked streams (`.hrv`/`.temp`/`.spo2`/`.sleepPhase`) — the f
   publish a fabricated number is right regardless. What it corrects is that finding's *second* clause —
   "the app must use a channel we never receive". We do receive one; we had simply never decoded the tag.
   0x6A changes what may eventually sit behind the gate, not whether the gate belongs there.
-- **`0x72` `sleep_acm_period`** (16 B): values0–2 = `whole(8)+frac(8)/255`; values3–5 = `whole(4)+frac(12)/4095`. [ringverse]
+- **`0x72` `sleep_acm_period`** (16 B): values0–2 = `whole(8)+frac(8)/255`; values3–5 = `whole(4)+frac(12)/4095`. [ext]
 - **`0x49` `sleep_summary_1`**: `start_offset_min` / `end_offset_min`, both uint16 LE **minutes
   before the event time** — the ring's tracked sleep window is
-  `[event_utc − start_offset·60 s, event_utc − end_offset·60 s]`. [ringverse]
+  `[event_utc − start_offset·60 s, event_utc − end_offset·60 s]`. [ext]
   **VALIDATED against MOVA captures 2026-07-12**: the `600/10` sample on the 7/11→12 night decodes
   to 23:30→09:20, matching the reconstructed 1196-code hypnogram (23:32→09:30 write-anchored) and
   the reported sleep (23:35–09:00). Earlier samples fit the same shape (688/101, 584/108, 716/164).
@@ -865,8 +865,8 @@ like its sibling banked streams (`.hrv`/`.temp`/`.spo2`/`.sleepPhase`) — the f
   write a few epochs BEFORE the 0x49 onset (7 min / 14 codes observed — reconstruct `22:48:58` vs the
   0x49 onset `22:55:58`), so the pre-window codes are clipped, symmetric with the end anchor. A clamp
   that would drop EVERY code (a mis-paired 0x49) is ignored, so it can never empty the night.
-- **`0x76` `bedtime_period`**: start/end as uint32 LE ringTimestamps → map to UTC (§5.5). [ringverse]
-- Tags `0x48,0x4A–0x4D,0x4F,0x57,0x58` are additional sleep summary/feature variants in the dictionary; layouts **(UNVERIFIED)** - decode only after fixtures. [ringverse]
+- **`0x76` `bedtime_period`**: start/end as uint32 LE ringTimestamps → map to UTC (§5.5). [ext]
+- Tags `0x48,0x4A–0x4D,0x4F,0x57,0x58` are additional sleep summary/feature variants in the dictionary; layouts **(UNVERIFIED)** - decode only after fixtures. [ext]
 
 **MOVA hypnogram reconstruction & persist (implementation).** The whole-night SleepNet phase codes
 arrive as a BURST of `0x4E`/`0x5A` (and `0x4B`) records finalized after wake — all with near-identical
@@ -926,7 +926,7 @@ edit of the ring's tag.
 > not dropped records. It also means a stationary period yields NO rows to correlate, which is what
 > defeats the step-decoder test in the ⛔ entry further down.
 
-- **`0x47` `motion_events`** (variable): byte6 bits`[7:5]`=field_a, `[4:0]`=field_b; bytes7–9 = three **int8 × 8** axis magnitudes; optional bytes10–11. [ringverse]
+- **`0x47` `motion_events`** (variable): byte6 bits`[7:5]`=field_a, `[4:0]`=field_b; bytes7–9 = three **int8 × 8** axis magnitudes; optional bytes10–11. [ext]
   - **Persisted as an `OURA_MOTION` event (#834), instrumentation only** (never scored / staged): stored in the `event` table `(deviceId, ts, kind='OURA_MOTION', payloadJSON)`, each window anchored to its OWN ring-time. Payload keys are `orientation`, `motion_seconds`, `x`, `y`, `z`, and — **only when the record carried them** — `low_intensity`, `high_intensity`. The key set is therefore **NOT fixed**: a short (4-byte) record omits the two intensity keys rather than faking a `0`, so any reader must treat `low_intensity` / `high_intensity` as **optional**. Collision note: the event PK is `(deviceId, ts, kind)` and the insert is `ON CONFLICT DO NOTHING`, so two windows anchoring to the same UTC second would drop the later one. That spacing is **observed, not protocol-guaranteed** — the ring emits a motion window on a ~30 s base cadence (stretching longer when still, movement-gated). Evidence (one ring, on-device sidecar): across **2917 windows spanning ~49 h over 3 calendar days**, every window anchored to a **distinct** UTC second — **0** same-second pairs, **0** rows dropped; gap min **26 s** / median **30 s** (2296/2871 gaps exactly 30 s), tightest gap ~26× the 1 s a collision would need. Acceptable for instrumentation; if a future cadence spike ever collided, the loss is one diagnostic window.
   - **⛔ `low_intensity` / `motion_seconds` SATURATE — they are occupancy, not cadence (MOVA, 2026-08-02).**
     Both fields cap at **29** within a 30 s record. Across 168 records of continuous 4.6 km·h⁻¹ walking,
@@ -942,8 +942,8 @@ edit of the ring's tag.
     axis ORDER/POLARITY is unknown (MOVA, 2026-08-07).** Two independent consumers of the ring's
     **live accelerometer stream** — a path MOVA does **not** implement (`0x06` set-realtime with type
     bit `0x20`, responses under tag `0x33` carrying two samples of i16-LE x/y/z per notification, plus a
-    sample-rate byte) — hardcode an accelerometer scale of **1024** counts/g [open_oura-viz] and **1000**
-    counts/g, the latter annotated *"empirical: ~1000 at rest"* [open_oura-ctl]. Both agree within 2.4 %,
+    sample-rate byte) — hardcode an accelerometer scale of **1024** counts/g [ext-viz] and **1000**
+    counts/g, the latter annotated *"empirical: ~1000 at rest"* [ext-ctl]. Both agree within 2.4 %,
     and both are consistent with a **±2 g 12-bit range = 1024 counts/g**, which is also the `Acm2g50Hz`
     entry in that repo's RData data-type enum; both files independently assume **50 Hz**. If 1024 is
     right, `0x47`'s `int8 × 8` axes span −1024…+1016 counts = **exactly ±1 g at 8-count (≈ 0.0078 g)
@@ -955,9 +955,9 @@ edit of the ring's tag.
   - **⛔ The three `0x47` axes stay DELIBERATELY UNNAMED — do not map them to X/Y/Z from any RE repo.**
     Axis identity is unresolved *upstream*, not just here: the two files above disagree on which axis is
     up. The visualiser takes gravity along **Y** (`pitch = atan2(up.z, up.y)`, and it carries an
-    "invert vertical" toggle precisely because the polarity is unknown) [open_oura-viz]; the fork takes
+    "invert vertical" toggle precisely because the polarity is unknown) [ext-viz]; the fork takes
     it along **Z** with the textbook tilt form (`pitch = atan2(−x, √(y²+z²))`, `roll = atan2(y, z)`)
-    [open_oura-ctl]. That repo's own `0x47` decoder further states its axis order is *inferred from
+    [ext-ctl]. That repo's own `0x47` decoder further states its axis order is *inferred from
     struct layout*. Of the two, the fork's formulation is the correct tilt maths (pitch taken against the
     magnitude of the other two axes) and is the one to re-derive from should MOVA ever need orientation —
     but the axis→field mapping itself remains unattested, so this spec names only "three `int8 × 8` axis
@@ -969,12 +969,12 @@ edit of the ring's tag.
     `sleep_acm_period` (§6.12) for the same window — which cross-checks that decode at the same time
     (`0x72` is abundant: 5,723 records in the §10 corpus). Blocked on MOVA implementing the `0x06`
     realtime write: a **new outbound command to hardware**, so the BLE safety contract applies, and
-    [open_oura-viz] notes real-time measurements *do not self-stop reliably* — a mandatory teardown write
+    [ext-viz] notes real-time measurements *do not self-stop reliably* — a mandatory teardown write
     (`06 04 00000000`) and a time-boxed duration are part of the shape. Note also that `0x47` is
     movement-gated (no still sample ever arrives), so the lowpass/zero-velocity approach those files use
     on the live stream **cannot** be transplanted onto `0x47` records.
-- **`0x6B` `motion_period`** (variable): byte6 = header — bits`[7:6]`=period_type, bits`[5:4]`=`count` of valid codes in the **FINAL** byte, bits`[3:0]`=a rolling mod-16 sequence counter (record ordering / dedup, not a state); byte7… = 2-bit MOTION_STATE codes, 4 per byte (MSB-first), the last byte carrying `count` codes where **`count == 0` means 4** (a full final byte — the 2-bit field can't hold 4, so 4 wraps to 0; all 81 `count == 0` records in a real capture have a non-zero final byte, never 0x00, confirming 0 ⇒ 4). MOTION_STATE enum: `0 NO_MOTION, 1 RESTLESS, 2 TOSSING, 3 ACTIVE`. Same shape as the `0x4E` sleep-phase layout (header byte, codes from byte7). The header's low-nibble sequence counter increments and wraps mod-16 across consecutive records in a real capture — pinning byte6 as a header and codes at byte7, correcting an earlier reading (byte6/7 a 12-bit period, codes from byte8) that dropped the first code byte and read phantom codes from the final byte's padding. Layout cross-checked against the native `parse_api_motion_period` (attribution, not a port — re-derived from the capture). [ringverse][open_ring]
-- **`0x50` activity_info / `0x51`,`0x52` activity_summary**: activity category + intensity (MET-class). Layout **(UNVERIFIED - partial)**; [ringverse] notes real_steps/activity_info have unresolved constants. Gate on fixtures. [ringverse]
+- **`0x6B` `motion_period`** (variable): byte6 = header — bits`[7:6]`=period_type, bits`[5:4]`=`count` of valid codes in the **FINAL** byte, bits`[3:0]`=a rolling mod-16 sequence counter (record ordering / dedup, not a state); byte7… = 2-bit MOTION_STATE codes, 4 per byte (MSB-first), the last byte carrying `count` codes where **`count == 0` means 4** (a full final byte — the 2-bit field can't hold 4, so 4 wraps to 0; all 81 `count == 0` records in a real capture have a non-zero final byte, never 0x00, confirming 0 ⇒ 4). MOTION_STATE enum: `0 NO_MOTION, 1 RESTLESS, 2 TOSSING, 3 ACTIVE`. Same shape as the `0x4E` sleep-phase layout (header byte, codes from byte7). The header's low-nibble sequence counter increments and wraps mod-16 across consecutive records in a real capture — pinning byte6 as a header and codes at byte7, correcting an earlier reading (byte6/7 a 12-bit period, codes from byte8) that dropped the first code byte and read phantom codes from the final byte's padding. Layout cross-checked against the native `parse_api_motion_period` (attribution, not a port — re-derived from the capture). [ext][ext]
+- **`0x50` activity_info / `0x51`,`0x52` activity_summary**: activity category + intensity (MET-class). Layout **(UNVERIFIED - partial)**; [ext] notes real_steps/activity_info have unresolved constants. Gate on fixtures. [ext]
   - **`0x50` decode formula (PR #960 investigation, live Gen 3, 2026-07-02) [oura-rs]:** byte0 = a `state` code (activity-category, meaning unconfirmed); every following byte = one MET sample, `met = byte × 0.1` for `byte < 0x80`, else `met = 12.8 + (byte − 128) × 0.2` (two-slope: 0.1-MET resolution to 12.7, 0.2 steps above). **Plausible against six real Gen 3 captures** across two sessions - a full day from steady resting (0.9–1.1 MET) through a vigorous-activity burst (7.4 MET), everything physiologically sane, nothing negative or absurd - and **since validated at DAY scale** against Oura's own MET export (the day-sum bullet below: 10/10 clean days within 1-8 %). Stays Tier B, now for narrower reasons than being unverified - per MINUTE only 85 % of values match the export exactly, a CONFIRMED workout floors that session's minutes so the app's figure can sit well above the wire, and no step count is validated from MET at all: MOVA decodes it (`OuraDecoders.decodeActivityInfo` → `OuraEvent.activityInfo`, both platforms) but gates it behind `allowTierB`, logs it for investigation only, and never folds it into `OuraStreamMapping`/scoring - and NEVER derives a step count from it. `0x51`/`0x52` activity_summary stay fully undecoded (raw Tier-B bytes only).
   - **`0x50` MET cross-device validation (MOVA, 2026-07-15, live Gen 3):** the MET series TRACKS real activity
     intensity - three separate walks read mean ≈ 3.4–4.1 MET (p50 ≈ 4.4) against a sleep floor of ≈ 0.9 MET,
@@ -987,8 +987,8 @@ edit of the ring's tag.
     exact per minute against Oura's own numbers (day scale is another matter, see the day-sum bullet
     below), still never scored. MOVA has no MET field in its
     HR/strain data model, so `0x50` remains a diagnostic JSONL corpus (`oura-activity-<id>.jsonl`); the ring's
-    path into MOVA activity is HR (live push + banked IBI, §6.4), never MET. open_oura consumes this same
-    `0x50` `met` as one input to its activity classifier (`activity_model.rs`). [open_oura-act]
+    path into MOVA activity is HR (live push + banked IBI, §6.4), never MET. ext consumes this same
+    `0x50` `met` as one input to its activity classifier (`activity_model.rs`). [ext-act]
   - **✅ `0x50` MET TRACKS A VARYING INPUT — the strongest validation to date (MOVA, 2026-08-02, live Gen 3).**
     The 2026-07-15 entry above showed MET correlating with speed over one 13-min walk; that is a *level*
     match and could not exclude a coincidental fit (§194). This test uses a **transition** the wearer
@@ -1058,15 +1058,15 @@ edit of the ring's tag.
     window is the single regime a walking-equivalent model should do best in, and it does not overturn the
     857-day picture (median ≈ 0, p90 +186 %) that gates it. It is recorded because it bounds the error on
     the one regime where the estimate is meant to apply.
-  - **Real Steps (feature `0x0B`) server gating [open_oura-feat]:** real_steps is documented as sitting behind the server flag `activity/real_steps` (default **false**; `FeatureDefinitions.ActivityRealSteps`, Gen 3+), the same server-flag-off pattern as SpO2 (§7.1).
+  - **Real Steps (feature `0x0B`) server gating [ext-feat]:** real_steps is documented as sitting behind the server flag `activity/real_steps` (default **false**; `FeatureDefinitions.ActivityRealSteps`, Gen 3+), the same server-flag-off pattern as SpO2 (§7.1).
 
     **CORRECTED 2026-08-27 (#1629).** This section previously concluded: *"This explains `0x7E`/`0x7F` never once appearing across the PR #960 live sessions - the ring isn't sending them, it is not a MOVA decode gap."* **That explanation no longer holds.** On-device captures read the ring's own real_steps status (`2f 02 20 0b`) back as **`status=1` (enabled)** — identically from an authenticated Oura-app session and from MOVA's own fully offline, unauthenticated connection to the same ring. The gate is ring-side state, not something tied to which client asks.
 
     So the *observation* stands — `0x7E`/`0x7F` still never appeared in those sessions — but the *cause* attributed to it does not. Be careful about what the new reading does and does not show: **`status=1` is not evidence the ring emits those tags.** It only removes gating as the explanation. Why they are absent is currently **unknown**, and a decode gap is back on the table as a possibility rather than ruled out. `0x50` is unaffected: an always-on base stream, not feature-gated, and it appears in every session.
 
     Anything that cited this paragraph to close a line of investigation should be re-read on that basis.
-- **`0x7E`/`0x7F` real_steps_features 1/2** (18 B each): bit-packed step features merged across the paired events. **(UNVERIFIED - partial)** [ringverse]
-  - **Unpack formula ([oura-rs] - Th0rgal/open_oura `crates/oura-protocol/src/events.rs#L566`, clean-room
+- **`0x7E`/`0x7F` real_steps_features 1/2** (18 B each): bit-packed step features merged across the paired events. **(UNVERIFIED - partial)** [ext]
+  - **Unpack formula ([oura-rs] - Th0rgal/ext `crates/oura-protocol/src/events.rs#L566`, clean-room
     fact citation): 14 fields from the 14-byte body.** Fields 0 and 8 are genuine 9-bit values built as
     `byte*2 + carry_bit`, where the carry bit is stolen from the MSB of a neighboring byte (byte 3's MSB
     for field 0, byte 11's MSB for field 8) - the same byte then supplies field 3 / field 11 from its own
@@ -1187,15 +1187,15 @@ edit of the ring's tag.
     `Decoders.decodeRealStepsFields` (Kotlin), which apply the tag-dependent block offset above.
 
 ### 6.14 Raw PPG
-- **`0x67` raw_ppg_summary** (12–13 B): start-UTC, type, scale, session header for following data. [ringverse]
-- **`0x68` raw_ppg_data** (variable, delta-encoded): needs scale/accumulator from the paired `0x67`. [ringverse]
-- **`0x81` cva_raw_ppg_data** (variable): delta + 24-bit absolute, session-stateful. Decode: byte `0x80` → next 3 bytes absolute u24 (LE); MSB-set byte → signed delta `b-0x100`; else signed 7-bit delta (`b-128` when `b>=64`, else `b`). Reset on ring-reset ack or 60 s gap. [open_ring] **First live observation 2026-07-30** (668 records, 18 B each) — in the same Advanced/Auth-Key-pairing + SpO2-enabled session as the `0x03`/`0x04` unlock (§3.7), i.e. this tag is server-gated like them.
+- **`0x67` raw_ppg_summary** (12–13 B): start-UTC, type, scale, session header for following data. [ext]
+- **`0x68` raw_ppg_data** (variable, delta-encoded): needs scale/accumulator from the paired `0x67`. [ext]
+- **`0x81` cva_raw_ppg_data** (variable): delta + 24-bit absolute, session-stateful. Decode: byte `0x80` → next 3 bytes absolute u24 (LE); MSB-set byte → signed delta `b-0x100`; else signed 7-bit delta (`b-128` when `b>=64`, else `b`). Reset on ring-reset ack or 60 s gap. [ext] **First live observation 2026-07-30** (668 records, 18 B each) — in the same Advanced/Auth-Key-pairing + SpO2-enabled session as the `0x03`/`0x04` unlock (§3.7), i.e. this tag is server-gated like them.
   - **Wired into a decoder (both platforms, Tier B) and validated against a real capture** (2026-07-30, a
     2169-record Gen 3 session, plain MOVA pairing - no Advanced-key handshake in that session's log,
     server-gated-unlock persistence not otherwise investigated here): chaining the running total across
     records the whole session yields a SMOOTH series (median sample-to-sample jump 33, baseline
     ~390-400K counts) consistent with a real PPG channel, not noise - the strongest evidence yet that the
-    [open_ring] formula's core (LE u24 absolute anchor + delta walk) is right. 4-of-22745 samples show an
+    [ext] formula's core (LE u24 absolute anchor + delta walk) is right. 4-of-22745 samples show an
     anomalous jump to ~8.39M and back within 2 anchor reads, cause not yet explained (candidates: a
     genuine sensor artifact, or the anchor's 3-byte field not being plain LE in that instance) - left
     unresolved, Tier B stays UNVERIFIED.
@@ -1214,22 +1214,22 @@ edit of the ring's tag.
     (Kotlin).
 
 ### 6.15 Lifecycle / state
-- **`0x41` ring_start_ind** (18 B): bytes6–10 = 40-bit device id; bytes15–19 config; triggers anchor invalidation on rt regress. [ringverse][open_ring]
-- **`0x43` debug_event**: ASCII text (state strings). [open_ring][open_oura-r3]
-- **`0x45` state_change_ind / `0x53` wear_event**: byte6 = STATE_* enum; optional trailing UTF-8 string if payload>5. STATE enum: `0 unspecified,1 not_in_finger,2 finger_detection,3 user_active,4 user_in_rest,5 hr_user_active,6 hr_user_in_rest,7 out_of_power,8 charging,9 hibernate_low_power,20–22 production,30 hw_test`. [open_ring]
+- **`0x41` ring_start_ind** (18 B): bytes6–10 = 40-bit device id; bytes15–19 config; triggers anchor invalidation on rt regress. [ext][ext]
+- **`0x43` debug_event**: ASCII text (state strings). [ext][ext-r3]
+- **`0x45` state_change_ind / `0x53` wear_event**: byte6 = STATE_* enum; optional trailing UTF-8 string if payload>5. STATE enum: `0 unspecified,1 not_in_finger,2 finger_detection,3 user_active,4 user_in_rest,5 hr_user_active,6 hr_user_in_rest,7 out_of_power,8 charging,9 hibernate_low_power,20–22 production,30 hw_test`. [ext]
   - **MOVA wear/charge signal (2026-07-19, both platforms):** the numeric enum is unreliable in captured data — the byte reuses a value across meanings (observed: code 5 as both `"hr enable"` and `"motion det"`; code 3 as `"fea off"` and `"motion det"`) — so MOVA keys on the optional trailing STRING. `"chg. detected"` / `"chg. stopped"` bracket an on-charger interval. Combined with the live-HR push (a beat streams only from a finger → WORN) and a live-HR silence watchdog (stream quiet past a grace window → REMOVED), this drives the On-wrist / Off-wrist indicator. There is NO dedicated "worn" event — see `0x86` below.
 - **`0x86` `aohr_event` (NOT observed in MOVA):** external ring documentation documents a `0x86` aohr record that "appears when worn", but that decoder is confirmed by CODE (transcribed from the vendor's event parser), not data — it has **never appeared in a MOVA capture** (0 records across the corpus; the ring does not emit it in the MOVA-only, no-server-gated-daytime-HR configuration). Wear is inferred from the live-HR stream + the `0x45/0x53` charger strings above, never from `0x86`.
-- **`0x85` rtc_beacon_ind** (10 B): `unix_s:u32 LE`, reserved 4 B, trailer u16 LE ∈ {`0x01F6`,`0x01F8`}. [open_ring]
+- **`0x85` rtc_beacon_ind** (10 B): `unix_s:u32 LE`, reserved 4 B, trailer u16 LE ∈ {`0x01F6`,`0x01F8`}. [ext]
 
 ---
 
 ## 7. Per-Generation Capability + Difference Matrix
 
-### 7.1 Feature IDs (write target for `0x2F…0x20/0x22/0x26`) [ringverse][open_oura-feat]
+### 7.1 Feature IDs (write target for `0x2F…0x20/0x22/0x26`) [ext][ext-feat]
 | ID | Feature | Gating |
 |---|---|---|
 | `0x00` | Background DFU | - |
-| `0x01` | Research Data (RData) | often server-blocked; returns idle status 3 [open_oura-r3] |
+| `0x01` | Research Data (RData) | often server-blocked; returns idle status 3 [ext-r3] |
 | `0x02` | Daytime HR | Gen3+; **live-HR path (§5.6)** |
 | `0x03` | Exercise HR (AWHR) | Gen3+; cap version ≥ 2; data arrives as `0x73` `ehr_trace_event` / `0x74` `ehr_acm_intensity_event` [ring4-ble]. **Gating is per-account, not per-ring/firmware:** a 2026-07-20 capture on stock MOVA-only pairing saw zero `0x73`/`0x74` (server-gated, like SpO2/steps below); a **2026-07-30 capture on the same physical ring, paired via the ring's own Advanced/Auth Key extracted from the real Oura app (§3.7) with SpO2 subsequently enabled in that app, observed 1023×`0x73` + 220×`0x74` records** in a single session. Pairing through the genuine app-issued key inherits that account's actual cloud `ClientConfiguration` (see `0x04` below), which evidently unlocked a feature bundle beyond just SpO2. Payloads: `0x74` is 14 B / 7×uint16-LE, a monotonic ramp (`001e 0048 006f 0099 00bc 00d0 00e2` → 30,72,111,153,188,208,226) consistent with an intensity trace; `0x73` alternates 18 B/9 B record lengths. Still **UNVERIFIED layout** — decode-only, not wired into scoring. |
 | `0x04` | SpO2 | Gen3+; server-gated. **Confirmed OFF on a real Gen 3 ring** (2026-07-20 capture): the read-only `2f 02 20 04` feature-status probe MOVA ships (`spo2_status`, §7.4) decoded to `mode=0 status=0 state=0 subscription=0` - all-zero, i.e. the cloud never enabled SpO2 for that ring/account; it is not a MOVA decode issue. SpO2 also never arrives as a live push (unlike HR's feature `0x02`); it only ever arrives via history fetch (§5), same as skin temp. MOVA sends the diagnostic READ only; it does NOT enable/subscribe SpO2 (a live enable produces nothing during the day regardless). **2026-07-30, same ring, after enabling SpO2 in the real Oura app and pairing via its Advanced/Auth Key:** the same probe now reads `mode=1 (automatic) status=0 state=0 subscription=0` — `mode` flips 0→1 once the account entitlement is on, even though `status`/`state` stay 0 outside an active SpO2 session. Confirms gating tracks the Oura-cloud account config, not the ring hardware or MOVA's own commands. |
@@ -1251,33 +1251,33 @@ edit of the ring's tag.
 
 > **CORRECTION** [ring4-ble]: an earlier draft placed **Ambient light** at `0x10`; the APK enumerates `0x0F` = ambient_light and `0x10` = special_feature. The `0x0E`–`0x16` rows above are the APK's full feature list (22 features `0x00`–`0x12` + `0x16`).
 
-**Feature modes** (write byte of `2f 03 22 <id> <mode>`): `0x00` off, `0x01` automatic, `0x02` requested, `0x03` connected_live. [ring4-ble] — an earlier draft read `0x03` as "requested-subscription" [ringverse]; the APK's `connected_live` is authoritative (it is the mode MOVA writes to enable the live-HR push, §5.6).
+**Feature modes** (write byte of `2f 03 22 <id> <mode>`): `0x00` off, `0x01` automatic, `0x02` requested, `0x03` connected_live. [ring4-ble] — an earlier draft read `0x03` as "requested-subscription" [ext]; the APK's `connected_live` is authoritative (it is the mode MOVA writes to enable the live-HR push, §5.6).
 **Subscription modes** (write byte of `2f 03 26 <id> <sub>`): `0x00` off, `0x01` state, `0x02` latest, `0x04` feature_specific_data. [ring4-ble] — MOVA subscribes live HR with `0x02` = latest.
 **Feature request-status** (result code of a `setFeatureMode` command): `0x00` success, `0x01` not_supported, `0x02` not_available, `0x03` not_in_finger, `0x04` message_too_short, `0x05` low_battery. [ring4-ble]
-**Feature status/state values** (the `status`/`state` bytes of the `0x21` read reply, §7.4): `0x00` off, `0x01` on, `0x02` searching, `0x03` no-PPG, `0x04` cold, `0x05` movement, `0x06` identifying. [ringverse]
-**Master gate:** `setFeatureMode` requires ring generation **> 2** (Gen 3+); Gen ≤2 reject all feature-mode changes. [open_oura-feat]
+**Feature status/state values** (the `status`/`state` bytes of the `0x21` read reply, §7.4): `0x00` off, `0x01` on, `0x02` searching, `0x03` no-PPG, `0x04` cold, `0x05` movement, `0x06` identifying. [ext]
+**Master gate:** `setFeatureMode` requires ring generation **> 2** (Gen 3+); Gen ≤2 reject all feature-mode changes. [ext-feat]
 
 ### 7.2 Generation differences
 
 | Capability | Gen 3 (Horizon) | Gen 4 | Gen 5 |
 |---|---|---|---|
-| Service/char `…0001/2/3` | yes | yes | yes [open_oura-r5] |
-| Extra chars `…0004/5/6` | no | no | **yes** (roles unconfirmed) [open_oura-r5] |
-| MTU | 203 [open_oura-r3] | 247 [open_ring] | 247 [open_oura-r5] |
-| Framing (TLV §2) | same | same (verified vs ~953k records) [open_ring] | same [open_oura-r5] |
-| Auth handshake (§3) | same | same | same; control cmds need per-conn auth, fw/serial read unauth [open_oura-r5] |
-| Opcode/sub-op set | same | same | same - no new opcodes/tags [open_oura-r5] |
-| Event-tag dictionary | same | reference set [ringverse] | same [open_oura-r5] |
-| Live-HR feature `0x02` (§5.6) | **verified** [relue] | expected same | expected same |
-| Feature-mode (`>Gen2`) | yes | yes | yes [open_oura-feat] |
-| Firmware string fields | API/FW/BL/BT/MAC | same | same/extended [open_oura-r5] |
-| Test firmware in corpus | FW 3.4.3 | (Ring-4 verified corpus) | FW 2.1.3 [open_oura-feat] |
+| Service/char `…0001/2/3` | yes | yes | yes [ext-r5] |
+| Extra chars `…0004/5/6` | no | no | **yes** (roles unconfirmed) [ext-r5] |
+| MTU | 203 [ext-r3] | 247 [ext] | 247 [ext-r5] |
+| Framing (TLV §2) | same | same (verified vs ~953k records) [ext] | same [ext-r5] |
+| Auth handshake (§3) | same | same | same; control cmds need per-conn auth, fw/serial read unauth [ext-r5] |
+| Opcode/sub-op set | same | same | same - no new opcodes/tags [ext-r5] |
+| Event-tag dictionary | same | reference set [ext] | same [ext-r5] |
+| Live-HR feature `0x02` (§5.6) | **verified** [ext] | expected same | expected same |
+| Feature-mode (`>Gen2`) | yes | yes | yes [ext-feat] |
+| Firmware string fields | API/FW/BL/BT/MAC | same | same/extended [ext-r5] |
+| Test firmware in corpus | FW 3.4.3 | (Ring-4 verified corpus) | FW 2.1.3 [ext-feat] |
 
 ### 7.3 MOVA decoder build guidance
 1. **Single TLV parser** (§2.3) for all generations - the framing is generation-invariant. Branch only on: MTU clamp (203 vs 247) and Gen-5 extra-char presence (ignore in v1).
 2. **Generation detection:** read product info (`0x18 03 18 00 10`) → hardware id (e.g. `BLB_03`), and firmware (`0x08`). Map to Gen 3/4/5 to set MTU and pick verified-vs-unverified layout confidence.
 3. **Trust tiers in the decoder:** Tier A (verified, ship now) = TLV framing, auth, GetEvents cursor, live-HR `0x02`, `0x60`/`0x80` IBI, `0x46`/`0x69`/`0x75` temp, `0x6F`/`0x7B` SpO2, `0x42` time-sync, `0x0D` battery, `0x45`/`0x53` state, `0x6B` motion. Tier B (UNVERIFIED, fixture-gate before use) = `0x49/0x4C/0x4F/0x57/0x58` sleep summaries, `0x50/0x51/0x52` activity-MET, `0x7E/0x7F` steps, `0x70` smoothed SpO2, the protobuf `0x55/0x59` interpretation (do **not** ship). (`0x4B` was reclassified out of the summaries — it is a Tier-A phase hypnogram, see §4.)
-4. **HRV/sleep:** consume the ring's `0x5D` (HRV) and `0x4B/0x4E/0x5A` (2-bit phase codes; `0x4B/0x4E/0x5A => decode_sleep_phases` in open_oura) tags AND independently reconstruct from raw IBI/PPG for MOVA's own scoring. Never read Oura feature `0x06` (encrypted API).
+4. **HRV/sleep:** consume the ring's `0x5D` (HRV) and `0x4B/0x4E/0x5A` (2-bit phase codes; `0x4B/0x4E/0x5A => decode_sleep_phases` in ext) tags AND independently reconstruct from raw IBI/PPG for MOVA's own scoring. Never read Oura feature `0x06` (encrypted API).
 
 ### 7.4 Feature-status probe (read-only diagnostic)
 MOVA ships a **read-only** probe that asks the ring to report a feature's own status, so an absent signal can be attributed to the server gate *from the ring's own mouth* rather than guessed. It sends the READ verb only — `2f 02 20 <id>` (sub-op `0x20`, the same verb as the live-HR `dhr_read` step, §5.6) — and **never** the `2f 03 22 <id> <mode>` set-mode/enable write. The `0x21` reply body decodes as five bytes: `feature, mode, status, state, subscription` (per §7.2 tables).
@@ -1286,14 +1286,14 @@ MOVA ships a **read-only** probe that asks the ring to report a feature's own st
 - **All-zero = server-gated OFF.** A gated/unavailable feature reads back `mode=0 status=0 state=0 subscription=0`. Contrast the *streaming* daytime-HR (`0x02`), which reads `mode=1 status=0x11 state=2` — so **all-zero mode/status/state is the gated signature**, not `subscription==0` alone (daytime-HR is `subscription=0` yet active).
 - **2026-07-20 Gen 3 capture:** both SpO2 (`0x04`) and real_steps (`0x0b`) returned all-zero — confirming §7.1 on live hardware. **Correction (2026-09-11): the claim that formerly stood here — "no local `setFeatureMode` can flip these" — was never actually tested.** MOVA has only ever sent the read probe (`2f 02 20 <id>`); it has never sent the enable write (`2f 03 22 <id> <mode>`), so the ring's response to that write on a gate-OFF MOVA ring is genuinely unknown, not confirmed-impossible. See §7.5 for the contradicting evidence.
 
-### 7.5 Local `setFeatureMode` enable — bypasses the account gate for some features; MOVA sends it from Test Centre, the bypass itself is UNVALIDATED on MOVA's own hardware [open_oura-feat]
+### 7.5 Local `setFeatureMode` enable — bypasses the account gate for some features; MOVA sends it from Test Centre, the bypass itself is UNVALIDATED on MOVA's own hardware [ext-feat]
 
-`docs/ring-features.md` [open_oura-feat] reports that, on a **consumer Ring 5** with `real_steps`/`exercise_hr`/`cva_ppg`/`experimental` all reading server-gated OFF, sending the write `2f 03 22 <id> 01` (mode → automatic) directly over BLE — **with no paid membership and no server-side entitlement change** — returned success and the features stayed AUTOMATIC (verified there with a follow-up `feature-status` read). Only `research_data` (`0x01`) was rejected outright, and `raw_data` (`0x12`) accepted the mode write but its RData sampler still refused to configure (`INVALID_SUBTAG`) — so the local write does not universally defeat every entitlement, but it worked for 4 of the 5 features MOVA's §3.7 Advanced-key/paid-membership path was written to unlock.
+`docs/ring-features.md` [ext-feat] reports that, on a **consumer Ring 5** with `real_steps`/`exercise_hr`/`cva_ppg`/`experimental` all reading server-gated OFF, sending the write `2f 03 22 <id> 01` (mode → automatic) directly over BLE — **with no paid membership and no server-side entitlement change** — returned success and the features stayed AUTOMATIC (verified there with a follow-up `feature-status` read). Only `research_data` (`0x01`) was rejected outright, and `raw_data` (`0x12`) accepted the mode write but its RData sampler still refused to configure (`INVALID_SUBTAG`) — so the local write does not universally defeat every entitlement, but it worked for 4 of the 5 features MOVA's §3.7 Advanced-key/paid-membership path was written to unlock.
 
 **What this does and doesn't tell us:**
 - It contradicts the §7.4 claim above at least for `real_steps`/`exercise_hr`/`cva_ppg`/`experimental` — the gate for those is not purely an Oura-cloud `ClientConfiguration` check; the ring itself will honor a local mode write regardless.
 - **SpO2 (`0x04`) is not covered by this evidence.** On the source ring, SpO2 already read AUTOMATIC by default before any write was sent — the experiment never demonstrated forcing SpO2 from a gate-OFF state, which is the case MOVA's own 2026-07-20 capture is actually in. Whether `2f 03 22 04 01` flips a gate-OFF SpO2 ring is untested by both projects.
-- The wire bytes (`2f 03 22 <id> <mode>` → `2f 03 23 <id> <status>`) are independently verifiable over BLE and are already cited into §7.1 from [ring4-ble]/[open_oura-feat]; only the *outcome of actually sending it on a gated ring* is new here. The *rationale* `ring-features.md` gives for why this works (`FeatureDefinitions.*` server-flag names, the `b0.smali` enable sequence) is attributed there to decompiled-app analysis and is cited here as background only — MOVA implements neither that code nor those literals.
+- The wire bytes (`2f 03 22 <id> <mode>` → `2f 03 23 <id> <status>`) are independently verifiable over BLE and are already cited into §7.1 from [ring4-ble]/[ext-feat]; only the *outcome of actually sending it on a gated ring* is new here. The *rationale* `ring-features.md` gives for why this works (`FeatureDefinitions.*` server-flag names, the `b0.smali` enable sequence) is attributed there to decompiled-app analysis and is cited here as background only — MOVA implements neither that code nor those literals.
 - **The account-gate bypass remains UNVALIDATED on MOVA's own hardware.** The write itself is now reachable, from Test Centre only (#2105), behind an explicit confirmation; no automatic path in `OuraDriver` sends it, and §7.4's status probe stays read-only. The write MECHANISM is confirmed here: disabling then re-enabling SpO2 flipped `mode` 1→0→1, reproduced in both directions on a real Gen 3. That ring was already cloud-entitled, so it does not test the bypass. Whether `2f 03 22 04 01` moves a gate-OFF SpO2 ring is still open work.
 
 ---
@@ -1322,7 +1322,7 @@ Tags that appear in the banked stream but MOVA does not decode. Payloads are the
 
 | tag | count | len (B) | example payload | shape hint (UNCONFIRMED) |
 |---|---|---|---|---|
-| `0x61` | 28760 | 3–14 | `1a18009c3700007c150000cb` | **SOLVED as a channel, see §9.1** — a subtype-multiplexed firmware DIAGNOSTIC stream, not one message and not a physiological signal. **NOT battery** — the `[open_oura-act]`-adjacent "`0x61` battery" label does not match here (non-percent, high-frequency) |
+| `0x61` | 28760 | 3–14 | `1a18009c3700007c150000cb` | **SOLVED as a channel, see §9.1** — a subtype-multiplexed firmware DIAGNOSTIC stream, not one message and not a physiological signal. **NOT battery** — the `[ext-act]`-adjacent "`0x61` battery" label does not match here (non-percent, high-frequency) |
 | `0x4a` | 8416 | 10 | `00000000000000000000` | payload observed all-zero — likely a keepalive / placeholder |
 | `0x72` | 5723 | 12 | `120027000100150018000200` | six int16-LE small values — a vector (motion / accel?) |
 | `0x6a` | 5689 | 10 | `7e00230b90140001f8b0` | **SOLVED, see §6.12** — `sleep_period_info`: the example decodes to `average_hr` 63.0 bpm, `breath` 18.0/min, `motion_count` 0, `sleep_state` 1, `cv` 0.691. The "recurring `0001f8b0` / `0001feb8` trailer" noted here was never a trailer: it is `motion_count`=0, `sleep_state`=1 and the 2-byte `cv`, and it recurs because a still sleeper produces those three over and over |
@@ -1353,7 +1353,7 @@ Measured on the **first raw-writer capture** (`oura-raw.jsonl`, iOS build `9.3.1
 `mova-master-iOS-v9.3.1-260805-0754`): **10,208 × `0x61`** of 84,815 records, ring-time span
 9,391,251 → 10,105,610, every frame `len == bytes − 2`.
 
-**Independently corroborated by the name:** [open_oura]'s `EVENT_TAGS` map (`tools/oura_protocol.py`,
+**Independently corroborated by the name:** [ext]'s `EVENT_TAGS` map (`tools/oura_protocol.py`,
 derived from the ring's own event-parser library) lists `0x61` as **`debug_data`** — cited as a fact,
 no code taken. The structure below is MOVA's own measurement of what that debug channel contains.
 

@@ -38,7 +38,7 @@ class DecoderGoldenTest {
     @Test
     fun testGreenIBIQuality0x80RealCapture() {
         // Real 0x80 record from an overnight capture: 7 samples. Six are quality 1 and form a clean
-        // ~70 bpm train; the 7th (846 ms) is quality 3 and must be rejected. Validated against open_oura.
+        // ~70 bpm train; the 7th (846 ms) is quality 3 and must be rejected. Validated against ext.
         val rec = record("801202000100698c660e652a6a09670f6d2b693e")
         val ibis = OuraDecoders.decodeGreenIBIQuality(rec)
         assertEquals(listOf(844, 822, 810, 849, 831, 875), ibis?.map { it.ibiMs })
@@ -50,7 +50,7 @@ class DecoderGoldenTest {
     fun testIBIAmplitude0x60RealCapture() {
         // Real 0x60 record from an overnight capture: six IBIs forming a coherent ~60 bpm train under
         // the byte-scatter layout (the old linear-bitstream decode scrambled all but the first).
-        // Validated against open_oura parse_api_ibi_and_amplitude_event.
+        // Validated against ext parse_api_ibi_and_amplitude_event.
         val rec = record("601202000100807b77757a78e4ddccd4e8d79d33")
         val ibis = OuraDecoders.decodeIBIAmplitude(rec)
         assertEquals(listOf(1028, 987, 958, 938, 976, 967), ibis?.map { it.ibiMs })
@@ -236,7 +236,7 @@ class DecoderGoldenTest {
 
     @Test
     fun testSleepPhase0x4E() {
-        // header 0x00, phase byte 0x6C = bits 01 10 11 00 = codes 1,2,3,0. Per open_oura's VALIDATED
+        // header 0x00, phase byte 0x6C = bits 01 10 11 00 = codes 1,2,3,0. Per ext's VALIDATED
         // mapping (0=deep, 1=light, 2=rem, 3=awake) -> light, rem, awake, deep. PARITY: byte-identical
         // to the Swift golden (DecoderGoldenTests.testSleepPhase0x4E).
         val rec = record("4e0602000100006c")
@@ -327,7 +327,7 @@ class DecoderGoldenTest {
 
     @Test
     fun testSleepStageRawValuesMatchOpenOura() {
-        // Pin the validated open_oura order (0=deep, 1=light, 2=rem, 3=awake) so a regression to the
+        // Pin the validated ext order (0=deep, 1=light, 2=rem, 3=awake) so a regression to the
         // old unverified mapping (0=awake/2=deep/3=REM) breaks loudly. Twin of the Swift enum.
         assertEquals(0, OuraSleepStage.DEEP.raw)
         assertEquals(1, OuraSleepStage.LIGHT.raw)
@@ -388,7 +388,7 @@ class DecoderGoldenTest {
 
     @Test
     fun testMotionEvents0x47() {
-        // open_oura decode_motion vector [0x6f,0x0c,0x1d,0x07,0x0c,0x07]: orientation 0x6f>>5=3,
+        // ext decode_motion vector [0x6f,0x0c,0x1d,0x07,0x0c,0x07]: orientation 0x6f>>5=3,
         // motion_seconds 0x6f&0x1f=15, avg 96/232/56, low 12, high 7.
         val rec = OuraRecord(type = 0x47, ringTimestamp = rt,
             payload = intArrayOf(0x6f, 0x0c, 0x1d, 0x07, 0x0c, 0x07))
@@ -414,7 +414,7 @@ class DecoderGoldenTest {
 
     @Test
     fun testMotionEvents0x47IntensityValidityBitRejectsRecord() {
-        // A set 0x40 bit in an intensity byte means INVALID per open_oura → whole record decodes null.
+        // A set 0x40 bit in an intensity byte means INVALID per ext → whole record decodes null.
         assertNull(OuraDecoders.decodeMotionEvents(
             OuraRecord(type = 0x47, ringTimestamp = rt, payload = intArrayOf(0x00, 0, 0, 0, 0x00, 0x47))))
         assertNull(OuraDecoders.decodeMotionEvents(
@@ -550,10 +550,10 @@ class DecoderGoldenTest {
         assertEquals(OuraHR(ringTimestamp = rt, bpm = 59, ibiMs = 1025), hr)
     }
 
-    // MARK: - 0x71 green_ibi_and_amp CANDIDATE decode (ringverse @0x503960, upstream #287)
+    // MARK: - 0x71 green_ibi_and_amp CANDIDATE decode (ext @0x503960, upstream #287)
 
     /**
-     * Inverse of the firmware's scrambled packing (ringverse `p_green_ibi_and_amp`): middle-8 bytes
+     * Inverse of the firmware's scrambled packing (ext `p_green_ibi_and_amp`): middle-8 bytes
      * at p[4..0] (ds0..ds4), amplitude bytes p[6..10] carry the mantissa in bits [7:1] and the
      * PAIRED IBI's low bit in bit [0] (ds4..ds0 order), bits [2:1] of ds1..ds4 pack into p[12]
      * two bits at a time, ds0's into p[13] bits [7:6] alongside the shift field. Twin of the Swift
