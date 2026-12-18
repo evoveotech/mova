@@ -121892,7 +121892,13 @@
             "value": "MOVA 為你提供三項每日評分（能量、消耗和休息），每項均為 0-100 分。它們基於你手環的原始訊號，採用公開發表的同儕審查運動科學方法，完全在你的裝置上計算。它們不是 WHOOP 的評分：我們沒有 WHOOP 的私有演算法，也不會假裝有。它們用開放科學回答同樣的三個問題，因此通常在趨勢方向上與 WHOOP 一致，但不會逐個數字吻合。這正是重點所在。"
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "NOOP ให้คุณคะแนนวันละ 3 ครั้ง (Charge, Effort and Rest) แต่ละครั้งในระดับ 0-100 สกัดจากสัญญาณสดของสายเชือกของคุณ โดยใช้วิทยาศาสตร์กีฬาที่พิมพ์และได้รับการรีวิวจากเพื่อน ๆ และคำนวณโดยสิ้นเชิงบนอุปกรณ์ของคุณ"}}
+        "th": {"stringUnit": {"state": "translated", "value": "NOOP ให้คุณคะแนนวันละ 3 ครั้ง (Charge, Effort and Rest) แต่ละครั้งในระดับ 0-100 สกัดจากสัญญาณสดของสายเชือกของคุณ โดยใช้วิทยาศาสตร์กีฬาที่พิมพ์และได้รับการรีวิวจากเพื่อน ๆ และคำนวณโดยสิ้นเชิงบนอุปกรณ์ของคุณ"}},
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O MOVA oferece três pontuações diárias (Carga, Esforço e Descanso), cada uma numa escala de 0 a 100. São criadas a partir dos sinais brutos da tua bracelete, utilizando ciência desportiva publicada e revista por pares, e computadas inteiramente no teu dispositivo. NÃO são pontuações WHOOP: não temos os algoritmos privados WHOOP e não pretendemos ter. Visam as mesmas três questões utilizando a ciência aberta, pelo que geralmente rastrearão a direção do WHOOP, mas não combinarão número a número. E esse é o ponto."
+          }
+        }
       }
     },
     "MOVA gives you three daily scores (Charge, Effort and Rest), each on a 0–100 scale. They're built from your strap's raw signals using published, peer-reviewed sport science, and computed entirely on your device. They are NOT WHOOP's scores: we don't have WHOOP's private algorithms and don't pretend to. They aim at the same three questions using open science, so they'll usually track WHOOP's in direction, but won't match number-for-number. And that's the point.": {
@@ -207768,7 +207774,13 @@
             "value": "當 MOVA 從 WHOOP 5/MG 的 v26 光學波形重建心率時（手環未儲存心率的那些秒），用拋物線次延遲擬合來細化自相關峰值，使估計值在高心率附近不再被量化為約 16 bpm 的階梯。它只填補手環從未回報的秒數，絕不覆蓋已儲存的心率。僅限 5/MG，預設關閉。"
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "เมื่อ NOOP ยกประมาณการเต้นของหัวใจจากรูปแบบคลื่นทางสายตา WHOOP 5/MG v26 (วินาทีที่สายรัดเก็บไม่มี HR) ปรับระดับสูงสุดของการสัมพันธ์อัตโนมัติด้วยปรับย่อย parabolic เพื่อให้ประเมินไม่ได้คอนติเคราะห์เป็นประมาณ 16 บีพีเมตร ขั้นตอนใกล้กับ HR ที่สูง. มันเพียงเต็มวินาทีที่สายรัดไม่เคยรายงาน; มันไม่เคยยกเว้น HR ที่ถูกเก็บไว้เพียง 5/MG เท่านั้น, ปิดตามปกติ"}}
+        "th": {"stringUnit": {"state": "translated", "value": "เมื่อ NOOP ยกประมาณการเต้นของหัวใจจากรูปแบบคลื่นทางสายตา WHOOP 5/MG v26 (วินาทีที่สายรัดเก็บไม่มี HR) ปรับระดับสูงสุดของการสัมพันธ์อัตโนมัติด้วยปรับย่อย parabolic เพื่อให้ประเมินไม่ได้คอนติเคราะห์เป็นประมาณ 16 บีพีเมตร ขั้นตอนใกล้กับ HR ที่สูง. มันเพียงเต็มวินาทีที่สายรัดไม่เคยรายงาน; มันไม่เคยยกเว้น HR ที่ถูกเก็บไว้เพียง 5/MG เท่านั้น, ปิดตามปกติ"}},
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando o MOVA reconstrói a frequência cardíaca a partir da forma de onda ótica do WHOOP 5/MG v26 (os segundos em que a bracelete não armazenou qualquer FC), refine o pico de autocorrelação com um ajuste de sublag parabólico para que a estimativa não seja quantizada em passos de aproximadamente 16 bpm perto de uma FC elevada. Preenche apenas segundos que a bracelete nunca reportou; nunca substitui um HR armazenado. Apenas 5/MG, desativado por defeito."
+          }
+        }
       }
     },
     "When a fresh, non-exercise HRV dip is detected while you're still, MOVA offers a one-minute guided breath: a single confirming buzz and a dismissible card. Never an alarm, never a diagnosis.": {

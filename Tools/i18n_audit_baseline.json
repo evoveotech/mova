@@ -855,31 +855,31 @@
   ],
   "ios": [
     [
-      "NOOPWatch/WatchBreatheView.swift",
+      "MOVAWatch/WatchBreatheView.swift",
       "Follow the guided cue"
     ],
     [
-      "NOOPWatch/WatchBreatheView.swift",
+      "MOVAWatch/WatchBreatheView.swift",
       "Hold for \\(secs) seconds"
     ],
     [
-      "NOOPWatch/WatchBreatheView.swift",
+      "MOVAWatch/WatchBreatheView.swift",
       "Push"
     ],
     [
-      "NOOPWatch/WatchBreatheView.swift",
+      "MOVAWatch/WatchBreatheView.swift",
       "Regular"
     ],
     [
-      "NOOPWatch/WatchBreatheView.swift",
+      "MOVAWatch/WatchBreatheView.swift",
       "\\(breathCount) breaths · \\(timeString(sessionSeconds))/\\(timeString(target))"
     ],
     [
-      "NOOPWatch/WatchBreatheView.swift",
+      "MOVAWatch/WatchBreatheView.swift",
       "\\(title) · \\(sessionLength.label)"
     ],
     [
-      "NOOPWatch/WatchBreatheView.swift",
+      "MOVAWatch/WatchBreatheView.swift",
       "\\(title) · guided"
     ],
     [
@@ -1793,6 +1793,14 @@
     [
       "StrandiOSWidgets/StressWidget.swift",
       "Stress, no reading today"
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "Built by"
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "MOVA platform"
     ]
   ]
 }

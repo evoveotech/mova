@@ -1090,7 +1090,7 @@
     <string name="l10n_app_changelog_a_sync_chip_on_today_clearer_37682fc9">Um chip de sincronização no Today, avisos mais claros do relógio e alemão completo</string>
     <string name="l10n_app_changelog_a_whole_new_look_titanium_gold_b40e0108">Um visual totalmente novo - "Titanium &amp; Gold"</string>
     <string name="l10n_app_changelog_a_whoop_style_today_chart_clearer_9bdd13ff">Um gráfico Today ao estilo WHOOP, tempos de sono mais claros – e uma grande atualização do iPhone</string>
-    <string name="l10n_app_changelog_accuracy_reliability_accessibility_a_big_community_43c3787d">Accuracy, reliability &amp; accessibility - a big fixes wave</string>
+    <string name="l10n_app_changelog_accuracy_reliability_accessibility_a_big_community_43c3787d">Precisão, fiabilidade e acessibilidade — uma grande vaga de correções da comunidade</string>
     <string name="l10n_app_changelog_android_bottom_tab_bar_99b41cad">Android: barra de separadores inferior</string>
     <string name="l10n_app_changelog_android_faster_sync_skin_temp_sync_4f774d79">Android: sincronização mais rápida, temperatura da pele, estado de sincronização, base de alarme</string>
     <string name="l10n_app_changelog_android_gps_route_distance_fix_817a80d6">Correção da distância da rota GPS do Android</string>
@@ -2872,6 +2872,7 @@
     <string name="connection_clock_status">Relógio: %1$s</string>
     <string name="today_customize_live_session_availability">Aparece hoje quando as sessões em direto estão ativadas nas Definições ou existe uma sessão ativa.</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Hoje à tua maneira, frequência cardíaca que qualquer app pode ler, e italiano</string>
+    <string name="sleep_debt_from_whoop">De WHOOP</string>
     <string name="coupled_screen_classic_one_glance_read_mova_s">Uma leitura clássica das próprias pontuações do MOVA. Mesmos dados, lentes diferentes.</string>
     <string name="workouts_screen_active_calories">Calorias ativas</string>
     <string name="workouts_screen_active_calorie_heatmap_last_13_weeks">Mapa de calor de calorias ativas, últimas 13 semanas</string>

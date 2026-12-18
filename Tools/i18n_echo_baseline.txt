@@ -16,7 +16,7 @@ Strand/Resources/Localizable.xcstrings de 16
 Strand/Resources/Localizable.xcstrings es 20
 Strand/Resources/Localizable.xcstrings fr 17
 Strand/Resources/Localizable.xcstrings it 16
-Strand/Resources/Localizable.xcstrings nl 27
+Strand/Resources/Localizable.xcstrings nl 22
 Strand/Resources/Localizable.xcstrings pl 17
 Strand/Resources/Localizable.xcstrings pt-PT 11
 Strand/Resources/Localizable.xcstrings ru 7
@@ -28,12 +28,12 @@ android/app/src/main/res/values-de/strings.xml de 17
 android/app/src/main/res/values-es/strings.xml es 42
 android/app/src/main/res/values-fr/strings.xml fr 14
 android/app/src/main/res/values-it/strings.xml it 26
-android/app/src/main/res/values-nl/strings.xml nl 28
+android/app/src/main/res/values-nl/strings.xml nl 27
 android/app/src/main/res/values-pl/strings.xml pl 11
 android/app/src/main/res/values-pt-rPT/strings.xml pt-rPT 9
 # ru residue: the add-device sample MAC (hex placeholder), Apple Health / Health Connect / Xiaomi Mi Band
 # (official product names, kept Latin in 6 of 7 Android locales), and 7 Compose animation-inspector labels
 # (wordmark-*, glowring-*, NoopButton.scale) that never render.
 android/app/src/main/res/values-ru/strings.xml ru 13
-android/app/src/main/res/values-th/strings.xml th 17
+android/app/src/main/res/values-th/strings.xml th 16
 android/app/src/main/res/values-zh/strings.xml zh 15
