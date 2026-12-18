@@ -16,7 +16,7 @@ final class BrandSleepRampTests: XCTestCase {
 
     /// `MovaVisualStyle.surface` — the card the stepped hypnogram is drawn on (ChartCard → MovaCard).
     private let lightSurface = "#FFFFFF"
-    private let darkSurface  = "#2A2C34"
+    private let darkSurface  = "#25292C"
 
     private typealias Ramp = [(light: String, dark: String)]
     private var ramps: [(name: String, ramp: Ramp)] {
