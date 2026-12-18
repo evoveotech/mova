@@ -1,0 +1,71 @@
+# App Store / Google Play compliance gate.
+#
+# Runs the app-store-compliance playbook guard
+# (https://github.com/mjmirza/app-store-compliance) over this repository so
+# rejection-risk findings surface before a submission build, not after review.
+# Findings are severity-ranked; any [CRITICAL] finding fails this job.
+#
+# Bypass: set the repository variable APP_STORE_GUARD_OK=1 to let a run pass
+# with findings (e.g. an intentional localhost AI-coach URL). Prefer fixing or
+# documenting the finding over leaving the override on.
+#
+# The playbook is cloned at its latest main on each run: its rule pack is a
+# dated snapshot and warns when sources are >60 days unverified, so tracking
+# upstream keeps the rules current without vendoring a stale copy.
+
+name: Compliance Guard
+
+on:
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'Strand/**'
+      - 'StrandiOS/**'
+      - 'StrandiOSShared/**'
+      - 'StrandiOSWidgets/**'
+      - 'MOVAWatch*/**'
+      - 'Packages/**'
+      - 'project.yml'
+      - 'Tools/compliance-check.sh'
+      - '.github/workflows/compliance-guard.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'Strand/**'
+      - 'StrandiOS/**'
+      - 'StrandiOSShared/**'
+      - 'StrandiOSWidgets/**'
+      - 'MOVAWatch*/**'
+      - 'Packages/**'
+      - 'project.yml'
+  schedule:
+    # Weekly: catches rule-pack staleness and newly-tracked store deadlines.
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: compliance-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app-store-compliance:
+    runs-on: ubuntu-latest
+    env:
+      APP_STORE_GUARD_OK: ${{ vars.APP_STORE_GUARD_OK }}
+    steps:
+      - name: Checkout app
+        uses: actions/checkout@v5
+
+      - name: Checkout compliance playbook
+        uses: actions/checkout@v5
+        with:
+          repository: mjmirza/app-store-compliance
+          ref: main
+          path: app-store-compliance
+
+      - name: Run compliance guard
+        env:
+          APP_STORE_COMPLIANCE_HOME: ${{ github.workspace }}/app-store-compliance
+          MOVA_COMPLIANCE_STRICT: '1'
+        run: bash Tools/compliance-check.sh --enforce

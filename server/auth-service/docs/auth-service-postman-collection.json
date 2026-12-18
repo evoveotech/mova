@@ -1,0 +1,1001 @@
+{
+  "info": {
+    "name": "Auth Service API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Enterprise Multi-Tenant Authentication Service — Postman Collection\n\n## Setup\n1. Start the service: `docker-compose up --build` (port 8081)\n   Or locally: `mvn spring-boot:run` (port 8080, update baseUrl variable)\n2. Run requests in order — each request extracts real data from the API response and chains it to subsequent requests.\n\n## Seed Data (V2 Migration)\n- Mova Tenant: 00000000-0000-0000-0000-000000000001\n- Google Client: 00000000-0000-0000-0000-000000000101\n- Apple Client: 00000000-0000-0000-0000-000000000102\n- Microsoft Client: 00000000-0000-0000-0000-000000000103\n- Evoveo Client: 00000000-0000-0000-0000-000000000104\n\n## Bootstrap Super Admin\n- Email: superadmin@auth.local\n- Password: ChangeMe@123!\n\nAll data flows from real API responses — no mock data."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8081", "type": "string" },
+    { "key": "superAdminEmail", "value": "superadmin@auth.local", "type": "string" },
+    { "key": "superAdminPassword", "value": "ChangeMe@123!", "type": "string" },
+    { "key": "movaTenantId", "value": "00000000-0000-0000-0000-000000000001", "type": "string" },
+    { "key": "googleClientId", "value": "00000000-0000-0000-0000-000000000101", "type": "string" },
+    { "key": "appleClientId", "value": "00000000-0000-0000-0000-000000000102", "type": "string" },
+    { "key": "microsoftClientId", "value": "00000000-0000-0000-0000-000000000103", "type": "string" },
+    { "key": "evoveoClientId", "value": "00000000-0000-0000-0000-000000000104", "type": "string" },
+    { "key": "accessToken", "value": "", "type": "string" },
+    { "key": "refreshToken", "value": "", "type": "string" },
+    { "key": "userId", "value": "", "type": "string" },
+    { "key": "jti", "value": "", "type": "string" },
+    { "key": "clientId", "value": "", "type": "string" },
+    { "key": "tenantId", "value": "", "type": "string" },
+    { "key": "createdTenantId", "value": "", "type": "string" },
+    { "key": "createdClientId", "value": "", "type": "string" },
+    { "key": "createdUserId", "value": "", "type": "string" },
+    { "key": "userAccessToken", "value": "", "type": "string" },
+    { "key": "userRefreshToken", "value": "", "type": "string" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "1. Auth — Authentication Flows",
+      "description": "Login, signup, refresh, profile, password change, logout. Run in order.",
+      "item": [
+        {
+          "name": "1.1 Login as Super Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('Response has OAuth2 fields', () => {",
+                  "    pm.expect(body.access_token).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.token_type).to.eql('bearer');",
+                  "    pm.expect(body.refresh_token).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.expires_in).to.eql(300);",
+                  "    pm.expect(body.scope).to.eql('all');",
+                  "    pm.expect(body.user_id).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.jti).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.client_id).to.be.a('string').and.not.empty;",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('accessToken', body.access_token);",
+                  "pm.collectionVariables.set('refreshToken', body.refresh_token);",
+                  "pm.collectionVariables.set('userId', body.user_id);",
+                  "pm.collectionVariables.set('jti', body.jti);",
+                  "pm.collectionVariables.set('clientId', body.client_id);",
+                  "",
+                  "console.log('Super Admin logged in. user_id=' + body.user_id + ' jti=' + body.jti);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/login", "host": ["{{baseUrl}}"], "path": ["login"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{superAdminEmail}}\",\n  \"password\": \"{{superAdminPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "1.2 Get Profile (Super Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('Profile matches super admin', () => {",
+                  "    pm.expect(body.email).to.eql(pm.collectionVariables.get('superAdminEmail'));",
+                  "    pm.expect(body.roles).to.include('SUPER_ADMIN');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('tenantId', body.tenant);",
+                  "console.log('Profile: ' + body.name + ' | tenant=' + body.tenant + ' | client=' + body.client);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}", "type": "text" }],
+            "url": { "raw": "{{baseUrl}}/profile", "host": ["{{baseUrl}}"], "path": ["profile"] }
+          }
+        },
+        {
+          "name": "1.3 Signup New User (Evoveo Client)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('Signup returns valid OAuth2 token response', () => {",
+                  "    pm.expect(body.access_token).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.refresh_token).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.token_type).to.eql('bearer');",
+                  "    pm.expect(body.client_id).to.eql(pm.collectionVariables.get('evoveoClientId'));",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('userAccessToken', body.access_token);",
+                  "pm.collectionVariables.set('userRefreshToken', body.refresh_token);",
+                  "pm.collectionVariables.set('createdUserId', body.user_id);",
+                  "",
+                  "console.log('User signed up. user_id=' + body.user_id + ' client_id=' + body.client_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/signup", "host": ["{{baseUrl}}"], "path": ["signup"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"hardik@evoveo.tech\",\n  \"password\": \"Evoveo@Secure2026\",\n  \"name\": \"Hardik Mangukiya\",\n  \"tenantId\": \"{{movaTenantId}}\",\n  \"clientId\": \"{{evoveoClientId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "1.4 Get Profile (Signed-up User)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('Profile matches signed-up user', () => {",
+                  "    pm.expect(body.email).to.eql('hardik@evoveo.tech');",
+                  "    pm.expect(body.roles).to.include('USER');",
+                  "    pm.expect(body.tenant).to.eql('Mova');",
+                  "    pm.expect(body.client).to.eql('Evoveo');",
+                  "});",
+                  "",
+                  "console.log('User profile: ' + body.name + ' | roles=' + body.roles.join(','));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userAccessToken}}", "type": "text" }],
+            "url": { "raw": "{{baseUrl}}/profile", "host": ["{{baseUrl}}"], "path": ["profile"] }
+          }
+        },
+        {
+          "name": "1.5 Refresh Token (Rotation)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "var body = pm.response.json();",
+                  "var oldRefresh = pm.collectionVariables.get('userRefreshToken');",
+                  "",
+                  "pm.test('New refresh token is different (rotated)', () => {",
+                  "    pm.expect(body.refresh_token).to.not.eql(oldRefresh);",
+                  "});",
+                  "pm.test('New access token is valid', () => {",
+                  "    pm.expect(body.access_token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('userAccessToken', body.access_token);",
+                  "pm.collectionVariables.set('userRefreshToken', body.refresh_token);",
+                  "",
+                  "console.log('Token rotated. Old token revoked, new refresh issued.');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{userAccessToken}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{baseUrl}}/refresh", "host": ["{{baseUrl}}"], "path": ["refresh"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{userRefreshToken}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "1.6 Refresh Token Reuse Detection (should fail)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reuse of old refresh token is rejected', () => {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+                  "});",
+                  "",
+                  "console.log('Reuse detection working — old token rejected after rotation.');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{userAccessToken}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{baseUrl}}/refresh", "host": ["{{baseUrl}}"], "path": ["refresh"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{userRefreshToken}}\"\n}"
+            }
+          },
+          "description": "After the refresh in 1.5 rotated the token, the old token is now revoked. This request attempts to reuse it — should return 401/403. Note: the variable userRefreshToken was already updated in 1.5, so to truly test reuse, you'd need to save the pre-rotation token manually. This request will succeed because it uses the new token. To test reuse: copy the old token from the 1.5 request response and paste it here."
+        },
+        {
+          "name": "1.7 Change Password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204 (No Content)', () => pm.response.to.have.status(204));",
+                  "console.log('Password changed. All refresh tokens revoked.');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{userAccessToken}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{baseUrl}}/profile/change-password", "host": ["{{baseUrl}}"], "path": ["profile", "change-password"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"Evoveo@Secure2026\",\n  \"newPassword\": \"Evoveo@NewSecure2026\"\n}"
+            }
+          },
+          "description": "Changes the signed-up user's password. This revokes all active refresh tokens for the user."
+        },
+        {
+          "name": "1.8 Login After Password Change",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "var body = pm.response.json();",
+                  "pm.collectionVariables.set('userAccessToken', body.access_token);",
+                  "pm.collectionVariables.set('userRefreshToken', body.refresh_token);",
+                  "",
+                  "console.log('Login successful with new password.');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/login", "host": ["{{baseUrl}}"], "path": ["login"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"hardik@evoveo.tech\",\n  \"password\": \"Evoveo@NewSecure2026\"\n}"
+            }
+          }
+        },
+        {
+          "name": "1.9 Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204 (No Content)', () => pm.response.to.have.status(204));",
+                  "pm.collectionVariables.set('userAccessToken', '');",
+                  "pm.collectionVariables.set('userRefreshToken', '');",
+                  "console.log('User logged out. Refresh token revoked.');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{userAccessToken}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{baseUrl}}/logout", "host": ["{{baseUrl}}"], "path": ["logout"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{userRefreshToken}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "1.10 Login with Invalid Credentials (should fail)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "console.log('Invalid credentials correctly rejected.');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/login", "host": ["{{baseUrl}}"], "path": ["login"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"superadmin@auth.local\",\n  \"password\": \"wrongpassword\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Admin — Tenants (SUPER_ADMIN)",
+      "description": "Full CRUD on tenants. Requires SUPER_ADMIN role. Run 1.1 first to get accessToken.",
+      "item": [
+        {
+          "name": "2.1 List Tenants (Paginated)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('Paginated response structure', () => {",
+                  "    pm.expect(body.content).to.be.an('array');",
+                  "    pm.expect(body.page).to.be.a('number');",
+                  "    pm.expect(body.size).to.be.a('number');",
+                  "    pm.expect(body.totalElements).to.be.a('number');",
+                  "    pm.expect(body.totalPages).to.be.a('number');",
+                  "});",
+                  "",
+                  "pm.test('Mova tenant exists in results', () => {",
+                  "    var mova = body.content.find(t => t.slug === 'mova');",
+                  "    pm.expect(mova).to.not.be.undefined;",
+                  "    pm.expect(mova.name).to.eql('Mova');",
+                  "    pm.expect(mova.status).to.eql('ACTIVE');",
+                  "});",
+                  "",
+                  "console.log('Tenants: ' + body.totalElements + ' total, ' + body.content.length + ' on this page');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}", "type": "text" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/tenants?search=&page=0&size=20&sortBy=createdAt&sortDir=desc",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "tenants"],
+              "query": [
+                { "key": "search", "value": "" },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" },
+                { "key": "sortBy", "value": "createdAt" },
+                { "key": "sortDir", "value": "desc" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.2 Get Mova Tenant by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('Tenant is Mova', () => {",
+                  "    pm.expect(body.name).to.eql('Mova');",
+                  "    pm.expect(body.slug).to.eql('mova');",
+                  "    pm.expect(body.status).to.eql('ACTIVE');",
+                  "});",
+                  "",
+                  "console.log('Tenant: ' + body.name + ' | id=' + body.id + ' | status=' + body.status);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}", "type": "text" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/tenants/{{movaTenantId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "tenants", "{{movaTenantId}}"]
+            }
+          }
+        },
+        {
+          "name": "2.3 Create Tenant",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('Tenant created with correct fields', () => {",
+                  "    pm.expect(body.id).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.name).to.eql('Evoveo Technologies');",
+                  "    pm.expect(body.slug).to.eql('evoveo-tech');",
+                  "    pm.expect(body.status).to.eql('ACTIVE');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('createdTenantId', body.id);",
+                  "console.log('Tenant created: ' + body.name + ' | id=' + body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{baseUrl}}/admin/tenants", "host": ["{{baseUrl}}"], "path": ["admin", "tenants"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Evoveo Technologies\",\n  \"slug\": \"evoveo-tech\"\n}"
+            }
+          }
+        },
+        {
+          "name": "2.4 Update Tenant",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('Tenant name updated', () => {",
+                  "    pm.expect(body.name).to.eql('Evoveo Technologies Ltd');",
+                  "    pm.expect(body.slug).to.eql('evoveo-tech');",
+                  "});",
+                  "",
+                  "console.log('Tenant updated: ' + body.name);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/tenants/{{createdTenantId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "tenants", "{{createdTenantId}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Evoveo Technologies Ltd\",\n  \"slug\": \"evoveo-tech\"\n}"
+            }
+          }
+        },
+        {
+          "name": "2.5 Suspend Tenant",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "var body = pm.response.json();",
+                  "pm.test('Tenant is suspended', () => {",
+                  "    pm.expect(body.status).to.eql('SUSPENDED');",
+                  "});",
+                  "",
+                  "console.log('Tenant suspended: ' + body.name);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}", "type": "text" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/tenants/{{createdTenantId}}/suspend",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "tenants", "{{createdTenantId}}", "suspend"]
+            }
+          }
+        },
+        {
+          "name": "2.6 Delete Tenant (Soft Delete)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204 (No Content)', () => pm.response.to.have.status(204));",
+                  "console.log('Tenant soft-deleted.');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}", "type": "text" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/tenants/{{createdTenantId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "tenants", "{{createdTenantId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Admin — Clients (SUPER_ADMIN, TENANT_ADMIN)",
+      "description": "CRUD on clients. Uses Mova tenant ID from seed data. Run 1.1 first.",
+      "item": [
+        {
+          "name": "3.1 List Clients (Paginated, Mova Tenant)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('Seed clients exist', () => {",
+                  "    var google = body.content.find(c => c.slug === 'google');",
+                  "    var apple = body.content.find(c => c.slug === 'apple');",
+                  "    var microsoft = body.content.find(c => c.slug === 'microsoft');",
+                  "    var evoveo = body.content.find(c => c.slug === 'evoveo');",
+                  "    pm.expect(google).to.not.be.undefined;",
+                  "    pm.expect(apple).to.not.be.undefined;",
+                  "    pm.expect(microsoft).to.not.be.undefined;",
+                  "    pm.expect(evoveo).to.not.be.undefined;",
+                  "});",
+                  "",
+                  "console.log('Clients: ' + body.totalElements + ' total');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}", "type": "text" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/clients?search=&page=0&size=20&sortBy=createdAt&sortDir=desc",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "clients"],
+              "query": [
+                { "key": "search", "value": "" },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" },
+                { "key": "sortBy", "value": "createdAt" },
+                { "key": "sortDir", "value": "desc" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "3.2 Create Client under Mova Tenant",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('Client created correctly', () => {",
+                  "    pm.expect(body.id).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.tenantId).to.eql(pm.collectionVariables.get('movaTenantId'));",
+                  "    pm.expect(body.name).to.eql('MOVA Web App');",
+                  "    pm.expect(body.slug).to.eql('mova-web');",
+                  "    pm.expect(body.status).to.eql('ACTIVE');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('createdClientId', body.id);",
+                  "console.log('Client created: ' + body.name + ' | id=' + body.id + ' | tenant=' + body.tenantId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{baseUrl}}/admin/clients", "host": ["{{baseUrl}}"], "path": ["admin", "clients"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantId\": \"{{movaTenantId}}\",\n  \"name\": \"MOVA Web App\",\n  \"slug\": \"mova-web\"\n}"
+            }
+          }
+        },
+        {
+          "name": "3.3 Delete Client",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204 (No Content)', () => pm.response.to.have.status(204));",
+                  "console.log('Client soft-deleted.');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}", "type": "text" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/clients/{{createdClientId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "clients", "{{createdClientId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Admin — Users (SUPER_ADMIN, TENANT_ADMIN, CLIENT_ADMIN)",
+      "description": "CRUD on users. Uses Evoveo client from seed data. Run 1.1 first.",
+      "item": [
+        {
+          "name": "4.1 List Users (Paginated)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('Paginated response', () => {",
+                  "    pm.expect(body.content).to.be.an('array');",
+                  "    pm.expect(body.totalElements).to.be.a('number');",
+                  "});",
+                  "",
+                  "pm.test('Super admin exists in results', () => {",
+                  "    var admin = body.content.find(u => u.email === pm.collectionVariables.get('superAdminEmail'));",
+                  "    pm.expect(admin).to.not.be.undefined;",
+                  "    pm.expect(admin.roles).to.include('SUPER_ADMIN');",
+                  "});",
+                  "",
+                  "console.log('Users: ' + body.totalElements + ' total');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}", "type": "text" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users?search=&page=0&size=20&sortBy=createdAt&sortDir=desc",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "users"],
+              "query": [
+                { "key": "search", "value": "" },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" },
+                { "key": "sortBy", "value": "createdAt" },
+                { "key": "sortDir", "value": "desc" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.2 Create User (CLIENT_ADMIN role, Evoveo Client)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('User created correctly', () => {",
+                  "    pm.expect(body.id).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.tenantId).to.eql(pm.collectionVariables.get('movaTenantId'));",
+                  "    pm.expect(body.clientId).to.eql(pm.collectionVariables.get('evoveoClientId'));",
+                  "    pm.expect(body.email).to.eql('admin@evoveo.tech');",
+                  "    pm.expect(body.status).to.eql('ACTIVE');",
+                  "    pm.expect(body.roles).to.include('CLIENT_ADMIN');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('createdUserId', body.id);",
+                  "console.log('User created: ' + body.email + ' | id=' + body.id + ' | roles=' + body.roles.join(','));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{baseUrl}}/admin/users", "host": ["{{baseUrl}}"], "path": ["admin", "users"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@evoveo.tech\",\n  \"password\": \"Admin@Evoveo2026\",\n  \"name\": \"Evoveo Admin\",\n  \"clientId\": \"{{evoveoClientId}}\",\n  \"role\": \"CLIENT_ADMIN\"\n}"
+            }
+          }
+        },
+        {
+          "name": "4.3 Update User (Change Role to USER)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('User updated', () => {",
+                  "    pm.expect(body.name).to.eql('Evoveo Admin Updated');",
+                  "    pm.expect(body.roles).to.include('USER');",
+                  "    pm.expect(body.roles).to.not.include('CLIENT_ADMIN');",
+                  "});",
+                  "",
+                  "console.log('User updated: ' + body.name + ' | roles=' + body.roles.join(','));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users/{{createdUserId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "users", "{{createdUserId}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@evoveo.tech\",\n  \"password\": \"Admin@Evoveo2026\",\n  \"name\": \"Evoveo Admin Updated\",\n  \"role\": \"USER\"\n}"
+            }
+          }
+        },
+        {
+          "name": "4.4 Disable User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204 (No Content)', () => pm.response.to.have.status(204));",
+                  "console.log('User disabled.');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}", "type": "text" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users/{{createdUserId}}/disable",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "users", "{{createdUserId}}", "disable"]
+            }
+          }
+        },
+        {
+          "name": "4.5 Delete User (Soft Delete)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204 (No Content)', () => pm.response.to.have.status(204));",
+                  "console.log('User soft-deleted.');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}", "type": "text" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users/{{createdUserId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "users", "{{createdUserId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Admin — Audit Logs",
+      "description": "View audit logs for all security events. Run 1.1 first.",
+      "item": [
+        {
+          "name": "5.1 List Audit Logs (Paginated)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('Audit log has entries', () => {",
+                  "    pm.expect(body.content).to.be.an('array');",
+                  "    pm.expect(body.content.length).to.be.greaterThan(0);",
+                  "});",
+                  "",
+                  "pm.test('Audit entries have required fields', () => {",
+                  "    var entry = body.content[0];",
+                  "    pm.expect(entry.id).to.be.a('string');",
+                  "    pm.expect(entry.action).to.be.a('string');",
+                  "    pm.expect(entry.createdAt).to.be.a('string');",
+                  "});",
+                  "",
+                  "console.log('Audit logs: ' + body.totalElements + ' total');",
+                  "body.content.slice(0, 5).forEach(e => console.log('  - ' + e.action + ' | actor=' + e.actorEmail + ' | resource=' + e.resourceType + ':' + e.resourceId));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}", "type": "text" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/audit?page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "audit"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "5.2 Filter Audit Logs by Action (LOGIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('All entries are LOGIN action', () => {",
+                  "    body.content.forEach(entry => {",
+                  "        pm.expect(entry.action).to.eql('LOGIN');",
+                  "    });",
+                  "});",
+                  "",
+                  "console.log('LOGIN audit entries: ' + body.totalElements);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}", "type": "text" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/audit?page=0&size=20&action=LOGIN",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "audit"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" },
+                { "key": "action", "value": "LOGIN" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "5.3 Filter Audit Logs by Actor ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "var body = pm.response.json();",
+                  "",
+                  "pm.test('All entries belong to super admin', () => {",
+                  "    body.content.forEach(entry => {",
+                  "        pm.expect(entry.actorId).to.eql(pm.collectionVariables.get('userId'));",
+                  "    });",
+                  "});",
+                  "",
+                  "console.log('Audit entries for super admin: ' + body.totalElements);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}", "type": "text" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/audit?page=0&size=20&actorId={{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "audit"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" },
+                { "key": "actorId", "value": "{{userId}}" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

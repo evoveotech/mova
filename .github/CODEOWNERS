@@ -1,0 +1,57 @@
+# MOVA CODEOWNERS
+#
+# Order matters — the LAST matching pattern wins. Every entry names the default
+# owner today plus the domain seat it belongs to; seats get real owners as the
+# team is staffed (see GOVERNANCE.md for the contributor -> maintainer ladder).
+#
+# Seats: CORE (architecture/release), BLE (radio + protocol), ANALYTICS,
+# ANDROID, APPLE, I18N, TOOLS, SERVER, DOCS.
+
+# Default owner for anything not matched below
+*                                          @evoveotech
+
+# Cross-platform parity anchors — CORE must approve changes that touch twins
+Packages/WhoopProtocol/                    @evoveotech   # BLE
+Packages/OuraProtocol/                     @evoveotech   # BLE
+Packages/WhoopStore/                       @evoveotech   # CORE + ANALYTICS
+Packages/StrandAnalytics/                  @evoveotech   # ANALYTICS
+Packages/StrandImport/                     @evoveotech   # ANALYTICS
+Packages/StrandDesign/                     @evoveotech   # APPLE
+Packages/MovaLocalAccess/                  @evoveotech   # CORE
+
+# BLE / radio paths — BLE seat approval required (see docs/CONTRIBUTING.md
+# BLE safety contract: no destructive commands, ever)
+Strand/BLE/                                @evoveotech   # BLE
+Strand/Collect/                            @evoveotech   # BLE
+android/app/src/main/java/com/mova/ble/    @evoveotech   # BLE
+android/app/src/main/java/com/mova/collect/ @evoveotech  # BLE
+
+# App targets
+Strand/                                    @evoveotech   # APPLE
+StrandiOS/                                 @evoveotech   # APPLE
+StrandiOSShared/                           @evoveotech   # APPLE
+StrandiOSWidgets/                          @evoveotech   # APPLE
+MOVAWatch*/                                @evoveotech   # APPLE
+android/                                   @evoveotech   # ANDROID
+
+# Localization — i18n gate owns these (Tools/i18n_audit.py --ci)
+Strand/Resources/Localizable.xcstrings     @evoveotech   # I18N
+android/app/src/main/res/values*/          @evoveotech   # I18N
+
+# Backend (opt-in hosted sync — see docs/proposals/scope-change-hosted-backend.md)
+server/                                    @evoveotech   # SERVER
+
+# Tooling, parity ledger, and CI itself
+Tools/                                     @evoveotech   # TOOLS
+.github/workflows/                         @evoveotech   # CORE
+project.yml                                @evoveotech   # CORE
+AGENTS.md                                  @evoveotech   # CORE
+CLAUDE.md                                  @evoveotech   # CORE
+LICENSE                                    @evoveotech   # CORE
+NOTICE                                     @evoveotech   # CORE
+ATTRIBUTION.md                             @evoveotech   # CORE
+DISCLAIMER.md                              @evoveotech   # CORE
+GOVERNANCE.md                              @evoveotech   # CORE
+
+# Documentation
+docs/                                      @evoveotech   # DOCS
