@@ -1384,7 +1384,7 @@ private fun HeartRateSection(vm: AppViewModel, hrMax: Int) {
                         )
                     }
                     Text(
-                        text = if (hasLiveHr) uiString(R.string.l10n_today_screen_latest_bpm_e7bec767, displayHr) else "—",
+                        text = if (hasLiveHr) uiString(R.string.l10n_today_screen_latest_bpm_e7bec767, displayHr ?: 0) else "—",
                         style = MovaType.metricInline,
                         color = if (hasLiveHr) zoneColor else Palette.textTertiary,
                     )
@@ -1398,7 +1398,7 @@ private fun HeartRateSection(vm: AppViewModel, hrMax: Int) {
                         .height(Metrics.chartHeight)
                         .semantics {
                             contentDescription = if (hasLiveHr) {
-                                uiString(R.string.health_screen_live_heart_rate_over_time_beats, displayHr, zone)
+                                uiString(R.string.health_screen_live_heart_rate_over_time_beats, displayHr ?: 0, zone)
                             } else {
                                 uiString(R.string.health_screen_live_heart_rate_over_time_no)
                             }

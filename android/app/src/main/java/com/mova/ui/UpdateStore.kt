@@ -1,5 +1,6 @@
 package com.mova.ui
 
+import com.mova.R
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.getValue

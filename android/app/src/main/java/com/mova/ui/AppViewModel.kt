@@ -311,7 +311,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             MovaPrefs.clearAnalyzeWatermark(appContext)
         }
     }
-    }
 
     /**
      * A DISCOVERY-ONLY [StandardHrSource] for the Add-a-strap wizard. It runs its OWN scan and never
