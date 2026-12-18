@@ -4,7 +4,7 @@
 
 <h1 align="center">MOVA</h1>
 
-<p align="center"><b>Your strap. Your data. Local-first — on-device, with opt-in secure cloud sync.</b></p>
+<p align="center"><b>Any strap. Your data. Local-first — on-device, with opt-in secure cloud sync.</b></p>
 
 <p align="center"><sub>Now in the all-new <b>Liquid Metal</b> design: one living look across iPhone, Android and Mac.</sub></p>
 
@@ -12,7 +12,8 @@
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Android%20%C2%B7%20iOS-E8B84B?style=flat-square">
   <img alt="Local first" src="https://img.shields.io/badge/local-first-E8B84B?style=flat-square">
   <img alt="Account optional" src="https://img.shields.io/badge/account-optional-C8902F?style=flat-square">
-  <img alt="WHOOP 4 and 5" src="https://img.shields.io/badge/works%20with-WHOOP%204.0%20%26%205.0-6B737B?style=flat-square">
+  <img alt="Band agnostic" src="https://img.shields.io/badge/built%20for-any%20fitness%20band-6B737B?style=flat-square">
+  <img alt="WHOOP and Oura" src="https://img.shields.io/badge/ships%20with-WHOOP%204.0%20%C2%B7%205.0%20%C2%B7%20Oura%20exp-6B737B?style=flat-square">
   <a href="LICENSE"><img alt="License: PolyForm Noncommercial" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0-6B737B?style=flat-square"></a>
 </p>
 
@@ -99,20 +100,24 @@ for their defaults, destinations and payloads, including platform services such 
 
 ---
 
-MOVA is a standalone, **local-first** companion app for WHOOP straps (4.0 and
-5.0). It pairs directly with the strap over Bluetooth, stores everything on your
+MOVA is a standalone, **local-first** companion app built to work with **any
+fitness band** — not locked to one vendor. Devices plug in through an open,
+per-brand driver layer ([docs/DEVICE_DRIVER_ARCHITECTURE.md](docs/DEVICE_DRIVER_ARCHITECTURE.md)),
+so each band gets a clean-room protocol driver while the app, scoring and storage
+stay identical. **WHOOP straps ship today** (4.0 fully supported; 5.0/MG live HR
+with deeper metrics in progress) and the **Oura Ring** is in the tree behind an
+experimental flag. More bands follow the same path — see the
+[device support roadmap](docs/DEVICE_SUPPORT_ROADMAP.md).
+
+It pairs directly with the strap over Bluetooth, stores everything on your
 own device in SQLite, imports your existing WHOOP and Apple Health history, and
-computes recovery, strain, HRV, and sleep **locally**, with no WHOOP account and
-no WHOOP cloud. An optional MOVA account adds **hosted sync** — an end-to-end
+computes recovery, strain, HRV, and sleep **locally**, with no vendor account and
+no vendor cloud. An optional MOVA account adds **hosted sync** — an end-to-end
 secondary copy on MOVA's own backend — but the app is fully functional without it.
 
-There is also **experimental** support for the **Oura Ring** (measured on a Gen 3; a Ring 5 is
-reported working over the same path) — real overnight data from a ring you own, on iOS and Android,
-with real limits. See [Oura ring support](#oura-ring-support).
-
-It is built on prior interoperability research and exists for one
-reason: to let someone who owns a WHOOP strap read **their own biometric data**
-from **their own device**, on a machine **they** control.
+It exists for one reason: to let someone who owns a fitness band read
+**their own biometric data** from **their own device**, on a machine **they**
+control — whichever band they happen to wear.
 
 > **Not affiliated with WHOOP.** MOVA is an independent, unofficial
 > interoperability project. It is not affiliated with, endorsed by, or connected
@@ -239,9 +244,10 @@ import required.
 | **Android** | ✅ Full app (`android/`, Jetpack Compose, Android 8+). Pairs over BLE, persists and scores on-device, and imports WHOOP / Apple Health / Health Connect. Grab the APK from [Releases](https://github.com/evoveotech/mova/releases). |
 | **iOS** | 📲 **Direct download**: an unsigned `.ipa` you sideload with AltStore/SideStore — it signs on your iPhone with your *own* free Apple ID, so there's an anonymous install path with no App Store / developer account (see [docs/IOS.md](docs/IOS.md)). Also still builds from source in Xcode. Shares the cross-platform Swift packages, so scoring matches macOS. Newer and less battle-tested than macOS/Android — live BLE on a real iPhone is still being validated; Apple Health + Live Activity widgets can be limited under a free signing identity. |
 
-### Strap support
+### Band support
 
 MOVA is an independent, **experimental** project — capable, but a work in progress.
+The driver layer is designed so any band can plug in; today that means:
 
 | Strap | Status |
 |---|---|

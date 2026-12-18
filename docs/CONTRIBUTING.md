@@ -1,6 +1,8 @@
 # Contributing to MOVA
 
-MOVA is a standalone, **local-first** companion app for WHOOP straps (4.0 and 5.0). It pairs
+MOVA is a standalone, **local-first** companion app built for **any fitness band** — devices
+plug in through a per-brand driver layer. WHOOP straps ship today (4.0 supported, 5.0/MG in
+progress) with Oura Ring experimental. It pairs
 directly with the strap over Bluetooth Low Energy, stores everything on-device in SQLite, imports
 WHOOP CSV exports and Apple Health exports, and computes recovery / strain / HRV / sleep locally —
 no account required. An **opt-in** hosted backend (`server/`, see

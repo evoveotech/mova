@@ -1,6 +1,7 @@
 # MOVA — Android
 
-An **offline WHOOP companion** for Android. MOVA connects directly to a WHOOP 4.0
+An **offline, band-agnostic fitness companion** for Android — devices attach
+through a per-brand driver layer. MOVA connects directly to a WHOOP 4.0
 (and WHOOP 5.0) strap over Bluetooth Low Energy, reads heart rate, R-R intervals,
 battery, and sensor data, and stores everything **locally** on the device. There is
 no MOVA account, hosted server, or telemetry. Network access exists only for explicit,

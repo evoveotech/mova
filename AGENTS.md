@@ -9,7 +9,9 @@ follow the links for depth.
 
 ## What MOVA is (and the hard scope limits)
 
-MOVA is a **local-first, offline-by-default** companion app for WHOOP 4.0 and 5.0/MG straps (with
+MOVA is a **local-first, offline-by-default** fitness companion built to work with **any band** —
+devices plug in through a per-brand driver layer (see `docs/DEVICE_DRIVER_ARCHITECTURE.md` and
+`docs/DEVICE_SUPPORT_ROADMAP.md`). Shipped support is WHOOP 4.0 and 5.0/MG straps (with
 **experimental** Oura support in the tree — gated behind `ExperimentalBrand`, not a shipped supported
 strap). It pairs over Bluetooth, stores everything in on-device SQLite, and computes recovery / strain
 / HRV / sleep locally. The default experience stays offline and anonymous (iOS/Android ship
