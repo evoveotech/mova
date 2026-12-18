@@ -226,7 +226,7 @@ enum DataBackup {
         // #2885: zip a copy taken through SQLite's backup API, not the live file. The store stays open, so
         // a checkpoint during a slow (backgrounded) zip rewrote pages under the reader and the archive held
         // a torn mix. The copy is one read transaction, so it is consistent and doesn't block strap writes.
-        let copy = NoopScratch.file("backup-copy-\(UUID().uuidString).sqlite")
+        let copy = MovaScratch.file("backup-copy-\(UUID().uuidString).sqlite")
         defer { for s in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: copy.path + s) } }
         try snapshotDatabase(at: dbURL.path, to: copy.path)
         if let complaint = DatabaseIntegrity.quickCheckFailure(atPath: copy.path) {
@@ -272,14 +272,14 @@ enum DataBackup {
         // Stage each JSON through a temp file so it uses the exact same file-URL addEntry idiom as the DB
         // entry (one container code path, no provider-API variant to drift).
         if let settingsJSON {
-            let tmpJSON = NoopScratch.file("settings-\(UUID().uuidString).json")
+            let tmpJSON = MovaScratch.file("settings-\(UUID().uuidString).json")
             try settingsJSON.write(to: tmpJSON)
             defer { try? fm.removeItem(at: tmpJSON) }
             try archive.addEntry(with: BackupSettings.entryName, fileURL: tmpJSON, compressionMethod: .deflate)
         }
         // #1410: manifest LAST (after the DB + optional settings) and ALWAYS written — even a legacy
         // nil-settings backup states which build produced it.
-        let tmpManifest = NoopScratch.file("manifest-\(UUID().uuidString).json")
+        let tmpManifest = MovaScratch.file("manifest-\(UUID().uuidString).json")
         try manifestJSON.write(to: tmpManifest)
         defer { try? fm.removeItem(at: tmpManifest) }
         try archive.addEntry(with: BackupManifest.entryName, fileURL: tmpManifest, compressionMethod: .deflate)
@@ -420,7 +420,7 @@ enum DataBackup {
         let extractedDir: URL?
 
         if isZipFile(at: pickedSource) {
-            let tmpExtract = NoopScratch.subdirectory("import-\(UUID().uuidString)")
+            let tmpExtract = MovaScratch.subdirectory("import-\(UUID().uuidString)")
             do {
                 if fm.fileExists(atPath: tmpExtract.path) { try fm.removeItem(at: tmpExtract) }
                 try fm.createDirectory(at: tmpExtract, withIntermediateDirectories: true)

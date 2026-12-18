@@ -861,7 +861,7 @@ final class HealthKitBridge: ObservableObject {
         // (`HealthWriteback.nightIsStillOpen`).
         // The strap's own heart rate, the same stream the HR write reads, so an Apple Watch still recording
         // cannot make a strap night that stopped at its sync frontier look finished.
-        let newestHeartRateTs = (try? await whoopStore.hrFingerprint(deviceId: noopDeviceId, from: nowTs - 2 * 86_400,
+        let newestHeartRateTs = (try? await whoopStore.hrFingerprint(deviceId: movaDeviceId, from: nowTs - 2 * 86_400,
                                                                      to: nowTs).maxTs) ?? 0
         let openStarts = Set(computedSleeps.filter {
             HealthWriteback.nightIsStillOpen(endTs: $0.endTs, newestHeartRateTs: newestHeartRateTs, now: nowTs)
@@ -1151,7 +1151,7 @@ final class HealthKitBridge: ObservableObject {
         let cursor = UserDefaults.standard.integer(forKey: hrWriteCursorKey)
         let windowStart = cursor > 0 ? max(fromTs, cursor - 48 * 3600) : fromTs
         // Use the same active/registered/canonical union as the charts (#2644). Re-pairing
-        // banks HR under a registry id, so reading only `noopDeviceId` silently misses it.
+        // banks HR under a registry id, so reading only `movaDeviceId` silently misses it.
         let buckets = await repo.hrBuckets(from: windowStart, to: nowTs, bucketSeconds: 60)
         guard !buckets.isEmpty else { return }
 
@@ -1274,7 +1274,7 @@ final class HealthKitBridge: ObservableObject {
         // has to tell "the store holds no workouts here" apart from "the read failed". Collapsed, a
         // transient read error would look like an empty window and delete every workout we had written
         // into it. (#2210)
-        let mineRead = try? await whoopStore.workouts(deviceId: noopDeviceId, from: fromTs, to: toTs,
+        let mineRead = try? await whoopStore.workouts(deviceId: movaDeviceId, from: fromTs, to: toTs,
                                                       limit: Self.workoutReadLimit)
         let computedRead = try? await whoopStore.workouts(deviceId: computedDeviceId, from: fromTs, to: toTs,
                                                          limit: Self.workoutReadLimit)

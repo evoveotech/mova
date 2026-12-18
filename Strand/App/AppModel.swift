@@ -2418,7 +2418,7 @@ final class AppModel: ObservableObject {
     nonisolated static func materializeForImport(_ picked: URL) async throws -> ImportFile {
         #if os(iOS)
         let ext = picked.pathExtension.isEmpty ? "dat" : picked.pathExtension
-        let dst = NoopScratch.file("import-\(UUID().uuidString)")
+        let dst = MovaScratch.file("import-\(UUID().uuidString)")
             .appendingPathExtension(ext)
         var coordError: NSError?
         var ioError: Error?
@@ -2595,7 +2595,7 @@ final class AppModel: ObservableObject {
     /// [purgeImportTemp] would actually reclaim, so the Storage screen cannot attribute another
     /// program's disk to MOVA (#2446).
     nonisolated static func importTempSizeBytes() -> Int64 {
-        NoopScratch.sizeBytes { item in
+        MovaScratch.sizeBytes { item in
             let vals = try? item.resourceValues(forKeys: [.fileSizeKey, .isDirectoryKey])
             if vals?.isDirectory == true { return directorySizeBytes(item) }
             return Int64(vals?.fileSize ?? 0)
@@ -2629,8 +2629,8 @@ final class AppModel: ObservableObject {
     /// Remove MOVA's stranded temp scratch: everything in the folder it owns, plus the flat scratch
     /// earlier builds wrote (the multi-GB `mova-health-*` export.xml an interrupted import leaves
     /// behind, #590). Keeps `purgeImportInbox`'s 60 s in-flight guard, so a concurrent import or
-    /// export is not disturbed. See `NoopScratch` for why ownership is a folder and not a prefix.
-    nonisolated static func purgeImportTemp() { NoopScratch.purge() }
+    /// export is not disturbed. See `MovaScratch` for why ownership is a folder and not a prefix.
+    nonisolated static func purgeImportTemp() { MovaScratch.purge() }
 
     /// Handle a `mova://import-health` deep link (PR #581), the HealthKit-free Shortcuts import for
     /// sideloaded installs. Custom URL schemes are forgeable by other apps/sites, so this only decodes

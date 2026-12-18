@@ -334,7 +334,7 @@ anonymous, offline, sideloaded project — not a gap to fill with more gates.
   [CONTRIBUTING.md](../CONTRIBUTING.md#what-ci-checks) maps them.
 - **On relevant PRs:** `app-build.yml` is active and path-filtered to the Apple app/test targets,
   `Packages/**`, `project.yml` and its own workflow file. It compiles `Strand` on `macos-15` and
-  `NOOPiOS` on `macos-26` (for the iOS 26 SDK), and runs `StrandTests` on the macOS leg; the iOS leg
+  `MOVAiOS` on `macos-26` (for the iOS 26 SDK), and runs `StrandTests` on the macOS leg; the iOS leg
   is compile-only. Before concluding an app-layer change is validated, build locally or verify the
   corresponding app checks passed on the current PR head. Package tests alone do not compile Apple
   app targets; Android's app compile and unit tests are covered by `android.yml`.

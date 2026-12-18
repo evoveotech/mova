@@ -8,7 +8,7 @@ import UIKit
 /// while the strap measures it, the dash while it does not. It follows the strap from process start (`follow`).
 @MainActor
 final class LiveActivityController {
-    private var activity: Activity<NOOPActivityAttributes>?
+    private var activity: Activity<MOVAActivityAttributes>?
     /// What the banner reads — the live heart rate, the link, the day's recovery and effort — set once by `follow`.
     private weak var model: AppModel?
     /// Whether the Lift Log banner is on screen, which the heart rate banner makes room for.
@@ -17,7 +17,7 @@ final class LiveActivityController {
     private var lastPush: Date = .distantPast
     /// What the banner was last pushed with, so an unchanged banner is not pushed again
     /// (`LiveHRBannerPushPolicy`). Nil until this controller pushes, and again once it ends the activity.
-    private var shownState: NOOPActivityAttributes.ContentState?
+    private var shownState: MOVAActivityAttributes.ContentState?
     /// Cached `ActivityAuthorizationInfo` — `update` runs at ~1 Hz off the live HR stream, and
     /// instantiating this system bridge per tick is needless allocation. ActivityKit's auth status
     /// only changes via Settings, so caching for the controller's lifetime is safe.
@@ -39,7 +39,7 @@ final class LiveActivityController {
     /// its list neither asks again nor logs it twice.
     private var removing: Set<String> = []
     /// How long after the last push iOS treats the banner as fresh; after that the banner draws the dash
-    /// (`NOOPLiveActivity.shownBpm`). A WHOOP 5.0 taken off the wrist goes quiet, and with nothing arriving iOS
+    /// (`MOVALiveActivity.shownBpm`). A WHOOP 5.0 taken off the wrist goes quiet, and with nothing arriving iOS
     /// suspends MOVA, so no timer of MOVA's can clear the number: iOS's own stale date is what does it, in at most
     /// this long (a tester's log, 23 Sep 2026). A steady number is re-pushed once half of this has passed
     /// (`LiveHRBannerPushPolicy`), so a banner fed by a worn strap never goes stale.
@@ -119,7 +119,7 @@ final class LiveActivityController {
         // `Activity.activities` isn't reliably hydrated at the instant of process launch. A banner iOS ended is
         // removed here too, whichever run fed it: it can only show its last number.
         if activity == nil {
-            let listed = Activity<NOOPActivityAttributes>.activities
+            let listed = Activity<MOVAActivityAttributes>.activities
             removeLeftovers(listed, beside: nil)
             if let adopted = listed.first(where: Self.isShowing) {
                 activity = adopted
@@ -150,7 +150,7 @@ final class LiveActivityController {
         // Link down: the dash, never the last number (`bonded` stays true across a disconnect, and keying off it once
         // left a fabricated "live" HR standing). No timed end: a timer in a suspended app fires at its next wake,
         // which is typically the strap coming back — exactly when the banner should stay.
-        let state = NOOPActivityAttributes.ContentState(bpm: connected ? bpm : nil, recovery: recovery,
+        let state = MOVAActivityAttributes.ContentState(bpm: connected ? bpm : nil, recovery: recovery,
                                                         bonded: connected, effort: effort)
 
         if step == .renew, activity != nil {
@@ -159,7 +159,7 @@ final class LiveActivityController {
             if start(state, at: now) {
                 log("renewed after \(age.map { "\(Int($0 / 60)) min" } ?? "an unknown time"), "
                     + "so iOS's eight-hour limit starts again")
-                removeLeftovers(Activity<NOOPActivityAttributes>.activities, beside: activity)
+                removeLeftovers(Activity<MOVAActivityAttributes>.activities, beside: activity)
             }
         } else if let activity {
             // The number giving way to the dash (the strap off the wrist, the link dropping) is pushed at once: no
@@ -174,7 +174,7 @@ final class LiveActivityController {
             Task { await activity.update(ActivityContent(state: state, staleDate: staleDate)) }
         } else if start(state, at: now) {
             log(state.bpm == nil ? "started, showing – until a heart rate arrives" : "started")
-            removeLeftovers(Activity<NOOPActivityAttributes>.activities, beside: activity)
+            removeLeftovers(Activity<MOVAActivityAttributes>.activities, beside: activity)
         }
     }
 
@@ -182,8 +182,8 @@ final class LiveActivityController {
     /// stays on the Lock Screen frozen on its last number and takes no update, and — once MOVA has started `fresh` —
     /// any other one still showing. Each removal of an ended one leaves a line: it is what a second banner beside the
     /// live one would have been.
-    private func removeLeftovers(_ listed: [Activity<NOOPActivityAttributes>],
-                                 beside fresh: Activity<NOOPActivityAttributes>?) {
+    private func removeLeftovers(_ listed: [Activity<MOVAActivityAttributes>],
+                                 beside fresh: Activity<MOVAActivityAttributes>?) {
         for act in listed where act.id != fresh?.id {
             let state = Self.listed(act)
             guard LiveHRBannerLifecycle.removes(state, besideFresh: fresh != nil),
@@ -195,7 +195,7 @@ final class LiveActivityController {
 
     /// Ask iOS for a new banner, which it grants only while MOVA is on screen. Returns whether it did.
     @discardableResult
-    private func start(_ state: NOOPActivityAttributes.ContentState, at now: Date) -> Bool {
+    private func start(_ state: MOVAActivityAttributes.ContentState, at now: Date) -> Bool {
         // Set the start gate SYNCHRONOUSLY before any await so a second `update` arriving on the
         // main actor while `Activity.request` is still in flight bails here instead of issuing a
         // second request. The 2-second throttle above only guards the update path.
@@ -204,7 +204,7 @@ final class LiveActivityController {
         defer { isStarting = false }
         do {
             let started = try Activity.request(
-                attributes: NOOPActivityAttributes(title: String(localized: "Live HR")),
+                attributes: MOVAActivityAttributes(title: String(localized: "Live HR")),
                 content: ActivityContent(state: state, staleDate: now.addingTimeInterval(Self.staleAfter)),
                 pushType: nil
             )
@@ -225,7 +225,7 @@ final class LiveActivityController {
     }
 
     /// The banner turning to the dash, or back to a number: pushed at once (`LiveHRBannerPushPolicy`), and logged.
-    private func logReading(_ state: NOOPActivityAttributes.ContentState) {
+    private func logReading(_ state: MOVAActivityAttributes.ContentState) {
         if state.bpm != nil {
             log("heart rate again")
         } else {
@@ -241,13 +241,13 @@ final class LiveActivityController {
     }
 
     /// Still on the Lock Screen and able to take an update: not ended by iOS, the user or MOVA.
-    private static func isShowing(_ activity: Activity<NOOPActivityAttributes>) -> Bool {
+    private static func isShowing(_ activity: Activity<MOVAActivityAttributes>) -> Bool {
         listed(activity) == .showing
     }
 
     /// The banner's state in `LiveHRBannerLifecycle`'s terms. `pending` (a start iOS 26 schedules) never comes from
     /// MOVA, which only starts banners at once, so it counts as gone: not MOVA's to feed or remove.
-    private static func listed(_ activity: Activity<NOOPActivityAttributes>) -> LiveHRBannerLifecycle.Listed {
+    private static func listed(_ activity: Activity<MOVAActivityAttributes>) -> LiveHRBannerLifecycle.Listed {
         switch activity.activityState {
         case .active, .stale: return .showing
         case .ended: return .ended

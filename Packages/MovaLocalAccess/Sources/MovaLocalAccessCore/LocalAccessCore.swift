@@ -339,7 +339,7 @@ public final class ReadonlyMovaStore {
             //
             // This list is a DELIBERATE fourth copy, not drift. The other three (`WhoopStore.rawTableKeys`,
             // the footprint total and the timestamp heal) now share one list; this module cannot, because
-            // NoopLocalAccess depends on GRDB alone and stays independent of WhoopStore on purpose — it is
+            // MovaLocalAccess depends on GRDB alone and stays independent of WhoopStore on purpose — it is
             // the read-only access tool, and a dependency on the app's store package would defeat that.
             // Guarded by `tableNames.contains` so a store predating any of these migrations still reports.
             let decodedTables = [
