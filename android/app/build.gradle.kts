@@ -15,7 +15,7 @@ val keystoreProps = Properties().apply {
 }
 val isStagingRelease = project.hasProperty("stagingRelease")
 val requestedReleaseBuild = gradle.startParameter.taskNames.any {
-    it.contains("Release", ignoreCase = true)
+    it.substringAfterLast(':').endsWith("Release")
 }
 
 android {
