@@ -2835,4 +2835,24 @@
     <string name="sleep_screen_subtitle">Hoe lang en hoe goed je hebt geslapen, nacht voor nacht.</string>
     <string name="workouts_screen_subtitle">Al je workouts op één plek, opgenomen door je band of geïmporteerd.</string>
     <string name="intelligence_screen_subtitle">Je Charge, Effort en Rest van elke dag, door MOVA zelf op dit apparaat berekend. Er wordt niets online verstuurd.</string>
+    <string name="weekly_digest_balance_overreaching">Je Inspanning liep deze week voor op je Lading: je hebt in het rood getraind. Let op een dip in je herstel.</string>
+    <string name="weekly_digest_balance_balanced">Inspanning en Lading liepen deze week gelijk op: een houdbare belasting.</string>
+    <string name="weekly_digest_balance_underloaded">Je hebt deze week meer Lading overgehouden dan je hebt besteed: er is ruimte om door te zetten als je wilt.</string>
+    <string name="weekly_digest_balance_insufficient">Niet genoeg Inspanning- en Lading-dagen deze week om je balans te lezen.</string>
+    <string name="weekly_digest_mover_up">%1$s is %2$s gestegen ten opzichte van vorige week (gemiddeld %3$d vs %4$d)</string>
+    <string name="weekly_digest_mover_down">%1$s is %2$s gedaald ten opzichte van vorige week (gemiddeld %3$d vs %4$d)</string>
+    <string name="weekly_digest_mover_unchanged">%1$s is onveranderd ten opzichte van vorige week (gemiddeld %2$d vs %3$d)</string>
+    <string name="weekly_digest_points">%1$s punten</string>
+    <string name="weekly_digest_steady_rest">Een rustige week: Rust bleef stabiel (±%1$s punten) en niets bewoog veel.</string>
+    <string name="weekly_digest_steady">Een rustige week: geen enkele metriek veranderde significant ten opzichte van vorige week.</string>
+    <string name="weekly_digest_good_sign">%1$s, een goed teken.</string>
+    <string name="weekly_digest_worth_a_look">%1$s, het bekijken waard.</string>
+    <plurals name="weekly_digest_current_week_sparse">
+        <item quantity="one">Nog maar %1$d dag in deze week, te vroeg om al een week-op-week-trend te noemen.</item>
+        <item quantity="other">Nog maar %1$d dagen in deze week, te vroeg om al een week-op-week-trend te noemen.</item>
+    </plurals>
+    <plurals name="weekly_digest_previous_week_sparse">
+        <item quantity="one">Vorige week had maar %1$d dag aan data, dus week-op-week-veranderingen zijn globaal, geen trend.</item>
+        <item quantity="other">Vorige week had maar %1$d dagen aan data, dus week-op-week-veranderingen zijn globaal, geen trend.</item>
+    </plurals>
 </resources>

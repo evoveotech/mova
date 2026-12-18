@@ -2813,4 +2813,24 @@
     <string name="sleep_screen_subtitle">คุณนอนนานแค่ไหนและนอนดีแค่ไหน ทีละคืน</string>
     <string name="workouts_screen_subtitle">การออกกำลังกายทั้งหมดของคุณในที่เดียว บันทึกโดยสายรัดข้อมือหรือนำเข้า</string>
     <string name="intelligence_screen_subtitle">ค่า Charge, Effort และ Rest ของแต่ละวัน คำนวณโดย MOVA บนอุปกรณ์นี้ ไม่มีการส่งข้อมูลออนไลน์</string>
+    <string name="weekly_digest_balance_overreaching">การออกแรง ของคุณสูงกว่า ชาร์จ ในสัปดาห์นี้: คุณออกแรงเกิน ระวังการฟื้นตัวตกลง</string>
+    <string name="weekly_digest_balance_balanced">การออกแรง และ ชาร์จ เป็นไปในทิศทางเดียวกันในสัปดาห์นี้: ภาระที่ยั่งยืน</string>
+    <string name="weekly_digest_balance_underloaded">สัปดาห์นี้คุณมี ชาร์จ เหลือมากกว่าที่ใช้ไป: ยังมีพื้นที่ให้เพิ่มได้ถ้าต้องการ</string>
+    <string name="weekly_digest_balance_insufficient">วันที่มีข้อมูล การออกแรง และ ชาร์จ ในสัปดาห์นี้ไม่เพียงพอที่จะอ่านสมดุลของคุณ</string>
+    <string name="weekly_digest_mover_up">%1$s เพิ่มขึ้น %2$s เมื่อเทียบกับสัปดาห์ก่อน (เฉลี่ย %3$d เทียบ %4$d)</string>
+    <string name="weekly_digest_mover_down">%1$s ลดลง %2$s เมื่อเทียบกับสัปดาห์ก่อน (เฉลี่ย %3$d เทียบ %4$d)</string>
+    <string name="weekly_digest_mover_unchanged">%1$s ไม่เปลี่ยนแปลงเมื่อเทียบกับสัปดาห์ก่อน (เฉลี่ย %2$d เทียบ %3$d)</string>
+    <string name="weekly_digest_points">%1$s คะแนน</string>
+    <string name="weekly_digest_steady_rest">สัปดาห์ที่มั่นคง: การพักผ่อน คงที่ (±%1$s คะแนน) และไม่มีอะไรเปลี่ยนไปมาก</string>
+    <string name="weekly_digest_steady">สัปดาห์ที่มั่นคง: ไม่มีเมทริกซ์ใดเปลี่ยนแปลงอย่างมีนัยสำคัญจากสัปดาห์ก่อน</string>
+    <string name="weekly_digest_good_sign">%1$s เป็นสัญญาณที่ดี</string>
+    <string name="weekly_digest_worth_a_look">%1$s น่าจับตาดู</string>
+    <plurals name="weekly_digest_current_week_sparse">
+        <item quantity="one">ผ่านไปเพียง %1$d วันของสัปดาห์นี้ ยังเร็วเกินไปที่จะสรุปเทรนด์รายสัปดาห์</item>
+        <item quantity="other">ผ่านไปเพียง %1$d วันของสัปดาห์นี้ ยังเร็วเกินไปที่จะสรุปเทรนด์รายสัปดาห์</item>
+    </plurals>
+    <plurals name="weekly_digest_previous_week_sparse">
+        <item quantity="one">สัปดาห์ที่แล้วมีข้อมูลเพียง %1$d วัน ดังนั้นการเปลี่ยนแปลงรายสัปดาห์จึงเป็นเพียงค่าประมาณ ไม่ใช่เทรนด์</item>
+        <item quantity="other">สัปดาห์ที่แล้วมีข้อมูลเพียง %1$d วัน ดังนั้นการเปลี่ยนแปลงรายสัปดาห์จึงเป็นเพียงค่าประมาณ ไม่ใช่เทรนด์</item>
+    </plurals>
 </resources>
