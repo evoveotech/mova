@@ -2302,6 +2302,7 @@
     <string name="today_metric_steps">Passos</string>
     <string name="today_metric_weight">Peso</string>
     <string name="today_metric_calories">Calorias</string>
+    <string name="today_metric_net_energy">Energia líquida</string>
     <string name="today_readiness_title">Prontidão</string>
     <string name="today_readiness_wear_for_nights">Usa a bracelete durante algumas noites e a tua leitura de prontidão aparece aqui.</string>
     <string name="today_readiness_signal_hrv">HRV</string>
