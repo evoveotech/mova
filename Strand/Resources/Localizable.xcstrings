@@ -51171,7 +51171,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Edifício"
+            "value": "Em formação"
           }
         },
         "ru": {
@@ -51195,7 +51195,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Budynek"
+            "value": "W trakcie"
           }
         },
         "th": {"stringUnit": {"state": "translated", "value": "อาคาร"}}
@@ -147035,19 +147035,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "推送"
+            "value": "加大强度"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "推播"
+            "value": "加大強度"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Naciskać"
+            "value": "Działaj"
           }
         },
         "th": {"stringUnit": {"state": "translated", "value": "ดัน"}}
@@ -250141,6 +250141,10 @@
         "Date of birth": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Geburtsdatum"}}, "es": {"stringUnit": {"state": "translated", "value": "Fecha de nacimiento"}}, "fr": {"stringUnit": {"state": "translated", "value": "Date de naissance"}}, "it": {"stringUnit": {"state": "translated", "value": "Data di nascita"}}, "pl": {"stringUnit": {"state": "translated", "value": "Data urodzenia"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Data de nascimento"}}, "ru": {"stringUnit": {"state": "translated", "value": "Дата рождения"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "出生日期"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "出生日期"}}, "th": {"stringUnit": {"state": "translated", "value": "วันเกิด"}}}},
         "Day cycle": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Tageszyklus"}}, "es": {"stringUnit": {"state": "translated", "value": "Ciclo diario"}}, "fr": {"stringUnit": {"state": "translated", "value": "Cycle journalier"}}, "it": {"stringUnit": {"state": "translated", "value": "Ciclo giornaliero"}}, "pl": {"stringUnit": {"state": "translated", "value": "Cykl dobowy"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Ciclo diário"}}, "ru": {"stringUnit": {"state": "translated", "value": "Суточный цикл"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "每日周期"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "每日週期"}}, "th": {"stringUnit": {"state": "translated", "value": "รอบวัน"}}}},
         "Raw on-device stages": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Rohe Phasen vom Gerät"}}, "es": {"stringUnit": {"state": "translated", "value": "Fases sin procesar del dispositivo"}}, "fr": {"stringUnit": {"state": "translated", "value": "Stades bruts de l'appareil"}}, "it": {"stringUnit": {"state": "translated", "value": "Fasi grezze dal dispositivo"}}, "pl": {"stringUnit": {"state": "translated", "value": "Surowe fazy z urządzenia"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Fases brutas do dispositivo"}}, "ru": {"stringUnit": {"state": "translated", "value": "Исходные стадии с устройства"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "设备端原始睡眠阶段"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "裝置端原始睡眠階段"}}, "th": {"stringUnit": {"state": "translated", "value": "ขั้นตอนบนเครื่องสด"}}}},
+        "Community": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Community"}}, "de": {"stringUnit": {"state": "translated", "value": "Gemeinschaft"}}, "es": {"stringUnit": {"state": "translated", "value": "Comunidad"}}, "fr": {"stringUnit": {"state": "translated", "value": "Communauté"}}, "it": {"stringUnit": {"state": "translated", "value": "Comunità"}}, "pl": {"stringUnit": {"state": "translated", "value": "Społeczność"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Comunidade"}}, "ru": {"stringUnit": {"state": "translated", "value": "Сообщество"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "社区"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "社區"}}, "nl": {"stringUnit": {"state": "translated", "value": "Communiteit"}}, "th": {"stringUnit": {"state": "translated", "value": "ชุมชน"}}}},
+        "YOUR COMMUNITY": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "YOUR COMMUNITY"}}, "de": {"stringUnit": {"state": "translated", "value": "DEINE GEMEINSCHAFT"}}, "es": {"stringUnit": {"state": "translated", "value": "TU COMUNIDAD"}}, "fr": {"stringUnit": {"state": "translated", "value": "VOTRE COMMUNAUTÉ"}}, "it": {"stringUnit": {"state": "translated", "value": "LA TUA COMUNITÀ"}}, "pl": {"stringUnit": {"state": "translated", "value": "TWOJA SPOŁECZNOŚĆ"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "A SUA COMUNIDADE"}}, "ru": {"stringUnit": {"state": "translated", "value": "ВАШЕ СООБЩЕСТВО"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "你的社区"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "你的社區"}}, "nl": {"stringUnit": {"state": "translated", "value": "JOUW COMMUNITEIT"}}, "th": {"stringUnit": {"state": "translated", "value": "ชุมชนของคุณ"}}}},
+        "Fast mode": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Fast mode"}}, "de": {"stringUnit": {"state": "translated", "value": "Schnellmodus"}}, "es": {"stringUnit": {"state": "translated", "value": "Modo rápido"}}, "fr": {"stringUnit": {"state": "translated", "value": "Mode rapide"}}, "it": {"stringUnit": {"state": "translated", "value": "Modalità veloce"}}, "pl": {"stringUnit": {"state": "translated", "value": "Tryb szybki"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Modo rápido"}}, "ru": {"stringUnit": {"state": "translated", "value": "Быстрый режим"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "快速模式"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "快速模式"}}, "nl": {"stringUnit": {"state": "translated", "value": "Snelle modus"}}, "th": {"stringUnit": {"state": "translated", "value": "โหมดเร็ว"}}}},
+        "Fast mode uses higher OpenAI API rates.": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Fast mode uses higher OpenAI API rates."}}, "de": {"stringUnit": {"state": "translated", "value": "Im Schnellmodus gelten höhere OpenAI-API-Tarife."}}, "es": {"stringUnit": {"state": "translated", "value": "El modo rápido aplica tarifas más altas de la API de OpenAI."}}, "fr": {"stringUnit": {"state": "translated", "value": "Le mode rapide applique des tarifs API OpenAI plus élevés."}}, "it": {"stringUnit": {"state": "translated", "value": "La modalità veloce applica tariffe API OpenAI più elevate."}}, "pl": {"stringUnit": {"state": "translated", "value": "W trybie szybkim obowiązują wyższe stawki API OpenAI."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "No modo rápido, aplicam-se preços mais elevados da API da OpenAI."}}, "ru": {"stringUnit": {"state": "translated", "value": "В быстром режиме действуют повышенные тарифы API OpenAI."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "快速模式采用较高的 OpenAI API 费率。"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "快速模式採用較高的 OpenAI API 費率。"}}, "nl": {"stringUnit": {"state": "translated", "value": "Snelle modus gebruikt hogere OpenAI API-tarieven."}}, "th": {"stringUnit": {"state": "translated", "value": "โหมดเร็วใช้อัตราค่าธรรมเนียม API ของ OpenAI ที่สูงกว่า"}}}},
         "Oura": {"shouldTranslate": false}
   },
   "version": "1.0"

@@ -2855,4 +2855,6 @@
         <item quantity="one">Vorige week had maar %1$d dag aan data, dus week-op-week-veranderingen zijn globaal, geen trend.</item>
         <item quantity="other">Vorige week had maar %1$d dagen aan data, dus week-op-week-veranderingen zijn globaal, geen trend.</item>
     </plurals>
+    <string name="coach_fast_mode">Snelle modus</string>
+    <string name="coach_fast_mode_description">Snelle modus gebruikt hogere OpenAI API-tarieven.</string>
 </resources>

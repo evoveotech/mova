@@ -3085,4 +3085,6 @@
         <item quantity="one">La semana pasada solo tuvo %1$d día de datos, así que los cambios semanales son aproximados, no una tendencia.</item>
         <item quantity="other">La semana pasada solo tuvo %1$d días de datos, así que los cambios semanales son aproximados, no una tendencia.</item>
     </plurals>
+    <string name="coach_fast_mode">Modo rápido</string>
+    <string name="coach_fast_mode_description">El modo rápido aplica tarifas más altas de la API de OpenAI.</string>
 </resources>
