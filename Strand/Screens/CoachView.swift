@@ -55,7 +55,7 @@ struct CoachView: View {
     /// Contextual suggestion chips, derived from today's bands by `AICoachEngine.suggestions`
     /// (→ `CoachSuggestions`). Falls back to a stable generic set when there is no data. Recomputed
     /// on each body evaluation so a fresh sync immediately updates the chips.
-    private var suggestions: [String] { coach.suggestions }
+    private var suggestions: [String] { coach.suggestions.map(CoachPrompts.localized) }
 
     var body: some View {
         ScreenScaffold(title: "Coach",

@@ -3078,4 +3078,24 @@
     <string name="sleep_screen_subtitle">Wie lange und wie gut du geschlafen hast, Nacht für Nacht.</string>
     <string name="workouts_screen_subtitle">Alle deine Trainings an einem Ort, vom Band aufgezeichnet oder importiert.</string>
     <string name="intelligence_screen_subtitle">Deine Ladung, Anstrengung und Ruhe für jeden Tag, von MOVA selbst auf diesem Gerät berechnet. Nichts wird online gesendet.</string>
+    <string name="weekly_digest_balance_overreaching">Deine Belastung lag diese Woche über deiner Energie: Du bist in den roten Bereich gegangen. Achte auf einen Einbruch der Erholung.</string>
+    <string name="weekly_digest_balance_balanced">Belastung und Energie liefen diese Woche im Gleichschritt: eine nachhaltige Last.</string>
+    <string name="weekly_digest_balance_underloaded">Du hattest diese Woche mehr Energie, als du verbraucht hast: Es ist Luft nach oben, wenn du willst.</string>
+    <string name="weekly_digest_balance_insufficient">Diese Woche gibt es nicht genug Tage mit Belastung und Energie, um deine Balance zu beurteilen.</string>
+    <string name="weekly_digest_mover_up">%1$s ist gegenüber der Vorwoche um %2$s gestiegen (Ø %3$d statt %4$d)</string>
+    <string name="weekly_digest_mover_down">%1$s ist gegenüber der Vorwoche um %2$s gesunken (Ø %3$d statt %4$d)</string>
+    <string name="weekly_digest_mover_unchanged">%1$s ist gegenüber der Vorwoche unverändert (Ø %2$d statt %3$d)</string>
+    <string name="weekly_digest_points">%1$s Pkt.</string>
+    <string name="weekly_digest_steady_rest">Eine stabile Woche: Die Erholung blieb gleichmäßig (±%1$s Pkt.) und nichts hat sich stark verändert.</string>
+    <string name="weekly_digest_steady">Eine stabile Woche: Kein Wert hat sich gegenüber der Vorwoche nennenswert verändert.</string>
+    <string name="weekly_digest_good_sign">%1$s, ein gutes Zeichen.</string>
+    <string name="weekly_digest_worth_a_look">%1$s, einen Blick wert.</string>
+    <plurals name="weekly_digest_current_week_sparse">
+        <item quantity="one">Erst %1$d Tag dieser Woche erfasst, zu früh für einen Trend gegenüber der Vorwoche.</item>
+        <item quantity="other">Erst %1$d Tage dieser Woche erfasst, zu früh für einen Trend gegenüber der Vorwoche.</item>
+    </plurals>
+    <plurals name="weekly_digest_previous_week_sparse">
+        <item quantity="one">Letzte Woche gab es nur %1$d Tag mit Daten, daher sind die Änderungen zur Vorwoche grob und kein Trend.</item>
+        <item quantity="other">Letzte Woche gab es nur %1$d Tage mit Daten, daher sind die Änderungen zur Vorwoche grob und kein Trend.</item>
+    </plurals>
 </resources>

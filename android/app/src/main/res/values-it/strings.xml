@@ -3033,4 +3033,24 @@
     <string name="sleep_screen_subtitle">Quanto e quanto bene hai dormito, notte per notte.</string>
     <string name="workouts_screen_subtitle">Tutti i tuoi allenamenti in un unico posto, registrati dalla fascia o importati.</string>
     <string name="intelligence_screen_subtitle">La tua Carica, Sforzo e Riposo di ogni giorno, calcolati da MOVA stesso su questo dispositivo. Non viene inviato nulla online.</string>
+    <string name="weekly_digest_balance_overreaching">Questa settimana il tuo Sforzo ha superato la tua Carica: sei andato in rosso. Attenzione a un calo del recupero.</string>
+    <string name="weekly_digest_balance_balanced">Sforzo e Carica sono andati di pari passo questa settimana: un carico sostenibile.</string>
+    <string name="weekly_digest_balance_underloaded">Questa settimana hai avuto più Carica di quanta ne hai spesa: c\'è margine per spingere, se vuoi.</string>
+    <string name="weekly_digest_balance_insufficient">Non ci sono abbastanza giorni con Sforzo e Carica questa settimana per leggere il tuo equilibrio.</string>
+    <string name="weekly_digest_mover_up">%1$s è in aumento di %2$s rispetto alla settimana scorsa (media %3$d contro %4$d)</string>
+    <string name="weekly_digest_mover_down">%1$s è in calo di %2$s rispetto alla settimana scorsa (media %3$d contro %4$d)</string>
+    <string name="weekly_digest_mover_unchanged">%1$s senza variazioni rispetto alla settimana scorsa (media %2$d contro %3$d)</string>
+    <string name="weekly_digest_points">%1$s pt</string>
+    <string name="weekly_digest_steady_rest">Una settimana stabile: il Riposo è rimasto costante (±%1$s pt) e nulla si è mosso molto.</string>
+    <string name="weekly_digest_steady">Una settimana stabile: nessuna metrica si è mossa in modo significativo rispetto alla settimana scorsa.</string>
+    <string name="weekly_digest_good_sign">%1$s, un buon segno.</string>
+    <string name="weekly_digest_worth_a_look">%1$s, da tenere d\'occhio.</string>
+    <plurals name="weekly_digest_current_week_sparse">
+        <item quantity="one">Solo %1$d giorno di questa settimana finora, troppo presto per parlare di una tendenza settimanale.</item>
+        <item quantity="other">Solo %1$d giorni di questa settimana finora, troppo presto per parlare di una tendenza settimanale.</item>
+    </plurals>
+    <plurals name="weekly_digest_previous_week_sparse">
+        <item quantity="one">La settimana scorsa aveva solo %1$d giorno di dati, quindi le variazioni settimanali sono approssimative, non una tendenza.</item>
+        <item quantity="other">La settimana scorsa aveva solo %1$d giorni di dati, quindi le variazioni settimanali sono approssimative, non una tendenza.</item>
+    </plurals>
 </resources>
