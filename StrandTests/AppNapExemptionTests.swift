@@ -2,7 +2,7 @@ import XCTest
 @testable import Strand
 
 /// Pins the activity BLEManager holds while a strap link is up on macOS: user-initiated, so App Nap does not
-/// throttle a history drain when NOOP's window is hidden, and never one that keeps the Mac from sleeping.
+/// throttle a history drain when MOVA's window is hidden, and never one that keeps the Mac from sleeping.
 final class AppNapExemptionTests: XCTestCase {
 
     #if os(macOS)

@@ -79,9 +79,9 @@ The package manifests reference dependency *download* URLs that Swift Package Ma
 resolves at build time, never at runtime:
 
 ```
-Packages/WhoopStore/Package.swift   → https://community research
-Packages/StrandImport/Package.swift → https://community research
-Packages/NoopLocalAccess/Package.swift → https://community research
+Packages/WhoopStore/Package.swift   → https://github.com/groue/GRDB.swift.git
+Packages/StrandImport/Package.swift → https://github.com/weichsel/ZIPFoundation.git
+Packages/MovaLocalAccess/Package.swift → https://github.com/groue/GRDB.swift.git
 ```
 
 GRDB.swift is the SQLite layer; ZIPFoundation is the archive reader used by the

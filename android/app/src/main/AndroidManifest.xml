@@ -157,7 +157,7 @@
 
         <!-- Wrist-alert app picker: visibility of every launchable app, so InstalledNotifierApps
              can enumerate "apps that can notify you" (filtered by POST_NOTIFICATIONS declaration)
-             without QUERY_ALL_PACKAGES (Play-restricted, and NOOP ships sideloaded — keep the
+             without QUERY_ALL_PACKAGES (Play-restricted, and MOVA ships sideloaded — keep the
              narrow intent-shaped query). Apps that post notifications without declaring the
              permission (pre-API-33 targets) are discovered through the notification listener
              itself: the Notification Access grant carries their visibility.

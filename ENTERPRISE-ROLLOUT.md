@@ -34,8 +34,8 @@ upstream triage docs and the sync workflow deleted).
 
 ## Phase 2 — Repo shape (user-account model, no org)
 
-- Canonical repo: **`evoveotech/noop`** (private now) → rename to
-  **`evoveotech/mova`** when convenient (GitHub auto-redirects the old name).
+- Canonical repo: **`evoveotech/mova`** (private; renamed from `evoveotech/noop`,
+  GitHub auto-redirects the old name).
 - `evoveotech/noop-1` — no longer needed: it only existed as the fork-network
   bridge to the original upstream repo, and upstream sync is dropped. Safe to
   delete on GitHub (destructive — owner action, not automated).
@@ -57,7 +57,7 @@ upstream triage docs and the sync workflow deleted).
 - [x] `GOVERNANCE.md` — roles, lazy consensus (48h / 7d for BLE+migrations+legal),
       binding vetoes, release authority
 - [x] `CODE_OF_CONDUCT.md` — Contributor Covenant 2.1
-- [x] CI enabled on evoveotech/noop: Swift Packages, Android, Tools Python,
+- [x] CI enabled on evoveotech/mova: Swift Packages, Android, Tools Python,
       i18n, Source Hygiene, Parity Governance, App build
 - [ ] GitHub Projects board + label taxonomy:
       `seat:{ble,analytics,android,apple,i18n,tools,server}`,
