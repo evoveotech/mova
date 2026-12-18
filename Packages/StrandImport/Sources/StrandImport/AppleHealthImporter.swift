@@ -136,8 +136,6 @@ public struct AppleHealthImporter {
         // Decompress export.xml to a temp file (chunks go straight to disk, so RAM stays bounded),
         // then stream-parse it from disk. This replaces a pipe-fed background parser that could
         // deadlock or crash with a broken-pipe exception on a malformed/malicious export.
-        let tmp = FileManager.default.temporaryDirectory
-            .appendingPathComponent("mova-health-\(UUID().uuidString).xml")
         // Inside the app's own bundle-named scratch folder, not flat beside it. On the unsandboxed Mac build
         // the temporary directory is shared with every other process of the user, so the launch sweep
         // that reclaims an interrupted import (#590) used to match siblings by a `noop-` prefix and

@@ -291,7 +291,6 @@ final class Collector {
         let acceptedHR = (30...220).contains(hr) ? 1 : 0
         let acceptedRR = rr.filter { (250...3000).contains($0) }
         if acceptedHR == 1 { stdHR.append(HRSample(ts: ts, bpm: hr)) }
-        let source: RRSourceChannel? = family == .whoop5 ? .whoop5Standard : nil
         let source: RRSourceChannel? = family == .whoop5 ? .whoop5Standard
             : (family == .whoop4 ? .whoop4Standard : nil)
         stdRR.append(contentsOf: acceptedRR.map { RRInterval(ts: ts, rrMs: $0, srcChannel: source) })

@@ -18,33 +18,29 @@ import WhoopStore
 // folded HRV baseline the drivers scored with, so the header and the rows agree by construction.
 enum ChargeBreakdownWiring {
 
-    /// The ordered Charge driver rows for `row` plus its confidence tier, folded from the visible `days`
-    /// history, or nil when the night cannot honestly score (missing HRV or resting HR, or an HRV
-    /// baseline that is not yet usable) so the sheet hides rather than showing fabricated rows.
+    /// The ordered Charge driver rows for `row` plus its confidence tier, scored against `baselines` —
+    /// the Charge baselines `Repository.chargeBaselines` resolves with the engine's own rule (#2525), so
+    /// the rows describe the baseline the ring was scored against — or nil when the night cannot honestly
+    /// score (missing HRV or resting HR, or an HRV baseline that is not yet usable) so the sheet hides
+    /// rather than showing fabricated rows.
     ///
     /// `sleepPerfPercent` is the Rest composite on a 0-100 scale, divided by 100 here to match
     /// `AnalyticsEngine`'s `sleepPerf` form, so the Sleep row scores against the headline's own input.
     ///
-    /// The resting-HR and respiration baselines are passed only when usable. `RecoveryScorer` and
-    /// `chargeDrivers` both apply that gate themselves since #1990, so these are belt-and-braces rather
-    /// than load-bearing; they are kept because they say the intent at the call site, which is where a
-    /// reader looks first.
-    static func breakdown(days: [DailyMetric],
+    /// The resting-HR baseline is passed ungated — deliberate since #1988: `chargeDrivers` gates it
+    /// itself, for the score AND for the row it builds from the baseline directly. The respiration
+    /// baseline is gated here because a row never mentions an unusable one.
+    static func breakdown(baselines: ChargeBaselines.Resolved,
                           row: DailyMetric,
                           sleepPerfPercent: Double?) -> (drivers: [ChargeDriver], confidence: ScoreConfidence)? {
         guard let hrv = row.avgHrv, let rhr = row.restingHr else { return nil }
-        // PERF: one pass per series. The two private copies this replaces each re-folded the full history
-        // per body evaluation of the open sheet; the guard above still runs before any fold.
-        let hrvBase = Baselines.foldHistory(days.map(\.avgHrv), cfg: Baselines.hrvCfg)
+        let hrvBase = baselines.hrv
         guard hrvBase.usable else { return nil }
-        let rhrBase = Baselines.foldHistory(days.map { $0.restingHr.map(Double.init) },
-                                            cfg: Baselines.restingHRCfg)
-        let respBase = Baselines.foldHistory(days.map(\.respRateBpm), cfg: Baselines.respCfg)
         let drivers = RecoveryScorer.chargeDrivers(
             hrv: hrv, rhr: Double(rhr), resp: row.respRateBpm,
             hrvBaseline: hrvBase,
-            rhrBaseline: rhrBase.usable ? rhrBase : nil,
-            respBaseline: respBase.usable ? respBase : nil,
+            rhrBaseline: baselines.restingHR,
+            respBaseline: baselines.resp.usable ? baselines.resp : nil,
             sleepPerf: sleepPerfPercent.map { $0 / 100.0 },
             skinTempDev: row.skinTempDevC)
         return (drivers, ScoreConfidence.charge(recovery: row.recovery, hrvBaseline: hrvBase))

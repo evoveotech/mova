@@ -415,7 +415,6 @@ public enum RecoveryScorer {
                  // caller passes through, rather than at each call site: the headline and the driver
                  // breakdown then agree by construction. Mirrors hrvBaselineUsable below.
                  rhrBaseline: rhrBaseline.flatMap { $0.usable ? $0 : nil }.map(DriverBaseline.init),
-                 respBaseline: respBaseline.map(DriverBaseline.init),
                  respBaseline: respBaseline.flatMap { $0.usable ? $0 : nil }.map(DriverBaseline.init),
                  sleepPerf: sleepPerf,
                  skinTempDev: skinTempDev,

@@ -659,7 +659,7 @@ extension WhoopStore {
     public nonisolated func rawRrIntervals(deviceId: String, from: Int, to: Int, limit: Int) async throws -> [RRInterval] {
         try syncRead { db in
             let strictWhoop5 = try Self.isWhoop5RRSource(db: db, deviceId: deviceId,
-                unlabelledAliasOfWhoop5: unlabelledAliasOfWhoop5)
+                unlabelledAliasOfWhoop5: false)
             // One transport for the complete requested interval. Legacy WHOOP 5 rows mix units and
             // origins, so they remain stored but cannot be converted or spliced into a scored beat train.
             // This subquery uses the SAME time/suspect predicates as the outer read, before LIMIT.

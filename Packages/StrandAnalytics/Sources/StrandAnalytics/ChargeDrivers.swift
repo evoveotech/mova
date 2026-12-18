@@ -135,9 +135,6 @@ extension RecoveryScorer {
         // synthetic midpoint while the headline excluded it. Normalised once here so every use below,
         // score and row alike, sees the same thing. Twin of the Kotlin `rhrB`.
         let rhrB = rhrBaseline.flatMap { $0.usable ? $0 : nil }
-        guard let full = recovery(hrv: hrv, rhr: rhr, resp: resp,
-                                  hrvBaseline: hrvBaseline, rhrBaseline: rhrB,
-                                  respBaseline: respBaseline, sleepPerf: sleepPerf,
         // Only eligible personal baselines may appear in respiration rows or diagnostic terms.
         let respB = respBaseline.flatMap { $0.usable ? $0 : nil }
         guard let full = recovery(hrv: hrv, rhr: rhr, resp: resp,
@@ -181,10 +178,6 @@ extension RecoveryScorer {
                                         skinTempDev: skinTempDev))
         drivers.append(ChargeDriver(
             label: "Heart rate variability",
-            deltaPoints: points(recovery(hrv: hrvBaseline.baseline, rhr: rhr, resp: resp,
-                                         hrvBaseline: hrvBaseline, rhrBaseline: rhrB,
-                                         respBaseline: respBaseline, sleepPerf: sleepPerf,
-                                         skinTempDev: skinTempDev)),
             deltaPoints: hrvPoints,
             valueText: "\(Int(hrv.rounded())) ms",
             baselineText: "\(Int(hrvBaseline.baseline.rounded())) ms baseline",
@@ -195,12 +188,6 @@ extension RecoveryScorer {
         // ── Resting HR (lower vs baseline supports recovery) ─────────────────────
         // Neutral = resting HR at the baseline mean.
         if let b = rhrB {
-            drivers.append(ChargeDriver(
-                label: "Resting heart rate",
-                deltaPoints: points(recovery(hrv: hrv, rhr: b.baseline, resp: resp,
-                                             hrvBaseline: hrvBaseline, rhrBaseline: rhrB,
-                                             respBaseline: respBaseline, sleepPerf: sleepPerf,
-                                             skinTempDev: skinTempDev)),
             let rhrPoints = points(recovery(hrv: hrv, rhr: b.baseline, resp: resp,
                                             hrvBaseline: hrvBaseline, rhrBaseline: rhrB,
                                             respBaseline: respB, sleepPerf: sleepPerf,
@@ -219,7 +206,6 @@ extension RecoveryScorer {
                 label: "Sleep quality",
                 deltaPoints: points(recovery(hrv: hrv, rhr: rhr, resp: resp,
                                              hrvBaseline: hrvBaseline, rhrBaseline: rhrB,
-                                             respBaseline: respBaseline, sleepPerf: sleepPerfCenter,
                                              respBaseline: respB, sleepPerf: sleepPerfCenter,
                                              skinTempDev: skinTempDev)),
                 valueText: "\(Int((sp * 100).rounded()))%",
@@ -236,13 +222,6 @@ extension RecoveryScorer {
                                              skinTempDev: skinTempDev))
             drivers.append(ChargeDriver(
                 label: "Respiratory rate",
-                deltaPoints: points(recovery(hrv: hrv, rhr: rhr, resp: b.baseline,
-                                             hrvBaseline: hrvBaseline, rhrBaseline: rhrB,
-                                             respBaseline: respBaseline, sleepPerf: sleepPerf,
-                                             skinTempDev: skinTempDev)),
-                valueText: String(format: "%.1f br/min", locale: Locale(identifier: "en_US_POSIX"), r),
-                baselineText: String(format: "%.1f br/min baseline", locale: Locale(identifier: "en_US_POSIX"), b.baseline),
-                verdict: respVerdict(value: r, baseline: b.baseline)))
                 deltaPoints: respPoints,
                 valueText: String(format: "%.1f br/min", locale: Locale(identifier: "en_US_POSIX"),
                                   displayRounded(r, fractionDigits: 1)),
@@ -260,10 +239,6 @@ extension RecoveryScorer {
                                                  skinTempDev: 0))
             drivers.append(ChargeDriver(
                 label: "Skin temperature",
-                deltaPoints: points(recovery(hrv: hrv, rhr: rhr, resp: resp,
-                                             hrvBaseline: hrvBaseline, rhrBaseline: rhrB,
-                                             respBaseline: respBaseline, sleepPerf: sleepPerf,
-                                             skinTempDev: 0)),
                 deltaPoints: skinTempPoints,
                 valueText: skinTempDevText(dev),
                 baselineText: "",   // a deviation already; the reference is the personal baseline (0)

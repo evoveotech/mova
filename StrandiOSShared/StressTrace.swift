@@ -195,6 +195,35 @@ public enum StressTrace {
         return out
     }
 
+    /// Prints the 0-3 level to one decimal — the card, the gauge and the widget all spell it through
+    /// this one formatter. Kotlin twin: `StressTrace.formatLevel`.
+    ///
+    /// ROUNDING IS ARITHMETIC, NOT `printf`, for the reason `SleepStagerTrace.round1` gives: C `printf`
+    /// rounds half to even on the binary value while Java rounds half up on the decimal expansion, and
+    /// a harness caught those disagreeing on a real number. `(v * 10).rounded()` is the same tenths
+    /// arithmetic the Kotlin side performs, so even an exact .x5 boundary cannot diverge.
+    ///
+    /// Clamped to the domain, which the card did and the widget did not. `squash` should keep levels
+    /// inside it already, so this is belt-and-braces rather than load-bearing; what matters is that both
+    /// surfaces are braced the same way instead of disagreeing above the ceiling.
+    public static func formatLevel(_ value: Double) -> String {
+        let tenths = min(max(Int((value * 10).rounded()), 0), Int((domainMax * 10).rounded()))
+        return "\(tenths / 10).\(tenths % 10)"
+    }
+
+    /// Prints the LF/HF ratio to one decimal with the same tenths arithmetic as `formatLevel`.
+    /// Kotlin twin: `StressTrace.formatRatio`.
+    ///
+    /// The two platforms disagreed through their printf-family formatters in OPPOSITE directions —
+    /// Java's `%.1f` rounds half UP where C's rounds half to EVEN — so an exact quotient such as
+    /// 9/4 spelled "2.3" there and "2.2" here. A ratio has no domain ceiling, so only the floor is
+    /// braced; band powers cannot go negative, but the brace keeps the two surfaces identical rather
+    /// than trusting that.
+    public static func formatRatio(_ value: Double) -> String {
+        let tenths = max(Int((value * 10).rounded()), 0)
+        return "\(tenths / 10).\(tenths % 10)"
+    }
+
     /// The labels up the left edge, top-down: the top of the domain down to zero.
     ///
     /// Fixed, not derived, for the same reason the domain is: these are the scale, and an axis that

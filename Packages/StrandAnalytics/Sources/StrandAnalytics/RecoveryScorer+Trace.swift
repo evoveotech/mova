@@ -65,7 +65,6 @@ extension RecoveryScorer {
         // The score the dashboard reads, verbatim, so the trace cannot diverge from it.
         let score = recovery(hrv: hrv, rhr: rhr, resp: resp,
                              hrvBaseline: hrvBaseline, rhrBaseline: rhrB,
-                             respBaseline: respBaseline, sleepPerf: sleepPerf,
                              respBaseline: respB, sleepPerf: sleepPerf,
                              skinTempDev: skinTempDev)
 
