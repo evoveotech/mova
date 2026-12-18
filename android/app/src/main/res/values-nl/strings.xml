@@ -2857,4 +2857,17 @@
     </plurals>
     <string name="coach_fast_mode">Snelle modus</string>
     <string name="coach_fast_mode_description">Snelle modus gebruikt hogere OpenAI API-tarieven.</string>
+    <string name="nav_energy">Energie</string>
+    <string name="energy_subtitle">Gegeten calorieën tegenover verbrande calorieën.</string>
+    <string name="energy_last_days">Laatste %1$d dagen</string>
+    <string name="energy_gained">Geschatte gewichtstoename</string>
+    <string name="energy_lost">Geschat vetverlies</string>
+    <string name="energy_net_line">%1$s kcal netto · %2$d van %3$d dagen vastgelegd</string>
+    <string name="energy_no_complete_days">Nog geen volledige dagen. Een dag telt zodra hij verbrande én gegeten calorieën heeft.</string>
+    <string name="energy_footnote">Gewichtsverandering gebruikt 7.700 kcal ≈ 1 kg lichaamsvet, een ruwe vuistregel. Verbrand is de schatting van MOVA op basis van hartslag terwijl de band verbonden was. Alleen dagen met zowel verbrande als gegeten calorieën tellen mee; vandaag wordt buiten beschouwing gelaten tot de dag eindigt.</string>
+    <string name="energy_burned">Verbrand</string>
+    <string name="energy_eaten">Gegeten</string>
+    <string name="energy_net">Netto</string>
+    <string name="energy_net_per_day">Netto per dag</string>
+    <string name="energy_no_intake">Nog geen gegeten calorieën in deze periode. Importeer een voedings-CSV onder Gegevensbronnen en open dit scherm opnieuw.</string>
 </resources>

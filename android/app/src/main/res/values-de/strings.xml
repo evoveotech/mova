@@ -3100,4 +3100,17 @@
     </plurals>
     <string name="coach_fast_mode">Schnellmodus</string>
     <string name="coach_fast_mode_description">Im Schnellmodus gelten höhere OpenAI-API-Tarife.</string>
+    <string name="nav_energy">Energie</string>
+    <string name="energy_subtitle">Aufgenommene gegen verbrannte Kalorien.</string>
+    <string name="energy_last_days">Letzte %1$d Tage</string>
+    <string name="energy_gained">Geschätzte Gewichtszunahme</string>
+    <string name="energy_lost">Geschätzter Fettverlust</string>
+    <string name="energy_net_line">%1$s kcal netto · %2$d von %3$d Tagen erfasst</string>
+    <string name="energy_no_complete_days">Noch keine vollständigen Tage. Ein Tag zählt, sobald er verbrannte und gegessene Kalorien hat.</string>
+    <string name="energy_footnote">Die Gewichtsänderung nutzt 7.700 kcal ≈ 1 kg Körperfett, eine grobe Faustregel. Verbrannt ist MOVAs Schätzung aus der Herzfrequenz, solange das Armband verbunden war. Es zählen nur Tage mit verbrannten und gegessenen Kalorien; heute zählt erst, wenn der Tag vorbei ist.</string>
+    <string name="energy_burned">Verbrannt</string>
+    <string name="energy_eaten">Gegessen</string>
+    <string name="energy_net">Netto</string>
+    <string name="energy_net_per_day">Netto pro Tag</string>
+    <string name="energy_no_intake">In diesem Zeitraum wurden noch keine gegessenen Kalorien erfasst. Importiere eine Ernährungs-CSV unter Datenquellen und öffne diesen Bildschirm erneut.</string>
 </resources>

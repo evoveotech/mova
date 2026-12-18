@@ -3087,4 +3087,17 @@
     </plurals>
     <string name="coach_fast_mode">Modo rápido</string>
     <string name="coach_fast_mode_description">El modo rápido aplica tarifas más altas de la API de OpenAI.</string>
+    <string name="nav_energy">Energía</string>
+    <string name="energy_subtitle">Calorías ingeridas frente a calorías quemadas.</string>
+    <string name="energy_last_days">Últimos %1$d días</string>
+    <string name="energy_gained">Peso ganado estimado</string>
+    <string name="energy_lost">Grasa perdida estimada</string>
+    <string name="energy_net_line">%1$s kcal netas · %2$d de %3$d días registrados</string>
+    <string name="energy_no_complete_days">Aún no hay días completos. Un día cuenta cuando tiene calorías quemadas e ingeridas.</string>
+    <string name="energy_footnote">El cambio de peso usa 7700 kcal ≈ 1 kg de grasa corporal, una regla aproximada. Quemadas es la estimación de MOVA a partir de la frecuencia cardiaca mientras la pulsera estaba conectada. Solo cuentan los días con calorías quemadas e ingeridas; hoy no cuenta hasta que termine.</string>
+    <string name="energy_burned">Quemadas</string>
+    <string name="energy_eaten">Ingeridas</string>
+    <string name="energy_net">Neto</string>
+    <string name="energy_net_per_day">Neto por día</string>
+    <string name="energy_no_intake">Aún no hay calorías ingeridas en este periodo. Importa un CSV de nutrición en Fuentes de datos y vuelve a abrir esta pantalla.</string>
 </resources>
