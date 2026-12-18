@@ -2508,7 +2508,8 @@
     <string name="today_driver_value_bpm">%1$d bpm</string>
     <string name="today_driver_value_percent">%1$d%%</string>
     <string name="today_driver_value_br_min">%1$s br/นาที</string>
-    <string name="today_driver_value_temp_deviation">%1$s C vs สีเบาซิล</string>
+    <string name="today_driver_value_temp_deviation">%1$s °C vs สีเบาซิล</string>
+    <string name="today_driver_value_temp_deviation_fahrenheit">%1$s °F vs สีเบาซิล</string>
     <string name="today_driver_baseline_ms">%1$d ms ช่วงต้น</string>
     <string name="today_driver_baseline_bpm">%1$d บีพีเอ็มเบสไลน์</string>
     <string name="today_driver_baseline_br_min">%1$s br/min สินเชื่อฐาน</string>
