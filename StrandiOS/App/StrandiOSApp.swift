@@ -576,7 +576,7 @@ enum DemoScreens {
         guard let i = args.firstIndex(of: "--demo-screen"), i + 1 < args.count else { return nil }
         switch args[i + 1].lowercased() {
         case "today":    return AnyView(TodayView())
-        // The DEFAULT iOS Today (`mova.liquidTodayEnabled` ships true), so it needs its own entry — plain
+        // The alternate iOS Today (`mova.liquidTodayEnabled` opt-in) gets its own entry — plain
         // "today" renders the CLASSIC screen, which is exactly the screen whose behaviour Liquid was found
         // to have diverged from. Without this, the default Today was the one screen the harness could not
         // capture.

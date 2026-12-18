@@ -67,9 +67,10 @@ struct RootTabView: View {
 
     /// V8 liquid redesign is the default Today; the Settings toggle lets a user fall back to the classic
     /// Today if they prefer it (keyed identically to the SettingsView toggle). Default ON.
-    @AppStorage("mova.liquidTodayEnabled") private var liquidTodayEnabled = true
+    @AppStorage("mova.liquidTodayEnabled") private var liquidTodayEnabled = false
 
-    /// The Today tab root, honouring the liquid/classic preference.
+    /// The metric-first dashboard is the default Home. The alternate liquid dashboard remains
+    /// available when the user explicitly enables it in Appearance settings.
     @ViewBuilder private var todayTabRoot: some View {
         if liquidTodayEnabled { LiquidTodayView() } else { TodayView() }
     }
@@ -114,7 +115,10 @@ struct RootTabView: View {
                 guard selectedTab != 0 else { return }
                 let dx = v.translation.width, dy = v.translation.height
                 guard abs(dx) > 60, abs(dx) > abs(dy) * 1.6 else { return }
-                let next = min(4, max(0, selectedTab + (dx < 0 ? 1 : -1)))
+                let visibleTags = [0, 1, 2, 4]
+                guard let current = visibleTags.firstIndex(of: selectedTab) else { return }
+                let nextIndex = min(visibleTags.count - 1, max(0, current + (dx < 0 ? 1 : -1)))
+                let next = visibleTags[nextIndex]
                 if next != selectedTab {
                     withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) { selectedTab = next }
                 }
@@ -126,27 +130,12 @@ struct RootTabView: View {
         // its dynamic interaction with scrolling content automatically; older supported releases use
         // the corresponding system material and safe-area behaviour from the same TabView.
         TabView(selection: nativeTabSelection) {
-            tab(todayTabRoot, "Today", "square.grid.2x2", path: $tabPaths[0], scrollSignal: scrollTop[0]).tag(0)
-            tab(TrendsView(), "Trends", "chart.line.uptrend.xyaxis", path: $tabPaths[1], scrollSignal: scrollTop[1]).tag(1)
-            tab(SleepView(), "Sleep", "bed.double", path: $tabPaths[2], scrollSignal: scrollTop[2]).tag(2)
-            // K3: Coach promoted to a top-level tab (was behind the More list). The sparkles icon
-            // matches the More-tab row and the macOS sidebar entry.
-            // Conditional on the master switch. The tags stay LITERAL rather than being renumbered when
-            // Coach is absent: `tabPaths` and `scrollTop` are indexed by tag, and More stays tag 4 in both
-            // shapes, so a wearer's More tab keeps its identity, its navigation path and its scroll
-            // position across a flip instead of inheriting Coach's.
-            if coachEnabled {
-                tab(CoachView(), "Coach", "sparkles", path: $tabPaths[3], scrollSignal: scrollTop[3]).tag(3)
-            }
+            tab(todayTabRoot, "Home", "house", path: $tabPaths[0], scrollSignal: scrollTop[0]).tag(0)
+            tab(HealthView(), "Health", "heart", path: $tabPaths[1], scrollSignal: scrollTop[1]).tag(1)
+            tab(WhoopCommunityView(), "Community", "person.3", path: $tabPaths[2], scrollSignal: scrollTop[2]).tag(2)
             moreTab(path: $tabPaths[4], scrollSignal: scrollTop[4]).tag(4)
         }
         .tint(StrandPalette.accent)
-        // Switching Coach off while STANDING on it leaves `selectedTab` pointing at a tag no tab claims
-        // any more, which renders as an empty tab rather than as an error. Send that wearer to Today, and
-        // only in that case, so a flip made from anywhere else does not move them.
-        .onChangeCompat(of: coachEnabled) { enabled in
-            if !enabled && selectedTab == 3 { selectedTab = 0 }
-        }
         // #1841: the same "Hide bar when scrolling" preference Android drives its own bar with. Here the
         // system owns the behaviour — iOS 26's tab bar MINIMISES to a pill on scroll down rather than
         // sliding away entirely, so this is the platform's read of the same intent, not a copy of ours.
@@ -211,23 +200,22 @@ struct RootTabView: View {
                 routedPillar = dest
                 router.requestedDestination = nil
             case .coach:
-                // K3: Coach is now a top-level tab (tag 3) — switch to it directly instead of
-                // presenting it as a pillar sheet.
+                // Coach lives under the More tab now, so the route presents it through the pillar
+                // sheet — the same host the other More-only destinations use.
                 //
                 // Guarded on the master switch, because this route is reachable with Coach OFF. A brief
                 // notification already sitting in Notification Centre still calls `openCoach()` when it is
-                // tapped (StrandApp wires `onCoachBriefTapped` to it), and with no tab claiming tag 3 the
-                // wearer would land on a BLANK tab. Dropping the request leaves them where they were, which
-                // is the honest answer for a feature that is switched off.
+                // tapped (StrandApp wires `onCoachBriefTapped` to it). Dropping the request leaves them
+                // where they were, which is the honest answer for a feature that is switched off.
                 guard coachEnabled else {
                     router.requestedDestination = nil
                     break
                 }
-                withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) { selectedTab = 3 }
+                routedPillar = dest
                 router.requestedDestination = nil
             case .trends:
-                // Trends is a primary tab on iPhone (not a pillar sheet) — switch to it.
-                withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) { selectedTab = 1 }
+                // Trends lives under the More tab now — present it through the pillar sheet.
+                routedPillar = dest
                 router.requestedDestination = nil
             case .activeWorkout:
                 // The Today active-workout indicator opens Live through the quick-action Live sheet; once
@@ -321,9 +309,8 @@ struct RootTabView: View {
                 case .fusedRecord: FusedRecordHost()
                 case .rhythm: RhythmHost(onClose: { routedPillar = nil })
                 case .devices: DevicesView()
-                // .trends is never presented as a pillar sheet on iPhone (it's a primary tab — the
-                // requestedDestination handler switches `selectedTab` instead), but the switch must stay
-                // exhaustive. Fall back to Trends inside the sheet host if it ever arrives here.
+                // .trends presents through this sheet host (it lives under the More tab, so the
+                // requestedDestination handler routes here directly).
                 case .trends: TrendsView()
                 // .activeWorkout routes through the quick-action Live sheet (handled above); this keeps the
                 // switch exhaustive and falls back to Live if it ever reaches the pillar host.
@@ -334,10 +321,9 @@ struct RootTabView: View {
                 // .journal opens through the quick-action Journal sheet (handled above); this keeps the
                 // switch exhaustive and falls back to the journal's Insights host if it ever reaches here.
                 case .journal: InsightsView()
-                // .coach switches to the Coach tab (handled above — the morning-brief tap-through and the
-                // #1862 launcher both arrive that way, the launcher's question riding on
-                // `AICoachEngine.pendingPrompt`); this keeps the switch exhaustive and falls back to Coach if
-                // it ever reaches the host.
+                // .coach presents through this sheet host (it lives under the More tab — the
+                // morning-brief tap-through and the #1862 launcher both arrive that way, the launcher's
+                // question riding on `AICoachEngine.pendingPrompt`).
                 case .coach: CoachView()
                 case .alarms: SmartAlarmView()
                 }
@@ -466,8 +452,11 @@ struct RootTabView: View {
                 moreSection("Insights") {
                     MoreRow("What Moves You", "wand.and.sparkles", .insightsHub)
                     MoreRow("Intelligence", "brain.head.profile", .intelligence)
-                    // K3: Coach promoted to a top-level tab — no longer listed under More.
                     MoreRow("Insights", "lightbulb.fill", .insights)
+                    // Trends / Sleep / Coach live under More in the Home/Health/Community tab shape.
+                    MoreRow("Trends", "chart.line.uptrend.xyaxis", .trends)
+                    MoreRow("Sleep", "bed.double", .sleep)
+                    MoreRow("Coach", "sparkles", .coach)
                     MoreRow("Explore", "square.grid.2x2.fill", .explore)
                     MoreRow("Compare", "rectangle.split.2x1.fill", .compare)
                 }
@@ -592,12 +581,40 @@ struct RootTabView: View {
     }
 }
 
+
+/// WHOOP-style Community landing page. Connected teams/challenge data is not yet available.
+private struct WhoopCommunityView: View {
+    var body: some View {
+        ScreenScaffold(title: "Community", subtitle: "Stay connected and keep each other moving") {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("YOUR COMMUNITY")
+                    .font(StrandFont.overline)
+                    .tracking(1.4)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                communityCard("Teams", "Find your people and work toward shared goals.")
+                communityCard("Challenges", "Take on a challenge and build consistency together.")
+                communityCard("Leaderboards", "Compare progress with your team.")
+            }
+        }
+    }
+
+    private func communityCard(_ title: String, _ detail: String) -> some View {
+        MovaCard {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
+                Text(detail).font(StrandFont.body).foregroundStyle(StrandPalette.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
 /// Every screen the More index links to, as a `Hashable` value the tab's `NavigationPath` can carry
 /// (#198): a closure-destination push would bypass the path and be un-poppable on tab re-tap. The
 /// per-screen chrome the old inline links applied lives at the single `navigationDestination(for:)`
 /// registration in `moreTab`.
 private enum MoreDestination: Hashable {
-    case insightsHub, intelligence, coach, insights, explore, compare
+    case insightsHub, intelligence, coach, insights, explore, compare, trends, sleep
     case live, workouts, liftLog, health, labBook, stress, breathe, intervals, rhythm
     case fusedRecord, appleHealth, miBand, dataSources, backupSync, shortcutsExport, movaLimitations
     case alarms, automations, testCentre, siriShortcuts, powerSaving, settings
@@ -610,6 +627,8 @@ private enum MoreDestination: Hashable {
         case .insights:        InsightsView()
         case .explore:         MetricExplorerView()
         case .compare:         CompareView()
+        case .trends:          TrendsView()
+        case .sleep:           SleepView()
         case .live:            LiveView()
         case .workouts:        WorkoutsView()
         case .liftLog:         LiftLogView()
