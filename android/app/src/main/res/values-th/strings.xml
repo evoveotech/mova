@@ -1548,7 +1548,6 @@
     <string name="l10n_live_screen_take_an_hrv_reading_20ecb2d2">รับการอ่าน HRV</string>
     <string name="l10n_live_screen_w_sport_name_uppercase_e59bc678">● %1$s</string>
     <string name="l10n_live_screen_whoop_5_0_mg_pairs_with_b93143f2">WHOOP 5.0/MG คู่กับแอพเดียวในเวลา หากการสแกนไม่พบอะไรก็แยกคู่มันออกจากแอป WHOOP ราชการ และปิดแอปนั้นให้หมดแล้ว Connect อีกครั้ง</string>
-    <string name="l10n_mova_button_movabutton_scale_1bee88be">NoopButton.scale</string>
     <string name="l10n_mova_button_save_changes_179359b3">เก็บการเปลี่ยนแปลง</string>
     <string name="l10n_mova_motion_countuptext_749c73fb">CountUpText</string>
     <string name="l10n_mova_motion_staggeredappear_7e1a3335">ล้มเหลว</string>

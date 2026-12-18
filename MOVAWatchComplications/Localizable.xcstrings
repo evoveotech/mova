@@ -798,7 +798,7 @@
             "value" : "能量資料已過期，上次同步 %@。請在 iPhone 上開啟 MOVA。"
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "คะแนนชาร์จยังไม่อัปเดต ซิงก์ล่าสุด %@ เปิด NOOP บน iPhone"}}
+        "th": {"stringUnit": {"state": "translated", "value": "คะแนนชาร์จยังไม่อัปเดต ซิงก์ล่าสุด %@ เปิด MOVA บน iPhone"}}
       }
     },
     "Charge stale · %@": {
@@ -1295,7 +1295,7 @@
             "value": "MOVA Energia"
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "ค่า NOOP"}}
+        "th": {"stringUnit": {"state": "translated", "value": "ค่า MOVA"}}
       }
     },
     "MOVA · open on iPhone": {
@@ -1456,7 +1456,7 @@
             "value" : "MOVA · 在 iPhone 上開啟"
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "NOOP · เปิดบน iPhone"}}
+        "th": {"stringUnit": {"state": "translated", "value": "MOVA · เปิดบน iPhone"}}
       }
     },
     "MOVA. %@, %@, %@.": {
@@ -1527,7 +1527,7 @@
             "value" : "MOVA。%@、%@、%@。"
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "NOOP. %@, %@, %@."}}
+        "th": {"stringUnit": {"state": "translated", "value": "MOVA. %@, %@, %@."}}
       }
     },
     "MOVA. No data yet, open MOVA on your iPhone to sync.": {
@@ -1688,7 +1688,7 @@
             "value" : "MOVA。暫無資料，請在 iPhone 上開啟 MOVA 進行同步。"
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "ยังไม่มีข้อมูล เปิด NOOP บน iPhone เพื่อสอดคล้อง"}}
+        "th": {"stringUnit": {"state": "translated", "value": "ยังไม่มีข้อมูล เปิด MOVA บน iPhone เพื่อสอดคล้อง"}}
       }
     },
     "MOVA. Scores out of date, last synced %@. Open MOVA on iPhone to refresh.": {
@@ -1849,7 +1849,7 @@
             "value" : "MOVA。評分已過期，上次同步 %@。請在 iPhone 上開啟 MOVA 以重新整理。"
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "NOOP. คะแนนหมดอายุ, สินครอน์ดล่าสุด %@ . เปิด NOOP บน iPhone เพื่อปรับปรุง"}}
+        "th": {"stringUnit": {"state": "translated", "value": "MOVA. คะแนนหมดอายุ, สินครอน์ดล่าสุด %@ . เปิด MOVA บน iPhone เพื่อปรับปรุง"}}
       }
     },
     "No data, open MOVA on iPhone": {
@@ -2010,7 +2010,7 @@
             "value" : "無資料，請在 iPhone 上開啟 MOVA"
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "ไม่มีข้อมูล เปิด NOOP บน iPhone"}}
+        "th": {"stringUnit": {"state": "translated", "value": "ไม่มีข้อมูล เปิด MOVA บน iPhone"}}
       }
     },
     "Open MOVA": {
@@ -2171,7 +2171,7 @@
             "value" : "開啟 MOVA"
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "เปิด NOOP"}}
+        "th": {"stringUnit": {"state": "translated", "value": "เปิด MOVA"}}
       }
     },
     "Rest": {
