@@ -51198,7 +51198,7 @@
             "value": "W trakcie"
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "อาคาร"}}
+        "th": {"stringUnit": {"state": "translated", "value": "กำลังสะสมข้อมูล"}}
       }
     },
     "Building (1 window)": {
@@ -51263,7 +51263,7 @@
             "value": "Budynek (1 okno)"
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "อาคาร (1 หน้าต่าง)"}}
+        "th": {"stringUnit": {"state": "translated", "value": "กำลังสะสมข้อมูล (1 ช่วง)"}}
       }
     },
     "Building from your strap": {
@@ -51737,7 +51737,7 @@
             "value": "Buduj, poruszaj się tak jak ty"
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "สร้าง,เคลื่อนไหวเช่นที่คุณทำ"}}
+        "th": {"stringUnit": {"state": "translated", "value": "กำลังสะสมข้อมูล เคลื่อนไหวตามที่คุณทำ"}}
       }
     },
     "Building, wear it tonight": {
@@ -51808,7 +51808,7 @@
             "value": "Budynek, załóż go dziś wieczorem"
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "อาคาร แต่งมันคืนนี้"}}
+        "th": {"stringUnit": {"state": "translated", "value": "กำลังสะสมข้อมูล สวมไว้คืนนี้"}}
       }
     },
     "Building. Keep logging.": {
@@ -218822,7 +218822,7 @@
             "value": "budynek"
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "อาคาร"}}
+        "th": {"stringUnit": {"state": "translated", "value": "กำลังสะสมข้อมูล"}}
       }
     },
     "building fast (acute:chronic %@) - watch fatigue": {
@@ -247148,7 +247148,7 @@
             "value": "正在建立：%lld / %lld 天"
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "อาคาร  –  %lld ใน %lld วัน"}}
+        "th": {"stringUnit": {"state": "translated", "value": "กำลังสะสมข้อมูล — %lld จาก %lld วัน"}}
       }
     },
     "Chronic vs acute load": {
