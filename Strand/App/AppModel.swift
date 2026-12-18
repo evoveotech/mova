@@ -1703,14 +1703,22 @@ final class AppModel: ObservableObject {
     /// staleness window. The window is its own connectivity test. Kotlin twin: `StaleBatteryWorker`.
     @MainActor
     func checkStrapNotSeen() async {
-        guard let last = await repo.latestBattery() else { return }
+        let battery = await repo.latestBattery()
+        let lastBankedTs = await repo.latestBankedRowTs()
+        guard battery != nil || lastBankedTs != nil else { return }
+        // The banked-row age is only a WHOOP sync fact: a positively non-WHOOP active device (an Oura or a
+        // generic strap) banks on its own schedule, so the stall notice stays quiet for it.
+        let activeDevice = deviceRegistry.flatMap { reg in reg.devices.first { $0.id == reg.activeDeviceId } }
+        let isWhoop = activeDevice.map { DeviceFamily.forRegistryDevice(model: $0.model, brand: $0.brand) != nil } ?? true
         BatteryNotifier.onStrapNotSeen(
-            lastSocPct: last.soc.map { Int($0.rounded()) },
-            lastTsSec: last.ts,
-            lastCharging: last.charging,
+            lastSocPct: battery?.soc.map { Int($0.rounded()) },
+            lastTsSec: battery?.ts,
+            lastCharging: battery?.charging,
             nowSec: Int(Date().timeIntervalSince1970),
-            connected: false,
-            enabled: behavior.batteryAlerts)
+            connected: live.connected,
+            enabled: behavior.batteryAlerts,
+            lastBankedRow: isWhoop ? lastBankedTs.map { Date(timeIntervalSince1970: TimeInterval($0)) } : nil,
+            bluetoothKnownOff: BatteryNotifier.isBluetoothKnownOff(ble.radioState))
     }
 
     func applySmartAlarm() {
