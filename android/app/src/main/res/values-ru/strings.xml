@@ -583,9 +583,6 @@
     <string name="l10n_health_screen_value_8dce170d">Значение</string>
     <string name="l10n_health_screen_vo_max_vo2max_roundtoint_c32a04b3">VO₂max %1$s</string>
     <string name="l10n_health_screen_your_data_fused_a740fd4a">Ваши данные, объединённые</string>
-    <string name="l10n_how_mova_works_screen_how_mova_works_3396b27a">Как работает MOVA</string>
-    <string name="l10n_how_mova_works_screen_mova_never_makes_up_a_number_da29aca5">MOVA никогда не выдумывает число. Когда он не может честно его вычислить, он сообщает, чего не хватает и что делать, вместо того чтобы показать поддельное значение.</string>
-    <string name="l10n_how_mova_works_screen_mova_never_shows_you_a_number_d1db9958">MOVA никогда не показывает число, которое пришлось выдумать. Если оценка не готова, it tells you why and what to do next. Everything here runs on your device, from your strap.</string>
     <string name="l10n_how_mova_works_screen_close_bbfa773e">Закрыть</string>
     <string name="l10n_how_mova_works_screen_got_it_5b8027fa">Понятно</string>
     <string name="l10n_how_mova_works_screen_how_mova_works_3396b27a">Как работает MOVA</string>
