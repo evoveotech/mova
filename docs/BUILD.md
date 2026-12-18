@@ -417,7 +417,8 @@ xcodebuild -project Strand.xcodeproj -scheme Strand -destination 'platform=macOS
 
 ## Credits
 
-MOVA is developed and maintained by **Evoveo Tech** as proprietary software,
-covering the WHOOP 4.0 and WHOOP 5.0 / MG BLE protocols.
+MOVA is maintained by **Evoveo Tech** as a fork of [NOOP](https://github.com/ryanbr/noop)
+under the PolyForm Noncommercial License 1.0.0, covering the WHOOP 4.0 and
+WHOOP 5.0 / MG BLE protocols.
 
 See [Attribution](../README.md#attribution) for detail.

@@ -46,8 +46,10 @@ These are hard constraints, not preferences. A PR is out of scope if it:
   re-derived with attribution as an unvalidated candidate — see the "facts vs code" bullet in
   [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) before telling a contributor no.)
 
-Licensing: MOVA is proprietary software owned by Evoveo Tech — see [LICENSE](LICENSE).
-The hosted backend in `server/` is covered by the same proprietary terms.
+Licensing: MOVA is a fork of NOOP (github.com/ryanbr/noop), maintained by Evoveo Tech
+and distributed under the PolyForm Noncommercial License 1.0.0 — see [LICENSE](LICENSE).
+Contributions are inbound=outbound under the same license.
+The hosted backend in `server/` is Evoveo Tech's own work, under the same terms.
 
 ## Architecture at a glance
 
@@ -248,9 +250,9 @@ Swift, you MUST build the app yourself: `xcodebuild … build` locally, or run `
   `android/app/build.gradle.kts` together; build numbers increment independently. The parts are
   counters, not decimals (`2.0.10` follows `2.0.9`).
 - **Voice:** docs/comments are neutral, third-person, project-voice.
-- **Private codebase:** this is proprietary Evoveo Tech software. Do not reference upstream
-  projects, external contributor handles, public community channels, or open-source provenance
-  in docs, comments, UI copy, or release notes. Credit internal contributors by name as appropriate.
+- **Provenance:** MOVA is a fork of NOOP (github.com/ryanbr/noop) under PolyForm NC —
+  attribution in LICENSE, NOTICE, ATTRIBUTION.md is required by the license and must not be
+  removed. Credit contributors by name; upstream contributors keep credit for their work.
 
 When in doubt, open an issue to coordinate first, and prefer the smallest change that's correct and
 covered by a test that runs without a strap.

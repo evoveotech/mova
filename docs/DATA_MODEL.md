@@ -565,8 +565,8 @@ served by the `(deviceId, ts)` / `(deviceId, day)` / `(deviceId, startTs)` prima
 
 ## Provenance
 
-MOVA's strap interoperability is proprietary Evoveo Tech work covering
-the WHOOP 4.0 and WHOOP 5.0 / MG protocols.
+MOVA's strap interoperability derives from NOOP's clean-room protocol work
+(PolyForm NC, maintained by Evoveo Tech) covering the WHOOP 4.0 and WHOOP 5.0 / MG protocols.
 
 The frame parsing, CRC, and command/event/packet decode that feed the decoded-stream tables above
 live in the `WhoopProtocol` package; persistence is `WhoopStore`; the local recovery / strain /

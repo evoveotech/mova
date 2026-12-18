@@ -13,7 +13,7 @@
   <img alt="Local first" src="https://img.shields.io/badge/local-first-E8B84B?style=flat-square">
   <img alt="Account optional" src="https://img.shields.io/badge/account-optional-C8902F?style=flat-square">
   <img alt="WHOOP 4 and 5" src="https://img.shields.io/badge/works%20with-WHOOP%204.0%20%26%205.0-6B737B?style=flat-square">
-  <a href="LICENSE"><img alt="License: Proprietary" src="https://img.shields.io/badge/license-Proprietary%20%E2%80%94%20Evoveo%20Tech-6B737B?style=flat-square"></a>
+  <a href="LICENSE"><img alt="License: PolyForm Noncommercial" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0-6B737B?style=flat-square"></a>
 </p>
 
 <p align="center">
@@ -552,9 +552,9 @@ consent; exports and platform services have their own boundaries.
 
 ## Attribution
 
-MOVA is developed and maintained by **Evoveo Tech** as proprietary software.
-It contains no WHOOP proprietary code, firmware, logos, or assets, and performs
-no DRM circumvention.
+MOVA is maintained by **Evoveo Tech** as a fork of
+[NOOP](https://github.com/ryanbr/noop). It contains no WHOOP proprietary code,
+firmware, logos, or assets, and performs no DRM circumvention.
 
 ---
 
@@ -578,9 +578,10 @@ use it at your own risk.
 
 ## License
 
-MOVA is **proprietary software** owned by **Evoveo Tech** — see [`LICENSE`](LICENSE).
-All rights reserved. Internal use only; no redistribution, sublicensing, or
-external disclosure without written consent from Evoveo Tech.
+MOVA is licensed under the **PolyForm Noncommercial License 1.0.0** — see
+[`LICENSE`](LICENSE). NOOP original work © NoopApp; MOVA modifications
+© Evoveo Tech. Free for personal and other non-commercial use — read it, run
+it, fork it, contribute. Commercial use is not granted.
 
 ---
 
@@ -599,4 +600,4 @@ forward. Huge thanks to everyone filing reports, sharing strap logs, and reverse
 protocol alongside us — this project is built on it.
 
 ---
-*MOVA is proprietary software developed and maintained by Evoveo Tech.*
+*MOVA is maintained by Evoveo Tech as a fork of [NOOP](https://github.com/ryanbr/noop), under the PolyForm Noncommercial License 1.0.0.*

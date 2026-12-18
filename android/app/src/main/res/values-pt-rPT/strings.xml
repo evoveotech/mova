@@ -1450,8 +1450,6 @@
     <string name="l10n_rhythm_screen_before_you_turn_on_rhythm_e85a832c">Antes de ativar o ritmo</string>
     <string name="l10n_rhythm_screen_i_understand_this_is_an_experimental_3dab06e6">Entendo que este é um recurso experimental de bem-estar, não um dispositivo médico ou um diagnóstico.</string>
     <string name="l10n_rhythm_screen_not_now_e4571490">Agora não</string>
-    <string name="l10n_rhythm_screen_this_is_a_wellness_visualization_not_3409b935">Esta é uma visualização de bem-estar, não um teste de rastreio. Não te diz para ires a um médico e não refere nenhuma doença. Isto não é aconselhamento jurídico nem médico.</string>
-    <string name="l10n_rhythm_screen_turn_on_rhythm_2275168c">Ativar o Ritmo</string>
     <string name="l10n_rhythm_screen_this_is_a_wellness_visualization_not_3409b935">Esta é uma visualização de bem-estar, não um teste de rastreio. Não diz para consultar um médico e não refere nenhuma condição. Este não é um conselho legal ou médico.</string>
     <string name="rhythm_consent_point_1_title">Experimental e não um dispositivo médico</string>
     <string name="rhythm_consent_point_1_body">Esta é uma visualização experimental de bem-estar do teu ritmo de batida a batida. NÃO é um ECG e não pode diagnosticar, detetar ou descartar qualquer problema cardíaco.</string>

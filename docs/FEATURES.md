@@ -21,7 +21,8 @@ validated.
 > respiration, skin temperature) is an approximation, not a clinical reading, and must not be
 > used to diagnose, treat or make health decisions.
 
-MOVA is developed and maintained by **Evoveo Tech** as proprietary software.
+MOVA is maintained by **Evoveo Tech** as a fork of [NOOP](https://github.com/ryanbr/noop)
+under the PolyForm Noncommercial License 1.0.0.
 
 ---
 
