@@ -2,8 +2,8 @@
 
 ## Context
 The `server/` directory is Evoveo Tech's opt-in hosted backend for MOVA, distributed under the
-repo's PolyForm NC terms. The mobile app is
-strictly offline/on-device (no server, no account, no cloud sync) — see `../CLAUDE.md`.
+repo's PolyForm NC terms. The mobile app is local-first: it works fully offline with no
+account, and signing in enables hosted sync to this backend — see `../CLAUDE.md`.
 
 ## Repo hygiene warning
 `.gitignore` used to contain a bare `Mova/` pattern (meant for the `server/Mova/` data

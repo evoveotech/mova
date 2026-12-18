@@ -374,14 +374,14 @@ private fun WelcomeStep() {
             }
             Spacer(Modifier.height(18.dp))
             Text(
-                uiString(R.string.l10n_onboarding_screen_all_your_data_none_of_the_6fc6f26d),
+                uiString(R.string.l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c),
                 style = MovaType.title2,
                 color = Palette.textSecondary,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                uiString(R.string.l10n_onboarding_screen_a_private_window_into_your_recovery_b8dd2ff2),
+                uiString(R.string.l10n_onboarding_screen_a_private_window_into_your_recovery_79205d89),
                 style = MovaType.body,
                 color = Palette.textTertiary,
                 textAlign = TextAlign.Center,
@@ -412,7 +412,7 @@ private fun WhatItDoesStep() {
             FeatureRow(
                 icon = Icons.Filled.Lock,
                 tint = Palette.statusPositive,
-                title = uiString(R.string.l10n_onboarding_screen_own_your_data_offline_997fe15e),
+                title = uiString(R.string.l10n_onboarding_screen_your_data_your_choice_a7d2b6c7),
                 body = uiString(R.string.onboarding_local_data_body),
             )
         }
@@ -448,7 +448,7 @@ private fun BluetoothStep() {
             InfoCard(
                 icon = Icons.Filled.Lock,
                 tint = Palette.statusPositive,
-                title = uiString(R.string.l10n_onboarding_screen_nothing_leaves_your_phone_502d5d0c),
+                title = uiString(R.string.l10n_onboarding_screen_no_server_in_the_middle_539e2d47),
                 message = uiString(R.string.onboarding_bluetooth_local_body),
             )
             Checkline(uiString(R.string.onboarding_bluetooth_permission))

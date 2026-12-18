@@ -106,7 +106,7 @@ fun FusedRecordScreen(
     val deviceNoun = "this device"
 
     val subtitle = if (isMultiSource) {
-        "$dayLabel · best signal per metric, from ${record.contributingSourceCount} sources. Everything stays on $deviceNoun."
+        "$dayLabel · best signal per metric, from ${record.contributingSourceCount} sources. Leaves it only if you sign in to sync."
     } else {
         "$dayLabel · your record, on $deviceNoun."
     }

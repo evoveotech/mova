@@ -128,7 +128,7 @@ struct FusedRecordView: View {
 
     private var subtitle: LocalizedStringKey {
         if isMultiSource {
-            return "\(dayLabel) · best signal per metric, from \(record.contributingSourceCount) sources. Everything stays on \(deviceNoun)."
+            return "\(dayLabel) · best signal per metric, from \(record.contributingSourceCount) sources. Leaves it only if you sign in to sync."
         }
         return "\(dayLabel) · your record, on \(deviceNoun)."
     }
@@ -172,7 +172,7 @@ struct FusedRecordView: View {
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
                 .accessibilityHidden(true)
-            Text("Fused on \(deviceNoun). Nothing leaves it: no account, no cloud.")
+            Text("Fused on \(deviceNoun). Leaves it only if you sign in to sync.")
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
             Spacer(minLength: 0)

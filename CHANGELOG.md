@@ -11,7 +11,9 @@ MOVA — Evoveo Tech internal release history.
   figured out. MOVA always tells you what's live versus still building.
 - **Your scores build over a few nights.** Live heart rate is instant; recovery, strain and sleep
   sharpen as MOVA learns your baseline. Import your WHOOP export to backfill your history instantly.
-- **Everything stays on your device.** No account, no cloud, no sync.
+- **Your data, your choice.** Sign in with a MOVA account and our cloud keeps a synced copy across
+  your devices — we take care of it. Skip the account and everything stays fully offline on your
+  device, stored locally. Both are fully supported.
 
 ---
 

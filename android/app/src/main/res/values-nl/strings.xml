@@ -816,7 +816,6 @@
     <string name="l10n_onboarding_screen_a_quiet_ongoing_status_97bf2a44">Een rustige, doorlopende status</string>
     <string name="l10n_onboarding_screen_about_you_5c4698b6">Over jou</string>
     <string name="l10n_onboarding_screen_age_ff9f1ff3">Leeftijd</string>
-    <string name="l10n_onboarding_screen_all_your_data_none_of_the_6fc6f26d">al je gegevens, niets in de cloud</string>
     <string name="l10n_onboarding_screen_back_b52b36b7">Terug</string>
     <string name="l10n_onboarding_screen_bring_your_history_5b8775c9">Neem je geschiedenis mee</string>
     <string name="l10n_onboarding_screen_dark_ae1ef014">Donker</string>
@@ -1833,7 +1832,7 @@
     <string name="l10n_trends_explore_screen_resting_hr_26677094">Rusthartslag</string>
     <string name="l10n_trends_explore_screen_sleep_3cac34e6">Slaap</string>
     <string name="l10n_trends_explore_screen_sleep_efficiency_b4b5c293">Slaapefficiëntie</string>
-    <string name="l10n_trends_report_a_clean_shareable_one_page_pdf_a3c4f889">Een overzichtelijke, deelbare pdf van één pagina met je herstel, slaap, HRV, rusthartslag en belasting over een periode. Gemaakt en opgeslagen op je telefoon - er verlaat niets het apparaat.</string>
+    <string name="l10n_trends_report_a_clean_shareable_one_page_pdf_444b2673">Een overzichtelijke, deelbare pdf van één pagina met je herstel, slaap, HRV, rusthartslag en belasting over een periode. Gemaakt en opgeslagen op je telefoon - het verlaat je telefoon alleen als je het deelt.</string>
     <string name="l10n_trends_report_export_pdf_3dd7d56a">Pdf exporteren</string>
     <string name="l10n_trends_report_the_share_sheet_can_save_the_ecddbca7">Via het deelmenu kun je de pdf opslaan in Bestanden of doorsturen.</string>
     <string name="l10n_trends_report_trends_report_pdf_481e8a5f">Trends-rapport (pdf)</string>
@@ -2871,4 +2870,15 @@
     <string name="energy_net">Netto</string>
     <string name="energy_net_per_day">Netto per dag</string>
     <string name="energy_no_intake">Nog geen gegeten calorieën in deze periode. Importeer een voedings-CSV onder Gegevensbronnen en open dit scherm opnieuw.</string>
+    <string name="l10n_health_screen_cycle_phase_body_clock_and_illness_9fcf71ed">Cyclusfase, body-clock en ziektewaarschuwing zijn schattingen die op je toestel worden berekend uit je eigen nachtelijke temperatuur, hartslag en HRV: observaties over je eigen cijfers, nooit een diagnose. Ze verlaten deze telefoon alleen als je inlogt om te synchroniseren.</string>
+    <string name="l10n_lab_book_screen_stays_on_this_phone_unless_7a001f2d">Blijft op deze telefoon, tenzij je inlogt om te synchroniseren. Zonder je account wordt er niets verstuurd.</string>
+    <string name="l10n_lab_book_screen_bring_in_a_markers_csv_date_f8e413ad">Importeer een markers-CSV (datum, marker, waarde, eenheid). Namen die overeenkomen met de catalogus vouwen samen met je bestaande markers; al het andere komt binnen als een eigen marker. Rijen die niet gelezen kunnen worden, worden overgeslagen en geteld, nooit geraden. Alles wat je importeert blijft op deze telefoon, tenzij je inlogt om te synchroniseren.</string>
+    <string name="l10n_lab_book_screen_type_in_a_blood_pressure_reading_f07029b3">Typ een bloeddrukmeting of een cholesterolwaarde van je laatste afspraak in. Het blijft op deze telefoon, tenzij je inlogt om te synchroniseren, en na verloop van tijd zie je hoe het samenhangt met je slaap, hartslag en herstel.</string>
+    <string name="l10n_marker_editor_screen_lab_book_keeps_your_own_numbers_2d00efb0">Lab Book bewaart je eigen cijfers - het test, leest of beoordeelt ze niet, en het is geen medisch advies. Alles blijft op deze telefoon, tenzij je inlogt om te synchroniseren.</string>
+    <string name="l10n_marker_editor_screen_type_in_a_number_from_your_edc0c0f0">Typ een getal uit je eigen rapport in. Het blijft op deze telefoon, tenzij je inlogt om te synchroniseren.</string>
+    <string name="l10n_onboarding_screen_a_private_window_into_your_recovery_79205d89">Een privévenster in je herstel, slaap en belasting. Rechtstreeks gelezen van je band - bewaard op deze telefoon, of in onze cloud als je inlogt.</string>
+    <string name="l10n_onboarding_screen_no_server_in_the_middle_539e2d47">Geen server ertussen</string>
+    <string name="l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c">jouw data, onze cloud - of volledig offline</string>
+    <string name="l10n_onboarding_screen_your_data_your_choice_a7d2b6c7">Jouw data, jouw keuze</string>
+    <string name="l10n_settings_screen_a_standalone_companion_for_your_whoop_880862fa">Een zelfstandige companion voor je WHOOP. Alles leeft op deze telefoon - je geschiedenis, je livestream, je cijfers. Log in en onze cloud bewaart een gesynchroniseerde kopie op elk apparaat; blijf uitgelogd en er wordt niets geüpload.</string>
 </resources>

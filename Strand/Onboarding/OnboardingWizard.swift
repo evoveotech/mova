@@ -11,7 +11,7 @@ import UserNotifications
 // that fills as you advance, Back always available, and a forward CTA per step.
 //
 // Steps:
-//  1 Welcome           — MOVA + "all your data, none of the cloud"
+//  1 Welcome           — MOVA + "your data, our cloud — or fully offline"
 //  2 What it does      — 3 calm value slides
 //  3 Bluetooth priming — explain BEFORE the OS prompt
 //  4 Wear & wake       — put your strap on, make sure it's charged
@@ -284,11 +284,11 @@ private struct WelcomeStep: View {
                 BrandMark(size: 120)
                     .scaleEffect(appear ? 1 : 0.92)
                     .opacity(appear ? 1 : 0)
-                Text("all your data, none of the cloud")
+                Text("your data, our cloud — or fully offline")
                     .font(StrandFont.title2)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .opacity(appear ? 1 : 0)
-                Text("A private window into your recovery, sleep and strain. Read straight from your strap, kept only on \(Platform.deviceNounPhrase).")
+                Text("A private window into your recovery, sleep and strain. Read straight from your strap — kept on your \(Platform.deviceNounPhrase), or in our cloud if you sign in.")
                     .font(StrandFont.body)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .multilineTextAlignment(.center)
@@ -323,8 +323,8 @@ private struct WhatItDoesStep: View {
               body: String(localized: "Connect a WHOOP, a heart-rate strap or a gym machine and watch each beat in real time: heart rate, variability and zones as they happen. Already have history elsewhere? Import it from WHOOP, Apple Health, Oura, Fitbit or Garmin.")),
         .init(icon: "lock.shield",
               tint: StrandPalette.statusPositive,
-              title: String(localized: "Own your data, offline"),
-              body: String(localized: "Everything lives on \(Platform.deviceNounPhrase). No account, no sync, no cloud. Your thread is yours alone.")),
+              title: String(localized: "Your data, your choice"),
+              body: String(localized: "Everything lives on \(Platform.deviceNounPhrase) — sign in and our cloud takes care of it; stay signed out and it never leaves. Your thread is yours alone.")),
     ]
 
     var body: some View {
@@ -477,8 +477,8 @@ private struct BluetoothStep: View {
                 InfoCard(
                     icon: "lock.fill",
                     tint: StrandPalette.statusPositive,
-                    title: String(localized: "Nothing leaves your \(Platform.deviceNoun)"),
-                    message: String(localized: "MOVA talks to your strap directly over Bluetooth Low Energy. There's no server in the middle. The connection is local, and so is every reading it pulls in.")
+                    title: String(localized: "No server in the middle"),
+                    message: String(localized: "MOVA talks to your strap directly over Bluetooth Low Energy. There's no server in the middle. Every reading lands on \(Platform.deviceNounPhrase) — and only reaches our cloud if you sign in to sync.")
                 )
 
                 Text("When the system prompt appears, choose Allow so MOVA can find your strap.")
@@ -997,12 +997,12 @@ private struct NotificationsStep: View {
                     icon: "applewatch.radiowaves.left.and.right",
                     tint: StrandPalette.statusPositive,
                     title: String(localized: "A buzz, not a banner"),
-                    message: String(localized: "MOVA taps your strap so an alert lands on your wrist instead of your screen. No need to reach for it. Everything stays on \(Platform.deviceNounPhrase).")
+                    message: String(localized: "MOVA taps your strap so an alert lands on your wrist instead of your screen. No need to reach for it. Alerts stay on \(Platform.deviceNounPhrase) — nothing syncs unless you sign in.")
                 )
 
                 VStack(spacing: 12) {
                     Checkline(text: String(localized: "Strain nudges and your smart alarm tap your wrist the moment they fire."))
-                    Checkline(text: String(localized: "It all stays on your strap and \(Platform.deviceNounPhrase): no account, no cloud."))
+                    Checkline(text: String(localized: "It all stays on your strap and \(Platform.deviceNounPhrase) — our cloud only joins in if you sign in."))
                 }
                 .frame(maxWidth: 460)
                 #else
@@ -1010,7 +1010,7 @@ private struct NotificationsStep: View {
                     icon: "applewatch.radiowaves.left.and.right",
                     tint: StrandPalette.statusPositive,
                     title: String(localized: "A buzz, not a banner"),
-                    message: String(localized: "When the \(Platform.deviceNoun) apps you choose send a notification, MOVA taps your strap: Slack, Calendar, Messages, whatever matters. Everything stays on \(Platform.deviceNounPhrase).")
+                    message: String(localized: "When the \(Platform.deviceNoun) apps you choose send a notification, MOVA taps your strap: Slack, Calendar, Messages, whatever matters. Alerts stay on \(Platform.deviceNounPhrase) — nothing syncs unless you sign in.")
                 )
 
                 VStack(spacing: 12) {

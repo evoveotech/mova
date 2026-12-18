@@ -804,7 +804,6 @@
     <string name="l10n_onboarding_screen_a_quiet_ongoing_status_97bf2a44">Тихий постоянный статус</string>
     <string name="l10n_onboarding_screen_about_you_5c4698b6">О вас</string>
     <string name="l10n_onboarding_screen_age_ff9f1ff3">Возраст</string>
-    <string name="l10n_onboarding_screen_all_your_data_none_of_the_6fc6f26d">все ваши данные, никаких облачных сервисов</string>
     <string name="l10n_onboarding_screen_back_b52b36b7">Назад</string>
     <string name="l10n_onboarding_screen_bring_your_history_5b8775c9">Перенесите свою историю</string>
     <string name="l10n_onboarding_screen_dark_ae1ef014">Тёмная</string>
@@ -1887,7 +1886,7 @@
     <string name="l10n_trends_explore_screen_resting_hr_26677094">Пульс в покое</string>
     <string name="l10n_trends_explore_screen_sleep_3cac34e6">Сон</string>
     <string name="l10n_trends_explore_screen_sleep_efficiency_b4b5c293">Эффективность сна</string>
-    <string name="l10n_trends_report_a_clean_shareable_one_page_pdf_a3c4f889">Аккуратный одностраничный PDF, которым можно поделиться: восстановление, сон, ВСР, пульс в покое и нагрузка за диапазон дат. Создаётся и сохраняется на вашем телефоне — ничего не покидает устройство.</string>
+    <string name="l10n_trends_report_a_clean_shareable_one_page_pdf_444b2673">Аккуратный одностраничный PDF, которым можно поделиться: восстановление, сон, ВСР, пульс в покое и нагрузка за диапазон дат. Создаётся и сохраняется на вашем телефоне - оно покидает телефон только, когда вы им делитесь.</string>
     <string name="l10n_trends_report_export_pdf_3dd7d56a">Экспортировать PDF</string>
     <string name="l10n_trends_report_the_share_sheet_can_save_the_ecddbca7">Через меню «Поделиться» PDF можно сохранить в Файлы или отправить дальше.</string>
     <string name="l10n_trends_report_trends_report_pdf_481e8a5f">Отчёт по трендам (PDF)</string>
@@ -3121,4 +3120,15 @@
     <string name="energy_net">Нетто</string>
     <string name="energy_net_per_day">Нетто за день</string>
     <string name="energy_no_intake">За этот период съеденных калорий пока нет. Импортируйте CSV с питанием в разделе «Источники данных» и снова откройте этот экран.</string>
+    <string name="l10n_health_screen_cycle_phase_body_clock_and_illness_9fcf71ed">Фаза цикла, суточный ритм и предупреждения о болезни — приблизительные оценки, вычисленные на вашем устройстве по вашим ночным данным температуры, пульса и ВСР: наблюдения над вашими показателями, а не диагноз. Они покидают этот телефон, только если вы войдёте для синхронизации.</string>
+    <string name="l10n_lab_book_screen_stays_on_this_phone_unless_7a001f2d">Остаётся на этом телефоне, если только вы не войдёте для синхронизации. Без аккаунта ничего никуда не отправляется.</string>
+    <string name="l10n_lab_book_screen_bring_in_a_markers_csv_date_f8e413ad">Импортируйте CSV с маркерами (дата, маркер, значение, единица). Имена, совпадающие с каталогом, объединяются с вашими маркерами; остальное добавляется как пользовательские маркеры. Строки, которые не удаётся прочитать, пропускаются и считаются, но не угадываются. Всё импортированное остаётся на этом телефоне, если только вы не войдёте для синхронизации.</string>
+    <string name="l10n_lab_book_screen_type_in_a_blood_pressure_reading_f07029b3">Введите значение артериального давления или холестерина из последнего обследования. Оно остаётся на этом телефоне, если только вы не войдёте для синхронизации, и со временем вы увидите, как оно связано со сном, пульсом и восстановлением.</string>
+    <string name="l10n_marker_editor_screen_lab_book_keeps_your_own_numbers_2d00efb0">Lab Book хранит ваши собственные показатели - не проверяет, не считывает и не оценивает их, и это не медицинская рекомендация. Всё остаётся на этом телефоне, если только вы не войдёте для синхронизации.</string>
+    <string name="l10n_marker_editor_screen_type_in_a_number_from_your_edc0c0f0">Введите число из вашего отчёта. Оно остаётся на этом телефоне, если только вы не войдёте для синхронизации.</string>
+    <string name="l10n_onboarding_screen_a_private_window_into_your_recovery_79205d89">Личное окно в ваше восстановление, сон и нагрузку. Данные читаются прямо с браслета - хранятся на этом телефоне или в нашем облаке, если вы войдёте.</string>
+    <string name="l10n_onboarding_screen_no_server_in_the_middle_539e2d47">Никакого сервера посередине</string>
+    <string name="l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c">ваши данные, наше облако — или полностью офлайн</string>
+    <string name="l10n_onboarding_screen_your_data_your_choice_a7d2b6c7">Ваши данные, ваш выбор</string>
+    <string name="l10n_settings_screen_a_standalone_companion_for_your_whoop_880862fa">Автономный компаньон для вашего WHOOP. Всё живёт на этом телефоне - ваша история, поток в реальном времени, ваши показатели. Войдите, и наше облако хранит синхронизированную копию на каждом устройстве; без входа ничего не загружается.</string>
 </resources>

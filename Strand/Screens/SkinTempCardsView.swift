@@ -32,7 +32,7 @@ import StrandAnalytics
 /// The standing privacy promise repeated on every sensitive skin-temp surface (the single
 /// biggest competitive wedge vs cloud cycle trackers, and the ethical stance).
 private let skinTempPrivacyLine =
-    String(localized: "This never leaves your device unless you export a backup yourself.")
+    String(localized: "This stays on your device — it only leaves it if you sign in to sync or export a backup yourself.")
 
 /// A small, footnote-styled privacy row with a lock glyph — dropped at the foot of each
 /// sensitive card so the promise is impossible to miss without shouting.

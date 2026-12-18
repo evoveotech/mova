@@ -3764,7 +3764,7 @@ fun SettingsScreen(
         SettingsCard(
             icon = Icons.Filled.Info,
             title = uiString(R.string.l10n_settings_screen_about_6b21fb79),
-            blurb = "MOVA: all your data, none of the cloud.",
+            blurb = "MOVA: your data, our cloud — or fully offline.",
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(
@@ -3945,7 +3945,7 @@ fun SettingsScreen(
                 }
 
                 Text(
-                    uiString(R.string.l10n_settings_screen_a_standalone_companion_for_your_whoop_7a132b5a),
+                    uiString(R.string.l10n_settings_screen_a_standalone_companion_for_your_whoop_880862fa),
                     style = MovaType.subhead,
                     color = Palette.textSecondary,
                 )

@@ -263,7 +263,7 @@ struct AppleWatchAboutView: View {
                 Text("Ready to connect your watch?")
                     .font(StrandFont.headline)
                     .foregroundStyle(StrandPalette.textPrimary)
-                Text("MOVA reads your Apple Watch data through Apple Health, on your phone, nothing leaves the device. You choose exactly what to share.")
+                Text("MOVA reads your Apple Watch data through Apple Health, on your phone. It syncs only if you sign in — and you choose exactly what to share.")
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
