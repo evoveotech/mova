@@ -2344,6 +2344,7 @@
     <string name="today_metric_steps">จำนวนก้าว</string>
     <string name="today_metric_weight">น้ำหนัก</string>
     <string name="today_metric_calories">แคลอรี</string>
+    <string name="today_metric_net_energy">พลังงานสุทธิ</string>
     <string name="today_readiness_title">ความพร้อมวันนี้</string>
     <string name="today_readiness_wear_for_nights">ใส่เชือกสักคืน และการอ่านความพร้อมของคุณจะปรากฏที่นี่</string>
     <string name="today_readiness_signal_hrv">HRV</string>

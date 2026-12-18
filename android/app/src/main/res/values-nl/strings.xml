@@ -2356,6 +2356,7 @@
     <string name="today_metric_steps">Stappen</string>
     <string name="today_metric_weight">Gewicht</string>
     <string name="today_metric_calories">Calorieën</string>
+    <string name="today_metric_net_energy">Netto-energie</string>
     <string name="today_readiness_title">Gereedheid</string>
     <string name="today_readiness_wear_for_nights">Draag het bandje een paar nachten en je gereedheidsadvies verschijnt hier.</string>
     <string name="today_readiness_signal_hrv">HRV</string>
