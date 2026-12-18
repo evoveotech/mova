@@ -92,7 +92,7 @@ class WhoopDatabaseUpgradeTest {
     @Test
     fun skippedReleaseUpgradesPreserveBankedRowsAndApplyDataMigrations() {
         for (version in oldestPreservedVersion until previousVersion) {
-            val name = "noop-room-skipped-$version.db"
+            val name = "mova-room-skipped-$version.db"
             helper.createDatabase(name, version).use { db ->
                 db.execSQL("INSERT INTO hrSample (deviceId, ts, bpm, synced) VALUES ('strap', 1000, 60, 0), ('strap', 1001, 120, 1)")
                 db.execSQL("""INSERT INTO rrInterval (deviceId, ts, rrMs, seq, synced, ord, srcChannel, tsSuspect)

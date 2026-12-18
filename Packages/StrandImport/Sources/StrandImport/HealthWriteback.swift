@@ -218,6 +218,20 @@ public enum HealthWriteback {
         appleHealthExternalUUID(kind: "workout", identity: "\(startTs)")
     }
 
+    /// The pre-rebrand key prefix. Records written while the app was named `noop` still carry
+    /// `noop:` external UUIDs in Apple Health, so every delete/reconcile predicate must match
+    /// both forms — otherwise an upgrade strands each previously-written record as a permanent
+    /// duplicate beside its `mova:` replacement.
+    public static let appleHealthLegacyKeyPrefix = "noop:"
+
+    /// The `noop:` twin of a `mova:` key, or nil when [key] is not one of ours.
+    public static func appleHealthLegacyKey(_ key: String) -> String? {
+        key.hasPrefix("mova:") ? appleHealthLegacyKeyPrefix + key.dropFirst("mova:".count) : nil
+    }
+
+    /// The legacy workout prefix, for the orphan reconciliation's "is this one of ours" test.
+    public static let appleHealthWorkoutLegacyKeyPrefix = "noop:workout:"
+
     // MARK: - #1503 stranded-records sweep completion tracking
     //
     // The one-off sweep that clears Apple Health records written under the OLD device-id-keyed

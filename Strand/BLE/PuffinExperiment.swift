@@ -32,7 +32,7 @@ enum PuffinExperiment {
     /// strap advertises the standard Heart Rate Service (0x180D), pairable by a Garmin/Zwift/gym HR
     /// client. Default off; driven by `BLEManager.setBroadcastHr(_:)`. Mirrors the Android
     /// `PuffinExperiment.KEY_BROADCAST_HR`. (#181)
-    static let broadcastHrKey = "noopBroadcastHr"
+    static let broadcastHrKey = "movaBroadcastHr"
 
     static var broadcastHrEnabled: Bool { UserDefaults.standard.bool(forKey: broadcastHrKey) }
 

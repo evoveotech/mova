@@ -85,7 +85,7 @@ final class DayCacheConfigFieldTests: XCTestCase {
     @MainActor
     func testAWeightEditDropsTheDayCache() async throws {
         let defaults = UserDefaults.standard
-        let keys = ["noop.analyzeWatermark", RescoreBackgroundScheduler.owedKey,
+        let keys = ["mova.analyzeWatermark", RescoreBackgroundScheduler.owedKey,
                     RescoreBackgroundScheduler.owedTokenKey, RescoreBackgroundScheduler.lastPassSecondsKey,
                     RescoreBackgroundScheduler.lastAttemptStartedAtKey,
                     RescoreBackgroundScheduler.owedAfterCompletedPassKey]

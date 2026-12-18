@@ -2194,7 +2194,7 @@ final class AppModel: ObservableObject {
     /// shape; the mask is the first candidate switch (OURA_PROTOCOL.md s2.3). Read once per connect, so
     /// turning it off restores `3f` on the next session — nothing persists on the ring. Readout: the
     /// `-> notify_all(ff)` line and the raw sidecar's notification-size histogram. Test Centre only.
-    static let ouraNotifyMaskFullKey = "noopOuraNotifyMaskFull"
+    static let ouraNotifyMaskFullKey = "movaOuraNotifyMaskFull"
     var ouraNotifyMaskFull: Bool {
         get { UserDefaults.standard.bool(forKey: Self.ouraNotifyMaskFullKey) }
         set { UserDefaults.standard.set(newValue, forKey: Self.ouraNotifyMaskFullKey) }
@@ -2206,10 +2206,34 @@ final class AppModel: ObservableObject {
     /// only while a client holds that mode, so with the screen-keyed suspend a pocketed phone empties the
     /// day. ON costs ring battery (its own daytime PPG); OFF is today's behaviour, and the night is
     /// unchanged either way. No effect without an Oura ring; cold start (no learned schedule) keeps OFF's rule.
-    static let ouraAllDayLiveHRKey = "noopOuraAllDayLiveHR"
+    static let ouraAllDayLiveHRKey = "movaOuraAllDayLiveHR"
     var ouraAllDayLiveHR: Bool {
         get { UserDefaults.standard.bool(forKey: Self.ouraAllDayLiveHRKey) }
         set { UserDefaults.standard.set(newValue, forKey: Self.ouraAllDayLiveHRKey) }
+    }
+
+    /// noop→mova rebrand: one-time UserDefaults key migration so existing installs keep their
+    /// stored state under the new key names. Idempotent — copies each legacy value only when the
+    /// new key is unset, then removes the legacy entry.
+    static func migrateNoopKeyNames(defaults: UserDefaults = .standard) {
+        let pairs: [(String, String)] = [
+            ("noopBroadcastHr", PuffinExperiment.broadcastHrKey),
+            ("noopOuraNotifyMaskFull", ouraNotifyMaskFullKey),
+            ("noopOuraAllDayLiveHR", ouraAllDayLiveHRKey),
+            ("noop.analyzeWatermark", "mova.analyzeWatermark"),
+        ]
+        for (old, new) in pairs {
+            if defaults.object(forKey: new) == nil, let v = defaults.object(forKey: old) {
+                defaults.set(v, forKey: new)
+            }
+            defaults.removeObject(forKey: old)
+        }
+        let ecgPrefix = "noopEcgMayBeRunning."
+        for (k, v) in defaults.dictionaryRepresentation() where k.hasPrefix(ecgPrefix) {
+            let new = "movaEcgMayBeRunning." + k.dropFirst(ecgPrefix.count)
+            if defaults.object(forKey: new) == nil { defaults.set(v, forKey: new) }
+            defaults.removeObject(forKey: k)
+        }
     }
 
     /// Item 27: the learned night band for the all-day HR stand-down — the SAME midsleep + typical-night

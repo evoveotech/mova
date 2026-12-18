@@ -44,7 +44,7 @@ class NotifierAppDiscoveryTest {
     }
 
     @Test
-    fun `noop's own package is never offered`() {
+    fun `mova's own package is never offered`() {
         // MOVA's own notifications are governed by the Daily-reports card, not the wrist picker;
         // offering it here would buzz for MOVA's own alerts (the same self-buzz trap #1115 guards
         // against for the Clock path).

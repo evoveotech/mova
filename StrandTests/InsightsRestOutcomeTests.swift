@@ -46,11 +46,11 @@ final class InsightsRestOutcomeTests: XCTestCase {
                                            deviceId: canonical)
         try await store.upsertMetricSeries([MetricPoint(day: imported, key: restKey, value: 70),
                                             MetricPoint(day: computed, key: restKey, value: 77)],
-                                           deviceId: strap + "-noop")
+                                           deviceId: strap + "-mova")
         _ = try await store.upsertDailyMetrics([daily(imported)], deviceId: canonical)
         _ = try await store.upsertDailyMetrics(
             [daily(computed), daily(derived), daily(noSleep, totalSleepMin: nil, efficiency: nil)],
-            deviceId: strap + "-noop")
+            deviceId: strap + "-mova")
 
         let repo = await repository(active: strap, store: store)
         let rest = await repo.insightsOutcomeDays(key: restKey, mergedDays: repo.days)
@@ -70,7 +70,7 @@ final class InsightsRestOutcomeTests: XCTestCase {
                                             MetricPoint(day: seriesDay, key: "hrv", value: 95),
                                             MetricPoint(day: seriesDay, key: "rhr", value: 47)],
                                            deviceId: canonical)
-        _ = try await store.upsertDailyMetrics([daily(columnDay)], deviceId: canonical + "-noop")
+        _ = try await store.upsertDailyMetrics([daily(columnDay)], deviceId: canonical + "-mova")
 
         let repo = await repository(active: canonical, store: store)
         let recovery = await repo.insightsOutcomeDays(key: "recovery", mergedDays: repo.days)
@@ -103,8 +103,8 @@ final class InsightsRestOutcomeTests: XCTestCase {
             journal.append(JournalEntry(day: key, question: "Alcohol", answeredYes: yes, notes: nil))
             days.append(daily(key))
         }
-        try await store.upsertMetricSeries(points, deviceId: canonical + "-noop")
-        _ = try await store.upsertDailyMetrics(days, deviceId: canonical + "-noop")
+        try await store.upsertMetricSeries(points, deviceId: canonical + "-mova")
+        _ = try await store.upsertDailyMetrics(days, deviceId: canonical + "-mova")
         _ = try await store.upsertJournal(journal, deviceId: Repository.journalDeviceId)
 
         let repo = await repository(active: canonical, store: store)
@@ -127,7 +127,7 @@ final class InsightsRestOutcomeTests: XCTestCase {
         let store = try await WhoopStore.inMemory()
         try await store.upsertDevice(id: canonical, mac: nil, name: "WHOOP")
         let first = daily(night)
-        _ = try await store.upsertDailyMetrics([first], deviceId: canonical + "-noop")
+        _ = try await store.upsertDailyMetrics([first], deviceId: canonical + "-mova")
 
         let repo = await repository(active: canonical, store: store)
         let seq = repo.refreshSeq
@@ -135,7 +135,7 @@ final class InsightsRestOutcomeTests: XCTestCase {
         XCTAssertEqual(before[night], AnalyticsEngine.Rest.composite(daily: first))
 
         let rescored = daily(night, totalSleepMin: 360)
-        _ = try await store.upsertDailyMetrics([rescored], deviceId: canonical + "-noop")
+        _ = try await store.upsertDailyMetrics([rescored], deviceId: canonical + "-mova")
         await repo.refresh()
 
         XCTAssertGreaterThan(repo.refreshSeq, seq, "a re-scored night must drop the cached Insights snapshot")

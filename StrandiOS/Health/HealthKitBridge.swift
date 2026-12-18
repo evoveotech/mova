@@ -328,7 +328,7 @@ final class HealthKitBridge: ObservableObject {
         // against, and the wearer is asked to confirm a session the Watch already recorded.
         //
         // Nothing else needs widening: the loop below is already over `HKSampleType`, and
-        // `collectWorkouts` already filters on `notNoopAuthored`, so a workout THIS app wrote cannot wake
+        // `collectWorkouts` already filters on `notMovaAuthored`, so a workout THIS app wrote cannot wake
         // it into re-importing its own row.
         //
         // This NARROWS the race rather than closing it. An observer wake is not instantaneous, so an
@@ -441,7 +441,7 @@ final class HealthKitBridge: ObservableObject {
                                             to: cal.startOfDay(for: Date())) else { return (nil, nil) }
         let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForSamples(withStart: oldestRelevant, end: nil, options: []),
-            Self.notNoopAuthored,
+            Self.notMovaAuthored,
         ])
         return await withCheckedContinuation { (cont: CheckedContinuation<(Date?, HKQueryAnchor?), Never>) in
             let q = HKAnchoredObjectQuery(
@@ -1058,7 +1058,9 @@ final class HealthKitBridge: ObservableObject {
         var keysByType = Dictionary(grouping: candidates, by: { $0.type }).mapValues { $0.map { $0.key } }
         for (type, keys) in retracted { keysByType[type, default: []] += keys }
         for (type, allKeys) in keysByType {
-            let keys = Array(Set(allKeys))
+            // Include the legacy `noop:` forms of each key so records written before the rebrand
+            // are still found and replaced rather than left as duplicates.
+            let keys = Array(Set(allKeys + allKeys.compactMap(HealthWriteback.appleHealthLegacyKey)))
             let byKey = HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeyExternalUUID,
                                                     allowedValues: keys)
             let pred = NSCompoundPredicate(andPredicateWithSubpredicates: [bySource, byKey])
@@ -1123,9 +1125,10 @@ final class HealthKitBridge: ObservableObject {
             }
         }
         guard !samples.isEmpty else { return }
+        let allKeys = keys + keys.compactMap(HealthWriteback.appleHealthLegacyKey)
         let pred = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForObjects(from: HKSource.default()),
-            HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeyExternalUUID, allowedValues: keys),
+            HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeyExternalUUID, allowedValues: allKeys),
         ])
         _ = try? await store.deleteObjects(of: type, predicate: pred)
         try await store.save(samples)
@@ -1257,7 +1260,8 @@ final class HealthKitBridge: ObservableObject {
                 var out: [HKWorkout] = []
                 for case let workout as HKWorkout in samples ?? [] {
                     guard let uuid = workout.metadata?[HKMetadataKeyExternalUUID] as? String,
-                          uuid.hasPrefix(HealthWriteback.appleHealthWorkoutKeyPrefix) else { continue }
+                          uuid.hasPrefix(HealthWriteback.appleHealthWorkoutKeyPrefix)
+                              || uuid.hasPrefix(HealthWriteback.appleHealthWorkoutLegacyKeyPrefix) else { continue }
                     if !keeping.contains(uuid) { out.append(workout) }
                 }
                 cont.resume(returning: out)
@@ -1309,7 +1313,7 @@ final class HealthKitBridge: ObservableObject {
         let pred = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForObjects(from: HKSource.default()),
             HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeyExternalUUID,
-                                        allowedValues: rows.map(key)),
+                                        allowedValues: rows.map(key) + rows.map(key).compactMap(HealthWriteback.appleHealthLegacyKey)),
         ])
         _ = try? await store.deleteObjects(of: .workoutType(), predicate: pred)
 
@@ -1794,7 +1798,7 @@ final class HealthKitBridge: ObservableObject {
         guard let type = HKQuantityType.quantityType(forIdentifier: .heartRate) else { return [] }
         let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForObjects(from: workout),
-            Self.notNoopAuthored,
+            Self.notMovaAuthored,
         ])
         return await withCheckedContinuation { (cont: CheckedContinuation<[HRSample], Never>) in
             let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)

@@ -3288,7 +3288,7 @@
       },
       "shouldTranslate": false
     },
-    "Adopted via NoopButtonStyle": {
+    "Adopted via MovaButtonStyle": {
       "comment": "Xcode #Preview specimen: this literal exists only inside an `#if DEBUG` preview block, so no release build can reach it and it is not user-facing copy. Translating it produced nonsense in the locales held to zero tolerance (fr rendered \"Bold\" as \"Or\", four languages read the animation \"lift\" as an elevator), which is what this flag prevents.",
       "localizations": {
         "de": {

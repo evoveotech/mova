@@ -202917,7 +202917,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als dit aan staat, herschrijft MOVA een tekstbestand (Op mijn iPhone › MOVA › noop_sync.txt) elke keer dat je de app verlaat: één regel per 15 minuten met hartslag, HRV en stappen, rechtstreeks van je bandje. Combineer het met de Siri-opdracht die het bestand leest en alles in Apple Health vastlegt (geen HealthKit-entitlement nodig), zodat het werkt op gesideloade installaties. De installatiegids en de kant-en-klare opdracht staan in de projectwiki op GitHub."
+            "value": "Als dit aan staat, herschrijft MOVA een tekstbestand (Op mijn iPhone › MOVA › mova_sync.txt) elke keer dat je de app verlaat: één regel per 15 minuten met hartslag, HRV en stappen, rechtstreeks van je bandje. Combineer het met de Siri-opdracht die het bestand leest en alles in Apple Health vastlegt (geen HealthKit-entitlement nodig), zodat het werkt op gesideloade installaties. De installatiegids en de kant-en-klare opdracht staan in de projectwiki op GitHub."
           }
         },
         "pt-PT": {
@@ -202950,7 +202950,7 @@
             "value": "Gdy ta opcja jest włączona, MOVA zapisuje plik w postaci zwykłego tekstu (Na moim iPhonie › MOVA › mova_sync.txt) za każdym razem, gdy opuszczasz aplikację: jedna linia na 15 minut tętna, HRV i kroków, odczytywane bezpośrednio z paska. Połącz go ze skrótem Siri, który odczytuje plik i loguje wszystko do Apple Health (nie jest wymagane uprawnienie HealthKit), aby działało w przypadku instalacji ładowanych z boku. Przewodnik konfiguracji i wstępnie utworzony skrót są dostępne na wiki projektu w serwisie GitHub."
           }
         },
-        "th": {"stringUnit": {"state": "translated", "value": "เมื่อเปิด, MOVA จะเขียนใหม่ไฟล์ข้อความเรียบ (On My iPhone › MOVA › noop_sync.txt) ทุกครั้งที่คุณออกจากแอพ: 1 เส้นต่อ 15 นาทีของอัตราเต้นหัวใจ HRV และขั้นตอน, อ่านตรงจากสายของคุณ. คู่กับ Siri Shortcut ที่อ่านไฟล์และบันทึกทุกอย่างใน Apple Health (ไม่จำเป็นต้องมีสิทธิ HealthKit), ดังนั้นมันจึงทำงานบนการติดตั้งข้างเคียง. ผู้นำการตั้งค่าและการตัดคำล่วงหน้าที่ก่อตั้งก่อนอยู่ในวิกีโครงการบน GitHub"}}
+        "th": {"stringUnit": {"state": "translated", "value": "เมื่อเปิด, MOVA จะเขียนใหม่ไฟล์ข้อความเรียบ (On My iPhone › MOVA › mova_sync.txt) ทุกครั้งที่คุณออกจากแอพ: 1 เส้นต่อ 15 นาทีของอัตราเต้นหัวใจ HRV และขั้นตอน, อ่านตรงจากสายของคุณ. คู่กับ Siri Shortcut ที่อ่านไฟล์และบันทึกทุกอย่างใน Apple Health (ไม่จำเป็นต้องมีสิทธิ HealthKit), ดังนั้นมันจึงทำงานบนการติดตั้งข้างเคียง. ผู้นำการตั้งค่าและการตัดคำล่วงหน้าที่ก่อตั้งก่อนอยู่ในวิกีโครงการบน GitHub"}}
       }
     },
     "When you import an Apple Health or WHOOP export, iOS hands MOVA a private copy of the file. MOVA reads it, saves your data into the health database, then deletes the copy. Older builds didn't delete every copy. This screen reclaims any that were left behind.": {

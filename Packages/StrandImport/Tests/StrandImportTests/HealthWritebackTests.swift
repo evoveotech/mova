@@ -191,7 +191,6 @@ final class HealthWritebackTests: XCTestCase {
     func testVitalKeyHasNoDeviceIdSegment() {
         let key = HealthWriteback.appleHealthVitalKey(metricId: "restingHeartRate", day: "2026-08-27")
         XCTAssertEqual(key, "mova:restingHeartRate:2026-08-27")
-        XCTAssertEqual(key, "noop:restingHeartRate:2026-08-27")
         // The key must be STABLE — no strap id, no hash, nothing that changes on a re-pair.
         XCTAssertFalse(key.contains("my-whoop"),
                        "the vital key must not embed a device id (#1503)")
@@ -201,7 +200,6 @@ final class HealthWritebackTests: XCTestCase {
         let startTs = 1_700_000_000
         let key = HealthWriteback.appleHealthSleepKey(startTs: startTs)
         XCTAssertEqual(key, "mova:sleep:1700000000")
-        XCTAssertEqual(key, "noop:sleep:1700000000")
         XCTAssertFalse(key.contains("my-whoop"),
                        "the sleep key must not embed a device id (#1503)")
     }
@@ -210,7 +208,6 @@ final class HealthWritebackTests: XCTestCase {
         let startTs = 1_700_000_000
         let key = HealthWriteback.appleHealthWorkoutKey(startTs: startTs)
         XCTAssertEqual(key, "mova:workout:1700000000")
-        XCTAssertEqual(key, "noop:workout:1700000000")
         XCTAssertFalse(key.contains("my-whoop"),
                        "the workout key must not embed a device id (#1503)")
     }
@@ -224,7 +221,7 @@ final class HealthWritebackTests: XCTestCase {
                         .hasPrefix(HealthWriteback.appleHealthWorkoutKeyPrefix))
         XCTAssertTrue(HealthWriteback.appleHealthWorkoutKey(startTs: 0)
                         .hasPrefix(HealthWriteback.appleHealthWorkoutKeyPrefix))
-        XCTAssertEqual(HealthWriteback.appleHealthWorkoutKeyPrefix, "noop:workout:")
+        XCTAssertEqual(HealthWriteback.appleHealthWorkoutKeyPrefix, "mova:workout:")
     }
 
     /// The prefix must NOT match a sleep or vitals key, or the reconciliation would treat those as
