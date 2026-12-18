@@ -3107,4 +3107,17 @@
     </plurals>
     <string name="coach_fast_mode">Tryb szybki</string>
     <string name="coach_fast_mode_description">W trybie szybkim obowiązują wyższe stawki API OpenAI.</string>
+    <string name="nav_energy">Energia</string>
+    <string name="energy_subtitle">Kalorie zjedzone względem spalonych.</string>
+    <string name="energy_last_days">Ostatnie %1$d dni</string>
+    <string name="energy_gained">Szacowany przyrost wagi</string>
+    <string name="energy_lost">Szacowana utrata tłuszczu</string>
+    <string name="energy_net_line">%1$s kcal netto · %2$d z %3$d dni zapisanych</string>
+    <string name="energy_no_complete_days">Brak pełnych dni. Dzień się liczy, gdy ma spalone i zjedzone kalorie.</string>
+    <string name="energy_footnote">Zmiana wagi zakłada 7700 kcal ≈ 1 kg tkanki tłuszczowej, to przybliżona reguła. Spalone to szacunek MOVA na podstawie tętna, gdy opaska była połączona. Liczą się tylko dni ze spalonymi i zjedzonymi kaloriami; dzisiejszy dzień jest pomijany do jego końca.</string>
+    <string name="energy_burned">Spalone</string>
+    <string name="energy_eaten">Zjedzone</string>
+    <string name="energy_net">Netto</string>
+    <string name="energy_net_per_day">Netto na dzień</string>
+    <string name="energy_no_intake">Brak zjedzonych kalorii w tym okresie. Zaimportuj plik CSV z żywieniem w Źródłach danych, a potem otwórz ten ekran ponownie.</string>
 </resources>

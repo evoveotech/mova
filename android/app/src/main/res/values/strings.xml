@@ -3116,4 +3116,17 @@
     </plurals>
     <string name="coach_fast_mode">Fast mode</string>
     <string name="coach_fast_mode_description">Fast mode uses higher OpenAI API rates.</string>
+    <string name="nav_energy">Energy</string>
+    <string name="energy_subtitle">Calories eaten against calories burned.</string>
+    <string name="energy_last_days">Last %1$d days</string>
+    <string name="energy_gained">Estimated weight gained</string>
+    <string name="energy_lost">Estimated fat lost</string>
+    <string name="energy_net_line">%1$s kcal net · %2$d of %3$d days logged</string>
+    <string name="energy_no_complete_days">No complete days yet. A day counts once it has both burned and eaten.</string>
+    <string name="energy_footnote">Weight change uses 7,700 kcal ≈ 1 kg of body fat, a rough rule of thumb. Burned is MOVA\'s estimate from heart rate while the strap was connected. Only days with both burned and eaten count; today is left out until it ends.</string>
+    <string name="energy_burned">Burned</string>
+    <string name="energy_eaten">Eaten</string>
+    <string name="energy_net">Net</string>
+    <string name="energy_net_per_day">Net per day</string>
+    <string name="energy_no_intake">No calories eaten in this range yet. Import a nutrition CSV under Data Sources, then reopen this screen.</string>
 </resources>

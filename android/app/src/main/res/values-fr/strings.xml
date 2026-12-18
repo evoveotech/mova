@@ -3086,4 +3086,17 @@
     </plurals>
     <string name="coach_fast_mode">Mode rapide</string>
     <string name="coach_fast_mode_description">Le mode rapide applique des tarifs API OpenAI plus élevés.</string>
+    <string name="nav_energy">Énergie</string>
+    <string name="energy_subtitle">Calories consommées face aux calories brûlées.</string>
+    <string name="energy_last_days">%1$d derniers jours</string>
+    <string name="energy_gained">Poids gagné estimé</string>
+    <string name="energy_lost">Graisse perdue estimée</string>
+    <string name="energy_net_line">%1$s kcal nettes · %2$d jours enregistrés sur %3$d</string>
+    <string name="energy_no_complete_days">Aucun jour complet pour l’instant. Un jour compte dès qu’il a des calories brûlées et consommées.</string>
+    <string name="energy_footnote">La variation de poids utilise 7 700 kcal ≈ 1 kg de graisse corporelle, une règle approximative. Brûlées est l’estimation de MOVA à partir de la fréquence cardiaque tant que le bracelet était connecté. Seuls les jours avec des calories brûlées et consommées comptent ; aujourd’hui est exclu jusqu’à la fin de la journée.</string>
+    <string name="energy_burned">Brûlées</string>
+    <string name="energy_eaten">Consommées</string>
+    <string name="energy_net">Net</string>
+    <string name="energy_net_per_day">Net par jour</string>
+    <string name="energy_no_intake">Aucune calorie consommée sur cette période pour l’instant. Importez un CSV de nutrition dans Sources de données, puis rouvrez cet écran.</string>
 </resources>

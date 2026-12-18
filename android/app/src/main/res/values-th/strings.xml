@@ -2835,4 +2835,17 @@
     </plurals>
     <string name="coach_fast_mode">โหมดเร็ว</string>
     <string name="coach_fast_mode_description">โหมดเร็วใช้อัตราค่าธรรมเนียม API ของ OpenAI ที่สูงกว่า</string>
+    <string name="nav_energy">พลังงาน</string>
+    <string name="energy_subtitle">แคลอรีที่กินเทียบกับแคลอรีที่เผาผลาญ</string>
+    <string name="energy_last_days">%1$d วันล่าสุด</string>
+    <string name="energy_gained">น้ำหนักที่เพิ่มขึ้นโดยประมาณ</string>
+    <string name="energy_lost">ไขมันที่ลดลงโดยประมาณ</string>
+    <string name="energy_net_line">%1$s กิโลแคลอรีสุทธิ · บันทึกแล้ว %2$d จาก %3$d วัน</string>
+    <string name="energy_no_complete_days">ยังไม่มีวันที่สมบูรณ์ วันจะถูกนับเมื่อมีทั้งแคลอรีที่เผาผลาญและที่กิน</string>
+    <string name="energy_footnote">การเปลี่ยนแปลงน้ำหนักใช้ 7,700 กิโลแคลอรี ≈ ไขมันร่างกาย 1 กก. ซึ่งเป็นกฎโดยประมาณ การเผาผลาญเป็นค่าประมาณของ MOVA จากอัตราการเต้นของหัวใจขณะสายรัดเชื่อมต่ออยู่ นับเฉพาะวันที่มีทั้งแคลอรีที่เผาผลาญและที่กิน วันนี้ยังไม่นับจนกว่าจะสิ้นสุดวัน</string>
+    <string name="energy_burned">เผาผลาญ</string>
+    <string name="energy_eaten">กิน</string>
+    <string name="energy_net">สุทธิ</string>
+    <string name="energy_net_per_day">สุทธิต่อวัน</string>
+    <string name="energy_no_intake">ยังไม่มีแคลอรีที่กินในช่วงนี้ นำเข้า CSV โภชนาการในส่วนแหล่งข้อมูล แล้วเปิดหน้าจอนี้อีกครั้ง</string>
 </resources>
