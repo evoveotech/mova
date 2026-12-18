@@ -3105,4 +3105,6 @@
         <item quantity="many">W zeszłym tygodniu było tylko %1$d dni danych, więc zmiany tydzień do tygodnia są przybliżone, a nie trendem.</item>
         <item quantity="other">W zeszłym tygodniu było tylko %1$d dni danych, więc zmiany tydzień do tygodnia są przybliżone, a nie trendem.</item>
     </plurals>
+    <string name="coach_fast_mode">Tryb szybki</string>
+    <string name="coach_fast_mode_description">W trybie szybkim obowiązują wyższe stawki API OpenAI.</string>
 </resources>

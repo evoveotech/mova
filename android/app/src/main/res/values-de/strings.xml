@@ -3098,4 +3098,6 @@
         <item quantity="one">Letzte Woche gab es nur %1$d Tag mit Daten, daher sind die Änderungen zur Vorwoche grob und kein Trend.</item>
         <item quantity="other">Letzte Woche gab es nur %1$d Tage mit Daten, daher sind die Änderungen zur Vorwoche grob und kein Trend.</item>
     </plurals>
+    <string name="coach_fast_mode">Schnellmodus</string>
+    <string name="coach_fast_mode_description">Im Schnellmodus gelten höhere OpenAI-API-Tarife.</string>
 </resources>

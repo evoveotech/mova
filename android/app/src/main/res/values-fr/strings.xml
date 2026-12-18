@@ -3084,4 +3084,6 @@
         <item quantity="one">La semaine dernière n\'avait qu\'%1$d jour de données, donc les écarts d\'une semaine à l\'autre sont approximatifs, pas une tendance.</item>
         <item quantity="other">La semaine dernière n\'avait que %1$d jours de données, donc les écarts d\'une semaine à l\'autre sont approximatifs, pas une tendance.</item>
     </plurals>
+    <string name="coach_fast_mode">Mode rapide</string>
+    <string name="coach_fast_mode_description">Le mode rapide applique des tarifs API OpenAI plus élevés.</string>
 </resources>

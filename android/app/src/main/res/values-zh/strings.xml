@@ -3053,4 +3053,6 @@
     <plurals name="weekly_digest_previous_week_sparse">
         <item quantity="other">上周只有 %1$d 天数据，因此环比变化只是粗略参考，不构成趋势。</item>
     </plurals>
+    <string name="coach_fast_mode">快速模式</string>
+    <string name="coach_fast_mode_description">快速模式采用较高的 OpenAI API 费率。</string>
 </resources>

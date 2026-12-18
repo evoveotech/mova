@@ -3114,4 +3114,6 @@
         <item quantity="one">Last week only had %1$d day of data, so week-over-week changes are rough, not a trend.</item>
         <item quantity="other">Last week only had %1$d days of data, so week-over-week changes are rough, not a trend.</item>
     </plurals>
+    <string name="coach_fast_mode">Fast mode</string>
+    <string name="coach_fast_mode_description">Fast mode uses higher OpenAI API rates.</string>
 </resources>

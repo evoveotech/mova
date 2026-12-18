@@ -2833,4 +2833,6 @@
         <item quantity="one">สัปดาห์ที่แล้วมีข้อมูลเพียง %1$d วัน ดังนั้นการเปลี่ยนแปลงรายสัปดาห์จึงเป็นเพียงค่าประมาณ ไม่ใช่เทรนด์</item>
         <item quantity="other">สัปดาห์ที่แล้วมีข้อมูลเพียง %1$d วัน ดังนั้นการเปลี่ยนแปลงรายสัปดาห์จึงเป็นเพียงค่าประมาณ ไม่ใช่เทรนด์</item>
     </plurals>
+    <string name="coach_fast_mode">โหมดเร็ว</string>
+    <string name="coach_fast_mode_description">โหมดเร็วใช้อัตราค่าธรรมเนียม API ของ OpenAI ที่สูงกว่า</string>
 </resources>
