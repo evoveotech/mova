@@ -3162,4 +3162,14 @@
     <string name="sync_enter_server">Gib zuerst die Adresse des Sync-Servers ein.</string>
     <string name="sync_not_connected">Mit keinem Server verbunden.</string>
     <string name="sync_settings_row_detail">Optionale Cloud-Synchronisation – anmelden, um Daten zwischen Geräten zu teilen, inklusive Begleit-Collector-Apps wie der Galaxy-Watch-Bridge.</string>
+    <string name="onboarding_connect_title">Gerät verbinden</string>
+    <string name="onboarding_source_whoop">WHOOP-Band</string>
+    <string name="onboarding_source_other">Anderes Gerät</string>
+    <string name="onboarding_source_none">Kein Wearable</string>
+    <string name="onboarding_other_title">Mehr als WHOOP.</string>
+    <string name="onboarding_other_body">Herzfrequenz-Gurte (Polar, Wahoo, Coospo, Garmin HRM), Bluetooth-Gym-Geräte, Garmin-Uhren, Amazfit, Mi Band und der Oura-Ring (Beta) lassen sich direkt koppeln.</string>
+    <string name="onboarding_other_watch_note">Uhren, die nicht direkt senden – etwa eine Galaxy Watch – erreichen MOVA über Health Connect oder die Konto-Synchronisation. Das richtest du später unter Datenquellen ein.</string>
+    <string name="onboarding_pair_device">Gerät koppeln</string>
+    <string name="onboarding_none_title">Kein Wearable nötig.</string>
+    <string name="onboarding_none_body">MOVA erstellt dein Bild auch aus verbundenen Apps und Importen – WHOOP, Oura, Fitbit, Garmin, Health Connect und mehr. Du wählst deine Quellen in wenigen Schritten. Tippe auf Weiter, wenn du bereit bist.</string>
 </resources>

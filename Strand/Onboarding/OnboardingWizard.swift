@@ -15,8 +15,10 @@ import UserNotifications
 //  2 What it does      — 3 calm value slides
 //  3 Bluetooth priming — explain BEFORE the OS prompt
 //  4 Wear & wake       — put your strap on, make sure it's charged
-//  5 Scan              — radar sweep; auto-scans, Scan retries via model.scan()
-//  6 Bonding           — celebration when live.bonded (a RecoveryRing blooms in)
+//  5 Connect           — pick your source: WHOOP scan (radar sweep), another
+//                        wearable via the device wizard, or no wearable at all
+//  6 Bonding           — celebration when live.bonded (a RecoveryRing blooms in);
+//                        skipped both ways when nothing bonded
 //  7 Profile           — age / sex / weight / height bound to ProfileStore
 //  8 Import (optional)  — WHOOP / Apple Health import from the wizard
 //  9 Done              — "Your thread starts here." → onFinished()
@@ -45,6 +47,9 @@ public struct OnboardingWizard: View {
     }
 
     @State private var step: Step = .welcome
+    /// Mirrored from `LiveState` by the hidden BondWatcher — lets `advanceStep`/`back`
+    /// skip the bonded celebration without subscribing the whole wizard to live ticks.
+    @State private var strapBonded = false
     @State private var glow = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Low Power Mode / "Reduce motion in MOVA" pose these looping glows still too. Onboarding is
@@ -98,7 +103,7 @@ public struct OnboardingWizard: View {
         .onAppear { if !poseStill { glow = true } }
         // Isolated live observation — a hidden watcher slides Scan → celebration on bond
         // without subscribing the whole wizard to per-tick updates.
-        .background(BondWatcher(onBonded: handleBond))
+        .background(BondWatcher(bonded: $strapBonded, onBonded: handleBond))
     }
 
     private func handleBond() {
@@ -242,12 +247,19 @@ public struct OnboardingWizard: View {
     }
 
     private func advanceStep() {
-        guard let next = Step(rawValue: step.rawValue + 1) else { onFinished(); return }
+        var next = Step(rawValue: step.rawValue + 1)
+        // The celebration only makes sense once a strap actually bonded — a user who
+        // paired another wearable or has no device skips it (mirrors the Android
+        // onboarding's Connect → Profile skip).
+        if next == .bonded && !strapBonded { next = .profile }
+        guard let next else { onFinished(); return }
         withAnimation(StrandMotion.gentle) { step = next }
     }
 
     private func back() {
-        guard let prev = Step(rawValue: step.rawValue - 1) else { return }
+        var prev = Step(rawValue: step.rawValue - 1)
+        if prev == .bonded && !strapBonded { prev = .scan }
+        guard let prev else { return }
         withAnimation(StrandMotion.gentle) { step = prev }
     }
 
@@ -264,9 +276,15 @@ public struct OnboardingWizard: View {
 /// out of the per-tick re-render path that caused flicker.
 private struct BondWatcher: View {
     @EnvironmentObject private var live: LiveState
+    @Binding var bonded: Bool
     let onBonded: () -> Void
     var body: some View {
-        Color.clear.onChangeCompat(of: live.bonded) { newValue in if newValue { onBonded() } }
+        Color.clear
+            .onAppear { bonded = live.bonded }
+            .onChangeCompat(of: live.bonded) { newValue in
+                bonded = newValue
+                if newValue { onBonded() }
+            }
     }
 }
 
@@ -521,23 +539,41 @@ private struct WearStep: View {
     }
 }
 
-// MARK: - Step 5 · Scan (radar sweep + reassurance)
+// MARK: - Step 5 · Connect (pick a source → WHOOP scan / device wizard / none)
 
 private struct ScanStep: View {
     let advance: () -> Void
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var live: LiveState
 
+    /// How the user collects. WHOOP stays the lead (MOVA's primary band) but
+    /// onboarding serves every source: a second wearable through the device
+    /// wizard, or no hardware at all — apps and exports come a few steps later.
+    private enum SourceKind: String, CaseIterable {
+        case whoop, otherDevice, noWearable
+        var label: String {
+            switch self {
+            case .whoop:       return String(localized: "WHOOP band")
+            case .otherDevice: return String(localized: "Another device")
+            case .noWearable:  return String(localized: "No wearable")
+            }
+        }
+    }
+
+    @State private var kind: SourceKind = .whoop
     @State private var scanning = false
     @State private var showHelp = false
+    @State private var showDeviceWizard = false
 
     /// Which strap to look for — shared with the Live screen via the same key.
     @AppStorage("selectedWhoopModel") private var selectedModelRaw = WhoopModel.whoop4.rawValue
     private var selectedModel: WhoopModel { WhoopModel(rawValue: selectedModelRaw) ?? .whoop4 }
 
     var body: some View {
-        StepShell(title: String(localized: "Find your strap"),
-                  subtitle: live.bonded ? String(localized: "Bonded. You're set.") : String(localized: "Pick your strap below, then tap Scan. MOVA will find it.")) {
+        StepShell(title: String(localized: "Connect your device"),
+                  subtitle: live.bonded
+                    ? String(localized: "Bonded. You're set.")
+                    : String(localized: "MOVA collects from WHOOP, straps, watches and rings — or just the apps you already use. Pick how you'll collect.")) {
             VStack(spacing: 24) {
                 RadarSweep(active: scanning && !live.bonded, bonded: live.bonded)
                     .frame(width: 220, height: 220)
@@ -545,53 +581,114 @@ private struct ScanStep: View {
                 statusLine
 
                 if !live.bonded {
-                    VStack(spacing: 8) {
-                        Text("Which strap are you pairing?").font(StrandFont.caption)
-                            .foregroundStyle(StrandPalette.textSecondary)
-                        SegmentedPillControl(
-                            WhoopModel.allCases,
-                            selection: Binding(
-                                get: { selectedModel },
-                                set: { restartScan(for: $0) }
-                            ),
-                            label: { $0.displayName }
-                        )
+                    SegmentedPillControl(SourceKind.allCases, selection: $kind, label: { $0.label })
+                        .frame(maxWidth: 420)
+
+                    switch kind {
+                    case .whoop:       whoopPane
+                    case .otherDevice: otherDevicePane
+                    case .noWearable:  noWearablePane
                     }
-
-                    // Proactive 5/MG guidance (#130): the strap bonds to one host at a time, so a scan
-                    // here finds nothing while it's still paired in the official WHOOP app.
-                    if selectedModel == .whoop5mg {
-                        Text("WHOOP 5.0/MG pairs with one app at a time. If nothing's found, unpair it in the official WHOOP app and fully close that app, then Scan.")
-                            .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.textSecondary)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: 360)
-                    }
-
-                    Button(action: { startScan() }) {
-                        Label(scanning ? "Scanning…" : "Scan", systemImage: "dot.radiowaves.left.and.right")
-                    }
-                    .buttonStyle(SecondaryButtonStyle())
-                    .disabled(scanning)
-
-                    DisclosureToggle(open: $showHelp, label: String(localized: "Don't see it?"))
-
-                    if showHelp { reassurance }
-
-                    // WHOOP is MOVA's primary band, so onboarding leads with it — but it isn't required.
-                    // Make that obvious so a non-WHOOP user doesn't feel stuck here: they can continue now
-                    // and pair a heart-rate strap or import data afterwards (in Devices / Data Sources).
-                    Text("No WHOOP? You can still continue. Pair a heart-rate strap (Polar, Wahoo, Coospo, Garmin HRM…) or a gym machine under Devices, or import from WHOOP, Apple Health, Oura, Fitbit, Garmin and more under Data Sources. You can do either any time.")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: 360)
                 }
             }
         }
         .onDisappear { scanning = false }
+        // Other wearables pair through the same guided wizard the Devices screen
+        // uses — one flow, two entry points.
+        .sheet(isPresented: $showDeviceWizard) {
+            AddDeviceWizard(live: live) { showDeviceWizard = false }
+                .environmentObject(model)
+                .environmentObject(live)
+        }
+    }
+
+    /// The original WHOOP-first pane: model picker, Scan, and the calm
+    /// can't-find-it reassurance — unchanged, now one of three source choices.
+    private var whoopPane: some View {
+        VStack(spacing: 16) {
+            VStack(spacing: 8) {
+                Text("Which strap are you pairing?").font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                SegmentedPillControl(
+                    WhoopModel.allCases,
+                    selection: Binding(
+                        get: { selectedModel },
+                        set: { restartScan(for: $0) }
+                    ),
+                    label: { $0.displayName }
+                )
+            }
+
+            // Proactive 5/MG guidance (#130): the strap bonds to one host at a time, so a scan
+            // here finds nothing while it's still paired in the official WHOOP app.
+            if selectedModel == .whoop5mg {
+                Text("WHOOP 5.0/MG pairs with one app at a time. If nothing's found, unpair it in the official WHOOP app and fully close that app, then Scan.")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 360)
+            }
+
+            Button(action: { startScan() }) {
+                Label(scanning ? "Scanning…" : "Scan", systemImage: "dot.radiowaves.left.and.right")
+            }
+            .buttonStyle(SecondaryButtonStyle())
+            .disabled(scanning)
+
+            DisclosureToggle(open: $showHelp, label: String(localized: "Don't see it?"))
+
+            if showHelp { reassurance }
+        }
+    }
+
+    /// Non-WHOOP hardware: straps, machines, watches and rings that pair over
+    /// Bluetooth through the shared AddDeviceWizard.
+    private var otherDevicePane: some View {
+        StrandCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("More than WHOOP.")
+                    .font(StrandFont.headline)
+                    .foregroundStyle(StrandPalette.textPrimary)
+
+                Text("Heart-rate straps (Polar, Wahoo, Coospo, Garmin HRM), Bluetooth gym machines, Garmin watches, Amazfit, Mi Band and the Oura ring (beta) all pair directly.")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text("Watches that don't broadcast directly — like a Galaxy Watch — reach MOVA through Apple Health or your account sync. Set those up later under Data Sources.")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Button(action: { showDeviceWizard = true }) {
+                    Label("Pair a device", systemImage: "dot.radiowaves.left.and.right")
+                }
+                .buttonStyle(SecondaryButtonStyle())
+                .padding(.top, 2)
+            }
+        }
+        .frame(maxWidth: 480)
+        .transition(.opacity.combined(with: .move(edge: .bottom)))
+    }
+
+    /// No hardware: apps and exports still build the whole picture — the import
+    /// step comes a few screens later, so this is just honest reassurance.
+    private var noWearablePane: some View {
+        StrandCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("No wearable needed.")
+                    .font(StrandFont.headline)
+                    .foregroundStyle(StrandPalette.textPrimary)
+
+                Text("MOVA builds your picture from connected apps and imports too — WHOOP, Oura, Fitbit, Garmin, Apple Health exports and more. You'll pick your sources in a few steps. Tap Continue when you're ready.")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: 480)
+        .transition(.opacity.combined(with: .move(edge: .bottom)))
     }
 
     private var statusLine: some View {

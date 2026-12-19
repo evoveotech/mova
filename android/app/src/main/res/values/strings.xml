@@ -3179,4 +3179,14 @@
     <string name="sync_enter_server">Enter the sync server address first.</string>
     <string name="sync_not_connected">Not connected to a server.</string>
     <string name="sync_settings_row_detail">Optional cloud sync — sign in to share data between devices, including companion collectors like the Galaxy Watch bridge.</string>
+    <string name="onboarding_connect_title">Connect your device</string>
+    <string name="onboarding_source_whoop">WHOOP band</string>
+    <string name="onboarding_source_other">Another device</string>
+    <string name="onboarding_source_none">No wearable</string>
+    <string name="onboarding_other_title">More than WHOOP.</string>
+    <string name="onboarding_other_body">Heart-rate straps (Polar, Wahoo, Coospo, Garmin HRM), Bluetooth gym machines, Garmin watches, Amazfit, Mi Band and the Oura ring (beta) all pair directly.</string>
+    <string name="onboarding_other_watch_note">Watches that don\'t broadcast directly — like a Galaxy Watch — reach MOVA through Health Connect or your account sync. Set those up later under Data Sources.</string>
+    <string name="onboarding_pair_device">Pair a device</string>
+    <string name="onboarding_none_title">No wearable needed.</string>
+    <string name="onboarding_none_body">MOVA builds your picture from connected apps and imports too — WHOOP, Oura, Fitbit, Garmin, Health Connect and more. You\'ll pick your sources in a few steps. Tap Continue when you\'re ready.</string>
 </resources>
