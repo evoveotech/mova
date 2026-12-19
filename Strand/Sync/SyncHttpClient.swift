@@ -25,8 +25,25 @@ actor SyncHttpClient {
         )
     }
 
-    func register(email: String, password: String) async throws -> SyncAuthResponse {
-        let body: [String: Any] = ["email": email, "password": password]
+    /// Registration REQUIRES the clickwrap consents — the server rejects the
+    /// call without both document versions and the age attestation
+    /// (`RegisterRequest` validation). UI collects them before calling this.
+    func register(
+        email: String,
+        password: String,
+        displayName: String?,
+        acceptedTermsVersion: String,
+        acceptedPrivacyVersion: String,
+        ageAttested: Bool
+    ) async throws -> SyncAuthResponse {
+        var body: [String: Any] = [
+            "email": email,
+            "password": password,
+            "acceptedTermsVersion": acceptedTermsVersion,
+            "acceptedPrivacyVersion": acceptedPrivacyVersion,
+            "ageAttested": ageAttested,
+        ]
+        if let displayName, !displayName.isEmpty { body["displayName"] = displayName }
         let resp = try await post("/api/v1/auth/register", body: body, requireAuth: false)
         return try parseAuthResponse(resp)
     }
@@ -35,6 +52,31 @@ actor SyncHttpClient {
         let body: [String: Any] = ["email": email, "password": password]
         let resp = try await post("/api/v1/auth/login", body: body, requireAuth: false)
         return try parseAuthResponse(resp)
+    }
+
+    /// Revokes the refresh token server-side, then clears local credentials.
+    /// Best-effort: a failed call still signs out locally.
+    func logout() async throws {
+        if let rt = auth.refreshToken {
+            let body: [String: Any] = ["refreshToken": rt]
+            _ = try? await post("/api/v1/auth/logout", body: body, requireAuth: false)
+        }
+        auth.clear()
+    }
+
+    func forgotPassword(email: String) async throws {
+        let body: [String: Any] = ["email": email]
+        _ = try await post("/api/v1/auth/password/forgot", body: body, requireAuth: false)
+    }
+
+    func resetPassword(resetToken: String, newPassword: String) async throws {
+        let body: [String: Any] = ["resetToken": resetToken, "newPassword": newPassword]
+        _ = try await post("/api/v1/auth/password/reset", body: body, requireAuth: false)
+    }
+
+    func changePassword(currentPassword: String, newPassword: String) async throws {
+        let body: [String: Any] = ["currentPassword": currentPassword, "newPassword": newPassword]
+        _ = try await post("/api/v1/auth/change-password", body: body, requireAuth: true)
     }
 
     func refresh() async throws -> SyncAuthResponse {
@@ -130,18 +172,33 @@ actor SyncHttpClient {
                 auth.clear()
                 throw SyncError.authFailed
             }
-            guard (200...299).contains(http2.statusCode) else { throw SyncError.httpError(http2.statusCode) }
+            guard (200...299).contains(http2.statusCode) else {
+                throw SyncError.httpError(http2.statusCode, Self.errorMessage(from: response.0))
+            }
             return response.0
         }
 
-        guard (200...299).contains(http.statusCode) else { throw SyncError.httpError(http.statusCode) }
+        guard (200...299).contains(http.statusCode) else {
+            throw SyncError.httpError(http.statusCode, Self.errorMessage(from: response.0))
+        }
         return response.0
+    }
+
+    /// Extracts the server's `{"error": "..."}` / `{"message": "..."}` body so
+    /// callers can show the real reason ("Email already registered") instead
+    /// of a bare status code.
+    private static func errorMessage(from data: Data) -> String? {
+        guard let body = try? JSONDecoder().decode(SyncErrorBody.self, from: data) else { return nil }
+        return body.error ?? body.message
     }
 
     private func parseAuthResponse(_ data: Data) throws -> SyncAuthResponse {
         let parsed = try JSONDecoder().decode(SyncAuthResponse.self, from: data)
         auth.accessToken = parsed.accessToken
         auth.refreshToken = parsed.refreshToken
+        if let email = parsed.email { auth.userEmail = email }
+        if let userId = parsed.userId { auth.userId = userId }
+        if let displayName = parsed.displayName { auth.displayName = displayName }
         return parsed
     }
 
@@ -154,11 +211,22 @@ actor SyncHttpClient {
     }
 }
 
-enum SyncError: Error {
+enum SyncError: Error, LocalizedError {
     case noRefreshToken
     case authFailed
     case invalidResponse
-    case httpError(Int)
+    /// Status code plus the server's decoded `error`/`message` body, when present.
+    case httpError(Int, String?)
+
+    var errorDescription: String? {
+        switch self {
+        case .noRefreshToken: "Session expired — please sign in again."
+        case .authFailed: "Your session was rejected — please sign in again."
+        case .invalidResponse: "The server returned an unreadable response."
+        case let .httpError(code, message):
+            message ?? "Server error \(code)."
+        }
+    }
 }
 
 /// URLSessionDelegate that disables redirect following (security: never

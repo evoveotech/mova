@@ -28,6 +28,16 @@ class SyncCursorStore(context: Context) {
         prefs.edit().putLong("hw_$table", upTo).apply()
     }
 
-    /** Clears all highwater marks (called on account switch or deletion). */
+    /** Returns the last uploaded watermark for the table, or 0 for a full push.
+     * Used by the data source for watermark-driven append-table uploads. */
+    fun getUploadWatermark(table: String): Long = prefs.getLong("ulw_$table", 0L)
+
+    /** Sets the last uploaded watermark after a successful push. */
+    fun setUploadWatermark(table: String, upTo: Long) {
+        prefs.edit().putLong("ulw_$table", upTo).apply()
+    }
+
+    /** Clears all pull highwaters and upload watermarks (called on account
+     * switch, sign-out, or deletion). */
     fun clear() = prefs.edit().clear().apply()
 }

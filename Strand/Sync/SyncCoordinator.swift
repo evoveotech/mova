@@ -29,7 +29,7 @@ struct SyncCoordinator {
         // == Upload phase: push local changes to the server ==
         for table in SyncStreams.all {
             do {
-                let rows = await local.readDirtyRows(table: table, limit: SyncProtocol.maxBatchSize)
+                let rows = try await local.readDirtyRows(table: table, limit: SyncProtocol.maxBatchSize)
                 guard !rows.isEmpty else { continue }
                 var totalInserted = 0
                 for batch in rows.chunked(SyncProtocol.maxBatchSize) {
@@ -54,7 +54,7 @@ struct SyncCoordinator {
                     let resp = try await http.pull(table: table, since: since, limit: SyncProtocol.defaultPageSize)
                     if !resp.rows.isEmpty {
                         let decoded = resp.rows.map { $0.mapValues { $0.value } }
-                        await local.upsertPulledRows(table: table, rows: decoded)
+                        try await local.upsertPulledRows(table: table, rows: decoded)
                         totalPulled += resp.rows.count
                     }
                     since = resp.upTo
@@ -80,15 +80,17 @@ struct SyncSummary {
 
 /// Abstraction over the local data layer (GRDB). The app's existing data layer
 /// implements this so the sync client stays decoupled from the GRDB schema.
+/// All calls may throw — the coordinator catches per-table so one failing
+/// table surfaces in `SyncSummary.errors` without blocking the others.
 protocol SyncLocalDataSource: AnyObject {
     /// Reads rows that need uploading (dirty, not yet synced) for the table.
-    func readDirtyRows(table: String, limit: Int) async -> [[String: Any?]]
+    func readDirtyRows(table: String, limit: Int) async throws -> [[String: Any?]]
 
     /// Marks the given rows as synced (so they are not re-uploaded).
     func markSynced(table: String, rows: [[String: Any?]]) async
 
     /// Upserts server-pulled rows into the local store (local stays authoritative).
-    func upsertPulledRows(table: String, rows: [[String: Any?]]) async
+    func upsertPulledRows(table: String, rows: [[String: Any?]]) async throws
 }
 
 extension Array {

@@ -30,6 +30,16 @@ struct SyncAuthManager {
         set { newValue.map { write("user_email", $0) } ?? delete("user_email") }
     }
 
+    var userId: String? {
+        get { read("user_id") }
+        set { newValue.map { write("user_id", $0) } ?? delete("user_id") }
+    }
+
+    var displayName: String? {
+        get { read("display_name") }
+        set { newValue.map { write("display_name", $0) } ?? delete("display_name") }
+    }
+
     /// True when the user has opted in and configured a server URL + tokens.
     var isConfigured: Bool {
         guard let url = serverURL, !url.isEmpty,
@@ -43,6 +53,8 @@ struct SyncAuthManager {
         delete("access_token")
         delete("refresh_token")
         delete("user_email")
+        delete("user_id")
+        delete("display_name")
     }
 
     // == Keychain helpers ==

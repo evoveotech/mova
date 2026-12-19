@@ -75,6 +75,11 @@ packages:
   ZIPFoundation:
     url: https://github.com/weichsel/ZIPFoundation.git
     exactVersion: 0.9.20
+  # Same exact pin as WhoopStore's Package.swift so SPM resolves one copy; linked directly so the
+  # test bundle can `import GRDB` (app code reaches it transitively through WhoopStore).
+  GRDB:
+    url: https://github.com/groue/GRDB.swift.git
+    exactVersion: 6.29.3
 targets:
   Strand:
     type: application
@@ -199,6 +204,7 @@ targets:
       - package: WhoopProtocol
       - package: WhoopStore
       - package: OuraProtocol
+      - package: GRDB
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

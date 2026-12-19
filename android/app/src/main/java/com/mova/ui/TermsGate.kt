@@ -35,6 +35,13 @@ object Terms {
     const val CURRENT_VERSION = "2.1"
 
     /**
+     * The Privacy Policy version the hosted-sync sign-up attests to
+     * (`acceptedPrivacyVersion` on `POST /auth/register`). Bump when the
+     * policy materially changes. Mirrors iOS `Terms.privacyVersion`.
+     */
+    const val PRIVACY_VERSION = "1.0"
+
+    /**
      * Plain-English summary of the §1–§6 terms — kept identical to the macOS `Terms.points`. Each is
      * a (headline, body) pair of string-resource ids so the gate is localized like the rest of the
      * app (PR #984); the English source wording lives in values/strings.xml, byte-identical to what

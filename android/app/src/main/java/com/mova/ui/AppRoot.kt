@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Alarm
@@ -188,6 +189,9 @@ internal enum class Destination(
     MovaLimitations("mova_limitations", R.string.nav_mova_limitations, Icons.AutoMirrored.Filled.Rule),
     DataSources("data_sources", R.string.nav_data_sources, Icons.Filled.Storage),
     BackupSync("backup_sync", R.string.nav_backup_sync, Icons.Filled.CloudSync),
+    // Opt-in hosted sync account (sign in / sign up / sync status) — reached
+    // from Settings → "Account & sync". Mirrors the iOS Settings entry.
+    HostedSync("hosted_sync", R.string.nav_hosted_sync, Icons.Filled.AccountCircle),
     FusedRecord("fused_record", R.string.nav_fused_record, Icons.AutoMirrored.Filled.CompareArrows),
     Notifications("notifications", R.string.nav_notifications, Icons.Filled.Notifications),
     // The discovered "Other apps" wrist-alert picker: reached ONLY from the Notifications screen's
@@ -775,6 +779,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 composable(Destination.DataSources.route) { DataSourcesScreen(viewModel) }
                 composable(Destination.MovaLimitations.route) { MovaLimitationsScreen() }
                 composable(Destination.BackupSync.route) { BackupSyncScreen() }
+                composable(Destination.HostedSync.route) { SyncAccountScreen() }
                 composable(Destination.Notifications.route) { NotificationsSettingsScreen(viewModel, onOpenOtherApps = { nav.navigate(Destination.OtherApps.route) }) }
                 composable(Destination.OtherApps.route) { OtherAppsScreen(viewModel) }
                 composable(Destination.PowerSaving.route) { PowerSavingScreen(viewModel) }
@@ -784,6 +789,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         onOpenTestCentre = { nav.navigate(Destination.TestCentre.route) },
                         onOpenBackupSync = { nav.navigate(Destination.BackupSync.route) },
                         onOpenSelfHostedPush = { nav.navigate(Destination.SelfHostedPush.route) },
+                        onOpenHostedSync = { nav.navigate(Destination.HostedSync.route) },
                         onOpenStepsCalibration = { nav.navigate(Destination.StepsCalibration.route) },
                     )
                 }

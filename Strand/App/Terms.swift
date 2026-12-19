@@ -7,6 +7,11 @@ import Foundation
 enum Terms {
     static let currentVersion = "2.1"
 
+    /// The Privacy Policy version the hosted-sync sign-up attests to
+    /// (`acceptedPrivacyVersion` on `POST /auth/register`). Bump when the
+    /// policy materially changes. Mirrored on Android by `MovaPrefs`/Terms.
+    static let privacyVersion = "1.0"
+
     /// The load-bearing points the user must accept on first launch — the plain-English summary of
     /// The §1–§6 points below. Kept identical to the Android `Terms.points`. Each is (headline, body).
     /// Wrapped in `String(localized:)` (the `RhythmView.points` pattern) so the gate is localized

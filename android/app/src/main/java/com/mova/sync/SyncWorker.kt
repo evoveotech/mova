@@ -71,5 +71,10 @@ object SyncBridge {
         dataSource = ds
     }
 
-    fun getDataSource(context: Context): SyncLocalDataSource? = dataSource
+    /** The registered data source, lazily falling back to the generic
+     * Room-backed bridge so callers never have to wire anything explicitly. */
+    fun getDataSource(context: Context): SyncLocalDataSource? =
+        dataSource ?: synchronized(this) {
+            dataSource ?: RoomSyncLocalDataSource.create(context).also { dataSource = it }
+        }
 }

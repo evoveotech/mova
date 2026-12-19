@@ -237,6 +237,7 @@ struct SettingsView: View {
     /// iOS environment-diagnostics sheet (device, iOS+build, Data Protection, background refresh,
     /// low-power, sideload + cert expiry). iOS-only; the macOS strap log already carries OS + version.
     @State private var showDiagnostics = false
+    @State private var showHostedSync = false
 
     /// User-initiated GitHub release check behind the About "Check for updates" button.
     @StateObject private var updateChecker = UpdateChecker()
@@ -273,6 +274,7 @@ struct SettingsView: View {
                 #if os(iOS)
                 syncCard.staggeredAppear(index: 6)
                 #endif
+                accountCard.staggeredAppear(index: 7)
 
                 // Lower-frequency sections collapse behind a single default-closed disclosure so the
                 // screen opens at ~6 sections instead of 11. Nothing is removed; every section here
@@ -356,6 +358,9 @@ struct SettingsView: View {
             DiagnosticsSheet(onClose: { showDiagnostics = false })
         }
         #endif
+        .sheet(isPresented: $showHostedSync) {
+            HostedSyncView(repo: model.repo, onClose: { showHostedSync = false })
+        }
     }
 
     // MARK: - Profile
@@ -1781,6 +1786,24 @@ struct SettingsView: View {
         }
     }
     #endif
+
+    // MARK: - Account & hosted sync
+
+    /// Entry point for the opt-in hosted-sync account (sign in / sign up /
+    /// sync status). Cross-platform like the rest of Settings — the sheet
+    /// holds the whole surface.
+    private var accountCard: some View {
+        SettingsSection(
+            icon: "person.crop.circle.badge.checkmark",
+            title: "Account & sync",
+            blurb: "Optional. Sign in to keep a cloud copy and share data between devices — including companion collectors like the Galaxy Watch bridge. Everything works without it."
+        ) {
+            MovaButton("Open account & sync", systemImage: "arrow.right.circle",
+                       kind: .secondary, fullWidth: true) {
+                showHostedSync = true
+            }
+        }
+    }
 
     // MARK: - Backup & restore
 
