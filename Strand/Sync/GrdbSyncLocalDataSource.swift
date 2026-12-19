@@ -10,7 +10,10 @@ import GRDB
 /// keys.
 ///
 /// Upload strategy:
-/// - **Append tables** (anything with an `ts`/`startTs` column, e.g. `hrSample`):
+/// - **Tables with a `synced` flag** (the stream tables, e.g. `hrSample`):
+///   drain `WHERE synced = 0` — the flag migration v5 added for exactly this.
+///   Rows pulled from the server land `synced = 1` so they never echo back.
+/// - **Other append tables** (a `ts`/`startTs` column but no `synced`):
 ///   watermark upload — only rows newer than the last uploaded timestamp.
 /// - **Mutable tables** (`dailyMetric`, `sleepSession`, …): full re-upload
 ///   each pass. Day-keyed tables are small and rows get *edited* (a watermark
@@ -36,6 +39,18 @@ final class GrdbSyncLocalDataSource: SyncLocalDataSource {
         let info = try await tableInfo(mobile)
         guard !info.columns.isEmpty else { return [] }
 
+        if info.hasSynced {
+            let order = info.columns.first(where: { Self.watermarkColumns.contains($0.name) }).map { " ORDER BY \"\($0.name)\"" } ?? ""
+            let raw = try await dbWriter.read { db in
+                try Row.fetchAll(
+                    db,
+                    sql: "SELECT * FROM \"\(mobile)\" WHERE synced = 0\(order) LIMIT ?",
+                    arguments: [limit]
+                )
+            }
+            return raw.map { SyncNameMap.toWireRow(dictionary(from: $0)) }
+        }
+
         if let watermarkColumn = info.columns.first(where: { Self.watermarkColumns.contains($0.name) }) {
             let raw = try await dbWriter.read { [cursors] db in
                 try Row.fetchAll(
@@ -56,10 +71,31 @@ final class GrdbSyncLocalDataSource: SyncLocalDataSource {
 
     func markSynced(table: String, rows: [[String: Any?]]) async {
         let mobile = SyncNameMap.mobileTable(table)
-        // Only watermark-driven (append) tables have a cursor to advance; the
-        // mutable-table full re-upload makes its own progress each pass.
-        guard let info = try? await tableInfo(mobile),
-              let watermarkColumn = info.columns.first(where: { Self.watermarkColumns.contains($0.name) }) else { return }
+        guard let info = try? await tableInfo(mobile) else { return }
+
+        if info.hasSynced {
+            // Flip the dirty flag on exactly the uploaded rows (matched by
+            // primary key). `IS ?` keeps the comparison NULL-safe.
+            let pk = info.pkColumns
+            guard !pk.isEmpty else { return }
+            let whereClause = pk.map { "\"\($0)\" IS ?" }.joined(separator: " AND ")
+            try? await dbWriter.write { db in
+                for row in rows {
+                    let args: [DatabaseValueConvertible?] = pk.map {
+                        Self.convert(row[SyncNameMap.camelToSnake($0)] ?? nil)
+                    }
+                    try db.execute(
+                        sql: "UPDATE \"\(mobile)\" SET synced = 1 WHERE \(whereClause)",
+                        arguments: StatementArguments(args)
+                    )
+                }
+            }
+            return
+        }
+
+        // Watermark-driven tables are the only other kind with a cursor to
+        // advance; the mutable-table full re-upload makes its own progress.
+        guard let watermarkColumn = info.columns.first(where: { Self.watermarkColumns.contains($0.name) }) else { return }
         let wire = SyncNameMap.camelToSnake(watermarkColumn.name)
         var max: Int64 = cursors.getUploadWatermark(table)
         for row in rows {
@@ -80,7 +116,10 @@ final class GrdbSyncLocalDataSource: SyncLocalDataSource {
 
         try await dbWriter.write { db in
             for row in rows {
-                let local = SyncNameMap.toLocalRow(row).filter { known.contains($0.key) }
+                var local = SyncNameMap.toLocalRow(row).filter { known.contains($0.key) }
+                // A pulled row is by definition synced — flag it locally so the
+                // next upload pass doesn't echo it straight back to the server.
+                if info.hasSynced { local["synced"] = 1 }
                 let keys = local.keys.sorted()
                 guard !keys.isEmpty else { continue }
                 let cols = keys.map { "\"\($0)\"" }.joined(separator: ", ")
@@ -101,8 +140,13 @@ final class GrdbSyncLocalDataSource: SyncLocalDataSource {
     private static let watermarkColumns = ["ts", "startTs", "endTs", "takenAt", "addedAt", "capturedAt"]
 
     private struct TableInfo {
-        struct Column { let name: String }
+        struct Column { let name: String; let pkRank: Int }
         let columns: [Column]
+        var hasSynced: Bool { columns.contains { $0.name == "synced" } }
+        /// Primary-key columns ordered by their position in the key.
+        var pkColumns: [String] {
+            columns.filter { $0.pkRank > 0 }.sorted { $0.pkRank < $1.pkRank }.map(\.name)
+        }
     }
 
     private func tableInfo(_ mobileTable: String) async throws -> TableInfo {
@@ -111,10 +155,16 @@ final class GrdbSyncLocalDataSource: SyncLocalDataSource {
         }
         // A GRDB Row is a collection of (columnName, DatabaseValue) pairs.
         return TableInfo(columns: rows.compactMap { row in
-            for (name, value) in row where name == "name" {
-                if case .string(let column) = value.storage { return TableInfo.Column(name: column) }
+            var name: String?
+            var pkRank = 0
+            for (key, value) in row {
+                switch key {
+                case "name": if case .string(let s) = value.storage { name = s }
+                case "pk": if case .int64(let n) = value.storage { pkRank = Int(n) }
+                default: break
+                }
             }
-            return nil
+            return name.map { TableInfo.Column(name: $0, pkRank: pkRank) }
         })
     }
 

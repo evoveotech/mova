@@ -134,7 +134,13 @@ actor SyncHttpClient {
     }
 
     private func buildRequest(_ path: String, method: String, body: Data?, requireAuth: Bool) -> URLRequest {
-        var request = URLRequest(url: config.serverURL.appendingPathComponent(path))
+        // `path` may embed a query string (e.g. /sync/pull?table=…); joining it
+        // through appendingPathComponent would percent-encode the `?` and
+        // `&` into the path, so concatenate on the raw string instead.
+        let base = config.serverURL.absoluteString.hasSuffix("/")
+            ? String(config.serverURL.absoluteString.dropLast())
+            : config.serverURL.absoluteString
+        var request = URLRequest(url: URL(string: base + path)!)
         request.httpMethod = method
         request.setValue(config.protocolVersion, forHTTPHeaderField: SyncProtocol.versionHeader)
         request.setValue("application/json", forHTTPHeaderField: "Accept")

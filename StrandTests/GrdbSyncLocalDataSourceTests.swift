@@ -21,6 +21,11 @@ final class GrdbSyncLocalDataSourceTests: XCTestCase {
                 CREATE TABLE dailyMetric (deviceId TEXT NOT NULL, day TEXT NOT NULL, steps INTEGER,
                                           PRIMARY KEY (deviceId, day))
                 """)
+            try db.execute(sql: """
+                CREATE TABLE event (deviceId TEXT NOT NULL, ts INTEGER NOT NULL, kind TEXT,
+                                    synced INTEGER NOT NULL DEFAULT 0,
+                                    PRIMARY KEY (deviceId, ts))
+                """)
         }
         source = GrdbSyncLocalDataSource(
             dbWriter: db,
@@ -99,6 +104,32 @@ final class GrdbSyncLocalDataSourceTests: XCTestCase {
         let second = try await source.readDirtyRows(table: "daily_metric", limit: 100)
         XCTAssertEqual(second.count, 1)
         XCTAssertEqual((second[0]["steps"] as? Int64) ?? (second[0]["steps"] as? Int).map(Int64.init), 5000)
+    }
+
+    func testSyncedFlagDrainsOnceAndPulledRowsDontEcho() async throws {
+        // Two locally-written rows (synced defaults to 0) drain once.
+        try await db.write { db in
+            for ts in 1...2 {
+                try db.execute(sql: "INSERT INTO event (deviceId, ts, kind) VALUES ('w', ?, 'x')",
+                               arguments: [ts])
+            }
+        }
+        let dirty = try await source.readDirtyRows(table: "event", limit: 100)
+        XCTAssertEqual(dirty.count, 2)
+
+        await source.markSynced(table: "event", rows: dirty)
+
+        // Pulled rows land synced=1 locally — they must never echo back.
+        try await source.upsertPulledRows(table: "event", rows: [[
+            "device_id": "galaxy-watch", "ts": 9, "kind": "remote", "synced": 0,
+        ]])
+        // One genuinely new local row stays dirty.
+        try await db.write { db in
+            try db.execute(sql: "INSERT INTO event (deviceId, ts, kind) VALUES ('w', 10, 'y')")
+        }
+        let next = try await source.readDirtyRows(table: "event", limit: 100)
+        XCTAssertEqual(next.count, 1)
+        XCTAssertEqual((next[0]["ts"] as? Int64) ?? (next[0]["ts"] as? Int).map(Int64.init), 10)
     }
 
     // MARK: - Row reading helpers

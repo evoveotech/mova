@@ -14,8 +14,11 @@ import kotlinx.coroutines.withContext
  * `INSERT OR REPLACE` upserts on the mirrored natural keys.
  *
  * Upload strategy:
- *  - Append tables (anything with a `ts`/`startTs` column): watermark upload —
- *    only rows newer than the last uploaded timestamp.
+ *  - Tables with a `synced` flag (the stream tables, e.g. `hrSample`): drain
+ *    `WHERE synced = 0` — the flag the Room schema carries for exactly this.
+ *    Rows pulled from the server land `synced = 1` so they never echo back.
+ *  - Other append tables (a `ts`/`startTs` column but no `synced`): watermark
+ *    upload — only rows newer than the last uploaded timestamp.
  *  - Mutable/day-keyed tables (`dailyMetric`, `sleepSession`, …): full
  *    re-upload each pass — rows get edited, and the server upserts on the
  *    natural key anyway.
@@ -30,11 +33,14 @@ class RoomSyncLocalDataSource(
     override suspend fun readDirtyRows(table: String, limit: Int): List<Map<String, Any?>> =
         withContext(Dispatchers.IO) {
             val mobile = SyncNameMap.mobileTable(table)
-            val columns = tableColumns(mobile)
-            if (columns.isEmpty()) return@withContext emptyList()
+            val info = tableInfo(mobile)
+            if (info.columns.isEmpty()) return@withContext emptyList()
 
-            val watermarkColumn = columns.firstOrNull { it in WATERMARK_COLUMNS }
-            val rows = if (watermarkColumn != null) {
+            val watermarkColumn = info.columns.firstOrNull { it in WATERMARK_COLUMNS }
+            val rows = if (info.hasSynced) {
+                val order = watermarkColumn?.let { " ORDER BY \"$it\"" } ?: ""
+                db.query("SELECT * FROM \"$mobile\" WHERE synced = 0$order LIMIT ?", arrayOf<Any>(limit))
+            } else if (watermarkColumn != null) {
                 db.query(
                     "SELECT * FROM \"$mobile\" WHERE \"$watermarkColumn\" > ? ORDER BY \"$watermarkColumn\" LIMIT ?",
                     arrayOf<Any>(cursors.getUploadWatermark(table), limit),
@@ -52,7 +58,26 @@ class RoomSyncLocalDataSource(
     override suspend fun markSynced(table: String, rows: List<Map<String, Any?>>) =
         withContext(Dispatchers.IO) {
             val mobile = SyncNameMap.mobileTable(table)
-            val watermarkColumn = tableColumns(mobile).firstOrNull { it in WATERMARK_COLUMNS } ?: return@withContext
+            val info = tableInfo(mobile)
+
+            if (info.hasSynced) {
+                // Flip the dirty flag on exactly the uploaded rows (matched by
+                // primary key). `IS ?` keeps the comparison NULL-safe.
+                val pk = info.pkColumns
+                if (pk.isEmpty()) return@withContext
+                val whereClause = pk.joinToString(" AND ") { "\"$it\" IS ?" }
+                for (row in rows) {
+                    db.execSQL(
+                        "UPDATE \"$mobile\" SET synced = 1 WHERE $whereClause",
+                        pk.map { bind(row[SyncNameMap.camelToSnake(it)]) }.toTypedArray(),
+                    )
+                }
+                return@withContext
+            }
+
+            // Watermark-driven tables are the only other kind with a cursor to
+            // advance; the mutable-table full re-upload makes its own progress.
+            val watermarkColumn = info.columns.firstOrNull { it in WATERMARK_COLUMNS } ?: return@withContext
             val wire = SyncNameMap.camelToSnake(watermarkColumn)
             var max = cursors.getUploadWatermark(table)
             for (row in rows) {
@@ -65,12 +90,15 @@ class RoomSyncLocalDataSource(
     override suspend fun upsertPulledRows(table: String, rows: List<Map<String, Any?>>) =
         withContext(Dispatchers.IO) {
             val mobile = SyncNameMap.mobileTable(table)
-            val known = tableColumns(mobile)
-            if (known.isEmpty()) return@withContext
-            val knownSet = known.toSet()
+            val info = tableInfo(mobile)
+            if (info.columns.isEmpty()) return@withContext
+            val knownSet = info.columns.toSet()
 
             for (row in rows) {
-                val local = SyncNameMap.toLocalRow(row).filterKeys { it in knownSet }
+                val local = SyncNameMap.toLocalRow(row).filterKeys { it in knownSet }.toMutableMap()
+                // A pulled row is by definition synced — flag it locally so the
+                // next upload pass doesn't echo it straight back to the server.
+                if (info.hasSynced) local["synced"] = 1L
                 val keys = local.keys.sorted()
                 if (keys.isEmpty()) continue
                 val cols = keys.joinToString(", ") { "\"$it\"" }
@@ -88,13 +116,27 @@ class RoomSyncLocalDataSource(
      * mutable tables intentionally absent — they take the full-upload path. */
     private val WATERMARK_COLUMNS = listOf("ts", "startTs", "endTs", "takenAt", "addedAt", "capturedAt")
 
-    private fun tableColumns(mobileTable: String): List<String> {
-        val out = mutableListOf<String>()
+    private data class Column(val name: String, val pkRank: Int)
+
+    private class TableInfo(val columns: List<String>, private val pk: List<Column>) {
+        val hasSynced: Boolean get() = "synced" in columns
+        /** Primary-key columns ordered by their position in the key. */
+        val pkColumns: List<String> get() = pk.filter { it.pkRank > 0 }.sortedBy { it.pkRank }.map { it.name }
+    }
+
+    private fun tableInfo(mobileTable: String): TableInfo {
+        val columns = mutableListOf<String>()
+        val pk = mutableListOf<Column>()
         db.query("PRAGMA table_info(\"$mobileTable\")").use { c ->
             val nameIdx = c.getColumnIndex("name")
-            while (c.moveToNext()) out.add(c.getString(nameIdx))
+            val pkIdx = c.getColumnIndex("pk")
+            while (c.moveToNext()) {
+                val name = c.getString(nameIdx)
+                columns.add(name)
+                pk.add(Column(name, c.getInt(pkIdx)))
+            }
         }
-        return out
+        return TableInfo(columns, pk)
     }
 
     private fun readRow(cursor: android.database.Cursor): Map<String, Any?> {
