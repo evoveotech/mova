@@ -3,14 +3,14 @@ import XCTest
 
 final class EnergyBalanceTests: XCTestCase {
     func testNetIsIntakeMinusBurned() {
-        let d = EnergyBalance.days(burned: [("2026-12-01", 2500)], intake: [("2026-12-01", 2000)],
+        let d = EnergyBalance.days(burned: [("2026-12-01", 2500)], intake: [("2026-12-01", 2000)], fallbackIntake: [],
                                    from: "2026-12-01", to: "2026-12-01")
         XCTAssertEqual(d, [EnergyDay(day: "2026-12-01", burned: 2500, intake: 2000)])
         XCTAssertEqual(d[0].net ?? 0, -500, accuracy: 0.001)
     }
 
     func testMissingIntakeHasNoNet() {
-        let d = EnergyBalance.days(burned: [("2026-12-01", 2500)], intake: [],
+        let d = EnergyBalance.days(burned: [("2026-12-01", 2500)], intake: [], fallbackIntake: [],
                                    from: "2026-12-01", to: "2026-12-01")
         XCTAssertNil(d[0].net)
         XCTAssertEqual(d[0].burned ?? 0, 2500, accuracy: 0.001)
@@ -24,7 +24,7 @@ final class EnergyBalanceTests: XCTestCase {
     }
 
     func testFillsEveryDayInRange() {
-        let d = EnergyBalance.days(burned: [("2026-12-02", 2400)], intake: [],
+        let d = EnergyBalance.days(burned: [("2026-12-02", 2400)], intake: [], fallbackIntake: [],
                                    from: "2026-12-01", to: "2026-12-03")
         XCTAssertEqual(d.map(\.day), ["2026-12-01", "2026-12-02", "2026-12-03"])
         XCTAssertNil(d[0].burned)
@@ -32,7 +32,7 @@ final class EnergyBalanceTests: XCTestCase {
     }
 
     func testFillsAcrossMonthEnd() {
-        let d = EnergyBalance.days(burned: [], intake: [], from: "2026-11-29", to: "2026-12-02")
+        let d = EnergyBalance.days(burned: [], intake: [], fallbackIntake: [], from: "2026-11-29", to: "2026-12-02")
         XCTAssertEqual(d.map(\.day), ["2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02"])
     }
 

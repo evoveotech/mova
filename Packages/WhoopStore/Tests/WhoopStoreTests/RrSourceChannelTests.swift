@@ -141,7 +141,7 @@ final class RrSourceChannelTests: XCTestCase {
     /// The two enums are pinned to the same raw values on purpose: they are one durable storage code
     /// split across two packages only because `OuraProtocol` does not depend on `WhoopProtocol`.
     func testTheTwoChannelEnumsAgreeCaseForCaseAndCodeForCode() {
-        XCTAssertEqual(OuraIBIChannel.allCases.count, RRSourceChannel.allCases.filter { !$0.isWhoop5Transport }.count)
+        XCTAssertEqual(OuraIBIChannel.allCases.count, RRSourceChannel.allCases.filter { $0.isOura }.count)
         XCTAssertEqual(OuraIBIChannel.allCases.count,
                        RRSourceChannel.allCases.filter { !$0.isWhoop5Transport && $0.rawValue <= 4 }.count)
         for c in OuraIBIChannel.allCases {

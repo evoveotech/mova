@@ -1,18 +1,23 @@
 {
-  "app": "MOVA",
-  "version": "0.1",
-  "generated": "2026-12-19",
-  "note": "Human app-review readiness record — items the automated compliance guard cannot see. Statuses are honest; 'pending' means not yet done.",
-  "checks": [
-    { "id": "privacy-policy", "status": "draft", "notes": "docs/PRIVACY_POLICY.md drafted; needs counsel review + TODO fields filled" },
-    { "id": "terms-of-use", "status": "partial", "notes": "In-app clickwrap gate exists (Terms v2.1); hosted-service ToS not yet published" },
-    { "id": "consent-record", "status": "done", "notes": "Server records terms/privacy version + age attestation at registration (V16 migration)" },
-    { "id": "demo-account", "status": "pending", "notes": "No review demo account provisioned" },
-    { "id": "privacy-labels", "status": "pending", "notes": "App-store privacy nutrition labels must match runtime behavior" },
-    { "id": "screenshots", "status": "pending", "notes": "Store screenshots not prepared" },
-    { "id": "review-notes", "status": "pending", "notes": "Reviewer notes (BLE device requirement, account-free mode) not drafted" },
-    { "id": "trademark", "status": "pending", "notes": "MOVA name clearance undecided (ENTERPRISE-ROLLOUT gate item 6)" },
-    { "id": "health-claims", "status": "ok", "notes": "Not-a-medical-device disclaimer + scope rules enforced in docs and app copy" },
-    { "id": "erasure-path", "status": "done", "notes": "Account deletion anonymizes PII and revokes sessions (server AccountController)" }
-  ]
+  "build": "0.1 (working tree)",
+  "checked_on": "2026-12-19",
+  "enforce": false,
+  "checks": {
+    "demo_account": "todo",
+    "live_backend": "todo",
+    "review_notes": "todo",
+    "screenshots_match_build": "todo",
+    "account_deletion_device_test": "todo",
+    "privacy_labels_match_runtime": "todo",
+    "iap_reachable_by_reviewer": "n/a"
+  },
+  "notes": {
+    "demo_account": "No review demo account provisioned yet.",
+    "live_backend": "server/ is the MOVA-operated backend; the account-free offline path needs no backend, but a hosted deployment for reviewers is not yet confirmed.",
+    "review_notes": "Reviewer notes (BLE device requirement, account-free mode, terms clickwrap gate) not yet drafted.",
+    "screenshots_match_build": "Store screenshots not prepared.",
+    "account_deletion_device_test": "Server-side deletion is implemented (AccountController anonymizes PII and revokes sessions, V16 migration records consent); an end-to-end deletion test on a real device is not yet run.",
+    "privacy_labels_match_runtime": "App-store privacy nutrition labels and Google Data Safety must be declared to match real runtime behavior including SDKs.",
+    "iap_reachable_by_reviewer": "MOVA is free; no in-app purchases or subscriptions exist."
+  }
 }

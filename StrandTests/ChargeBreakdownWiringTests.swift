@@ -25,6 +25,13 @@ final class ChargeBreakdownWiringTests: XCTestCase {
                     exerciseCount: nil)
     }
 
+    /// Mirror of `Repository.chargeBaselines` for a stored-row list: every row here is an "own" row and no
+    /// recalibration epoch is armed (0 = no manual reset, matching `Baselines.*BaselineEpoch` defaults).
+    private func baselines(for days: [DailyMetric], anchor: String) -> ChargeBaselines.Resolved {
+        ChargeBaselines.resolve(imported: [], own: days, anchorDay: anchor,
+                                hrvEpoch: 0, recoveryEpoch: 0)
+    }
+
     /// A history with no banked resting HR folds to `foldHistory`'s synthetic midpoint (about 75 bpm),
     /// which is nobody's resting HR, so the row must be absent. The HRV row still stands, since that
     /// baseline is real. The display day itself carries a reading, so this pins the BASELINE being
@@ -35,7 +42,9 @@ final class ChargeBreakdownWiringTests: XCTestCase {
     func testRhrRowIsAbsentWhenTheRestingHrBaselineIsNotUsable() {
         let history = (1...6).map { day(String(format: "2026-01-%02d", $0), rhr: nil) }
         let today = day("2026-01-07", rhr: 55)
-        let out = ChargeBreakdownWiring.breakdown(days: history + [today], row: today, sleepPerfPercent: 85)
+        let allDays = history + [today]
+        let out = ChargeBreakdownWiring.breakdown(baselines: baselines(for: allDays, anchor: today.day),
+                                                 row: today, sleepPerfPercent: 85)
         let labels = (out?.drivers ?? []).map(\.label)
         XCTAssertTrue(labels.contains("Heart rate variability"),
                       "the HRV baseline is real, so its row must still be there: \(labels)")
@@ -47,7 +56,8 @@ final class ChargeBreakdownWiringTests: XCTestCase {
     /// hides rather than showing fabricated rows.
     func testColdStartHistoryProducesNoBreakdown() {
         let days = [day("2026-01-01"), day("2026-01-02")]
-        XCTAssertNil(ChargeBreakdownWiring.breakdown(days: days, row: days[1], sleepPerfPercent: 85))
+        XCTAssertNil(ChargeBreakdownWiring.breakdown(baselines: baselines(for: days, anchor: days[1].day),
+                                                    row: days[1], sleepPerfPercent: 85))
     }
 
     /// The usable-baseline half of the pair: a real history banks both baselines, so both rows appear and
@@ -55,7 +65,9 @@ final class ChargeBreakdownWiringTests: XCTestCase {
     func testAScoredDayProducesDriverRowsAndATier() {
         let past = (1...10).map { day(String(format: "2026-01-%02d", $0), hrv: 50 + Double($0 % 3)) }
         let today = day("2026-01-20", hrv: 62, rhr: 51, recovery: 64)
-        let out = ChargeBreakdownWiring.breakdown(days: past + [today], row: today, sleepPerfPercent: 85)
+        let allDays = past + [today]
+        let out = ChargeBreakdownWiring.breakdown(baselines: baselines(for: allDays, anchor: today.day),
+                                                 row: today, sleepPerfPercent: 85)
         XCTAssertNotNil(out)
         let labels = (out?.drivers ?? []).map(\.label)
         XCTAssertTrue(labels.contains("Heart rate variability"), "\(labels)")

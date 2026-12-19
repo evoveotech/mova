@@ -27,7 +27,6 @@ final class DayOwnerReadIntegrationTests: XCTestCase {
         if let locked = try registry.dayOwner(day)?.deviceId { return locked }
         let activeId = try registry.activeDeviceId() ?? "my-whoop"
         let ranked: [(id: String, priority: Int)] = try registry.all()
-            .filter { $0.status != .archived }
             .map { d in
                 let isImport = d.sourceKind == .cloudImport || d.sourceKind == .fileImport
                 // Mirrors IntelligenceEngine.resolveDayOwner: activity-file rides rank BELOW whole-day

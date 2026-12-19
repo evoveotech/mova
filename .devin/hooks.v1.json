@@ -5,8 +5,8 @@
       "hooks": [
         {
           "type": "command",
-          "command": "python .devin/hooks/compliance_adapter.py",
-          "timeout": 200
+          "command": "python3 \"$DEVIN_PROJECT_DIR/.devin/hooks/compliance_adapter.py\"",
+          "timeout": 300
         }
       ]
     }

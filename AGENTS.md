@@ -175,6 +175,11 @@ so the same scan runs however a build starts:
 - **Agent hooks:** `.devin/hooks.v1.json` runs `.devin/hooks/compliance_adapter.py` on `exec` calls —
   it translates Devin's payload to the `tool_info.command_line` shape the guard understands, so an
   agent submit command is scanned before it runs. A user-level copy lives in Devin/Windsurf config.
+- **Agent skill:** `.devin/skills/app-store-compliance/SKILL.md` — the full pre-submission audit
+  playbook. Invoke it when a feature touches compliance-relevant surface (new permissions or
+  entitlement keys, a new SDK, tracking/consent flows, payments, store metadata, account deletion,
+  HealthKit/Health Connect data), when preparing a submission, or after a store rejection. The agent
+  can also invoke it on its own; it is the model-triggered half of this gate.
 
 The playbook is **not vendored** — the wrapper resolves it from `~/repositories/app-store-compliance`,
 `$APP_STORE_COMPLIANCE_HOME`, or the installed hooks copy; with none found it skips cleanly (advisory)
@@ -183,7 +188,9 @@ or fails (strict). Levers, weakest-first:
 - **`compliance-waivers.txt`** (repo root) — one finding id per line, `#`-comment carries the reason.
   Waived findings print `[WAIVED]` and count in `Summary. ... waived=N`; they never silently drop.
   Currently waives `APPLE-2.1-STAGING-BACKEND` (the flagged "localhost" strings are the Custom-AI
-  private-endpoint validator, not a backend the app calls). Requires the forked/patched guard.
+  private-endpoint validator, not a backend the app calls). The `evoveotech` fork implements this
+  natively; `compliance_adapter.py` applies the same rule so the agent hook honors waivers even
+  against plain upstream.
 - **`APP_STORE_GUARD_OK=1`** — env or repo variable; lets a run pass with criticals standing. Broader
   and unaudited; prefer waivers.
 - **`MOVA_COMPLIANCE_STRICT=1`** / `--enforce` — makes a missing playbook or criticals fail rather
