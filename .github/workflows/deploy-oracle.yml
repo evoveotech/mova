@@ -54,9 +54,9 @@ jobs:
       ADMIN_BOOTSTRAP_EMAIL: ci-admin@mova.test
       ADMIN_BOOTSTRAP_PASSWORD: ci-bootstrap-password-not-real
       MOVA_ENCRYPTION_MASTER_KEY: ci-test-master-key-for-envelope-encryption
-      DB_URL: jdbc:postgresql://localhost:15432/mova
-      DB_USERNAME: mova
-      DB_PASSWORD: mova
+      TEST_DB_URL: jdbc:postgresql://localhost:15432/mova
+      TEST_DB_USERNAME: mova
+      TEST_DB_PASSWORD: mova
       # The runner box has 1 GB RAM + the prod stack — cap both the Maven JVM
       # and the forked test JVM so the suite can't OOM the VM.
       MAVEN_OPTS: -Xmx512m
