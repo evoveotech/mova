@@ -46,22 +46,9 @@ jobs:
     defaults:
       run:
         working-directory: server
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_DB: mova
-          POSTGRES_USER: mova
-          POSTGRES_PASSWORD: mova
-        ports:
-          # 15432, not 5432: the runner IS the prod VM, whose real Postgres
-          # already owns 127.0.0.1:5432.
-          - 15432:5432
-        options: >-
-          --health-cmd "pg_isready -U mova -d mova"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
+    # No `services:` block — the runner's container detection is broken on this
+    # kernel (/proc/1/cgroup). The CI Postgres is a plain docker container on
+    # port 15432 (prod Postgres owns 5432 on the same box), torn down after.
     env:
       JWT_SECRET: ci-test-secret-key-at-least-256-bits-long-for-HS256
       ADMIN_BOOTSTRAP_EMAIL: ci-admin@mova.test
@@ -80,8 +67,24 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+
+      - name: Start CI Postgres (15432 — prod owns 5432)
+        run: |
+          docker run -d --name ci-pg -p 15432:5432 \
+            -e POSTGRES_DB=mova -e POSTGRES_USER=mova -e POSTGRES_PASSWORD=mova \
+            postgres:16
+          for i in $(seq 1 30); do
+            docker exec ci-pg pg_isready -U mova -d mova && exit 0
+            sleep 2
+          done
+          exit 1
+
       - name: Run tests (Flyway migrations + integration suite)
         run: mvn -B verify -DargLine=-Xmx512m
+
+      - name: Tear down CI Postgres
+        if: always()
+        run: docker rm -f ci-pg || true
 
   deploy:
     needs: test
