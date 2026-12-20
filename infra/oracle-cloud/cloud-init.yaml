@@ -57,6 +57,13 @@ runcmd:
   # --- Firewall ---
   - netfilter-persistent reload
 
+  # --- Swap: 2 GB cushion — the E2.1.Micro has only 1 GB RAM; harmless on A1 ---
+  - fallocate -l 2G /swapfile
+  - chmod 600 /swapfile
+  - mkswap /swapfile
+  - swapon /swapfile
+  - echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
   # --- App dir ---
   - mkdir -p /opt/mova
   - chown -R ubuntu:ubuntu /opt/mova

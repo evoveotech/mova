@@ -44,6 +44,9 @@ services:
       DB_USERNAME: ${DB_USERNAME:-mova}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD required}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET required}
+      # At-rest envelope-encryption master key (per-user DEKs are wrapped with
+      # it). Without it the server logs "insecure dev default" — always set.
+      MOVA_ENCRYPTION_MASTER_KEY: ${MOVA_ENCRYPTION_MASTER_KEY:?MOVA_ENCRYPTION_MASTER_KEY required}
       JWT_ACCESS_TTL_MINUTES: ${JWT_ACCESS_TTL_MINUTES:-15}
       ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:?ADMIN_BOOTSTRAP_EMAIL required}
       ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:?ADMIN_BOOTSTRAP_PASSWORD required}
@@ -72,9 +75,9 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G
-        reservations:
-          memory: 512M
+          # 1G suits the 12 GB A1.Flex; the 1 GB E2.1.Micro needs ~700m so the
+          # OS + Postgres + Caddy keep their headroom (swap file covers peaks).
+          memory: ${SERVER_MEM_LIMIT:-1G}
 
   caddy:
     image: caddy:2-alpine

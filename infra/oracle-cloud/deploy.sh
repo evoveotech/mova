@@ -43,9 +43,12 @@ MOVA_DOMAIN=sync.invito.space
 DB_USERNAME=mova
 DB_PASSWORD=$(openssl rand -hex 24)
 JWT_SECRET=$(openssl rand -hex 32)
+MOVA_ENCRYPTION_MASTER_KEY=$(openssl rand -hex 32)
 ADMIN_BOOTSTRAP_EMAIL=${ADMIN_EMAIL}
 ADMIN_BOOTSTRAP_PASSWORD=$(openssl rand -base64 18 | tr -d '/+=')
 AUTH_RATE_LIMIT=30
+# JVM container cap — 700m for the 1 GB E2.1.Micro; raise to 1G on A1.Flex
+SERVER_MEM_LIMIT=${SERVER_MEM_LIMIT:-1G}
 EOF
   chmod 600 "$ENV_FILE"
   echo "==> Generated $ENV_FILE (admin password inside — store it in a password manager)"
@@ -55,9 +58,22 @@ fi
 # shellcheck disable=SC1090
 source "$ENV_FILE"
 
-# --- 2. Build arm64 image locally ---
-echo "==> Building mova-server:prod (arm64)"
-docker build --platform linux/arm64 -t mova-server:prod "$REPO_ROOT/server"
+# --- 2. Build image for the VM's architecture ---
+ARCH=$($SSH 'uname -m')
+echo "==> VM arch: $ARCH"
+if [[ "$ARCH" == "aarch64" ]]; then
+  docker build --platform linux/arm64 -t mova-server:prod "$REPO_ROOT/server"
+else
+  # amd64: compile the jar natively (fast) then package without emulation
+  if ! ls "$REPO_ROOT/server/target/"mova-server-*.jar >/dev/null 2>&1; then
+    echo "==> Building jar with maven"
+    (cd "$REPO_ROOT/server" && mvn -q -B package -DskipTests)
+  fi
+  CTX=$(mktemp -d)
+  cp "$REPO_ROOT/server/target/"mova-server-*.jar "$CTX/app.jar"
+  docker build --platform linux/amd64 -f "$INFRA_DIR/Dockerfile.prebuilt" -t mova-server:prod "$CTX"
+  rm -rf "$CTX"
+fi
 
 # --- 3. Ship image ---
 echo "==> Shipping image to VM (this is the slow step)"
