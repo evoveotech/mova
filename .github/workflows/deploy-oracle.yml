@@ -1,0 +1,135 @@
+# Deploy the MOVA backend to the Oracle Cloud Always Free VM.
+#
+# Trigger: every push to a deploy branch that touches server/** or
+# infra/oracle-cloud/**, plus manual dispatch (pick any ref to redeploy an
+# older commit = rollback).
+#
+# Flow: integration tests gate the deploy → jar built on the amd64 runner
+# (matches the E2.1.Micro VM, no emulation) → image streamed over SSH
+# (docker save | docker load, no registry) → compose restarts postgres+server.
+# Caddy is intentionally NOT started — HestiaCP owns ports 80/443 on this VM.
+#
+# Required GitHub secrets (repo Settings → Secrets and variables → Actions):
+#   ORACLE_SSH_KEY  — contents of ~/.ssh/mova-oracle (the VM's private key)
+#   ORACLE_VM_HOST  — 149.118.73.78
+# /opt/mova/.env already lives on the VM with all app secrets — the pipeline
+# never ships it (rotating it would invalidate every issued JWT).
+name: Deploy to Oracle VM
+
+on:
+  push:
+    branches: [main, agent/hosted-sync-auth]
+    paths:
+      - 'server/**'
+      - 'infra/oracle-cloud/**'
+      - '.github/workflows/deploy-oracle.yml'
+  workflow_dispatch:
+
+# Never cancel a deploy mid-flight — a half-loaded image leaves the stack down.
+concurrency:
+  group: deploy-oracle
+  cancel-in-progress: false
+
+env:
+  VM_USER: ubuntu
+  COMPOSE: docker compose -f compose.prod.yml --env-file .env
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: mova
+          POSTGRES_USER: mova
+          POSTGRES_PASSWORD: mova
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mova -d mova"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      JWT_SECRET: ci-test-secret-key-at-least-256-bits-long-for-HS256
+      ADMIN_BOOTSTRAP_EMAIL: ci-admin@mova.test
+      ADMIN_BOOTSTRAP_PASSWORD: ci-bootstrap-password-not-real
+      MOVA_ENCRYPTION_MASTER_KEY: ci-test-master-key-for-envelope-encryption
+      DB_URL: jdbc:postgresql://localhost:5432/mova
+      DB_USERNAME: mova
+      DB_PASSWORD: mova
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run tests (Flyway migrations + integration suite)
+        run: mvn -B verify
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build jar (tests already gated above)
+        run: mvn -B -q package -DskipTests
+        working-directory: server
+
+      - name: Build image (amd64 — matches the VM)
+        run: |
+          mkdir ctx
+          cp server/target/mova-server-*.jar ctx/app.jar
+          docker build --platform linux/amd64 \
+            -f infra/oracle-cloud/Dockerfile.prebuilt \
+            -t mova-server:prod -t mova-server:${GITHUB_SHA::8} ctx
+
+      - name: Install SSH key
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          echo "${{ secrets.ORACLE_SSH_KEY }}" > ~/.ssh/mova-oracle
+          chmod 600 ~/.ssh/mova-oracle
+          ssh-keyscan -H "${{ secrets.ORACLE_VM_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Ship image over SSH
+        run: |
+          docker save mova-server:prod | gzip | \
+            ssh -i ~/.ssh/mova-oracle ${VM_USER}@${{ secrets.ORACLE_VM_HOST }} \
+              'gunzip | docker load'
+
+      - name: Update stack files and restart services
+        run: |
+          scp -i ~/.ssh/mova-oracle \
+            infra/oracle-cloud/compose.prod.yml infra/oracle-cloud/Caddyfile \
+            ${VM_USER}@${{ secrets.ORACLE_VM_HOST }}:/opt/mova/
+          ssh -i ~/.ssh/mova-oracle ${VM_USER}@${{ secrets.ORACLE_VM_HOST }} \
+            "cd /opt/mova && ${COMPOSE} up -d postgres server"
+
+      - name: Verify health (slow 1 GB VM — allow ~2 min)
+        run: |
+          ssh -i ~/.ssh/mova-oracle ${VM_USER}@${{ secrets.ORACLE_VM_HOST }} '
+            for i in $(seq 1 24); do
+              if curl -sf http://localhost:8080/actuator/health | grep -q UP; then
+                echo "healthy after ${i}0s"; exit 0
+              fi
+              sleep 5
+            done
+            docker ps --format "table {{.Names}}\t{{.Status}}"
+            docker logs mova-server-1 --tail 30
+            exit 1'
+
+      - name: Public check through Hestia proxy
+        run: |
+          curl -sf -H "Host: 149-118-73-78.sslip.io" \
+            http://${{ secrets.ORACLE_VM_HOST }}/actuator/health
