@@ -19,6 +19,10 @@ services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    # localhost-only: lets host processes (Nextcloud's PHP-FPM) reach the DB
+    # without exposing 5432 to the internet.
+    ports:
+      - "127.0.0.1:5432:5432"
     environment:
       POSTGRES_DB: mova
       POSTGRES_USER: ${DB_USERNAME:-mova}
