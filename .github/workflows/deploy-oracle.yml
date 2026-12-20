@@ -134,14 +134,15 @@ jobs:
           ssh -i ~/.ssh/mova-oracle ${VM_USER}@${{ secrets.ORACLE_VM_HOST }} \
             "cd /opt/mova && ${COMPOSE} up -d postgres server"
 
-      - name: Verify health (slow 1 GB VM — allow ~2 min)
+      - name: Verify health (slow 1 GB VM — allow ~6 min; a fresh boot under
+          test-load took ~3 min before answering)
         run: |
           ssh -i ~/.ssh/mova-oracle ${VM_USER}@${{ secrets.ORACLE_VM_HOST }} '
-            for i in $(seq 1 24); do
+            for i in $(seq 1 36); do
               if curl -sf http://localhost:8080/actuator/health | grep -q UP; then
                 echo "healthy after ${i}0s"; exit 0
               fi
-              sleep 5
+              sleep 10
             done
             docker ps --format "table {{.Names}}\t{{.Status}}"
             docker logs mova-server-1 --tail 30
