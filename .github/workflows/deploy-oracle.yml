@@ -60,6 +60,8 @@ jobs:
       # The runner box has 1 GB RAM + the prod stack — cap both the Maven JVM
       # and the forked test JVM so the suite can't OOM the VM.
       MAVEN_OPTS: -Xmx512m
+      # The in-test JWKS server on this starved box can take >5s to answer.
+      MOVA_OAUTH_JWKS_TIMEOUT_S: "30"
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
