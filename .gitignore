@@ -139,3 +139,4 @@ server/**/*.pem
 server/**/*.p12
 server/**/*.jks
 
+infra/oracle-cloud/OCI-SETUP.md
