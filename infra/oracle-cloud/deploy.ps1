@@ -120,8 +120,11 @@ Write-Host "==> Waiting for health (slow 1 GB VM — allow ~2 min)"
 Invoke-Ssh 'for i in $(seq 1 24); do if curl -sf http://localhost:8080/actuator/health | grep -q UP; then echo "healthy"; exit 0; fi; sleep 5; done; docker ps; docker logs mova-server-1 --tail 30; exit 1'
 Invoke-Ssh 'docker ps --format "table {{.Names}}\t{{.Status}}"'
 
-$health = Invoke-Ssh 'curl -s -o /dev/null -w "%{http_code}" -H "Host: 149-118-73-78.sslip.io" http://localhost/actuator/health'
-if ($health.Trim() -eq '200') {
+# Hestia binds the private IP, not localhost — check through the public URL.
+try {
+    $health = [int](Invoke-WebRequest -Uri "http://149-118-73-78.sslip.io/actuator/health" -UseBasicParsing -TimeoutSec 15).StatusCode
+} catch { $health = 0 }
+if ($health -eq 200) {
     Write-Host ""
     Write-Host "LIVE: http://149-118-73-78.sslip.io is serving the MOVA backend"
     Write-Host "   App: Settings -> Account & sync -> Server -> http://149-118-73-78.sslip.io"
