@@ -1,0 +1,11 @@
+# MOVA backend edge — Let's Encrypt TLS is automatic for $MOVA_DOMAIN once the
+# DNS A record points at the VM and ports 80/443 are open.
+{$MOVA_DOMAIN} {
+	reverse_proxy server:8080
+
+	# Sync uploads are capped server-side at 4 MiB; a matching edge cap keeps
+	# oversized junk from ever reaching the JVM.
+	request_body {
+		max_size 5MB
+	}
+}

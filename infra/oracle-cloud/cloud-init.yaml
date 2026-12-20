@@ -1,0 +1,62 @@
+#cloud-config
+# MOVA backend VM bootstrap — Oracle Cloud Always Free (VM.Standard.A1.Flex, Ubuntu 24.04 aarch64).
+# Paste this ENTIRE file into the "User data" box when creating the instance
+# (Create instance → Show advanced options → Management → User data).
+#
+# What it does:
+#   1. Installs Docker Engine + the Compose plugin.
+#   2. Opens OS-level firewall for HTTP/HTTPS (OCI Ubuntu images ship iptables
+#      rules that only allow established connections + SSH).
+#   3. Creates /opt/mova, owned by the `ubuntu` user — deploy.sh scp's the
+#      compose stack, .env and Caddyfile there and starts it.
+#
+# It deliberately does NOT install the app: the image is shipped over SSH by
+# infra/oracle-cloud/deploy.sh so the private repo never needs credentials on
+# the VM.
+
+package_update: true
+package_upgrade: false
+
+packages:
+  - ca-certificates
+  - curl
+  - gnupg
+  - netfilter-persistent
+
+write_files:
+  # OCI Ubuntu images carry an iptables rule set that rejects inbound traffic
+  # other than SSH. Extend it (don't flush — keep the established-conns rule).
+  - path: /etc/iptables/rules.v4
+    permissions: "0644"
+    content: |
+      *filter
+      :INPUT ACCEPT [0:0]
+      :FORWARD ACCEPT [0:0]
+      :OUTPUT ACCEPT [0:0]
+      -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+      -A INPUT -i lo -j ACCEPT
+      -A INPUT -p tcp -m tcp --dport 22 -j ACCEPT
+      -A INPUT -p tcp -m tcp --dport 80 -j ACCEPT
+      -A INPUT -p tcp -m tcp --dport 443 -j ACCEPT
+      -A INPUT -j REJECT --reject-with icmp-host-unreachable
+      COMMIT
+
+runcmd:
+  # --- Docker Engine (official apt repo, arm64) ---
+  - install -m 0755 -d /etc/apt/keyrings
+  - curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+  - chmod a+r /etc/apt/keyrings/docker.asc
+  - >
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc]
+    https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable"
+    > /etc/apt/sources.list.d/docker.list
+  - apt-get update
+  - apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  - usermod -aG docker ubuntu
+
+  # --- Firewall ---
+  - netfilter-persistent reload
+
+  # --- App dir ---
+  - mkdir -p /opt/mova
+  - chown -R ubuntu:ubuntu /opt/mova
