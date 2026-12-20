@@ -14,6 +14,12 @@
 #   ORACLE_VM_HOST  — 149.118.73.78
 # /opt/mova/.env already lives on the VM with all app secrets — the pipeline
 # never ships it (rotating it would invalidate every issued JWT).
+#
+# Both jobs run on the self-hosted runner `mova-oracle-vm` — a systemd service
+# ON the Oracle VM itself (~/actions-runner, label `oracle`), so the pipeline
+# consumes zero GitHub Actions minutes and needs no separate runner billing.
+# To fall back to GitHub-hosted runners (faster, but needs Actions minutes),
+# change both runs-on values to ubuntu-latest.
 name: Deploy to Oracle VM
 
 on:
@@ -36,7 +42,7 @@ env:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, oracle]
     defaults:
       run:
         working-directory: server
@@ -48,7 +54,9 @@ jobs:
           POSTGRES_USER: mova
           POSTGRES_PASSWORD: mova
         ports:
-          - 5432:5432
+          # 15432, not 5432: the runner IS the prod VM, whose real Postgres
+          # already owns 127.0.0.1:5432.
+          - 15432:5432
         options: >-
           --health-cmd "pg_isready -U mova -d mova"
           --health-interval 5s
@@ -59,9 +67,12 @@ jobs:
       ADMIN_BOOTSTRAP_EMAIL: ci-admin@mova.test
       ADMIN_BOOTSTRAP_PASSWORD: ci-bootstrap-password-not-real
       MOVA_ENCRYPTION_MASTER_KEY: ci-test-master-key-for-envelope-encryption
-      DB_URL: jdbc:postgresql://localhost:5432/mova
+      DB_URL: jdbc:postgresql://localhost:15432/mova
       DB_USERNAME: mova
       DB_PASSWORD: mova
+      # The runner box has 1 GB RAM + the prod stack — cap both the Maven JVM
+      # and the forked test JVM so the suite can't OOM the VM.
+      MAVEN_OPTS: -Xmx512m
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -70,11 +81,13 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Run tests (Flyway migrations + integration suite)
-        run: mvn -B verify
+        run: mvn -B verify -DargLine=-Xmx512m
 
   deploy:
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, oracle]
+    env:
+      MAVEN_OPTS: -Xmx512m
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
