@@ -95,6 +95,9 @@ jobs:
   deploy:
     needs: test
     runs-on: [self-hosted, oracle]
+    # Gated by the `production` environment: a required reviewer must approve
+    # before this job runs on the self-hosted VM.
+    environment: production
     env:
       MAVEN_OPTS: -Xmx512m
     steps:
