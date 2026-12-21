@@ -80,9 +80,13 @@ FAILED=0
 run_floor() {
     label="$1"; floor="$2"; shift 2
     out="$({ "$@"; } 2>&1)"; rc=$?
-    printf '%s\n' "$out" | tail -15
+    if [ "$rc" -ne 0 ]; then
+        # Full output on failure — the failing-test list is the diagnosis.
+        printf '%s\n' "$out"
+        echo "::error::$label failed"; return 1
+    fi
+    printf '%s\n' "$out" | tail -8
     ran="$(printf '%s\n' "$out" | grep -oE 'Ran [0-9]+ test' | grep -oE '[0-9]+' | head -1)"
-    if [ "$rc" -ne 0 ]; then echo "::error::$label failed"; return 1; fi
     if [ "${ran:-0}" -lt "$floor" ]; then
         echo "::error::expected at least $floor $label tests, collected ${ran:-0} — discovery is broken, not the suite"
         return 1
