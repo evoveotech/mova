@@ -20,6 +20,7 @@ that covers it. "Builds and unit tests pass" alone is not enough for BLE work.
 
 ## Checklist
 
+- [ ] `Tools/check.sh` passed locally before pushing (the pre-push hook runs it — if I bypassed with `--no-verify`/`MOVA_SKIP_CHECK=1`, I said so in "How it was tested")
 - [ ] Swift package tests pass for any package I touched (`swift test` in `Packages/<name>`)
 - [ ] Android unit tests pass if I touched `android/` (`./gradlew testFullDebugUnitTest`; after a branch switch add `--no-build-cache --rerun-tasks`, or Gradle may fail classes you never touched)
 - [ ] No new build warnings introduced

@@ -136,6 +136,10 @@ Versions are pinned by the repo — install these before the loops below:
 
 ### Fast local loops
 ```bash
+# THE GATE — local-first verification: the same checks CI runs, enforced
+# before any push. One-time: Tools/install-hooks.sh wires it into `git push`
+# via .githooks/pre-push.
+Tools/check.sh            # diff-scoped gates vs origin/main; --quick | --all | --skip leg
 # Swift packages (fastest; no Xcode, no strap):
 cd Packages/WhoopProtocol && swift build && swift test     # also OuraProtocol
 # Android JVM unit tests (run on Linux/macOS, no device):
