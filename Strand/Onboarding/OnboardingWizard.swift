@@ -3,7 +3,6 @@ import UniformTypeIdentifiers
 import StrandDesign
 import WhoopStore
 import UserNotifications
-import AuthenticationServices
 
 // MARK: - OnboardingWizard
 //
@@ -1206,7 +1205,6 @@ private struct AccountStepInner: View {
     @State private var ageChecked = false
     @State private var termsChecked = false
     @State private var privacyChecked = false
-    @State private var oauthAttested = false
     @State private var error: String?
     @State private var didSignIn = false
 
@@ -1348,32 +1346,12 @@ private struct AccountStepInner: View {
         }
     }
 
-    /// Provider sign-in — the same attestation gate as sign-up (the server needs it
-    /// only when the OAuth login creates the account, but collecting it up front keeps
-    /// the consent record identical whichever path runs).
+    /// Provider sign-in — the shared `SyncOAuthFlow` (consent row + Apple +
+    /// Google buttons + error line), identical to the one the Account & sync
+    /// settings sheet renders, so the OAuth path lives in exactly one place.
     private var oauthCard: some View {
         StrandCard(padding: MovaMetrics.space5) {
-            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
-                oauthAttestRow
-                #if canImport(AuthenticationServices)
-                SignInWithAppleButton(.continue) { request in
-                    request.requestedScopes = [.email, .fullName]
-                } onCompletion: { result in
-                    handleApple(result)
-                }
-                .signInWithAppleButtonStyle(.white)
-                .frame(height: MovaMetrics.controlHeight)
-                .frame(maxWidth: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .disabled(!oauthAttested || store.isBusy)
-                .opacity(oauthAttested ? 1 : 0.5)
-                #endif
-                MovaButton(store.isBusy ? "Signing in…" : "Continue with Google",
-                           systemImage: "g.circle.fill", kind: .secondary, fullWidth: true) {
-                    Task { await runGoogle() }
-                }
-                .disabled(!oauthAttested || store.isBusy)
-            }
+            SyncOAuthFlow(store: store) { didSignIn = true }
         }
     }
 
@@ -1389,26 +1367,6 @@ private struct AccountStepInner: View {
             .foregroundStyle(StrandPalette.textSecondary)
         }
         .buttonStyle(.plain)
-    }
-
-    /// One combined attestation for the OAuth path — a single tap covering the three
-    /// consents (18+, terms version, privacy version) the server records on account
-    /// creation. Separate rows like sign-up's would bury the two buttons under them.
-    private var oauthAttestRow: some View {
-        Button { oauthAttested.toggle() } label: {
-            HStack(alignment: .top, spacing: MovaMetrics.space2 + 2) {
-                Image(systemName: oauthAttested ? "checkmark.square.fill" : "square")
-                    .foregroundStyle(oauthAttested ? StrandPalette.accent : StrandPalette.textTertiary)
-                Text("I am 18 or older and accept the Terms of Use (v\(Terms.currentVersion)) and Privacy Policy (v\(Terms.privacyVersion)) — my health data may be stored on the sync server.")
-                    .font(StrandFont.caption)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .multilineTextAlignment(.leading)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(oauthAttested ? .isSelected : [])
     }
 
     /// The three separate attestations for password sign-up — identical to
@@ -1443,54 +1401,6 @@ private struct AccountStepInner: View {
         }
     }
 
-    private func runGoogle() async {
-        error = nil
-        do {
-            let credential = try await GoogleSignInCoordinator().signIn()
-            error = await store.signInWithOAuth(
-                provider: credential.provider,
-                idToken: credential.idToken,
-                email: credential.email,
-                ageAttested: oauthAttested
-            )
-            if error == nil { didSignIn = true }
-        } catch let oauthError as SyncOAuthError {
-            if oauthError != .cancelled { self.error = oauthError.errorDescription }
-        } catch {
-            self.error = error.localizedDescription
-        }
-    }
-
-    #if canImport(AuthenticationServices)
-    private func handleApple(_ result: Result<ASAuthorization, Error>) {
-        switch result {
-        case .success(let authorization):
-            guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
-                  let tokenData = credential.identityToken,
-                  let idToken = String(data: tokenData, encoding: .utf8) else {
-                error = "Apple returned no identity token."
-                return
-            }
-            // Apple's profile fields (email/fullName) arrive only on the first consent;
-            // the server takes the email from the verified ID token either way.
-            error = nil
-            Task {
-                error = await store.signInWithOAuth(
-                    provider: "apple",
-                    idToken: idToken,
-                    email: credential.email,
-                    ageAttested: oauthAttested
-                )
-                if error == nil { didSignIn = true }
-            }
-        case .failure(let failure):
-            if let authError = failure as? ASAuthorizationError, authError.code == .canceled {
-                return   // user dismissed — nothing to surface
-            }
-            error = failure.localizedDescription
-        }
-    }
-    #endif
 }
 
 /// Copy of HostedSyncView's AttestRow (that one is file-private) — same look, same

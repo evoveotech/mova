@@ -449,6 +449,10 @@ struct RootTabView: View {
             ScreenScaffold(title: "More", subtitle: "Everything else, one tap away",
                            onRefresh: { await repo.refresh() },
                            topBackground: liquidScaffoldSky()) {
+                // The optional MOVA account gets a permanent one-tap home at the top of the
+                // index — it was previously reachable only three taps deep in Settings, so a
+                // user who skipped onboarding had no visible way back to sign-in.
+                AccountEntryCard(repo: repo)
                 moreSection("Insights") {
                     MoreRow("What Moves You", "wand.and.sparkles", .insightsHub)
                     MoreRow("Intelligence", "brain.head.profile", .intelligence)

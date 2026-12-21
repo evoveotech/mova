@@ -1,5 +1,8 @@
 import SwiftUI
 import StrandDesign
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// Hosted sync & account sheet: sign in, create account, and manage the
 /// opt-in cloud sync. Presented from Settings → "Account & sync".
@@ -43,8 +46,10 @@ struct HostedSyncView: View {
                 VStack(alignment: .leading, spacing: MovaMetrics.sectionSpacing) {
                     if store.isSignedIn {
                         accountCard
+                        deviceCard
                         syncCard
                     } else {
+                        oauthCard
                         authCard
                     }
                 }
@@ -96,6 +101,17 @@ struct HostedSyncView: View {
     }
 
     // MARK: - Signed out
+
+    /// Provider sign-in — the same shared flow onboarding's Account step runs
+    /// (`SyncOAuthFlow`), so a user who skipped onboarding can still reach
+    /// Apple/Google sign-in from here.
+    private var oauthCard: some View {
+        SyncSectionCard(icon: "person.badge.key.fill",
+                   title: "Continue with a provider",
+                   blurb: "The fastest way in — Apple or Google signs you in and creates the account on the first visit.") {
+            SyncOAuthFlow(store: store)
+        }
+    }
 
     private var authCard: some View {
         SyncSectionCard(icon: "person.crop.circle.badge.checkmark",
@@ -248,6 +264,36 @@ struct HostedSyncView: View {
         }
     }
 
+    /// "This device" — the account card names the identity; this names the
+    /// install, so a multi-device user can tell which phone/Mac a sync came
+    /// from (the values are client-side display only — the server has no
+    /// device endpoint yet).
+    private var deviceCard: some View {
+        SyncSectionCard(icon: "iphone", title: "This device",
+                   blurb: "Every device you sign into syncs under the same account — this is the one you're on.") {
+            VStack(spacing: MovaMetrics.space2 + 2) {
+                deviceRow("Name", SyncDeviceIdentity.name)
+                deviceRow("Model", SyncDeviceIdentity.model)
+                deviceRow("System", SyncDeviceIdentity.systemVersion)
+                deviceRow("MOVA", SyncDeviceIdentity.appVersion)
+            }
+        }
+    }
+
+    private func deviceRow(_ label: String, _ value: String) -> some View {
+        HStack(spacing: MovaMetrics.space3) {
+            Text(label)
+                .font(StrandFont.caption)
+                .foregroundStyle(StrandPalette.textTertiary)
+                .frame(width: 52, alignment: .leading)
+            Text(value)
+                .font(StrandFont.caption)
+                .foregroundStyle(StrandPalette.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .textSelection(.enabled)
+        }
+    }
+
     private var syncCard: some View {
         SyncSectionCard(icon: "arrow.triangle.2.circlepath", title: "Sync",
                    blurb: "Uploads rows collected here and pulls rows from your other devices — like a Galaxy Watch paired through the bridge. Local data stays authoritative.") {
@@ -393,4 +439,41 @@ private struct SyncFieldChrome: ViewModifier {
 
 private extension View {
     func syncFieldChrome() -> some View { modifier(SyncFieldChrome()) }
+}
+
+/// What the "This device" card shows. Same hardware-identifier trick as
+/// `IOSDiagnostics.machineIdentifier()` (`uname` → `utsname.machine`); on the
+/// Simulator it reports the host arch, which is fine — it's a label, not a key.
+private enum SyncDeviceIdentity {
+    static var name: String {
+        #if os(iOS)
+        return UIDevice.current.name
+        #else
+        return Host.current().localizedName ?? "This Mac"
+        #endif
+    }
+
+    static var model: String {
+        var systemInfo = utsname()
+        uname(&systemInfo)
+        let machine = withUnsafeBytes(of: &systemInfo.machine) { raw -> String in
+            String(cString: raw.bindMemory(to: CChar.self).baseAddress!)
+        }
+        return machine.isEmpty ? "unknown" : machine
+    }
+
+    static var systemVersion: String {
+        #if os(iOS)
+        return "iOS \(UIDevice.current.systemVersion)"
+        #else
+        return "macOS \(ProcessInfo.processInfo.operatingSystemVersionString)"
+        #endif
+    }
+
+    static var appVersion: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        return "\(version) (\(build))"
+    }
 }

@@ -49,6 +49,24 @@ final class HostedSyncStore: ObservableObject {
     var isSignedIn: Bool { phase == .signedIn }
     var isBusy: Bool { if case .busy = phase { return true }; return false }
 
+    /// Re-reads the persisted session from `SyncAuthManager`. Entry-point
+    /// surfaces (the More-tab row, the Today upsell) own a store instance each
+    /// while the Account & sync sheet signs in/out through a DIFFERENT one —
+    /// this lets a surface refresh itself after its sheet dismisses without
+    /// sharing instances across screens.
+    func reloadSession() {
+        serverURL = auth.serverURL ?? ""
+        email = auth.userEmail
+        displayName = auth.displayName
+        if auth.isConfigured {
+            phase = .signedIn
+            rebuildClient()
+        } else {
+            phase = .signedOut
+            http = nil
+        }
+    }
+
     // MARK: - Server URL
 
     /// Sets the server base URL. Signing in saves it alongside the tokens;
