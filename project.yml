@@ -120,11 +120,26 @@ targets:
         # HTTPS endpoints are unaffected. No arbitrary-loads blanket exemption.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+          # TEMPORARY — remove when sync.invito.space gets its Let's Encrypt cert and
+          # MOVA_DEFAULT_SYNC_URL flips to https. Exempts ONLY the current HTTP-only
+          # Oracle test backend so hosted sign-in is testable before then.
+          NSExceptionDomains:
+            149-118-73-78.sslip.io:
+              NSExceptionAllowsInsecureHTTPLoads: true
         # Oura BYO-app OAuth credentials (values come from configFiles above); read at runtime via
         # OuraCredentials.fromBundle. Absent/blank values cleanly disable the Connect-Oura lane.
         OURA_CLIENT_ID: $(OURA_CLIENT_ID)
         OURA_CLIENT_SECRET: $(OURA_CLIENT_SECRET)
         OURA_REDIRECT_URI: $(OURA_REDIRECT_URI)
+        # Hosted-sync "Continue with Google" — the Google OAuth iOS client ID the ASWebAuthenticationSession
+        # flow in SyncOAuth.swift runs against. Empty by default (Config/BundleId.xcconfig); set
+        # MOVA_GOOGLE_CLIENT_ID in gitignored BundleIdSecrets.xcconfig and the same value as the
+        # server's mova.oauth.google-client-id. Blank cleanly reports "not configured" on tap.
+        MovaGoogleClientID: $(MOVA_GOOGLE_CLIENT_ID)
+        # Hosted-sync endpoint baked into the app — operator-managed (MOVA_DEFAULT_SYNC_URL
+        # in the xcconfigs), never user-editable in the UI. Empty = sync stays dormant
+        # until a build ships with a URL.
+        MovaDefaultSyncServerURL: $(MOVA_DEFAULT_SYNC_URL)
         # Registers the mova:// URL scheme so ASWebAuthenticationSession's OAuth redirect
         # (mova://oura/callback) reaches OuraOAuthProvider instead of bouncing off the OS.
         CFBundleURLTypes:
@@ -138,6 +153,10 @@ targets:
         com.apple.security.app-sandbox: true
         com.apple.security.device.bluetooth: true
         com.apple.security.files.user-selected.read-write: true
+        # Sign in with Apple — the hosted-sync OAuth lane in onboarding/Account & sync. Only
+        # honoured by signed builds (ad-hoc strips entitlements, as with the keys above).
+        com.apple.developer.applesignin:
+          - Default
         # Outbound client access — used ONLY by the opt-in, consent-gated, BYOK AI Coach.
         # The ad-hoc distributed build applies NO entitlements (unsigned build + ad-hoc
         # re-sign), so this matters only for a SIGNED/sandboxed build (where the sandbox
@@ -334,6 +353,12 @@ targets:
         # are unaffected, so cloud providers stay TLS. Mirrors the macOS target.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+          # TEMPORARY — remove when sync.invito.space gets its Let's Encrypt cert and
+          # MOVA_DEFAULT_SYNC_URL flips to https. Exempts ONLY the current HTTP-only
+          # Oracle test backend so hosted sign-in is testable before then.
+          NSExceptionDomains:
+            149-118-73-78.sslip.io:
+              NSExceptionAllowsInsecureHTTPLoads: true
         # #155: expose the app's Documents folder to Files/Shortcuts so the user's Siri Shortcut can
         # read the opt-in mova_sync.txt drop file (Apple-Health-free export for sideloaded installs).
         # Both keys are required for the folder to actually appear in Files.
@@ -344,6 +369,15 @@ targets:
         OURA_CLIENT_ID: $(OURA_CLIENT_ID)
         OURA_CLIENT_SECRET: $(OURA_CLIENT_SECRET)
         OURA_REDIRECT_URI: $(OURA_REDIRECT_URI)
+        # Hosted-sync "Continue with Google" — the Google OAuth iOS client ID the ASWebAuthenticationSession
+        # flow in SyncOAuth.swift runs against. Empty by default (Config/BundleId.xcconfig); set
+        # MOVA_GOOGLE_CLIENT_ID in gitignored BundleIdSecrets.xcconfig and the same value as the
+        # server's mova.oauth.google-client-id. Blank cleanly reports "not configured" on tap.
+        MovaGoogleClientID: $(MOVA_GOOGLE_CLIENT_ID)
+        # Hosted-sync endpoint baked into the app — operator-managed (MOVA_DEFAULT_SYNC_URL
+        # in the xcconfigs), never user-editable in the UI. Empty = sync stays dormant
+        # until a build ships with a URL.
+        MovaDefaultSyncServerURL: $(MOVA_DEFAULT_SYNC_URL)
         # Registers the mova:// URL scheme so ASWebAuthenticationSession's OAuth redirect
         # (mova://oura/callback) reaches OuraOAuthProvider instead of bouncing off the OS.
         CFBundleURLTypes:
@@ -358,6 +392,10 @@ targets:
         # Required by HealthKit on iOS 15+ for the observer queries registered by HealthKitBridge.
         com.apple.developer.healthkit.background-delivery: true
         com.apple.developer.healthkit.access: []
+        # Sign in with Apple — the hosted-sync OAuth lane in onboarding/Account & sync. Only
+        # honoured by signed builds; simulator/ad-hoc builds without it surface a plain error.
+        com.apple.developer.applesignin:
+          - Default
         com.apple.security.application-groups:
           - $(APP_GROUP_ID)
     settings:

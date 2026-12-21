@@ -54,6 +54,29 @@ actor SyncHttpClient {
         return try parseAuthResponse(resp)
     }
 
+    /// OIDC sign-in with a provider-issued ID token (Google / Apple). The server verifies
+    /// the token against the provider's JWKS and creates the account on first use — the
+    /// consent fields matter only on that create path (same rule as `register`).
+    func oauth(
+        provider: String,
+        idToken: String,
+        email: String?,
+        acceptedTermsVersion: String,
+        acceptedPrivacyVersion: String,
+        ageAttested: Bool
+    ) async throws -> SyncAuthResponse {
+        var body: [String: Any] = [
+            "provider": provider,
+            "idToken": idToken,
+            "acceptedTermsVersion": acceptedTermsVersion,
+            "acceptedPrivacyVersion": acceptedPrivacyVersion,
+            "ageAttested": ageAttested,
+        ]
+        if let email, !email.isEmpty { body["email"] = email }
+        let resp = try await post("/api/v1/auth/oauth", body: body, requireAuth: false)
+        return try parseAuthResponse(resp)
+    }
+
     /// Revokes the refresh token server-side, then clears local credentials.
     /// Best-effort: a failed call still signs out locally.
     func logout() async throws {

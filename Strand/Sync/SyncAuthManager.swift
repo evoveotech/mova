@@ -10,8 +10,17 @@ import Security
 struct SyncAuthManager {
     private let service = "com.mova.sync"
 
+    /// Resolution order: the build-baked `MovaDefaultSyncServerURL` Info.plist
+    /// value (operator-managed via `MOVA_DEFAULT_SYNC_URL` in the xcconfigs) wins —
+    /// the sync endpoint is an app-configuration decision, not a user one. The
+    /// keychain-stored value is the fallback for builds shipped without a baked
+    /// URL (self-hosters who set one before this change).
     var serverURL: String? {
-        get { read("server_url") }
+        get {
+            if let baked = Bundle.main.object(forInfoDictionaryKey: "MovaDefaultSyncServerURL") as? String,
+               !baked.isEmpty { return baked }
+            return read("server_url")
+        }
         set { newValue.map { write("server_url", $0) } ?? delete("server_url") }
     }
 

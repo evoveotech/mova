@@ -27,7 +27,6 @@ struct HostedSyncView: View {
     @State private var showChangePassword = false
     @State private var currentPassword = ""
     @State private var newPassword = ""
-    @State private var serverURLEdit = ""
 
     private enum Mode { case signIn, signUp }
 
@@ -46,7 +45,6 @@ struct HostedSyncView: View {
                         accountCard
                         syncCard
                     } else {
-                        serverCard
                         authCard
                     }
                 }
@@ -98,27 +96,6 @@ struct HostedSyncView: View {
     }
 
     // MARK: - Signed out
-
-    private var serverCard: some View {
-        SyncSectionCard(icon: "server.rack", title: "Server",
-                   blurb: "The MOVA sync backend to use. Leave it on the hosted default unless you run your own server.") {
-            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
-                TextField("https://sync.example.com", text: $serverURLEdit)
-                    .syncFieldChrome()
-                    #if os(iOS)
-                    .keyboardType(.URL)
-                    .textInputAutocapitalization(.never)
-                    #endif
-                    .autocorrectionDisabled()
-                    .onAppear { serverURLEdit = store.serverURL }
-                    .onSubmit { store.setServerURL(serverURLEdit) }
-                MovaButton("Save server", systemImage: "checkmark", kind: .secondary, fullWidth: true) {
-                    store.setServerURL(serverURLEdit)
-                }
-                .disabled(serverURLEdit.trimmingCharacters(in: .whitespacesAndNewlines) == store.serverURL)
-            }
-        }
-    }
 
     private var authCard: some View {
         SyncSectionCard(icon: "person.crop.circle.badge.checkmark",

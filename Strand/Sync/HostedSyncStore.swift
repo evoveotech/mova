@@ -100,6 +100,32 @@ final class HostedSyncStore: ObservableObject {
         }
     }
 
+    /// Provider sign-in (Google / Apple): the caller runs the native consent flow,
+    /// hands us the provider's OIDC ID token, and the server verifies it against
+    /// the provider's JWKS (`POST /api/v1/auth/oauth`). `ageAttested` comes from the
+    /// UI's consent check — it's only meaningful when the sign-in creates the account.
+    @discardableResult
+    func signInWithOAuth(provider: String, idToken: String, email: String?, ageAttested: Bool) async -> String? {
+        guard let client = clientForAuth() else { return "Enter the sync server address first." }
+        phase = .busy("Signing in…")
+        do {
+            let resp = try await client.oauth(
+                provider: provider,
+                idToken: idToken,
+                email: email,
+                acceptedTermsVersion: Terms.currentVersion,
+                acceptedPrivacyVersion: Terms.privacyVersion,
+                ageAttested: ageAttested
+            )
+            if let email, !email.isEmpty { auth.userEmail = email }
+            finishSignIn(resp)
+            return nil
+        } catch {
+            phase = .signedOut
+            return friendly(error)
+        }
+    }
+
     private func finishSignIn(_ resp: SyncAuthResponse) {
         self.email = auth.userEmail
         self.displayName = auth.displayName ?? resp.displayName
