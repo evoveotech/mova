@@ -36,7 +36,14 @@ class RowLevelSecurityTest extends BaseIntegrationTest {
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate jdbc;
 
-    private static final String JDBC_URL = "jdbc:postgresql://localhost:5432/mova";
+    // Env-overridable like BaseIntegrationTest — the self-hosted runner's prod
+    // Postgres owns 5432; the CI instance lives on TEST_DB_URL.
+    private static final String JDBC_URL = System.getenv().getOrDefault(
+            "TEST_DB_URL", "jdbc:postgresql://localhost:5432/mova");
+    private static final String JDBC_USER =
+            System.getenv().getOrDefault("TEST_DB_USERNAME", "mova");
+    private static final String JDBC_PASSWORD =
+            System.getenv().getOrDefault("TEST_DB_PASSWORD", "mova");
 
     /** Unique-per-run address — the test DB is persistent, so fixed emails collide
      *  with earlier runs ("Email already registered" → 400). */
@@ -88,7 +95,7 @@ class RowLevelSecurityTest extends BaseIntegrationTest {
                 .andExpect(status().isOk());
 
         // Use a direct (non-pooled) connection as mova_app to verify RLS.
-        try (Connection conn = DriverManager.getConnection(JDBC_URL, "mova", "mova")) {
+        try (Connection conn = DriverManager.getConnection(JDBC_URL, JDBC_USER, JDBC_PASSWORD)) {
             conn.createStatement().execute("SET ROLE mova_app");
 
             // No tenant GUC: 0 rows (safe default).
@@ -129,7 +136,7 @@ class RowLevelSecurityTest extends BaseIntegrationTest {
                 userB, uniqueEmail("rls-insert-b@mova.app"));
 
         // As mova_app with tenant = user A, try to insert a row owned by user B.
-        try (Connection conn = DriverManager.getConnection(JDBC_URL, "mova", "mova")) {
+        try (Connection conn = DriverManager.getConnection(JDBC_URL, JDBC_USER, JDBC_PASSWORD)) {
             conn.createStatement().execute("SET ROLE mova_app");
             conn.createStatement().execute("SET app.current_user_id = '" + userA + "'");
             assertThrows(Exception.class, () -> conn.createStatement().execute(

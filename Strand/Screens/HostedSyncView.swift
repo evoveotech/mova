@@ -1,0 +1,479 @@
+import SwiftUI
+import StrandDesign
+#if canImport(UIKit)
+import UIKit
+#endif
+
+/// Hosted sync & account sheet: sign in, create account, and manage the
+/// opt-in cloud sync. Presented from Settings → "Account & sync".
+///
+/// Local-first rules the copy and the behaviour both honour: MOVA works fully
+/// without an account; signing in only adds a secondary cloud copy, and the
+/// on-device store stays authoritative (docs/SCOPE.md, docs/SYNC_PROTOCOL.md).
+///
+/// Mirrored on Android by `SyncAccountScreen`.
+struct HostedSyncView: View {
+    @StateObject private var store: HostedSyncStore
+    let onClose: () -> Void
+
+    @State private var mode: Mode = .signIn
+    @State private var email = ""
+    @State private var password = ""
+    @State private var confirmPassword = ""
+    @State private var displayName = ""
+    @State private var ageChecked = false
+    @State private var termsChecked = false
+    @State private var privacyChecked = false
+    @State private var error: String?
+    @State private var info: String?
+    @State private var showDeleteConfirm = false
+    @State private var showChangePassword = false
+    @State private var currentPassword = ""
+    @State private var newPassword = ""
+
+    private enum Mode { case signIn, signUp }
+
+    init(repo: Repository, onClose: @escaping () -> Void) {
+        _store = StateObject(wrappedValue: HostedSyncStore { await repo.syncLocalDataSource() })
+        self.onClose = onClose
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            Divider().overlay(StrandPalette.hairline)
+            ScrollView {
+                VStack(alignment: .leading, spacing: MovaMetrics.sectionSpacing) {
+                    if store.isSignedIn {
+                        accountCard
+                        deviceCard
+                        syncCard
+                    } else {
+                        oauthCard
+                        authCard
+                    }
+                }
+                .padding(MovaMetrics.screenPadding)
+            }
+        }
+        .background(StrandPalette.surfaceBase.ignoresSafeArea())
+        .confirmationDialog("Delete your account?", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
+            Button("Delete account and cloud data", role: .destructive) {
+                Task {
+                    if let failure = await store.deleteAccount() {
+                        error = failure
+                    } else {
+                        info = "Account deleted. Your on-device data is untouched."
+                    }
+                }
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("This permanently deletes your MOVA account and every row synced to the server. Data on this device stays — nothing local is removed.")
+        }
+        .sheet(isPresented: $showChangePassword) { changePasswordSheet }
+    }
+
+    // MARK: - Header (mirrors DiagnosticsSheet)
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Account & sync")
+                    .font(StrandFont.title2)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                Text(store.isSignedIn
+                     ? "Signed in — your data also lives on the sync server."
+                     : "Optional. MOVA works fully without an account.")
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textTertiary)
+            }
+            Spacer()
+            Button(action: onClose) {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 20))
+                    .foregroundStyle(StrandPalette.textTertiary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Close")
+        }
+        .padding(20)
+    }
+
+    // MARK: - Signed out
+
+    /// Provider sign-in — the same shared flow onboarding's Account step runs
+    /// (`SyncOAuthFlow`), so a user who skipped onboarding can still reach
+    /// Apple/Google sign-in from here.
+    private var oauthCard: some View {
+        SyncSectionCard(icon: "person.badge.key.fill",
+                   title: "Continue with a provider",
+                   blurb: "The fastest way in — Apple or Google signs you in and creates the account on the first visit.") {
+            SyncOAuthFlow(store: store)
+        }
+    }
+
+    private var authCard: some View {
+        SyncSectionCard(icon: "person.crop.circle.badge.checkmark",
+                   title: mode == .signIn ? "Sign in" : "Create account",
+                   blurb: "One account syncs every device you collect from — straps, rings, and companion apps like the Galaxy Watch bridge.") {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                TextField("Email", text: $email)
+                    .syncFieldChrome()
+                    #if os(iOS)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    #endif
+                    .autocorrectionDisabled()
+                if mode == .signUp {
+                    TextField("Display name (optional)", text: $displayName)
+                        .syncFieldChrome()
+                        #if os(iOS)
+                        .textInputAutocapitalization(.words)
+                        #endif
+                }
+                SecureField("Password", text: $password)
+                    .syncFieldChrome()
+                if mode == .signUp {
+                    SecureField("Confirm password", text: $confirmPassword)
+                        .syncFieldChrome()
+                    attestations
+                }
+
+                if let error {
+                    Text(error)
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.statusCritical)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let info {
+                    Text(info)
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.accent)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                if mode == .signIn {
+                    MovaButton(store.isBusy ? "Signing in…" : "Sign in",
+                               systemImage: "arrow.right.circle", kind: .primary, fullWidth: true) {
+                        Task {
+                            error = nil; info = nil
+                            error = await store.signIn(email: email, password: password)
+                        }
+                    }
+                    .disabled(email.isEmpty || password.isEmpty || store.isBusy)
+
+                    HStack {
+                        MovaButton("Forgot password?", kind: .tertiary) {
+                            Task {
+                                error = nil
+                                if let failure = await store.forgotPassword(email: email) {
+                                    error = failure
+                                } else {
+                                    info = "If that email is registered, a reset link is on its way."
+                                }
+                            }
+                        }
+                        .disabled(email.isEmpty || store.isBusy)
+                        Spacer()
+                    }
+
+                    Divider().overlay(StrandPalette.hairline)
+                    MovaButton("New here? Create an account", kind: .secondary, fullWidth: true) {
+                        mode = .signUp; error = nil; info = nil
+                    }
+                } else {
+                    MovaButton(store.isBusy ? "Creating…" : "Create account",
+                               systemImage: "person.badge.plus", kind: .primary, fullWidth: true) {
+                        Task {
+                            error = nil; info = nil
+                            if password != confirmPassword {
+                                error = "Passwords don't match."
+                                return
+                            }
+                            error = await store.signUp(email: email, password: password, displayName: displayName)
+                        }
+                    }
+                    .disabled(!signUpReady || store.isBusy)
+                    MovaButton("Already have an account? Sign in", kind: .secondary, fullWidth: true) {
+                        mode = .signIn; error = nil; info = nil
+                    }
+                }
+            }
+        }
+    }
+
+    /// Clickwrap consents — the three the server's register endpoint requires
+    /// (age, terms version, privacy version). Pattern mirrors the Terms gate.
+    private var attestations: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space2 + 2) {
+            AttestRow(text: "I am 18 or older.", isOn: $ageChecked)
+            AttestRow(text: "I accept the Terms of Use (v\(Terms.currentVersion)).", isOn: $termsChecked)
+            AttestRow(text: "I accept the Privacy Policy (v\(Terms.privacyVersion)) — my health data may be stored on the sync server.", isOn: $privacyChecked)
+        }
+    }
+
+    private var signUpReady: Bool {
+        !email.isEmpty && password.count >= 8 && ageChecked && termsChecked && privacyChecked
+    }
+
+    // MARK: - Signed in
+
+    private var accountCard: some View {
+        SyncSectionCard(icon: "person.crop.circle", title: "Account",
+                   blurb: "Your hosted-sync identity. Local data stays on this device either way.") {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                if let displayName = store.displayName, !displayName.isEmpty {
+                    Text(displayName)
+                        .font(StrandFont.headline)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                }
+                Text(store.email ?? "Signed in")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                Text(store.serverURL)
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .textSelection(.enabled)
+
+                Divider().overlay(StrandPalette.hairline)
+
+                MovaButton("Change password", systemImage: "key", kind: .secondary, fullWidth: true) {
+                    showChangePassword = true
+                }
+                HStack(spacing: MovaMetrics.space3) {
+                    MovaButton("Sign out", kind: .secondary) {
+                        Task { await store.signOut() }
+                    }
+                    Spacer()
+                    MovaButton("Delete account", kind: .destructive) {
+                        showDeleteConfirm = true
+                    }
+                }
+                if let error {
+                    Text(error)
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.statusCritical)
+                }
+                if let info {
+                    Text(info)
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.accent)
+                }
+            }
+        }
+    }
+
+    /// "This device" — the account card names the identity; this names the
+    /// install, so a multi-device user can tell which phone/Mac a sync came
+    /// from (the values are client-side display only — the server has no
+    /// device endpoint yet).
+    private var deviceCard: some View {
+        SyncSectionCard(icon: "iphone", title: "This device",
+                   blurb: "Every device you sign into syncs under the same account — this is the one you're on.") {
+            VStack(spacing: MovaMetrics.space2 + 2) {
+                deviceRow("Name", SyncDeviceIdentity.name)
+                deviceRow("Model", SyncDeviceIdentity.model)
+                deviceRow("System", SyncDeviceIdentity.systemVersion)
+                deviceRow("MOVA", SyncDeviceIdentity.appVersion)
+            }
+        }
+    }
+
+    private func deviceRow(_ label: String, _ value: String) -> some View {
+        HStack(spacing: MovaMetrics.space3) {
+            Text(label)
+                .font(StrandFont.caption)
+                .foregroundStyle(StrandPalette.textTertiary)
+                .frame(width: 52, alignment: .leading)
+            Text(value)
+                .font(StrandFont.caption)
+                .foregroundStyle(StrandPalette.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .textSelection(.enabled)
+        }
+    }
+
+    private var syncCard: some View {
+        SyncSectionCard(icon: "arrow.triangle.2.circlepath", title: "Sync",
+                   blurb: "Uploads rows collected here and pulls rows from your other devices — like a Galaxy Watch paired through the bridge. Local data stays authoritative.") {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                if let last = store.lastSyncAt {
+                    Text("Last synced \(last.formatted(date: .abbreviated, time: .shortened))")
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                } else {
+                    Text("Not synced yet.")
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                }
+                if let summary = store.lastSummary {
+                    let up = summary.uploaded.values.reduce(0, +)
+                    let down = summary.pulled.values.reduce(0, +)
+                    Text("\(up) uploaded · \(down) pulled\(summary.errors.isEmpty ? "" : " · \(summary.errors.count) table errors")")
+                        .font(StrandFont.caption)
+                        .foregroundStyle(summary.errors.isEmpty ? StrandPalette.textSecondary : StrandPalette.statusWarning)
+                }
+                MovaButton("Sync now", systemImage: "arrow.triangle.2.circlepath", kind: .primary, fullWidth: true) {
+                    Task { _ = await store.syncNow() }
+                }
+            }
+        }
+    }
+
+    private var changePasswordSheet: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Change password").font(StrandFont.title2)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                Spacer()
+                Button { showChangePassword = false } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 20))
+                        .foregroundStyle(StrandPalette.textTertiary)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(20)
+            Divider().overlay(StrandPalette.hairline)
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                SecureField("Current password", text: $currentPassword)
+                    .syncFieldChrome()
+                SecureField("New password (8+ characters)", text: $newPassword)
+                    .syncFieldChrome()
+                MovaButton("Update password", systemImage: "checkmark", kind: .primary, fullWidth: true) {
+                    Task {
+                        if let failure = await store.changePassword(current: currentPassword, new: newPassword) {
+                            error = failure
+                        } else {
+                            showChangePassword = false
+                            info = "Password updated."
+                        }
+                    }
+                }
+                .disabled(currentPassword.isEmpty || newPassword.count < 8)
+            }
+            .padding(20)
+            Spacer()
+        }
+        .background(StrandPalette.surfaceBase.ignoresSafeArea())
+    }
+}
+
+// MARK: - Private building blocks (same card language as SettingsSection,
+// which stays private to SettingsView)
+
+private struct SyncSectionCard<Content: View>: View {
+    let icon: String
+    let title: LocalizedStringKey
+    let blurb: LocalizedStringKey
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        StrandCard(padding: MovaMetrics.space5) {
+            VStack(alignment: .leading, spacing: MovaMetrics.space4) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Account").strandOverline()
+                    HStack(spacing: MovaMetrics.space2 + 2) {
+                        Image(systemName: icon)
+                            .foregroundStyle(StrandPalette.accent)
+                            .accessibilityHidden(true)
+                        Text(title)
+                            .font(StrandFont.title2)
+                            .foregroundStyle(StrandPalette.textPrimary)
+                    }
+                }
+                Text(blurb)
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                content()
+            }
+        }
+    }
+}
+
+private struct AttestRow: View {
+    let text: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Button { isOn.toggle() } label: {
+            HStack(alignment: .top, spacing: MovaMetrics.space2 + 2) {
+                Image(systemName: isOn ? "checkmark.square.fill" : "square")
+                    .foregroundStyle(isOn ? StrandPalette.accent : StrandPalette.textTertiary)
+                Text(text)
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// Rounded, neutral field chrome matching the card language — hairline edge,
+/// inset surface fill, body font. A plain modifier rather than a
+/// `TextFieldStyle` so it also fits `SecureField`.
+private struct SyncFieldChrome: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .textFieldStyle(.plain)
+            .font(StrandFont.body)
+            .foregroundStyle(StrandPalette.textPrimary)
+            .padding(.horizontal, 12)
+            .frame(height: MovaMetrics.controlHeight)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(StrandPalette.surfaceInset)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(StrandPalette.hairline, lineWidth: 1)
+                    )
+            )
+    }
+}
+
+private extension View {
+    func syncFieldChrome() -> some View { modifier(SyncFieldChrome()) }
+}
+
+/// What the "This device" card shows. Same hardware-identifier trick as
+/// `IOSDiagnostics.machineIdentifier()` (`uname` → `utsname.machine`); on the
+/// Simulator it reports the host arch, which is fine — it's a label, not a key.
+private enum SyncDeviceIdentity {
+    static var name: String {
+        #if os(iOS)
+        return UIDevice.current.name
+        #else
+        return Host.current().localizedName ?? "This Mac"
+        #endif
+    }
+
+    static var model: String {
+        var systemInfo = utsname()
+        uname(&systemInfo)
+        let machine = withUnsafeBytes(of: &systemInfo.machine) { raw -> String in
+            String(cString: raw.bindMemory(to: CChar.self).baseAddress!)
+        }
+        return machine.isEmpty ? "unknown" : machine
+    }
+
+    static var systemVersion: String {
+        #if os(iOS)
+        return "iOS \(UIDevice.current.systemVersion)"
+        #else
+        return "macOS \(ProcessInfo.processInfo.operatingSystemVersionString)"
+        #endif
+    }
+
+    static var appVersion: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        return "\(version) (\(build))"
+    }
+}

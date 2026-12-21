@@ -1,0 +1,244 @@
+import Foundation
+
+/// UI-facing orchestrator for hosted sync: owns the `SyncAuthManager`
+/// credentials, lazily builds the `SyncHttpClient` once a server URL is set,
+/// and drives `SyncCoordinator` passes. Local-first stays intact — with no
+/// server URL the store is dormant and nothing touches the network.
+///
+/// Mirrored on Android by `HostedSyncController`.
+@MainActor
+final class HostedSyncStore: ObservableObject {
+
+    enum Phase: Equatable {
+        case signedOut
+        case busy(String)          // verb for the in-flight action ("Signing in…")
+        case signedIn
+    }
+
+    @Published private(set) var phase: Phase = .signedOut
+    @Published private(set) var email: String?
+    @Published private(set) var displayName: String?
+    @Published private(set) var serverURL: String
+    @Published private(set) var lastSyncAt: Date?
+    @Published private(set) var lastSummary: SyncSummary?
+    @Published var notice: String?          // transient success/info line for the UI
+
+    private var auth = SyncAuthManager()
+    private var http: SyncHttpClient?
+    private let cursors = SyncCursorStore()
+    /// The local DB handle arrives async (Repository opens WhoopStore lazily).
+    private let localSourceProvider: () async -> SyncLocalDataSource?
+
+    private let lastSyncKey = "mova_sync_last_at"
+
+    /// - Parameter localSourceProvider: supplies the `SyncLocalDataSource`
+    ///   bridging to the on-device store (`Repository.syncLocalDataSource`).
+    init(localSourceProvider: @escaping () async -> SyncLocalDataSource?) {
+        self.localSourceProvider = localSourceProvider
+        self.serverURL = auth.serverURL ?? ""
+        self.email = auth.userEmail
+        self.displayName = auth.displayName
+        let last = UserDefaults.standard.double(forKey: lastSyncKey)
+        if last > 0 { self.lastSyncAt = Date(timeIntervalSince1970: last) }
+        if auth.isConfigured {
+            self.phase = .signedIn
+            rebuildClient()
+        }
+    }
+
+    var isSignedIn: Bool { phase == .signedIn }
+    var isBusy: Bool { if case .busy = phase { return true }; return false }
+
+    /// Re-reads the persisted session from `SyncAuthManager`. Entry-point
+    /// surfaces (the More-tab row, the Today upsell) own a store instance each
+    /// while the Account & sync sheet signs in/out through a DIFFERENT one —
+    /// this lets a surface refresh itself after its sheet dismisses without
+    /// sharing instances across screens.
+    func reloadSession() {
+        serverURL = auth.serverURL ?? ""
+        email = auth.userEmail
+        displayName = auth.displayName
+        if auth.isConfigured {
+            phase = .signedIn
+            rebuildClient()
+        } else {
+            phase = .signedOut
+            http = nil
+        }
+    }
+
+    // MARK: - Server URL
+
+    /// Sets the server base URL. Signing in saves it alongside the tokens;
+    /// changing it while signed in rebuilts the client in place.
+    func setServerURL(_ url: String) {
+        let trimmed = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        serverURL = trimmed
+        guard auth.accessToken != nil else { return }   // signed out: saved for real on sign-in
+        auth.serverURL = trimmed.isEmpty ? nil : trimmed
+        rebuildClient()   // empty URL leaves tokens but makes the client dormant
+    }
+
+    // MARK: - Auth actions
+
+    @discardableResult
+    func signIn(email: String, password: String) async -> String? {
+        guard let client = clientForAuth() else { return "Enter the sync server address first." }
+        phase = .busy("Signing in…")
+        do {
+            let resp = try await client.login(email: email.trimmingCharacters(in: .whitespacesAndNewlines), password: password)
+            auth.userEmail = email
+            finishSignIn(resp)
+            return nil
+        } catch {
+            phase = .signedOut
+            return friendly(error)
+        }
+    }
+
+    @discardableResult
+    func signUp(email: String, password: String, displayName: String) async -> String? {
+        guard let client = clientForAuth() else { return "Enter the sync server address first." }
+        phase = .busy("Creating account…")
+        do {
+            let resp = try await client.register(
+                email: email.trimmingCharacters(in: .whitespacesAndNewlines),
+                password: password,
+                displayName: displayName.isEmpty ? nil : displayName,
+                acceptedTermsVersion: Terms.currentVersion,
+                acceptedPrivacyVersion: Terms.privacyVersion,
+                ageAttested: true
+            )
+            auth.userEmail = email
+            finishSignIn(resp)
+            return nil
+        } catch {
+            phase = .signedOut
+            return friendly(error)
+        }
+    }
+
+    /// Provider sign-in (Google / Apple): the caller runs the native consent flow,
+    /// hands us the provider's OIDC ID token, and the server verifies it against
+    /// the provider's JWKS (`POST /api/v1/auth/oauth`). `ageAttested` comes from the
+    /// UI's consent check — it's only meaningful when the sign-in creates the account.
+    @discardableResult
+    func signInWithOAuth(provider: String, idToken: String, email: String?, ageAttested: Bool) async -> String? {
+        guard let client = clientForAuth() else { return "Enter the sync server address first." }
+        phase = .busy("Signing in…")
+        do {
+            let resp = try await client.oauth(
+                provider: provider,
+                idToken: idToken,
+                email: email,
+                acceptedTermsVersion: Terms.currentVersion,
+                acceptedPrivacyVersion: Terms.privacyVersion,
+                ageAttested: ageAttested
+            )
+            if let email, !email.isEmpty { auth.userEmail = email }
+            finishSignIn(resp)
+            return nil
+        } catch {
+            phase = .signedOut
+            return friendly(error)
+        }
+    }
+
+    private func finishSignIn(_ resp: SyncAuthResponse) {
+        self.email = auth.userEmail
+        self.displayName = auth.displayName ?? resp.displayName
+        phase = .signedIn
+        notice = nil
+        Task { _ = await syncNow() }   // first pull lands companion-device data
+    }
+
+    func signOut() async {
+        _ = try? await http?.logout()
+        resetSession()
+    }
+
+    /// Deletes the server-side account AND local credentials (Apple 5.1.1:
+    /// deletion must be possible in-app without contacting support).
+    @discardableResult
+    func deleteAccount() async -> String? {
+        guard let client = http else { return "Not connected to a server." }
+        do {
+            try await client.deleteAccount()
+            resetSession()
+            return nil
+        } catch {
+            return friendly(error)
+        }
+    }
+
+    @discardableResult
+    func changePassword(current: String, new: String) async -> String? {
+        guard let client = http else { return "Not connected to a server." }
+        do {
+            try await client.changePassword(currentPassword: current, newPassword: new)
+            return nil
+        } catch {
+            return friendly(error)
+        }
+    }
+
+    @discardableResult
+    func forgotPassword(email: String) async -> String? {
+        guard let client = clientForAuth() else { return "Enter the sync server address first." }
+        do {
+            try await client.forgotPassword(email: email.trimmingCharacters(in: .whitespacesAndNewlines))
+            return nil
+        } catch {
+            return friendly(error)
+        }
+    }
+
+    // MARK: - Sync
+
+    /// One full upload→pull pass. Safe to call while signed out (returns a
+    /// no-op summary) — the UI gates the button on `isSignedIn` anyway.
+    @discardableResult
+    func syncNow() async -> SyncSummary {
+        guard let client = http, let local = await localSourceProvider() else {
+            return SyncSummary(uploaded: [:], pulled: [:], errors: [])
+        }
+        let summary = await SyncCoordinator(http: client, cursors: cursors, local: local).syncOnce()
+        let now = Date()
+        lastSyncAt = now
+        lastSummary = summary
+        UserDefaults.standard.set(now.timeIntervalSince1970, forKey: lastSyncKey)
+        return summary
+    }
+
+    // MARK: - Internals
+
+    private func clientForAuth() -> SyncHttpClient? {
+        if let http { return http }
+        guard let url = URL(string: serverURL.trimmingCharacters(in: .whitespacesAndNewlines)),
+              url.scheme == "https" || url.scheme == "http" else { return nil }
+        let client = SyncHttpClient(auth: auth, config: SyncConfig(serverURL: url))
+        http = client
+        return client
+    }
+
+    private func rebuildClient() {
+        http = nil
+        _ = clientForAuth()
+    }
+
+    private func resetSession() {
+        auth.clear()
+        cursors.clear()
+        http = nil
+        phase = .signedOut
+        email = nil
+        displayName = nil
+        lastSummary = nil
+    }
+
+    private func friendly(_ error: Error) -> String {
+        if let syncError = error as? SyncError, let message = syncError.errorDescription { return message }
+        if (error as NSError).domain == NSURLErrorDomain { return "Couldn't reach the server. Check the address and your connection." }
+        return error.localizedDescription
+    }
+}

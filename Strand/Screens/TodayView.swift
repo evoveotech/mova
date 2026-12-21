@@ -1519,6 +1519,11 @@ struct TodayView: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.97)))
                     }
                 }
+                // The optional-account nudge: on iOS this classic Today is the default Home (liquidToday
+                // defaults OFF here, unlike macOS RootView), so the upsell must live in BOTH todays to be
+                // seen on app open. Same position as Liquid's copy: above the reorderable sections, today-
+                // anchored, self-hiding once signed in or dismissed (AccountUpsellPrefs).
+                if selectedDayOffset == 0 { AccountUpsellCard(repo: repo) }
                 // Design Reset: the "New here?" first-run card is off the dashboard for the clean WHOOP
                 // look. The scoring guide stays reachable from the i on each score and in Settings.
                 // The hero rings sit over a WHISPER of time-of-day atmosphere (dawn/day/dusk/night), the

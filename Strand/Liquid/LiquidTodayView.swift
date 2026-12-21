@@ -375,6 +375,12 @@ struct LiquidTodayView: View {
                     // pinned above the reorderable block so an active manual workout is immediately visible
                     // and taps straight through to Live. Renders nothing when no workout is active.
                     ActiveWorkoutIndicatorSection()
+                    // The optional-account nudge — pinned above the reorderable block like the
+                    // alert/workout leaves so sign-up is visible on app open, not buried three
+                    // taps deep in Settings. Self-gates: renders only while signed out, on the
+                    // current day, and until the user dismisses it (AccountUpsellPrefs key is
+                    // shared for the Android twin).
+                    if selectedDayOffset == 0 { AccountUpsellCard(repo: repo) }
                     // #today-layout (parity with Android): every Today section — the Charge/Effort/Rest hero
                     // and Start-session included — renders in the user's saved order. Reorder via the Arrange
                     // sheet (the header's up/down button; native drag rows); the order persists under the

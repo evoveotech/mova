@@ -803,6 +803,14 @@ final class Repository: ObservableObject {
     /// Expose the shared store handle (used by the importer to persist mapped rows).
     func storeHandle() async -> WhoopStore? { await ensureStore() }
 
+    /// The generic hosted-sync bridge over the on-device store, built lazily
+    /// once the store is open. Returns nil until the DB is available — sync
+    /// treats that as a no-op pass rather than an error.
+    func syncLocalDataSource() async -> SyncLocalDataSource? {
+        guard let store = await ensureStore() else { return nil }
+        return GrdbSyncLocalDataSource(dbWriter: store.registryWriter)
+    }
+
     /// CAPTURE-D (#797): the on-device DATA VOLUME read FRESH from the STORE (never the `@Published`
     /// dashboard caches), for the Display & Performance test mode's `dataVolume` line. dbRows is the raw
     /// decoded-stream footprint; importedDays is the count of imported daily-metric rows under the active

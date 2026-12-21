@@ -1,0 +1,208 @@
+package com.mova.sync
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.mova.ui.Terms
+
+/**
+ * UI-facing orchestrator for hosted sync: owns the [SyncAuthManager]
+ * credentials, lazily builds the [SyncHttpClient] once a server URL is set,
+ * and drives [SyncCoordinator] passes. Local-first stays intact — with no
+ * server URL the controller is dormant and nothing touches the network.
+ *
+ * Mirror of iOS `HostedSyncStore`.
+ */
+class HostedSyncController(context: Context) {
+
+    private val appContext = context.applicationContext
+    private val auth = SyncAuthManager(appContext)
+    private val cursors = SyncCursorStore(appContext)
+    private val prefs = appContext.getSharedPreferences("mova_sync_state", Context.MODE_PRIVATE)
+    private var http: SyncHttpClient? = null
+
+    var serverUrl by mutableStateOf(auth.serverUrl ?: "")
+        private set
+    var email by mutableStateOf(auth.userEmail)
+        private set
+    var displayName by mutableStateOf(auth.displayName)
+        private set
+    var signedIn by mutableStateOf(auth.isConfigured)
+        private set
+    var busy by mutableStateOf(false)
+        private set
+    var lastSyncAtMs by mutableLongStateOf(prefs.getLong(KEY_LAST_SYNC, 0L))
+        private set
+    var lastUploaded by mutableStateOf<Int?>(null)
+        private set
+    var lastPulled by mutableStateOf<Int?>(null)
+        private set
+    var lastErrorCount by mutableStateOf(0)
+        private set
+
+    init {
+        if (auth.isConfigured) rebuildClient()
+    }
+
+    // MARK: - Server URL
+
+    /** Sets the server base URL. Signing in saves it alongside the tokens;
+     * changing it while signed in rebuilds the client in place. */
+    fun updateServerUrl(url: String) {
+        val trimmed = url.trim()
+        serverUrl = trimmed
+        if (auth.accessToken == null) return   // signed out: saved for real on sign-in
+        auth.serverUrl = trimmed.ifBlank { null }
+        rebuildClient()   // empty URL leaves tokens but makes the client dormant
+    }
+
+    // MARK: - Auth actions
+
+    suspend fun signIn(email: String, password: String): String? {
+        val client = clientForAuth() ?: return "Enter the sync server address first."
+        busy = true
+        val result = client.login(email.trim(), password)
+        busy = false
+        return result.fold(
+            onSuccess = {
+                auth.userEmail = email.trim()
+                finishSignIn()
+                null
+            },
+            onFailure = { friendly(it) },
+        )
+    }
+
+    suspend fun signUp(email: String, password: String, displayName: String): String? {
+        val client = clientForAuth() ?: return "Enter the sync server address first."
+        busy = true
+        val result = client.register(
+            email = email.trim(),
+            password = password,
+            displayName = displayName.ifBlank { null },
+            acceptedTermsVersion = Terms.CURRENT_VERSION,
+            acceptedPrivacyVersion = Terms.PRIVACY_VERSION,
+            ageAttested = true,
+        )
+        busy = false
+        return result.fold(
+            onSuccess = {
+                auth.userEmail = email.trim()
+                finishSignIn()
+                null
+            },
+            onFailure = { friendly(it) },
+        )
+    }
+
+    private fun finishSignIn() {
+        email = auth.userEmail
+        displayName = auth.displayName
+        signedIn = true
+    }
+
+    suspend fun signOut() {
+        http?.logout()
+        resetSession()
+    }
+
+    /** Deletes the server-side account AND local credentials (Play policy:
+     * deletion must be possible in-app without contacting support). */
+    suspend fun deleteAccount(): String? {
+        val client = http ?: return "Not connected to a server."
+        return client.deleteAccount().fold(
+            onSuccess = { resetSession(); null },
+            onFailure = { friendly(it) },
+        )
+    }
+
+    suspend fun changePassword(current: String, new: String): String? {
+        val client = http ?: return "Not connected to a server."
+        return client.changePassword(current, new).fold(
+            onSuccess = { null },
+            onFailure = { friendly(it) },
+        )
+    }
+
+    suspend fun forgotPassword(email: String): String? {
+        val client = clientForAuth() ?: return "Enter the sync server address first."
+        return client.forgotPassword(email.trim()).fold(
+            onSuccess = { null },
+            onFailure = { friendly(it) },
+        )
+    }
+
+    // MARK: - Sync
+
+    /** One full upload→pull pass. Safe while signed out (returns no-op). */
+    suspend fun syncNow(): SyncSummary {
+        val client = http ?: return SyncSummary(emptyMap(), emptyMap(), emptyList())
+        val local = SyncBridge.getDataSource(appContext)
+            ?: return SyncSummary(emptyMap(), emptyMap(), emptyList())
+        val summary = SyncCoordinator(client, cursors, local).syncOnce()
+        lastSyncAtMs = System.currentTimeMillis()
+        prefs.edit().putLong(KEY_LAST_SYNC, lastSyncAtMs).apply()
+        lastUploaded = summary.uploaded.values.sum()
+        lastPulled = summary.pulled.values.sum()
+        lastErrorCount = summary.errors.size
+        return summary
+    }
+
+    /** Schedules the periodic background sync worker once signed in, and
+     * cancels it on sign-out. Called by the account screen after auth changes. */
+    fun ensureWorkerScheduled() = SyncWorkerScheduler.schedule(appContext)
+    fun cancelWorker() = SyncWorkerScheduler.cancel(appContext)
+
+    // MARK: - Internals
+
+    private fun clientForAuth(): SyncHttpClient? {
+        http?.let { return it }
+        val url = serverUrl.trim()
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return null
+        val client = SyncHttpClient(auth, SyncConfig(serverUrl = url))
+        http = client
+        return client
+    }
+
+    private fun rebuildClient() {
+        http = null
+        clientForAuth()
+    }
+
+    private fun resetSession() {
+        auth.clear()
+        cursors.clear()
+        http = null
+        signedIn = false
+        email = null
+        displayName = null
+        lastUploaded = null
+        lastPulled = null
+        lastErrorCount = 0
+        cancelWorker()
+    }
+
+    private fun friendly(error: Throwable): String {
+        val msg = error.message ?: return "Something went wrong. Try again."
+        return when {
+            msg.startsWith("HTTP 401") -> "Wrong email or password."
+            msg.startsWith("HTTP ") -> msg.removePrefix("HTTP ").substringAfter(": ", msg)
+            error is java.io.IOException -> "Couldn't reach the server. Check the address and your connection."
+            else -> msg
+        }
+    }
+
+    companion object {
+        private const val KEY_LAST_SYNC = "last_sync_at"
+
+        /** Shared instance for the process — the account screen and any
+         * background trigger both act on the same session. */
+        @Volatile private var shared: HostedSyncController? = null
+        fun shared(context: Context): HostedSyncController =
+            shared ?: synchronized(this) {
+                shared ?: HostedSyncController(context).also { shared = it }
+            }
+    }
+}

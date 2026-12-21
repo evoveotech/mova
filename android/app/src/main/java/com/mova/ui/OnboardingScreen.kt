@@ -218,6 +218,12 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
     }
 }
 
+/// How the user collects on the Connect step. WHOOP stays the lead (MOVA's primary
+/// band) but onboarding serves every source: a second wearable through the shared
+/// device wizard, or no hardware at all — apps and imports come a few steps later.
+/// Mirrors the macOS onboarding's `ScanStep.SourceKind`.
+private enum class ConnectSource { Whoop, OtherDevice, NoWearable }
+
 private enum class OnboardingPage(val ctaRes: Int) {
     Welcome(R.string.onboarding_cta_begin),
     WhatItDoes(R.string.onboarding_cta_continue),
@@ -507,7 +513,7 @@ private fun ConnectStep(viewModel: AppViewModel) {
     }
 
     StepShell(
-        title = uiString(R.string.l10n_onboarding_screen_find_your_strap_fe460461),
+        title = uiString(R.string.onboarding_connect_title),
         subtitle = when {
             live.bonded -> uiString(R.string.onboarding_connect_bonded_subtitle)
             bleGranted -> uiString(R.string.onboarding_connect_searching_subtitle)
@@ -544,6 +550,25 @@ private fun ConnectStep(viewModel: AppViewModel) {
             }
 
             if (!live.bonded) {
+                var sourceKind by rememberSaveable { mutableStateOf(ConnectSource.Whoop) }
+                var showAddWizard by rememberSaveable { mutableStateOf(false) }
+
+                SegmentedPillControl(
+                    items = ConnectSource.entries.toList(),
+                    selection = sourceKind,
+                    label = {
+                        when (it) {
+                            ConnectSource.Whoop -> uiString(R.string.onboarding_source_whoop)
+                            ConnectSource.OtherDevice -> uiString(R.string.onboarding_source_other)
+                            ConnectSource.NoWearable -> uiString(R.string.onboarding_source_none)
+                        }
+                    },
+                    onSelect = { sourceKind = it },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                when (sourceKind) {
+                ConnectSource.Whoop ->
                 MovaCard(padding = 16.dp) {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Row(
@@ -590,6 +615,38 @@ private fun ConnectStep(viewModel: AppViewModel) {
                         }
                     }
                 }
+                ConnectSource.OtherDevice -> MovaCard(padding = 16.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(uiString(R.string.onboarding_other_title), style = MovaType.body, color = Palette.textPrimary)
+                        Text(uiString(R.string.onboarding_other_body), style = MovaType.footnote, color = Palette.textSecondary)
+                        Text(uiString(R.string.onboarding_other_watch_note), style = MovaType.footnote, color = Palette.textTertiary)
+                        OutlinedButton(
+                            onClick = { showAddWizard = true },
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(Icons.Filled.Bluetooth, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(uiString(R.string.onboarding_pair_device), style = MovaType.body)
+                        }
+                    }
+                }
+                ConnectSource.NoWearable -> MovaCard(padding = 16.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(uiString(R.string.onboarding_none_title), style = MovaType.body, color = Palette.textPrimary)
+                        Text(uiString(R.string.onboarding_none_body), style = MovaType.footnote, color = Palette.textSecondary)
+                    }
+                }
+                }
+
+                // Other wearables pair through the same guided wizard the Devices
+                // screen uses — one flow, two entry points.
+                if (showAddWizard) {
+                    AddDeviceWizard(
+                        viewModel = viewModel,
+                        onClose = { showAddWizard = false },
+                    )
+                }
             }
 
             InfoCard(
@@ -599,17 +656,9 @@ private fun ConnectStep(viewModel: AppViewModel) {
                 message = uiString(R.string.onboarding_connect_background_body),
             )
 
-            // WHOOP is MOVA's primary band, so onboarding leads with it — but it isn't required.
-            // Make that obvious so a non-WHOOP user doesn't feel stuck on this step (#415-adjacent):
-            // they can continue now and pair a heart-rate strap or import data afterwards.
-            if (!live.bonded) {
-                Text(
-                    uiString(R.string.l10n_onboarding_screen_no_whoop_you_can_still_continue_ec58d88d),
-                    style = MovaType.footnote,
-                    color = Palette.textTertiary,
-                    textAlign = TextAlign.Center,
-                )
-            }
+            // WHOOP is MOVA's primary band, so the Connect step leads with it — but
+            // the source picker above makes the other lanes (another device, no
+            // wearable) first-class choices rather than a footnote.
         }
     }
 }

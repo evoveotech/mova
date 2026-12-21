@@ -10,8 +10,17 @@ import Security
 struct SyncAuthManager {
     private let service = "com.mova.sync"
 
+    /// Resolution order: the build-baked `MovaDefaultSyncServerURL` Info.plist
+    /// value (operator-managed via `MOVA_DEFAULT_SYNC_URL` in the xcconfigs) wins —
+    /// the sync endpoint is an app-configuration decision, not a user one. The
+    /// keychain-stored value is the fallback for builds shipped without a baked
+    /// URL (self-hosters who set one before this change).
     var serverURL: String? {
-        get { read("server_url") }
+        get {
+            if let baked = Bundle.main.object(forInfoDictionaryKey: "MovaDefaultSyncServerURL") as? String,
+               !baked.isEmpty { return baked }
+            return read("server_url")
+        }
         set { newValue.map { write("server_url", $0) } ?? delete("server_url") }
     }
 
@@ -30,6 +39,16 @@ struct SyncAuthManager {
         set { newValue.map { write("user_email", $0) } ?? delete("user_email") }
     }
 
+    var userId: String? {
+        get { read("user_id") }
+        set { newValue.map { write("user_id", $0) } ?? delete("user_id") }
+    }
+
+    var displayName: String? {
+        get { read("display_name") }
+        set { newValue.map { write("display_name", $0) } ?? delete("display_name") }
+    }
+
     /// True when the user has opted in and configured a server URL + tokens.
     var isConfigured: Bool {
         guard let url = serverURL, !url.isEmpty,
@@ -43,6 +62,8 @@ struct SyncAuthManager {
         delete("access_token")
         delete("refresh_token")
         delete("user_email")
+        delete("user_id")
+        delete("display_name")
     }
 
     // == Keychain helpers ==

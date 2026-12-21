@@ -44,8 +44,12 @@ import java.util.concurrent.ConcurrentHashMap;
 public class OAuthTokenVerifier {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    // 5s suits production; slow CI hosts (e.g. the 1 GB self-hosted runner)
+    // can raise it via MOVA_OAUTH_JWKS_TIMEOUT_S without touching prod.
+    private static final long JWKS_TIMEOUT_S = Long.parseLong(
+            System.getenv().getOrDefault("MOVA_OAUTH_JWKS_TIMEOUT_S", "5"));
     private static final HttpClient HTTP = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(5))
+            .connectTimeout(Duration.ofSeconds(JWKS_TIMEOUT_S))
             .build();
 
     private static final String GOOGLE_JWKS_URI = "https://www.googleapis.com/oauth2/v3/certs";
@@ -148,7 +152,7 @@ public class OAuthTokenVerifier {
     private JsonNode fetchJwksAndFindKey(String jwksUri, String kid) {
         try {
             HttpRequest req = HttpRequest.newBuilder(URI.create(jwksUri))
-                    .timeout(Duration.ofSeconds(5))
+                    .timeout(Duration.ofSeconds(JWKS_TIMEOUT_S))
                     .GET().build();
             HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
             if (resp.statusCode() != 200) {

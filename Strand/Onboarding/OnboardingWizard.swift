@@ -15,11 +15,15 @@ import UserNotifications
 //  2 What it does      — 3 calm value slides
 //  3 Bluetooth priming — explain BEFORE the OS prompt
 //  4 Wear & wake       — put your strap on, make sure it's charged
-//  5 Scan              — radar sweep; auto-scans, Scan retries via model.scan()
-//  6 Bonding           — celebration when live.bonded (a RecoveryRing blooms in)
+//  5 Connect           — pick your source: WHOOP scan (radar sweep), another
+//                        wearable via the device wizard, or no wearable at all
+//  6 Bonding           — celebration when live.bonded (a RecoveryRing blooms in);
+//                        skipped both ways when nothing bonded
 //  7 Profile           — age / sex / weight / height bound to ProfileStore
 //  8 Import (optional)  — WHOOP / Apple Health import from the wizard
-//  9 Done              — "Your thread starts here." → onFinished()
+//  9 Account (optional) — sign in for cross-device sync, or keep everything
+//                        on this device (local + exportable, never cross-device)
+// 10 Done              — "Your thread starts here." → onFinished()
 //
 // Presentation is wired centrally; this view only calls onFinished() when complete.
 
@@ -38,13 +42,16 @@ public struct OnboardingWizard: View {
     // handles the bond→celebration transition without re-rendering the root.
 
     private enum Step: Int, CaseIterable {
-        case welcome, what, expectations, bluetooth, wear, scan, bonded, profile, importData, notifications, appearance, done
+        case welcome, what, expectations, bluetooth, wear, scan, bonded, profile, importData, notifications, appearance, account, done
 
         var isFirst: Bool { self == .welcome }
         var isLast: Bool { self == .done }
     }
 
     @State private var step: Step = .welcome
+    /// Mirrored from `LiveState` by the hidden BondWatcher — lets `advanceStep`/`back`
+    /// skip the bonded celebration without subscribing the whole wizard to live ticks.
+    @State private var strapBonded = false
     @State private var glow = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Low Power Mode / "Reduce motion in MOVA" pose these looping glows still too. Onboarding is
@@ -76,6 +83,7 @@ public struct OnboardingWizard: View {
                     case .importData: ImportStep()
                     case .notifications: NotificationsStep()
                     case .appearance: AppearanceStep()
+                    case .account:    AccountStep(advance: advance)
                     case .done:       DoneStep()
                     }
                 }
@@ -98,7 +106,7 @@ public struct OnboardingWizard: View {
         .onAppear { if !poseStill { glow = true } }
         // Isolated live observation — a hidden watcher slides Scan → celebration on bond
         // without subscribing the whole wizard to per-tick updates.
-        .background(BondWatcher(onBonded: handleBond))
+        .background(BondWatcher(bonded: $strapBonded, onBonded: handleBond))
     }
 
     private func handleBond() {
@@ -195,6 +203,7 @@ public struct OnboardingWizard: View {
         case .importData: return String(localized: "Continue")
         case .notifications: return String(localized: "Continue")
         case .appearance: return String(localized: "Continue")
+        case .account:    return String(localized: "Continue")
         case .done:       return String(localized: "Enter MOVA")
         }
     }
@@ -242,12 +251,19 @@ public struct OnboardingWizard: View {
     }
 
     private func advanceStep() {
-        guard let next = Step(rawValue: step.rawValue + 1) else { onFinished(); return }
+        var next = Step(rawValue: step.rawValue + 1)
+        // The celebration only makes sense once a strap actually bonded — a user who
+        // paired another wearable or has no device skips it (mirrors the Android
+        // onboarding's Connect → Profile skip).
+        if next == .bonded && !strapBonded { next = .profile }
+        guard let next else { onFinished(); return }
         withAnimation(StrandMotion.gentle) { step = next }
     }
 
     private func back() {
-        guard let prev = Step(rawValue: step.rawValue - 1) else { return }
+        var prev = Step(rawValue: step.rawValue - 1)
+        if prev == .bonded && !strapBonded { prev = .scan }
+        guard let prev else { return }
         withAnimation(StrandMotion.gentle) { step = prev }
     }
 
@@ -264,9 +280,15 @@ public struct OnboardingWizard: View {
 /// out of the per-tick re-render path that caused flicker.
 private struct BondWatcher: View {
     @EnvironmentObject private var live: LiveState
+    @Binding var bonded: Bool
     let onBonded: () -> Void
     var body: some View {
-        Color.clear.onChangeCompat(of: live.bonded) { newValue in if newValue { onBonded() } }
+        Color.clear
+            .onAppear { bonded = live.bonded }
+            .onChangeCompat(of: live.bonded) { newValue in
+                bonded = newValue
+                if newValue { onBonded() }
+            }
     }
 }
 
@@ -521,23 +543,41 @@ private struct WearStep: View {
     }
 }
 
-// MARK: - Step 5 · Scan (radar sweep + reassurance)
+// MARK: - Step 5 · Connect (pick a source → WHOOP scan / device wizard / none)
 
 private struct ScanStep: View {
     let advance: () -> Void
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var live: LiveState
 
+    /// How the user collects. WHOOP stays the lead (MOVA's primary band) but
+    /// onboarding serves every source: a second wearable through the device
+    /// wizard, or no hardware at all — apps and exports come a few steps later.
+    private enum SourceKind: String, CaseIterable {
+        case whoop, otherDevice, noWearable
+        var label: String {
+            switch self {
+            case .whoop:       return String(localized: "WHOOP band")
+            case .otherDevice: return String(localized: "Another device")
+            case .noWearable:  return String(localized: "No wearable")
+            }
+        }
+    }
+
+    @State private var kind: SourceKind = .whoop
     @State private var scanning = false
     @State private var showHelp = false
+    @State private var showDeviceWizard = false
 
     /// Which strap to look for — shared with the Live screen via the same key.
     @AppStorage("selectedWhoopModel") private var selectedModelRaw = WhoopModel.whoop4.rawValue
     private var selectedModel: WhoopModel { WhoopModel(rawValue: selectedModelRaw) ?? .whoop4 }
 
     var body: some View {
-        StepShell(title: String(localized: "Find your strap"),
-                  subtitle: live.bonded ? String(localized: "Bonded. You're set.") : String(localized: "Pick your strap below, then tap Scan. MOVA will find it.")) {
+        StepShell(title: String(localized: "Connect your device"),
+                  subtitle: live.bonded
+                    ? String(localized: "Bonded. You're set.")
+                    : String(localized: "MOVA collects from WHOOP, straps, watches and rings — or just the apps you already use. Pick how you'll collect.")) {
             VStack(spacing: 24) {
                 RadarSweep(active: scanning && !live.bonded, bonded: live.bonded)
                     .frame(width: 220, height: 220)
@@ -545,53 +585,114 @@ private struct ScanStep: View {
                 statusLine
 
                 if !live.bonded {
-                    VStack(spacing: 8) {
-                        Text("Which strap are you pairing?").font(StrandFont.caption)
-                            .foregroundStyle(StrandPalette.textSecondary)
-                        SegmentedPillControl(
-                            WhoopModel.allCases,
-                            selection: Binding(
-                                get: { selectedModel },
-                                set: { restartScan(for: $0) }
-                            ),
-                            label: { $0.displayName }
-                        )
+                    SegmentedPillControl(SourceKind.allCases, selection: $kind, label: { $0.label })
+                        .frame(maxWidth: 420)
+
+                    switch kind {
+                    case .whoop:       whoopPane
+                    case .otherDevice: otherDevicePane
+                    case .noWearable:  noWearablePane
                     }
-
-                    // Proactive 5/MG guidance (#130): the strap bonds to one host at a time, so a scan
-                    // here finds nothing while it's still paired in the official WHOOP app.
-                    if selectedModel == .whoop5mg {
-                        Text("WHOOP 5.0/MG pairs with one app at a time. If nothing's found, unpair it in the official WHOOP app and fully close that app, then Scan.")
-                            .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.textSecondary)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: 360)
-                    }
-
-                    Button(action: { startScan() }) {
-                        Label(scanning ? "Scanning…" : "Scan", systemImage: "dot.radiowaves.left.and.right")
-                    }
-                    .buttonStyle(SecondaryButtonStyle())
-                    .disabled(scanning)
-
-                    DisclosureToggle(open: $showHelp, label: String(localized: "Don't see it?"))
-
-                    if showHelp { reassurance }
-
-                    // WHOOP is MOVA's primary band, so onboarding leads with it — but it isn't required.
-                    // Make that obvious so a non-WHOOP user doesn't feel stuck here: they can continue now
-                    // and pair a heart-rate strap or import data afterwards (in Devices / Data Sources).
-                    Text("No WHOOP? You can still continue. Pair a heart-rate strap (Polar, Wahoo, Coospo, Garmin HRM…) or a gym machine under Devices, or import from WHOOP, Apple Health, Oura, Fitbit, Garmin and more under Data Sources. You can do either any time.")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: 360)
                 }
             }
         }
         .onDisappear { scanning = false }
+        // Other wearables pair through the same guided wizard the Devices screen
+        // uses — one flow, two entry points.
+        .sheet(isPresented: $showDeviceWizard) {
+            AddDeviceWizard(live: live) { showDeviceWizard = false }
+                .environmentObject(model)
+                .environmentObject(live)
+        }
+    }
+
+    /// The original WHOOP-first pane: model picker, Scan, and the calm
+    /// can't-find-it reassurance — unchanged, now one of three source choices.
+    private var whoopPane: some View {
+        VStack(spacing: 16) {
+            VStack(spacing: 8) {
+                Text("Which strap are you pairing?").font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                SegmentedPillControl(
+                    WhoopModel.allCases,
+                    selection: Binding(
+                        get: { selectedModel },
+                        set: { restartScan(for: $0) }
+                    ),
+                    label: { $0.displayName }
+                )
+            }
+
+            // Proactive 5/MG guidance (#130): the strap bonds to one host at a time, so a scan
+            // here finds nothing while it's still paired in the official WHOOP app.
+            if selectedModel == .whoop5mg {
+                Text("WHOOP 5.0/MG pairs with one app at a time. If nothing's found, unpair it in the official WHOOP app and fully close that app, then Scan.")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 360)
+            }
+
+            Button(action: { startScan() }) {
+                Label(scanning ? "Scanning…" : "Scan", systemImage: "dot.radiowaves.left.and.right")
+            }
+            .buttonStyle(SecondaryButtonStyle())
+            .disabled(scanning)
+
+            DisclosureToggle(open: $showHelp, label: String(localized: "Don't see it?"))
+
+            if showHelp { reassurance }
+        }
+    }
+
+    /// Non-WHOOP hardware: straps, machines, watches and rings that pair over
+    /// Bluetooth through the shared AddDeviceWizard.
+    private var otherDevicePane: some View {
+        StrandCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("More than WHOOP.")
+                    .font(StrandFont.headline)
+                    .foregroundStyle(StrandPalette.textPrimary)
+
+                Text("Heart-rate straps (Polar, Wahoo, Coospo, Garmin HRM), Bluetooth gym machines, Garmin watches, Amazfit, Mi Band and the Oura ring (beta) all pair directly.")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text("Watches that don't broadcast directly — like a Galaxy Watch — reach MOVA through Apple Health or your account sync. Set those up later under Data Sources.")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Button(action: { showDeviceWizard = true }) {
+                    Label("Pair a device", systemImage: "dot.radiowaves.left.and.right")
+                }
+                .buttonStyle(SecondaryButtonStyle())
+                .padding(.top, 2)
+            }
+        }
+        .frame(maxWidth: 480)
+        .transition(.opacity.combined(with: .move(edge: .bottom)))
+    }
+
+    /// No hardware: apps and exports still build the whole picture — the import
+    /// step comes a few screens later, so this is just honest reassurance.
+    private var noWearablePane: some View {
+        StrandCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("No wearable needed.")
+                    .font(StrandFont.headline)
+                    .foregroundStyle(StrandPalette.textPrimary)
+
+                Text("MOVA builds your picture from connected apps and imports too — WHOOP, Oura, Fitbit, Garmin, Apple Health exports and more. You'll pick your sources in a few steps. Tap Continue when you're ready.")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: 480)
+        .transition(.opacity.combined(with: .move(edge: .bottom)))
     }
 
     private var statusLine: some View {
@@ -1067,6 +1168,288 @@ private struct DoneStep: View {
         }
         .onAppear { withAnimation(StrandMotion.hero) { appear = true } }
     }
+}
+
+// MARK: - Account step
+
+/// Optional sign-in: hosted sync carries the user's data to their other devices, while
+/// skipping keeps everything on this device (exportable, just not cross-device). This step
+/// must stay optional — the offline/no-account experience is a hard product boundary
+/// (docs/SCOPE.md), so the wizard's plain "Continue" doubles as the skip.
+///
+/// The wrapper reads `Repository` from the environment (the wizard root deliberately
+/// observes nothing) and injects a HostedSyncStore into the inner view — the same
+/// construction `HostedSyncView` uses.
+private struct AccountStep: View {
+    @EnvironmentObject private var repo: Repository
+    let advance: () -> Void
+    var body: some View {
+        AccountStepInner(store: HostedSyncStore { await repo.syncLocalDataSource() }, advance: advance)
+    }
+}
+
+private struct AccountStepInner: View {
+    @StateObject private var store: HostedSyncStore
+    let advance: () -> Void
+
+    init(store: @autoclosure @escaping () -> HostedSyncStore, advance: @escaping () -> Void) {
+        _store = StateObject(wrappedValue: store())
+        self.advance = advance
+    }
+
+    @State private var mode: Mode = .signIn
+    @State private var email = ""
+    @State private var password = ""
+    @State private var confirmPassword = ""
+    @State private var displayName = ""
+    @State private var ageChecked = false
+    @State private var termsChecked = false
+    @State private var privacyChecked = false
+    @State private var error: String?
+    @State private var didSignIn = false
+
+    private enum Mode { case signIn, signUp }
+
+    var body: some View {
+        StepShell(title: String(localized: "Your data, your choice"),
+                  subtitle: String(localized: "An account lets MOVA follow you across devices — or you can keep everything right here.")) {
+            VStack(spacing: 20) {
+                explainerCard
+                if store.isSignedIn || didSignIn {
+                    signedInCard
+                } else {
+                    authCard
+                    oauthCard
+                    offlineNote
+                }
+            }
+            .frame(maxWidth: 480)
+        }
+    }
+
+    /// The two storage stories the user is choosing between — written out plainly so
+    /// "sign in" vs "stay local" is an informed choice, not a dark pattern.
+    private var explainerCard: some View {
+        StrandCard(padding: MovaMetrics.space5) {
+            VStack(alignment: .leading, spacing: MovaMetrics.space4) {
+                explainerRow(icon: "person.crop.circle.badge.checkmark",
+                             title: String(localized: "Sign in — your data follows you"),
+                             body: String(localized: "Sign in on any device and your MOVA data syncs there — straps, rings and collectors all feed the same account. Reinstalls restore automatically."))
+                Divider().overlay(StrandPalette.hairline)
+                explainerRow(icon: "iphone",
+                             title: String(localized: "No account — everything stays here"),
+                             body: String(localized: "Skip sign-in and all data stays on this device only. You can still export it any time (Backup & Sync → .movabak) — it just can't appear on your other devices automatically."))
+            }
+        }
+    }
+
+    private func explainerRow(icon: String, title: String, body: String) -> some View {
+        HStack(alignment: .top, spacing: MovaMetrics.space3) {
+            Image(systemName: icon)
+                .font(.title3)
+                .foregroundStyle(StrandPalette.accent)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                Text(body)
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var signedInCard: some View {
+        StrandCard(padding: MovaMetrics.space5) {
+            HStack(spacing: MovaMetrics.space3) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.title2)
+                    .foregroundStyle(StrandPalette.recovery100)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Signed in")
+                        .font(StrandFont.headline)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                    if let email = store.email, !email.isEmpty {
+                        Text(email)
+                            .font(StrandFont.caption)
+                            .foregroundStyle(StrandPalette.textSecondary)
+                    }
+                    Text("Hosted sync is on — your data will follow you to other devices.")
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    /// Email + password, mirroring HostedSyncView's auth card but pared down for the
+    /// wizard: sign-in and create-account share the fields, sign-up adds name/confirm
+    /// and the clickwrap attestations the server's register endpoint requires.
+    private var authCard: some View {
+        StrandCard(padding: MovaMetrics.space5) {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                Text("Account").strandOverline()
+                TextField("Email", text: $email)
+                    .accountFieldChrome()
+                    #if os(iOS)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    #endif
+                    .autocorrectionDisabled()
+                if mode == .signUp {
+                    TextField("Display name (optional)", text: $displayName)
+                        .accountFieldChrome()
+                        #if os(iOS)
+                        .textInputAutocapitalization(.words)
+                        #endif
+                }
+                SecureField("Password", text: $password)
+                    .accountFieldChrome()
+                if mode == .signUp {
+                    SecureField("Confirm password", text: $confirmPassword)
+                        .accountFieldChrome()
+                    attestRows
+                }
+
+                if let error {
+                    Text(error)
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.statusCritical)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                if mode == .signIn {
+                    MovaButton(store.isBusy ? "Signing in…" : "Sign in",
+                               systemImage: "arrow.right.circle", kind: .primary, fullWidth: true) {
+                        submit()
+                    }
+                    .disabled(email.isEmpty || password.isEmpty || store.isBusy)
+                    MovaButton("New here? Create an account", kind: .tertiary, fullWidth: true) {
+                        mode = .signUp; error = nil
+                    }
+                } else {
+                    MovaButton(store.isBusy ? "Creating…" : "Create account",
+                               systemImage: "person.badge.plus", kind: .primary, fullWidth: true) {
+                        submit()
+                    }
+                    .disabled(!signUpReady || store.isBusy)
+                    MovaButton("Already have an account? Sign in", kind: .tertiary, fullWidth: true) {
+                        mode = .signIn; error = nil
+                    }
+                }
+            }
+        }
+    }
+
+    /// Provider sign-in — the shared `SyncOAuthFlow` (consent row + Apple +
+    /// Google buttons + error line), identical to the one the Account & sync
+    /// settings sheet renders, so the OAuth path lives in exactly one place.
+    private var oauthCard: some View {
+        StrandCard(padding: MovaMetrics.space5) {
+            SyncOAuthFlow(store: store) { didSignIn = true }
+        }
+    }
+
+    /// "Or stay offline" — the step is optional by contract; this line names the skip
+    /// plainly next to the wizard's Continue button rather than hiding it.
+    private var offlineNote: some View {
+        Button(action: advance) {
+            HStack(spacing: 6) {
+                Image(systemName: "iphone")
+                Text("Continue without an account — keep all data on this device")
+            }
+            .font(StrandFont.subhead)
+            .foregroundStyle(StrandPalette.textSecondary)
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// The three separate attestations for password sign-up — identical to
+    /// HostedSyncView's (the register endpoint validates each version string).
+    private var attestRows: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space2 + 2) {
+            AccountAttestRow(text: "I am 18 or older.", isOn: $ageChecked)
+            AccountAttestRow(text: "I accept the Terms of Use (v\(Terms.currentVersion)).", isOn: $termsChecked)
+            AccountAttestRow(text: "I accept the Privacy Policy (v\(Terms.privacyVersion)) — my health data may be stored on the sync server.", isOn: $privacyChecked)
+        }
+    }
+
+    private var signUpReady: Bool {
+        !email.isEmpty && password.count >= 8 && ageChecked && termsChecked && privacyChecked
+    }
+
+    private func submit() {
+        Task {
+            error = nil
+            let failure: String?
+            if mode == .signIn {
+                failure = await store.signIn(email: email, password: password)
+            } else {
+                guard password == confirmPassword else {
+                    error = "Passwords don't match."
+                    return
+                }
+                failure = await store.signUp(email: email, password: password, displayName: displayName)
+            }
+            if let failure { error = failure }
+            else { didSignIn = true }
+        }
+    }
+
+}
+
+/// Copy of HostedSyncView's AttestRow (that one is file-private) — same look, same
+/// accessibility semantics.
+private struct AccountAttestRow: View {
+    let text: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Button { isOn.toggle() } label: {
+            HStack(alignment: .top, spacing: MovaMetrics.space2 + 2) {
+                Image(systemName: isOn ? "checkmark.square.fill" : "square")
+                    .foregroundStyle(isOn ? StrandPalette.accent : StrandPalette.textTertiary)
+                Text(text)
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// Rounded field chrome matching HostedSyncView's `syncFieldChrome` (file-private
+/// there) — hairline edge, inset surface, control height.
+private struct AccountFieldChrome: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .textFieldStyle(.plain)
+            .font(StrandFont.body)
+            .foregroundStyle(StrandPalette.textPrimary)
+            .padding(.horizontal, 12)
+            .frame(height: MovaMetrics.controlHeight)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(StrandPalette.surfaceInset)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(StrandPalette.hairline, lineWidth: 1)
+                    )
+            )
+    }
+}
+
+private extension View {
+    func accountFieldChrome() -> some View { modifier(AccountFieldChrome()) }
 }
 
 // MARK: - Step shell (shared layout for each page)

@@ -38,6 +38,14 @@ class SyncAuthManager(context: Context) {
         get() = prefs.getString(KEY_USER_EMAIL, null)
         set(value) = prefs.edit().putString(KEY_USER_EMAIL, value).apply()
 
+    var userId: String?
+        get() = prefs.getString(KEY_USER_ID, null)
+        set(value) = prefs.edit().putString(KEY_USER_ID, value).apply()
+
+    var displayName: String?
+        get() = prefs.getString(KEY_DISPLAY_NAME, null)
+        set(value) = prefs.edit().putString(KEY_DISPLAY_NAME, value).apply()
+
     /** True when the user has opted in and configured a server URL + tokens. */
     val isConfigured: Boolean
         get() = !serverUrl.isNullOrBlank() && !accessToken.isNullOrBlank()
@@ -52,5 +60,7 @@ class SyncAuthManager(context: Context) {
         private const val KEY_ACCESS_TOKEN = "access_token"
         private const val KEY_REFRESH_TOKEN = "refresh_token"
         private const val KEY_USER_EMAIL = "user_email"
+        private const val KEY_USER_ID = "user_id"
+        private const val KEY_DISPLAY_NAME = "display_name"
     }
 }

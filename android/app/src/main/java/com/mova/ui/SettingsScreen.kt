@@ -60,6 +60,7 @@ import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Upload
@@ -534,6 +535,7 @@ fun SettingsScreen(
     onOpenTestCentre: () -> Unit = {},
     onOpenBackupSync: () -> Unit = {},
     onOpenSelfHostedPush: () -> Unit = {},
+    onOpenHostedSync: () -> Unit = {},
     onOpenStepsCalibration: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -3740,6 +3742,23 @@ fun SettingsScreen(
                     )
                 }
             }
+        }
+
+        // --- Account & hosted sync ---
+        // Entry for the opt-in cloud account (sign in / sign up / sync status) — mirrors the iOS
+        // Settings "Account & sync" card. The whole surface lives on the SyncAccountScreen.
+        SettingsCard(
+            icon = Icons.Filled.AccountCircle,
+            title = uiString(R.string.nav_hosted_sync),
+            blurb = uiString(R.string.sync_settings_row_detail),
+        ) {
+            MovaButton(
+                text = uiString(R.string.nav_hosted_sync),
+                leadingIcon = Icons.Filled.AccountCircle,
+                kind = MovaButtonKind.Secondary,
+                fullWidth = true,
+                onClick = onOpenHostedSync,
+            )
         }
 
         // --- Automatic backups ---

@@ -31,11 +31,29 @@ class SyncHttpClient(
 
     private val json = "application/json; charset=utf-8".toMediaType()
 
-    suspend fun register(email: String, password: String): Result<SyncAuthResponse> =
+    /**
+     * Registration REQUIRES the clickwrap consents — the server rejects the
+     * call without both document versions and the age attestation
+     * (`RegisterRequest` validation). UI collects them before calling this.
+     */
+    suspend fun register(
+        email: String,
+        password: String,
+        displayName: String?,
+        acceptedTermsVersion: String,
+        acceptedPrivacyVersion: String,
+        ageAttested: Boolean,
+    ): Result<SyncAuthResponse> =
         runCatching {
             val body = JSONObject()
                 .put("email", email)
                 .put("password", password)
+                .put("acceptedTermsVersion", acceptedTermsVersion)
+                .put("acceptedPrivacyVersion", acceptedPrivacyVersion)
+                .put("ageAttested", ageAttested)
+                .apply {
+                    if (!displayName.isNullOrBlank()) put("displayName", displayName)
+                }
                 .toString()
             val resp = post("/api/v1/auth/register", body, requireAuth = false)
             parseAuthResponse(resp)
@@ -49,6 +67,45 @@ class SyncHttpClient(
                 .toString()
             val resp = post("/api/v1/auth/login", body, requireAuth = false)
             parseAuthResponse(resp)
+        }
+
+    /**
+     * Revokes the refresh token server-side, then clears local credentials.
+     * Best-effort: a failed call still signs out locally.
+     */
+    suspend fun logout(): Result<Unit> = runCatching {
+        auth.refreshToken?.let { rt ->
+            val body = JSONObject().put("refreshToken", rt).toString()
+            runCatching { post("/api/v1/auth/logout", body, requireAuth = false) }
+        }
+        auth.clear()
+    }
+
+    suspend fun forgotPassword(email: String): Result<Unit> =
+        runCatching {
+            val body = JSONObject().put("email", email).toString()
+            post("/api/v1/auth/password/forgot", body, requireAuth = false)
+            Unit
+        }
+
+    suspend fun resetPassword(resetToken: String, newPassword: String): Result<Unit> =
+        runCatching {
+            val body = JSONObject()
+                .put("resetToken", resetToken)
+                .put("newPassword", newPassword)
+                .toString()
+            post("/api/v1/auth/password/reset", body, requireAuth = false)
+            Unit
+        }
+
+    suspend fun changePassword(currentPassword: String, newPassword: String): Result<Unit> =
+        runCatching {
+            val body = JSONObject()
+                .put("currentPassword", currentPassword)
+                .put("newPassword", newPassword)
+                .toString()
+            post("/api/v1/auth/change-password", body, requireAuth = true)
+            Unit
         }
 
     suspend fun refresh(): Result<SyncAuthResponse> = runCatching {
@@ -136,7 +193,7 @@ class SyncHttpClient(
         }
         try {
             if (response.code !in 200..299) {
-                throw IOException("HTTP ${response.code}: ${response.body?.string()?.take(500)}")
+                throw IOException("HTTP ${response.code}: ${errorMessage(response.body?.string())}")
             }
             return response.body?.string() ?: ""
         } finally {
@@ -144,14 +201,30 @@ class SyncHttpClient(
         }
     }
 
+    /** Extracts the server's `{"error": "..."}` / `{"message": "..."}` body so
+     * callers can show the real reason ("Email already registered"). */
+    private fun errorMessage(body: String?): String? {
+        if (body.isNullOrBlank()) return null
+        return runCatching {
+            val json = JSONObject(body)
+            json.optString("error").ifBlank { json.optString("message") }.ifBlank { null }
+        }.getOrNull()
+    }
+
     private fun parseAuthResponse(body: String): SyncAuthResponse {
         val json = JSONObject(body)
         return SyncAuthResponse(
             accessToken = json.getString("accessToken"),
             refreshToken = json.getString("refreshToken"),
+            userId = json.optString("userId").ifBlank { null },
+            email = json.optString("email").ifBlank { null },
+            displayName = json.optString("displayName").ifBlank { null },
         ).also {
             auth.accessToken = it.accessToken
             auth.refreshToken = it.refreshToken
+            it.email?.let { e -> auth.userEmail = e }
+            it.userId?.let { id -> auth.userId = id }
+            it.displayName?.let { n -> auth.displayName = n }
         }
     }
 

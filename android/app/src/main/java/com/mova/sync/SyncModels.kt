@@ -10,6 +10,10 @@ import org.json.JSONObject
 data class SyncAuthResponse(
     val accessToken: String,
     val refreshToken: String,
+    /** Server echo of the account identity (present on register/login/oauth). */
+    val userId: String? = null,
+    val email: String? = null,
+    val displayName: String? = null,
 )
 
 data class SyncUploadRequest(
@@ -90,14 +94,22 @@ data class SyncStatusResponse(
     }
 }
 
-/** The 12 v1 sync streams (8 append + 4 mutable), matching the server registry. */
+/**
+ * The sync streams matching the server registry — the original 12 v1 tables
+ * plus the Apple-Health-shaped tables the generic bridge can mirror
+ * (`apple_daily`, `apple_step_hour`, `metric_series`), which also carry rows
+ * written server-side by companion collectors (e.g. the Galaxy Watch bridge).
+ * The bridge skips any table absent from the local schema.
+ */
 object SyncStreams {
     val APPEND = listOf(
         "hr_sample", "rr_interval", "event", "battery",
         "spo2_sample", "skin_temp_sample", "resp_sample", "gravity_sample",
+        "apple_step_hour",
     )
     val MUTABLE = listOf(
         "daily_metric", "sleep_session", "workout", "journal",
+        "apple_daily", "metric_series",
     )
     val ALL = APPEND + MUTABLE
 }

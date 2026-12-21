@@ -23,14 +23,20 @@ enum SyncProtocol {
     static let defaultPageSize = 1_000
 }
 
-/// The 12 v1 sync streams (8 append + 4 mutable), matching the server registry.
+/// The sync streams matching the server registry — the original 12 v1 tables
+/// plus the Apple-Health-shaped tables the generic bridge can mirror
+/// (`apple_daily`, `apple_step_hour`, `metric_series`), which also carry rows
+/// written server-side by companion collectors (e.g. the Galaxy Watch bridge).
+/// The bridge skips any table absent from the local schema.
 enum SyncStreams {
     static let append = [
         "hr_sample", "rr_interval", "event", "battery",
         "spo2_sample", "skin_temp_sample", "resp_sample", "gravity_sample",
+        "apple_step_hour",
     ]
     static let mutable = [
         "daily_metric", "sleep_session", "workout", "journal",
+        "apple_daily", "metric_series",
     ]
     static let all = append + mutable
 }
@@ -40,6 +46,18 @@ enum SyncStreams {
 struct SyncAuthResponse: Codable {
     let accessToken: String
     let refreshToken: String
+    /// Server echo of the account identity (present on register/login/oauth).
+    let userId: String?
+    let email: String?
+    let displayName: String?
+}
+
+/// The `{"error": "..."}` (and validation `{"message": ...}`) body the server
+/// returns on non-2xx responses — surfaced to the UI so auth failures read
+/// like explanations, not HTTP codes.
+struct SyncErrorBody: Decodable {
+    let error: String?
+    let message: String?
 }
 
 struct SyncUploadRequest: Encodable {

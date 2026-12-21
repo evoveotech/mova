@@ -1,0 +1,433 @@
+package com.mova.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import com.mova.R
+import com.mova.sync.HostedSyncController
+import java.text.DateFormat
+import java.util.Date
+import kotlinx.coroutines.launch
+
+/**
+ * Hosted sync & account screen: sign in, create account, and manage the
+ * opt-in cloud sync. Reached from Settings → "Account & sync".
+ *
+ * Local-first rules the copy and behaviour both honour: MOVA works fully
+ * without an account; signing in only adds a secondary cloud copy, and the
+ * on-device store stays authoritative (docs/SCOPE.md, docs/SYNC_PROTOCOL.md).
+ *
+ * Mirror of iOS `HostedSyncView`.
+ */
+@Composable
+fun SyncAccountScreen() {
+    val context = LocalContext.current
+    val controller = remember { HostedSyncController.shared(context) }
+    val scope = rememberCoroutineScope()
+
+    var signUpMode by remember { mutableStateOf(false) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var displayName by remember { mutableStateOf("") }
+    var ageChecked by remember { mutableStateOf(false) }
+    var termsChecked by remember { mutableStateOf(false) }
+    var privacyChecked by remember { mutableStateOf(false) }
+    var serverEdit by remember { mutableStateOf(controller.serverUrl) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var info by remember { mutableStateOf<String?>(null) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showChangePassword by remember { mutableStateOf(false) }
+    var currentPassword by remember { mutableStateOf("") }
+    var newPassword by remember { mutableStateOf("") }
+
+    ScreenScaffold(
+        title = stringResource(R.string.sync_account_title),
+        subtitle = stringResource(
+            if (controller.signedIn) R.string.sync_account_subtitle_in
+            else R.string.sync_account_subtitle_out
+        ),
+    ) {
+        if (!controller.signedIn) {
+            SettingsCard(
+                icon = Icons.Filled.Dns,
+                title = stringResource(R.string.sync_server_title),
+                blurb = stringResource(R.string.sync_server_blurb),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SyncField(
+                        value = serverEdit,
+                        onValueChange = { serverEdit = it },
+                        label = stringResource(R.string.sync_server_url_hint),
+                        keyboardType = KeyboardType.Uri,
+                    )
+                    MovaButton(
+                        text = stringResource(R.string.sync_save_server),
+                        leadingIcon = Icons.Filled.Check,
+                        kind = MovaButtonKind.Secondary,
+                        fullWidth = true,
+                        onClick = { controller.updateServerUrl(serverEdit) },
+                        enabled = serverEdit.trim() != controller.serverUrl,
+                    )
+                }
+            }
+
+            SettingsCard(
+                icon = Icons.Filled.AccountCircle,
+                title = stringResource(
+                    if (signUpMode) R.string.sync_create_account else R.string.sync_sign_in
+                ),
+                blurb = stringResource(R.string.sync_auth_blurb),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SyncField(
+                        value = email,
+                        onValueChange = { email = it },
+                        label = stringResource(R.string.sync_email),
+                        keyboardType = KeyboardType.Email,
+                    )
+                    if (signUpMode) {
+                        SyncField(
+                            value = displayName,
+                            onValueChange = { displayName = it },
+                            label = stringResource(R.string.sync_display_name),
+                        )
+                    }
+                    SyncField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = stringResource(R.string.sync_password),
+                        secret = true,
+                    )
+                    if (signUpMode) {
+                        SyncField(
+                            value = confirmPassword,
+                            onValueChange = { confirmPassword = it },
+                            label = stringResource(R.string.sync_confirm_password),
+                            secret = true,
+                        )
+                        AttestRow(
+                            text = stringResource(R.string.sync_attest_age),
+                            checked = ageChecked,
+                            onToggle = { ageChecked = !ageChecked },
+                        )
+                        AttestRow(
+                            text = stringResource(R.string.sync_attest_terms, Terms.CURRENT_VERSION),
+                            checked = termsChecked,
+                            onToggle = { termsChecked = !termsChecked },
+                        )
+                        AttestRow(
+                            text = stringResource(R.string.sync_attest_privacy, Terms.PRIVACY_VERSION),
+                            checked = privacyChecked,
+                            onToggle = { privacyChecked = !privacyChecked },
+                        )
+                    }
+
+                    error?.let {
+                        Text(it, style = MovaType.footnote, color = Palette.statusCritical)
+                    }
+                    info?.let {
+                        Text(it, style = MovaType.footnote, color = Palette.accent)
+                    }
+
+                    if (!signUpMode) {
+                        MovaButton(
+                            text = stringResource(
+                                if (controller.busy) R.string.sync_signing_in else R.string.sync_sign_in
+                            ),
+                            leadingIcon = Icons.Filled.AccountCircle,
+                            kind = MovaButtonKind.Primary,
+                            fullWidth = true,
+                            onClick = {
+                                scope.launch {
+                                    error = null; info = null
+                                    error = controller.signIn(email, password)
+                                    if (error == null) controller.ensureWorkerScheduled()
+                                }
+                            },
+                            enabled = email.isNotBlank() && password.isNotBlank() && !controller.busy,
+                        )
+                        MovaButton(
+                            text = stringResource(R.string.sync_forgot),
+                            kind = MovaButtonKind.Tertiary,
+                            onClick = {
+                                scope.launch {
+                                    error = null
+                                    val failure = controller.forgotPassword(email)
+                                    if (failure != null) error = failure
+                                    else info = context.getString(R.string.sync_forgot_sent)
+                                }
+                            },
+                            enabled = email.isNotBlank() && !controller.busy,
+                        )
+                        MovaButton(
+                            text = stringResource(R.string.sync_new_here),
+                            kind = MovaButtonKind.Secondary,
+                            fullWidth = true,
+                            onClick = { signUpMode = true; error = null; info = null },
+                        )
+                    } else {
+                        MovaButton(
+                            text = stringResource(
+                                if (controller.busy) R.string.sync_creating else R.string.sync_create_account
+                            ),
+                            leadingIcon = Icons.Filled.AccountCircle,
+                            kind = MovaButtonKind.Primary,
+                            fullWidth = true,
+                            onClick = {
+                                scope.launch {
+                                    error = null; info = null
+                                    if (password != confirmPassword) {
+                                        error = context.getString(R.string.sync_passwords_mismatch)
+                                        return@launch
+                                    }
+                                    error = controller.signUp(email, password, displayName)
+                                    if (error == null) controller.ensureWorkerScheduled()
+                                }
+                            },
+                            enabled = email.isNotBlank() && password.length >= 8 &&
+                                ageChecked && termsChecked && privacyChecked && !controller.busy,
+                        )
+                        MovaButton(
+                            text = stringResource(R.string.sync_have_account),
+                            kind = MovaButtonKind.Secondary,
+                            fullWidth = true,
+                            onClick = { signUpMode = false; error = null; info = null },
+                        )
+                    }
+                }
+            }
+        } else {
+            SettingsCard(
+                icon = Icons.Filled.AccountCircle,
+                title = stringResource(R.string.sync_account_card_title),
+                blurb = stringResource(R.string.sync_account_card_blurb),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    controller.displayName?.takeIf { it.isNotBlank() }?.let {
+                        Text(it, style = MovaType.headline, color = Palette.textPrimary)
+                    }
+                    Text(
+                        controller.email ?: stringResource(R.string.sync_sign_in),
+                        style = MovaType.subhead,
+                        color = Palette.textSecondary,
+                    )
+                    Text(controller.serverUrl, style = MovaType.footnote, color = Palette.textTertiary)
+
+                    MovaButton(
+                        text = stringResource(R.string.sync_change_password),
+                        leadingIcon = Icons.Filled.Key,
+                        kind = MovaButtonKind.Secondary,
+                        fullWidth = true,
+                        onClick = { showChangePassword = true },
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        MovaButton(
+                            text = stringResource(R.string.sync_sign_out),
+                            kind = MovaButtonKind.Secondary,
+                            onClick = { scope.launch { controller.signOut() } },
+                        )
+                        MovaButton(
+                            text = stringResource(R.string.sync_delete_account),
+                            kind = MovaButtonKind.Destructive,
+                            onClick = { showDeleteConfirm = true },
+                        )
+                    }
+                    error?.let { Text(it, style = MovaType.footnote, color = Palette.statusCritical) }
+                    info?.let { Text(it, style = MovaType.footnote, color = Palette.accent) }
+                }
+            }
+
+            SettingsCard(
+                icon = Icons.Filled.CloudSync,
+                title = stringResource(R.string.sync_card_title),
+                blurb = stringResource(R.string.sync_card_blurb),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        if (controller.lastSyncAtMs > 0)
+                            stringResource(
+                                R.string.sync_last_synced,
+                                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+                                    .format(Date(controller.lastSyncAtMs)),
+                            )
+                        else stringResource(R.string.sync_not_yet),
+                        style = MovaType.footnote,
+                        color = Palette.textTertiary,
+                    )
+                    if (controller.lastUploaded != null) {
+                        Text(
+                            stringResource(
+                                R.string.sync_summary,
+                                controller.lastUploaded ?: 0,
+                                controller.lastPulled ?: 0,
+                            ) + if (controller.lastErrorCount > 0)
+                                " · ${controller.lastErrorCount} table errors" else "",
+                            style = MovaType.footnote,
+                            color = if (controller.lastErrorCount > 0)
+                                Palette.statusWarning else Palette.textSecondary,
+                        )
+                    }
+                    MovaButton(
+                        text = stringResource(R.string.sync_now),
+                        leadingIcon = Icons.Filled.CloudSync,
+                        kind = MovaButtonKind.Primary,
+                        fullWidth = true,
+                        onClick = { scope.launch { controller.syncNow() } },
+                    )
+                }
+            }
+        }
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text(stringResource(R.string.sync_delete_confirm_title)) },
+            text = { Text(stringResource(R.string.sync_delete_confirm_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteConfirm = false
+                    scope.launch {
+                        val failure = controller.deleteAccount()
+                        if (failure != null) error = failure
+                        else info = context.getString(R.string.sync_deleted)
+                    }
+                }) { Text(stringResource(R.string.sync_delete_confirm_yes)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text(stringResource(R.string.l10n_sync_account_screen_cancel_77dfd213))
+                }
+            },
+        )
+    }
+
+    if (showChangePassword) {
+        AlertDialog(
+            onDismissRequest = { showChangePassword = false },
+            title = { Text(stringResource(R.string.sync_change_password)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SyncField(
+                        value = currentPassword,
+                        onValueChange = { currentPassword = it },
+                        label = stringResource(R.string.sync_current_password),
+                        secret = true,
+                    )
+                    SyncField(
+                        value = newPassword,
+                        onValueChange = { newPassword = it },
+                        label = stringResource(R.string.sync_new_password),
+                        secret = true,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = currentPassword.isNotBlank() && newPassword.length >= 8,
+                    onClick = {
+                        scope.launch {
+                            val failure = controller.changePassword(currentPassword, newPassword)
+                            if (failure != null) error = failure
+                            else {
+                                showChangePassword = false
+                                info = context.getString(R.string.sync_password_updated)
+                            }
+                        }
+                    },
+                ) { Text(stringResource(R.string.sync_update_password)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showChangePassword = false }) {
+                    Text(stringResource(R.string.l10n_sync_account_screen_cancel_77dfd213))
+                }
+            },
+        )
+    }
+}
+
+/** Rounded field matching [SelfHostedPushScreen]'s PushTextField language. */
+@Composable
+private fun SyncField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    secret: Boolean = false,
+    keyboardType: KeyboardType = KeyboardType.Text,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label, style = MovaType.footnote) },
+        singleLine = true,
+        visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        modifier = Modifier.fillMaxWidth(),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Palette.accent,
+            unfocusedBorderColor = Palette.hairline,
+            focusedTextColor = Palette.textPrimary,
+            unfocusedTextColor = Palette.textPrimary,
+            focusedLabelColor = Palette.accent,
+            unfocusedLabelColor = Palette.textTertiary,
+            cursorColor = Palette.accent,
+        ),
+    )
+}
+
+/** Clickwrap consent row — mirrors the Terms-gate checkboxes and the iOS
+ * `AttestRow`. The three consents are what the server's register endpoint
+ * requires (age, terms version, privacy version). */
+@Composable
+private fun AttestRow(text: String, checked: Boolean, onToggle: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = { onToggle() },
+            colors = CheckboxDefaults.colors(
+                checkedColor = Palette.accent,
+                uncheckedColor = Palette.textTertiary,
+                checkmarkColor = Palette.surfaceBase,
+            ),
+        )
+        Text(text, style = MovaType.footnote, color = Palette.textSecondary)
+    }
+}
