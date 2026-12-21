@@ -3093,4 +3093,5 @@
     <string name="energy_net">Líquido</string>
     <string name="energy_net_per_day">Líquido por dia</string>
     <string name="energy_no_intake">Ainda não há calorias ingeridas neste período. Importe um CSV de nutrição em Fontes de dados e volte a abrir este ecrã.</string>
+    <string name="l10n_app_changelog_one_mova_account_every_device_the_812f7c81">Uma conta MOVA, todos os dispositivos — a primeira versão</string>
 </resources>

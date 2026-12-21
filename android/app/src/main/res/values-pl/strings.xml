@@ -3115,4 +3115,5 @@
     <string name="energy_net">Netto</string>
     <string name="energy_net_per_day">Netto na dzień</string>
     <string name="energy_no_intake">Brak zjedzonych kalorii w tym okresie. Zaimportuj plik CSV z żywieniem w Źródłach danych, a potem otwórz ten ekran ponownie.</string>
+    <string name="l10n_app_changelog_one_mova_account_every_device_the_812f7c81">Jedno konto MOVA, wszystkie urządzenia — pierwsze wydanie</string>
 </resources>

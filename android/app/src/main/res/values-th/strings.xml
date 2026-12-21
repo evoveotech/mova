@@ -556,7 +556,6 @@
     <string name="l10n_health_screen_as_of_latest_first_726f20bb">ตั้งแต่ %1$s</string>
     <string name="l10n_health_screen_as_of_one_first_2b409612">ตั้งแต่ %1$s</string>
     <string name="l10n_health_screen_baselines_learned_on_device_over_14_c107f375">สถานีเบสลินส์ได้เรียนรู้ในเครื่องภายใน 14 วัน. บาร์อ่านสัญญาณแต่ละตัวต่อกับระยะเวลาของผู้ใหญ่ทั่วไป (ประมาณ, ไม่ใช่คำปรึกษาทางแพทย์).</string>
-    <string name="l10n_health_screen_cycle_phase_body_clock_and_illness_59e2d9a4">ระยะรอบ, นาฬิกาของร่างกาย และการติดตามโรค เป็นประมาณที่คำนวณบนอุปกรณ์ของคุณ จากอุณหภูมิกลางคืนของคุณเอง ความเต้นหัวใจและ HRV: การสังเกตเห็นเกี่ยวกับตัวเลขของคุณเอง ไม่เคยมีอาการบาดเจ็บ</string>
     <string name="l10n_health_screen_date_eb9a4bc1">วันที่</string>
     <string name="l10n_health_screen_detail_format_latest_second_detail_unit_9664278b">%1$s %2$s</string>
     <string name="l10n_health_screen_detail_format_one_second_detail_unit_6fde90d3">%1$s %2$s</string>
@@ -691,8 +690,6 @@
     <string name="l10n_journal_log_save_efc007a3">บันทึก</string>
     <string name="l10n_lab_book_screen_a_private_notebook_not_a_medical_f63242cb">หนังสือบันทึกส่วนตัว ไม่ใช่บริการแพทย์</string>
     <string name="l10n_lab_book_screen_about_lab_book_37bf2691">เรื่อง หนังสือแล็บ</string>
-    <string name="l10n_lab_book_screen_all_stays_on_this_phone_nothing_9a966c1c">ทุกอย่างอยู่บนโทรศัพท์นี้ ไม่มีอะไรถูกส่งไปไหน</string>
-    <string name="l10n_lab_book_screen_bring_in_a_markers_csv_date_1090bec2">นำตัวเครื่องหมาย CSV (วันที่, ตัวเครื่องหมาย, คุ้มค่า, ยูนิต) ชื่อที่ตรงกับการพับคลาสโต๊ก บนตัวเครื่องหมายปัจจุบันของคุณ; สิ่งอื่น ๆ จะเข้ามาเป็นตัวเครื่องหมายตามความต้องการ. เส้นที่ไม่สามารถอ่านได้ถูกข้ามและนับ, ไม่เคยเดา. ทุกอย่างที่คุณนำเข้าจะอยู่ในโทรศัพท์นี้</string>
     <string name="l10n_lab_book_screen_choose_a_wearable_signal_to_compare_05a4b2bc">เลือกสัญญาณที่ใส่เพื่อเปรียบเทียบ</string>
     <string name="l10n_lab_book_screen_clear_719ea396">ล้าง</string>
     <string name="l10n_lab_book_screen_delete_this_reading_b5c92bda">ลบการอ่านนี้</string>
@@ -711,7 +708,6 @@
     <string name="l10n_lab_book_screen_read_the_full_note_3fd0e4d1">อ่านข้อความเต็ม</string>
     <string name="l10n_lab_book_screen_reading_your_logbook_e31992b0">อ่านบันทึกของคุณ...</string>
     <string name="l10n_lab_book_screen_these_are_your_own_numbers_shown_7667508d">นี่คือตัวเลขของคุณเองที่แสดงให้เห็นกลับกับคุณ MOVA ไม่ได้ตัดสินใจว่าค่าใด ๆ เป็นปกติ, สูงหรือต่ำ</string>
-    <string name="l10n_lab_book_screen_type_in_a_blood_pressure_reading_c276d418">กรอกค่าความดันโลหิต หรือค่าคอเลสเตอรอล จากนัดที่แล้ว มันคงอยู่บนโทรศัพท์นี้ และในเวลา คุณจะเห็นว่ามันตรงกับการนอนหลับ การเต้นหัวใจและการฟื้นตัว</string>
     <string name="l10n_lab_book_screen_what_lab_book_is_and_isn_f28686df">What Lab Book is (and isn\'t) คืออะไร</string>
     <string name="l10n_live_screen_manage_devices_e5c277ff">การจัดการอุปกรณ์</string>
     <string name="l10n_live_screen_max_hr_6acd9e07">อัตราการเต้นหัวใจสูงสุด</string>
@@ -752,13 +748,11 @@
     <string name="l10n_marker_editor_screen_date_taken_76edfcab">วันที่ทำ</string>
     <string name="l10n_marker_editor_screen_def_displayname_def_canonicalunit_e86ef8de">%1$s, %2$s</string>
     <string name="l10n_marker_editor_screen_entered_together_stored_as_two_markers_af8f3ba0">เข้าด้วยกันเก็บไว้เป็นเครื่องหมายสองตัว เพื่อให้แต่ละตัวตรงกันอย่างสะอาดกับสัญญาณของคุณ</string>
-    <string name="l10n_marker_editor_screen_lab_book_keeps_your_own_numbers_9085ce2c">หนังสือห้องปฏิบัติการเก็บตัวเลขของคุณเอง มันไม่ตรวจสอบ ไม่อ่าน หรือตัดสินมัน และไม่ใช่คำปรึกษาทางแพทย์ ทุกอย่างจะอยู่ในโทรศัพท์นี้</string>
     <string name="l10n_marker_editor_screen_no_match_add_it_as_a_ad5c59ec">ไม่มีความตรงกัน เพิ่มมันให้เป็นเครื่องหมายตามที่ต้องการด้านล่าง</string>
     <string name="l10n_marker_editor_screen_mova_never_fills_this_in_it_7be9653b">MOVA ไม่เคยเติมข้อมูลนี้ - มันแสดงออกมาแค่สิ่งที่คุณเขียนจากรายงานของคุณเอง</string>
     <string name="l10n_marker_editor_screen_search_markers_103981e0">เครื่องหมายการค้นหา</string>
     <string name="l10n_marker_editor_screen_search_markers_e_g_ldl_ferritin_66c17802">ตัวเครื่องหมายการค้นหา (เช่น LDL, ferritin)</string>
     <string name="l10n_marker_editor_screen_stored_as_canonicalunit_0bf7f702">จัดเก็บเป็น %1$s</string>
-    <string name="l10n_marker_editor_screen_type_in_a_number_from_your_c2f4ffb8">กรอกเบอร์จากรายงานของคุณเอง มันคงอยู่บนโทรศัพท์นี้</string>
     <string name="l10n_mind_section_how_are_you_feeling_today_5667deff">คุณรู้สึกยังไงวันนี้?</string>
     <string name="l10n_mind_section_line_title_sentence_6d3418f9">%1$s: %2$s</string>
     <string name="l10n_mind_section_logged_today_0071a46c">วันนี้ถูกบันทึก</string>
@@ -804,7 +798,6 @@
     <string name="l10n_notifications_settings_screen_voip_calls_96c5a102">โทรศัพท์ VoIP</string>
     <string name="l10n_notifications_settings_screen_wrist_alerts_75581d51">เตือนมือ</string>
     <string name="l10n_notifications_settings_screen_wrist_delivery_needs_notification_access_so_2a14e784">การจัดส่งแขนข้อมือต้องการการรับแจ้ง Access เพื่อให้ MOVA สามารถอ่านแอพที่แจ้งคุณได้ ไม่มีอะไรออกจากอุปกรณ์นี้ การเลือกของคุณถูกบันทึกตอนนี้ และใช้งานโดยอัตโนมัติ เมื่อได้รับการเข้าถึง</string>
-    <string name="l10n_onboarding_screen_a_private_window_into_your_recovery_b8dd2ff2">เป็นหน้าต่างส่วนตัวสู่การฟื้นฟู ความหลับและความเหนื่อยล้า อ่านตรงจากสายของคุณ</string>
     <string name="l10n_onboarding_screen_a_quick_word_before_you_connect_5a29015a">คำพูดรวดเร็ว ก่อนที่คุณจะเชื่อมต่อ</string>
     <string name="l10n_onboarding_screen_a_quiet_ongoing_status_97bf2a44">สถานการณ์ที่เงียบสงบ</string>
     <string name="l10n_onboarding_screen_about_you_5c4698b6">เกี่ยวกับคุณ</string>
@@ -825,9 +818,7 @@
     <string name="l10n_onboarding_screen_light_a36ef8ab">สว่าง</string>
     <string name="l10n_onboarding_screen_make_it_yours_54135155">ทำให้เป็นของคุณ</string>
     <string name="l10n_onboarding_screen_no_whoop_you_can_still_continue_ec58d88d">ไม่มี WHOOP คุณยังคงสามารถดำเนินการคู่สายเต้นหัวใจ (Polar, Wahoo, Coospo Garmin HRM ...)</string>
-    <string name="l10n_onboarding_screen_nothing_leaves_your_phone_502d5d0c">ไม่มีอะไรออกจากโทรศัพท์ของคุณ</string>
     <string name="l10n_onboarding_screen_onboardingprogress_6e1e5c29">การติดต่อการดำเนินงาน</string>
-    <string name="l10n_onboarding_screen_own_your_data_offline_997fe15e">เจ้าของข้อมูลของคุณ offline</string>
     <string name="l10n_onboarding_screen_page_total_50b38f9a">%1$s / %2$s</string>
     <string name="l10n_onboarding_screen_put_your_strap_on_031d4807">ใส่เชือก</string>
     <string name="l10n_onboarding_screen_see_recovery_clearly_d8db34a9">เห็นการฟื้นตัวชัดเจน</string>
@@ -1552,7 +1543,6 @@
     <string name="l10n_rhythm_screen_this_is_a_wellness_visualization_not_3409b935">นี่คือภาพภาพสุขภาพ ไม่ใช่การตรวจวินิจฉัย มันไม่ได้บอกคุณไปพบแพทย์ และมันไม่ได้ชื่อโรค นี่ไม่ใช่คำแนะนำทางกฎหมายหรือทางการแพทย์</string>
     <string name="l10n_rhythm_screen_turn_on_rhythm_2275168c">เปิด Rhythm</string>
     <string name="l10n_settings_screen_1f_cardopacity_100_toint_51f10397">%1$s%%</string>
-    <string name="l10n_settings_screen_a_standalone_companion_for_your_whoop_7a132b5a">เป็นคู่มือตัวแทนสำหรับ WHOOP ของคุณ ทุกอย่างคงอยู่ในโทรศัพท์นี้ ประวัติของคุณ รายการสดของคุณ เลขของคุณ ไม่มีอะไรถูกโหลด</string>
     <string name="l10n_settings_screen_a_transparent_cardiorespiratory_recipe_that_recovers_eebe00c2">สูตรทางการหายใจโปร่งใสที่ฟื้นตัวลึกและ REM ดีกว่าเวที V1 ย้อนหลัง และตอนนี้เป็นแบบจำกัด มันเปลี่ยนวิธีการแบ่งคืนที่สังเกตได้ออกเป็นระยะ (การตรวจพบและคะแนนไม่เปลี่ยนแปลง) เท่านั้น</string>
     <string name="l10n_settings_screen_about_6b21fb79">เกี่ยวกับ</string>
     <string name="l10n_settings_screen_advanced_4d064726">ขั้นสูง</string>
@@ -2853,4 +2843,5 @@
     <string name="l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c">ข้อมูลของคุณ คลาวด์ของเรา — หรือออฟไลน์ทั้งหมด</string>
     <string name="l10n_onboarding_screen_your_data_your_choice_a7d2b6c7">ข้อมูลของคุณ ทางเลือกของคุณ</string>
     <string name="l10n_settings_screen_a_standalone_companion_for_your_whoop_880862fa">แอปคู่หูแบบสแตนด์อะโลนสำหรับ WHOOP ของคุณ ทุกอย่างอยู่บนโทรศัพท์เครื่องนี้ - ประวัติ สตรีมสด และตัวเลขของคุณ เข้าสู่ระบบแล้วคลาวด์ของเราจะเก็บสำเนาที่ซิงก์ไว้บนทุกอุปกรณ์ ไม่เข้าสู่ระบบก็ไม่มีอะไรถูกอัปโหลด</string>
+    <string name="l10n_app_changelog_one_mova_account_every_device_the_812f7c81">บัญชี MOVA เดียว ทุกอุปกรณ์ — รุ่นแรก</string>
 </resources>

@@ -3063,4 +3063,5 @@
     <string name="energy_net">净值</string>
     <string name="energy_net_per_day">每日净值</string>
     <string name="energy_no_intake">此时间范围内还没有摄入热量。请在“数据来源”中导入营养 CSV，然后重新打开此页面。</string>
+    <string name="l10n_app_changelog_one_mova_account_every_device_the_812f7c81">一个 MOVA 账户，所有设备 —— 首个版本</string>
 </resources>

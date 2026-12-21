@@ -3189,4 +3189,5 @@
     <string name="onboarding_pair_device">Pair a device</string>
     <string name="onboarding_none_title">No wearable needed.</string>
     <string name="onboarding_none_body">MOVA builds your picture from connected apps and imports too — WHOOP, Oura, Fitbit, Garmin, Health Connect and more. You\'ll pick your sources in a few steps. Tap Continue when you\'re ready.</string>
+    <string name="l10n_app_changelog_one_mova_account_every_device_the_812f7c81">One MOVA account, every device — the first release</string>
 </resources>

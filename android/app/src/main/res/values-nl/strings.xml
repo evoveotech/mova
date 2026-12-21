@@ -557,7 +557,6 @@
     <string name="l10n_health_screen_as_of_latest_first_726f20bb">per %1$s</string>
     <string name="l10n_health_screen_as_of_one_first_2b409612">per %1$s</string>
     <string name="l10n_health_screen_baselines_learned_on_device_over_14_c107f375">Basislijnen worden op het apparaat geleerd over 14 dagen. Balken zetten elk signaal af tegen een gangbaar bereik voor volwassenen (bij benadering, geen medisch advies).</string>
-    <string name="l10n_health_screen_cycle_phase_body_clock_and_illness_59e2d9a4">Cyclusfase, biologische klok en ziektesignalering zijn benaderingen die op je apparaat worden berekend uit je eigen nachtelijke temperatuur, hartslag en HRV: observaties over je eigen cijfers, nooit een diagnose. Ze verlaten deze telefoon nooit.</string>
     <string name="l10n_health_screen_date_eb9a4bc1">Datum</string>
     <string name="l10n_health_screen_detail_format_latest_second_detail_unit_9664278b">%1$s %2$s</string>
     <string name="l10n_health_screen_detail_format_one_second_detail_unit_6fde90d3">%1$s %2$s</string>
@@ -692,8 +691,6 @@
     <string name="l10n_journal_log_save_efc007a3">Opslaan</string>
     <string name="l10n_lab_book_screen_a_private_notebook_not_a_medical_f63242cb">Een privénotitieboek, geen medische dienst.</string>
     <string name="l10n_lab_book_screen_about_lab_book_37bf2691">Over Labboek</string>
-    <string name="l10n_lab_book_screen_all_stays_on_this_phone_nothing_9a966c1c">Alles blijft op deze telefoon. Er wordt niets verstuurd.</string>
-    <string name="l10n_lab_book_screen_bring_in_a_markers_csv_date_1090bec2">Importeer een CSV met markers (datum, marker, waarde, eenheid). Namen die overeenkomen met de catalogus worden samengevoegd met je bestaande markers; al het andere komt binnen als eigen marker. Rijen die niet gelezen kunnen worden, worden overgeslagen en geteld, nooit geraden. Alles wat je importeert blijft op deze telefoon.</string>
     <string name="l10n_lab_book_screen_choose_a_wearable_signal_to_compare_05a4b2bc">Kies een wearablesignaal om te vergelijken</string>
     <string name="l10n_lab_book_screen_clear_719ea396">Wissen</string>
     <string name="l10n_lab_book_screen_delete_this_reading_b5c92bda">Deze meting verwijderen</string>
@@ -712,7 +709,6 @@
     <string name="l10n_lab_book_screen_read_the_full_note_3fd0e4d1">Lees de volledige toelichting</string>
     <string name="l10n_lab_book_screen_reading_your_logbook_e31992b0">Je logboek wordt gelezen…</string>
     <string name="l10n_lab_book_screen_these_are_your_own_numbers_shown_7667508d">Dit zijn je eigen getallen, aan je teruggetoond. MOVA bepaalt niet of een waarde normaal, hoog of laag is.</string>
-    <string name="l10n_lab_book_screen_type_in_a_blood_pressure_reading_c276d418">Typ een bloeddrukmeting of een cholesterolwaarde van je laatste afspraak in. Het blijft op deze telefoon, en na verloop van tijd zie je hoe het samenhangt met je slaap, hartslag en herstel.</string>
     <string name="l10n_lab_book_screen_what_lab_book_is_and_isn_f28686df">Wat Labboek is (en niet is)</string>
     <string name="l10n_live_screen_manage_devices_e5c277ff">Apparaten beheren</string>
     <string name="l10n_live_screen_max_hr_6acd9e07">Max. hartslag</string>
@@ -753,13 +749,11 @@
     <string name="l10n_marker_editor_screen_date_taken_76edfcab">Datum van meting</string>
     <string name="l10n_marker_editor_screen_def_displayname_def_canonicalunit_e86ef8de">%1$s, %2$s</string>
     <string name="l10n_marker_editor_screen_entered_together_stored_as_two_markers_af8f3ba0">Samen ingevoerd; opgeslagen als twee markers, zodat elk netjes naast je signalen past.</string>
-    <string name="l10n_marker_editor_screen_lab_book_keeps_your_own_numbers_9085ce2c">Labboek bewaart je eigen getallen - het test, leest of beoordeelt ze niet, en het is geen medisch advies. Alles blijft op deze telefoon.</string>
     <string name="l10n_marker_editor_screen_no_match_add_it_as_a_ad5c59ec">Geen overeenkomst. Voeg het hieronder toe als eigen marker.</string>
     <string name="l10n_marker_editor_screen_mova_never_fills_this_in_it_7be9653b">MOVA vult dit nooit zelf in - het toont alleen precies wat jij uit je eigen uitslag overtypt.</string>
     <string name="l10n_marker_editor_screen_search_markers_103981e0">Markers zoeken</string>
     <string name="l10n_marker_editor_screen_search_markers_e_g_ldl_ferritin_66c17802">Markers zoeken (bijv. LDL, ferritine)</string>
     <string name="l10n_marker_editor_screen_stored_as_canonicalunit_0bf7f702">Opgeslagen als %1$s.</string>
-    <string name="l10n_marker_editor_screen_type_in_a_number_from_your_c2f4ffb8">Typ een getal uit je eigen uitslag in. Het blijft op deze telefoon.</string>
     <string name="l10n_mind_section_how_are_you_feeling_today_5667deff">Hoe voel je je vandaag?</string>
     <string name="l10n_mind_section_line_title_sentence_6d3418f9">%1$s: %2$s</string>
     <string name="l10n_mind_section_logged_today_0071a46c">Vandaag vastgelegd</string>
@@ -805,7 +799,6 @@
     <string name="l10n_notifications_settings_screen_voip_calls_96c5a102">VoIP-oproepen</string>
     <string name="l10n_notifications_settings_screen_wrist_alerts_75581d51">Polsmeldingen</string>
     <string name="l10n_notifications_settings_screen_wrist_delivery_needs_notification_access_so_2a14e784">Bezorging op je pols heeft Meldingstoegang nodig, zodat MOVA kan lezen welke apps je meldingen sturen. Er verlaat niets dit apparaat. Je keuzes worden nu opgeslagen en gelden automatisch zodra toegang is verleend.</string>
-    <string name="l10n_onboarding_screen_a_private_window_into_your_recovery_b8dd2ff2">Een privévenster op je herstel, slaap en belasting. Rechtstreeks van je bandje gelezen en alleen op deze telefoon bewaard.</string>
     <string name="l10n_onboarding_screen_a_quick_word_before_you_connect_5a29015a">Even dit voordat je verbinding maakt</string>
     <string name="l10n_onboarding_screen_a_quiet_ongoing_status_97bf2a44">Een rustige, doorlopende status</string>
     <string name="l10n_onboarding_screen_about_you_5c4698b6">Over jou</string>
@@ -826,9 +819,7 @@
     <string name="l10n_onboarding_screen_light_a36ef8ab">Licht</string>
     <string name="l10n_onboarding_screen_make_it_yours_54135155">Maak het van jou</string>
     <string name="l10n_onboarding_screen_no_whoop_you_can_still_continue_ec58d88d">Geen WHOOP? Je kunt toch doorgaan. Koppel een hartslagband (Polar, Wahoo, Coospo, Garmin HRM…)</string>
-    <string name="l10n_onboarding_screen_nothing_leaves_your_phone_502d5d0c">Niets verlaat je telefoon</string>
     <string name="l10n_onboarding_screen_onboardingprogress_6e1e5c29">onboardingProgress</string>
-    <string name="l10n_onboarding_screen_own_your_data_offline_997fe15e">Bezit je gegevens, offline</string>
     <string name="l10n_onboarding_screen_page_total_50b38f9a">%1$s / %2$s</string>
     <string name="l10n_onboarding_screen_put_your_strap_on_031d4807">Doe je bandje om</string>
     <string name="l10n_onboarding_screen_see_recovery_clearly_d8db34a9">Zie je herstel helder</string>
@@ -1553,7 +1544,6 @@
     <string name="l10n_rhythm_screen_this_is_a_wellness_visualization_not_3409b935">Dit is een welzijnsvisualisatie, geen screeningstest. Het vertelt je niet dat je naar een arts moet en noemt geen aandoening. Dit is geen juridisch of medisch advies.</string>
     <string name="l10n_rhythm_screen_turn_on_rhythm_2275168c">Ritme inschakelen</string>
     <string name="l10n_settings_screen_1f_cardopacity_100_toint_51f10397">%1$s%%</string>
-    <string name="l10n_settings_screen_a_standalone_companion_for_your_whoop_7a132b5a">Een zelfstandige metgezel voor je WHOOP. Alles blijft op deze telefoon: je geschiedenis, je live stream, je cijfers. Er wordt niets geüpload.</string>
     <string name="l10n_settings_screen_a_transparent_cardiorespiratory_recipe_that_recovers_eebe00c2">Een transparant cardiorespiratoir recept dat diepe slaap en REM beter terugvindt dan de oudere V1-fasering, en nu standaard is. Het verandert alleen hoe al herkende nachten in fasen worden verdeeld (herkenning en scores blijven gelijk); zet het uit om terug te vallen op V1. Wordt actief bij de volgende nachten die worden ingedeeld.</string>
     <string name="l10n_settings_screen_about_6b21fb79">Over</string>
     <string name="l10n_settings_screen_advanced_4d064726">Geavanceerd</string>
@@ -2875,4 +2865,5 @@
     <string name="l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c">jouw data, onze cloud - of volledig offline</string>
     <string name="l10n_onboarding_screen_your_data_your_choice_a7d2b6c7">Jouw data, jouw keuze</string>
     <string name="l10n_settings_screen_a_standalone_companion_for_your_whoop_880862fa">Een zelfstandige companion voor je WHOOP. Alles leeft op deze telefoon - je geschiedenis, je livestream, je cijfers. Log in en onze cloud bewaart een gesynchroniseerde kopie op elk apparaat; blijf uitgelogd en er wordt niets geüpload.</string>
+    <string name="l10n_app_changelog_one_mova_account_every_device_the_812f7c81">Eén MOVA-account, al je apparaten — de eerste release</string>
 </resources>
