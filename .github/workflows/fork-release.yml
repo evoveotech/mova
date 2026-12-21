@@ -152,7 +152,8 @@ jobs:
               # data. Android (.staging via -PstagingRelease) and macOS (.mova.staging, kept per #39) do
               # install beside. Saying "separate data" for all three told iOS users the opposite.
               printf '\n---\n\n**Downloads:**\n'
-              printf -- '- **Android** — `MOVA-android-v%s.apk` (`com.mova.whoop.staging`) — installs **beside** the official app, with its own data.\n' "$NEW"
+              printf -- '- **Android (release)** — `MOVA-android-v%s.apk` (`com.mova.whoop.staging`) — optimized build, installs **beside** the official app, with its own data.\n' "$NEW"
+              printf -- '- **Android (debug)** — `MOVA-android-debug-v%s.apk` (`com.mova.whoop.debug`) — debuggable build.\n' "$NEW"
               printf -- '- **macOS** — `MOVA-macos-v%s.zip` (unzip, then right-click → Open) — installs **beside** the official app; on first launch it copies any data the official app already has, leaving the original untouched.\n' "$NEW"
               printf -- '- **iOS** — `MOVA-ios-unsigned-v%s.ipa` (AltStore / Sideloadly) — carries the **production** bundle id, so it **replaces** an installed official app and uses its data. Not a beside-install.\n' "$NEW"
             } >> "$BODY"
@@ -179,18 +180,22 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/wrapper-validation@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
-      # Release-only (no debug APK). Signed with the committed fork-debug.keystore via the debug
-      # signingConfig storeFile (release falls back to it when no keystore.properties is present);
-      # -PstagingRelease gives it the .staging app id so it installs beside the official app.
-      - name: Build staging-release APK
-        run: ./gradlew assembleFullRelease -PstagingRelease
-      - name: Version the filename + attach
+      # Both APKs, matching fork-testing-build.yml: a debuggable com.mova.whoop.debug build beside
+      # the optimized com.mova.whoop.staging one. Signed with the committed fork-debug.keystore via
+      # the debug signingConfig storeFile (release falls back to it when no keystore.properties is
+      # present); -PstagingRelease gives the release its .staging app id so it installs beside the
+      # official app.
+      - name: Build debug + staging-release APKs
+        run: ./gradlew assembleFullDebug assembleFullRelease -PstagingRelease
+      - name: Version the filenames + attach
         env:
           GH_TOKEN: ${{ github.token }}
           VER: ${{ needs.bump.outputs.ver }}
         run: |
           cp app/build/outputs/apk/full/release/*.apk "MOVA-android-v${VER}.apk"
-          gh release upload "${{ needs.bump.outputs.tag }}" "MOVA-android-v${VER}.apk" \
+          cp app/build/outputs/apk/full/debug/*.apk "MOVA-android-debug-v${VER}.apk"
+          gh release upload "${{ needs.bump.outputs.tag }}" \
+            "MOVA-android-v${VER}.apk" "MOVA-android-debug-v${VER}.apk" \
             --repo "$GITHUB_REPOSITORY" --clobber
 
   macos:
