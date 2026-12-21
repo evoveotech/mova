@@ -37,17 +37,28 @@ struct SyncOAuthFlow: View {
         VStack(alignment: .leading, spacing: MovaMetrics.space3) {
             attestRow
             #if canImport(AuthenticationServices)
-            SignInWithAppleButton(.continue) { request in
-                request.requestedScopes = [.email, .fullName]
-            } onCompletion: { result in
-                handleApple(result)
+            if attested {
+                // The native button must never carry `.disabled`/`.opacity` —
+                // wrapping it in enable-state modifiers breaks the underlying
+                // ASAuthorizationController on some iOS versions and the sheet
+                // fails with `AuthorizationError 1000` before any network call.
+                // Gate by rendering the real button only once consent is on.
+                SignInWithAppleButton(.continue) { request in
+                    request.requestedScopes = [.email, .fullName]
+                } onCompletion: { result in
+                    handleApple(result)
+                }
+                .signInWithAppleButtonStyle(.white)
+                .frame(height: MovaMetrics.controlHeight)
+                .frame(maxWidth: .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .disabled(store.isBusy)
+            } else {
+                MovaButton("Continue with Apple", systemImage: "apple.logo",
+                           kind: .secondary, fullWidth: true) {}
+                .disabled(true)
+                .opacity(0.5)
             }
-            .signInWithAppleButtonStyle(.white)
-            .frame(height: MovaMetrics.controlHeight)
-            .frame(maxWidth: .infinity)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .disabled(!attested || store.isBusy)
-            .opacity(attested ? 1 : 0.5)
             #endif
             MovaButton(store.isBusy ? "Signing in…" : "Continue with Google",
                        systemImage: "g.circle.fill", kind: .secondary, fullWidth: true) {
@@ -125,8 +136,14 @@ struct SyncOAuthFlow: View {
                 if let failure { error = failure } else { onSignedIn() }
             }
         case .failure(let failure):
-            if let authError = failure as? ASAuthorizationError, authError.code == .canceled {
-                return   // user dismissed — nothing to surface
+            if let authError = failure as? ASAuthorizationError {
+                if authError.code == .canceled { return }   // user dismissed — nothing to surface
+                // .unknown (1000) / .failed land here when the authorization
+                // request itself can't run — the usual cause is no iCloud
+                // account signed in on the device (simulators always hit it).
+                // The raw code stays in the message so support can map it.
+                error = "Sign in with Apple couldn't complete (error \(authError.code.rawValue)). Check this device is signed into iCloud — Settings → your name — then try again."
+                return
             }
             error = failure.localizedDescription
         }
