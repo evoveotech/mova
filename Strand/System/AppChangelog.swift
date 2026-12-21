@@ -7,7 +7,7 @@ enum AppChangelog {
 
  /// Bump this when you add a release below. The "What's New" sheet shows automatically when the
  /// stored last-seen version is behind this. (Decoupled from the bundle version on purpose.)
- static let currentVersion = "12.0.0"
+ static let currentVersion = "12.1.0"
 
  struct Release: Identifiable {
  let version: String
@@ -19,6 +19,19 @@ enum AppChangelog {
 
  /// Newest first.
  static let releases: [Release] = [
+        Release(
+            version: "12.1.0",
+            title: "One MOVA account, every device — the first release",
+            date: "December 2026",
+            items: [
+                "**The first MOVA release.** MOVA is the independent, band-agnostic fitness companion — WHOOP 4.0 and 5.0 / MG straps over Bluetooth today, an Oura ring experimentally, every score computed on-device. This is the first build published for Android, macOS and iOS.",
+                "**A MOVA account, if you want one.** Sign in with Apple, Google or email and MOVA's hosted backend keeps your history in sync across devices and restores it after a reinstall — two-way, over TLS, in a background job that never queues behind your strap. Skipping the account is still the full app: offline, anonymous, everything on-device.",
+                "**Energy, burned against eaten (#2347, #2348).** A new Energy screen on Android and on Apple lays the day's burn beside what you logged as intake, and an opt-in Net Energy tile joins Key Metrics.",
+                "**Coach models and a fast mode (#2344).** The coach catalogue gains the GPT-6 family, and a fast mode trades depth for speed where you ask it to.",
+                "**Dark, the strap's way (#2343, #2342, #2341).** iOS takes a WHOOP-style dark palette with Home / Health / Community tabs; Android simplifies its dark theme and settles Today's defaults. The structured digest picks up localized focal lines.",
+                "**Smaller corrections.** A background-CPU fix and a stale-data notice on iOS (#2346), the Charge breakdown reports skin temperature once (#2349), workout-route import is restored on iOS, and a Thai progress string that read as a building now reads as building up (#2345).",
+            ]
+        ),
  Release(
  version: "12.0.0",
  title: "Today your way, heart rate any app can read, and Italian",

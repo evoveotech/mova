@@ -3125,4 +3125,5 @@
     <string name="l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c">ваши данные, наше облако — или полностью офлайн</string>
     <string name="l10n_onboarding_screen_your_data_your_choice_a7d2b6c7">Ваши данные, ваш выбор</string>
     <string name="l10n_settings_screen_a_standalone_companion_for_your_whoop_880862fa">Автономный компаньон для вашего WHOOP. Всё живёт на этом телефоне - ваша история, поток в реальном времени, ваши показатели. Войдите, и наше облако хранит синхронизированную копию на каждом устройстве; без входа ничего не загружается.</string>
+    <string name="l10n_app_changelog_one_mova_account_every_device_the_812f7c81">Один аккаунт MOVA, все устройства — первый релиз</string>
 </resources>

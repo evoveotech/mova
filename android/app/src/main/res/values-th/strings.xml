@@ -2853,4 +2853,5 @@
     <string name="l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c">ข้อมูลของคุณ คลาวด์ของเรา — หรือออฟไลน์ทั้งหมด</string>
     <string name="l10n_onboarding_screen_your_data_your_choice_a7d2b6c7">ข้อมูลของคุณ ทางเลือกของคุณ</string>
     <string name="l10n_settings_screen_a_standalone_companion_for_your_whoop_880862fa">แอปคู่หูแบบสแตนด์อะโลนสำหรับ WHOOP ของคุณ ทุกอย่างอยู่บนโทรศัพท์เครื่องนี้ - ประวัติ สตรีมสด และตัวเลขของคุณ เข้าสู่ระบบแล้วคลาวด์ของเราจะเก็บสำเนาที่ซิงก์ไว้บนทุกอุปกรณ์ ไม่เข้าสู่ระบบก็ไม่มีอะไรถูกอัปโหลด</string>
+    <string name="l10n_app_changelog_one_mova_account_every_device_the_812f7c81">บัญชี MOVA เดียว ทุกอุปกรณ์ — รุ่นแรก</string>
 </resources>
