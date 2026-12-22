@@ -84,7 +84,9 @@ public class MailService {
         try {
             JavaMailSender sender = mailSenderProvider.getObject();
             MimeMessage message = sender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, MimeMessageHelper.MULTIPART_MODE_NO, "UTF-8");
+            // Plain + HTML alternatives require a multipart container — a
+            // NO-multipart helper throws "Not in multipart mode" at send time.
+            MimeMessageHelper helper = new MimeMessageHelper(message, MimeMessageHelper.MULTIPART_MODE_MIXED, "UTF-8");
             helper.setFrom(from);
             helper.setTo(to);
             helper.setSubject(subject);
