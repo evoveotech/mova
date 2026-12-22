@@ -541,6 +541,159 @@ final class AppleHealthAggregatorTests: XCTestCase {
         XCTAssertFalse(keys.contains("bmi"))
     }
 
+    // MARK: - sleepSessions (staged hypnogram)
+
+    private func staged(
+        _ stage: SleepStage, from start: Date, to end: Date, source: String? = "Test"
+    ) -> SleepStageInterval {
+        SleepStageInterval(stage: stage, start: start, end: end, tzOffsetMin: 0, sourceName: source)
+    }
+
+    func testSleepSessionsStagedNightEmitsCanonicalSegments() {
+        let t0 = Fixtures.utc(2024, 5, 1, 22, 0, 0)   // 22:00
+        let intervals = [
+            staged(.asleepCore, from: t0, to: t0.addingTimeInterval(3600)),
+            staged(.asleepDeep, from: t0.addingTimeInterval(3600), to: t0.addingTimeInterval(7200)),
+            staged(.awake,      from: t0.addingTimeInterval(7200), to: t0.addingTimeInterval(7500)),
+            staged(.asleepREM,  from: t0.addingTimeInterval(7500), to: t0.addingTimeInterval(11100)),
+        ]
+        let sessions = AppleHealthAggregator.sleepSessions(from: intervals)
+        XCTAssertEqual(sessions.count, 1)
+        let s = sessions[0]
+        XCTAssertEqual(s.start, t0)
+        XCTAssertEqual(s.end, t0.addingTimeInterval(11100))
+        XCTAssertEqual(s.stages.map(\.stage), ["light", "deep", "wake", "rem"])
+    }
+
+    func testSleepSessionsLegacyUnspecifiedMapsToLight() {
+        let t0 = Fixtures.utc(2024, 5, 2, 23, 0, 0)
+        let sessions = AppleHealthAggregator.sleepSessions(from: [
+            staged(.asleepUnspecified, from: t0, to: t0.addingTimeInterval(7200))
+        ])
+        XCTAssertEqual(sessions.count, 1)
+        XCTAssertEqual(sessions[0].stages.map(\.stage), ["light"])
+    }
+
+    func testSleepSessionsInBedOnlyEmitsNothing() {
+        // Phone-schedule "in bed" rows are not detected sleep — no session.
+        let t0 = Fixtures.utc(2024, 5, 3, 22, 0, 0)
+        let sessions = AppleHealthAggregator.sleepSessions(from: [
+            staged(.inBed, from: t0, to: t0.addingTimeInterval(8 * 3600))
+        ])
+        XCTAssertTrue(sessions.isEmpty)
+    }
+
+    func testSleepSessionsGapSplitsNightFromNap() {
+        let night = Fixtures.utc(2024, 5, 4, 0, 0, 0)
+        let nap   = Fixtures.utc(2024, 5, 4, 15, 0, 0)
+        let sessions = AppleHealthAggregator.sleepSessions(from: [
+            staged(.asleepCore, from: night, to: night.addingTimeInterval(7 * 3600)),
+            staged(.asleepCore, from: nap,   to: nap.addingTimeInterval(3600)),
+        ])
+        XCTAssertEqual(sessions.count, 2)
+        XCTAssertEqual(sessions[0].start, night)
+        XCTAssertEqual(sessions[1].start, nap)
+    }
+
+    func testSleepSessionsElectsSingleSourcePerNight() {
+        // The watch's staged night overlapped by a third-party tracker's
+        // shorter wake-only claim: the watch (most asleep minutes) wins, and
+        // the night stays ONE session — never a merged fake hypnogram.
+        let t0 = Fixtures.utc(2024, 5, 5, 23, 0, 0)
+        let sessions = AppleHealthAggregator.sleepSessions(from: [
+            staged(.asleepCore, from: t0, to: t0.addingTimeInterval(7 * 3600), source: "Apple Watch"),
+            staged(.awake,      from: t0.addingTimeInterval(3600), to: t0.addingTimeInterval(7200), source: "TrackerApp"),
+        ])
+        XCTAssertEqual(sessions.count, 1)
+        XCTAssertEqual(sessions[0].stages.map(\.stage), ["light"])
+        XCTAssertEqual(sessions[0].end, t0.addingTimeInterval(7 * 3600))
+    }
+
+    // MARK: - wrist temperature (AppleSleepingWristTemperature)
+
+    func testWristTempNightlyMeanKeysToWakeDay() {
+        // Samples spanning midnight all land on the WAKE day — the +6h shift
+        // keeps a 23:00 onset and a 06:00 end on the same day, matching the
+        // stage totals' wake-day keying.
+        let daily = AppleHealthAggregator.daily(samples: [
+            sample("AppleSleepingWristTemperature", 33.0,
+                   at: Fixtures.utc(2024, 5, 6, 23, 0, 0)),
+            sample("AppleSleepingWristTemperature", 34.0,
+                   at: Fixtures.utc(2024, 5, 7, 3, 0, 0)),
+            sample("AppleSleepingWristTemperature", 35.0,
+                   at: Fixtures.utc(2024, 5, 7, 6, 0, 0)),
+        ])
+        let d7 = agg(daily, "2024-05-07")
+        XCTAssertEqual(d7?.wristTempC ?? 0, 34.0, accuracy: 1e-9)
+        XCTAssertNil(agg(daily, "2024-05-06")?.wristTempC)
+    }
+
+    func testWristTempFahrenheitConverts() {
+        let s = HealthSample(type: "AppleSleepingWristTemperature", value: 92.0,
+                             valueString: "92", unit: "degF",
+                             start: Fixtures.utc(2024, 5, 8, 3, 0, 0),
+                             end: Fixtures.utc(2024, 5, 8, 3, 0, 0),
+                             tzOffsetMin: 0, sourceName: "Watch")
+        let daily = AppleHealthAggregator.daily(samples: [s])
+        XCTAssertEqual(agg(daily, "2024-05-08")?.wristTempC ?? 0, (92.0 - 32) * 5.0 / 9.0, accuracy: 1e-9)
+    }
+
+    func testWristTempSurfacesInMetricPointsAndMerge() {
+        let day = Fixtures.utc(2024, 5, 9, 3, 0, 0)
+        let s = sample("AppleSleepingWristTemperature", 33.5, at: day)
+        let summary = ImportSummary(sourceKind: .appleHealth, recordCount: 1,
+                                    earliest: day, latest: day, countsByCategory: [:])
+        let result = AppleHealthImportResult(samples: [s], workouts: [], sleepIntervals: [], summary: summary)
+        let merged = AppleHealthAggregator.aggregate(result)
+        XCTAssertEqual(merged.first?.wristTempC ?? 0, 33.5, accuracy: 1e-9)
+        let keys = Set(AppleHealthAggregator.metricPoints(merged).map { $0.key })
+        XCTAssertTrue(keys.contains("skin_temp"))
+    }
+
+    // MARK: - activity-ring inputs (exercise / stand)
+
+    func testExerciseAndStandAggregateToDay() {
+        let day = Fixtures.utc(2024, 6, 1, 10, 0, 0)
+        let daily = AppleHealthAggregator.daily(samples: [
+            sample("AppleExerciseTime", 12.0, at: day),
+            sample("AppleExerciseTime", 18.0, at: day.addingTimeInterval(3600)),
+            sample("AppleStandHour", 1.0, at: day),
+            sample("AppleStandHour", 1.0, at: day.addingTimeInterval(3600)),
+            sample("AppleStandHour", 1.0, at: day.addingTimeInterval(7200)),
+        ])
+        let d = agg(daily, "2024-06-01")
+        XCTAssertEqual(d?.exerciseMin ?? 0, 30.0, accuracy: 1e-9)
+        XCTAssertEqual(d?.standHours ?? 0, 3.0, accuracy: 1e-9)
+    }
+
+    func testStandTimeFallsBackToMinutesOver60() {
+        // An export with only AppleStandTime (minutes) still produces a
+        // stand-hours figure; AppleStandHour wins when both exist.
+        let day = Fixtures.utc(2024, 6, 2, 10, 0, 0)
+        let minutesOnly = AppleHealthAggregator.daily(samples: [
+            sample("AppleStandTime", 90.0, at: day)
+        ])
+        XCTAssertEqual(agg(minutesOnly, "2024-06-02")?.standHours ?? 0, 1.5, accuracy: 1e-9)
+
+        let both = AppleHealthAggregator.daily(samples: [
+            sample("AppleStandTime", 90.0, at: day),
+            sample("AppleStandHour", 2.0, at: day),
+        ])
+        XCTAssertEqual(agg(both, "2024-06-02")?.standHours ?? 0, 2.0, accuracy: 1e-9)
+    }
+
+    func testRingKeysSurfaceInMetricPoints() {
+        let day = Fixtures.utc(2024, 6, 3, 10, 0, 0)
+        let daily = AppleHealthAggregator.daily(samples: [
+            sample("AppleExerciseTime", 22.0, at: day),
+            sample("AppleStandHour", 5.0, at: day),
+        ])
+        var byKey: [String: Double] = [:]
+        for p in AppleHealthAggregator.metricPoints(daily) { byKey[p.key] = p.value }
+        XCTAssertEqual(byKey["exercise_min"] ?? 0, 22.0, accuracy: 1e-9)
+        XCTAssertEqual(byKey["stand_hours"] ?? 0, 5.0, accuracy: 1e-9)
+    }
+
     // MARK: - localDay direct
 
     func testLocalDayDirect() {

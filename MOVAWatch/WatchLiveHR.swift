@@ -20,6 +20,21 @@ final class WatchLiveHR: ObservableObject {
     /// True once we know HealthKit is unavailable or read access was denied. Drives "HR unavailable".
     @Published private(set) var denied: Bool = false
 
+    /// The RETURN CHANNEL (watch → phone): every sample the stream delivers —
+    /// not only the latest — is buffered here and handed to `onSamples` in
+    /// batches. The phone writes them into `hrSample` under the apple-health
+    /// source, where the day-owner resolver and `StrainScorer` pick them up:
+    /// a watch-only user gets near-live Effort for today instead of waiting on
+    /// HealthKit's hourly background delivery. Watch → phone only; the phone's
+    /// snapshot push is unaffected.
+    var onSamples: ([(ts: Int, bpm: Int)]) -> Void = { _ in }
+
+    /// How many wrist samples must be pending before they are handed to the
+    /// forwarder. Each `transferUserInfo` is a queued radio wake on the watch
+    /// side, so individual samples are never forwarded alone.
+    static let forwardBatchSize = 20
+    private var pending: [(ts: Int, bpm: Int)] = []
+
     #if canImport(HealthKit)
     private let store = HKHealthStore()
     private let hrType = HKQuantityType.quantityType(forIdentifier: .heartRate)
@@ -52,11 +67,24 @@ final class WatchLiveHR: ObservableObject {
     }
 
     /// Tear the query down when the glance disappears so we are not streaming HR in the background.
+    /// The pending return-channel batch is flushed first — a half-full buffer
+    /// is still real wrist data the phone never got.
     func stop() {
         #if canImport(HealthKit)
         if let query { store.stop(query) }
         query = nil
         #endif
+        flushPending()
+    }
+
+    /// Hand the buffered samples to the forwarder and clear the buffer. Called
+    /// on the main queue only (all mutation of `pending` funnels through the
+    /// main-actor hop in `handle`).
+    private func flushPending() {
+        guard !pending.isEmpty else { return }
+        let batch = pending
+        pending.removeAll(keepingCapacity: true)
+        onSamples(batch)
     }
 
     #if canImport(HealthKit)
@@ -77,16 +105,26 @@ final class WatchLiveHR: ObservableObject {
         store.execute(q)
     }
 
-    /// Pull the newest sample out of a batch and publish its BPM. Reads can arrive on a background queue,
-    /// so publish on the main actor.
+    /// Pull the newest sample out of a batch and publish its BPM; buffer EVERY
+    /// sample for the phone-side forward. Reads can arrive on a background
+    /// queue, so all state mutation happens on the main actor (the buffer is
+    /// appended and flushed only there, so it needs no lock).
     private func handle(_ samples: [HKSample]?) {
-        guard let latest = (samples as? [HKQuantitySample])?
-            .max(by: { $0.endDate < $1.endDate }) else { return }
-        let value = latest.quantity.doubleValue(for: bpmUnit)
-        let rounded = Int(value.rounded())
+        guard let batch = samples as? [HKQuantitySample], !batch.isEmpty else { return }
+        let latest = batch.max(by: { $0.endDate < $1.endDate })
+        let rounded = latest.map { Int($0.quantity.doubleValue(for: bpmUnit).rounded()) }
+        let rows: [(ts: Int, bpm: Int)] = batch.compactMap { s in
+            let v = s.quantity.doubleValue(for: bpmUnit)
+            guard v >= 1, v <= 300 else { return nil }
+            return (Int(s.startDate.timeIntervalSince1970), Int(v.rounded()))
+        }
         DispatchQueue.main.async {
-            self.bpm = rounded
-            self.denied = false
+            if let rounded {
+                self.bpm = rounded
+                self.denied = false
+            }
+            self.pending.append(contentsOf: rows)
+            if self.pending.count >= Self.forwardBatchSize { self.flushPending() }
         }
     }
     #endif

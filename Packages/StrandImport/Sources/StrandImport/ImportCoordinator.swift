@@ -1,4 +1,5 @@
 import Foundation
+import WhoopProtocol
 
 /// Top-level entry points for Strand's data import. Takes a `URL` (a folder,
 /// `export.zip`, `export.xml`, or a Whoop CSV `.zip`) and returns the normalized
@@ -34,17 +35,28 @@ public struct ImportCoordinator {
     /// the raw `samples` array. The app's import path passes `false` so a
     /// multi-year export is folded into per-day aggregates incrementally and the
     /// raw samples are dropped, keeping peak memory bounded (issue #355).
+    /// `hrSampleSink` (optional) receives the raw `HeartRate` samples in bounded
+    /// batches during the parse, so a caller can persist the raw HR stream for
+    /// day-Effort scoring without retaining it all (#355). When a sink is given
+    /// the injected `appleHealth` importer is bypassed — it was configured
+    /// without one.
+    /// Kotlin twin: `AppleHealthImporter.importExport`.
     public func importAppleHealth(
         from url: URL,
-        retainRawSamples: Bool = true
+        retainRawSamples: Bool = true,
+        hrSampleSink: (([HRSample]) -> Void)? = nil
     ) throws -> AppleHealthImportResult {
         // Reuse the injected importer when its flag already matches (keeps any
         // custom importer the caller supplied); otherwise build one with the
         // requested retention so callers can opt into bounded memory per-call.
-        if retainRawSamples == appleHealth.retainRawSamples {
+        // A caller-supplied sink always builds a fresh importer — closures are
+        // not comparable, so the injected instance's sink can never be proven
+        // to be the same one.
+        if hrSampleSink == nil, retainRawSamples == appleHealth.retainRawSamples {
             return try appleHealth.import(from: url)
         }
-        return try AppleHealthImporter(retainRawSamples: retainRawSamples).import(from: url)
+        return try AppleHealthImporter(retainRawSamples: retainRawSamples,
+                                       hrSampleSink: hrSampleSink).import(from: url)
     }
 
     /// Parse a Whoop CSV export (`.zip` or folder).

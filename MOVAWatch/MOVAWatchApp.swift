@@ -33,6 +33,11 @@ struct MOVAWatchApp: App {
             rootView
                 .environmentObject(store)
                 .environmentObject(liveHR)
+                // Wire the return channel once, for the app's lifetime: every
+                // batch of wrist HR the live stream buffers is forwarded to the
+                // phone. (Can't happen in init — the escaping closure would
+                // capture a still-mutating self.)
+                .onAppear { liveHR.onSamples = { store.sendHrSamples($0) } }
                 // The watch app is dark-only to match the Apple-Fitness-x-WHOOP look. StrandPalette
                 // tokens resolve their dark values here, so the rings read on the near-black canvas.
                 .preferredColorScheme(.dark)

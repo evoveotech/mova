@@ -1,4 +1,5 @@
 import Foundation
+import WhoopProtocol
 #if canImport(FoundationXML)
 // corelibs Foundation moved the event-driven XML parser into its own module; Darwin keeps it in
 // Foundation. Conditional so one import serves both, with no #if at the use sites.
@@ -31,8 +32,17 @@ public struct AppleHealthImporter {
     /// produced regardless of this flag.
     public let retainRawSamples: Bool
 
-    public init(retainRawSamples: Bool = true) {
+    /// Streaming sink for the raw `HeartRate` samples — invoked synchronously
+    /// during the parse in bounded batches, so the caller can persist the raw
+    /// stream to the store WITHOUT retaining millions of rows (#355). Samples
+    /// arrive post-dedupe, in file order. nil (the default) keeps them
+    /// aggregate-only, exactly as before.
+    public let hrSampleSink: (([HRSample]) -> Void)?
+
+    public init(retainRawSamples: Bool = true,
+                hrSampleSink: (([HRSample]) -> Void)? = nil) {
         self.retainRawSamples = retainRawSamples
+        self.hrSampleSink = hrSampleSink
     }
 
     /// Health types Strand cares about (prefix already stripped).
@@ -49,6 +59,11 @@ public struct AppleHealthImporter {
         "BasalEnergyBurned",
         "VO2Max",
         "StepCount",
+        // Activity-ring inputs: Exercise minutes + Stand hours (Move is
+        // ActiveEnergyBurned, already kept).
+        "AppleExerciseTime",
+        "AppleStandHour",
+        "AppleStandTime",
         "SleepAnalysis",
         // Body composition
         "BodyMass",
@@ -179,7 +194,8 @@ public struct AppleHealthImporter {
         _ parser: XMLParser,
         sanitizer: SanitizingInputStream? = nil
     ) throws -> AppleHealthImportResult {
-        let delegate = HealthXMLDelegate(retainRawSamples: retainRawSamples)
+        let delegate = HealthXMLDelegate(retainRawSamples: retainRawSamples,
+                                         hrSampleSink: hrSampleSink)
         parser.delegate = delegate
         parser.shouldProcessNamespaces = false
         let ok = parser.parse()
@@ -291,9 +307,30 @@ final class HealthXMLDelegate: NSObject, XMLParserDelegate {
     /// callers/tests that need it.
     let retainRawSamples: Bool
 
-    init(retainRawSamples: Bool = true) {
+    /// Batched raw-HR sink — see `AppleHealthImporter.hrSampleSink`. Batches are
+    /// flushed at `hrBatchFlushSize` during the parse and once more when
+    /// `makeResult` drains the remainder, so the delegate never holds more than
+    /// one batch.
+    let hrSampleSink: (([HRSample]) -> Void)?
+
+    /// Flush threshold for `hrBatch`. Sized so a multi-year export writes a few
+    /// hundred batches rather than millions of single-row inserts; each batch is
+    /// ~128 KB of `HRSample`s, so the peak overhead stays a rounding error next
+    /// to the parse itself.
+    static let hrBatchFlushSize = 8_192
+    private var hrBatch: [HRSample] = []
+
+    init(retainRawSamples: Bool = true,
+         hrSampleSink: (([HRSample]) -> Void)? = nil) {
         self.retainRawSamples = retainRawSamples
+        self.hrSampleSink = hrSampleSink
         super.init()
+    }
+
+    private func flushHrBatch() {
+        guard !hrBatch.isEmpty else { return }
+        hrSampleSink?(hrBatch)
+        hrBatch.removeAll(keepingCapacity: true)
     }
 
     // Outputs
@@ -549,6 +586,15 @@ final class HealthXMLDelegate: NSObject, XMLParserDelegate {
             if retainRawSamples {
                 samples.append(sample)
             }
+            // Raw-HR lane: forward the deduped HeartRate sample to the
+            // persistence sink in bounded batches. The day-owner resolver and
+            // `StrainScorer` read the resulting `hrSample` rows, which is what
+            // makes an imported-watch day able to carry a (confidence-graded)
+            // Effort — same range clamp the activity-file lane applies.
+            if type == "HeartRate", let bpm = ActivityFileImporter.validHr(value) {
+                hrBatch.append(HRSample(ts: Int(start.timeIntervalSince1970), bpm: bpm))
+                if hrBatch.count >= Self.hrBatchFlushSize { flushHrBatch() }
+            }
         }
     }
 
@@ -653,6 +699,10 @@ final class HealthXMLDelegate: NSObject, XMLParserDelegate {
     /// (sanitizer-scrubbed illegal-byte runs, plus 1 if a hard parse error truncated the tail) so the
     /// summary reports a partial import honestly instead of looking complete.
     func makeResult(extraSkippedSpans: Int = 0) -> AppleHealthImportResult {
+        // Drain the remainder of the raw-HR batch before the result is built —
+        // no sample is ever left unforwarded, whether the parse finished or
+        // bailed mid-file (the tolerant path calls this too).
+        flushHrBatch()
         // Build the summary from incrementally-tracked values, NOT from `samples`
         // (which is empty when raw samples were dropped — issue #355).
         // `sampleCount` is the post-dedupe sample count, matching the old

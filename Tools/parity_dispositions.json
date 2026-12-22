@@ -1,4 +1,101 @@
 {
   "schema_version": 1,
-  "dispositions": []
+  "dispositions": [
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-function",
+      "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/AppleHealthAggregator.swift::unitLooksLikeFahrenheit/1#1",
+      "identity_sha256": "81035565c1193a1d830baea758b7c29a276f50a95729aa6047d1bfa19161e821",
+      "platform": "swift",
+      "rationale": "Export-lane unit sniffing for wrist temperature. Android's pull-parser AppleHealthImporter folds records inline with no named helper, and Health Connect (its live lane) carries no wrist-temperature record to normalize."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-function",
+      "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/AppleHealthAggregator.swift::sleepSessions/1#1",
+      "identity_sha256": "862f186255052c8a08b8de847269f92bbecda53609ffef4612371b1bb03a6b23",
+      "platform": "swift",
+      "rationale": "Apple-export sleep-interval -> session fold for the hypnogram store. Android's export.xml importer deliberately folds stage minutes only; its session persistence ships through the HealthConnectImporter lane (stagesJSON), so this helper has no Kotlin endpoint to pair."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-function",
+      "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/AppleHealthAggregator.swift::stageName/1#1",
+      "identity_sha256": "58cab477414e0242e0b7c92f490f342fd51ae3a6af83e6cff07c244615b1c5b2",
+      "platform": "swift",
+      "rationale": "Label mapping used only by the Apple-export sleepSessions fold. Android's export.xml lane writes stage-minute aggregates without session staging, so there is no Kotlin counterpart to pair."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-function",
+      "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/AppleHealthImporter.swift::flushHrBatch/0#1",
+      "identity_sha256": "9314c0c474b78ba9ead9f7b272e4b4b07b07487a1eee46aed5460dd11f604739",
+      "platform": "swift",
+      "rationale": "SAX-delegate batch flush for bounded-memory raw HR persistence (#355 shape). Kotlin buffers the same stream inside readSelected's non-suspend onRecord and flushes at the persist block - an inline detail with no named Kotlin function."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-constant",
+      "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/AppleHealthImporter.swift::hrBatchFlushSize",
+      "identity_sha256": "e38addb5e2a3e987052b2e3de59a766d1a2b82dc4f4370f53feef95e0a374edf",
+      "platform": "swift",
+      "rationale": "SAX-parse flush bound for the export-lane HR-sample sink. The Kotlin lane flushes inside the pull-parser's record loop at its own HR_BATCH_FLUSH; the constant is delegate plumbing, not a shared scoring constant."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-constant",
+      "identity": "kotlin\u0000android/app/src/main/java/com/mova/ingest/HealthConnectImporter.kt::HR_BATCH_FLUSH",
+      "identity_sha256": "7c3568021de3bd4c9b016a475ab297b76e2c0bf84e32d77e4bc5040939f986da",
+      "platform": "kotlin",
+      "rationale": "Flush threshold for the Health-Connect HR-sample batch written to hrSample. The Swift-side constant of the same role lives in the export importer's SAX delegate; the two importer files sit in different lanes and have no file pair for constant resolution."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-constant",
+      "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/AppleHealthAggregator.swift::exerciseTime",
+      "identity_sha256": "c8bb815d087d85aeb6cb4c35ff7337b4307f8231e7c4b34fc0ec3da23e2aa51d",
+      "platform": "swift",
+      "rationale": "Apple Health type token for the exercise-minutes ring lane. Android's export.xml importer keeps a narrower relevant-type set with no activity-summary records; ring data reaches Android through Health Connect instead."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-constant",
+      "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/AppleHealthAggregator.swift::standHour",
+      "identity_sha256": "086548f1eed8f9d39015518636f8a5756e49d84906c5a48d3c7d823dcbd4be04",
+      "platform": "swift",
+      "rationale": "Apple Health type token for the stand-hour ring lane. Android's export.xml importer does not parse activity-summary records at all; the Kotlin side gets stand data via Health Connect."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-constant",
+      "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/AppleHealthAggregator.swift::standTime",
+      "identity_sha256": "29188822b66248f5d63e6111ebdbae003bb96c7497600c2f0331239ea9525cb6",
+      "platform": "swift",
+      "rationale": "Apple Health type token kept for stand-time records in the rings keep-list. No Kotlin export-lane counterpart exists; Health Connect is the Android ring-data source."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-constant",
+      "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/AppleHealthAggregator.swift::wristTemp",
+      "identity_sha256": "772805ac2b097f52c424d898e9778d970c0b227d75b8cc56964bf98178a10575",
+      "platform": "swift",
+      "rationale": "Apple type token for the wrist-temperature aggregation lane. Kotlin's export importer deliberately leaves wrist temp un-aggregated (skinTempDevC stays null on that lane), so the token has no Kotlin endpoint."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-constant",
+      "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/AppleHealthAggregator.swift::wristWakeShiftS",
+      "identity_sha256": "36c1ea8c370f5f3c7aa32ab6225395ca59dd0e97f9ecf577571d2202add35866",
+      "platform": "swift",
+      "rationale": "Day-key shift constant folding a night of wrist-temperature samples onto its wake day. Kotlin's export lane aggregates no wrist temperature, so there is no twin constant."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-constant",
+      "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/AppleHealthAggregator.swift::sleepSessionGapS",
+      "identity_sha256": "0260b11313f052947b4b1b2460e846783b4ebce64ebd9fc13a251f772ca761b2",
+      "platform": "swift",
+      "rationale": "Split threshold for clustering exported sleep intervals into sessions. Android's export.xml lane folds stage minutes only; its session persistence lives in the HealthConnectImporter lane, not this parser."
+    }
+  ]
 }

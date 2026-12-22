@@ -209,6 +209,35 @@ extension WhoopStore {
                          ppgWaveformPruneEveryRows: WhoopStore.ppgWaveformPruneEveryRows)
     }
 
+    /// Batch-write raw `hrSample` rows for a caller that CANNOT `await` — the
+    /// Apple Health SAX importer streams deduped samples out of its synchronous
+    /// delegate in bounded batches (#355), and the HealthKit live lane's raw-HR
+    /// pass does the same. `nonisolated` on the same grounds as `registryWriter`:
+    /// `dbWriter` serializes writes itself. Idempotent on the `(deviceId, ts)`
+    /// primary key; returns the number of rows actually inserted.
+    ///
+    /// This writes ONLY `hrSample` — no retention sweep bookkeeping, which is
+    /// bound to the WHOOP stream insert below and does not apply to imported
+    /// samples. The stream-change witnesses (`hrFingerprint`, `streamFingerprint`)
+    /// watch the rowid frontier, so they see these rows with no extra signal.
+    /// Kotlin twin: `WhoopRepository.insertHr`.
+    @discardableResult
+    public nonisolated func insertHrSamples(_ hr: [HRSample], deviceId: String) throws -> Int {
+        guard !hr.isEmpty else { return 0 }
+        return try dbWriter.write { db in
+            let stmt = try db.cachedStatement(sql: """
+                INSERT INTO hrSample (deviceId, ts, bpm) VALUES (?, ?, ?)
+                ON CONFLICT(deviceId, ts) DO NOTHING
+                """)
+            var written = 0
+            for s in hr {
+                try stmt.execute(arguments: [deviceId, s.ts, s.bpm])
+                written += db.changesCount
+            }
+            return written
+        }
+    }
+
     /// `insert(_:deviceId:)` with the v31 aux-table cap made explicit. Internal and a SEPARATE overload
     /// rather than a defaulted parameter on the public entry point: `StoreWriting` / `BackfillStoreWriting`
     /// require `insert(_:deviceId:)` exactly, and a Swift witness must match the requirement's parameter

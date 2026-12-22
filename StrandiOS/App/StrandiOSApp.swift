@@ -338,6 +338,10 @@ struct StrandiOSApp: App {
                 // supported, so this is safe on every device/simulator combination.
                 .task {
                     watch.activate()
+                    // Wire the watch->phone return channel: wrist HR batches the
+                    // watch pushes land in `hrSample` under the apple-health
+                    // source, so a watch-only user's day Effort is near-live.
+                    watch.storeProvider = { await model.repo.storeHandle() }
                     await watch.pushLatest(from: model)
                 }
         }
