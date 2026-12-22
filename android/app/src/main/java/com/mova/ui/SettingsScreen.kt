@@ -455,14 +455,22 @@ class ProfileStore(private val prefs: SharedPreferences) {
         // #146: a restore carries only an Int age. Route it through setAge so the restored age
         // re-anchors this device's DOB (clearing any stale local DOB) and then advances on its own —
         // the deterministic twin of the Apple side clearing `profile.dateOfBirth` on apply.
-        (values["profile.age"] as? Number)?.let { setAge(it.toInt()) }
-        (values["profile.sex"] as? String)?.let { sex = it }
-        (values["profile.weightKg"] as? Number)?.let { weightKg = it.toDouble() }
-        (values["profile.heightCm"] as? Number)?.let { heightCm = it.toDouble() }
-        (values["profile.waistCm"] as? Number)?.let { waistCm = it.toDouble() }
-        (values["profile.hrMax"] as? Number)?.let { hrMaxOverride = it.toInt() }
-        (values["profile.hrZoneThresholds"] as? String)?.let {
-            hrZoneThresholds = it.split(",").mapNotNull(String::toIntOrNull)
+        // Run under [isApplyingRemote] so restored values get NO field timestamp — the Swift twin
+        // writes raw defaults which never stamp either. Stamping "now" would let a stale backup
+        // clobber genuinely newer server-side values on the next push.
+        isApplyingRemote = true
+        try {
+            (values["profile.age"] as? Number)?.let { setAge(it.toInt()) }
+            (values["profile.sex"] as? String)?.let { sex = it }
+            (values["profile.weightKg"] as? Number)?.let { weightKg = it.toDouble() }
+            (values["profile.heightCm"] as? Number)?.let { heightCm = it.toDouble() }
+            (values["profile.waistCm"] as? Number)?.let { waistCm = it.toDouble() }
+            (values["profile.hrMax"] as? Number)?.let { hrMaxOverride = it.toInt() }
+            (values["profile.hrZoneThresholds"] as? String)?.let {
+                hrZoneThresholds = it.split(",").mapNotNull(String::toIntOrNull)
+            }
+        } finally {
+            isApplyingRemote = false
         }
     }
 

@@ -90,6 +90,26 @@ class ProfileStoreSyncTest {
     }
 
     @Test
+    fun `backup restore does not stamp fields so remote sync stays authoritative`() {
+        val store = ProfileStore(FakeSharedPreferences())
+        store.applyBackup(
+            mapOf(
+                "profile.age" to 40,
+                "profile.sex" to "female",
+                "profile.weightKg" to 80.0,
+                "profile.heightCm" to 170.0,
+            ),
+        )
+        // Values land…
+        assertEquals(80.0, store.weightKg, 0.0)
+        assertEquals("female", store.sex)
+        // …but carry no field timestamps. The Swift twin writes raw defaults on
+        // restore (no stamp), so any stamped remote value must still win the next
+        // merge — a stale .movabak must never clobber newer synced data.
+        assertTrue(store.fieldTimestamps.isEmpty())
+    }
+
+    @Test
     fun `a remote stamp without a value does not clear the local field`() {
         val store = ProfileStore(FakeSharedPreferences())
         store.hrZoneThresholds = listOf(100, 120, 140, 160, 170)
