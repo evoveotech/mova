@@ -72,8 +72,16 @@ jobs:
           ref: main
           path: app-store-compliance
 
+      # The playbook must NOT sit inside the scanned root: its own data/*.json carries the very
+      # strings the rules flag (permission names, usage keys, removed endpoints) — self-matches
+      # produced 7 phantom criticals. Move it outside the project before the scan.
+      - name: Move playbook outside the scan root
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc-home"
+          mv app-store-compliance "$RUNNER_TEMP/asc-home/"
+
       - name: Run compliance guard
         env:
-          APP_STORE_COMPLIANCE_HOME: ${{ github.workspace }}/app-store-compliance
+          APP_STORE_COMPLIANCE_HOME: ${{ runner.temp }}/asc-home/app-store-compliance
           MOVA_COMPLIANCE_STRICT: '1'
         run: bash Tools/compliance-check.sh --enforce
