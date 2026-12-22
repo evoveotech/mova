@@ -56,7 +56,12 @@ class SyncHttpClient(
                 }
                 .toString()
             val resp = post("/api/v1/auth/register", body, requireAuth = false)
-            parseAuthResponse(resp)
+            val parsed = parseAuthResponse(resp)
+            // Password-only account: no linked providers (spec §3.1). Any linked
+            // providers are learned later via `fetchAccount()` on the next pass —
+            // and a stale chip from an earlier session must not survive.
+            auth.authProviders = emptyList()
+            parsed
         }
 
     suspend fun login(email: String, password: String): Result<SyncAuthResponse> =
@@ -66,7 +71,9 @@ class SyncHttpClient(
                 .put("password", password)
                 .toString()
             val resp = post("/api/v1/auth/login", body, requireAuth = false)
-            parseAuthResponse(resp)
+            val parsed = parseAuthResponse(resp)
+            auth.authProviders = emptyList()   // password path — no chip until /account says otherwise
+            parsed
         }
 
     /**
@@ -165,10 +172,40 @@ class SyncHttpClient(
             auth.clear()
         }
 
+    // == Unified profile + provider visibility (docs/proposals/unified-profile-sync.md §3) ==
+
+    /** Account info + linked sign-in providers. Refreshes the cached provider
+     *  list / email-verified flag on success. */
+    suspend fun fetchAccount(): Result<SyncAccountInfo> =
+        runCatching {
+            val resp = get("/api/v1/account", requireAuth = true)
+            SyncAccountInfo.parse(JSONObject(resp))
+        }
+
+    /** `GET /api/v1/profile` → the stored document, or null on 404 (never stored). */
+    suspend fun fetchProfile(): Result<ProfileDocument?> =
+        runCatching {
+            try {
+                ProfileDocument.parse(JSONObject(get("/api/v1/profile", requireAuth = true)))
+            } catch (e: SyncHttpException) {
+                if (e.code == 404) null else throw e
+            }
+        }
+
+    /** `PUT /api/v1/profile` → the server's merged document. */
+    suspend fun putProfile(document: ProfileDocument): Result<ProfileDocument> =
+        runCatching {
+            val resp = put("/api/v1/profile", document.toJson().toString(), requireAuth = true)
+            ProfileDocument.parse(JSONObject(resp))
+        }
+
     // == Internal HTTP helpers ==
 
     private suspend fun post(path: String, body: String, requireAuth: Boolean): String =
         execute(buildRequest(path, "POST", body, requireAuth))
+
+    private suspend fun put(path: String, body: String, requireAuth: Boolean): String =
+        execute(buildRequest(path, "PUT", body, requireAuth))
 
     private suspend fun get(path: String, requireAuth: Boolean): String =
         execute(buildRequest(path, "GET", null, requireAuth))
@@ -188,6 +225,7 @@ class SyncHttpClient(
             "GET" -> builder.get()
             "DELETE" -> builder.delete()
             "POST" -> builder.post(body!!.toRequestBody(json))
+            "PUT" -> builder.put(body!!.toRequestBody(json))
         }
         return builder.build()
     }
@@ -215,7 +253,7 @@ class SyncHttpClient(
         }
         try {
             if (response.code !in 200..299) {
-                throw IOException("HTTP ${response.code}: ${errorMessage(response.body?.string())}")
+                throw SyncHttpException(response.code, errorMessage(response.body?.string()))
             }
             return response.body?.string() ?: ""
         } finally {
@@ -275,6 +313,15 @@ class SyncHttpClient(
         }
     }
 }
+
+/**
+ * A non-2xx HTTP response from the sync API. Carries the status [code] so callers
+ * can branch on it (e.g. `fetchProfile` treats 404 as "no remote document").
+ * The message keeps the legacy `"HTTP <code>: <server message>"` shape that
+ * `HostedSyncController.friendly` parses.
+ */
+class SyncHttpException(val code: Int, message: String?) :
+    IOException("HTTP $code: $message")
 
 private fun JSONObject.put(key: String, value: Any?): JSONObject {
     when (value) {

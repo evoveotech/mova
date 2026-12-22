@@ -42,6 +42,22 @@ class SyncWorker(
             return Result.success()
         }
         return try {
+            // §4 of the unified-profile spec: every pull cycle runs the profile
+            // lane first — `GET /api/v1/account` refreshes the cached provider
+            // list (the chip renders offline from it), then GET → merge → apply
+            // → PUT the profile document. Same order as the Swift `syncNow`;
+            // best-effort, so a profile failure must not fail or delay the data pass.
+            runCatching {
+                http.fetchAccount().onSuccess { info ->
+                    info.email?.takeIf { it.isNotEmpty() }?.let { auth.userEmail = it }
+                    info.displayName?.takeIf { it.isNotEmpty() }?.let { auth.displayName = it }
+                    info.emailVerified?.let { auth.emailVerified = it }
+                    info.providers?.let { auth.authProviders = it }
+                }
+            }
+            runCatching {
+                ProfileSync.syncOnce(http, com.mova.ui.ProfileStore.from(applicationContext))
+            }
             val summary = coordinator.syncOnce()
             if (summary.errors.isEmpty()) {
                 Log.i(TAG, "Sync complete: uploaded=${summary.uploaded}, pulled=${summary.pulled}")

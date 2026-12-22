@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.mova.ui.ProfileStore
 import com.mova.ui.Terms
 
 /**
@@ -32,6 +33,10 @@ class HostedSyncController(context: Context) {
     var signedIn by mutableStateOf(auth.isConfigured)
         private set
     var emailVerified by mutableStateOf(auth.emailVerified)
+        private set
+    /** Linked sign-in providers ("google" / "apple"; empty = password-only) — the
+     *  unified-profile provider chip's offline-renderable source (§3.1). */
+    var authProviders by mutableStateOf(auth.authProviders)
         private set
     var busy by mutableStateOf(false)
         private set
@@ -71,6 +76,7 @@ class HostedSyncController(context: Context) {
             onSuccess = {
                 auth.userEmail = email.trim()
                 finishSignIn()
+                onSignInComplete()
                 null
             },
             onFailure = { friendly(it) },
@@ -93,6 +99,7 @@ class HostedSyncController(context: Context) {
             onSuccess = {
                 auth.userEmail = email.trim()
                 finishSignIn()
+                onSignInComplete()
                 null
             },
             onFailure = { friendly(it) },
@@ -103,7 +110,40 @@ class HostedSyncController(context: Context) {
         email = auth.userEmail
         displayName = auth.displayName
         emailVerified = auth.emailVerified
+        authProviders = auth.authProviders
         signedIn = true
+    }
+
+    /**
+     * §4 of the unified-profile spec — the same cycle the Swift
+     * `HostedProfileSync.syncNow` runs: `GET /api/v1/account` refreshes the
+     * cached provider list + emailVerified, then `GET /api/v1/profile` → merge
+     * against the local ProfileStore → apply winners → `PUT` merged (no remote
+     * doc → `PUT` local = first-device bootstrap). Best-effort: a failure here
+     * must never break sign-in (offline stays intact).
+     */
+    private suspend fun onSignInComplete() {
+        runCatching { refreshAccountInfo() }
+        runCatching {
+            http?.let { ProfileSync.syncOnce(it, ProfileStore.from(appContext)) }
+        }
+    }
+
+    /** `GET /api/v1/account` → persist + publish providers/emailVerified/name.
+     *  Only fields the response actually carries are written — a partial payload
+     *  must not wipe the cached chip. */
+    private suspend fun refreshAccountInfo() {
+        val client = http ?: return
+        client.fetchAccount().onSuccess { info ->
+            info.email?.takeIf { it.isNotEmpty() }?.let { auth.userEmail = it }
+            info.displayName?.takeIf { it.isNotEmpty() }?.let { auth.displayName = it }
+            info.emailVerified?.let { auth.emailVerified = it }
+            info.providers?.let { auth.authProviders = it }
+            email = auth.userEmail
+            displayName = auth.displayName
+            emailVerified = auth.emailVerified
+            authProviders = auth.authProviders
+        }
     }
 
     suspend fun signOut() {
@@ -175,6 +215,11 @@ class HostedSyncController(context: Context) {
             ?: return SyncSummary(emptyMap(), emptyMap(), emptyList())
         if (!SyncPassGate.tryAcquire()) return SyncSummary(emptyMap(), emptyMap(), emptyList())
         try {
+            // §4: every pull cycle runs the profile lane FIRST (account refresh +
+            // GET → merge → apply → PUT) — same order as the Swift `syncNow`, on
+            // its own error boundary so a profile failure can never fail sync.
+            runCatching { refreshAccountInfo() }
+            runCatching { ProfileSync.syncOnce(client, ProfileStore.from(appContext)) }
             val summary = SyncCoordinator(client, cursors, local).syncOnce()
             lastSyncAtMs = System.currentTimeMillis()
             prefs.edit().putLong(KEY_LAST_SYNC, lastSyncAtMs).apply()
@@ -216,6 +261,7 @@ class HostedSyncController(context: Context) {
         email = null
         displayName = null
         emailVerified = false
+        authProviders = emptyList()
         lastUploaded = null
         lastPulled = null
         lastErrorCount = 0

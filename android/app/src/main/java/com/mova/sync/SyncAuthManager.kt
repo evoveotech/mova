@@ -52,6 +52,22 @@ class SyncAuthManager(context: Context) {
         get() = prefs.getBoolean(KEY_EMAIL_VERIFIED, false)
         set(value) = prefs.edit().putBoolean(KEY_EMAIL_VERIFIED, value).apply()
 
+    /**
+     * The sign-in providers linked to this account — `"google"` / `"apple"`,
+     * comma-joined under `auth_providers` (unified-profile spec §3.1). Persisted
+     * beside the tokens so the provider chip renders offline; empty for a
+     * password-only account. Written at sign-in (empty on email auth, the used
+     * provider on OAuth) and refreshed from `GET /api/v1/account` when reachable.
+     */
+    var authProviders: List<String>
+        get() = prefs.getString(KEY_AUTH_PROVIDERS, null)
+            ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
+        set(value) = prefs.edit().apply {
+            // Empty DELETES the key — same shape as the Swift twin's provider cache.
+            if (value.isEmpty()) remove(KEY_AUTH_PROVIDERS)
+            else putString(KEY_AUTH_PROVIDERS, value.joinToString(","))
+        }.apply()
+
     /** True when the user has opted in and configured a server URL + tokens. */
     val isConfigured: Boolean
         get() = !serverUrl.isNullOrBlank() && !accessToken.isNullOrBlank()
@@ -69,5 +85,6 @@ class SyncAuthManager(context: Context) {
         private const val KEY_USER_ID = "user_id"
         private const val KEY_DISPLAY_NAME = "display_name"
         private const val KEY_EMAIL_VERIFIED = "email_verified"
+        private const val KEY_AUTH_PROVIDERS = "auth_providers"
     }
 }

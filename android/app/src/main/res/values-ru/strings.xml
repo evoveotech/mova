@@ -3188,4 +3188,9 @@
     <string name="sync_verify_resend">Отправить код повторно</string>
     <string name="sync_verify_sent">Код отправлен — проверьте входящие.</string>
     <string name="sync_verified">Почта подтверждена.</string>
+    <string name="settings_profile_account_title">Профиль и аккаунт</string>
+    <string name="settings_profile_signin_entry">Необязательно: войдите для синхронизации</string>
+    <string name="settings_provider_google">Google</string>
+    <string name="settings_provider_apple">Apple</string>
+    <string name="settings_provider_email">Эл. почта</string>
 </resources>
