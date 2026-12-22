@@ -63,6 +63,10 @@ class MovaApplication : Application() {
         // case it exists for is a strap that stopped talking. Scheduled here rather than beside a widget
         // so it does not inherit that widget's lifecycle. KEEP, so this is a no-op once scheduled.
         com.mova.notif.StaleBatteryWorker.ensureScheduled(this)
+        // Hosted account sync: keep the periodic worker armed for installs that signed in before the
+        // cadence changed — the UPDATE policy replaces the old request with the new period. A no-op
+        // signed out; sign-out cancels the queue entry.
+        com.mova.sync.SyncWorkerScheduler.scheduleIfConfigured(this)
     }
 
     /** Process-wide Room-backed store. One instance shared by the UI and the background service. */

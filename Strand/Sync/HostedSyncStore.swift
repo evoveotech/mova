@@ -38,7 +38,15 @@ final class HostedSyncStore: ObservableObject {
     /// The local DB handle arrives async (Repository opens WhoopStore lazily).
     private let localSourceProvider: () async -> SyncLocalDataSource?
 
-    private let lastSyncKey = "mova_sync_last_at"
+    /// The UserDefaults key every store instance writes its completed-pass time under — also
+    /// read by `HostedSyncScheduler` for the cadence due-check. Shared, not per-instance: a
+    /// manual "Sync now" from any surface resets the auto-pass clock.
+    static let lastSyncDefaultsKey = "mova_sync_last_at"
+
+    /// Process-wide in-flight flag for a sync pass. Scheduler ticks, foreground catch-ups and
+    /// manual taps arrive through DIFFERENT store instances, so the gate lives on the type —
+    /// a second caller while a pass runs returns an empty summary rather than double-uploading.
+    @MainActor private static var passInFlight = false
 
     /// - Parameter localSourceProvider: supplies the `SyncLocalDataSource`
     ///   bridging to the on-device store (`Repository.syncLocalDataSource`).
@@ -48,7 +56,7 @@ final class HostedSyncStore: ObservableObject {
         self.email = auth.userEmail
         self.displayName = auth.displayName
         self.emailVerified = auth.emailVerified
-        let last = UserDefaults.standard.double(forKey: lastSyncKey)
+        let last = UserDefaults.standard.double(forKey: Self.lastSyncDefaultsKey)
         if last > 0 { self.lastSyncAt = Date(timeIntervalSince1970: last) }
         if auth.isConfigured {
             self.phase = .signedIn
@@ -161,6 +169,9 @@ final class HostedSyncStore: ObservableObject {
         self.emailVerified = resp.emailVerified ?? false
         phase = .signedIn
         notice = nil
+        #if os(iOS)
+        HostedSyncBackgroundScheduler.updateSchedule(isConfigured: true)
+        #endif
         Task { _ = await syncNow() }   // first pull lands companion-device data
     }
 
@@ -240,6 +251,9 @@ final class HostedSyncStore: ObservableObject {
     /// no-op summary) — the UI gates the button on `isSignedIn` anyway.
     @discardableResult
     func syncNow() async -> SyncSummary {
+        guard !Self.passInFlight else { return SyncSummary(uploaded: [:], pulled: [:], errors: []) }
+        Self.passInFlight = true
+        defer { Self.passInFlight = false }
         guard let client = http, let local = await localSourceProvider() else {
             return SyncSummary(uploaded: [:], pulled: [:], errors: [])
         }
@@ -247,7 +261,7 @@ final class HostedSyncStore: ObservableObject {
         let now = Date()
         lastSyncAt = now
         lastSummary = summary
-        UserDefaults.standard.set(now.timeIntervalSince1970, forKey: lastSyncKey)
+        UserDefaults.standard.set(now.timeIntervalSince1970, forKey: Self.lastSyncDefaultsKey)
         if !summary.pulled.isEmpty {
             NotificationCenter.default.post(name: .movaHostedSyncApplied, object: summary)
         }
@@ -279,6 +293,10 @@ final class HostedSyncStore: ObservableObject {
         displayName = nil
         emailVerified = false
         lastSummary = nil
+        #if os(iOS)
+        // Sign-out/account deletion makes sync dormant — stop asking iOS for wakes.
+        HostedSyncBackgroundScheduler.updateSchedule(isConfigured: false)
+        #endif
     }
 
     private func friendly(_ error: Error) -> String {

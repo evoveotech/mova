@@ -92,6 +92,18 @@ data class SyncSummary(
 }
 
 /**
+ * Process-wide in-flight flag for a hosted-sync pass. The periodic worker and
+ * a manual "Sync now" can legitimately coincide; a second caller skips rather
+ * than double-uploading (the server dedups regardless — this saves the radio
+ * work, not correctness). Swift twin: `HostedSyncStore.passInFlight`.
+ */
+object SyncPassGate {
+    private val inFlight = java.util.concurrent.atomic.AtomicBoolean(false)
+    fun tryAcquire(): Boolean = inFlight.compareAndSet(false, true)
+    fun release() = inFlight.set(false)
+}
+
+/**
  * Abstraction over the local data layer (Room). The app's existing
  * [com.mova.data.WhoopRepository] implements this so the sync client stays
  * decoupled from the Room schema and DAO specifics.

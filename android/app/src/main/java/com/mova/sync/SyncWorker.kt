@@ -37,6 +37,10 @@ class SyncWorker(
             }
         val coordinator = SyncCoordinator(http, cursors, local)
 
+        if (!SyncPassGate.tryAcquire()) {
+            Log.d(TAG, "Sync pass already in flight — skipping")
+            return Result.success()
+        }
         return try {
             val summary = coordinator.syncOnce()
             if (summary.errors.isEmpty()) {
@@ -49,6 +53,8 @@ class SyncWorker(
         } catch (e: Exception) {
             Log.e(TAG, "Sync failed: ${e.message}", e)
             Result.retry()
+        } finally {
+            SyncPassGate.release()
         }
     }
 

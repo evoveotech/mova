@@ -167,18 +167,24 @@ class HostedSyncController(context: Context) {
 
     // MARK: - Sync
 
-    /** One full upload→pull pass. Safe while signed out (returns no-op). */
+    /** One full upload→pull pass. Safe while signed out (returns no-op), and
+     * a no-op while another pass is already running (SyncPassGate). */
     suspend fun syncNow(): SyncSummary {
         val client = http ?: return SyncSummary(emptyMap(), emptyMap(), emptyList())
         val local = SyncBridge.getDataSource(appContext)
             ?: return SyncSummary(emptyMap(), emptyMap(), emptyList())
-        val summary = SyncCoordinator(client, cursors, local).syncOnce()
-        lastSyncAtMs = System.currentTimeMillis()
-        prefs.edit().putLong(KEY_LAST_SYNC, lastSyncAtMs).apply()
-        lastUploaded = summary.uploaded.values.sum()
-        lastPulled = summary.pulled.values.sum()
-        lastErrorCount = summary.errors.size
-        return summary
+        if (!SyncPassGate.tryAcquire()) return SyncSummary(emptyMap(), emptyMap(), emptyList())
+        try {
+            val summary = SyncCoordinator(client, cursors, local).syncOnce()
+            lastSyncAtMs = System.currentTimeMillis()
+            prefs.edit().putLong(KEY_LAST_SYNC, lastSyncAtMs).apply()
+            lastUploaded = summary.uploaded.values.sum()
+            lastPulled = summary.pulled.values.sum()
+            lastErrorCount = summary.errors.size
+            return summary
+        } finally {
+            SyncPassGate.release()
+        }
     }
 
     /** Schedules the periodic background sync worker once signed in, and

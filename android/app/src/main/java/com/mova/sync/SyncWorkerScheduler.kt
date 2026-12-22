@@ -9,19 +9,38 @@ import androidx.work.WorkManager
 import java.util.concurrent.TimeUnit
 
 /**
- * Schedules/cancels the periodic hosted-sync worker. Network-constrained,
- * 6-hour cadence (WorkManager's practical floor for a low-priority health
- * sync); a no-op while signed out because [SyncWorker] exits early when the
- * session isn't configured — but we still cancel on sign-out to keep the
- * queue clean.
+ * Schedules/cancels the periodic hosted-sync worker. Network-constrained and
+ * deferred while the battery is low, on a 30-minute cadence (WorkManager's
+ * floor for periodic work is 15 minutes, and the OS batches the wake with
+ * other jobs — the pass itself is a few small HTTPS calls, so the radio cost
+ * stays negligible); a no-op while signed out because [SyncWorker] exits
+ * early when the session isn't configured — but we still cancel on sign-out
+ * to keep the queue clean.
  */
 object SyncWorkerScheduler {
+
+    /** Cadence for the periodic pass. Mirrors the iOS in-app timer and
+     * BGAppRefresh ask (`HostedSyncScheduler` / `HostedSyncBackgroundScheduler`,
+     * 30 minutes). Pinned by a unit test against WorkManager's floor. */
+    const val INTERVAL_MINUTES = 30L
+
+    /** Arms the worker only when a session is configured — the dormant
+     * (signed-out) state should not keep a queue entry it would spend on an
+     * immediate no-op. Called at process start so installs that signed in
+     * before the cadence changed pick the new period up (UPDATE policy
+     * replaces the old request). */
+    fun scheduleIfConfigured(context: Context) {
+        if (SyncAuthManager(context).isConfigured) schedule(context)
+    }
 
     fun schedule(context: Context) {
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
+            // The pass is tiny but a radio wakeup isn't free — a low battery
+            // defers the sync rather than spending it.
+            .setRequiresBatteryNotLow(true)
             .build()
-        val request = PeriodicWorkRequestBuilder<SyncWorker>(6, TimeUnit.HOURS)
+        val request = PeriodicWorkRequestBuilder<SyncWorker>(INTERVAL_MINUTES, TimeUnit.MINUTES)
             .setConstraints(constraints)
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(

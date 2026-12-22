@@ -336,6 +336,10 @@ targets:
           # the re-score task, which is submitted only when a re-score is OWED, and a missing strap owes
           # none, so that task would never run in the one case the warning exists for.
           - $(PRODUCT_BUNDLE_IDENTIFIER).stalebattery
+          # Hosted account sync's ~30-minute cadence: the in-app timer covers any process iOS keeps
+          # running (bluetooth-central included); this best-effort refresh wake is the fallback for
+          # a genuinely suspended one. Armed only while signed in (HostedSyncBackgroundScheduler).
+          - $(PRODUCT_BUNDLE_IDENTIFIER).hostedsync
         NSBluetoothAlwaysUsageDescription: "MOVA connects directly to your WHOOP strap over Bluetooth to read heart rate, R-R intervals, battery, and sensor data locally on your iPhone. Nothing leaves your device."
         NSLocationWhenInUseUsageDescription: "MOVA records your route during an outdoor workout to show distance, pace, and a map, and keeps recording while the screen is off. The route stays on your device. Nothing leaves it."
         NSHealthShareUsageDescription: "MOVA reads your own Apple Health data on-device to compute recovery, strain, and sleep. Nothing leaves your device."
