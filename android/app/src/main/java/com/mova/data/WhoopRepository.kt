@@ -2512,7 +2512,8 @@ class WhoopRepository(
 
     /** Persist HR samples directly (e.g. a live-tracked workout's 1 Hz series). Dedup-safe:
      *  `insertHr` IGNOREs on the (deviceId, ts) primary key, so re-inserts / a later offload sync
-     *  covering the same seconds are no-ops. (#528) */
+     *  covering the same seconds are no-ops. (#528)
+     *  Swift twin: `WhoopStore.insertHrSamples`. */
     suspend fun insertHr(rows: List<HrSample>): List<Long> {
         val ids = dao.insertHr(rows)
         publishReadoutRevisions(InsertCounts(hr = ids.countInserted()))

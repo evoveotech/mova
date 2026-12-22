@@ -1,4 +1,5 @@
 import XCTest
+import WhoopProtocol
 #if canImport(FoundationXML)
 // See the source files: corelibs keeps XMLParser in its own module.
 import FoundationXML
@@ -357,5 +358,84 @@ final class AppleHealthImporterTests: XCTestCase {
         let r = try AppleHealthImporter().importXML(data: Data(xml.utf8))
         XCTAssertEqual(r.samples.count, 1)
         XCTAssertEqual(r.samples[0].value, 80)
+    }
+
+    // MARK: - Raw-HR sample sink (Effort stream)
+
+    /// `hrSampleSink` receives the raw HeartRate stream in batches — post-dedupe
+    /// and even when `retainRawSamples` is false — because the store's
+    /// `hrSample` rows are what let an imported-watch day carry an Effort
+    /// score. Other types are never forwarded.
+    func testHrSampleSinkReceivesDedupedHeartRateOnly() throws {
+        let xml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <HealthData>
+         <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="W" unit="count/min" startDate="2024-01-02 08:00:00 +0000" endDate="2024-01-02 08:00:00 +0000" value="70"/>
+         <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="W" unit="count/min" startDate="2024-01-02 08:00:00 +0000" endDate="2024-01-02 08:00:00 +0000" value="70"/>
+         <Record type="HKQuantityTypeIdentifierStepCount" sourceName="W" unit="count" startDate="2024-01-02 08:05:00 +0000" endDate="2024-01-02 08:10:00 +0000" value="42"/>
+         <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="W" unit="count/min" startDate="2024-01-02 09:00:00 +0000" endDate="2024-01-02 09:00:00 +0000" value="83"/>
+        </HealthData>
+        """
+        var batches: [[HRSample]] = []
+        var seen: [HRSample] = []
+        let importer = AppleHealthImporter(retainRawSamples: false) { b in
+            batches.append(b)
+            seen.append(contentsOf: b)
+        }
+        let r = try importer.importXML(data: Data(xml.utf8))
+        // The two identical HR records dedupe to one; StepCount is never
+        // forwarded. Two distinct timestamps => two samples total.
+        XCTAssertEqual(seen.count, 2)
+        XCTAssertEqual(Set(seen.map { $0.ts }).count, 2)
+        XCTAssertEqual(seen.map { $0.bpm }.sorted(), [70, 83])
+        XCTAssertEqual(seen[0].bpm, 70)   // file order preserved
+        // The result is unaffected — sink is additive.
+        XCTAssertEqual(r.sampleDailies.count, 1)
+    }
+
+    /// A batch flush mid-parse must not hold everything: >flush-size HR records
+    /// arrive as multiple batches whose union is the full deduped set, and the
+    /// tail is drained at `makeResult`.
+    func testHrSampleSinkFlushesInBoundedBatches() throws {
+        let n = HealthXMLDelegate.hrBatchFlushSize + 17
+        var xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<HealthData>\n"
+        for i in 0..<n {
+            // Distinct second => the dedupe key (type+start+end+source+value)
+            // differs and the record survives to the sink.
+            let s = 8 * 3_600 + i
+            let stamp = String(format: "2024-01-02 %02d:%02d:%02d +0000",
+                               s / 3_600, (s % 3_600) / 60, s % 60)
+            xml += "<Record type=\"HKQuantityTypeIdentifierHeartRate\" sourceName=\"W\" unit=\"count/min\" startDate=\"\(stamp)\" endDate=\"\(stamp)\" value=\"60\"/>\n"
+        }
+        xml += "</HealthData>"
+        var batches: [[HRSample]] = []
+        var seen: [HRSample] = []
+        let importer = AppleHealthImporter(retainRawSamples: false) { b in
+            batches.append(b)
+            seen.append(contentsOf: b)
+        }
+        _ = try importer.importXML(data: Data(xml.utf8))
+        // One full flush + the 17-row drain at makeResult.
+        XCTAssertEqual(batches.count, 2)
+        XCTAssertEqual(batches[0].count, HealthXMLDelegate.hrBatchFlushSize)
+        XCTAssertEqual(seen.count, n)
+        XCTAssertEqual(Set(seen.map { $0.ts }).count, n)
+    }
+
+    /// The tolerant-parse path also drains: records before a hard XML error are
+    /// forwarded even though the tail was dropped.
+    func testHrSampleSinkDrainsOnPartialParse() throws {
+        let xml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <HealthData>
+         <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="W" unit="count/min" startDate="2024-01-02 08:00:00 +0000" endDate="2024-01-02 08:00:00 +0000" value="61"/>
+         <Record type="HKQuantityTypeIdentifierHeartRate" startDate=<<<BROKEN
+        """
+        var seen: [HRSample] = []
+        let r = try AppleHealthImporter(retainRawSamples: false) { b in
+            seen.append(contentsOf: b)
+        }.importXML(data: Data(xml.utf8))
+        XCTAssertEqual(r.summary.recordCount, 1)
+        XCTAssertEqual(seen.map { $0.bpm }, [61])
     }
 }

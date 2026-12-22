@@ -159,6 +159,37 @@ object StrainScorer {
     /** Fallback per-sample duration (minutes) — 1 s at 1 Hz. */
     const val fallbackSampleMin: Double = 1.0 / 60.0
 
+    /**
+     * Estimated bout strain from a workout's SUMMARY stats — for imported
+     * workouts (Apple Health / Health Connect / wearable exports) that carry
+     * avg HR + duration but no per-sample stream.
+     *
+     * Edwards-style TRIMP of a CONSTANT bout held at [avgBpm] for [durationS]:
+     * `zoneWeight(avg) × durationMin`, mapped through the Edwards log curve so
+     * it lands on the same 0–100 Effort axis as [strain]. This is an honest
+     * LOWER BOUND — zone weighting is convex, so a flat average under-credits a
+     * real variable bout — which is why callers label the result "estimated"
+     * and why it is never used where a real stream exists.
+     *
+     * null when the inputs cannot describe a bout (missing/non-positive
+     * avg HR or duration, or maxHR ≤ restingHR) — never fabricated.
+     *
+     * Swift twin: `StrainScorer.boutStrainEstimate`.
+     */
+    fun boutStrainEstimate(
+        avgBpm: Double,
+        durationS: Double,
+        maxHR: Double? = null,
+        restingHR: Double = defaultRestingHR,
+        sex: String = "male",
+    ): Double? {
+        if (durationS <= 0 || avgBpm <= 0) return null
+        val effMax = maxHR ?: defaultMaxHR().toDouble()
+        if (effMax <= restingHR) return null
+        val trimp = zoneWeight(avgBpm, restingHR, effMax - restingHR).toDouble() * durationS / 60.0
+        return trimpToStrain(trimp, denominator = logMapDenominator(Method.EDWARDS, sex))
+    }
+
     const val defaultAge: Int = 30
     const val defaultRestingHR: Double = 60.0
 

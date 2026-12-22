@@ -28,6 +28,11 @@ public struct AppleDailyAggregate: Equatable, Sendable {
     public let activeKcal: Double?
     public let basalKcal: Double?
     public let vo2max: Double?
+    /// Activity-ring inputs: exercise minutes at/above a brisk walk, and the
+    /// count of hours the wearer stood (0–12+). With `activeKcal` (Move) these
+    /// are the raw materials of the three rings.
+    public let exerciseMin: Double?
+    public let standHours: Double?
 
     // Body composition (daily latest)
     public let weightKg: Double?
@@ -43,6 +48,12 @@ public struct AppleDailyAggregate: Equatable, Sendable {
     public let awakeMin: Double?
     public let inBedMin: Double?
 
+    /// Nightly mean sleeping wrist temperature, ABSOLUTE °C (like the WHOOP CSV
+    /// lane's `skinTempCelsius`, which lands in `skinTempDevC` under the same
+    /// magnitude-distinguishes convention). Keyed by the WAKE day — see
+    /// `wristWakeShiftS` — so it describes the same night as the stage totals.
+    public let wristTempC: Double?
+
     public init(
         day: String,
         restingHr: Double? = nil,
@@ -56,6 +67,8 @@ public struct AppleDailyAggregate: Equatable, Sendable {
         activeKcal: Double? = nil,
         basalKcal: Double? = nil,
         vo2max: Double? = nil,
+        exerciseMin: Double? = nil,
+        standHours: Double? = nil,
         weightKg: Double? = nil,
         bodyFatPct: Double? = nil,
         leanMassKg: Double? = nil,
@@ -65,7 +78,8 @@ public struct AppleDailyAggregate: Equatable, Sendable {
         remMin: Double? = nil,
         coreMin: Double? = nil,
         awakeMin: Double? = nil,
-        inBedMin: Double? = nil
+        inBedMin: Double? = nil,
+        wristTempC: Double? = nil
     ) {
         self.day = day
         self.restingHr = restingHr
@@ -79,6 +93,8 @@ public struct AppleDailyAggregate: Equatable, Sendable {
         self.activeKcal = activeKcal
         self.basalKcal = basalKcal
         self.vo2max = vo2max
+        self.exerciseMin = exerciseMin
+        self.standHours = standHours
         self.weightKg = weightKg
         self.bodyFatPct = bodyFatPct
         self.leanMassKg = leanMassKg
@@ -89,6 +105,7 @@ public struct AppleDailyAggregate: Equatable, Sendable {
         self.coreMin = coreMin
         self.awakeMin = awakeMin
         self.inBedMin = inBedMin
+        self.wristTempC = wristTempC
     }
 }
 
@@ -111,9 +128,18 @@ public enum AppleHealthAggregator {
     static let walkingHR = "WalkingHeartRateAverage"
     static let heartRate = "HeartRate"
     static let stepCount = "StepCount"
+    /// Activity-ring inputs (watchOS-computed): minutes at/above a brisk walk,
+    /// and per-hour stand flags / minutes.
+    static let exerciseTime = "AppleExerciseTime"
+    static let standHour = "AppleStandHour"
+    static let standTime = "AppleStandTime"
     static let activeEnergy = "ActiveEnergyBurned"
     static let basalEnergy = "BasalEnergyBurned"
     static let vo2max = "VO2Max"
+    /// Sleeping wrist temperature (Series 8+/Ultra): absolute °C recorded only
+    /// while the watch detects sleep — the Apple counterpart of Oura's nightly
+    /// temperature track and WHOOP's skin temp.
+    static let wristTemp = "AppleSleepingWristTemperature"
     static let bodyMass = "BodyMass"
     static let bodyFat = "BodyFatPercentage"
     static let leanMass = "LeanBodyMass"
@@ -142,12 +168,26 @@ public enum AppleHealthAggregator {
         return u == "lb" || u == "lbs" || u.contains("pound")
     }
 
+    /// Whether a temperature unit string denotes Fahrenheit (`degF`). HealthKit
+    /// exports `degC` by default but honours the user's locale.
+    static func unitLooksLikeFahrenheit(_ unit: String?) -> Bool {
+        guard let u = unit?.lowercased() else { return false }
+        return u == "degf" || u.contains("fahr")
+    }
+
+    /// Wrist-temp samples are point reads spread through the night, so the
+    /// usual start-bucket day would split one night across two civil days at
+    /// midnight. Shifting each sample's END forward 6h keys the night by its
+    /// WAKE day (evening onset and morning end both land on the same day) —
+    /// the same convention `sleepDaily` uses for stage minutes.
+    static let wristWakeShiftS: TimeInterval = 6 * 3600
+
     // MARK: Day bucketing
 
     /// `yyyy-MM-dd` for a UTC `Date` shifted into its own local offset.
     /// We add the offset to the UTC instant and read the calendar fields in
     /// UTC, which yields the civil (wall-clock) date the sample was recorded on.
-    static func localDay(_ utc: Date, tzOffsetMin: Int) -> String {
+    public static func localDay(_ utc: Date, tzOffsetMin: Int) -> String {
         let shifted = utc.addingTimeInterval(TimeInterval(tzOffsetMin * 60))
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "UTC")!
@@ -210,6 +250,85 @@ public enum AppleHealthAggregator {
         return out
     }
 
+    // MARK: - Sleep sessions (staged hypnogram)
+
+    /// A gap longer than this between consecutive staged intervals ends one
+    /// session and opens the next (night vs. nap vs. next night). Two hours is
+    /// deliberately wide: an overnight bathroom gap stays inside the session.
+    static let sleepSessionGapS: TimeInterval = 2 * 3600
+
+    /// Collapse raw `SleepAnalysis` intervals into per-night sessions carrying a
+    /// staged segment timeline — the Apple lane's equivalent of the Fitbit
+    /// `levels.data` hypnogram `WearableImporter` persists, so `SleepMerge`'s
+    /// imported-over-computed rule and the Sleep screens see a real hypnogram
+    /// for watch-only nights instead of stage-minute totals only.
+    ///
+    /// Rules, all honest-data:
+    /// - `inBed` / `unknown` records are schedule hints, not detected stages —
+    ///   excluded from segments. A cluster with no asleep-stage interval emits
+    ///   no session (an in-bed-only night is not a claimed sleep).
+    /// - Each cluster elects ONE `sourceName` — the one covering the most
+    ///   staged (non-wake) minutes — so a watch stream overlapping a
+    ///   third-party tracker can't smear two hypnograms into one session, and a
+    ///   phone's in-bed rows never outrank the watch's staged ones.
+    /// - Stage → canonical segment vocabulary: `deep`/`rem` keep their names;
+    ///   `core` and legacy `unspecified` → `"light"`; `awake` → `"wake"`.
+    public static func sleepSessions(from intervals: [SleepStageInterval]) -> [WearableSleepSession] {
+        func stageName(_ s: SleepStage) -> String? {
+            switch s {
+            case .asleepDeep:        return "deep"
+            case .asleepREM:         return "rem"
+            case .asleepCore, .asleepUnspecified: return "light"
+            case .awake:             return "wake"
+            case .inBed, .unknown:   return nil
+            }
+        }
+
+        // Cluster staged intervals into sessions: a new cluster opens when the
+        // next interval starts after a >gap silence.
+        let staged = intervals.filter { stageName($0.stage) != nil }
+            .sorted { $0.start < $1.start }
+        var clusters: [[SleepStageInterval]] = []
+        var clusterEnd: Date?
+        for iv in staged {
+            if let end = clusterEnd, iv.start.timeIntervalSince(end) <= Self.sleepSessionGapS {
+                clusters[clusters.count - 1].append(iv)
+                clusterEnd = max(end, iv.end)
+            } else {
+                clusters.append([iv])
+                clusterEnd = iv.end
+            }
+        }
+
+        var sessions: [WearableSleepSession] = []
+        for cluster in clusters {
+            // Elect the single source covering the most ASLEEP minutes (wake
+            // intervals don't stake a claim — a tracker writing only "awake"
+            // rows must not beat the watch's staged night).
+            var stagedMinBySource: [String: Double] = [:]
+            for iv in cluster {
+                let src = iv.sourceName ?? ""
+                let w = iv.stage == .awake ? 0.0 : max(0, iv.end.timeIntervalSince(iv.start)) / 60.0
+                stagedMinBySource[src, default: 0] += w
+            }
+            guard let winner = stagedMinBySource.max(by: { $0.value < $1.value })?.key else { continue }
+            let owned = cluster.filter { ($0.sourceName ?? "") == winner }
+                .sorted { $0.start < $1.start }
+
+            var segments: [WearableSleepStageInterval] = []
+            for iv in owned {
+                guard let name = stageName(iv.stage), iv.end > iv.start else { continue }
+                segments.append(WearableSleepStageInterval(stage: name, start: iv.start, end: iv.end))
+            }
+            let asleepMin = segments.filter { $0.stage != "wake" }
+                .reduce(0) { $0 + $1.end.timeIntervalSince($1.start) / 60.0 }
+            guard asleepMin > 0, let start = segments.first?.start,
+                  let end = segments.map(\.end).max() else { continue }
+            sessions.append(WearableSleepSession(start: start, end: end, stages: segments))
+        }
+        return sessions.sorted { $0.start < $1.start }
+    }
+
     // MARK: - Full merge
 
     /// Full merge of sample-daily + sleep-daily into `[AppleDailyAggregate]`,
@@ -249,6 +368,8 @@ public enum AppleHealthAggregator {
                 activeKcal: base?.activeKcal,
                 basalKcal: base?.basalKcal,
                 vo2max: base?.vo2max,
+                exerciseMin: base?.exerciseMin,
+                standHours: base?.standHours,
                 weightKg: base?.weightKg,
                 bodyFatPct: base?.bodyFatPct,
                 leanMassKg: base?.leanMassKg,
@@ -258,7 +379,8 @@ public enum AppleHealthAggregator {
                 remMin: s?.rem,
                 coreMin: s?.core,
                 awakeMin: s?.awake,
-                inBedMin: s?.inBed
+                inBedMin: s?.inBed,
+                wristTempC: base?.wristTempC
             )
         }
         return merged.sorted { $0.day < $1.day }
@@ -286,6 +408,8 @@ public enum AppleHealthAggregator {
             add("active_kcal", d.activeKcal)
             add("basal_kcal", d.basalKcal)
             add("vo2max", d.vo2max)
+            add("exercise_min", d.exerciseMin)
+            add("stand_hours", d.standHours)
             add("weight", d.weightKg)
             add("body_fat", d.bodyFatPct)
             add("lean_mass", d.leanMassKg)
@@ -296,6 +420,7 @@ public enum AppleHealthAggregator {
             add("core_min", d.coreMin)
             add("awake_min", d.awakeMin)
             add("in_bed_min", d.inBedMin)
+            add("skin_temp", d.wristTempC)
         }
         return out
     }
@@ -343,6 +468,10 @@ public struct AppleDailySampleAccumulator {
         var stepsBySource: [String: Double] = [:]
         var active = 0.0; var hasActive = false
         var basal = 0.0;  var hasBasal = false
+        // Activity-ring inputs (single writer — watchOS computes them).
+        var exercise = 0.0; var hasExercise = false
+        var standH = 0.0;   var hasStandH = false
+        var standT = 0.0;   var hasStandT = false
         // Latest-by-end values.
         var vo2: Double?;     var vo2At: Date?
         var weight: Double?;  var weightAt: Date?
@@ -352,6 +481,9 @@ public struct AppleDailySampleAccumulator {
     }
 
     private var byDay: [String: DayAcc] = [:]
+    /// Wrist-temp nightly means (sum,n), keyed by the WAKE day — a different day
+    /// key from `byDay` (see `wristWakeShiftS`), so it accumulates separately.
+    private var wristByDay: [String: (sum: Double, n: Int)] = [:]
     /// Preserve first-seen day order for deterministic output before the sort
     /// (mirrors `daily(samples:)`'s `order` array).
     private var order: [String] = []
@@ -398,6 +530,12 @@ public struct AppleDailySampleAccumulator {
             if let v = s.value { byDay[day]!.active += v; byDay[day]!.hasActive = true }
         case AppleHealthAggregator.basalEnergy:
             if let v = s.value { byDay[day]!.basal += v; byDay[day]!.hasBasal = true }
+        case AppleHealthAggregator.exerciseTime:
+            if let v = s.value { byDay[day]!.exercise += v; byDay[day]!.hasExercise = true }
+        case AppleHealthAggregator.standHour:
+            if let v = s.value { byDay[day]!.standH += v; byDay[day]!.hasStandH = true }
+        case AppleHealthAggregator.standTime:
+            if let v = s.value { byDay[day]!.standT += v; byDay[day]!.hasStandT = true }
         case AppleHealthAggregator.vo2max:
             if let v = s.value {
                 let acc = byDay[day]!
@@ -445,6 +583,19 @@ public struct AppleDailySampleAccumulator {
                     byDay[day]!.bmiAt = s.end
                 }
             }
+        case AppleHealthAggregator.wristTemp:
+            if let v = s.value {
+                // Wake-day key: shift 6h so the whole night (evening onset through
+                // morning end) lands on the day the wearer woke — the same day the
+                // stage totals describe. °F exports convert to °C.
+                let c = AppleHealthAggregator.unitLooksLikeFahrenheit(s.unit) ? (v - 32.0) * 5.0 / 9.0 : v
+                let wday = AppleHealthAggregator.localDay(
+                    s.end.addingTimeInterval(AppleHealthAggregator.wristWakeShiftS),
+                    tzOffsetMin: s.tzOffsetMin)
+                var w = wristByDay[wday] ?? (0, 0)
+                w.sum += c; w.n += 1
+                wristByDay[wday] = w
+            }
         default:
             break
         }
@@ -456,8 +607,9 @@ public struct AppleDailySampleAccumulator {
     public func finish() -> [AppleDailyAggregate] {
         func mean(_ sum: Double, _ n: Int) -> Double? { n == 0 ? nil : sum / Double(n) }
 
-        let result: [AppleDailyAggregate] = order.map { day in
+        var result: [AppleDailyAggregate] = order.map { day in
             let a = byDay[day]!
+            let w = wristByDay[day]
             return AppleDailyAggregate(
                 day: day,
                 restingHr: mean(a.restingSum, a.restingN),
@@ -471,11 +623,23 @@ public struct AppleDailySampleAccumulator {
                 activeKcal: a.hasActive ? a.active : nil,
                 basalKcal: a.hasBasal ? a.basal : nil,
                 vo2max: a.vo2,
+                exerciseMin: a.hasExercise ? a.exercise : nil,
+                // Stand hours: prefer the per-hour flags; fall back to stand
+                // minutes/60 when an export only carries AppleStandTime.
+                standHours: a.hasStandH ? a.standH : (a.hasStandT ? a.standT / 60.0 : nil),
                 weightKg: a.weight,
                 bodyFatPct: a.bodyFat,
                 leanMassKg: a.lean,
-                bmi: a.bmi
+                bmi: a.bmi,
+                wristTempC: mean(w?.sum ?? 0, w?.n ?? 0)
             )
+        }
+        // Wrist-temp-only days (a wake day the start-keyed fold never saw — it
+        // can't happen in practice since temp implies other samples, but keep
+        // the union honest anyway).
+        let seen = Set(order)
+        for (day, w) in wristByDay where !seen.contains(day) {
+            result.append(AppleDailyAggregate(day: day, wristTempC: w.sum / Double(w.n)))
         }
         return result.sorted { $0.day < $1.day }
     }

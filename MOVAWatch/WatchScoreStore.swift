@@ -82,6 +82,29 @@ final class WatchScoreStore: NSObject, ObservableObject, WCSessionDelegate {
         return try? JSONDecoder().decode(WatchScoreSnapshot.self, from: data)
     }
 
+    // MARK: - Return channel (watch -> phone)
+
+    /// The payload key the phone's `WatchSessionBridge` reads raw HR batches
+    /// under. Literals must match on both sides — the shared contract type
+    /// (WatchScoreSnapshot) only describes phone→watch traffic.
+    static let hrSamplesKey = "hrSamples"
+
+    /// Forward the wrist's own HR samples to the phone. `transferUserInfo` is
+    /// the right transport for a batch stream: it queues while the phone is
+    /// unreachable, delivers in order, and rides no complication budget. The
+    /// payload is a flat `[ts, bpm, ts, bpm, …]` — every value must be a
+    /// property-list type, so a flat Int array is the compact encoding.
+    /// No-op when the session is unsupported or not yet activated.
+    func sendHrSamples(_ samples: [(ts: Int, bpm: Int)]) {
+        guard WCSession.isSupported(), !samples.isEmpty else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated else { return }
+        var flat: [Int] = []
+        flat.reserveCapacity(samples.count * 2)
+        for s in samples { flat.append(s.ts); flat.append(s.bpm) }
+        session.transferUserInfo([Self.hrSamplesKey: flat])
+    }
+
     // MARK: WCSessionDelegate
 
     func session(_ session: WCSession,

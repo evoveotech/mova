@@ -3,6 +3,7 @@ import Foundation
 import WatchConnectivity
 import StrandDesign
 import WhoopStore   // DailyMetric (the anchor row's recovery / strain / sleep fields)
+import WhoopProtocol // HRSample (the watch return channel's row type)
 
 /// The PHONE side of the watch link (M3). The iPhone is the brain: M1 computes Charge / Effort / Rest
 /// with confidence + provenance. This bridge takes the latest computed scores, builds a
@@ -231,6 +232,16 @@ final class WatchSessionBridge: NSObject, ObservableObject {
     static let contextKey = "snapshot"
     /// The message key the watch sends on launch to ask for the latest snapshot right now.
     static let requestLatestKey = "requestLatest"
+    /// The `transferUserInfo` key the watch sends batched raw HR under (the
+    /// return channel). A flat `[ts, bpm, ts, bpm, …]` plist array — literals
+    /// must match `WatchScoreStore.hrSamplesKey` on the watch side.
+    static let hrSamplesKey = "hrSamples"
+
+    /// Where the phone resolves its WhoopStore for the return channel. Set once
+    /// at launch (the app wires it to `repo.storeHandle()`); the bridge itself
+    /// holds no repo reference, so without it watch-pushed samples are dropped
+    /// silently — never cached, never fabricated.
+    var storeProvider: (@MainActor () async -> WhoopStore?)? = nil
 }
 
 // MARK: - WCSessionDelegate
@@ -260,6 +271,31 @@ extension WatchSessionBridge: WCSessionDelegate {
     /// The watch's "send me the latest" request on launch. We re-mirror the last snapshot into the
     /// shared app group and reply with it inline so the watch has a value the instant it asks. The
     /// reply also lets the watch confirm the link is live.
+    /// The RETURN CHANNEL (P7): batched wrist HR the watch app forwards via
+    /// `transferUserInfo`. Decode the flat `[ts, bpm, …]` and write it into
+    /// `hrSample` under the apple-health source — the same deviceId the
+    /// HealthKit lane writes to, because the wrist IS that source's device:
+    /// the two lanes dedupe on (deviceId, ts), and a strap's days keep winning
+    /// ownership while a watch-only day gains near-live Effort. Insert is
+    /// idempotent and additive — a replayed batch is a no-op.
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        guard let flat = userInfo[Self.hrSamplesKey] as? [Int],
+              flat.count >= 2, flat.count.isMultiple(of: 2) else { return }
+        var rows: [HRSample] = []
+        rows.reserveCapacity(flat.count / 2)
+        var i = 0
+        while i < flat.count {
+            let bpm = flat[i + 1]
+            if bpm >= 1, bpm <= 300 { rows.append(HRSample(ts: flat[i], bpm: bpm)) }
+            i += 2
+        }
+        guard !rows.isEmpty else { return }
+        Task { @MainActor in
+            guard let store = await self.storeProvider?() else { return }
+            _ = try? store.insertHrSamples(rows, deviceId: Repository.appleHealthSource)
+        }
+    }
+
     nonisolated func session(_ session: WCSession,
                              didReceiveMessage message: [String: Any],
                              replyHandler: @escaping ([String: Any]) -> Void) {

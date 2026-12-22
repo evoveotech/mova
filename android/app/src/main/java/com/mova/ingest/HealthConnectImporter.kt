@@ -26,8 +26,10 @@ import androidx.health.connect.client.time.TimeRangeFilter
 import com.mova.analytics.FitnessAgeEngine
 import com.mova.analytics.HydrationStore
 import com.mova.analytics.RouteMath
+import com.mova.analytics.StrainScorer
 import com.mova.data.AppleDaily
 import com.mova.data.DailyMetric
+import com.mova.data.HrSample
 import com.mova.data.ImportSummary
 import com.mova.data.MetricSeriesRow
 import com.mova.data.SleepSession
@@ -90,6 +92,14 @@ object HealthConnectImporter {
 
     /** Page size for paginated readRecords() calls. */
     private const val PAGE_SIZE = 5000
+
+    /**
+     * Flush threshold for the raw-HR batch persisted during the [HeartRateRecord] pass — see the
+     * `hrBatch` write-out below. Sized so a multi-year window writes hundreds of batch inserts
+     * rather than millions of single-row ones or one giant retained list (the #355-class failure
+     * the Swift `hrSampleSink` avoids the same way).
+     */
+    private const val HR_BATCH_FLUSH = 8_192
 
     /** Slack (seconds) when matching a DistanceRecord to a workout session — a relay app can write the
      *  distance record offset by up to a few minutes from the session it belongs to (#215). Overlap
@@ -366,7 +376,7 @@ object HealthConnectImporter {
         suspend fun <T : Record> readSelected(
             type: KClass<T>,
             range: TimeRangeFilter = filter,
-            onRecord: (T) -> Unit,
+            onRecord: suspend (T) -> Unit,
         ): Boolean {
             if (type !in selectedRecordTypes) return false
             return readAll(client, type, range, selfPackage, onRecord)
@@ -405,6 +415,10 @@ object HealthConnectImporter {
         // screen (which reads repo.sleepSessions) fell to its empty state. Keep each night's bounds +
         // per-stage minutes here, paired with its wake day for the coveredDays gate at write-out.
         val hcSleepSessions = ArrayList<Pair<String, SleepSession>>()
+        // Raw per-sample HR staged for `hrSample` writes — flushed at [HR_BATCH_FLUSH] inside the
+        // HeartRateRecord read, remainder written with the rest of the import.
+        val hrBatch = ArrayList<HrSample>(HR_BATCH_FLUSH)
+        var hrSamplesWritten = 0
 
         try {
             // --- Steps ---
@@ -438,12 +452,26 @@ object HealthConnectImporter {
                 activeKcalRecords.add(
                 KcalRecord(r.startTime.epochSecond, r.endTime.epochSecond, r.energy.inKilocalories, src))
             }
-            // --- Heart rate (instantaneous samples) -> per-day average ---
+            // --- Heart rate (instantaneous samples) -> per-day average + raw stream ---
+            // Each sample is ALSO persisted into `hrSample` under HC_DEVICE: the
+            // day-owner resolver probes `hasHrInWindow` and `StrainScorer`
+            // integrates the stream, which is what lets a watch-only Health
+            // Connect day carry a (confidence-graded) day Effort — the Swift
+            // twin streams `export.xml` HeartRate records into the same table.
+            // `insertHr` IGNOREs on the (deviceId, ts) key, so re-syncing the
+            // same window is a no-op. Flushed in bounded batches — a multi-year
+            // window is millions of samples and holding them all risks the same
+            // jetsam/#355 class of failure the Swift side avoided.
             readSelected(HeartRateRecord::class) { r ->
                 for (s in r.samples) {
                     val b = bucket(dayOf(s.time, r.startZoneOffset))
                     b.hrSum += s.beatsPerMinute
                     b.hrCount += 1
+                    hrBatch.add(HrSample(HC_DEVICE, s.time.epochSecond, s.beatsPerMinute.toInt()))
+                    if (hrBatch.size >= HR_BATCH_FLUSH) {
+                        hrSamplesWritten += repo.insertHr(hrBatch).count { it != -1L }
+                        hrBatch.clear()
+                    }
                 }
             }
             // --- Resting heart rate -> per-day average (rounded to Int) ---
@@ -635,6 +663,25 @@ object HealthConnectImporter {
                 }
             }
 
+            // Estimate per-workout strain from the summary stats the fills above produced. Health
+            // Connect gives no per-sample stream to `StrainScorer.strain`, so this is the
+            // constant-intensity Edwards-STYLE lower bound (`boutStrainEstimate`) — same estimate the
+            // iOS/macOS Apple-Health import writes, same "estimated" honesty: nil inputs stay nil.
+            // Resting HR comes from the workout's own day bucket where the import saw one.
+            for (i in workouts.indices) {
+                val w = workouts[i]
+                val avg = w.avgHr ?: continue
+                val day = acc[workoutDays[i]]
+                val rhr = day?.let { if (it.rhrCount > 0) it.rhrSum.toDouble() / it.rhrCount else null }
+                workouts[i] = w.copy(
+                    strain = StrainScorer.boutStrainEstimate(
+                        avgBpm = avg.toDouble(),
+                        durationS = w.durationS ?: (w.endTs - w.startTs).toDouble(),
+                        restingHR = rhr ?: StrainScorer.defaultRestingHR,
+                    ),
+                )
+            }
+
             // Fill per-workout distance (#215): an ExerciseSessionRecord carries no distance, so
             // distanceM was stored null and the "(Total) Distance" tile read 0. Sum the DistanceRecord
             // metres inside each session window — a targeted per-session read, bounded by workout count,
@@ -700,6 +747,13 @@ object HealthConnectImporter {
             }
         } catch (e: Exception) {
             return ImportSummary.failure(SOURCE, "Health Connect read failed: ${e.message}")
+        }
+
+        // Drain the raw-HR batch before anything reads the store — the day-owner
+        // resolver can only pick a day this source covers once the rows exist.
+        if (hrBatch.isNotEmpty()) {
+            hrSamplesWritten += repo.insertHr(hrBatch).count { it != -1L }
+            hrBatch.clear()
         }
 
         // Zero-fill the whole hydration window and write it, BEFORE the "nothing found" bail below:
@@ -839,9 +893,16 @@ object HealthConnectImporter {
         }
 
         // Persist. Register the devices we write under so name() lookups resolve.
+        // HC_DEVICE is registered whenever ANY Health Connect data landed — raw
+        // `hrSample` rows included — because the day-owner resolver iterates the
+        // registry and an unregistered source could never own the strap-less
+        // days its own HR stream covers (same absent-only rule as the Swift
+        // import lane's `.fileImport` row).
         try {
-            if (appleRows.isNotEmpty()) {
+            if (appleRows.isNotEmpty() || hrSamplesWritten > 0) {
                 repo.upsertDevice(HC_DEVICE, name = "Health Connect")
+            }
+            if (appleRows.isNotEmpty()) {
                 repo.upsertAppleDaily(appleRows)
             }
             if (metricSeriesRows.isNotEmpty()) repo.upsertMetricSeries(metricSeriesRows)
@@ -877,6 +938,7 @@ object HealthConnectImporter {
             if (appleRows.isNotEmpty()) put("appleDaily", appleRows.size)
             if (dailyRows.isNotEmpty()) put("dailyMetric", dailyRows.size)
             if (workouts.isNotEmpty()) put("workout", workouts.size)
+            if (hrSamplesWritten > 0) put("hrSamples", hrSamplesWritten)
         }
 
         // Day range across everything we touched (aggregates + workout start days).
@@ -995,7 +1057,7 @@ object HealthConnectImporter {
         type: KClass<T>,
         filter: TimeRangeFilter,
         selfPackage: String = "",
-        onRecord: (T) -> Unit,
+        onRecord: suspend (T) -> Unit,
     ): Boolean {
         var pageToken: String? = null
         try {

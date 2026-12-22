@@ -20,6 +20,33 @@ final class StrainScorerTests: XCTestCase {
         XCTAssertEqual(StrainScorer.trimpToStrain(7200), 100.0, accuracy: 1e-9)
     }
 
+    // MARK: - boutStrainEstimate (imported-workout estimate)
+
+    /// The Kotlin-side oracle (`BoutStrainEstimateOracleTest`) pins the COMPILED
+    /// Swift twin's stdout; this test pins the same expectations on the shipped
+    /// function itself, so drift in either direction is caught on its own side.
+    func testBoutStrainEstimateOracleValues() {
+        let cases: [(avg: Double, dur: Double, rhr: Double, want: Double)] = [
+            (60, 300, 60, 0), (80, 3600, 60, 0), (120, 7200, 60, 0),
+            (140, 300, 60, 27.0), (140, 1200, 60, 41.81), (140, 3600, 60, 53.99),
+            (140, 7200, 60, 61.75), (160, 3600, 60, 58.53), (180, 3600, 60, 64.25),
+            (195, 3600, 60, 64.25),     // above HRmax clamps into zone 5, same as 180
+            (140, 3600, 45, 53.99), (140, 3600, 50, 53.99), (140, 3600, 70, 46.28),
+        ]
+        for c in cases {
+            let got = StrainScorer.boutStrainEstimate(avgBpm: c.avg, durationS: c.dur, restingHR: c.rhr)
+            XCTAssertEqual(got ?? -1, c.want, accuracy: 0.005,
+                           "avg=\(c.avg) dur=\(c.dur) rhr=\(c.rhr)")
+        }
+    }
+
+    func testBoutStrainEstimateRefusesDescribableInputs() {
+        XCTAssertNil(StrainScorer.boutStrainEstimate(avgBpm: 140, durationS: 0, restingHR: 60))
+        XCTAssertNil(StrainScorer.boutStrainEstimate(avgBpm: 0, durationS: 3600, restingHR: 60))
+        XCTAssertNil(StrainScorer.boutStrainEstimate(avgBpm: 140, durationS: 3600,
+                                                     maxHR: 55, restingHR: 60))
+    }
+
     func testWhoopAxisValuesMapAcrossTheWholeEffortRange() {
         let cases: [(whoop: Double, effort: Double)] = [
             (0, 0),
@@ -192,6 +219,66 @@ final class StrainScorerTests: XCTestCase {
 
     func testFitStrainDenominatorThrowsTooFew() {
         XCTAssertThrowsError(try StrainScorer.fitStrainDenominator([(100, 10)]))
+    }
+
+    // MARK: - Sparse-stream funnel (P5: watch-cadence HR -> day Effort)
+
+    /// Apple Watch background HR lands a sample every few minutes — the cadence
+    /// the Apple-Health/Health-Connect imports now persist into `hrSample`.
+    /// This series is what a watch-only day looks like: n samples, gapS apart.
+    private func sparse(_ bpm: Int, _ n: Int, gapS: Int = 300, start: Int = 0) -> [HRSample] {
+        (0..<n).map { HRSample(ts: start + $0 * gapS, bpm: bpm) }
+    }
+
+    /// 30 samples at 5-min cadence spans 8,700 s — under the 600-sample dense
+    /// floor but past the sparse gate (>=20 samples, >=600 s span), so a
+    /// watch-only day DOES score rather than sitting nil.
+    func testSparseWatchCadenceScoresThroughTheSparseGate() {
+        let day = sparse(140, 30)
+        let s = StrainScorer.strain(day, maxHR: 190, restingHR: 60)
+        XCTAssertNotNil(s, "a watch-cadence day clears the sparse gate and gets an Effort")
+        // Each sample is credited min(5, maxSampleGapMin) = 2 min -> 30 x 2 = 60
+        // credited minutes. 140 bpm at rhr 60 / max 190 is zone 2, so TRIMP is
+        // 2 x 60 = 120 — the same constant-bout load the estimator maps to 53.99.
+        XCTAssertEqual(s!, 53.99, accuracy: 0.5)
+    }
+
+    /// The same wall-clock span at strap density scores HIGHER — a sparse day is
+    /// an honest under-read (only credited minutes count), never inflated to
+    /// what the un-sampled hours might have held.
+    func testSparseDayUnderreadsTheSameDenseWindow() {
+        let sparseDay = sparse(140, 30)                    // 30 x 300 s
+        let denseDay = hr(140, 8_700)                      // same span, 1 Hz
+        let sparseScore = StrainScorer.strain(sparseDay, maxHR: 190, restingHR: 60)!
+        let denseScore = StrainScorer.strain(denseDay, maxHR: 190, restingHR: 60)!
+        XCTAssertGreaterThan(denseScore, sparseScore,
+                             "credited time, not wall-clock, drives the score")
+    }
+
+    /// Below BOTH gates the day stays nil — a couple of HR readings is never a
+    /// fabricated Effort. Pinned on both refusal paths: too few samples
+    /// regardless of span, and enough samples inside too short a span.
+    func testBelowSparseGateStaysNil() {
+        // 19 samples spanning 5,400 s: span qualifies, count does not.
+        XCTAssertNil(StrainScorer.strain(sparse(140, 19), maxHR: 190, restingHR: 60))
+        // 20 samples at 30 s spacing: 570 s of coverage, under minSpanSeconds.
+        XCTAssertNil(StrainScorer.strain(sparse(140, 20, gapS: 30), maxHR: 190, restingHR: 60))
+    }
+
+    /// The honest core of sparse scoring: `maxSampleGapMin` caps what one sample
+    /// can claim, so readings scattered across hours cannot invent a day of
+    /// load. 21 max-zone samples spread over a full day credit 42 minutes of
+    /// TRIMP, not 24 hours.
+    func testSparseGapsNeverInventCreditedTime() {
+        let scattered = sparse(185, 21, gapS: 3_600)       // one/hour at zone 5
+        let durations = StrainScorer.sampleDurationsMinutes(scattered)
+        XCTAssertEqual(durations.reduce(0, +), 42.0, accuracy: 1e-9,
+                       "each sample caps at maxSampleGapMin no matter the real gap")
+        // And the score that produces is the 42-minute zone-5 score — real, but
+        // bounded by what was measured.
+        let s = StrainScorer.strain(scattered, maxHR: 190, restingHR: 60)!
+        let expected = StrainScorer.trimpToStrain(5.0 * 42.0)
+        XCTAssertEqual(s, expected)
     }
 
     /// #983 — the resting HR a workout is scored with is not cosmetic; it moves every zone boundary.

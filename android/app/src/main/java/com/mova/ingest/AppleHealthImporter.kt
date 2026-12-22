@@ -97,6 +97,7 @@ object AppleHealthImporter {
      * Aggregated rows are upserted into [repo] under [deviceId] (DailyMetric / AppleDaily /
      * MetricSeriesRow) and "apple-health" as `source` (WorkoutRow). Returns an [ImportSummary]
      * keyed by table name; on any failure returns [ImportSummary.failure].
+     * Swift twin: `ImportCoordinator.importAppleHealth`.
      */
     suspend fun importExport(
         context: Context,

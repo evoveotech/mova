@@ -678,6 +678,21 @@ final class HealthKitBridge: ObservableObject {
             // Dietary energy, under the same `calories_in` key the nutrition CSV import uses.
             + byDay.compactMap { day, a in a.dietaryKcal.map { MetricPoint(day: day, key: "calories_in", value: $0) } }
 
+        // Raw per-sample heart rate — the stream `resolveDayOwner` +
+        // `StrainScorer` read, which is what lets a watch-only day carry a
+        // (`.building`-confidence) day Effort instead of nil. The export.xml
+        // lane streams the same records from file into `hrSample`; Health
+        // Connect's twin writes them under "health-connect". The insert is
+        // idempotent on (deviceId, ts), so every re-covered window is a no-op,
+        // and a failed read/write is additive-only — it forfeits this pass's
+        // stream but never touches the aggregates' write.
+        if let raw = await collectRawHeartRate(start: start, end: end), !raw.isEmpty {
+            let deviceId = appleDeviceId
+            _ = try? await Task.detached(priority: .utility) {
+                try store.insertHrSamples(raw, deviceId: deviceId)
+            }.value
+        }
+
         // Workouts the user logged in Apple Health (Apple Watch rings, gym apps, etc.). macOS already
         // imports these from a static Health export and Android reads them from Health Connect; iOS now
         // reads them live on-device too, so the platforms reach parity. ON-DEVICE ONLY: this is a plain
@@ -1548,6 +1563,38 @@ final class HealthKitBridge: ObservableObject {
                     if let q { sink(HealthKitBridge.dayString(stats.startDate), q.doubleValue(for: unit)) }
                 }
                 cont.resume(returning: .read)
+            }
+            store.execute(q)
+        }
+    }
+
+    /// The RAW per-sample heart-rate stream over `[start, end]` — what the
+    /// export.xml importer streams from file and `insertHrSamples` persists.
+    /// An `HKSampleQuery`, not a statistics query: the per-day averages above
+    /// keep feeding `appleDaily`/`dailyMetric`, while these rows feed the
+    /// day-owner + `StrainScorer` path. nil on query failure (a caller that
+    /// writes must not treat a failed read as an empty stream).
+    private func collectRawHeartRate(start: Date, end: Date) async -> [HRSample]? {
+        guard let type = HKQuantityType.quantityType(forIdentifier: .heartRate) else { return nil }
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate),
+            Self.notMovaAuthored,
+        ])
+        return await withCheckedContinuation { (cont: CheckedContinuation<[HRSample]?, Never>) in
+            let q = HKSampleQuery(
+                sampleType: type, predicate: predicate,
+                limit: HKObjectQueryNoLimit,
+                sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]
+            ) { _, samples, error in
+                guard error == nil, let samples else { cont.resume(returning: nil); return }
+                let unit = HKUnit.count().unitDivided(by: .minute())
+                cont.resume(returning: samples.compactMap { s in
+                    guard let qs = s as? HKQuantitySample else { return nil }
+                    let bpm = qs.quantity.doubleValue(for: unit)
+                    guard bpm >= 1, bpm <= 300 else { return nil }   // ActivityFileImporter.validHr's range
+                    return HRSample(ts: Int(qs.startDate.timeIntervalSince1970),
+                                    bpm: Int(bpm.rounded()))
+                })
             }
             store.execute(q)
         }
