@@ -52,6 +52,11 @@ public class OAuthTokenVerifier {
             .connectTimeout(Duration.ofSeconds(JWKS_TIMEOUT_S))
             .build();
 
+    /** Fetch attempts per resolution — covers transient egress blips without
+     *  pushing worst-case latency past the client's own request timeout. */
+    private static final int JWKS_FETCH_ATTEMPTS = Integer.parseInt(
+            System.getenv().getOrDefault("MOVA_OAUTH_JWKS_FETCH_ATTEMPTS", "3"));
+
     private static final String GOOGLE_JWKS_URI = "https://www.googleapis.com/oauth2/v3/certs";
     private static final String GOOGLE_ISSUER = "https://accounts.google.com";
     private static final String APPLE_JWKS_URI = "https://appleid.apple.com/auth/keys";
@@ -138,36 +143,69 @@ public class OAuthTokenVerifier {
     /** Fetches (and caches) the JWKS and constructs the RSA public key for kid. */
     private PublicKey resolveSigningKey(String provider, String jwksUri, String kid) {
         JwksCache cache = jwksCache.computeIfAbsent(provider, k -> new JwksCache());
-        JsonNode key = cache.getKey(kid);
-        if (key == null) {
-            key = fetchJwksAndFindKey(jwksUri, kid);
-            if (key == null) {
-                throw new IllegalArgumentException("No JWKS key found for kid: " + kid);
+        JsonNode doc = cache.document();
+        if (doc == null || !cache.fresh() || findKey(doc, kid) == null) {
+            try {
+                doc = fetchJwks(jwksUri);
+                cache.update(doc);
+            } catch (IllegalStateException e) {
+                // Provider/network hiccup: rather than hard-failing the sign-in,
+                // fall back to the previous document inside the grace window.
+                // Signature verification still fails closed if the provider
+                // genuinely rotated the key — a stale key can only verify
+                // signatures that were actually made with it.
+                if (!cache.usableStale() || findKey(cache.document(), kid) == null) {
+                    throw e;
+                }
+                log.warn("JWKS refresh failed for {} — serving stale document (age {}s)",
+                        provider, (System.currentTimeMillis() - cache.fetchedAt()) / 1000, e);
             }
-            cache.put(kid, key);
+        }
+        JsonNode key = findKey(doc, kid);
+        if (key == null) {
+            throw new IllegalArgumentException("No JWKS key found for kid: " + kid);
         }
         return buildRsaPublicKey(key);
     }
 
-    private JsonNode fetchJwksAndFindKey(String jwksUri, String kid) {
-        try {
-            HttpRequest req = HttpRequest.newBuilder(URI.create(jwksUri))
-                    .timeout(Duration.ofSeconds(JWKS_TIMEOUT_S))
-                    .GET().build();
-            HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
-            if (resp.statusCode() != 200) {
-                throw new IllegalStateException("JWKS fetch failed: HTTP " + resp.statusCode());
-            }
-            JsonNode jwks = MAPPER.readTree(resp.body());
-            for (JsonNode key : jwks.path("keys")) {
-                if (kid.equals(text(key, "kid")) && "RSA".equals(text(key, "kty"))) {
-                    return key;
+    /** GETs the provider JWKS, retrying transient failures — a single slow
+     *  handshake or packet drop must not fail an otherwise valid sign-in. */
+    private JsonNode fetchJwks(String jwksUri) {
+        Exception last = null;
+        for (int attempt = 1; attempt <= JWKS_FETCH_ATTEMPTS; attempt++) {
+            try {
+                HttpRequest req = HttpRequest.newBuilder(URI.create(jwksUri))
+                        .timeout(Duration.ofSeconds(JWKS_TIMEOUT_S))
+                        .GET().build();
+                HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
+                if (resp.statusCode() != 200) {
+                    throw new IllegalStateException("JWKS fetch failed: HTTP " + resp.statusCode());
+                }
+                return MAPPER.readTree(resp.body());
+            } catch (Exception e) {
+                last = e;
+                log.warn("JWKS fetch attempt {}/{} failed for {}: {}",
+                        attempt, JWKS_FETCH_ATTEMPTS, jwksUri, e.toString());
+                if (attempt < JWKS_FETCH_ATTEMPTS) {
+                    try {
+                        Thread.sleep(150L * attempt);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
                 }
             }
-            return null;
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to fetch JWKS from " + jwksUri, e);
         }
+        throw new IllegalStateException("Failed to fetch JWKS from " + jwksUri, last);
+    }
+
+    private static JsonNode findKey(JsonNode jwks, String kid) {
+        for (JsonNode key : jwks.path("keys")) {
+            if (kid.equals(text(key, "kid")) && "RSA".equals(text(key, "kty"))) {
+                return key;
+            }
+        }
+        return null;
     }
 
     private static PublicKey buildRsaPublicKey(JsonNode jwk) {
@@ -202,23 +240,28 @@ public class OAuthTokenVerifier {
 
     public record VerifiedToken(String providerUserId, String email) {}
 
-    /** Simple JWKS cache with a 1-hour TTL. */
+    /** Cached JWKS document: fresh for 1 hour, servable stale for 24h more if a
+     *  refresh fails (providers rotate keys rarely — hours, not seconds). */
     private static final class JwksCache {
-        private final Map<String, JsonNode> keys = new ConcurrentHashMap<>();
-        private volatile long fetchedAt = 0;
+        private volatile JsonNode document;
+        private volatile long fetchedAt;
         private static final long TTL_MS = 3_600_000;
+        private static final long STALE_GRACE_MS = 24 * 3_600_000L;
 
-        JsonNode getKey(String kid) {
-            if (System.currentTimeMillis() - fetchedAt > TTL_MS) {
-                keys.clear();
-                fetchedAt = System.currentTimeMillis();
-                return null;
-            }
-            return keys.get(kid);
+        JsonNode document() { return document; }
+
+        long fetchedAt() { return fetchedAt; }
+
+        boolean fresh() {
+            return document != null && System.currentTimeMillis() - fetchedAt <= TTL_MS;
         }
 
-        void put(String kid, JsonNode key) {
-            keys.put(kid, key);
+        boolean usableStale() {
+            return document != null && System.currentTimeMillis() - fetchedAt <= TTL_MS + STALE_GRACE_MS;
+        }
+
+        void update(JsonNode doc) {
+            document = doc;
             fetchedAt = System.currentTimeMillis();
         }
     }
