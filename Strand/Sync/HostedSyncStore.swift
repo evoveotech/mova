@@ -27,6 +27,9 @@ final class HostedSyncStore: ObservableObject {
     @Published private(set) var email: String?
     @Published private(set) var displayName: String?
     @Published private(set) var emailVerified = false
+    /// Linked sign-in providers ("google"/"apple"; empty = password-only) — the
+    /// cached `auth.providers` the chip renders from (spec §3.1).
+    @Published private(set) var providers: [String] = []
     @Published private(set) var serverURL: String
     @Published private(set) var lastSyncAt: Date?
     @Published private(set) var lastSummary: SyncSummary?
@@ -56,6 +59,7 @@ final class HostedSyncStore: ObservableObject {
         self.email = auth.userEmail
         self.displayName = auth.displayName
         self.emailVerified = auth.emailVerified
+        self.providers = auth.providers
         let last = UserDefaults.standard.double(forKey: Self.lastSyncDefaultsKey)
         if last > 0 { self.lastSyncAt = Date(timeIntervalSince1970: last) }
         if auth.isConfigured {
@@ -77,6 +81,7 @@ final class HostedSyncStore: ObservableObject {
         email = auth.userEmail
         displayName = auth.displayName
         emailVerified = auth.emailVerified
+        providers = auth.providers
         if auth.isConfigured {
             phase = .signedIn
             rebuildClient()
@@ -167,6 +172,7 @@ final class HostedSyncStore: ObservableObject {
         self.email = auth.userEmail
         self.displayName = auth.displayName ?? resp.displayName
         self.emailVerified = resp.emailVerified ?? false
+        self.providers = auth.providers
         phase = .signedIn
         notice = nil
         #if os(iOS)
@@ -254,6 +260,16 @@ final class HostedSyncStore: ObservableObject {
         guard !Self.passInFlight else { return SyncSummary(uploaded: [:], pulled: [:], errors: []) }
         Self.passInFlight = true
         defer { Self.passInFlight = false }
+        guard let client = http else {
+            return SyncSummary(uploaded: [:], pulled: [:], errors: [])
+        }
+        // Unified profile (spec §4): account refresh + GET → merge → apply → PUT
+        // ride the same pass — and a local profile edit's field-stamp is what this
+        // pushes. Runs BEFORE the row pass and on its own error boundary so a
+        // profile failure can never fail sync; reload afterwards picks up whatever
+        // providers/emailVerified the account call rewrote (or a cleared session).
+        await HostedProfileSync.shared.syncNow(http: client)
+        reloadSession()
         guard let client = http, let local = await localSourceProvider() else {
             return SyncSummary(uploaded: [:], pulled: [:], errors: [])
         }
@@ -292,6 +308,7 @@ final class HostedSyncStore: ObservableObject {
         email = nil
         displayName = nil
         emailVerified = false
+        providers = []
         lastSummary = nil
         #if os(iOS)
         // Sign-out/account deletion makes sync dormant — stop asking iOS for wakes.

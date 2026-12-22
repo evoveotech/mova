@@ -263,6 +263,10 @@ final class AppModel: ObservableObject {
         self.repo = Repository(deviceId: deviceId)
         self.coach = AICoachEngine(repo: repo)
         self.intelligence = IntelligenceEngine(repo: repo, profile: profile, deviceId: deviceId)
+        // Unified profile sync (docs/proposals/unified-profile-sync.md §4): the profile
+        // lane's singleton needs THE app-wide store to merge into — attach once here.
+        // Preview/test ProfileStore() instances never attach, so they never sync.
+        HostedProfileSync.shared.attach(profile: profile)
         // Route the engine's per-day scoring diagnostic into the SAME shareable strap log every other
         // subsystem writes to (PII-scrubbed by `live.append(log:)`), so a bug report ships proof of what
         // was computed per day. `live` is captured strongly (created just above) , the engine outlives the

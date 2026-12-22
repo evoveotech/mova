@@ -17,21 +17,23 @@ final class ProfileStore: ObservableObject {
             // change to the cross-platform backup contract. `BackupSettings.apply` clears
             // `profile.dateOfBirth` on restore so a restored Int age re-derives the DOB here.
             d.set(age, forKey: K.legacyAge)
+            stampSyncedEdit("dateOfBirth")
         }
     }
-    @Published var sex: String { didSet { d.set(sex, forKey: K.sex) } }          // "male" | "female" | "nonbinary"
-    @Published var weightKg: Double { didSet { d.set(weightKg, forKey: K.weight) } }
-    @Published var heightCm: Double { didSet { d.set(heightCm, forKey: K.height) } }
+    @Published var sex: String { didSet { d.set(sex, forKey: K.sex); stampSyncedEdit("sex") } }          // "male" | "female" | "nonbinary"
+    @Published var weightKg: Double { didSet { d.set(weightKg, forKey: K.weight); stampSyncedEdit("weightKg") } }
+    @Published var heightCm: Double { didSet { d.set(heightCm, forKey: K.height); stampSyncedEdit("heightCm") } }
     /// Optional waist circumference (cm); 0 = not set. Only used to ALSO show an estimated VO₂max
     /// alongside Fitness Age — the Fitness Age itself does not need it (the body term cancels).
-    @Published var waistCm: Double { didSet { d.set(waistCm, forKey: K.waist) } }
+    @Published var waistCm: Double { didSet { d.set(waistCm, forKey: K.waist); stampSyncedEdit("waistCm") } }
     /// 0 = auto-estimate from age.
-    @Published var hrMaxOverride: Int { didSet { d.set(hrMaxOverride, forKey: K.hrMax) } }
+    @Published var hrMaxOverride: Int { didSet { d.set(hrMaxOverride, forKey: K.hrMax); stampSyncedEdit("hrMaxOverride") } }
     /// Five personalized inclusive zone starts in BPM; empty = conventional %HRmax zones.
     @Published var hrZoneThresholds: [Int] {
         didSet {
             if hrZoneThresholds.isEmpty { d.removeObject(forKey: K.hrZoneThresholds) }
             else { d.set(hrZoneThresholds.map(String.init).joined(separator: ","), forKey: K.hrZoneThresholds) }
+            stampSyncedEdit("hrZoneThresholds")
         }
     }
     /// Step-calibration divisor (#139/#132): counter ticks per real step for the @57 motion
@@ -55,7 +57,7 @@ final class ProfileStore: ObservableObject {
     /// True when the persisted coefficient came from the user's manual override, not an auto-fit.
     @Published var stepsCalibrationManual: Bool { didSet { d.set(stepsCalibrationManual, forKey: K.stepsManualFlag) } }
     /// User-set manual coefficient. 0 = auto-fit (nil to the engine); > 0 = manual override.
-    @Published var stepsManualCoefficient: Double { didSet { d.set(max(0, stepsManualCoefficient), forKey: K.stepsManualCoeff) } }
+    @Published var stepsManualCoefficient: Double { didSet { d.set(max(0, stepsManualCoefficient), forKey: K.stepsManualCoeff); stampSyncedEdit("stepsManualCoefficient") } }
     /// #1816: true when the strap has banked ANY motion (gravity samples → `dayMotionIntensity > 0`)
     /// in the calibration scan window. Written by `IntelligenceEngine` on every analytics pass so it
     /// tracks a fresh strap's first sync without a separate query. The Today tile reads this to decide
@@ -79,6 +81,18 @@ final class ProfileStore: ObservableObject {
         }
     }
 
+    // ── Unified-profile sync (docs/proposals/unified-profile-sync.md) ────────────────────────────
+    /// Per-field wall-clock (epoch seconds) of the last LOCAL edit for each synced profile field
+    /// (§3.2's `fieldTimestamps`, stored in seconds and converted to epoch-ms on the wire). Stamped
+    /// by each synced field's `didSet` on user edits — including while signed out, so the merge's
+    /// per-field LWW has a real local edit time to compare when the user later signs in.
+    /// JSON-persisted under `profile.fieldTimestamps`; merge-applied writes do NOT re-stamp
+    /// (see `isApplyingRemote`).
+    private(set) var fieldTimestamps: [String: TimeInterval] = [:]
+    /// True only while `apply(_:)` writes merge-winning values. Guards the didSet stamps: without
+    /// it every pull would look like a fresh local edit and a stale remote field could never win.
+    private(set) var isApplyingRemote = false
+
     private let d = UserDefaults.standard
     private enum K {
         static let dateOfBirth = "profile.dateOfBirth"
@@ -97,6 +111,8 @@ final class ProfileStore: ObservableObject {
         static let stepsManualCoeff = "profile.stepsManualCoefficient"
         static let stepsHasMotion = "profile.stepsHasBankedMotion"
         static let avatar = "profile.avatarImageData"
+        /// JSON `{field: epochSeconds}` — the per-field edit times the profile merge compares.
+        static let fieldTimestamps = "profile.fieldTimestamps"
     }
 
     init() {
@@ -137,6 +153,7 @@ final class ProfileStore: ObservableObject {
         stepsManualCoefficient = max(0, d.object(forKey: K.stepsManualCoeff) as? Double ?? 0)
         stepsHasBankedMotion = d.object(forKey: K.stepsHasMotion) as? Bool ?? false
         avatarImageData = d.data(forKey: K.avatar)
+        fieldTimestamps = Self.loadFieldTimestamps(from: d)
     }
 
     // MARK: - Profile picture
@@ -290,5 +307,73 @@ final class ProfileStore: ObservableObject {
                        : stepScaleIncrement(for: value - 0.0001)
         let next = ((value + (up ? delta : -delta)) / delta).rounded() * delta
         return min(max(next, stepScaleRange.lowerBound), stepScaleRange.upperBound)
+    }
+
+    // MARK: - Unified profile sync (docs/proposals/unified-profile-sync.md §3.2/§4)
+
+    /// The local profile as a `/api/v1/profile` document. All eight synced fields are
+    /// always present — every install has a full default profile, and a never-edited
+    /// field simply carries no timestamp, so any remote edit still beats the default.
+    /// NOT exported (§3.5): avatar, `stepTicksPerStep`, the `stepsCalibration*`
+    /// engine outputs, `stepsHasBankedMotion`, display prefs.
+    func syncDocument() -> ProfileDocument {
+        var fields = ProfileFields()
+        fields.dateOfBirth = ProfileDateStamp.iso(dateOfBirth)
+        fields.sex = sex
+        fields.weightKg = weightKg
+        fields.heightCm = heightCm
+        fields.waistCm = waistCm
+        fields.hrMaxOverride = hrMaxOverride
+        fields.hrZoneThresholds = hrZoneThresholds
+        fields.stepsManualCoefficient = stepsManualCoefficient
+        let ts = fieldTimestamps.mapValues { Int64(($0 * 1000).rounded()) }
+        return ProfileDocument(fields: fields, fieldTimestamps: ts, updatedAt: ts.values.max() ?? 0)
+    }
+
+    /// Applies a merge-winning document (§3.3): writes each present field through the
+    /// persisted setters under `isApplyingRemote` so the writes don't re-stamp, then
+    /// adopts the document's per-field timestamps for the fields it carries (the winner's
+    /// clock — the next merge must compare against the winning side's edit time).
+    func apply(_ document: ProfileDocument) {
+        isApplyingRemote = true
+        defer { isApplyingRemote = false }
+        let f = document.fields
+        if let dob = f.dateOfBirth, let parsed = ProfileDateStamp.date(fromISO: dob) { dateOfBirth = parsed }
+        if let sex = f.sex { self.sex = sex }
+        if let weight = f.weightKg { weightKg = weight }
+        if let height = f.heightCm { heightCm = height }
+        if let waist = f.waistCm { waistCm = waist }
+        if let hrMax = f.hrMaxOverride { hrMaxOverride = hrMax }
+        // Empty = conventional zones; a malformed non-empty array is dropped rather
+        // than persisted — the store's invariant only ever holds valid-or-empty.
+        if let zones = f.hrZoneThresholds, zones.isEmpty || Self.validZoneThresholds(zones) {
+            hrZoneThresholds = zones
+        }
+        if let coeff = f.stepsManualCoefficient { stepsManualCoefficient = max(0, coeff) }
+        for (key, ms) in document.fieldTimestamps {
+            fieldTimestamps[key] = TimeInterval(ms) / 1000
+        }
+        persistFieldTimestamps()
+    }
+
+    /// Stamps a synced field's local-edit time on a user write. Suppressed while a
+    /// merge applies remote winners so a pull can't turn into phantom local edits.
+    private func stampSyncedEdit(_ field: String) {
+        guard !isApplyingRemote else { return }
+        fieldTimestamps[field] = Date().timeIntervalSince1970
+        persistFieldTimestamps()
+    }
+
+    private func persistFieldTimestamps() {
+        // JSON object of Doubles only — the same primitive-kinds rule the `.movabak`
+        // whitelist enforces (Int/Double/String cross the wire, nothing richer).
+        guard let data = try? JSONSerialization.data(withJSONObject: fieldTimestamps) else { return }
+        d.set(data, forKey: K.fieldTimestamps)
+    }
+
+    private static func loadFieldTimestamps(from defaults: UserDefaults) -> [String: TimeInterval] {
+        guard let data = defaults.data(forKey: K.fieldTimestamps),
+              let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
+        return raw.compactMapValues { ($0 as? NSNumber)?.doubleValue }
     }
 }

@@ -55,6 +55,18 @@ struct SyncAuthResponse: Codable {
     let emailVerified: Bool?
 }
 
+/// `GET /api/v1/account` (spec §3.1) — the account-level facts the provider chip
+/// and the verify card refresh from on sign-in and each pull cycle. `providers`
+/// lists linked `oauth_connection` rows; `hasPassword` is true when the account
+/// also carries a password credential (a password-only account returns `[]`).
+struct SyncAccountResponse: Decodable {
+    let email: String?
+    let displayName: String?
+    let emailVerified: Bool?
+    let providers: [String]?
+    let hasPassword: Bool?
+}
+
 /// The `{"error": "..."}` (and validation `{"message": ...}`) body the server
 /// returns on non-2xx responses — surfaced to the UI so auth failures read
 /// like explanations, not HTTP codes.

@@ -274,7 +274,6 @@ struct SettingsView: View {
                 #if os(iOS)
                 syncCard.staggeredAppear(index: 6)
                 #endif
-                accountCard.staggeredAppear(index: 7)
 
                 // Lower-frequency sections collapse behind a single default-closed disclosure so the
                 // screen opens at ~6 sections instead of 11. Nothing is removed; every section here
@@ -363,15 +362,21 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Profile
+    // MARK: - Profile & account
 
+    /// The unified "You" section (docs/proposals/unified-profile-sync.md §1.2): one
+    /// card hosting the account header (when signed in) above the same body-metric
+    /// rows that used to stand alone as "Profile", plus the single entry point into
+    /// the account & sync sheet. Signed-out users get the identical rows minus the
+    /// account chrome — profile editing never requires sign-in.
     private var profileCard: some View {
         SettingsSection(
             icon: "person.fill",
-            title: "Profile",
+            title: "Profile & account",
             blurb: "These power your heart-rate zones, calorie estimates and recovery baselines. Keep them accurate."
         ) {
             VStack(spacing: 0) {
+                profileAccountHeader
                 profilePhotoRow
                 rowDivider
                 FormRow(label: "Date of birth") {
@@ -554,7 +559,38 @@ struct SettingsView: View {
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
+                rowDivider
+                // The sheet owns the whole account surface (sign-in/out, verification,
+                // device + sync cards) — this card only hosts the entry point.
+                MovaButton(SyncAuthManager().isConfigured
+                           ? "Open account & sync"
+                           : "Optional: sign in to sync",
+                           systemImage: "arrow.right.circle",
+                           kind: .secondary, fullWidth: true) {
+                    showHostedSync = true
+                }
+                .padding(.vertical, MovaMetrics.space2)
             }
+        }
+    }
+
+    /// The account header row inside the merged card — only when signed in. Reads
+    /// `SyncAuthManager` live so closing the account sheet (which re-renders via
+    /// `showHostedSync`) reflects a fresh sign-in or sign-out without wiring.
+    @ViewBuilder private var profileAccountHeader: some View {
+        let auth = SyncAuthManager()
+        if auth.isConfigured {
+            FormRow(label: "Account") {
+                VStack(alignment: .trailing, spacing: 4) {
+                    ProviderChip(providers: auth.providers)
+                    if let email = auth.userEmail, !email.isEmpty {
+                        Text(email)
+                            .font(StrandFont.footnote)
+                            .foregroundStyle(StrandPalette.textTertiary)
+                    }
+                }
+            }
+            rowDivider
         }
     }
 
@@ -1786,24 +1822,6 @@ struct SettingsView: View {
         }
     }
     #endif
-
-    // MARK: - Account & hosted sync
-
-    /// Entry point for the opt-in hosted-sync account (sign in / sign up /
-    /// sync status). Cross-platform like the rest of Settings — the sheet
-    /// holds the whole surface.
-    private var accountCard: some View {
-        SettingsSection(
-            icon: "person.crop.circle.badge.checkmark",
-            title: "Account & sync",
-            blurb: "Optional. Sign in to keep a cloud copy and share data between devices — including companion collectors like the Galaxy Watch bridge. Everything works without it."
-        ) {
-            MovaButton("Open account & sync", systemImage: "arrow.right.circle",
-                       kind: .secondary, fullWidth: true) {
-                showHostedSync = true
-            }
-        }
-    }
 
     // MARK: - Backup & restore
 

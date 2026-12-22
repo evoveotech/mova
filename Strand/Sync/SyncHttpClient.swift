@@ -45,13 +45,19 @@ actor SyncHttpClient {
         ]
         if let displayName, !displayName.isEmpty { body["displayName"] = displayName }
         let resp = try await post("/api/v1/auth/register", body: body, requireAuth: false)
-        return try parseAuthResponse(resp)
+        let parsed = try parseAuthResponse(resp)
+        // Password-only account: no linked providers (spec §3.1). Any linked
+        // providers are learned later via `account()` on the next sync pass.
+        auth.providers = []
+        return parsed
     }
 
     func login(email: String, password: String) async throws -> SyncAuthResponse {
         let body: [String: Any] = ["email": email, "password": password]
         let resp = try await post("/api/v1/auth/login", body: body, requireAuth: false)
-        return try parseAuthResponse(resp)
+        let parsed = try parseAuthResponse(resp)
+        auth.providers = []   // password path — no provider chip until /account says otherwise
+        return parsed
     }
 
     /// OIDC sign-in with a provider-issued ID token (Google / Apple). The server verifies
@@ -74,7 +80,11 @@ actor SyncHttpClient {
         ]
         if let email, !email.isEmpty { body["email"] = email }
         let resp = try await post("/api/v1/auth/oauth", body: body, requireAuth: false)
-        return try parseAuthResponse(resp)
+        let parsed = try parseAuthResponse(resp)
+        // The provider that signed us in is known client-side — cache it so the
+        // chip renders offline; `account()` refreshes the full list later.
+        auth.providers = [provider]
+        return parsed
     }
 
     /// Revokes the refresh token server-side, then clears local credentials.
@@ -149,6 +159,33 @@ actor SyncHttpClient {
         auth.clear()
     }
 
+    /// `GET /api/v1/account` (spec §3.1): refreshes the cached provider list and
+    /// verification flag beside the tokens.
+    func account() async throws -> SyncAccountResponse {
+        let resp = try await get("/api/v1/account", requireAuth: true)
+        return try JSONDecoder().decode(SyncAccountResponse.self, from: resp)
+    }
+
+    /// `GET /api/v1/profile` (spec §3.2). Returns nil on 404 — the server has
+    /// never stored a document, i.e. the first-device bootstrap case (§4).
+    func fetchProfile() async throws -> ProfileDocument? {
+        do {
+            let resp = try await get("/api/v1/profile", requireAuth: true)
+            return try JSONDecoder().decode(ProfileDocument.self, from: resp)
+        } catch SyncError.httpError(404, _) {
+            return nil
+        }
+    }
+
+    /// `PUT /api/v1/profile` — pushes the client-merged document (spec §3.3);
+    /// the server answers with its own merged copy.
+    @discardableResult
+    func putProfile(_ document: ProfileDocument) async throws -> ProfileDocument {
+        let body = try JSONEncoder().encode(document)
+        let resp = try await put("/api/v1/profile", body: body, requireAuth: true)
+        return try JSONDecoder().decode(ProfileDocument.self, from: resp)
+    }
+
     // == Internal HTTP helpers ==
 
     private func post(_ path: String, body: [String: Any], requireAuth: Bool) async throws -> Data {
@@ -158,6 +195,11 @@ actor SyncHttpClient {
 
     private func post(_ path: String, body: Data, requireAuth: Bool) async throws -> Data {
         let request = buildRequest(path, method: "POST", body: body, requireAuth: requireAuth)
+        return try await execute(request)
+    }
+
+    private func put(_ path: String, body: Data, requireAuth: Bool) async throws -> Data {
+        let request = buildRequest(path, method: "PUT", body: body, requireAuth: requireAuth)
         return try await execute(request)
     }
 

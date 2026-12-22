@@ -56,6 +56,15 @@ struct SyncAuthManager {
         set { write("email_verified", newValue ? "1" : "0") }
     }
 
+    /// Linked sign-in providers ("google" / "apple"), comma-joined under one key —
+    /// the same shape `GET /api/v1/account` returns (spec §3.1). Written at OAuth
+    /// sign-in, refreshed by the account call on each sync pass, left empty for
+    /// password-only accounts. Persisted so the provider chip renders offline.
+    var providers: [String] {
+        get { read("auth_providers")?.split(separator: ",").map(String.init) ?? [] }
+        set { newValue.isEmpty ? delete("auth_providers") : write("auth_providers", newValue.joined(separator: ",")) }
+    }
+
     /// True when the user has opted in and configured a server URL + tokens.
     var isConfigured: Bool {
         guard let url = serverURL, !url.isEmpty,
@@ -72,6 +81,7 @@ struct SyncAuthManager {
         delete("user_id")
         delete("display_name")
         delete("email_verified")
+        delete("auth_providers")
     }
 
     // == Keychain helpers ==
