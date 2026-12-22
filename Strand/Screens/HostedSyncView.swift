@@ -292,6 +292,7 @@ struct HostedSyncView: View {
                         .font(StrandFont.headline)
                         .foregroundStyle(StrandPalette.textPrimary)
                 }
+                ProviderChip(providers: store.providers)
                 Text(store.email ?? "Signed in")
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
@@ -421,6 +422,45 @@ struct HostedSyncView: View {
             Spacer()
         }
         .background(StrandPalette.surfaceBase.ignoresSafeArea())
+    }
+}
+
+// MARK: - Provider chip
+
+/// The "Signed in with …" badge (spec §3.1): renders from the `auth.providers`
+/// list cached beside the tokens, so it works offline and updates whenever the
+/// account refresh rewrites the cache. Shared between the account sheet and the
+/// unified Settings "Profile & account" header.
+struct ProviderChip: View {
+    let providers: [String]
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: icon)
+                .font(.system(size: 10, weight: .semibold))
+            Text(title)
+        }
+        .font(StrandFont.caption)
+        .foregroundStyle(StrandPalette.accent)
+        .padding(.horizontal, MovaMetrics.space2 + 2)
+        .padding(.vertical, 3)
+        .background(Capsule(style: .continuous).fill(StrandPalette.accentMuted))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(title)
+    }
+
+    private var icon: String {
+        if providers.contains("google") { return "g.circle.fill" }   // same glyph as the OAuth button
+        if providers.contains("apple") { return "apple.logo" }
+        return "envelope.fill"                                        // password-only account
+    }
+
+    private var title: String {
+        let google = providers.contains("google"), apple = providers.contains("apple")
+        if google && apple { return String(localized: "Signed in with Google & Apple") }
+        if google { return String(localized: "Signed in with Google") }
+        if apple { return String(localized: "Signed in with Apple") }
+        return String(localized: "Signed in with Email")
     }
 }
 

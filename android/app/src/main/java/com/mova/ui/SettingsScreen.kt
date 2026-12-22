@@ -141,6 +141,9 @@ import com.mova.ble.WhoopModel
 import com.mova.data.DataBackup
 import com.mova.ingest.RawSensorExport
 import com.mova.ingest.WhoopCsvExporter
+import com.mova.sync.HostedSyncController
+import com.mova.sync.ProfileDocument
+import com.mova.sync.ProfileFields
 import com.mova.testcentre.TestCentre
 import com.mova.testcentre.TestDomain
 import com.mova.update.UpdateCheck
@@ -149,6 +152,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+import org.json.JSONObject
 import com.mova.analytics.ClockFormatPreference
 
 // MARK: - Settings (ported from Strand/Screens/SettingsView.swift)
@@ -209,10 +213,13 @@ class ProfileStore(private val prefs: SharedPreferences) {
             prefs.edit().putLong(KEY_DOB, dob).putInt(KEY_AGE, legacyAge).apply()
             return dob
         }
-        set(v) = prefs.edit()
-            .putLong(KEY_DOB, v)
-            .putInt(KEY_AGE, yearsFromDob(v).coerceIn(AGE_MIN, AGE_MAX))
-            .apply()
+        set(v) {
+            stampField(ProfileFields.KEY_DATE_OF_BIRTH)
+            prefs.edit()
+                .putLong(KEY_DOB, v)
+                .putInt(KEY_AGE, yearsFromDob(v).coerceIn(AGE_MIN, AGE_MAX))
+                .apply()
+        }
 
     /** Set age by anchoring a date of birth `years` before today (the +/- stepper and backup restore
      *  both go through here, so age always flows from a DOB). Clamped to [AGE_MIN]..[AGE_MAX]. */
@@ -221,11 +228,17 @@ class ProfileStore(private val prefs: SharedPreferences) {
     /** "male" | "female" | "nonbinary" — matches the macOS tag values. */
     var sex: String
         get() = prefs.getString(KEY_SEX, "male") ?: "male"
-        set(v) = prefs.edit().putString(KEY_SEX, v).apply()
+        set(v) {
+            stampField(ProfileFields.KEY_SEX)
+            prefs.edit().putString(KEY_SEX, v).apply()
+        }
 
     var weightKg: Double
         get() = prefs.getFloat(KEY_WEIGHT, 75f).toDouble().coerceIn(WEIGHT_MIN, WEIGHT_MAX)
-        set(v) = prefs.edit().putFloat(KEY_WEIGHT, v.coerceIn(WEIGHT_MIN, WEIGHT_MAX).toFloat()).apply()
+        set(v) {
+            stampField(ProfileFields.KEY_WEIGHT_KG)
+            prefs.edit().putFloat(KEY_WEIGHT, v.coerceIn(WEIGHT_MIN, WEIGHT_MAX).toFloat()).apply()
+        }
 
     /**
      * Opt-in "Use weight from Health Connect", OFF by default. When ON, every Health Connect import
@@ -250,7 +263,10 @@ class ProfileStore(private val prefs: SharedPreferences) {
 
     var heightCm: Double
         get() = prefs.getFloat(KEY_HEIGHT, 178f).toDouble().coerceIn(HEIGHT_MIN, HEIGHT_MAX)
-        set(v) = prefs.edit().putFloat(KEY_HEIGHT, v.coerceIn(HEIGHT_MIN, HEIGHT_MAX).toFloat()).apply()
+        set(v) {
+            stampField(ProfileFields.KEY_HEIGHT_CM)
+            prefs.edit().putFloat(KEY_HEIGHT, v.coerceIn(HEIGHT_MIN, HEIGHT_MAX).toFloat()).apply()
+        }
 
     /**
      * Waist circumference in cm; 0 = unset (the Fitness Age VO₂max estimate is hidden until a waist
@@ -260,12 +276,18 @@ class ProfileStore(private val prefs: SharedPreferences) {
      */
     var waistCm: Double
         get() = prefs.getFloat(KEY_WAIST, 0f).toDouble().coerceIn(0.0, WAIST_MAX)
-        set(v) = prefs.edit().putFloat(KEY_WAIST, v.coerceIn(0.0, WAIST_MAX).toFloat()).apply()
+        set(v) {
+            stampField(ProfileFields.KEY_WAIST_CM)
+            prefs.edit().putFloat(KEY_WAIST, v.coerceIn(0.0, WAIST_MAX).toFloat()).apply()
+        }
 
     /** Manual max-heart-rate override in bpm; 0 = automatic (Tanaka). */
     var hrMaxOverride: Int
         get() = prefs.getInt(KEY_HRMAX, 0).coerceIn(0, 230)
-        set(v) = prefs.edit().putInt(KEY_HRMAX, v.coerceIn(0, 230)).apply()
+        set(v) {
+            stampField(ProfileFields.KEY_HR_MAX_OVERRIDE)
+            prefs.edit().putInt(KEY_HRMAX, v.coerceIn(0, 230)).apply()
+        }
 
     /**
      * Step-calibration divisor (#139/#132): counter ticks per real step for the @57 motion
@@ -326,7 +348,10 @@ class ProfileStore(private val prefs: SharedPreferences) {
     /** User-set manual coefficient. 0 = auto-fit (null to the engine); > 0 = manual override. */
     var stepsManualCoefficient: Double
         get() = prefs.getFloat(KEY_STEPS_MANUAL_COEFF, 0f).toDouble().coerceAtLeast(0.0)
-        set(v) = prefs.edit().putFloat(KEY_STEPS_MANUAL_COEFF, v.coerceAtLeast(0.0).toFloat()).apply()
+        set(v) {
+            stampField(ProfileFields.KEY_STEPS_MANUAL_COEFFICIENT)
+            prefs.edit().putFloat(KEY_STEPS_MANUAL_COEFF, v.coerceAtLeast(0.0).toFloat()).apply()
+        }
 
     /** The manual override to feed into `StepsEstimateEngine.calibrate(points, manualOverride)`:
      *  null when 0 (auto-fit), the positive value otherwise. */
@@ -363,6 +388,10 @@ class ProfileStore(private val prefs: SharedPreferences) {
             return values.takeIf { validZoneThresholds(it) }
         }
         set(values) {
+            // Disabling custom zones is an edit too — the stamp is what lets the
+            // exported empty array win the next merge and clear zones on the
+            // other device (an absent value can never win; [] is a value).
+            stampField(ProfileFields.KEY_HR_ZONE_THRESHOLDS)
             if (values == null || !validZoneThresholds(values)) {
                 prefs.edit().remove(KEY_HR_ZONE_THRESHOLDS).apply()
             } else {
@@ -426,15 +455,140 @@ class ProfileStore(private val prefs: SharedPreferences) {
         // #146: a restore carries only an Int age. Route it through setAge so the restored age
         // re-anchors this device's DOB (clearing any stale local DOB) and then advances on its own —
         // the deterministic twin of the Apple side clearing `profile.dateOfBirth` on apply.
-        (values["profile.age"] as? Number)?.let { setAge(it.toInt()) }
-        (values["profile.sex"] as? String)?.let { sex = it }
-        (values["profile.weightKg"] as? Number)?.let { weightKg = it.toDouble() }
-        (values["profile.heightCm"] as? Number)?.let { heightCm = it.toDouble() }
-        (values["profile.waistCm"] as? Number)?.let { waistCm = it.toDouble() }
-        (values["profile.hrMax"] as? Number)?.let { hrMaxOverride = it.toInt() }
-        (values["profile.hrZoneThresholds"] as? String)?.let {
-            hrZoneThresholds = it.split(",").mapNotNull(String::toIntOrNull)
+        // Run under [isApplyingRemote] so restored values get NO field timestamp — the Swift twin
+        // writes raw defaults which never stamp either. Stamping "now" would let a stale backup
+        // clobber genuinely newer server-side values on the next push.
+        isApplyingRemote = true
+        try {
+            (values["profile.age"] as? Number)?.let { setAge(it.toInt()) }
+            (values["profile.sex"] as? String)?.let { sex = it }
+            (values["profile.weightKg"] as? Number)?.let { weightKg = it.toDouble() }
+            (values["profile.heightCm"] as? Number)?.let { heightCm = it.toDouble() }
+            (values["profile.waistCm"] as? Number)?.let { waistCm = it.toDouble() }
+            (values["profile.hrMax"] as? Number)?.let { hrMaxOverride = it.toInt() }
+            (values["profile.hrZoneThresholds"] as? String)?.let {
+                hrZoneThresholds = it.split(",").mapNotNull(String::toIntOrNull)
+            }
+        } finally {
+            isApplyingRemote = false
         }
+    }
+
+    // ── Unified profile sync (docs/proposals/unified-profile-sync.md §3.2/§4) ────────────────
+    // Per-field last-write-wins merge clock: each synced setter stamps
+    // `fieldTimestamps[field] = now` on a LOCAL edit. Merge-applied writes run under
+    // [isApplyingRemote] so they carry the winner's timestamp instead of re-stamping "now"
+    // (a remote win must not look like a fresher local edit on the next merge).
+
+    /**
+     * True while [applyMergedProfileDocument] writes winning values. Suppresses
+     * timestamp stamping — the merged map replaces the stored one wholesale.
+     */
+    var isApplyingRemote: Boolean = false
+
+    /**
+     * Wall-clock epoch ms of each synced field's last local edit — the per-field LWW
+     * merge clock. Backed by the `profile.fieldTimestamps` pref as a JSON object
+     * `{fieldKey: epochMs}` (same key as the Swift twin; Swift stores seconds
+     * internally and converts to ms on the wire — the wire units match either way).
+     * On a sync apply the merged document's stamps merge INTO this map so the
+     * stored stamp is always the winner's for the carried fields.
+     */
+    var fieldTimestamps: Map<String, Long>
+        get() = decodeFieldTimestamps(prefs.getString(KEY_FIELD_TIMESTAMPS, null))
+        set(v) = prefs.edit().putString(KEY_FIELD_TIMESTAMPS, encodeFieldTimestamps(v)).apply()
+
+    /** Stamp `now` for a synced field on a local edit; no-op while applying a merge. */
+    private fun stampField(field: String) {
+        if (isApplyingRemote) return
+        fieldTimestamps = fieldTimestamps + (field to System.currentTimeMillis())
+    }
+
+    /**
+     * The unified-profile document for `GET` merges / `PUT /api/v1/profile`.
+     * All eight synced fields are ALWAYS present — every install has a full
+     * default profile, and a never-edited field simply carries no timestamp, so
+     * any remote edit still beats the default (the Swift `syncDocument` twin;
+     * deliberately NOT the `backupSnapshot` "only set fields" rule — a backup
+     * must not stamp defaults, a sync doc must represent the live profile).
+     * `dateOfBirth` serializes as ISO `YYYY-MM-DD` (spec §3.2); `updatedAt` is
+     * the max field timestamp.
+     */
+    fun exportProfileDocument(): ProfileDocument {
+        val stamps = fieldTimestamps
+        return ProfileDocument(
+            fields = ProfileFields(
+                dateOfBirth = dobIsoString(),
+                sex = sex,
+                weightKg = weightKg,
+                heightCm = heightCm,
+                waistCm = waistCm,
+                hrMaxOverride = hrMaxOverride,
+                // Gated getter — the Swift twin exports the init-sanitized
+                // property, so a malformed stored list (e.g. via .movabak restore)
+                // exports `[]` identically on both platforms.
+                hrZoneThresholds = hrZoneThresholds ?: emptyList(),
+                stepsManualCoefficient = stepsManualCoefficient,
+            ),
+            fieldTimestamps = stamps,
+            updatedAt = stamps.values.maxOrNull() ?: 0L,
+        )
+    }
+
+    /**
+     * Apply a merge-resolved document: each present field writes through its
+     * persisted storage under [isApplyingRemote] so the writes don't re-stamp
+     * (the winner's clock, not "now", is what the next merge must compare). An
+     * EMPTY `hrZoneThresholds` array clears the local pref — the "zones turned
+     * off" propagation (a winning `[]` is a value, unlike an absent field). The
+     * zone list is written verbatim — validation lives on the READ path, as on
+     * the Swift `didSet` twin which persists any non-empty list. The document's
+     * `fieldTimestamps` then merge INTO the stored map (adopting the winner's
+     * stamp per carried field, keeping any local-only stamps).
+     */
+    fun applyMergedProfileDocument(doc: ProfileDocument) {
+        isApplyingRemote = true
+        try {
+            doc.fields.dateOfBirth?.let { runCatching { dateOfBirthMillis = isoDayToMillis(it) } }
+            doc.fields.sex?.let { sex = it }
+            doc.fields.weightKg?.let { weightKg = it }
+            doc.fields.heightCm?.let { heightCm = it }
+            doc.fields.waistCm?.let { waistCm = it }
+            doc.fields.hrMaxOverride?.let { hrMaxOverride = it }
+            doc.fields.hrZoneThresholds?.let { zones ->
+                // Empty array = zones disabled elsewhere → clear; valid → write; a
+                // malformed non-empty remote winner is dropped so the local zones
+                // survive — the Swift `apply` gate (`zones.isEmpty || validZoneThresholds`).
+                if (zones.isEmpty()) {
+                    prefs.edit().remove(KEY_HR_ZONE_THRESHOLDS).apply()
+                } else if (validZoneThresholds(zones)) {
+                    prefs.edit().putString(KEY_HR_ZONE_THRESHOLDS, zones.joinToString(",")).apply()
+                }
+            }
+            doc.fields.stepsManualCoefficient?.let { stepsManualCoefficient = it }
+        } finally {
+            isApplyingRemote = false
+        }
+        fieldTimestamps = fieldTimestamps + doc.fieldTimestamps
+    }
+
+    /** The stored DOB rendered as ISO `YYYY-MM-DD` (device zone — same zone dobForAge uses). */
+    private fun dobIsoString(): String =
+        java.time.Instant.ofEpochMilli(dateOfBirthMillis)
+            .atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()
+
+    private fun encodeFieldTimestamps(stamps: Map<String, Long>): String {
+        val json = JSONObject()
+        stamps.forEach { (k, v) -> json.put(k, v) }
+        return json.toString()
+    }
+
+    private fun decodeFieldTimestamps(raw: String?): Map<String, Long> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return runCatching {
+            val json = JSONObject(raw)
+            buildMap { json.keys().forEach { k -> put(k, json.getLong(k)) } }
+        }.getOrDefault(emptyMap())
     }
 
     companion object {
@@ -467,6 +621,8 @@ class ProfileStore(private val prefs: SharedPreferences) {
         private const val KEY_STEPS_MANUAL_FLAG = "steps_calibration_manual"
         private const val KEY_STEPS_MANUAL_COEFF = "steps_manual_coefficient"
         private const val KEY_STEPS_HAS_MOTION = "steps_has_banked_motion"
+        /** JSON `{fieldKey: epochMs}` per-field merge clock (unified profile, spec §3.2). */
+        internal const val KEY_FIELD_TIMESTAMPS = "profile.fieldTimestamps"
 
         private const val AGE_MIN = 13
         private const val AGE_MAX = 100
@@ -509,6 +665,12 @@ class ProfileStore(private val prefs: SharedPreferences) {
             return java.time.LocalDate.now(zone).minusYears(age.toLong())
                 .atStartOfDay(zone).toInstant().toEpochMilli()
         }
+
+        /** ISO `YYYY-MM-DD` → epoch millis at local midnight (device zone — same zone
+         *  [dobForAge]/[yearsFromDob] use, so the wire day round-trips exactly). */
+        fun isoDayToMillis(iso: String): Long =
+            java.time.LocalDate.parse(iso)
+                .atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
 
         /**
          * One increment/decrement of the calibration divisor, snapped to the increment grid and
@@ -996,13 +1158,110 @@ fun SettingsScreen(
             }
         }
 
-        // --- Profile ---
+        // --- Profile & account (the unified "You" surface) ---
+        // docs/proposals/unified-profile-sync.md §1.2: the account header (avatar, display
+        // name, sign-in provider chip) folds into the SAME card as the body metrics —
+        // identity and profile stay separate entities, one surface. Signed out, every
+        // field stays editable offline and an optional sign-in entry stands in for the
+        // account chrome. Replaces the old separate "Account & sync" settings card.
+        val syncController = remember { HostedSyncController.shared(context) }
         SettingsCard(
             icon = Icons.Outlined.Person,
-            title = uiString(R.string.l10n_settings_screen_profile_ff4fc027),
+            title = uiString(R.string.settings_profile_account_title),
             blurb = "These power your heart-rate zones, calorie estimates and recovery baselines. Keep them accurate.",
         ) {
             Column {
+                if (syncController.signedIn) {
+                    // Account header — avatar + identity + provider chip(s); the whole row
+                    // opens Account & sync (sync status, sign-out, deletion live there).
+                    val accountHeaderInteraction = remember { MutableInteractionSource() }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 44.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .liquidPress(accountHeaderInteraction)
+                            .clickable(
+                                interactionSource = accountHeaderInteraction,
+                                indication = null,
+                            ) { onOpenHostedSync() }
+                            .semantics { contentDescription = uiString(R.string.nav_hosted_sync) }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        ProfileAvatar(size = 44.dp)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            syncController.displayName?.takeIf { it.isNotBlank() }?.let {
+                                Text(it, style = MovaType.subhead, color = Palette.textPrimary)
+                            }
+                            Text(
+                                syncController.email ?: uiString(R.string.nav_hosted_sync),
+                                style = MovaType.footnote,
+                                color = Palette.textSecondary,
+                            )
+                        }
+                        ProviderChips(syncController.authProviders)
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = Palette.textTertiary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    SettingsRowDivider()
+                } else {
+                    // Signed out — same body metrics, plus the optional sync entry. The
+                    // account is never a prerequisite (hard scope rule).
+                    val signInEntryInteraction = remember { MutableInteractionSource() }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 44.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .liquidPress(signInEntryInteraction)
+                            .clickable(
+                                interactionSource = signInEntryInteraction,
+                                indication = null,
+                            ) { onOpenHostedSync() }
+                            .semantics { contentDescription = uiString(R.string.settings_profile_signin_entry) }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(
+                            Icons.Outlined.AccountCircle,
+                            contentDescription = null,
+                            tint = Palette.accent,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                uiString(R.string.settings_profile_signin_entry),
+                                style = MovaType.body,
+                                color = Palette.textPrimary,
+                            )
+                            Text(
+                                uiString(R.string.sync_settings_row_detail),
+                                style = MovaType.footnote,
+                                color = Palette.textTertiary,
+                            )
+                        }
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = Palette.textTertiary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    SettingsRowDivider()
+                }
                 SettingsFormRow(label = uiString(R.string.l10n_settings_screen_age_ff9f1ff3)) {
                     StepperField(
                         value = profile.age.toString(),
@@ -3744,23 +4003,6 @@ fun SettingsScreen(
             }
         }
 
-        // --- Account & hosted sync ---
-        // Entry for the opt-in cloud account (sign in / sign up / sync status) — mirrors the iOS
-        // Settings "Account & sync" card. The whole surface lives on the SyncAccountScreen.
-        SettingsCard(
-            icon = Icons.Filled.AccountCircle,
-            title = uiString(R.string.nav_hosted_sync),
-            blurb = uiString(R.string.sync_settings_row_detail),
-        ) {
-            MovaButton(
-                text = uiString(R.string.nav_hosted_sync),
-                leadingIcon = Icons.Filled.AccountCircle,
-                kind = MovaButtonKind.Secondary,
-                fullWidth = true,
-                onClick = onOpenHostedSync,
-            )
-        }
-
         // --- Automatic backups ---
         // Discoverability signpost: the daily-backup toggle, folder picker and keep-count live on the
         // separate Backup & Sync screen; surface an entry here, right under the one-off Backup & restore,
@@ -4224,6 +4466,48 @@ fun SettingsScreen(
 }
 
 private const val SUPPORT_EMAIL = "support@evoveo.tech"
+
+// MARK: - Provider chips (unified profile §3.1 — the account header's sign-in badge)
+
+/** The sign-in provider the account header badges with. Raw values match the
+ *  server's `oauth_connection.provider` ("google" | "apple"); EMAIL covers a
+ *  password-only account (`providers: []` from `GET /api/v1/account`). */
+private enum class ProviderKind {
+    GOOGLE, APPLE, EMAIL;
+
+    companion object {
+        fun fromRaw(raw: String): ProviderKind = when (raw.lowercase()) {
+            "google" -> GOOGLE
+            "apple" -> APPLE
+            else -> EMAIL
+        }
+    }
+}
+
+@Composable
+private fun ProviderChips(providers: List<String>) {
+    // A password-only account has no linked providers — still badge it so the
+    // header always answers "how do I sign in".
+    val kinds = if (providers.isEmpty()) listOf(ProviderKind.EMAIL)
+    else providers.map(ProviderKind::fromRaw)
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        kinds.forEach { ProviderChip(it) }
+    }
+}
+
+@Composable
+private fun ProviderChip(kind: ProviderKind) {
+    val label = when (kind) {
+        ProviderKind.GOOGLE -> uiString(R.string.settings_provider_google)
+        ProviderKind.APPLE -> uiString(R.string.settings_provider_apple)
+        ProviderKind.EMAIL -> uiString(R.string.settings_provider_email)
+    }
+    StatePill(
+        title = label,
+        tone = if (kind == ProviderKind.EMAIL) StrandTone.Neutral else StrandTone.Accent,
+        showsDot = false,
+    )
+}
 
 // MARK: - App icon swap (v3 "Titanium & Gold")
 

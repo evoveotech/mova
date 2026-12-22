@@ -19,6 +19,39 @@ data class SyncAuthResponse(
     val emailVerified: Boolean = false,
 )
 
+/**
+ * `GET /api/v1/account` response — account info + provider visibility for the
+ * unified-profile spec (§3.1). `providers` lists the linked oauth_connection
+ * rows; a password-only account returns `[]` (and `hasPassword = true`).
+ */
+data class SyncAccountInfo(
+    val email: String?,
+    val displayName: String?,
+    /** Null when the response omits the key — callers must not overwrite a cached
+     *  true with a default false (Swift decodes `Bool?` for the same reason). */
+    val emailVerified: Boolean?,
+    /** Null when the response omits the key — callers must not wipe a cached
+     *  provider list just because one account payload was partial. */
+    val providers: List<String>?,
+    val hasPassword: Boolean,
+) {
+    companion object {
+        fun parse(json: JSONObject): SyncAccountInfo {
+            val arr = json.optJSONArray("providers")
+            val providers = arr?.let {
+                (0 until it.length()).map { i -> it.getString(i) }
+            }
+            return SyncAccountInfo(
+                email = json.optString("email").ifBlank { null },
+                displayName = json.optString("displayName").ifBlank { null },
+                emailVerified = if (json.has("emailVerified")) json.optBoolean("emailVerified") else null,
+                providers = providers,
+                hasPassword = json.optBoolean("hasPassword", false),
+            )
+        }
+    }
+}
+
 data class SyncUploadRequest(
     val table: String,
     val rows: List<Map<String, Any?>>,

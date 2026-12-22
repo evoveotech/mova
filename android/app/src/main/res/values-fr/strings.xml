@@ -3109,4 +3109,11 @@
     <string name="sync_verify_resend">Renvoyer le code</string>
     <string name="sync_verify_sent">Code envoyé — consultez votre boîte de réception.</string>
     <string name="sync_verified">E-mail vérifié.</string>
+    <string name="nav_hosted_sync">Compte et synchronisation</string>
+    <string name="sync_settings_row_detail">Synchronisation cloud optionnelle — connectez-vous pour partager des données entre appareils, y compris les collecteurs compagnons comme le pont Galaxy Watch.</string>
+    <string name="settings_profile_account_title">Profil et compte</string>
+    <string name="settings_profile_signin_entry">Optionnel : connectez-vous pour synchroniser</string>
+    <string name="settings_provider_google">Google</string>
+    <string name="settings_provider_apple">Apple</string>
+    <string name="settings_provider_email">E-mail</string>
 </resources>
