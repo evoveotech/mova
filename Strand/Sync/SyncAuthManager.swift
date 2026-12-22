@@ -49,6 +49,13 @@ struct SyncAuthManager {
         set { newValue.map { write("display_name", $0) } ?? delete("display_name") }
     }
 
+    /// Mailbox control proven on the server (code/link/OAuth). Persisted so the
+    /// verify prompt survives process death; absent → unverified.
+    var emailVerified: Bool {
+        get { read("email_verified") == "1" }
+        set { write("email_verified", newValue ? "1" : "0") }
+    }
+
     /// True when the user has opted in and configured a server URL + tokens.
     var isConfigured: Bool {
         guard let url = serverURL, !url.isEmpty,
@@ -64,6 +71,7 @@ struct SyncAuthManager {
         delete("user_email")
         delete("user_id")
         delete("display_name")
+        delete("email_verified")
     }
 
     // == Keychain helpers ==

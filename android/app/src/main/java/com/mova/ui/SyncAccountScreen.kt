@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -68,6 +69,9 @@ fun SyncAccountScreen() {
     var showChangePassword by remember { mutableStateOf(false) }
     var currentPassword by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
+    var verifyCode by remember { mutableStateOf("") }
+    var verifyError by remember { mutableStateOf<String?>(null) }
+    var verifyInfo by remember { mutableStateOf<String?>(null) }
 
     ScreenScaffold(
         title = stringResource(R.string.sync_account_title),
@@ -226,6 +230,65 @@ fun SyncAccountScreen() {
                 }
             }
         } else {
+            // Mailbox-control prompt — stays up until the emailed code/link is
+            // confirmed (or OAuth asserted the address). Mirror of iOS
+            // `HostedSyncView.verifyCard`.
+            if (!controller.emailVerified) {
+                SettingsCard(
+                    icon = Icons.Filled.MarkEmailRead,
+                    title = stringResource(R.string.sync_verify_title),
+                    blurb = stringResource(R.string.sync_verify_blurb),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SyncField(
+                            value = verifyCode,
+                            onValueChange = { verifyCode = it.filter(Char::isDigit).take(6) },
+                            label = stringResource(R.string.sync_verify_code),
+                            keyboardType = KeyboardType.NumberPassword,
+                        )
+                        verifyError?.let {
+                            Text(it, style = MovaType.footnote, color = Palette.statusCritical)
+                        }
+                        verifyInfo?.let {
+                            Text(it, style = MovaType.footnote, color = Palette.accent)
+                        }
+                        MovaButton(
+                            text = stringResource(
+                                if (controller.busy) R.string.sync_verifying else R.string.sync_verify
+                            ),
+                            leadingIcon = Icons.Filled.MarkEmailRead,
+                            kind = MovaButtonKind.Primary,
+                            fullWidth = true,
+                            onClick = {
+                                scope.launch {
+                                    verifyError = null; verifyInfo = null
+                                    val failure = controller.verifyEmail(verifyCode)
+                                    if (failure != null) verifyError = failure
+                                    else {
+                                        verifyCode = ""
+                                        info = context.getString(R.string.sync_verified)
+                                    }
+                                }
+                            },
+                            enabled = verifyCode.length == 6 && !controller.busy,
+                        )
+                        MovaButton(
+                            text = stringResource(R.string.sync_verify_resend),
+                            kind = MovaButtonKind.Tertiary,
+                            onClick = {
+                                scope.launch {
+                                    verifyError = null; verifyInfo = null
+                                    val failure = controller.resendVerification()
+                                    if (failure != null) verifyError = failure
+                                    else verifyInfo = context.getString(R.string.sync_verify_sent)
+                                }
+                            },
+                            enabled = !controller.busy,
+                        )
+                    }
+                }
+            }
+
             SettingsCard(
                 icon = Icons.Filled.AccountCircle,
                 title = stringResource(R.string.sync_account_card_title),

@@ -318,6 +318,17 @@ final class AppModel: ObservableObject {
             Task { await self.refreshRRTransportFacts() }
         }.store(in: &hrCancellables)
 
+        // Hosted-sync pull landed rows written by ANOTHER device (e.g. the
+        // phone's strap history arriving on the Mac): GRDB writes don't emit
+        // through @Published, so without this the dashboard stayed empty until
+        // relaunch even though the pull succeeded. Android's Room flows emit
+        // on the same writes automatically — parity, not a new feature.
+        NotificationCenter.default.publisher(for: .movaHostedSyncApplied)
+            .sink { [weak self] _ in
+                Task { await self?.repo.refresh() }
+            }
+            .store(in: &hrCancellables)
+
         // Physical-input + wear hooks (fired live by FrameRouter).
         live.onDoubleTap = { [weak self] in self?.handleDoubleTap() }
         live.onWristChange = { [weak self] worn in self?.handleWristChange(worn) }

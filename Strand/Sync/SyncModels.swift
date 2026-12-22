@@ -50,6 +50,9 @@ struct SyncAuthResponse: Codable {
     let userId: String?
     let email: String?
     let displayName: String?
+    /// Mailbox-control flag — false for password accounts until the emailed
+    /// code/link is confirmed. Absent on pre-verification servers → nil.
+    let emailVerified: Bool?
 }
 
 /// The `{"error": "..."}` (and validation `{"message": ...}`) body the server

@@ -2909,4 +2909,12 @@
     <string name="terms_point_independent_head">อิสระ: ไม่เกี่ยวข้องกับผู้ผลิตอุปกรณ์ใดๆ</string>
     <string name="terms_point_tos_body">ใช้เฉพาะกับอุปกรณ์ที่คุณเป็นเจ้าของเพื่ออ่านข้อมูลของคุณเอง การเลือกใช้ (และผลกระทบใดๆ ต่อบัญชี การสมัครสมาชิก ตัวอุปกรณ์ หรือการรับประกันของผู้ผลิตอุปกรณ์) เป็นการตัดสินใจของคุณ และเป็นความเสี่ยงของคุณแต่เพียงผู้เดียว</string>
     <string name="terms_point_tos_head">การใช้ MOVA อาจละเมิดข้อกำหนดการให้บริการของผู้ผลิตอุปกรณ์ของคุณ</string>
+    <string name="sync_verify_title">ยืนยันอีเมลของคุณ</string>
+    <string name="sync_verify_blurb">เราส่งรหัส 6 หลักไปยังอีเมลของคุณแล้ว — กรอกด้านล่าง รหัสจะหมดอายุใน 10 นาที</string>
+    <string name="sync_verify_code">รหัสยืนยัน</string>
+    <string name="sync_verify">ยืนยัน</string>
+    <string name="sync_verifying">กำลังยืนยัน…</string>
+    <string name="sync_verify_resend">ส่งรหัสอีกครั้ง</string>
+    <string name="sync_verify_sent">ส่งรหัสแล้ว — ตรวจสอบกล่องจดหมายของคุณ</string>
+    <string name="sync_verified">ยืนยันอีเมลแล้ว</string>
 </resources>

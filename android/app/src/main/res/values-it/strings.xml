@@ -3128,4 +3128,12 @@
     <string name="terms_point_independent_head">Indipendente: non affiliato ad alcun produttore di dispositivi</string>
     <string name="terms_point_tos_body">Usalo solo con un dispositivo di tua proprietà, per leggere i tuoi dati. Se usarlo (e ogni effetto su account, abbonamento, dispositivo stesso o garanzia del produttore) è una tua decisione, e un rischio solo tuo.</string>
     <string name="terms_point_tos_head">L\'uso di MOVA può violare i Termini di servizio del produttore del tuo dispositivo</string>
+    <string name="sync_verify_title">Verifica la tua e-mail</string>
+    <string name="sync_verify_blurb">Abbiamo inviato un codice a 6 cifre alla tua e-mail — inseriscilo qui sotto. Scade tra 10 minuti.</string>
+    <string name="sync_verify_code">Codice di verifica</string>
+    <string name="sync_verify">Verifica</string>
+    <string name="sync_verifying">Verifica in corso…</string>
+    <string name="sync_verify_resend">Invia di nuovo il codice</string>
+    <string name="sync_verify_sent">Codice inviato — controlla la tua casella di posta.</string>
+    <string name="sync_verified">E-mail verificata.</string>
 </resources>

@@ -153,6 +153,15 @@ struct StrandiOSApp: App {
             await model?.checkStrapNotSeen()
         })
         StaleBatteryBackgroundScheduler.schedule()
+        // Hosted account sync: silent ~30-minute cadence. The in-app timer covers every process
+        // iOS keeps running — including this app backgrounded under bluetooth-central — and the
+        // refresh task is the best-effort wake when the process is actually suspended (earliest =
+        // 30 min; iOS chooses the real time). Dormant and cost-free while signed out.
+        HostedSyncScheduler.shared.attach { await model.repo.syncLocalDataSource() }
+        HostedSyncBackgroundScheduler.register {
+            await HostedSyncScheduler.shared.syncIfDue()
+        }
+        HostedSyncBackgroundScheduler.updateSchedule(isConfigured: SyncAuthManager().isConfigured)
         let bridge = HealthKitBridge(
             repo: model.repo,
             appleDeviceId: model.appleDeviceId,
@@ -382,6 +391,8 @@ struct StrandiOSApp: App {
                 // opened, which is a worse regression than the bug being fixed. `analyzeRecent`
                 // serialises itself, so overlapping with the sync this foreground also kicks off is safe.
                 Task { await model.runDeferredRescoreIfOwed() }
+                // Hosted-sync catch-up: due-check only, so rapid re-foregrounds stay free.
+                HostedSyncScheduler.shared.appBecameActive()
                 Task {
                     health.refreshAuthIfPreviouslyGranted()
                     HealthWritebackBackgroundScheduler.updateSchedule(
@@ -403,6 +414,8 @@ struct StrandiOSApp: App {
                 // Re-submit on every transition because iOS may discard an old best-effort request.
                 HealthWritebackBackgroundScheduler.updateSchedule(
                     isAuthorized: health.auth == .authorized)
+                HostedSyncBackgroundScheduler.updateSchedule(
+                    isConfigured: SyncAuthManager().isConfigured)
                 // #1538: same reasoning for the re-score continuation, plus one case of its own. A pass
                 // can be left owed with NOTHING scheduled — a foreground pass killed by a force-quit
                 // never runs the deferral path that submits the request, and iOS can discard a request

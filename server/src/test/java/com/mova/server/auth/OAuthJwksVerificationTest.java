@@ -34,6 +34,7 @@ class OAuthJwksVerificationTest {
 
     private static HttpServer server;
     private static String jwksUrl;
+    private static String jwksJson;
     private static KeyPair keyPair;
     private static final String KID = "test-key-1";
     private static final String ISSUER = "https://test-provider.example.com";
@@ -51,21 +52,23 @@ class OAuthJwksVerificationTest {
         RSAPublicKey pub = (RSAPublicKey) keyPair.getPublic();
         String nB64 = Base64.getUrlEncoder().encodeToString(pub.getModulus().toByteArray());
         String eB64 = Base64.getUrlEncoder().encodeToString(pub.getPublicExponent().toByteArray());
-        String jwksJson = MAPPER.writeValueAsString(java.util.Map.of(
+        jwksJson = MAPPER.writeValueAsString(java.util.Map.of(
                 "keys", java.util.List.of(java.util.Map.of(
                         "kty", "RSA", "kid", KID, "alg", "RS256",
                         "n", nB64, "e", eB64))));
 
         // Start a local HTTP server that serves the JWKS.
         server = HttpServer.create(new java.net.InetSocketAddress(0), 0);
-        server.createContext("/jwks", exchange -> {
-            byte[] resp = jwksJson.getBytes();
-            exchange.getResponseHeaders().set("Content-Type", "application/json");
-            exchange.sendResponseHeaders(200, resp.length);
-            try (var os = exchange.getResponseBody()) { os.write(resp); }
-        });
+        server.createContext("/jwks", exchange -> serveJwks(exchange));
         server.start();
         jwksUrl = "http://localhost:" + server.getAddress().getPort() + "/jwks";
+    }
+
+    private static void serveJwks(com.sun.net.httpserver.HttpExchange exchange) throws java.io.IOException {
+        byte[] resp = jwksJson.getBytes();
+        exchange.getResponseHeaders().set("Content-Type", "application/json");
+        exchange.sendResponseHeaders(200, resp.length);
+        try (var os = exchange.getResponseBody()) { os.write(resp); }
     }
 
     @AfterAll
@@ -140,5 +143,70 @@ class OAuthJwksVerificationTest {
         OAuthTokenVerifier v = verifier();
         String jwt = makeJwt(ISSUER, AUDIENCE, Instant.now().minusSeconds(60));
         assertThrows(IllegalArgumentException.class, () -> v.verify("google", jwt));
+    }
+
+    // == JWKS fetch resilience (added for the "Failed to fetch JWKS" sign-in bug) ==
+
+    @Test
+    void transientFailure_retriesUntilSuccess() throws Exception {
+        // 500, 500, then the real JWKS — the third attempt must land the sign-in.
+        var attempts = new java.util.concurrent.atomic.AtomicInteger();
+        HttpServer flaky = HttpServer.create(new java.net.InetSocketAddress(0), 0);
+        flaky.createContext("/jwks", exchange -> {
+            if (attempts.incrementAndGet() < 3) {
+                exchange.sendResponseHeaders(500, -1);
+                exchange.close();
+                return;
+            }
+            serveJwks(exchange);
+        });
+        flaky.start();
+        try {
+            OAuthTokenVerifier v = new OAuthTokenVerifier(
+                    AUDIENCE, "",
+                    "http://localhost:" + flaky.getAddress().getPort() + "/jwks", ISSUER,
+                    "", "");
+            String jwt = makeJwt(ISSUER, AUDIENCE, Instant.now().plusSeconds(300));
+            assertEquals("user-123", v.verify("google", jwt).providerUserId());
+            assertEquals(3, attempts.get());
+        } finally {
+            flaky.stop(0);
+        }
+    }
+
+    @Test
+    void providerDown_noCache_isRejected() {
+        // Port 1 refuses connections — every attempt fails, and with no cached
+        // document there is nothing to fall back to.
+        OAuthTokenVerifier v = new OAuthTokenVerifier(
+                AUDIENCE, "", "http://localhost:1/jwks", ISSUER, "", "");
+        String jwt = makeJwt(ISSUER, AUDIENCE, Instant.now().plusSeconds(300));
+        assertThrows(IllegalStateException.class, () -> v.verify("google", jwt));
+    }
+
+    @Test
+    void staleJwks_servedWhenRefreshFails() throws Exception {
+        // Dedicated one-shot JWKS server: verifies once (populates the cache),
+        // then dies — the aged cache must still verify against the stale doc.
+        HttpServer oneShot = HttpServer.create(new java.net.InetSocketAddress(0), 0);
+        oneShot.createContext("/jwks", exchange -> serveJwks(exchange));
+        oneShot.start();
+        OAuthTokenVerifier v = new OAuthTokenVerifier(
+                AUDIENCE, "",
+                "http://localhost:" + oneShot.getAddress().getPort() + "/jwks", ISSUER,
+                "", "");
+        String jwt = makeJwt(ISSUER, AUDIENCE, Instant.now().plusSeconds(300));
+        v.verify("google", jwt);   // populate the cache
+        oneShot.stop(0);
+
+        // Age the cached document past its 1h TTL (still inside the 24h grace).
+        var cacheField = OAuthTokenVerifier.class.getDeclaredField("jwksCache");
+        cacheField.setAccessible(true);
+        Object cache = ((java.util.Map<?, ?>) cacheField.get(v)).get("google");
+        var fetchedField = cache.getClass().getDeclaredField("fetchedAt");
+        fetchedField.setAccessible(true);
+        fetchedField.setLong(cache, System.currentTimeMillis() - 2 * 3_600_000L);
+
+        assertEquals("user-123", v.verify("google", jwt).providerUserId());
     }
 }

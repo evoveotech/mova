@@ -1,5 +1,13 @@
 import Foundation
 
+extension Notification.Name {
+    /// Posted after a sync pass lands pulled rows in the local store —
+    /// listeners (AppModel) rebuild their read models so the new data shows
+    /// without a relaunch. Android needs no analogue: Room flows emit on the
+    /// table writes directly.
+    static let movaHostedSyncApplied = Notification.Name("movaHostedSyncApplied")
+}
+
 /// UI-facing orchestrator for hosted sync: owns the `SyncAuthManager`
 /// credentials, lazily builds the `SyncHttpClient` once a server URL is set,
 /// and drives `SyncCoordinator` passes. Local-first stays intact — with no
@@ -18,6 +26,7 @@ final class HostedSyncStore: ObservableObject {
     @Published private(set) var phase: Phase = .signedOut
     @Published private(set) var email: String?
     @Published private(set) var displayName: String?
+    @Published private(set) var emailVerified = false
     @Published private(set) var serverURL: String
     @Published private(set) var lastSyncAt: Date?
     @Published private(set) var lastSummary: SyncSummary?
@@ -29,7 +38,15 @@ final class HostedSyncStore: ObservableObject {
     /// The local DB handle arrives async (Repository opens WhoopStore lazily).
     private let localSourceProvider: () async -> SyncLocalDataSource?
 
-    private let lastSyncKey = "mova_sync_last_at"
+    /// The UserDefaults key every store instance writes its completed-pass time under — also
+    /// read by `HostedSyncScheduler` for the cadence due-check. Shared, not per-instance: a
+    /// manual "Sync now" from any surface resets the auto-pass clock.
+    static let lastSyncDefaultsKey = "mova_sync_last_at"
+
+    /// Process-wide in-flight flag for a sync pass. Scheduler ticks, foreground catch-ups and
+    /// manual taps arrive through DIFFERENT store instances, so the gate lives on the type —
+    /// a second caller while a pass runs returns an empty summary rather than double-uploading.
+    @MainActor private static var passInFlight = false
 
     /// - Parameter localSourceProvider: supplies the `SyncLocalDataSource`
     ///   bridging to the on-device store (`Repository.syncLocalDataSource`).
@@ -38,7 +55,8 @@ final class HostedSyncStore: ObservableObject {
         self.serverURL = auth.serverURL ?? ""
         self.email = auth.userEmail
         self.displayName = auth.displayName
-        let last = UserDefaults.standard.double(forKey: lastSyncKey)
+        self.emailVerified = auth.emailVerified
+        let last = UserDefaults.standard.double(forKey: Self.lastSyncDefaultsKey)
         if last > 0 { self.lastSyncAt = Date(timeIntervalSince1970: last) }
         if auth.isConfigured {
             self.phase = .signedIn
@@ -58,6 +76,7 @@ final class HostedSyncStore: ObservableObject {
         serverURL = auth.serverURL ?? ""
         email = auth.userEmail
         displayName = auth.displayName
+        emailVerified = auth.emailVerified
         if auth.isConfigured {
             phase = .signedIn
             rebuildClient()
@@ -147,8 +166,12 @@ final class HostedSyncStore: ObservableObject {
     private func finishSignIn(_ resp: SyncAuthResponse) {
         self.email = auth.userEmail
         self.displayName = auth.displayName ?? resp.displayName
+        self.emailVerified = resp.emailVerified ?? false
         phase = .signedIn
         notice = nil
+        #if os(iOS)
+        HostedSyncBackgroundScheduler.updateSchedule(isConfigured: true)
+        #endif
         Task { _ = await syncNow() }   // first pull lands companion-device data
     }
 
@@ -193,12 +216,44 @@ final class HostedSyncStore: ObservableObject {
         }
     }
 
+    /// Submits the 6-digit code mailed at sign-up/resend. On success the
+    /// account flips to verified and the verify card hides itself.
+    @discardableResult
+    func verifyEmail(code: String) async -> String? {
+        guard let client = clientForAuth() else { return "Enter the sync server address first." }
+        guard let account = auth.userEmail else { return "No account email on file." }
+        do {
+            try await client.verifyEmail(email: account, code: code.trimmingCharacters(in: .whitespacesAndNewlines))
+            emailVerified = true
+            return nil
+        } catch {
+            return friendly(error)
+        }
+    }
+
+    /// Re-mails the verification code. Server rate-caps resends; the response
+    /// is intentionally opaque (204 even for unknown emails).
+    @discardableResult
+    func resendVerification() async -> String? {
+        guard let client = clientForAuth() else { return "Enter the sync server address first." }
+        guard let account = auth.userEmail else { return "No account email on file." }
+        do {
+            try await client.resendVerification(email: account)
+            return nil
+        } catch {
+            return friendly(error)
+        }
+    }
+
     // MARK: - Sync
 
     /// One full upload→pull pass. Safe to call while signed out (returns a
     /// no-op summary) — the UI gates the button on `isSignedIn` anyway.
     @discardableResult
     func syncNow() async -> SyncSummary {
+        guard !Self.passInFlight else { return SyncSummary(uploaded: [:], pulled: [:], errors: []) }
+        Self.passInFlight = true
+        defer { Self.passInFlight = false }
         guard let client = http, let local = await localSourceProvider() else {
             return SyncSummary(uploaded: [:], pulled: [:], errors: [])
         }
@@ -206,7 +261,10 @@ final class HostedSyncStore: ObservableObject {
         let now = Date()
         lastSyncAt = now
         lastSummary = summary
-        UserDefaults.standard.set(now.timeIntervalSince1970, forKey: lastSyncKey)
+        UserDefaults.standard.set(now.timeIntervalSince1970, forKey: Self.lastSyncDefaultsKey)
+        if !summary.pulled.isEmpty {
+            NotificationCenter.default.post(name: .movaHostedSyncApplied, object: summary)
+        }
         return summary
     }
 
@@ -233,7 +291,12 @@ final class HostedSyncStore: ObservableObject {
         phase = .signedOut
         email = nil
         displayName = nil
+        emailVerified = false
         lastSummary = nil
+        #if os(iOS)
+        // Sign-out/account deletion makes sync dormant — stop asking iOS for wakes.
+        HostedSyncBackgroundScheduler.updateSchedule(isConfigured: false)
+        #endif
     }
 
     private func friendly(_ error: Error) -> String {

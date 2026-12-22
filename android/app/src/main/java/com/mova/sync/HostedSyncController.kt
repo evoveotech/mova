@@ -31,6 +31,8 @@ class HostedSyncController(context: Context) {
         private set
     var signedIn by mutableStateOf(auth.isConfigured)
         private set
+    var emailVerified by mutableStateOf(auth.emailVerified)
+        private set
     var busy by mutableStateOf(false)
         private set
     var lastSyncAtMs by mutableLongStateOf(prefs.getLong(KEY_LAST_SYNC, 0L))
@@ -100,6 +102,7 @@ class HostedSyncController(context: Context) {
     private fun finishSignIn() {
         email = auth.userEmail
         displayName = auth.displayName
+        emailVerified = auth.emailVerified
         signedIn = true
     }
 
@@ -134,20 +137,54 @@ class HostedSyncController(context: Context) {
         )
     }
 
+    /** Submits the 6-digit code mailed at sign-up/resend. On success the
+     *  account flips to verified and the verify card hides itself. */
+    suspend fun verifyEmail(code: String): String? {
+        val client = clientForAuth() ?: return "Enter the sync server address first."
+        val account = auth.userEmail ?: return "No account email on file."
+        busy = true
+        val result = client.verifyEmail(account, code.trim())
+        busy = false
+        return result.fold(
+            onSuccess = {
+                emailVerified = true
+                null
+            },
+            onFailure = { friendly(it) },
+        )
+    }
+
+    /** Re-mails the verification code. Server rate-caps resends; the response
+     *  is intentionally opaque (204 even for unknown emails). */
+    suspend fun resendVerification(): String? {
+        val client = clientForAuth() ?: return "Enter the sync server address first."
+        val account = auth.userEmail ?: return "No account email on file."
+        return client.resendVerification(account).fold(
+            onSuccess = { null },
+            onFailure = { friendly(it) },
+        )
+    }
+
     // MARK: - Sync
 
-    /** One full upload→pull pass. Safe while signed out (returns no-op). */
+    /** One full upload→pull pass. Safe while signed out (returns no-op), and
+     * a no-op while another pass is already running (SyncPassGate). */
     suspend fun syncNow(): SyncSummary {
         val client = http ?: return SyncSummary(emptyMap(), emptyMap(), emptyList())
         val local = SyncBridge.getDataSource(appContext)
             ?: return SyncSummary(emptyMap(), emptyMap(), emptyList())
-        val summary = SyncCoordinator(client, cursors, local).syncOnce()
-        lastSyncAtMs = System.currentTimeMillis()
-        prefs.edit().putLong(KEY_LAST_SYNC, lastSyncAtMs).apply()
-        lastUploaded = summary.uploaded.values.sum()
-        lastPulled = summary.pulled.values.sum()
-        lastErrorCount = summary.errors.size
-        return summary
+        if (!SyncPassGate.tryAcquire()) return SyncSummary(emptyMap(), emptyMap(), emptyList())
+        try {
+            val summary = SyncCoordinator(client, cursors, local).syncOnce()
+            lastSyncAtMs = System.currentTimeMillis()
+            prefs.edit().putLong(KEY_LAST_SYNC, lastSyncAtMs).apply()
+            lastUploaded = summary.uploaded.values.sum()
+            lastPulled = summary.pulled.values.sum()
+            lastErrorCount = summary.errors.size
+            return summary
+        } finally {
+            SyncPassGate.release()
+        }
     }
 
     /** Schedules the periodic background sync worker once signed in, and
@@ -178,6 +215,7 @@ class HostedSyncController(context: Context) {
         signedIn = false
         email = null
         displayName = null
+        emailVerified = false
         lastUploaded = null
         lastPulled = null
         lastErrorCount = 0

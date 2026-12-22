@@ -28,9 +28,15 @@ struct StrandApp: App {
         let router = NavRouter()
         _router = StateObject(wrappedValue: router)
         NotificationPresenter.shared.onCoachBriefTapped = { [weak router] in router?.openCoach() }
+        let model = AppModel()
+        _model = StateObject(wrappedValue: model)
+        // Hosted account sync: silent ~30-minute cadence. The in-app timer covers the whole life
+        // of this process — a macOS install is menu-bar resident, so the cadence is real whenever
+        // the app is open. Dormant and cost-free while signed out (local-first).
+        HostedSyncScheduler.shared.attach { await model.repo.syncLocalDataSource() }
     }
 
-    @StateObject private var model = AppModel()
+    @StateObject private var model: AppModel
     /// Shared cross-screen navigation hook (e.g. Live → Devices). The macOS shell (`RootView`)
     /// observes it and drives the sidebar selection.
     @StateObject private var router: NavRouter
@@ -79,7 +85,10 @@ struct StrandApp: App {
                 // Single-param form (not the two-param `{ _, phase in }`) — that overload needs macOS 14,
                 // this target is macOS 13.
                 .onChange(of: scenePhase) { phase in
-                    if phase == .active { model.ble.requestSync(.foreground) }
+                    if phase == .active {
+                        model.ble.requestSync(.foreground)
+                        HostedSyncScheduler.shared.appBecameActive()
+                    }
                 }
         }
         .windowStyle(.hiddenTitleBar)

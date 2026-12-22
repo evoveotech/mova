@@ -3128,4 +3128,12 @@
     <string name="terms_point_independent_head">独立项目：不隶属于任何设备制造商</string>
     <string name="terms_point_tos_body">请仅与你本人拥有的设备搭配使用，以读取你自己的数据。是否使用（以及对你设备制造商账户、订阅、设备本身或其保修的任何影响）由你决定，并由你独自承担风险。</string>
     <string name="terms_point_tos_head">使用 MOVA 可能违反你设备制造商的服务条款</string>
+    <string name="sync_verify_title">验证您的邮箱</string>
+    <string name="sync_verify_blurb">我们已向您的邮箱发送了 6 位验证码 — 请在下方输入。验证码将在 10 分钟后过期。</string>
+    <string name="sync_verify_code">验证码</string>
+    <string name="sync_verify">验证</string>
+    <string name="sync_verifying">正在验证…</string>
+    <string name="sync_verify_resend">重新发送验证码</string>
+    <string name="sync_verify_sent">验证码已发送 — 请查收收件箱。</string>
+    <string name="sync_verified">邮箱已验证。</string>
 </resources>

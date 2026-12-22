@@ -2931,4 +2931,12 @@
     <string name="terms_point_independent_head">Onafhankelijk: niet gelieerd aan enige fabrikant van apparaten</string>
     <string name="terms_point_tos_body">Gebruik het alleen met een apparaat dat je bezit, om je eigen data te lezen. Of je het gebruikt (en elk effect op je fabrikant-account, abonnement, het apparaat zelf of de garantie) is jouw beslissing, en jouw risico alleen.</string>
     <string name="terms_point_tos_head">Het gebruik van MOVA kan de servicevoorwaarden van je apparaatfabrikant schenden</string>
+    <string name="sync_verify_title">Verifieer je e-mailadres</string>
+    <string name="sync_verify_blurb">We hebben een code van 6 cijfers naar je e-mail gestuurd — voer die hieronder in. De code verloopt over 10 minuten.</string>
+    <string name="sync_verify_code">Verificatiecode</string>
+    <string name="sync_verify">Verifiëren</string>
+    <string name="sync_verifying">Verifiëren…</string>
+    <string name="sync_verify_resend">Code opnieuw versturen</string>
+    <string name="sync_verify_sent">Code verstuurd — controleer je inbox.</string>
+    <string name="sync_verified">E-mail geverifieerd.</string>
 </resources>
