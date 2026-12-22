@@ -54,7 +54,7 @@ Pre-built apps you can run right now:
 |---|---|---|
 | **macOS** | `MOVA.app` (see [Releases](https://github.com/evoveotech/mova/releases)) | Apple Silicon + Intel. Drag to Applications. Not notarized — see **First launch on macOS** below. _(A Homebrew cask isn't currently published for MOVA — grab the `.app` from Releases.)_ |
 | **Android** | `MOVA-full.apk` (see [Releases](https://github.com/evoveotech/mova/releases)) | The full app. `minSdk 26` (Android 8+). Sideload — enable "install unknown apps". Blocked by Play Protect? See **Installing on Android** below. |
-| **iOS** | **AltStore / SideStore source** (recommended — one-tap install + auto-updates): add `https://raw.githubusercontent.com/evoveotech/mova/main/altstore-source.json` as a source. Or a **direct** [`MOVA-vX-ios.ipa`](https://github.com/evoveotech/mova/releases) download. | The `.ipa` is unsigned; **you** sign it on your iPhone with your own free Apple ID (no App Store, no developer account — MOVA stays anonymous). Re-signs every 7 days (AltStore/SideStore automates it). See [docs/IOS.md](docs/IOS.md). Or build from source in Xcode. |
+| **iOS** | **TestFlight**: [join the public beta](https://testflight.apple.com/join/9tQ2YPeS) — signed build, auto-updates. | Open the link on your iPhone; it installs and updates like an App Store app. See [docs/IOS.md](docs/IOS.md). Or build from source in Xcode. |
 
 > **First launch on macOS.** MOVA is **not notarized** by Apple — notarization needs a paid Apple
 > Developer ID tied to a real identity, which doesn't fit an anonymous, free project. The app *is*
@@ -250,7 +250,7 @@ import required.
 |---|---|
 | **macOS** | ✅ Full app (`Strand/`, SwiftUI, macOS 13+). Pairs over BLE, offloads the strap's history, and scores recovery / strain / sleep on-device. The complete feature set above runs here. |
 | **Android** | ✅ Full app (`android/`, Jetpack Compose, Android 8+). Pairs over BLE, persists and scores on-device, and imports WHOOP / Apple Health / Health Connect. Grab the APK from [Releases](https://github.com/evoveotech/mova/releases). |
-| **iOS** | 📲 **Direct download**: an unsigned `.ipa` you sideload with AltStore/SideStore — it signs on your iPhone with your *own* free Apple ID, so there's an anonymous install path with no App Store / developer account (see [docs/IOS.md](docs/IOS.md)). Also still builds from source in Xcode. Shares the cross-platform Swift packages, so scoring matches macOS. Newer and less battle-tested than macOS/Android — live BLE on a real iPhone is still being validated; Apple Health + Live Activity widgets can be limited under a free signing identity. |
+| **iOS** | 📲 **TestFlight**: [join the public beta](https://testflight.apple.com/join/9tQ2YPeS) — signed, auto-updating builds (see [docs/IOS.md](docs/IOS.md)). Also builds from source in Xcode. Shares the cross-platform Swift packages, so scoring matches macOS. Newer and less battle-tested than macOS/Android — live BLE on a real iPhone is still being validated. |
 
 ### Band support
 
@@ -436,7 +436,7 @@ offload, and live notifications.
 ### `WhoopStore` — local SQLite via GRDB
 
 Everything is stored on-device in SQLite (using
-[GRDB.swift](https://community research The schema is a versioned
+[GRDB.swift](https://github.com/groue/GRDB.swift)). The schema is a versioned
 migrator (`Database.swift`, currently past `v28`). Examples of decoded-stream
 tables created in `v1`–`v3`:
 
@@ -498,7 +498,7 @@ The Xcode project is generated from [`project.yml`](project.yml) with
 
 ```bash
 # 1. Clone
-git clone <your-repo-url> MOVA
+git clone https://github.com/evoveotech/mova.git MOVA
 cd MOVA
 
 # 2. (Re)generate the Xcode project from project.yml
@@ -589,8 +589,7 @@ consent; exports and platform services have their own boundaries.
 
 MOVA is built and maintained by **Evoveo Tech**. It contains no WHOOP proprietary code,
 firmware, logos, or assets, and performs no DRM circumvention. Third-party components
-and protocol-research provenance are credited in [`NOTICE`](NOTICE) and
-[`ATTRIBUTION.md`](ATTRIBUTION.md).
+and protocol-research provenance are credited in [`NOTICE`](NOTICE).
 
 ---
 

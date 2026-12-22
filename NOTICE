@@ -19,7 +19,8 @@ Bundled third-party components (each keeps its own license):
 - GRDB.swift — MIT — SQLite persistence for the Swift packages
 - ZIPFoundation — MIT — archive import/export
 - swift-markdown-ui — MIT — AI Coach rendering
-- Community protocol research the drivers derive from — see ATTRIBUTION.md
+- Community protocol research the drivers derive from — provenance noted in
+  docs/CONTRIBUTING.md and the protocol decoders
 - Android/Gradle dependencies (Room, Compose, etc.) — Apache-2.0 / MIT;
   see android/app/build.gradle.kts
 - Spring Boot / Spring Security / jjwt / Flyway / PostgreSQL driver — Apache-2.0;
