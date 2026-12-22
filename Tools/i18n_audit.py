@@ -1316,6 +1316,11 @@ def _is_pure_brand_phrase(text: str) -> bool:
     return not re.search(r"[^\W\d_]{2,}", stripped, flags=re.UNICODE)
 
 
+#: URLs stripped before the word count: `https://sync.example.com` has no words to translate, but a
+#: naive count reads "sync", "example" and "com" as three and flags an identical hint as an echo.
+URL_PATTERN = re.compile(r"https?://\S+|www\.\S+", re.IGNORECASE)
+
+
 def _has_translatable_words(text: str) -> bool:
     """Whether a string carries enough real words that an identical translation is suspicious.
 
@@ -1323,10 +1328,11 @@ def _has_translatable_words(text: str) -> bool:
     with nothing to translate, so a locale repeating them verbatim is CORRECT, not a gap. Two words is
     the floor — one word is very often a term that legitimately travels ("HRV", "Yoga", a brand name).
     A string that is entirely a multi-word brand is the same case one size up (see [BRAND_PHRASES]).
+    URLs are stripped too: a bare link or example-domain hint carries zero translatable words.
     """
     if _is_pure_brand_phrase(text):
         return False
-    stripped = FORMAT_SPECIFIER_PATTERN.sub(" ", text)
+    stripped = URL_PATTERN.sub(" ", FORMAT_SPECIFIER_PATTERN.sub(" ", text))
     return len(re.findall(r"[^\W\d_]{2,}", stripped, flags=re.UNICODE)) >= 2
 
 

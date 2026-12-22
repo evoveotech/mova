@@ -614,10 +614,22 @@
           "th": {"stringUnit": {"state": "translated", "value": "ดูเหมือนการออกกำลังกายใน %@ ประมาณ %@ - %@ (avg HR %lld , %lld นาที)."}}
         } },
         "I am not an employee, contractor, or affiliate of WHOOP or of any other device maker MOVA works with, and I am not using MOVA on their behalf.": { "localizations": {
-          "de": {"stringUnit": {"state": "translated", "value": "Ich bin kein Mitarbeiter, Auftragnehmer oder Partner von WHOOP oder eines anderen Geräteherstellers, mit dem MOVA arbeitet, und nutze MOVA nicht in deren Auftrag."}}, "es": {"stringUnit": {"state": "translated", "value": "No soy empleado, contratista ni afiliado de WHOOP ni de ningún otro fabricante de dispositivos con el que funcione MOVA, y no uso MOVA en su nombre."}}, "fr": {"stringUnit": {"state": "translated", "value": "Je ne suis ni employé, ni sous-traitant, ni affilié de WHOOP ni d'aucun autre fabricant d'appareils avec lequel MOVA fonctionne, et je n'utilise pas MOVA pour leur compte."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Não sou empregado, prestador de serviços nem afiliado da WHOOP ou de qualquer outro fabricante de dispositivos com o qual o MOVA funcione, e não utilizo o MOVA em seu nome."}}
+          "de": {"stringUnit": {"state": "translated", "value": "Ich bin kein Mitarbeiter, Auftragnehmer oder Partner von WHOOP oder eines anderen Geräteherstellers, mit dem MOVA arbeitet, und nutze MOVA nicht in deren Auftrag."}}, "es": {"stringUnit": {"state": "translated", "value": "No soy empleado, contratista ni afiliado de WHOOP ni de ningún otro fabricante de dispositivos con el que funcione MOVA, y no uso MOVA en su nombre."}}, "fr": {"stringUnit": {"state": "translated", "value": "Je ne suis ni employé, ni sous-traitant, ni affilié de WHOOP ni d'aucun autre fabricant d'appareils avec lequel MOVA fonctionne, et je n'utilise pas MOVA pour leur compte."}}, "it": {"stringUnit": {"state": "translated", "value": "Non sono un dipendente, collaboratore o affiliato di WHOOP né di altri produttori di dispositivi con cui MOVA opera, e non uso MOVA per loro conto."}},
+        "pl": {"stringUnit": {"state": "translated", "value": "Nie jestem pracownikiem, wykonawcą ani podmiotem powiązanym z WHOOP ani z żadnym innym producentem urządzeń, z którym współpracuje MOVA, i nie używam MOVA w ich imieniu."}},
+        "pt-PT": {"stringUnit": {"state": "translated", "value": "Não sou empregado, prestador de serviços nem afiliado da WHOOP ou de qualquer outro fabricante de dispositivos com o qual o MOVA funcione, e não utilizo o MOVA em seu nome."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Я не являюсь сотрудником, подрядчиком или аффилированным лицом WHOOP или любого другого производителя устройств, с которым работает MOVA, и я не использую MOVA от их имени."}},
+        "th": {"stringUnit": {"state": "translated", "value": "ข้าพเจ้าไม่ใช่พนักงาน ผู้รับเหมา หรือผู้ที่เกี่ยวข้องกับ WHOOP หรือผู้ผลิตอุปกรณ์อื่นใดที่ MOVA ทำงานด้วย และข้าพเจ้าไม่ได้ใช้ MOVA ในนามของพวกเขา"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "本人不是 WHOOP 或 MOVA 支持的任何其他设备制造商的员工、承包商或关联方，也并非代表其使用 MOVA。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "本人並非 WHOOP 或 MOVA 合作之任何其他裝置製造商的員工、承包商或關係人，且本人並非代表其使用 MOVA。"}}
         } },
         "I own each device I will use with MOVA and will only use it to access my own data. Doing so is my decision and my risk, including any effect on my device-maker account, subscription, device, or warranty, and it may breach that maker's Terms of Service.": { "localizations": {
-          "de": {"stringUnit": {"state": "translated", "value": "Mir gehört jedes Gerät, das ich mit MOVA verwende, und ich nutze es nur, um auf meine eigenen Daten zuzugreifen. Das ist meine Entscheidung und mein Risiko, einschließlich etwaiger Auswirkungen auf mein Herstellerkonto, mein Abo, das Gerät oder die Garantie, und es kann gegen die Nutzungsbedingungen des Herstellers verstoßen."}}, "es": {"stringUnit": {"state": "translated", "value": "Soy propietario de cada dispositivo que usaré con MOVA y solo lo usaré para acceder a mis propios datos. Hacerlo es mi decisión y mi riesgo, incluido cualquier efecto en mi cuenta del fabricante, suscripción, dispositivo o garantía, y puede infringir las condiciones de servicio de ese fabricante."}}, "fr": {"stringUnit": {"state": "translated", "value": "Je possède chaque appareil que j'utiliserai avec MOVA et je ne l'utiliserai que pour accéder à mes propres données. C'est ma décision et mon risque, y compris tout effet sur mon compte fabricant, abonnement, appareil ou garantie, et cela peut enfreindre les conditions d'utilisation de ce fabricant."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Sou proprietário de cada dispositivo que irei usar com o MOVA e utilizá-lo-ei apenas para aceder aos meus próprios dados. Fazê-lo é a minha decisão e o meu risco, incluindo qualquer efeito na minha conta do fabricante, subscrição, dispositivo ou garantia, e pode violar os termos de serviço desse fabricante."}}
+          "de": {"stringUnit": {"state": "translated", "value": "Mir gehört jedes Gerät, das ich mit MOVA verwende, und ich nutze es nur, um auf meine eigenen Daten zuzugreifen. Das ist meine Entscheidung und mein Risiko, einschließlich etwaiger Auswirkungen auf mein Herstellerkonto, mein Abo, das Gerät oder die Garantie, und es kann gegen die Nutzungsbedingungen des Herstellers verstoßen."}}, "es": {"stringUnit": {"state": "translated", "value": "Soy propietario de cada dispositivo que usaré con MOVA y solo lo usaré para acceder a mis propios datos. Hacerlo es mi decisión y mi riesgo, incluido cualquier efecto en mi cuenta del fabricante, suscripción, dispositivo o garantía, y puede infringir las condiciones de servicio de ese fabricante."}}, "fr": {"stringUnit": {"state": "translated", "value": "Je possède chaque appareil que j'utiliserai avec MOVA et je ne l'utiliserai que pour accéder à mes propres données. C'est ma décision et mon risque, y compris tout effet sur mon compte fabricant, abonnement, appareil ou garantie, et cela peut enfreindre les conditions d'utilisation de ce fabricant."}}, "it": {"stringUnit": {"state": "translated", "value": "Sono proprietario di ogni dispositivo che userò con MOVA e lo userò solo per accedere ai miei dati. Farlo è una mia decisione e un mio rischio, incluso qualsiasi effetto sul mio account, abbonamento, dispositivo o garanzia del produttore, e può violare i Termini di servizio di quel produttore."}},
+        "pl": {"stringUnit": {"state": "translated", "value": "Jestem właścicielem każdego urządzenia, którego będę używać z MOVA, i będę go używać wyłącznie do dostępu do własnych danych. Robię to z własnej decyzji i na własne ryzyko, w tym wszelkie skutki dla mojego konta, subskrypcji, urządzenia lub gwarancji producenta, i może to naruszać warunki korzystania z usług tego producenta."}},
+        "pt-PT": {"stringUnit": {"state": "translated", "value": "Sou proprietário de cada dispositivo que irei usar com o MOVA e utilizá-lo-ei apenas para aceder aos meus próprios dados. Fazê-lo é a minha decisão e o meu risco, incluindo qualquer efeito na minha conta do fabricante, subscrição, dispositivo ou garantia, e pode violar os termos de serviço desse fabricante."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Я владею каждым устройством, которое буду использовать с MOVA, и буду использовать его только для доступа к своим данным. Это моё решение и мой риск, включая любые последствия для моего аккаунта, подписки, устройства или гарантии производителя, и это может нарушать условия обслуживания этого производителя."}},
+        "th": {"stringUnit": {"state": "translated", "value": "ข้าพเจ้าเป็นเจ้าของอุปกรณ์แต่ละเครื่องที่จะใช้กับ MOVA และจะใช้เพื่อเข้าถึงข้อมูลของข้าพเจ้าเท่านั้น การทำเช่นนั้นเป็นการตัดสินใจและความเสี่ยงของข้าพเจ้า รวมถึงผลกระทบใดๆ ต่อบัญชี การสมัครสมาชิก อุปกรณ์ หรือการรับประกันของผู้ผลิตอุปกรณ์ และอาจละเมิดข้อกำหนดการให้บริการของผู้ผลิตนั้น"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "本人拥有将与 MOVA 配合使用的每一台设备，且仅会用它来访问本人的数据。这样做是本人的决定与风险，包括对本人设备制造商账户、订阅、设备或保修的任何影响，并可能违反该制造商的服务条款。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "本人擁有將與 MOVA 搭配使用的每一部裝置，且僅會用其存取本人的資料。此舉為本人的決定與風險，包括對本人裝置製造商帳戶、訂閱、裝置或保固的任何影響，且可能違反該製造商的服務條款。"}}
         } },
         "I understand MOVA is unofficial and experimental, is provided free and \"as is\" with no warranty, and is not a medical device or medical advice.": { "localizations": {
           "de": {"stringUnit": {"state": "translated", "value": "Mir ist klar, dass MOVA inoffiziell und experimentell ist, kostenlos und „wie besehen“ ohne Gewährleistung bereitgestellt wird und weder ein Medizinprodukt noch medizinischer Rat ist."}}, "es": {"stringUnit": {"state": "translated", "value": "Entiendo que MOVA es no oficial y experimental, se proporciona gratis y \"como está\" sin garantía, y no es un dispositivo médico ni consejo médico."}}, "fr": {"stringUnit": {"state": "translated", "value": "Je comprends que MOVA est non officiel et expérimental, qu'il est fourni gratuitement et « en l'état » sans garantie, et qu'il n'est ni un dispositif médical ni un avis médical."}}, "it": {"stringUnit": {"state": "translated", "value": "Comprendo che MOVA non è ufficiale ed è sperimentale, è fornito gratuitamente e \"così com'è\" senza garanzia, e non è un dispositivo medico né un consiglio medico."}}, "pl": {"stringUnit": {"state": "translated", "value": "Rozumiem, że MOVA jest nieoficjalny i eksperymentalny, jest dostarczany bezpłatnie i w stanie takim, jakim jest, bez gwarancji, oraz nie jest wyrobem medycznym ani poradą medyczną."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Compreendo que o MOVA é não oficial e experimental, é fornecido gratuitamente e \"tal como está\", sem garantia, e não é um dispositivo médico nem aconselhamento médico."}}, "ru": {"stringUnit": {"state": "translated", "value": "Я понимаю, что MOVA является неофициальным и экспериментальным, предоставляется бесплатно и «как есть» без каких-либо гарантий и не является медицинским изделием или медицинской консультацией."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "我了解 MOVA 是非官方的实验性项目，免费且“按原样”提供，不提供任何保证，并且不是医疗设备或医疗建议。"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "我了解 MOVA 是非官方的實驗性專案，免費且「按原樣」提供，不提供任何保證，並且不是醫療器材或醫療建議。"}},
@@ -1958,32 +1970,58 @@
       "de": {"stringUnit": {"state": "translated", "value": "Worauf der Coach zugreifen darf, wie er antworten soll und wann er dir schreibt."}}, "en": {"stringUnit": {"state": "translated", "value": "What the coach may read, how it is told to answer, and when it writes to you."}}, "es": {"stringUnit": {"state": "translated", "value": "Qué puede leer el coach, cómo se le indica que responda y cuándo te escribe."}}, "fr": {"stringUnit": {"state": "translated", "value": "Ce que le coach peut lire, comment il doit répondre et quand il vous écrit."}}, "it": {"stringUnit": {"state": "translated", "value": "Cosa può leggere il coach, come deve rispondere e quando ti scrive."}}, "pl": {"stringUnit": {"state": "translated", "value": "Co trener może odczytywać, jak ma odpowiadać i kiedy pisze do Ciebie."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "O que o coach pode ler, como lhe é pedido que responda e quando te escreve."}}, "ru": {"stringUnit": {"state": "translated", "value": "Что тренер может читать, как ему отвечать и когда он вам пишет."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "教练可以读取哪些数据、如何作答，以及何时向你发送消息。"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "教練可以讀取哪些資料、如何作答，以及何時向你傳送訊息。"}},
       "th": {"stringUnit": {"state": "translated", "value": "สิ่ง ที่ ผู้ เฝ้า อบรม อาจ อ่าน, วิธี การ ให้ คำตอบ และ เวลา ที่ เขา เขียน"}}
     } },
-    "3 weeks": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"3 Wochen"}},"es":{"stringUnit":{"state":"translated","value":"3 semanas"}},"fr":{"stringUnit":{"state":"translated","value":"3 semaines"}},"pt-PT":{"stringUnit":{"state":"translated","value":"3 semanas"}},"pl":{"stringUnit":{"state":"translated","value":"3 tygodnie"}},"ru":{"stringUnit":{"state":"translated","value":"3 недели"}},"it":{"stringUnit":{"state":"translated","value":"3 settimane"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"3 周"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"3 週"}}, "th": {"stringUnit": {"state": "translated", "value": "3 สัปดาห์"}}}},
-    "sparse, widened to %@": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"wenige Daten, erweitert auf %@"}},"es":{"stringUnit":{"state":"translated","value":"pocos datos, ampliado a %@"}},"fr":{"stringUnit":{"state":"translated","value":"peu de données, période étendue à %@"}},"pt-PT":{"stringUnit":{"state":"translated","value":"poucos dados, alargado para %@"}},"pl":{"stringUnit":{"state":"translated","value":"mało danych, rozszerzono do %@"}},"ru":{"stringUnit":{"state":"translated","value":"мало данных, период расширен до %@"}},"it":{"stringUnit":{"state":"translated","value":"pochi dati, periodo esteso a %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"数据较少，已扩展至 %@"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"資料較少，已擴展至 %@"}}, "th": {"stringUnit": {"state": "translated", "value": "แปด, เติบโตไป %@"}}}},
-    "30-day step average": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"30-Tage-Schrittedurchschnitt"}},"es":{"stringUnit":{"state":"translated","value":"Promedio de pasos de 30 días"}},"fr":{"stringUnit":{"state":"translated","value":"Moyenne des pas sur 30 jours"}},"pt-PT":{"stringUnit":{"state":"translated","value":"Média de passos de 30 dias"}},"pl":{"stringUnit":{"state":"translated","value":"Średnia kroków z 30 dni"}},"ru":{"stringUnit":{"state":"translated","value":"Среднее число шагов за 30 дней"}},"it":{"stringUnit":{"state":"translated","value":"Media dei passi su 30 giorni"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"30 天平均步数"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"30 天平均步數"}}, "th": {"stringUnit": {"state": "translated", "value": "สถานที่เฉลี่ย 30 วัน"}}}},
-    "Rolling average over the last 30 days": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"Fließender Durchschnitt der letzten 30 Tage"}},"es":{"stringUnit":{"state":"translated","value":"Promedio móvil de los últimos 30 días"}},"fr":{"stringUnit":{"state":"translated","value":"Moyenne glissante sur les 30 derniers jours"}},"pt-PT":{"stringUnit":{"state":"translated","value":"Média móvel dos últimos 30 dias"}},"pl":{"stringUnit":{"state":"translated","value":"Średnia krocząca z ostatnich 30 dni"}},"ru":{"stringUnit":{"state":"translated","value":"Скользящее среднее за последние 30 дней"}},"it":{"stringUnit":{"state":"translated","value":"Media mobile degli ultimi 30 giorni"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"最近 30 天的滚动平均值"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"最近 30 天的移動平均值"}}, "th": {"stringUnit": {"state": "translated", "value": "สูงเฉลี่ยใน 30 วันที่ผ่านมา"}}}},
-    "%lld of 30 days": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"%lld von 30 Tagen"}},"es":{"stringUnit":{"state":"translated","value":"%lld de 30 días"}},"fr":{"stringUnit":{"state":"translated","value":"%lld jours sur 30"}},"pt-PT":{"stringUnit":{"state":"translated","value":"%lld de 30 dias"}},"pl":{"stringUnit":{"state":"translated","value":"Liczba dni: %lld z 30"}},"ru":{"stringUnit":{"state":"translated","value":"Дней: %lld из 30"}},"it":{"stringUnit":{"state":"translated","value":"%lld giorni su 30"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"30 天中的 %lld 天"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"30 天中的 %lld 天"}}, "th": {"stringUnit": {"state": "translated", "value": "%lld 30 วัน"}}}},
-    "Historical trend": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"Historischer Verlauf"}},"es":{"stringUnit":{"state":"translated","value":"Tendencia histórica"}},"fr":{"stringUnit":{"state":"translated","value":"Évolution historique"}},"pt-PT":{"stringUnit":{"state":"translated","value":"Tendência histórica"}},"pl":{"stringUnit":{"state":"translated","value":"Trend historyczny"}},"ru":{"stringUnit":{"state":"translated","value":"История изменений"}},"it":{"stringUnit":{"state":"translated","value":"Andamento storico"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"历史趋势"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"歷史趨勢"}}, "th": {"stringUnit": {"state": "translated", "value": "โปรแกรมประวัติศาสตร์"}}}},
-    "bar": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"Balken"}},"es":{"stringUnit":{"state":"translated","value":"barra"}},"fr":{"stringUnit":{"state":"translated","value":"barre"}},"pt-PT":{"stringUnit":{"state":"translated","value":"barra"}},"pl":{"stringUnit":{"state":"translated","value":"słupek"}},"ru":{"stringUnit":{"state":"translated","value":"столбец"}},"it":{"stringUnit":{"state":"translated","value":"barra"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"柱形"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"長條"}}, "th": {"stringUnit": {"state": "translated", "value": "บาร์"}}}},
-    "bars": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"Balken"}},"es":{"stringUnit":{"state":"translated","value":"barras"}},"fr":{"stringUnit":{"state":"translated","value":"barres"}},"pt-PT":{"stringUnit":{"state":"translated","value":"barras"}},"pl":{"stringUnit":{"state":"translated","value":"słupki"}},"ru":{"stringUnit":{"state":"translated","value":"столбцы"}},"it":{"stringUnit":{"state":"translated","value":"barre"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"柱形"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"長條"}}, "th": {"stringUnit": {"state": "translated", "value": "บาร์"}}}},
-    "week of %@": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"Woche ab %@"}},"es":{"stringUnit":{"state":"translated","value":"semana del %@"}},"fr":{"stringUnit":{"state":"translated","value":"semaine du %@"}},"pt-PT":{"stringUnit":{"state":"translated","value":"semana de %@"}},"pl":{"stringUnit":{"state":"translated","value":"tydzień od %@"}},"ru":{"stringUnit":{"state":"translated","value":"неделя с %@"}},"it":{"stringUnit":{"state":"translated","value":"settimana del %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%@ 所在周"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"%@ 所在週"}}, "th": {"stringUnit": {"state": "translated", "value": "สัปดาห์ของ %@"}}}},
-    "2W": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"2W"}},"es":{"stringUnit":{"state":"translated","value":"2S"}},"fr":{"stringUnit":{"state":"translated","value":"2S"}},"pt-PT":{"stringUnit":{"state":"translated","value":"2S"}},"pl":{"stringUnit":{"state":"translated","value":"2T"}},"ru":{"stringUnit":{"state":"translated","value":"2Н"}},"it":{"stringUnit":{"state":"translated","value":"2S"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"2周"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"2週"}}, "th": {"stringUnit": {"state": "translated", "value": "2 สัปดาห์"}}}},
-    "3W": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"3W"}},"es":{"stringUnit":{"state":"translated","value":"3S"}},"fr":{"stringUnit":{"state":"translated","value":"3S"}},"pt-PT":{"stringUnit":{"state":"translated","value":"3S"}},"pl":{"stringUnit":{"state":"translated","value":"3T"}},"ru":{"stringUnit":{"state":"translated","value":"3Н"}},"it":{"stringUnit":{"state":"translated","value":"3S"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"3周"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"3週"}}, "th": {"stringUnit": {"state": "translated", "value": "3 สัปดาห์"}}}},
-    "%lld daily %@ · %@": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"%1$lld tägliche %2$@ · %3$@"}},"es":{"stringUnit":{"state":"translated","value":"%lld %@ por día · %@"}},"fr":{"stringUnit":{"state":"translated","value":"%lld %@ par jour · %@"}},"pt-PT":{"stringUnit":{"state":"translated","value":"%lld %@ por dia · %@"}},"pl":{"stringUnit":{"state":"translated","value":"dziennie — %2$@: %1$lld · %3$@"}},"ru":{"stringUnit":{"state":"translated","value":"по дням — %2$@: %1$lld · %3$@"}},"it":{"stringUnit":{"state":"translated","value":"%lld %@ per giorno · %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%lld 个每日%@ · %@"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"%lld 個每日%@ · %@"}}, "th": {"stringUnit": {"state": "translated", "value": "%lld ทุกวัน %@ · %@"}}}},
-    "%lld weekly %@ · average per observed day · %@": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"%1$lld wöchentliche %2$@ · Durchschnitt je erfasstem Tag · %3$@"}},"es":{"stringUnit":{"state":"translated","value":"%lld %@ por semana · promedio por día registrado · %@"}},"fr":{"stringUnit":{"state":"translated","value":"%lld %@ par semaine · moyenne par jour enregistré · %@"}},"pt-PT":{"stringUnit":{"state":"translated","value":"%lld %@ por semana · média por dia registado · %@"}},"pl":{"stringUnit":{"state":"translated","value":"tygodniowo — %2$@: %1$lld · średnia na zarejestrowany dzień · %3$@"}},"ru":{"stringUnit":{"state":"translated","value":"по неделям — %2$@: %1$lld · среднее за день с данными · %3$@"}},"it":{"stringUnit":{"state":"translated","value":"%lld %@ per settimana · media per giorno registrato · %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%lld 个每周%@ · 有记录日的平均值 · %@"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"%lld 個每週%@ · 有紀錄日的平均值 · %@"}}, "th": {"stringUnit": {"state": "translated", "value": "%lld สัปดาห์ละ %@ ·เฉลี่ยต่อวันที่สังเกตเห็น · %@"}}}},
-    "%lld monthly %@ · average per observed day · %@": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"%1$lld monatliche %2$@ · Durchschnitt je erfasstem Tag · %3$@"}},"es":{"stringUnit":{"state":"translated","value":"%lld %@ por mes · promedio por día registrado · %@"}},"fr":{"stringUnit":{"state":"translated","value":"%lld %@ par mois · moyenne par jour enregistré · %@"}},"pt-PT":{"stringUnit":{"state":"translated","value":"%lld %@ por mês · média por dia registado · %@"}},"pl":{"stringUnit":{"state":"translated","value":"miesięcznie — %2$@: %1$lld · średnia na zarejestrowany dzień · %3$@"}},"ru":{"stringUnit":{"state":"translated","value":"по месяцам — %2$@: %1$lld · среднее за день с данными · %3$@"}},"it":{"stringUnit":{"state":"translated","value":"%lld %@ per mese · media per giorno registrato · %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%lld 个每月%@ · 有记录日的平均值 · %@"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"%lld 個每月%@ · 有紀錄日的平均值 · %@"}}, "th": {"stringUnit": {"state": "translated", "value": "%lld เดือน %@ ·เฉลี่ยต่อวันที่สังเกต · %@"}}}},
-    "%@ steps": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"%@ Schritte"}},"es":{"stringUnit":{"state":"translated","value":"%@ pasos"}},"fr":{"stringUnit":{"state":"translated","value":"%@ pas"}},"pt-PT":{"stringUnit":{"state":"translated","value":"%@ passos"}},"pl":{"stringUnit":{"state":"translated","value":"Liczba kroków: %@"}},"ru":{"stringUnit":{"state":"translated","value":"Шаги: %@"}},"it":{"stringUnit":{"state":"translated","value":"%@ passi"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%@ 步"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"%@ 步"}}, "th": {"stringUnit": {"state": "translated", "value": "%@ ก้าวเดิน"}}}},
-    "%@ average steps per observed day": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"%@ Schritte im Durchschnitt je erfasstem Tag"}},"es":{"stringUnit":{"state":"translated","value":"%@ pasos de promedio por día registrado"}},"fr":{"stringUnit":{"state":"translated","value":"%@ pas en moyenne par jour enregistré"}},"pt-PT":{"stringUnit":{"state":"translated","value":"Média de %@ passos por dia registado"}},"pl":{"stringUnit":{"state":"translated","value":"Średnio %@ kroków na zarejestrowany dzień"}},"ru":{"stringUnit":{"state":"translated","value":"В среднем %@ шагов за день с данными"}},"it":{"stringUnit":{"state":"translated","value":"Media di %@ passi per giorno registrato"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"有记录日平均 %@ 步"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"有紀錄日平均 %@ 步"}}, "th": {"stringUnit": {"state": "translated", "value": "%@ ขั้นตอนเฉลี่ยต่อวันที่สังเกต"}}}},
-    "Steps chart, no data": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"Schrittdiagramm, keine Daten"}},"es":{"stringUnit":{"state":"translated","value":"Gráfico de pasos, sin datos"}},"fr":{"stringUnit":{"state":"translated","value":"Graphique des pas, aucune donnée"}},"pt-PT":{"stringUnit":{"state":"translated","value":"Gráfico de passos, sem dados"}},"pl":{"stringUnit":{"state":"translated","value":"Wykres kroków, brak danych"}},"ru":{"stringUnit":{"state":"translated","value":"График шагов, нет данных"}},"it":{"stringUnit":{"state":"translated","value":"Grafico dei passi, nessun dato"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"步数图表，无数据"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"步數圖表，無資料"}}, "th": {"stringUnit": {"state": "translated", "value": "ตารางขั้นตอน ไม่มีข้อมูล"}}}},
-    "Steps chart, %lld daily %@, latest %lld steps, %@": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"Schrittdiagramm, %1$lld tägliche %2$@, zuletzt %3$lld Schritte, %4$@"}},"es":{"stringUnit":{"state":"translated","value":"Gráfico de pasos, %lld %@ por día, último registro: %lld pasos, %@"}},"fr":{"stringUnit":{"state":"translated","value":"Graphique des pas, %lld %@ par jour, dernier relevé : %lld pas, %@"}},"pt-PT":{"stringUnit":{"state":"translated","value":"Gráfico de passos, %lld %@ por dia, último registo: %lld passos, %@"}},"pl":{"stringUnit":{"state":"translated","value":"Wykres kroków, dziennie — %2$@: %1$lld, ostatnia liczba kroków: %3$lld, %4$@"}},"ru":{"stringUnit":{"state":"translated","value":"График шагов, по дням — %2$@: %1$lld, последнее число шагов: %3$lld, %4$@"}},"it":{"stringUnit":{"state":"translated","value":"Grafico dei passi, %lld %@ per giorno, ultima rilevazione: %lld passi, %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"步数图表，%lld 个每日%@，最新 %lld 步，%@"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"步數圖表，%lld 個每日%@，最新 %lld 步，%@"}}, "th": {"stringUnit": {"state": "translated", "value": "ตารางขั้นตอน %lld ทุกวัน %@ , ขั้นตอนล่าสุด %lld %@"}}}},
-    "Steps chart, %lld weekly %@, latest %lld average steps per observed day, %@": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"Schrittdiagramm, %1$lld wöchentliche %2$@, zuletzt %3$lld Schritte im Durchschnitt je erfasstem Tag, %4$@"}},"es":{"stringUnit":{"state":"translated","value":"Gráfico de pasos, %lld %@ por semana, último promedio: %lld pasos por día registrado, %@"}},"fr":{"stringUnit":{"state":"translated","value":"Graphique des pas, %lld %@ par semaine, dernière moyenne : %lld pas par jour enregistré, %@"}},"pt-PT":{"stringUnit":{"state":"translated","value":"Gráfico de passos, %lld %@ por semana, última média: %lld passos por dia registado, %@"}},"pl":{"stringUnit":{"state":"translated","value":"Wykres kroków, tygodniowo — %2$@: %1$lld, ostatnia średnia: %3$lld kroków na zarejestrowany dzień, %4$@"}},"ru":{"stringUnit":{"state":"translated","value":"График шагов, по неделям — %2$@: %1$lld, последнее среднее: %3$lld шагов за день с данными, %4$@"}},"it":{"stringUnit":{"state":"translated","value":"Grafico dei passi, %lld %@ per settimana, ultima media: %lld passi per giorno registrato, %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"步数图表，%lld 个每周%@，最新有记录日平均 %lld 步，%@"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"步數圖表，%lld 個每週%@，最新有紀錄日平均 %lld 步，%@"}}, "th": {"stringUnit": {"state": "translated", "value": "ตารางขั้นตอน %lld รายสัปดาห์ %@ , ขั้นตอนเฉลี่ยล่าสุด %lld ต่อวันที่สังเกต %@"}}}},
-    "Steps chart, %lld monthly %@, latest %lld average steps per observed day, %@": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"Schrittdiagramm, %1$lld monatliche %2$@, zuletzt %3$lld Schritte im Durchschnitt je erfasstem Tag, %4$@"}},"es":{"stringUnit":{"state":"translated","value":"Gráfico de pasos, %lld %@ por mes, último promedio: %lld pasos por día registrado, %@"}},"fr":{"stringUnit":{"state":"translated","value":"Graphique des pas, %lld %@ par mois, dernière moyenne : %lld pas par jour enregistré, %@"}},"pt-PT":{"stringUnit":{"state":"translated","value":"Gráfico de passos, %lld %@ por mês, última média: %lld passos por dia registado, %@"}},"pl":{"stringUnit":{"state":"translated","value":"Wykres kroków, miesięcznie — %2$@: %1$lld, ostatnia średnia: %3$lld kroków na zarejestrowany dzień, %4$@"}},"ru":{"stringUnit":{"state":"translated","value":"График шагов, по месяцам — %2$@: %1$lld, последнее среднее: %3$lld шагов за день с данными, %4$@"}},"it":{"stringUnit":{"state":"translated","value":"Grafico dei passi, %lld %@ per mese, ultima media: %lld passi per giorno registrato, %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"步数图表，%lld 个每月%@，最新有记录日平均 %lld 步，%@"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"步數圖表，%lld 個每月%@，最新有紀錄日平均 %lld 步，%@"}}, "th": {"stringUnit": {"state": "translated", "value": "ตารางขั้นตอน %lld เดือน %@ , ล่าสุด %lld ขั้นตอนเฉลี่ยต่อวันที่สังเกต %@"}}}},
-    "1 observed day": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"1 erfasster Tag"}},"es":{"stringUnit":{"state":"translated","value":"1 día registrado"}},"fr":{"stringUnit":{"state":"translated","value":"1 jour enregistré"}},"pt-PT":{"stringUnit":{"state":"translated","value":"1 dia registado"}},"pl":{"stringUnit":{"state":"translated","value":"1 zarejestrowany dzień"}},"ru":{"stringUnit":{"state":"translated","value":"1 день с данными"}},"it":{"stringUnit":{"state":"translated","value":"1 giorno registrato"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"1 天有记录"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"1 天有紀錄"}}, "th": {"stringUnit": {"state": "translated", "value": "1 วันที่สังเกต"}}}},
-    "%lld observed days": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"%lld erfasste Tage"}},"es":{"stringUnit":{"state":"translated","value":"%lld días registrados"}},"fr":{"stringUnit":{"state":"translated","value":"%lld jours enregistrés"}},"pt-PT":{"stringUnit":{"state":"translated","value":"%lld dias registados"}},"pl":{"stringUnit":{"state":"translated","value":"Zarejestrowane dni: %lld"}},"ru":{"stringUnit":{"state":"translated","value":"Дней с данными: %lld"}},"it":{"stringUnit":{"state":"translated","value":"%lld giorni registrati"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%lld 天有记录"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"%lld 天有紀錄"}}, "th": {"stringUnit": {"state": "translated", "value": "%lld วันที่สังเกต"}}}},
-    "1 week · averages per observed day": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"1 Woche · Durchschnitt je erfasstem Tag"}},"es":{"stringUnit":{"state":"translated","value":"1 semana · promedios por día registrado"}},"fr":{"stringUnit":{"state":"translated","value":"1 semaine · moyennes par jour enregistré"}},"pt-PT":{"stringUnit":{"state":"translated","value":"1 semana · médias por dia registado"}},"pl":{"stringUnit":{"state":"translated","value":"1 tydzień · średnie na zarejestrowany dzień"}},"ru":{"stringUnit":{"state":"translated","value":"1 неделя · средние за день с данными"}},"it":{"stringUnit":{"state":"translated","value":"1 settimana · medie per giorno registrato"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"1 周 · 有记录日的平均值"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"1 週 · 有紀錄日的平均值"}}, "th": {"stringUnit": {"state": "translated", "value": "1 สัปดาห์ · อัตราเฉลี่ยต่อวันที่สังเกต"}}}},
-    "%lld weeks · averages per observed day": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"%lld Wochen · Durchschnitt je erfasstem Tag"}},"es":{"stringUnit":{"state":"translated","value":"%lld semanas · promedios por día registrado"}},"fr":{"stringUnit":{"state":"translated","value":"%lld semaines · moyennes par jour enregistré"}},"pt-PT":{"stringUnit":{"state":"translated","value":"%lld semanas · médias por dia registado"}},"pl":{"stringUnit":{"state":"translated","value":"Liczba tygodni: %lld · średnie na zarejestrowany dzień"}},"ru":{"stringUnit":{"state":"translated","value":"Недель: %lld · средние за день с данными"}},"it":{"stringUnit":{"state":"translated","value":"%lld settimane · medie per giorno registrato"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%lld 周 · 有记录日的平均值"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"%lld 週 · 有紀錄日的平均值"}}, "th": {"stringUnit": {"state": "translated", "value": "%lld สัปดาห์ ·เฉลี่ยต่อวันที่สังเกต"}}}},
-    "1 month · averages per observed day": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"1 Monat · Durchschnitt je erfasstem Tag"}},"es":{"stringUnit":{"state":"translated","value":"1 mes · promedios por día registrado"}},"fr":{"stringUnit":{"state":"translated","value":"1 mois · moyennes par jour enregistré"}},"pt-PT":{"stringUnit":{"state":"translated","value":"1 mês · médias por dia registado"}},"pl":{"stringUnit":{"state":"translated","value":"1 miesiąc · średnie na zarejestrowany dzień"}},"ru":{"stringUnit":{"state":"translated","value":"1 месяц · средние за день с данными"}},"it":{"stringUnit":{"state":"translated","value":"1 mese · medie per giorno registrato"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"1 个月 · 有记录日的平均值"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"1 個月 · 有紀錄日的平均值"}}, "th": {"stringUnit": {"state": "translated", "value": "1 เดือน · ราคาเฉลี่ยต่อวันที่สังเกต"}}}},
-    "%lld months · averages per observed day": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"%lld Monate · Durchschnitt je erfasstem Tag"}},"es":{"stringUnit":{"state":"translated","value":"%lld meses · promedios por día registrado"}},"fr":{"stringUnit":{"state":"translated","value":"%lld mois · moyennes par jour enregistré"}},"pt-PT":{"stringUnit":{"state":"translated","value":"%lld meses · médias por dia registado"}},"pl":{"stringUnit":{"state":"translated","value":"Liczba miesięcy: %lld · średnie na zarejestrowany dzień"}},"ru":{"stringUnit":{"state":"translated","value":"Месяцев: %lld · средние за день с данными"}},"it":{"stringUnit":{"state":"translated","value":"%lld mesi · medie per giorno registrato"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%lld 个月 · 有记录日的平均值"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"%lld 個月 · 有紀錄日的平均值"}}, "th": {"stringUnit": {"state": "translated", "value": "%lld เดือน ·เฉลี่ยต่อวันที่สังเกต"}}}},
+    "3 weeks": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"3 Wochen"}},"es":{"stringUnit":{"state":"translated","value":"3 semanas"}},"fr":{"stringUnit":{"state":"translated","value":"3 semaines"}},"nl": {"stringUnit": {"state": "translated", "value": "3 weken"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"3 semanas"}},"pl":{"stringUnit":{"state":"translated","value":"3 tygodnie"}},"ru":{"stringUnit":{"state":"translated","value":"3 недели"}},"it":{"stringUnit":{"state":"translated","value":"3 settimane"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"3 周"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"3 週"}}, "th": {"stringUnit": {"state": "translated", "value": "3 สัปดาห์"}}}},
+    "sparse, widened to %@": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"wenige Daten, erweitert auf %@"}},"es":{"stringUnit":{"state":"translated","value":"pocos datos, ampliado a %@"}},"fr":{"stringUnit":{"state":"translated","value":"peu de données, période étendue à %@"}},"nl": {"stringUnit": {"state": "translated", "value": "schaarse data, verbreed naar %@"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"poucos dados, alargado para %@"}},"pl":{"stringUnit":{"state":"translated","value":"mało danych, rozszerzono do %@"}},"ru":{"stringUnit":{"state":"translated","value":"мало данных, период расширен до %@"}},"it":{"stringUnit":{"state":"translated","value":"pochi dati, periodo esteso a %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"数据较少，已扩展至 %@"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"資料較少，已擴展至 %@"}}, "th": {"stringUnit": {"state": "translated", "value": "แปด, เติบโตไป %@"}}}},
+    "30-day step average": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"30-Tage-Schrittedurchschnitt"}},"es":{"stringUnit":{"state":"translated","value":"Promedio de pasos de 30 días"}},"fr":{"stringUnit":{"state":"translated","value":"Moyenne des pas sur 30 jours"}},"nl": {"stringUnit": {"state": "translated", "value": "30-daags stappendgemiddelde"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"Média de passos de 30 dias"}},"pl":{"stringUnit":{"state":"translated","value":"Średnia kroków z 30 dni"}},"ru":{"stringUnit":{"state":"translated","value":"Среднее число шагов за 30 дней"}},"it":{"stringUnit":{"state":"translated","value":"Media dei passi su 30 giorni"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"30 天平均步数"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"30 天平均步數"}}, "th": {"stringUnit": {"state": "translated", "value": "สถานที่เฉลี่ย 30 วัน"}}}},
+    "Rolling average over the last 30 days": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"Fließender Durchschnitt der letzten 30 Tage"}},"es":{"stringUnit":{"state":"translated","value":"Promedio móvil de los últimos 30 días"}},"fr":{"stringUnit":{"state":"translated","value":"Moyenne glissante sur les 30 derniers jours"}},"nl": {"stringUnit": {"state": "translated", "value": "Voortschrijdend gemiddelde over de laatste 30 dagen"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"Média móvel dos últimos 30 dias"}},"pl":{"stringUnit":{"state":"translated","value":"Średnia krocząca z ostatnich 30 dni"}},"ru":{"stringUnit":{"state":"translated","value":"Скользящее среднее за последние 30 дней"}},"it":{"stringUnit":{"state":"translated","value":"Media mobile degli ultimi 30 giorni"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"最近 30 天的滚动平均值"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"最近 30 天的移動平均值"}}, "th": {"stringUnit": {"state": "translated", "value": "สูงเฉลี่ยใน 30 วันที่ผ่านมา"}}}},
+    "%lld of 30 days": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"%lld von 30 Tagen"}},"es":{"stringUnit":{"state":"translated","value":"%lld de 30 días"}},"fr":{"stringUnit":{"state":"translated","value":"%lld jours sur 30"}},"nl": {"stringUnit": {"state": "translated", "value": "%lld van 30 dagen"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"%lld de 30 dias"}},"pl":{"stringUnit":{"state":"translated","value":"Liczba dni: %lld z 30"}},"ru":{"stringUnit":{"state":"translated","value":"Дней: %lld из 30"}},"it":{"stringUnit":{"state":"translated","value":"%lld giorni su 30"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"30 天中的 %lld 天"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"30 天中的 %lld 天"}}, "th": {"stringUnit": {"state": "translated", "value": "%lld 30 วัน"}}}},
+    "Historical trend": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"Historischer Verlauf"}},"es":{"stringUnit":{"state":"translated","value":"Tendencia histórica"}},"fr":{"stringUnit":{"state":"translated","value":"Évolution historique"}},"nl": {"stringUnit": {"state": "translated", "value": "Historische trend"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"Tendência histórica"}},"pl":{"stringUnit":{"state":"translated","value":"Trend historyczny"}},"ru":{"stringUnit":{"state":"translated","value":"История изменений"}},"it":{"stringUnit":{"state":"translated","value":"Andamento storico"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"历史趋势"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"歷史趨勢"}}, "th": {"stringUnit": {"state": "translated", "value": "โปรแกรมประวัติศาสตร์"}}}},
+    "bar": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"Balken"}},"es":{"stringUnit":{"state":"translated","value":"barra"}},"fr":{"stringUnit":{"state":"translated","value":"barre"}},"nl": {"stringUnit": {"state": "translated", "value": "balk"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"barra"}},"pl":{"stringUnit":{"state":"translated","value":"słupek"}},"ru":{"stringUnit":{"state":"translated","value":"столбец"}},"it":{"stringUnit":{"state":"translated","value":"barra"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"柱形"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"長條"}}, "th": {"stringUnit": {"state": "translated", "value": "บาร์"}}}},
+    "bars": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"Balken"}},"es":{"stringUnit":{"state":"translated","value":"barras"}},"fr":{"stringUnit":{"state":"translated","value":"barres"}},"nl": {"stringUnit": {"state": "translated", "value": "balken"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"barras"}},"pl":{"stringUnit":{"state":"translated","value":"słupki"}},"ru":{"stringUnit":{"state":"translated","value":"столбцы"}},"it":{"stringUnit":{"state":"translated","value":"barre"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"柱形"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"長條"}}, "th": {"stringUnit": {"state": "translated", "value": "บาร์"}}}},
+    "week of %@": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"Woche ab %@"}},"es":{"stringUnit":{"state":"translated","value":"semana del %@"}},"fr":{"stringUnit":{"state":"translated","value":"semaine du %@"}},"nl": {"stringUnit": {"state": "translated", "value": "week van %@"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"semana de %@"}},"pl":{"stringUnit":{"state":"translated","value":"tydzień od %@"}},"ru":{"stringUnit":{"state":"translated","value":"неделя с %@"}},"it":{"stringUnit":{"state":"translated","value":"settimana del %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%@ 所在周"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"%@ 所在週"}}, "th": {"stringUnit": {"state": "translated", "value": "สัปดาห์ของ %@"}}}},
+    "2W": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"2W"}},"es":{"stringUnit":{"state":"translated","value":"2S"}},"fr":{"stringUnit":{"state":"translated","value":"2S"}},"nl": {"stringUnit": {"state": "translated", "value": "2W"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"2S"}},"pl":{"stringUnit":{"state":"translated","value":"2T"}},"ru":{"stringUnit":{"state":"translated","value":"2Н"}},"it":{"stringUnit":{"state":"translated","value":"2S"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"2周"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"2週"}}, "th": {"stringUnit": {"state": "translated", "value": "2 สัปดาห์"}}}},
+    "3W": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"3W"}},"es":{"stringUnit":{"state":"translated","value":"3S"}},"fr":{"stringUnit":{"state":"translated","value":"3S"}},"nl": {"stringUnit": {"state": "translated", "value": "3W"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"3S"}},"pl":{"stringUnit":{"state":"translated","value":"3T"}},"ru":{"stringUnit":{"state":"translated","value":"3Н"}},"it":{"stringUnit":{"state":"translated","value":"3S"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"3周"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"3週"}}, "th": {"stringUnit": {"state": "translated", "value": "3 สัปดาห์"}}}},
+    "%lld daily %@ · %@": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"%1$lld tägliche %2$@ · %3$@"}},"es":{"stringUnit":{"state":"translated","value":"%lld %@ por día · %@"}},"fr":{"stringUnit":{"state":"translated","value":"%lld %@ par jour · %@"}},"nl": {"stringUnit": {"state": "translated", "value": "%lld dagelijkse %@ · %@"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"%lld %@ por dia · %@"}},"pl":{"stringUnit":{"state":"translated","value":"dziennie — %2$@: %1$lld · %3$@"}},"ru":{"stringUnit":{"state":"translated","value":"по дням — %2$@: %1$lld · %3$@"}},"it":{"stringUnit":{"state":"translated","value":"%lld %@ per giorno · %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%lld 个每日%@ · %@"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"%lld 個每日%@ · %@"}}, "th": {"stringUnit": {"state": "translated", "value": "%lld ทุกวัน %@ · %@"}}}},
+    "%lld weekly %@ · average per observed day · %@": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"%1$lld wöchentliche %2$@ · Durchschnitt je erfasstem Tag · %3$@"}},"es":{"stringUnit":{"state":"translated","value":"%lld %@ por semana · promedio por día registrado · %@"}},"fr":{"stringUnit":{"state":"translated","value":"%lld %@ par semaine · moyenne par jour enregistré · %@"}},"nl": {"stringUnit": {"state": "translated", "value": "%lld wekelijkse %@ · gemiddelde per waargenomen dag · %@"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"%lld %@ por semana · média por dia registado · %@"}},"pl":{"stringUnit":{"state":"translated","value":"tygodniowo — %2$@: %1$lld · średnia na zarejestrowany dzień · %3$@"}},"ru":{"stringUnit":{"state":"translated","value":"по неделям — %2$@: %1$lld · среднее за день с данными · %3$@"}},"it":{"stringUnit":{"state":"translated","value":"%lld %@ per settimana · media per giorno registrato · %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%lld 个每周%@ · 有记录日的平均值 · %@"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"%lld 個每週%@ · 有紀錄日的平均值 · %@"}}, "th": {"stringUnit": {"state": "translated", "value": "%lld สัปดาห์ละ %@ ·เฉลี่ยต่อวันที่สังเกตเห็น · %@"}}}},
+    "%lld monthly %@ · average per observed day · %@": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"%1$lld monatliche %2$@ · Durchschnitt je erfasstem Tag · %3$@"}},"es":{"stringUnit":{"state":"translated","value":"%lld %@ por mes · promedio por día registrado · %@"}},"fr":{"stringUnit":{"state":"translated","value":"%lld %@ par mois · moyenne par jour enregistré · %@"}},"nl": {"stringUnit": {"state": "translated", "value": "%lld maandelijkse %@ · gemiddelde per waargenomen dag · %@"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"%lld %@ por mês · média por dia registado · %@"}},"pl":{"stringUnit":{"state":"translated","value":"miesięcznie — %2$@: %1$lld · średnia na zarejestrowany dzień · %3$@"}},"ru":{"stringUnit":{"state":"translated","value":"по месяцам — %2$@: %1$lld · среднее за день с данными · %3$@"}},"it":{"stringUnit":{"state":"translated","value":"%lld %@ per mese · media per giorno registrato · %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%lld 个每月%@ · 有记录日的平均值 · %@"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"%lld 個每月%@ · 有紀錄日的平均值 · %@"}}, "th": {"stringUnit": {"state": "translated", "value": "%lld เดือน %@ ·เฉลี่ยต่อวันที่สังเกต · %@"}}}},
+    "%@ steps": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"%@ Schritte"}},"es":{"stringUnit":{"state":"translated","value":"%@ pasos"}},"fr":{"stringUnit":{"state":"translated","value":"%@ pas"}},"nl": {"stringUnit": {"state": "translated", "value": "%@ stappen"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"%@ passos"}},"pl":{"stringUnit":{"state":"translated","value":"Liczba kroków: %@"}},"ru":{"stringUnit":{"state":"translated","value":"Шаги: %@"}},"it":{"stringUnit":{"state":"translated","value":"%@ passi"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%@ 步"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"%@ 步"}}, "th": {"stringUnit": {"state": "translated", "value": "%@ ก้าวเดิน"}}}},
+    "%@ average steps per observed day": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"%@ Schritte im Durchschnitt je erfasstem Tag"}},"es":{"stringUnit":{"state":"translated","value":"%@ pasos de promedio por día registrado"}},"fr":{"stringUnit":{"state":"translated","value":"%@ pas en moyenne par jour enregistré"}},"nl": {"stringUnit": {"state": "translated", "value": "%@ gemiddelde stappen per waargenomen dag"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"Média de %@ passos por dia registado"}},"pl":{"stringUnit":{"state":"translated","value":"Średnio %@ kroków na zarejestrowany dzień"}},"ru":{"stringUnit":{"state":"translated","value":"В среднем %@ шагов за день с данными"}},"it":{"stringUnit":{"state":"translated","value":"Media di %@ passi per giorno registrato"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"有记录日平均 %@ 步"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"有紀錄日平均 %@ 步"}}, "th": {"stringUnit": {"state": "translated", "value": "%@ ขั้นตอนเฉลี่ยต่อวันที่สังเกต"}}}},
+    "Steps chart, no data": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"Schrittdiagramm, keine Daten"}},"es":{"stringUnit":{"state":"translated","value":"Gráfico de pasos, sin datos"}},"fr":{"stringUnit":{"state":"translated","value":"Graphique des pas, aucune donnée"}},"nl": {"stringUnit": {"state": "translated", "value": "Stappengrafiek, geen gegevens"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"Gráfico de passos, sem dados"}},"pl":{"stringUnit":{"state":"translated","value":"Wykres kroków, brak danych"}},"ru":{"stringUnit":{"state":"translated","value":"График шагов, нет данных"}},"it":{"stringUnit":{"state":"translated","value":"Grafico dei passi, nessun dato"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"步数图表，无数据"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"步數圖表，無資料"}}, "th": {"stringUnit": {"state": "translated", "value": "ตารางขั้นตอน ไม่มีข้อมูล"}}}},
+    "Steps chart, %lld daily %@, latest %lld steps, %@": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"Schrittdiagramm, %1$lld tägliche %2$@, zuletzt %3$lld Schritte, %4$@"}},"es":{"stringUnit":{"state":"translated","value":"Gráfico de pasos, %lld %@ por día, último registro: %lld pasos, %@"}},"fr":{"stringUnit":{"state":"translated","value":"Graphique des pas, %lld %@ par jour, dernier relevé : %lld pas, %@"}},"nl": {"stringUnit": {"state": "translated", "value": "Stappengrafiek, %lld dagelijkse %@, laatste %lld stappen, %@"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"Gráfico de passos, %lld %@ por dia, último registo: %lld passos, %@"}},"pl":{"stringUnit":{"state":"translated","value":"Wykres kroków, dziennie — %2$@: %1$lld, ostatnia liczba kroków: %3$lld, %4$@"}},"ru":{"stringUnit":{"state":"translated","value":"График шагов, по дням — %2$@: %1$lld, последнее число шагов: %3$lld, %4$@"}},"it":{"stringUnit":{"state":"translated","value":"Grafico dei passi, %lld %@ per giorno, ultima rilevazione: %lld passi, %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"步数图表，%lld 个每日%@，最新 %lld 步，%@"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"步數圖表，%lld 個每日%@，最新 %lld 步，%@"}}, "th": {"stringUnit": {"state": "translated", "value": "ตารางขั้นตอน %lld ทุกวัน %@ , ขั้นตอนล่าสุด %lld %@"}}}},
+    "Steps chart, %lld weekly %@, latest %lld average steps per observed day, %@": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"Schrittdiagramm, %1$lld wöchentliche %2$@, zuletzt %3$lld Schritte im Durchschnitt je erfasstem Tag, %4$@"}},"es":{"stringUnit":{"state":"translated","value":"Gráfico de pasos, %lld %@ por semana, último promedio: %lld pasos por día registrado, %@"}},"fr":{"stringUnit":{"state":"translated","value":"Graphique des pas, %lld %@ par semaine, dernière moyenne : %lld pas par jour enregistré, %@"}},"nl": {"stringUnit": {"state": "translated", "value": "Stappengrafiek, %lld wekelijkse %@, laatste %lld gemiddelde stappen per waargenomen dag, %@"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"Gráfico de passos, %lld %@ por semana, última média: %lld passos por dia registado, %@"}},"pl":{"stringUnit":{"state":"translated","value":"Wykres kroków, tygodniowo — %2$@: %1$lld, ostatnia średnia: %3$lld kroków na zarejestrowany dzień, %4$@"}},"ru":{"stringUnit":{"state":"translated","value":"График шагов, по неделям — %2$@: %1$lld, последнее среднее: %3$lld шагов за день с данными, %4$@"}},"it":{"stringUnit":{"state":"translated","value":"Grafico dei passi, %lld %@ per settimana, ultima media: %lld passi per giorno registrato, %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"步数图表，%lld 个每周%@，最新有记录日平均 %lld 步，%@"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"步數圖表，%lld 個每週%@，最新有紀錄日平均 %lld 步，%@"}}, "th": {"stringUnit": {"state": "translated", "value": "ตารางขั้นตอน %lld รายสัปดาห์ %@ , ขั้นตอนเฉลี่ยล่าสุด %lld ต่อวันที่สังเกต %@"}}}},
+    "Steps chart, %lld monthly %@, latest %lld average steps per observed day, %@": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"Schrittdiagramm, %1$lld monatliche %2$@, zuletzt %3$lld Schritte im Durchschnitt je erfasstem Tag, %4$@"}},"es":{"stringUnit":{"state":"translated","value":"Gráfico de pasos, %lld %@ por mes, último promedio: %lld pasos por día registrado, %@"}},"fr":{"stringUnit":{"state":"translated","value":"Graphique des pas, %lld %@ par mois, dernière moyenne : %lld pas par jour enregistré, %@"}},"nl": {"stringUnit": {"state": "translated", "value": "Stappengrafiek, %lld maandelijkse %@, laatste %lld gemiddelde stappen per waargenomen dag, %@"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"Gráfico de passos, %lld %@ por mês, última média: %lld passos por dia registado, %@"}},"pl":{"stringUnit":{"state":"translated","value":"Wykres kroków, miesięcznie — %2$@: %1$lld, ostatnia średnia: %3$lld kroków na zarejestrowany dzień, %4$@"}},"ru":{"stringUnit":{"state":"translated","value":"График шагов, по месяцам — %2$@: %1$lld, последнее среднее: %3$lld шагов за день с данными, %4$@"}},"it":{"stringUnit":{"state":"translated","value":"Grafico dei passi, %lld %@ per mese, ultima media: %lld passi per giorno registrato, %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"步数图表，%lld 个每月%@，最新有记录日平均 %lld 步，%@"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"步數圖表，%lld 個每月%@，最新有紀錄日平均 %lld 步，%@"}}, "th": {"stringUnit": {"state": "translated", "value": "ตารางขั้นตอน %lld เดือน %@ , ล่าสุด %lld ขั้นตอนเฉลี่ยต่อวันที่สังเกต %@"}}}},
+    "1 observed day": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"1 erfasster Tag"}},"es":{"stringUnit":{"state":"translated","value":"1 día registrado"}},"fr":{"stringUnit":{"state":"translated","value":"1 jour enregistré"}},"nl": {"stringUnit": {"state": "translated", "value": "1 waargenomen dag"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"1 dia registado"}},"pl":{"stringUnit":{"state":"translated","value":"1 zarejestrowany dzień"}},"ru":{"stringUnit":{"state":"translated","value":"1 день с данными"}},"it":{"stringUnit":{"state":"translated","value":"1 giorno registrato"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"1 天有记录"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"1 天有紀錄"}}, "th": {"stringUnit": {"state": "translated", "value": "1 วันที่สังเกต"}}}},
+    "%lld observed days": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"%lld erfasste Tage"}},"es":{"stringUnit":{"state":"translated","value":"%lld días registrados"}},"fr":{"stringUnit":{"state":"translated","value":"%lld jours enregistrés"}},"nl": {"stringUnit": {"state": "translated", "value": "%lld waargenomen dagen"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"%lld dias registados"}},"pl":{"stringUnit":{"state":"translated","value":"Zarejestrowane dni: %lld"}},"ru":{"stringUnit":{"state":"translated","value":"Дней с данными: %lld"}},"it":{"stringUnit":{"state":"translated","value":"%lld giorni registrati"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%lld 天有记录"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"%lld 天有紀錄"}}, "th": {"stringUnit": {"state": "translated", "value": "%lld วันที่สังเกต"}}}},
+    "1 week · averages per observed day": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"1 Woche · Durchschnitt je erfasstem Tag"}},"es":{"stringUnit":{"state":"translated","value":"1 semana · promedios por día registrado"}},"fr":{"stringUnit":{"state":"translated","value":"1 semaine · moyennes par jour enregistré"}},"nl": {"stringUnit": {"state": "translated", "value": "1 week · gemiddelden per waargenomen dag"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"1 semana · médias por dia registado"}},"pl":{"stringUnit":{"state":"translated","value":"1 tydzień · średnie na zarejestrowany dzień"}},"ru":{"stringUnit":{"state":"translated","value":"1 неделя · средние за день с данными"}},"it":{"stringUnit":{"state":"translated","value":"1 settimana · medie per giorno registrato"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"1 周 · 有记录日的平均值"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"1 週 · 有紀錄日的平均值"}}, "th": {"stringUnit": {"state": "translated", "value": "1 สัปดาห์ · อัตราเฉลี่ยต่อวันที่สังเกต"}}}},
+    "%lld weeks · averages per observed day": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"%lld Wochen · Durchschnitt je erfasstem Tag"}},"es":{"stringUnit":{"state":"translated","value":"%lld semanas · promedios por día registrado"}},"fr":{"stringUnit":{"state":"translated","value":"%lld semaines · moyennes par jour enregistré"}},"nl": {"stringUnit": {"state": "translated", "value": "%lld weken · gemiddelden per waargenomen dag"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"%lld semanas · médias por dia registado"}},"pl":{"stringUnit":{"state":"translated","value":"Liczba tygodni: %lld · średnie na zarejestrowany dzień"}},"ru":{"stringUnit":{"state":"translated","value":"Недель: %lld · средние за день с данными"}},"it":{"stringUnit":{"state":"translated","value":"%lld settimane · medie per giorno registrato"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%lld 周 · 有记录日的平均值"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"%lld 週 · 有紀錄日的平均值"}}, "th": {"stringUnit": {"state": "translated", "value": "%lld สัปดาห์ ·เฉลี่ยต่อวันที่สังเกต"}}}},
+    "1 month · averages per observed day": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"1 Monat · Durchschnitt je erfasstem Tag"}},"es":{"stringUnit":{"state":"translated","value":"1 mes · promedios por día registrado"}},"fr":{"stringUnit":{"state":"translated","value":"1 mois · moyennes par jour enregistré"}},"nl": {"stringUnit": {"state": "translated", "value": "1 maand · gemiddelden per waargenomen dag"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"1 mês · médias por dia registado"}},"pl":{"stringUnit":{"state":"translated","value":"1 miesiąc · średnie na zarejestrowany dzień"}},"ru":{"stringUnit":{"state":"translated","value":"1 месяц · средние за день с данными"}},"it":{"stringUnit":{"state":"translated","value":"1 mese · medie per giorno registrato"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"1 个月 · 有记录日的平均值"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"1 個月 · 有紀錄日的平均值"}}, "th": {"stringUnit": {"state": "translated", "value": "1 เดือน · ราคาเฉลี่ยต่อวันที่สังเกต"}}}},
+    "%lld months · averages per observed day": {"localizations":{"de":{"stringUnit":{"state":"translated","value":"%lld Monate · Durchschnitt je erfasstem Tag"}},"es":{"stringUnit":{"state":"translated","value":"%lld meses · promedios por día registrado"}},"fr":{"stringUnit":{"state":"translated","value":"%lld mois · moyennes par jour enregistré"}},"nl": {"stringUnit": {"state": "translated", "value": "%lld maanden · gemiddelden per waargenomen dag"}},
+        "pt-PT":{"stringUnit":{"state":"translated","value":"%lld meses · médias por dia registado"}},"pl":{"stringUnit":{"state":"translated","value":"Liczba miesięcy: %lld · średnie na zarejestrowany dzień"}},"ru":{"stringUnit":{"state":"translated","value":"Месяцев: %lld · средние за день с данными"}},"it":{"stringUnit":{"state":"translated","value":"%lld mesi · medie per giorno registrato"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%lld 个月 · 有记录日的平均值"}},"zh-Hant":{"stringUnit":{"state":"translated","value":"%lld 個月 · 有紀錄日的平均值"}}, "th": {"stringUnit": {"state": "translated", "value": "%lld เดือน ·เฉลี่ยต่อวันที่สังเกต"}}}},
     "%lld working sets · compare when you repeat this program": { "localizations": {
       "de": {"stringUnit": {"state": "translated", "value": "%lld Arbeitssätze · vergleichbar, wenn du dieses Programm wiederholst"}}, "es": {"stringUnit": {"state": "translated", "value": "%lld series efectivas · compara al repetir este programa"}}, "fr": {"stringUnit": {"state": "translated", "value": "%lld séries de travail · à comparer quand tu refais ce programme"}}, "it": {"stringUnit": {"state": "translated", "value": "%lld serie di lavoro · confronta quando ripeti questo programma"}}, "nl": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld werkset · vergelijk als je dit programma herhaalt"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld werksets · vergelijk als je dit programma herhaalt"}}}}}, "pl": {"stringUnit": {"state": "translated", "value": "%lld serii roboczych · porównuj, gdy powtarzasz ten program"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "%lld séries de trabalho · compara quando repetires este programa"}}, "ru": {
         "variations": {
@@ -10812,6 +10850,7 @@
             "value": "%@-%@"
           }
         },
+        "ru": {"stringUnit": {"state": "translated", "value": "%@-%@"}},
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -28034,36 +28073,6 @@
             "value": "Una lettura classica, a colpo d'occhio, dei punteggi di MOVA. Stessi dati, prospettiva diversa."
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una lettura classica, a colpo d'occhio, dei punteggi di MOVA. Stessi dati, prospettiva diversa."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una lettura classica, a colpo d'occhio, dei punteggi di MOVA. Stessi dati, prospettiva diversa."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una lettura classica, a colpo d'occhio, dei punteggi di MOVA. Stessi dati, prospettiva diversa."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una lettura classica, a colpo d'occhio, dei punteggi di MOVA. Stessi dati, prospettiva diversa."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una lettura classica, a colpo d'occhio, dei punteggi di MOVA. Stessi dati, prospettiva diversa."
-          }
-        },
         "nl": {
           "stringUnit": {
             "state": "translated",
@@ -28080,66 +28089,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Klasyczna lektura jednym spojrzeniem na partytury MOVA. Te same dane, inny obiektyw."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一眼看尽 MOVA 自有评分的经典视图。相同的数据，不同的视角。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一眼看盡 MOVA 自有評分的經典檢視。相同的資料，不同的視角。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一眼看尽 MOVA 自有评分的经典视图。相同的数据，不同的视角。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一眼看盡 MOVA 自有評分的經典檢視。相同的資料，不同的視角。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一眼看尽 MOVA 自有评分的经典视图。相同的数据，不同的视角。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一眼看盡 MOVA 自有評分的經典檢視。相同的資料，不同的視角。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一眼看尽 MOVA 自有评分的经典视图。相同的数据，不同的视角。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一眼看盡 MOVA 自有評分的經典檢視。相同的資料，不同的視角。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一眼看尽 MOVA 自有评分的经典视图。相同的数据，不同的视角。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一眼看盡 MOVA 自有評分的經典檢視。相同的資料，不同的視角。"
           }
         },
         "zh-Hans": {
@@ -38802,24 +38751,6 @@
             "value": "Alarm uzbrojono na opasce eksperymentalnym poleceniem 5/MG. Zgłaszano wybudzanie przez opaski 5.0 i MG, ale nie jest ono gwarantowane. Zachowaj alarm zapasowy na ważne okazje."
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Будильник установлен на браслете экспериментальной командой 5/MG. Сообщалось о срабатывании на 5.0 и MG, но оно не гарантировано. Оставьте резервный будильник для важных событий."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已通过实验性 5/MG 命令在手环上设置闹钟。有用户报告 5.0 和 MG 手环能够唤醒，但不保证每次生效。重要事项请保留备用闹钟。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已透過實驗性 5/MG 指令在手環上設定鬧鐘。有使用者回報 5.0 和 MG 手環能夠喚醒，但不保證每次生效。重要事項請保留備用鬧鐘。"
-          }
-        },
         "th": {"stringUnit": {"state": "translated", "value": "มีสายเชือกด้วยตัวมันเอง เพื่อให้มันสามารถกระจายเสียงในเวลาตื่นได้ แม้ว่าโทรศัพท์ของคุณจะนอนหลับ หรือปิด MOVA เราส่งคำสั่งเตือนเดียวกันกับแอปพลิเคชั่นทางการ แต่การตักเตือนโดยสายเชือกยังไม่ได้ยืนยันจากฝั่งของเรา"}}
       }
     },
@@ -38948,24 +38879,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uzbrojony w sam pasek, dzięki czemu może wibrować, gdy się obudzisz, nawet jeśli Twój telefon jest uśpiony lub MOVA jest zamknięty. Wysyła dokładną komendę alarmową wysyłaną przez oficjalną aplikację, potwierdzone brzęczenie na prawdziwym WHOOP 4.0 (przechwytywanie połączeń społecznościowych + test na urządzeniu, #535). Zachowaj alarm zapasowy na wypadek wszystkiego, czego naprawdę nie możesz przegapić."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Устанавливается на самом браслете, поэтому он может завибрировать в час пробуждения, даже если телефон спит или MOVA закрыт. Отправляет ровно ту команду будильника, что и официальное приложение; вибрация подтверждена на настоящем WHOOP 4.0 (перехват трафика сообществом + проверка на устройстве, #535). Оставьте резервный будильник для всего, что действительно нельзя пропустить."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "直接在手环上设置，因此即使手机休眠或 MOVA 已关闭，它也能在你的起床时间震动。发送与官方应用完全相同的闹钟命令，已在真实的 WHOOP 4.0 上确认可以震动（社区抓包 + 设备实测，#535）。对于绝不能错过的事项请保留备用闹钟。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "直接在手環上設定，因此即使手機休眠或 MOVA 已關閉，它也能在你的起床時間震動。傳送與官方應用程式完全相同的鬧鐘指令，已在真實的 WHOOP 4.0 上確認可以震動（社群封包擷取 + 裝置實測，#535）。對於絕不能錯過的事項請保留備用鬧鐘。"
           }
         },
         "th": {"stringUnit": {"state": "translated", "value": "แอบจับสายสายให้ฟังตอนตื่น แม้ว่า MOVA จะปิด แต่ยังทดลองกับ WHOOP 4.0"}}
@@ -55548,71 +55461,6 @@
         "th": {"stringUnit": {"state": "translated", "value": "แนวโน้มชาร์จ"}}
       }
     },
-    "Charge weighs your HRV against your personal baseline (~55%%), resting heart rate (~20%%), rest quality (~15%%), respiration (~5%%) and skin-temperature deviation (~5%%). Effort is a 0-%lld cardiovascular load from time in heart-rate zones. Rest is staged from movement and heart rate. Everything is computed here from the strap's raw data. It works for any day MOVA collected raw streams.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Energie gewichtet deine HRV gegenüber deiner persönlichen Basislinie (~55%%), Ruheherzfrequenz (~20%%), Erholungsqualität (~15%%), Atmung (~5%%) und Hauttemperaturabweichung (~5%%). Belastung ist eine kardiovaskuläre Belastung von 0–%lld aus der Zeit in Herzfrequenzzonen. Erholung wird aus Bewegung und Herzfrequenz in Schlafphasen eingeteilt. Alles wird hier aus den Rohdaten des Straps berechnet."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La carga pesa su HRV contra su base personal (~55%%), la frecuencia cardíaca en reposo (~20%%), la calidad de reposo (~15%%), la respiración (~5%%) y la desviación de la temperatura de la piel (~5%%). El Esfuerzo es una carga cardiovascular de 0 a %lld calculada a partir del tiempo pasado en las zonas de frecuencia cardíaca. El Descanso se determina a partir del movimiento y la frecuencia cardíaca. Todo está calculado aquí desde los datos brutos de la correa. Funciona para cualquier día en que MOVA haya recogido flujos brutos."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La Charge évalue votre VFC par rapport à votre valeur de référence personnelle (~55%%), votre fréquence cardiaque au repos (~20%%), la qualité de votre repos (~15%%), votre respiration (~5%%) et l'écart de température cutanée (~5%%). L'Effort est une charge cardiovasculaire de 0 à %lld calculée à partir du temps passé dans les zones de fréquence cardiaque. Le Repos est déterminé selon le mouvement et la fréquence cardiaque. Tout est calculé ici à partir des données brutes du bracelet. Cela fonctionne pour chaque jour où MOVA a collecté des flux bruts."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carica pesa la tua HRV rispetto alla tua linea di base personale (~55%%), la frequenza cardiaca a riposo (~20%%), la qualità del riposo (~15%%), la respirazione (~5%%) e la deviazione della temperatura della pelle (~5%%). Sforzo è un carico cardiovascolare su scala 0-%lld basato sul tempo trascorso nelle zone di frequenza cardiaca. Riposo viene suddiviso in fasi in base a movimento e frequenza cardiaca. Tutto viene calcolato qui dai dati grezzi della fascia. Funziona per ogni giorno in cui MOVA ha raccolto flussi grezzi."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lading weegt je HRV af tegen je persoonlijke basislijn (~55%%), rusthartslag (~20%%), kwaliteit van je rust (~15%%), ademhaling (~5%%) en afwijking van je huidtemperatuur (~5%%). Inspanning is een cardiovasculaire belasting van 0-%lld op basis van de tijd in hartslagzones. Rust wordt in fasen ingedeeld op basis van beweging en hartslag. Alles wordt hier berekend uit de ruwe gegevens van het bandje. Het werkt voor elke dag waarop MOVA ruwe streams heeft verzameld."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A Carga pondera a tua VFC em relação à tua linha de base pessoal (~55%%), a frequência cardíaca em repouso (~20%%), a qualidade do descanso (~15%%), a respiração (~5%%) e o desvio da temperatura da pele (~5%%). O Esforço é uma carga cardiovascular de 0-%lld a partir do tempo em zonas de frequência cardíaca. O Descanso é dividido em fases a partir do movimento e da frequência cardíaca. Tudo é calculado aqui a partir dos dados brutos da bracelete. Funciona para qualquer dia em que o MOVA tenha recolhido fluxos em bruto."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Energia porównuje Twój HRV z Twoim osobistym poziomem bazowym (~55%%), tętnem spoczynkowym (~20%%), jakością odpoczynku (~15%%), oddychaniem (~5%%) i odchyleniem temperatury skóry (~5%%). Wysiłek to obciążenie układu krążenia 0-%lld od czasu w strefach tętna. Odpoczynek jest inscenizowany na podstawie ruchu i tętna. Wszystko jest tutaj obliczane na podstawie surowych danych paska. Działa każdego dnia MOVA zbiera surowe strumienie."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд сопоставляет вашу ВСР с личной нормой (~55%%), пульс в покое (~20%%), качество отдыха (~15%%), дыхание (~5%%) и отклонение температуры кожи (~5%%). Усилие — это сердечно-сосудистая нагрузка 0–%lld по времени в зонах пульса. Отдых размечается по движению и пульсу. Всё вычисляется здесь по сырым данным браслета. Работает для любого дня, за который MOVA собрал сырые потоки."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "能量将你的 HRV 与个人基线（约 55%%）、静息心率（约 20%%）、休息质量（约 15%%）、呼吸（约 5%%）和皮肤温度偏差（约 5%%）加权计算。消耗是根据心率区间时长得出的 0-%lld 心血管负荷。休息由体动和心率分期得出。一切都在本地依据手环的原始数据计算。只要 MOVA 采集到原始数据流，任何一天都适用。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "能量將你的 HRV 與個人基線（約 55%%）、靜息心率（約 20%%）、休息品質（約 15%%）、呼吸（約 5%%）和皮膚溫度偏差（約 5%%）加權計算。消耗是根據心率區間時長得出的 0-%lld 心血管負荷。休息由體動和心率分期得出。一切都在本機依據手環的原始資料計算。只要 MOVA 採集到原始資料流，任何一天都適用。"
-          }
-        },
-        "th": {"stringUnit": {"state": "translated", "value": "ชาร์จวิ่ง HRV ของคุณไปตรงกับเส้นประสานส่วนตัวของคุณ (~55 %% ), ปริมาณหัวใจในการพัก (~20 %% ), คุณภาพการพัก (~15 %% ), การหายใจ (~5 %% ) และการหลีกเลี่ยงอุณหภูมิผิวหนัง (~5 %% ). การออกแรงคือ 0- %lld การรับความหนักของหัวใจและหลอดเลือดจากเวลาในโซนปริมาณหัวใจ. การพักผ่อนถูกจัดขึ้นจากกระแสและเต้นหัวใจ. ทุกอย่างถูกคำนวณที่นี่จากข้อมูลสดของสายรัด. มันทำงานสำหรับวันใดที่ MOVA ได้รวบรวมอากาศสด"}}
-      }
-    },
     "Charge weighs your HRV against your personal baseline (~55%%), resting heart rate (~20%%), rest quality (~15%%), respiration (~5%%) and skin-temperature deviation (~5%%). Effort is a 0–%@ cardiovascular load from time in heart-rate zones. Rest is staged from movement and heart rate. Everything is computed here from the strap's raw data. It works for any day MOVA collected raw streams.": {
       "localizations": {
         "de": {
@@ -55636,7 +55484,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carica pesa la tua HRV rispetto alla tua linea di base personale (~55%%), la frequenza cardiaca a riposo (~20%%), la qualità del riposo (~15%%), la respirazione (~5%%) e la deviazione della temperatura della pelle (~5%%). Sforzo è un carico cardiovascolare su scala 0-%lld basato sul tempo trascorso nelle zone di frequenza cardiaca. Riposo viene suddiviso in fasi in base a movimento e frequenza cardiaca. Tutto viene calcolato qui dai dati grezzi della fascia. Funziona per ogni giorno in cui MOVA ha raccolto flussi grezzi."
+            "value": "Carica pesa la tua HRV rispetto alla tua linea di base personale (~55%%), la frequenza cardiaca a riposo (~20%%), la qualità del riposo (~15%%), la respirazione (~5%%) e la deviazione della temperatura della pelle (~5%%). Sforzo è un carico cardiovascolare su scala 0-%@ basato sul tempo trascorso nelle zone di frequenza cardiaca. Riposo viene suddiviso in fasi in base a movimento e frequenza cardiaca. Tutto viene calcolato qui dai dati grezzi della fascia. Funziona per ogni giorno in cui MOVA ha raccolto flussi grezzi."
           }
         },
         "nl": {
@@ -55672,25 +55520,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Energia porównuje Twój HRV z Twoim osobistym poziomem bazowym (~55%%), tętnem spoczynkowym (~20%%), jakością odpoczynku (~15%%), oddychaniem (~5%%) i odchyleniem temperatury skóry (~5%%). Wysiłek to obciążenie układu krążenia 0-%lld od czasu w strefach tętna. Odpoczynek jest inscenizowany na podstawie ruchu i tętna. Wszystko jest tutaj obliczane na podstawie surowych danych paska. Działa każdego dnia MOVA zbiera surowe strumienie."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заряд сопоставляет вашу ВСР с личной нормой (~55%%), пульс в покое (~20%%), качество отдыха (~15%%), дыхание (~5%%) и отклонение температуры кожи (~5%%). Усилие — это сердечно-сосудистая нагрузка 0–%lld по времени в зонах пульса. Отдых размечается по движению и пульсу. Всё вычисляется здесь по сырым данным браслета. Работает для любого дня, за который MOVA собрал сырые потоки."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "能量将你的 HRV 与个人基线（约 55%%）、静息心率（约 20%%）、休息质量（约 15%%）、呼吸（约 5%%）和皮肤温度偏差（约 5%%）加权计算。消耗是根据心率区间时长得出的 0-%lld 心血管负荷。休息由体动和心率分期得出。一切都在本地依据手环的原始数据计算。只要 MOVA 采集到原始数据流，任何一天都适用。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "能量將你的 HRV 與個人基線（約 55%%）、靜息心率（約 20%%）、休息品質（約 15%%）、呼吸（約 5%%）和皮膚溫度偏差（約 5%%）加權計算。消耗是根據心率區間時長得出的 0-%lld 心血管負荷。休息由體動和心率分期得出。一切都在本機依據手環的原始資料計算。只要 MOVA 採集到原始資料流，任何一天都適用。"
+            "value": "Energia porównuje Twój HRV z Twoim osobistym poziomem bazowym (~55%%), tętnem spoczynkowym (~20%%), jakością odpoczynku (~15%%), oddychaniem (~5%%) i odchyleniem temperatury skóry (~5%%). Wysiłek to obciążenie układu krążenia 0-%@ od czasu w strefach tętna. Odpoczynek jest inscenizowany na podstawie ruchu i tętna. Wszystko jest tutaj obliczane na podstawie surowych danych paska. Działa każdego dnia MOVA zbiera surowe strumienie."
           }
         },
         "th": {"stringUnit": {"state": "translated", "value": "ชาร์จวัด HRV ของคุณไปตรงกับเส้นประสานฐานส่วนตัว (~55 %% ), ปริมาณหัวใจที่พัก (~20 %% ), คุณภาพการพัก (~15 %% ), การหายใจ (~5 %% ) และการหลีกเลี่ยงอุณหภูมิผิวหนัง (~5 %% ). การออกแรงคือ 0 –  %@ โครงการหัวใจและหลอดเลือดจากเวลาในโซนปริมาณหัวใจ. การพักผ่อนถูกจัดขึ้นจากกระแสและเต้นหัวใจ. ทุกอย่างถูกคำนวณที่นี่จากข้อมูลสดของสายรัด. มันใช้งานสำหรับวันใด ๆ ที่ MOVA ได้รวบรวมอากาศสด"}}
@@ -79502,36 +79332,6 @@
             "value": "Ogni metrica è un'approssimazione non convalidata. Non usare MOVA per diagnosticare, curare o prendere decisioni sulla salute. Consulta sempre un professionista qualificato."
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ogni metrica è un'approssimazione non convalidata. Non usare MOVA per diagnosticare, curare o prendere decisioni sulla salute. Consulta sempre un professionista qualificato."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ogni metrica è un'approssimazione non convalidata. Non usare MOVA per diagnosticare, curare o prendere decisioni sulla salute. Consulta sempre un professionista qualificato."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ogni metrica è un'approssimazione non convalidata. Non usare MOVA per diagnosticare, curare o prendere decisioni sulla salute. Consulta sempre un professionista qualificato."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ogni metrica è un'approssimazione non convalidata. Non usare MOVA per diagnosticare, curare o prendere decisioni sulla salute. Consulta sempre un professionista qualificato."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ogni metrica è un'approssimazione non convalidata. Non usare MOVA per diagnosticare, curare o prendere decisioni sulla salute. Consulta sempre un professionista qualificato."
-          }
-        },
         "nl": {
           "stringUnit": {
             "state": "translated",
@@ -96175,24 +95975,6 @@
             "value": "Come leggerlo: HRV, FC a riposo, durata del sonno, frequenza respiratoria e temperatura della pelle sono misurate dalla fascia (la temperatura della pelle è mostrata come deviazione dalla tua linea di base). Allenamenti è il numero di attività che hai registrato o che sono state rilevate. Recupero, Carico e Stress sono punteggi di MOVA calcolati sul dispositivo, non misure cliniche: Recupero è un indice composito giornaliero di prontezza (HRV, FC a riposo, sonno e andamento della temperatura della pelle), Carico è il carico cardiovascolare derivato dalla frequenza cardiaca e Stress è un indice di carico autonomico 0-3 basato su FC a riposo e HRV."
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Come leggerlo: HRV, FC a riposo, durata del sonno, frequenza respiratoria e temperatura della pelle sono misurate dalla fascia (la temperatura della pelle è mostrata come deviazione dalla tua linea di base). Allenamenti è il numero di attività che hai registrato o che sono state rilevate. Recupero, Carico e Stress sono punteggi di MOVA calcolati sul dispositivo, non misure cliniche: Recupero è un indice composito giornaliero di prontezza (HRV, FC a riposo, sonno e andamento della temperatura della pelle), Carico è il carico cardiovascolare derivato dalla frequenza cardiaca e Stress è un indice di carico autonomico 0-3 basato su FC a riposo e HRV."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Come leggerlo: HRV, FC a riposo, durata del sonno, frequenza respiratoria e temperatura della pelle sono misurate dalla fascia (la temperatura della pelle è mostrata come deviazione dalla tua linea di base). Allenamenti è il numero di attività che hai registrato o che sono state rilevate. Recupero, Carico e Stress sono punteggi di MOVA calcolati sul dispositivo, non misure cliniche: Recupero è un indice composito giornaliero di prontezza (HRV, FC a riposo, sonno e andamento della temperatura della pelle), Carico è il carico cardiovascolare derivato dalla frequenza cardiaca e Stress è un indice di carico autonomico 0-3 basato su FC a riposo e HRV."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Come leggerlo: HRV, FC a riposo, durata del sonno, frequenza respiratoria e temperatura della pelle sono misurate dalla fascia (la temperatura della pelle è mostrata come deviazione dalla tua linea di base). Allenamenti è il numero di attività che hai registrato o che sono state rilevate. Recupero, Carico e Stress sono punteggi di MOVA calcolati sul dispositivo, non misure cliniche: Recupero è un indice composito giornaliero di prontezza (HRV, FC a riposo, sonno e andamento della temperatura della pelle), Carico è il carico cardiovascolare derivato dalla frequenza cardiaca e Stress è un indice di carico autonomico 0-3 basato su FC a riposo e HRV."
-          }
-        },
         "nl": {
           "stringUnit": {
             "state": "translated",
@@ -96215,42 +95997,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Как это читать: ВСР, пульс в покое, длительность сна, частота дыхания и температура кожи измеряются браслетом (температура кожи показана как отклонение от вашей собственной нормы). «Тренировки» — количество активностей, которые вы записали или которые были определены автоматически. Восстановление, Нагрузка и Стресс — собственные оценки MOVA на устройстве, а не клинические показатели: Восстановление — это суточный сводный показатель готовности (ВСР, пульс в покое, сон и тренд температуры кожи), Нагрузка — сердечно-сосудистая нагрузка, выведенная из пульса, а Стресс — индекс вегетативной нагрузки 0–3 по пульсу в покое и ВСР."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "如何解读：HRV、静息心率、睡眠时长、呼吸频率和皮肤温度均由手环测量（皮肤温度显示为相对你自身基线的偏差）。锻炼是你记录或被检测到的活动次数。恢复、强度和压力是 MOVA 自有的设备端评分，并非临床指标：恢复是每日就绪度综合值（HRV、静息心率、睡眠和皮肤温度趋势），强度是由心率推导的心血管负荷，压力是由静息心率和 HRV 得出的 0-3 自主神经负荷指数。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "如何解讀：HRV、靜息心率、睡眠時長、呼吸頻率和皮膚溫度均由手環測量（皮膚溫度顯示為相對你自身基線的偏差）。鍛鍊是你記錄或被偵測到的活動次數。恢復、強度和壓力是 MOVA 自有的裝置端評分，並非臨床指標：恢復是每日就緒度綜合值（HRV、靜息心率、睡眠和皮膚溫度趨勢），強度是由心率推導的心血管負荷，壓力是由靜息心率和 HRV 得出的 0-3 自主神經負荷指數。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "如何解读：HRV、静息心率、睡眠时长、呼吸频率和皮肤温度均由手环测量（皮肤温度显示为相对你自身基线的偏差）。锻炼是你记录或被检测到的活动次数。恢复、强度和压力是 MOVA 自有的设备端评分，并非临床指标：恢复是每日就绪度综合值（HRV、静息心率、睡眠和皮肤温度趋势），强度是由心率推导的心血管负荷，压力是由静息心率和 HRV 得出的 0-3 自主神经负荷指数。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "如何解讀：HRV、靜息心率、睡眠時長、呼吸頻率和皮膚溫度均由手環測量（皮膚溫度顯示為相對你自身基線的偏差）。鍛鍊是你記錄或被偵測到的活動次數。恢復、強度和壓力是 MOVA 自有的裝置端評分，並非臨床指標：恢復是每日就緒度綜合值（HRV、靜息心率、睡眠和皮膚溫度趨勢），強度是由心率推導的心血管負荷，壓力是由靜息心率和 HRV 得出的 0-3 自主神經負荷指數。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "如何解读：HRV、静息心率、睡眠时长、呼吸频率和皮肤温度均由手环测量（皮肤温度显示为相对你自身基线的偏差）。锻炼是你记录或被检测到的活动次数。恢复、强度和压力是 MOVA 自有的设备端评分，并非临床指标：恢复是每日就绪度综合值（HRV、静息心率、睡眠和皮肤温度趋势），强度是由心率推导的心血管负荷，压力是由静息心率和 HRV 得出的 0-3 自主神经负荷指数。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "如何解讀：HRV、靜息心率、睡眠時長、呼吸頻率和皮膚溫度均由手環測量（皮膚溫度顯示為相對你自身基線的偏差）。鍛鍊是你記錄或被偵測到的活動次數。恢復、強度和壓力是 MOVA 自有的裝置端評分，並非臨床指標：恢復是每日就緒度綜合值（HRV、靜息心率、睡眠和皮膚溫度趨勢），強度是由心率推導的心血管負荷，壓力是由靜息心率和 HRV 得出的 0-3 自主神經負荷指數。"
           }
         },
         "zh-Hans": {
@@ -100475,7 +100221,13 @@
       }
     },
     "Independent: not affiliated with any device maker": { "localizations": {
-      "de": {"stringUnit": {"state": "translated", "value": "Unabhängig: keinerlei Verbindung zu Geräteherstellern"}}, "es": {"stringUnit": {"state": "translated", "value": "Independiente: sin afiliación con ningún fabricante de dispositivos"}}, "fr": {"stringUnit": {"state": "translated", "value": "Indépendant : aucune affiliation avec un fabricant d'appareils"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Independente: sem afiliação a qualquer fabricante de dispositivos"}}
+      "de": {"stringUnit": {"state": "translated", "value": "Unabhängig: keinerlei Verbindung zu Geräteherstellern"}}, "es": {"stringUnit": {"state": "translated", "value": "Independiente: sin afiliación con ningún fabricante de dispositivos"}}, "fr": {"stringUnit": {"state": "translated", "value": "Indépendant : aucune affiliation avec un fabricant d'appareils"}}, "it": {"stringUnit": {"state": "translated", "value": "Indipendente: non affiliato ad alcun produttore di dispositivi"}},
+        "pl": {"stringUnit": {"state": "translated", "value": "Niezależny: brak powiązań z producentami urządzeń"}},
+        "pt-PT": {"stringUnit": {"state": "translated", "value": "Independente: sem afiliação a qualquer fabricante de dispositivos"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Независимый проект: не аффилирован ни с одним производителем устройств"}},
+        "th": {"stringUnit": {"state": "translated", "value": "อิสระ: ไม่เกี่ยวข้องกับผู้ผลิตอุปกรณ์ใดๆ"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "独立项目：不隶属于任何设备制造商"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "獨立專案：不隸屬於任何裝置製造商"}}
     } },
     "Informational only, not medical advice.": {
       "localizations": {
@@ -119336,12 +119088,6 @@
             "value": "MOVA è un progetto non ufficiale: non è affiliato, approvato né sponsorizzato da WHOOP, Inc. \"WHOOP\" è un loro marchio, usato solo per indicare l'hardware con cui funziona MOVA."
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA è un progetto personale e aperto: non è l'app WHOOP e non è affiliato a WHOOP. Legge una fascia di tua proprietà, sul tuo dispositivo. Consideralo un lavoro in corso capace, più che un prodotto finito."
-          }
-        },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
@@ -119376,7 +119122,13 @@
       }
     },
     "MOVA is an unofficial project: not affiliated with, endorsed by, or sponsored by WHOOP, Inc., Oura, Polar, Xiaomi, or any other device maker. Their trademarks are used only to name the hardware MOVA works with.": { "localizations": {
-      "de": {"stringUnit": {"state": "translated", "value": "MOVA ist ein inoffizielles Projekt: nicht mit WHOOP, Inc., Oura, Polar, Xiaomi oder einem anderen Gerätehersteller verbunden, nicht von ihnen unterstützt oder gesponsert. Deren Marken werden nur verwendet, um die Hardware zu benennen, mit der MOVA arbeitet."}}, "es": {"stringUnit": {"state": "translated", "value": "MOVA es un proyecto no oficial: no está afiliado, respaldado ni patrocinado por WHOOP, Inc., Oura, Polar, Xiaomi ni ningún otro fabricante de dispositivos. Sus marcas se usan solo para nombrar el hardware con el que funciona MOVA."}}, "fr": {"stringUnit": {"state": "translated", "value": "MOVA est un projet non officiel : il n'est ni affilié, ni approuvé, ni parrainé par WHOOP, Inc., Oura, Polar, Xiaomi ou tout autre fabricant d'appareils. Leurs marques ne sont utilisées que pour nommer le matériel avec lequel MOVA fonctionne."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "O MOVA é um projeto não oficial: não é afiliado, apoiado nem patrocinado pela WHOOP, Inc., Oura, Polar, Xiaomi ou qualquer outro fabricante de dispositivos. As respetivas marcas são usadas apenas para identificar o hardware com o qual o MOVA funciona."}}
+      "de": {"stringUnit": {"state": "translated", "value": "MOVA ist ein inoffizielles Projekt: nicht mit WHOOP, Inc., Oura, Polar, Xiaomi oder einem anderen Gerätehersteller verbunden, nicht von ihnen unterstützt oder gesponsert. Deren Marken werden nur verwendet, um die Hardware zu benennen, mit der MOVA arbeitet."}}, "es": {"stringUnit": {"state": "translated", "value": "MOVA es un proyecto no oficial: no está afiliado, respaldado ni patrocinado por WHOOP, Inc., Oura, Polar, Xiaomi ni ningún otro fabricante de dispositivos. Sus marcas se usan solo para nombrar el hardware con el que funciona MOVA."}}, "fr": {"stringUnit": {"state": "translated", "value": "MOVA est un projet non officiel : il n'est ni affilié, ni approuvé, ni parrainé par WHOOP, Inc., Oura, Polar, Xiaomi ou tout autre fabricant d'appareils. Leurs marques ne sont utilisées que pour nommer le matériel avec lequel MOVA fonctionne."}}, "it": {"stringUnit": {"state": "translated", "value": "MOVA è un progetto non ufficiale: non affiliato, approvato o sponsorizzato da WHOOP, Inc., Oura, Polar, Xiaomi o altri produttori di dispositivi. I loro marchi sono usati solo per indicare l'hardware con cui MOVA funziona."}},
+        "pl": {"stringUnit": {"state": "translated", "value": "MOVA to nieoficjalny projekt: niepowiązany, niewspierany i niesponsorowany przez WHOOP, Inc., Oura, Polar, Xiaomi ani żadnego innego producenta urządzeń. Ich znaki towarowe są używane wyłącznie do wskazania sprzętu, z którym działa MOVA."}},
+        "pt-PT": {"stringUnit": {"state": "translated", "value": "O MOVA é um projeto não oficial: não é afiliado, apoiado nem patrocinado pela WHOOP, Inc., Oura, Polar, Xiaomi ou qualquer outro fabricante de dispositivos. As respetivas marcas são usadas apenas para identificar o hardware com o qual o MOVA funciona."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "MOVA — неофициальный проект: не аффилирован, не одобрен и не спонсируется WHOOP, Inc., Oura, Polar, Xiaomi или любым другим производителем устройств. Их товарные знаки используются только для обозначения оборудования, с которым работает MOVA."}},
+        "th": {"stringUnit": {"state": "translated", "value": "MOVA เป็นโครงการที่ไม่เป็นทางการ: ไม่เกี่ยวข้อง ไม่ได้รับการรับรอง หรือสนับสนุนโดย WHOOP, Inc., Oura, Polar, Xiaomi หรือผู้ผลิตอุปกรณ์อื่นใด เครื่องหมายการค้าของพวกเขาถูกใช้เพียงเพื่อระบุฮาร์ดแวร์ที่ MOVA ทำงานด้วย"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "MOVA 是一个非官方项目：不隶属于、未获 WHOOP, Inc.、Oura、Polar、Xiaomi 或任何其他设备制造商的认可或赞助。其商标仅用于指代 MOVA 所支持的硬件。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "MOVA 為非官方專案：未隸屬、未獲認可或未受 WHOOP, Inc.、Oura、Polar、Xiaomi 或任何其他裝置製造商贊助。其商標僅用於指稱 MOVA 所支援的硬體。"}}
     } },
     "MOVA is free and always will be, nothing is locked. It cost real money and a lot of unpaid hours to build, and there's a Windows app, an Android app and an iOS app I want to ship next. If it's useful to you and you want to help with the development and testing costs, even a few quid in crypto genuinely keeps it moving, and honestly it keeps me motivated to keep building.": {
       "localizations": {
@@ -119468,36 +119220,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "MOVA est gratuit et fourni « en l'état », sans garantie. La responsabilité est limitée dans toute la mesure permise par la loi qui vous est applicable, et rien ici ne supprime les protections que votre législation locale ne nous permet pas de supprimer."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA è gratuito e fornito \"così com'è\", senza alcuna garanzia. La responsabilità è limitata nella misura massima consentita dalla legge applicabile nel tuo caso, e nulla qui elimina le tutele che la tua legge locale non ci consente di eliminare."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA è gratuito e fornito \"così com'è\", senza alcuna garanzia. La responsabilità è limitata nella misura massima consentita dalla legge applicabile nel tuo caso, e nulla qui elimina le tutele che la tua legge locale non ci consente di eliminare."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA è gratuito e fornito \"così com'è\", senza alcuna garanzia. La responsabilità è limitata nella misura massima consentita dalla legge applicabile nel tuo caso, e nulla qui elimina le tutele che la tua legge locale non ci consente di eliminare."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA è gratuito e fornito \"così com'è\", senza alcuna garanzia. La responsabilità è limitata nella misura massima consentita dalla legge applicabile nel tuo caso, e nulla qui elimina le tutele che la tua legge locale non ci consente di eliminare."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOVA è gratuito e fornito \"così com'è\", senza alcuna garanzia. La responsabilità è limitata nella misura massima consentita dalla legge applicabile nel tuo caso, e nulla qui elimina le tutele che la tua legge locale non ci consente di eliminare."
           }
         },
         "it": {
@@ -134970,58 +134692,10 @@
             "value": "Open-source BLE reverse-engineering work. Thank you."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trabajo de ingeniería inversa de BLE de código abierto. Gracias."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Travail de rétro-ingénierie BLE open-source. Merci."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lavoro open-source di reverse engineering BLE. Grazie."
-          }
-        },
         "nl": {
           "stringUnit": {
             "state": "translated",
             "value": "Open-source reverse-engineeringwerk aan BLE. Dank je wel."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trabalho de engenharia reversa BLE de código aberto. Obrigado."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Открытая работа по изучению BLE-протокола. Спасибо."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "开源 BLE 逆向工程工作。谢谢你。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "開源 BLE 逆向工程工作。謝謝你。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prace inżynierii wstecznej BLE typu open source. Dziękuję."
           }
         },
         "de": {
@@ -141154,36 +140828,6 @@
             "value": "Arriva dopo che la fascia si sincronizza e MOVA calcola il punteggio della giornata — non nell'esatto secondo in cui lo superi. Al massimo una volta al giorno."
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arriva dopo che la fascia si sincronizza e MOVA calcola il punteggio della giornata — non nell'esatto secondo in cui lo superi. Al massimo una volta al giorno."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arriva dopo che la fascia si sincronizza e MOVA calcola il punteggio della giornata — non nell'esatto secondo in cui lo superi. Al massimo una volta al giorno."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arriva dopo che la fascia si sincronizza e MOVA calcola il punteggio della giornata — non nell'esatto secondo in cui lo superi. Al massimo una volta al giorno."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arriva dopo che la fascia si sincronizza e MOVA calcola il punteggio della giornata — non nell'esatto secondo in cui lo superi. Al massimo una volta al giorno."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arriva dopo che la fascia si sincronizza e MOVA calcola il punteggio della giornata — non nell'esatto secondo in cui lo superi. Al massimo una volta al giorno."
-          }
-        },
         "nl": {
           "stringUnit": {
             "state": "translated",
@@ -146477,24 +146121,6 @@
             "value": "Leggi frequenza cardiaca, HRV, ossigeno nel sangue, frequenza respiratoria, sonno, passi ed energia direttamente da Apple Health, e riscrivi lì i dati della fascia di MOVA: sonno con tutte le fasi, frequenza cardiaca continua, allenamenti e parametri vitali notturni. Tutto resta su %@."
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leggi frequenza cardiaca, HRV, ossigeno nel sangue, frequenza respiratoria, sonno, passi ed energia direttamente da Apple Health, e riscrivi lì i dati della fascia di MOVA: sonno con tutte le fasi, frequenza cardiaca continua, allenamenti e parametri vitali notturni. Tutto resta su %@."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leggi frequenza cardiaca, HRV, ossigeno nel sangue, frequenza respiratoria, sonno, passi ed energia direttamente da Apple Health, e riscrivi lì i dati della fascia di MOVA: sonno con tutte le fasi, frequenza cardiaca continua, allenamenti e parametri vitali notturni. Tutto resta su %@."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leggi frequenza cardiaca, HRV, ossigeno nel sangue, frequenza respiratoria, sonno, passi ed energia direttamente da Apple Health, e riscrivi lì i dati della fascia di MOVA: sonno con tutte le fasi, frequenza cardiaca continua, allenamenti e parametri vitali notturni. Tutto resta su %@."
-          }
-        },
         "nl": {
           "stringUnit": {
             "state": "translated",
@@ -146529,60 +146155,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Odczytaj tętno, HRV, zawartość tlenu we krwi, częstość oddechów, sen, kroki i energię prosto z Apple Health i zapisz z powrotem dane paska MOVA: sen z pełnymi etapami, ciągłe tętno, treningi i nocne parametry życiowe. Wszystko pozostaje na %@."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Читайте пульс, ВСР, насыщение крови кислородом, частоту дыхания, сон, шаги и энергию прямо из Apple Health и записывайте данные браслета MOVA обратно: сон с полными стадиями, непрерывный пульс, тренировки и ночные показатели. Всё остаётся на %@."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "直接从 Apple 健康读取你的心率、HRV、血氧、呼吸频率、睡眠、步数和能量消耗，并将 MOVA 的手环数据写回：包含完整阶段的睡眠、连续心率、锻炼和每夜生理指标。一切都保留在 %@ 上。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "直接從 Apple 健康讀取你的心率、HRV、血氧、呼吸頻率、睡眠、步數和能量消耗，並將 MOVA 的手環資料寫回：包含完整階段的睡眠、連續心率、鍛鍊和每夜生理指標。一切都保留在 %@ 上。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "直接从 Apple 健康读取你的心率、HRV、血氧、呼吸频率、睡眠、步数和能量消耗，并将 MOVA 的手环数据写回：包含完整阶段的睡眠、连续心率、锻炼和每夜生理指标。一切都保留在 %@ 上。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "直接從 Apple 健康讀取你的心率、HRV、血氧、呼吸頻率、睡眠、步數和能量消耗，並將 MOVA 的手環資料寫回：包含完整階段的睡眠、連續心率、鍛鍊和每夜生理指標。一切都保留在 %@ 上。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "直接从 Apple 健康读取你的心率、HRV、血氧、呼吸频率、睡眠、步数和能量消耗，并将 MOVA 的手环数据写回：包含完整阶段的睡眠、连续心率、锻炼和每夜生理指标。一切都保留在 %@ 上。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "直接從 Apple 健康讀取你的心率、HRV、血氧、呼吸頻率、睡眠、步數和能量消耗，並將 MOVA 的手環資料寫回：包含完整階段的睡眠、連續心率、鍛鍊和每夜生理指標。一切都保留在 %@ 上。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "直接从 Apple 健康读取你的心率、HRV、血氧、呼吸频率、睡眠、步数和能量消耗，并将 MOVA 的手环数据写回：包含完整阶段的睡眠、连续心率、锻炼和每夜生理指标。一切都保留在 %@ 上。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "直接從 Apple 健康讀取你的心率、HRV、血氧、呼吸頻率、睡眠、步數和能量消耗，並將 MOVA 的手環資料寫回：包含完整階段的睡眠、連續心率、鍛鍊和每夜生理指標。一切都保留在 %@ 上。"
           }
         },
         "th": {"stringUnit": {"state": "translated", "value": "อ่านอัตราเต้นหัวใจ HRV ออกซิเจนในเลือด อัตราการหายใจ นอน ขั้นตอน และพลังงานของคุณตรงจาก Apple Health แล้วเขียนมาตรฐานที่มาจากสาย MOVA กลับมาทุกอย่างคงอยู่ %@"}}
@@ -183411,24 +182983,6 @@
             "value": "Dlatego Energia przeznaczony tylko do oglądania rozpoczyna się od „Kalibracji”. MOVA potrzebuje około siedmiu nocy Twojego HRV, aby dowiedzieć się, jak wygląda normalność w Twoim przypadku. Dopóki ich nie ma, raczej wstrzymuje wynik niż zgaduje. Po ustawieniu linii bazowej Twój Energia pojawi się pewnie, w tej samej skali 0-100, co pasek."
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Поэтому Заряд, построенный только по часам, сначала показывает «Калибровку». MOVA нужно около семи ночей вашей ВСР, чтобы понять, что для вас нормально. Пока их нет, он не показывает оценку, вместо того чтобы гадать. Как только норма определена, ваш Заряд появляется вместе с его достоверностью, по той же шкале 0–100, что и у браслета."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这就是为什么仅用手表时，能量一开始显示“校准中”。MOVA 需要约七夜的 HRV 数据来了解你的正常水平。在此之前它宁可不给分数，也不猜测。基线确定后，你的能量会带着置信度显示出来，与手环采用同样的 0-100 量表。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "這就是為什麼僅用手錶時，能量一開始顯示「校準中」。MOVA 需要約七夜的 HRV 資料來了解你的正常水準。在此之前它寧可不給分數，也不猜測。基線確定後，你的能量會帶著信賴度顯示出來，與手環採用同樣的 0-100 量表。"
-          }
-        },
         "th": {"stringUnit": {"state": "translated", "value": "เพราะฉะนั้นการชาร์จสำหรับนาฬิกาเท่านั้นเริ่มต้น  – Calibrating – . MOVA ใช้เวลาประมาณ 7 คืนของ HRV ของคุณเพื่อเรียนรู้สิ่งที่ปกติดูเหมือนสำหรับคุณ. จนกว่ามันมีพวกเขา มันยึดถือสกอร์แทนที่จะเดา. เมื่อเส้นฐานตั้ง, การชาร์จของคุณปรากฏด้วยความมั่นใจของมัน, ในขนาดเดียวกัน 0 – 100 ของสายรัด"}}
       }
     },
@@ -184623,36 +184177,6 @@
             "value": "La fascia continua a segnalare un orario diverso da quello inviato da MOVA, quindi la sveglia del firmware non suonerà all'orario di sveglia — di solito si tratta di una fascia il cui orologio o la cui sveglia si sono reimpostati. Reimposta la fascia nell'app ufficiale WHOOP (oppure caricala completamente e ricollegala) e usa la sveglia dell'app Orologio del telefono finché non funziona."
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La fascia continua a segnalare un orario diverso da quello inviato da MOVA, quindi la sveglia del firmware non suonerà all'orario di sveglia — di solito si tratta di una fascia il cui orologio o la cui sveglia si sono reimpostati. Reimposta la fascia nell'app ufficiale WHOOP (oppure caricala completamente e ricollegala) e usa la sveglia dell'app Orologio del telefono finché non funziona."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La fascia continua a segnalare un orario diverso da quello inviato da MOVA, quindi la sveglia del firmware non suonerà all'orario di sveglia — di solito si tratta di una fascia il cui orologio o la cui sveglia si sono reimpostati. Reimposta la fascia nell'app ufficiale WHOOP (oppure caricala completamente e ricollegala) e usa la sveglia dell'app Orologio del telefono finché non funziona."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La fascia continua a segnalare un orario diverso da quello inviato da MOVA, quindi la sveglia del firmware non suonerà all'orario di sveglia — di solito si tratta di una fascia il cui orologio o la cui sveglia si sono reimpostati. Reimposta la fascia nell'app ufficiale WHOOP (oppure caricala completamente e ricollegala) e usa la sveglia dell'app Orologio del telefono finché non funziona."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La fascia continua a segnalare un orario diverso da quello inviato da MOVA, quindi la sveglia del firmware non suonerà all'orario di sveglia — di solito si tratta di una fascia il cui orologio o la cui sveglia si sono reimpostati. Reimposta la fascia nell'app ufficiale WHOOP (oppure caricala completamente e ricollegala) e usa la sveglia dell'app Orologio del telefono finché non funziona."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La fascia continua a segnalare un orario diverso da quello inviato da MOVA, quindi la sveglia del firmware non suonerà all'orario di sveglia — di solito si tratta di una fascia il cui orologio o la cui sveglia si sono reimpostati. Reimposta la fascia nell'app ufficiale WHOOP (oppure caricala completamente e ricollegala) e usa la sveglia dell'app Orologio del telefono finché non funziona."
-          }
-        },
         "nl": {
           "stringUnit": {
             "state": "translated",
@@ -184675,66 +184199,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Браслет продолжает сообщать время, отличное от отправленного MOVA, поэтому его встроенный будильник не сработает в час вашего пробуждения — обычно это браслет, у которого сбросились часы или будильник. Сбросьте браслет в официальном приложении WHOOP (или полностью зарядите его и подключите заново), а до тех пор используйте будильник в «Часах» телефона."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手环报告的时间与 MOVA 发送的时间始终不一致，因此它的固件闹钟不会在你的起床时间响起——通常是手环的时钟或闹钟被重置了。请在官方 WHOOP 应用中重置手环（或将其充满电后重新连接），在此之前请以手机的“时钟”闹钟作为起床提醒。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手環回報的時間與 MOVA 傳送的時間始終不一致，因此它的韌體鬧鐘不會在你的起床時間響起——通常是手環的時鐘或鬧鐘被重設了。請在官方 WHOOP 應用程式中重設手環（或將其充滿電後重新連線），在此之前請以手機的「時鐘」鬧鐘作為起床提醒。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手环报告的时间与 MOVA 发送的时间始终不一致，因此它的固件闹钟不会在你的起床时间响起——通常是手环的时钟或闹钟被重置了。请在官方 WHOOP 应用中重置手环（或将其充满电后重新连接），在此之前请以手机的“时钟”闹钟作为起床提醒。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手環回報的時間與 MOVA 傳送的時間始終不一致，因此它的韌體鬧鐘不會在你的起床時間響起——通常是手環的時鐘或鬧鐘被重設了。請在官方 WHOOP 應用程式中重設手環（或將其充滿電後重新連線），在此之前請以手機的「時鐘」鬧鐘作為起床提醒。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手环报告的时间与 MOVA 发送的时间始终不一致，因此它的固件闹钟不会在你的起床时间响起——通常是手环的时钟或闹钟被重置了。请在官方 WHOOP 应用中重置手环（或将其充满电后重新连接），在此之前请以手机的“时钟”闹钟作为起床提醒。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手環回報的時間與 MOVA 傳送的時間始終不一致，因此它的韌體鬧鐘不會在你的起床時間響起——通常是手環的時鐘或鬧鐘被重設了。請在官方 WHOOP 應用程式中重設手環（或將其充滿電後重新連線），在此之前請以手機的「時鐘」鬧鐘作為起床提醒。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手环报告的时间与 MOVA 发送的时间始终不一致，因此它的固件闹钟不会在你的起床时间响起——通常是手环的时钟或闹钟被重置了。请在官方 WHOOP 应用中重置手环（或将其充满电后重新连接），在此之前请以手机的“时钟”闹钟作为起床提醒。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手環回報的時間與 MOVA 傳送的時間始終不一致，因此它的韌體鬧鐘不會在你的起床時間響起——通常是手環的時鐘或鬧鐘被重設了。請在官方 WHOOP 應用程式中重設手環（或將其充滿電後重新連線），在此之前請以手機的「時鐘」鬧鐘作為起床提醒。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手环报告的时间与 MOVA 发送的时间始终不一致，因此它的固件闹钟不会在你的起床时间响起——通常是手环的时钟或闹钟被重置了。请在官方 WHOOP 应用中重置手环（或将其充满电后重新连接），在此之前请以手机的“时钟”闹钟作为起床提醒。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手環回報的時間與 MOVA 傳送的時間始終不一致，因此它的韌體鬧鐘不會在你的起床時間響起——通常是手環的時鐘或鬧鐘被重設了。請在官方 WHOOP 應用程式中重設手環（或將其充滿電後重新連線），在此之前請以手機的「時鐘」鬧鐘作為起床提醒。"
           }
         },
         "zh-Hans": {
@@ -194085,7 +193549,13 @@
       }
     },
     "Use it only with a device you own, to read your own data. Whether to use it (and any effect on your device-maker account, subscription, the device itself, or its warranty) is your decision, and your risk alone.": { "localizations": {
-      "de": {"stringUnit": {"state": "translated", "value": "Nutze es nur mit einem Gerät, das dir gehört, um deine eigenen Daten zu lesen. Ob du es nutzt (und jede Auswirkung auf dein Herstellerkonto, dein Abo, das Gerät selbst oder dessen Garantie), ist deine Entscheidung und allein dein Risiko."}}, "es": {"stringUnit": {"state": "translated", "value": "Úsalo solo con un dispositivo de tu propiedad, para leer tus propios datos. Usarlo (y cualquier efecto sobre tu cuenta del fabricante, suscripción, el propio dispositivo o su garantía) es tu decisión, y solo tu riesgo."}}, "fr": {"stringUnit": {"state": "translated", "value": "Utilisez-le uniquement avec un appareil qui vous appartient, pour lire vos propres données. L'utiliser (et toute conséquence sur votre compte fabricant, votre abonnement, l'appareil lui-même ou sa garantie) relève de votre décision et de votre seul risque."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Usa-o apenas com um dispositivo que possuas, para leres os teus próprios dados. A decisão de o usar, incluindo qualquer efeito na tua conta do fabricante, subscrição, o próprio dispositivo ou a respetiva garantia, é tua e o risco é só teu."}}
+      "de": {"stringUnit": {"state": "translated", "value": "Nutze es nur mit einem Gerät, das dir gehört, um deine eigenen Daten zu lesen. Ob du es nutzt (und jede Auswirkung auf dein Herstellerkonto, dein Abo, das Gerät selbst oder dessen Garantie), ist deine Entscheidung und allein dein Risiko."}}, "es": {"stringUnit": {"state": "translated", "value": "Úsalo solo con un dispositivo de tu propiedad, para leer tus propios datos. Usarlo (y cualquier efecto sobre tu cuenta del fabricante, suscripción, el propio dispositivo o su garantía) es tu decisión, y solo tu riesgo."}}, "fr": {"stringUnit": {"state": "translated", "value": "Utilisez-le uniquement avec un appareil qui vous appartient, pour lire vos propres données. L'utiliser (et toute conséquence sur votre compte fabricant, votre abonnement, l'appareil lui-même ou sa garantie) relève de votre décision et de votre seul risque."}}, "it": {"stringUnit": {"state": "translated", "value": "Usalo solo con un dispositivo di tua proprietà, per leggere i tuoi dati. Se usarlo (e ogni effetto su account, abbonamento, dispositivo stesso o garanzia del produttore) è una tua decisione, e un rischio solo tuo."}},
+        "pl": {"stringUnit": {"state": "translated", "value": "Używaj wyłącznie z urządzeniem, którego jesteś właścicielem, aby odczytywać własne dane. Decyzja o użytkowaniu (i wszelkie skutki dla konta, subskrypcji, samego urządzenia lub jego gwarancji) należy do Ciebie i ryzyko ponosisz wyłącznie Ty."}},
+        "pt-PT": {"stringUnit": {"state": "translated", "value": "Usa-o apenas com um dispositivo que possuas, para leres os teus próprios dados. A decisão de o usar, incluindo qualquer efeito na tua conta do fabricante, subscrição, o próprio dispositivo ou a respetiva garantia, é tua e o risco é só teu."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Используйте только с устройством, которым вы владеете, для чтения собственных данных. Решение об использовании (и любые последствия для вашего аккаунта, подписки, самого устройства или его гарантии) принимаете вы, и риск несёте только вы."}},
+        "th": {"stringUnit": {"state": "translated", "value": "ใช้เฉพาะกับอุปกรณ์ที่คุณเป็นเจ้าของเพื่ออ่านข้อมูลของคุณเอง การเลือกใช้ (และผลกระทบใดๆ ต่อบัญชี การสมัครสมาชิก ตัวอุปกรณ์ หรือการรับประกันของผู้ผลิตอุปกรณ์) เป็นการตัดสินใจของคุณ และเป็นความเสี่ยงของคุณแต่เพียงผู้เดียว"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请仅与你本人拥有的设备搭配使用，以读取你自己的数据。是否使用（以及对你设备制造商账户、订阅、设备本身或其保修的任何影响）由你决定，并由你独自承担风险。"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "僅與您自己擁有的裝置搭配使用，以讀取您自己的資料。是否使用（以及對您裝置製造商帳戶、訂閱、裝置本身或其保固的任何影響）由您決定，並由您獨自承擔風險。"}}
     } },
     "Use my resonance pace": {
       "localizations": {
@@ -194283,7 +193753,13 @@
       }
     },
     "Using MOVA may breach your device maker's Terms of Service": { "localizations": {
-      "de": {"stringUnit": {"state": "translated", "value": "Die Nutzung von MOVA kann gegen die Nutzungsbedingungen deines Geräteherstellers verstoßen"}}, "es": {"stringUnit": {"state": "translated", "value": "Usar MOVA puede infringir las condiciones de servicio del fabricante de tu dispositivo"}}, "fr": {"stringUnit": {"state": "translated", "value": "L'utilisation de MOVA peut enfreindre les conditions d'utilisation du fabricant de votre appareil"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "A utilização do MOVA pode violar os termos de serviço do fabricante do teu dispositivo"}}
+      "de": {"stringUnit": {"state": "translated", "value": "Die Nutzung von MOVA kann gegen die Nutzungsbedingungen deines Geräteherstellers verstoßen"}}, "es": {"stringUnit": {"state": "translated", "value": "Usar MOVA puede infringir las condiciones de servicio del fabricante de tu dispositivo"}}, "fr": {"stringUnit": {"state": "translated", "value": "L'utilisation de MOVA peut enfreindre les conditions d'utilisation du fabricant de votre appareil"}}, "it": {"stringUnit": {"state": "translated", "value": "L'uso di MOVA può violare i Termini di servizio del produttore del tuo dispositivo"}},
+        "pl": {"stringUnit": {"state": "translated", "value": "Korzystanie z MOVA może naruszać Warunki świadczenia usług producenta Twojego urządzenia"}},
+        "pt-PT": {"stringUnit": {"state": "translated", "value": "A utilização do MOVA pode violar os termos de serviço do fabricante do teu dispositivo"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Использование MOVA может нарушать условия обслуживания производителя вашего устройства"}},
+        "th": {"stringUnit": {"state": "translated", "value": "การใช้ MOVA อาจละเมิดข้อกำหนดการให้บริการของผู้ผลิตอุปกรณ์ของคุณ"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "使用 MOVA 可能违反你设备制造商的服务条款"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "使用 MOVA 可能違反您裝置製造商的服務條款"}}
     } },
     "Using MOVA on iPhone": {
       "localizations": {
@@ -194333,12 +193809,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "使用 MOVA 可能违反 WHOOP 的服务条款"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A utilização do MOVA pode violar os Termos de Serviço do WHOOP"
           }
         },
         "pl": {
@@ -203557,36 +203027,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toute la nuit est la mesure par défaut de MOVA; Le sommeil profond met en commun la VFC sur le sommeil à ondes lentes uniquement, en lisant plus bas et correspondant à WHOOP. Un changement recalcule vos dernières nuits sur la nouvelle fenêtre et prend effet dès que vous avez quelques nuits de données."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notte intera è la misura predefinita di MOVA; Sonno profondo aggrega la HRV solo sul sonno a onde lente, con valori più bassi e in linea con WHOOP. Cambiare ricalcola i punteggi delle notti recenti sulla nuova finestra e ha effetto subito, non appena hai qualche notte di dati."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notte intera è la misura predefinita di MOVA; Sonno profondo aggrega la HRV solo sul sonno a onde lente, con valori più bassi e in linea con WHOOP. Cambiare ricalcola i punteggi delle notti recenti sulla nuova finestra e ha effetto subito, non appena hai qualche notte di dati."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notte intera è la misura predefinita di MOVA; Sonno profondo aggrega la HRV solo sul sonno a onde lente, con valori più bassi e in linea con WHOOP. Cambiare ricalcola i punteggi delle notti recenti sulla nuova finestra e ha effetto subito, non appena hai qualche notte di dati."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notte intera è la misura predefinita di MOVA; Sonno profondo aggrega la HRV solo sul sonno a onde lente, con valori più bassi e in linea con WHOOP. Cambiare ricalcola i punteggi delle notti recenti sulla nuova finestra e ha effetto subito, non appena hai qualche notte di dati."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notte intera è la misura predefinita di MOVA; Sonno profondo aggrega la HRV solo sul sonno a onde lente, con valori più bassi e in linea con WHOOP. Cambiare ricalcola i punteggi delle notti recenti sulla nuova finestra e ha effetto subito, non appena hai qualche notte di dati."
           }
         },
         "it": {
@@ -242274,36 +241714,6 @@
             "value": "La fascia continua a memorizzare i dati da sola, quindi non si perde nulla — MOVA comunica con lei meno spesso per farla durare finché non puoi caricarla."
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La fascia continua a memorizzare i dati da sola, quindi non si perde nulla — MOVA comunica con lei meno spesso per farla durare finché non puoi caricarla."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La fascia continua a memorizzare i dati da sola, quindi non si perde nulla — MOVA comunica con lei meno spesso per farla durare finché non puoi caricarla."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La fascia continua a memorizzare i dati da sola, quindi non si perde nulla — MOVA comunica con lei meno spesso per farla durare finché non puoi caricarla."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La fascia continua a memorizzare i dati da sola, quindi non si perde nulla — MOVA comunica con lei meno spesso per farla durare finché non puoi caricarla."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La fascia continua a memorizzare i dati da sola, quindi non si perde nulla — MOVA comunica con lei meno spesso per farla durare finché non puoi caricarla."
-          }
-        },
         "nl": {
           "stringUnit": {
             "state": "translated",
@@ -242326,66 +241736,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Браслет продолжает накапливать данные сам, поэтому ничего не теряется — MOVA просто реже с ним общается, чтобы тот дожил до зарядки."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手环会自行持续存储数据，因此不会丢失任何内容——MOVA 只是减少与它通信的频率，帮助它撑到你能充电的时候。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手環會自行持續儲存資料，因此不會遺失任何內容——MOVA 只是減少與它通訊的頻率，幫助它撐到你能充電的時候。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手环会自行持续存储数据，因此不会丢失任何内容——MOVA 只是减少与它通信的频率，帮助它撑到你能充电的时候。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手環會自行持續儲存資料，因此不會遺失任何內容——MOVA 只是減少與它通訊的頻率，幫助它撐到你能充電的時候。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手环会自行持续存储数据，因此不会丢失任何内容——MOVA 只是减少与它通信的频率，帮助它撑到你能充电的时候。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手環會自行持續儲存資料，因此不會遺失任何內容——MOVA 只是減少與它通訊的頻率，幫助它撐到你能充電的時候。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手环会自行持续存储数据，因此不会丢失任何内容——MOVA 只是减少与它通信的频率，帮助它撑到你能充电的时候。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手環會自行持續儲存資料，因此不會遺失任何內容——MOVA 只是減少與它通訊的頻率，幫助它撐到你能充電的時候。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手环会自行持续存储数据，因此不会丢失任何内容——MOVA 只是减少与它通信的频率，帮助它撑到你能充电的时候。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "手環會自行持續儲存資料，因此不會遺失任何內容——MOVA 只是減少與它通訊的頻率，幫助它撐到你能充電的時候。"
           }
         },
         "zh-Hans": {

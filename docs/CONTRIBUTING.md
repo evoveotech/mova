@@ -342,6 +342,19 @@ the legacy-Windows-encoding tools leg has no local equivalent.
 - No new third-party dependency unless it's discussed first. Today the only ones are **GRDB.swift**
   (SQLite) and **ZIPFoundation** (export unzip), both via SwiftPM.
 
+### The merge process
+
+1. **Author** on a feature branch off `main`.
+2. **Gate locally** — `Tools/check.sh` (or just `git push`; the pre-push hook runs it for you). The
+   diff-scoped run executes every gate your change would trigger in CI. A red leg blocks the push.
+3. **Raise the PR** — the PR template's checklist mirrors the gates; tick what you ran. The same
+   checks then run server-side as the merge-time backstop, so nothing merges on a hook that was
+   never installed or a `--no-verify` push.
+4. **Green, reviewed, merge.** If a leg legitimately can't run on your machine (app build on Linux),
+   it reports `SKIP` — say so in the PR and the server-side check covers it instead. A gate that
+   fails on `main` itself is a bug to fix first, never a thing to bypass: land a healing PR, then
+   rebase.
+
 ### What CI gates — and what it deliberately doesn't
 
 MOVA runs a **deliberately lean CI**: fast, no-hardware checks guard the point of merge, while heavier

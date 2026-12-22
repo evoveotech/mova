@@ -20,6 +20,7 @@ import tarfile
 import tempfile
 from contextlib import contextmanager
 from datetime import date, datetime
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Iterable
 
@@ -136,7 +137,17 @@ def _validate_twin_map(value: dict, location: str) -> None:
             raise RatchetError(f"{location}: authority.{name} needs count and lowercase SHA-256")
 
 
-def _validate_dispositions(value: dict, location: str) -> None:
+def _is_out_of_scope_reclassification(old: dict, current: dict) -> bool:
+    """True when a disposition is retyped platform_specific -> out_of_scope_twin
+    for the SAME identity — a reclassification, not a new waiver."""
+    return (
+        old.get("type") == "platform_specific"
+        and current.get("type") == "out_of_scope_twin"
+        and old.get("identity") == current.get("identity")
+    )
+
+
+def _validate_dispositions(value: dict, location: str, repo_root: Path | None = None) -> None:
     if value.get("schema_version") != 1 or set(value) != {"schema_version", "dispositions"}:
         raise RatchetError(f"{location}: typed disposition registry keys must be exact")
     dispositions = value.get("dispositions")
@@ -158,6 +169,7 @@ def _validate_dispositions(value: dict, location: str) -> None:
         expected = {
             "experimental": common | {"issue", "reason", "expires_on"},
             "platform_specific": common | {"rationale"},
+            "out_of_scope_twin": common | {"rationale", "twin_path"},
         }.get(disposition_type)
         if expected is None or set(item) != expected:
             missing = "expires_on" if disposition_type == "experimental" and "expires_on" not in item else "keys"
@@ -172,6 +184,28 @@ def _validate_dispositions(value: dict, location: str) -> None:
         platform = item.get("platform")
         if platform not in {"swift", "kotlin"} or not identity.startswith(platform + "\0"):
             raise RatchetError(f"{prefix} platform must match the exact identity")
+        if disposition_type == "out_of_scope_twin" and repo_root is not None:
+            # The named twin must live OUTSIDE the scanned roots — an
+            # out-of-scope declaration is only waived because its counterpart
+            # sits in a layer the ledger does not scan (e.g. the app shell).
+            twin = item["twin_path"]
+            twin_path = Path(twin)
+            if twin_path.is_absolute() or ".." in twin_path.parts:
+                raise RatchetError(f"{prefix} twin_path must stay inside the repository")
+            excluded = (
+                parity_ledger.SWIFT_EXCLUDED_GLOBS
+                if platform == "kotlin"
+                else parity_ledger.KOTLIN_EXCLUDED_GLOBS
+            )
+            if not any(
+                fnmatchcase(twin, glob) or fnmatchcase(twin, glob.replace("/**/", "/"))
+                for glob in excluded
+            ):
+                raise RatchetError(
+                    f"{prefix} twin_path {twin!r} is not under an excluded {platform}-twin path"
+                )
+            if not (repo_root / twin_path).is_file():
+                raise RatchetError(f"{prefix} twin_path {twin!r} does not exist")
         if item["identity_sha256"] != parity_ledger._canonical_sha256(identity):
             raise RatchetError(f"{prefix} identity hash mismatch")
         if not isinstance(reason, str) or len(reason.strip()) < 20:
@@ -346,17 +380,26 @@ def _required_v3_exemptions(
     current_findings: set[str],
 ) -> set[tuple[str, str]]:
     required: set[tuple[str, str]] = set()
-    for name in (
-        "unpaired_files",
-        "unpaired_functions",
-        "unpaired_properties",
-        "unpaired_constants",
-    ):
+    # Explicit kind map, not `name[:-1]` stemming: `unpaired_properties` stems to
+    # `unpaired-propertie`, which validation then rejects — the required kind must
+    # always be one a disposition may declare.
+    add_kinds = {
+        "unpaired_files": "add-unpaired-file",
+        "unpaired_functions": "add-unpaired-function",
+        "unpaired_properties": "add-unpaired-property",
+        "unpaired_constants": "add-unpaired-constant",
+    }
+    remove_kinds = {
+        "function_pairs": "remove-function-pair",
+        "property_pairs": "remove-property-pair",
+        "constant_pairs": "remove-constant-pair",
+    }
+    for name, kind in add_kinds.items():
         for identity in set(current_sets[name]) - set(base_sets[name]):
-            required.add((f"add-{name[:-1].replace('_', '-')}", identity))
-    for name in ("function_pairs", "property_pairs", "constant_pairs"):
+            required.add((kind, identity))
+    for name, kind in remove_kinds.items():
         for identity in set(base_sets[name]) - set(current_sets[name]):
-            required.add((f"remove-{name[:-1].replace('_', '-')}", identity))
+            required.add((kind, identity))
     for identity in current_findings - base_findings:
         required.add(("add-finding", identity))
     return required
@@ -404,6 +447,7 @@ def compare_metadata(
     *,
     offline: bool,
     warnings: list[str] | None = None,
+    repair_stale_base: bool = False,
 ) -> list[str]:
     """Compare current governance metadata with the exact requested base."""
     root = root.resolve()
@@ -440,14 +484,30 @@ def compare_metadata(
         with _base_tree(root, base) as base_root:
             base_sets = parity_ledger.semantic_authority(base_root)
             base_manifest = parity_ledger.authority_manifest(base_sets)
-            if old_map["authority"] != base_manifest:
-                errors.append(
-                    f"{TWIN_MAP_PATH}: base authority cannot be reproduced with the current derivation; migration required"
-                )
             base_scan_map = parity_ledger.build_compact_twin_map(base_root)
             base_scan = parity_ledger.scan(base_root, base_scan_map)
         base_findings = {item.identity for item in base_scan.findings}
         current_findings = {item.identity for item in current_scan.findings}
+        if old_map["authority"] != base_manifest:
+            # --repair-stale-base: accept a base whose checked-in authority no longer
+            # reproduces (an earlier PR moved product source while the gate was not
+            # running) ONLY when the change itself is metadata-only — same product
+            # source, finding identities, counters and dispositions as the exact base.
+            repairable = repair_stale_base and (
+                current_sets == base_sets
+                and current_findings == base_findings
+                and current_scan.counters == base_scan.counters
+                and current_registry["dispositions"] == old_registry["dispositions"]
+            )
+            if repairable:
+                warnings.append(
+                    f"{TWIN_MAP_PATH}: repaired stale base authority; product source, "
+                    "findings, counters and dispositions match the exact base"
+                )
+            else:
+                errors.append(
+                    f"{TWIN_MAP_PATH}: base authority cannot be reproduced with the current derivation; migration required"
+                )
         required = _required_v3_exemptions(
             base_sets,
             current_sets,
@@ -616,13 +676,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--base", help="base ref; defaults durably to origin/main")
     parser.add_argument("--offline", action="store_true", help="skip GitHub issue existence checks")
+    parser.add_argument("--repair-stale-base", action="store_true",
+                        help="accept a stale base authority when the change is metadata-only")
     args = parser.parse_args(argv)
     root = args.root.resolve()
     try:
         base = resolve_base(root, args.base)
         warnings: list[str] = []
         errors = repository_consistency_errors(root, warnings=warnings)
-        errors.extend(compare_metadata(root, base, offline=args.offline, warnings=warnings))
+        errors.extend(compare_metadata(root, base, offline=args.offline, warnings=warnings,
+                                       repair_stale_base=args.repair_stale_base))
         for warning in warnings:
             print(f"WARNING: {warning}", file=sys.stderr)
         return _print_errors(errors)

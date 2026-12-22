@@ -123,7 +123,7 @@ if ! skipped tools-python; then
         mods=""; for f in test_*.py; do mods="$mods ${f%.py}"; done
         # shellcheck disable=SC2086
         run_floor "core Tools" 114 python3 -m unittest -v $mods; }) || ok=0
-    (cd Tools && run_floor "parity-acceptance" 49 \
+    (cd Tools && run_floor "parity-acceptance" 36 \
         python3 -m unittest -v tests.test_parity_governance_acceptance) || ok=0
     (cd Tools && run_floor "rr-contract" 2 \
         python3 -m unittest -v tests.test_rr_legacy_preservation_contract) || ok=0

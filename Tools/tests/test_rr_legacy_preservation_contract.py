@@ -29,7 +29,12 @@ class LegacyScorePreservationContractTests(unittest.TestCase):
         self.assertIn("respRateBpm: snapshot.respRateBpm", persistence)
         self.assertIn("avgSdnn: snapshot.avgSdnn", persistence)
         self.assertIn("for daily in persistedDailies", persistence)
-        self.assertIn("dailyMetrics: persistedDailies", persistence)
+        # The persisted write must still read from the snapshot-applied copy: in the
+        # windowed form that is `persistedDailies` itself or `dailiesByDay`, which is
+        # grouped FROM it — never the unguarded `dailies` input.
+        self.assertIn("Dictionary(grouping: persistedDailies", persistence)
+        self.assertIn("dailyMetrics: preserveUnscoredHistory", persistence)
+        self.assertIn("dailiesByDay[from, default: []] : persistedDailies", persistence)
         self.assertNotIn("dailies[index] = fresh.with(avgHrv:", persistence)
 
         derivations = source[persistence_end:]
