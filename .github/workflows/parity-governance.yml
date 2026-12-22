@@ -51,7 +51,12 @@ concurrency:
 
 jobs:
   parity-governance:
-    runs-on: ubuntu-latest
+    # MOVA's own runner fleet (infra/oracle-cloud); flip back to ubuntu-latest
+    # if the runner is ever offline.
+    runs-on: [self-hosted, oracle]
+    # Same-repo PRs only — fork code must never execute on a private runner.
+    # Fork contributions are gated by the local Tools/check.sh flow + review.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - name: Checkout
         uses: actions/checkout@v5

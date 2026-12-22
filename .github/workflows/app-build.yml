@@ -192,8 +192,8 @@ jobs:
       - name: Verify bundle ID + display name
         if: matrix.scheme == 'MOVAiOS'
         run: |
-          APP=$(find build/dd/Build/Products -maxdepth 3 -name '*.app' -type d | head -1)
-          test -n "$APP" || { echo "::error::.app not found"; exit 1; }
+          APP=$(find build/dd/Build/Products -maxdepth 3 -name '*.app' -type d -path '*iphone*' | head -1)
+          test -n "$APP" || { echo "::error::iOS .app not found"; exit 1; }
           BUNDLE_ID=$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")
           DISPLAY_NAME=$(plutil -extract CFBundleDisplayName raw "$APP/Info.plist")
           echo "Bundle ID:     $BUNDLE_ID"

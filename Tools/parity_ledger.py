@@ -227,8 +227,31 @@ class CallSite:
 def _paths(root: Path, globs: Iterable[str]) -> list[Path]:
     found: set[Path] = set()
     for pattern in globs:
-        found.update(path for path in root.glob(pattern) if path.is_file())
+        found.update(
+            path
+            for path in root.glob(pattern)
+            if path.is_file() and not _is_build_artefact(root, path)
+        )
     return sorted(found)
+
+
+_ARTEFACT_DIRS = {".build", "build"}
+
+
+def _is_build_artefact(root: Path, path: Path) -> bool:
+    """True when a matched path is build output rather than tracked source.
+
+    `**` descends into `.build/checkouts` exactly as into a source tree, and a
+    dependency checkout that carries its own `Sources` directory then matches a
+    production glob — handing declarations callsites they do not really have.
+    The check is on DIRECTORY components only: a file named `build.swift` or a
+    directory like `buildsystem` is source and stays in the scan.
+    """
+    try:
+        parts = path.relative_to(root).parts[:-1]
+    except ValueError:
+        parts = path.parts[:-1]
+    return any(part in _ARTEFACT_DIRS for part in parts)
 
 
 def _relative(root: Path, path: Path) -> str:
@@ -494,7 +517,25 @@ def _mask_kotlin_template_code(text: str) -> str:
     return "".join(out)
 
 
-def _arity(masked: str, opening: int) -> int | None:
+def _arity(masked: str, opening: int, angles_are_brackets: bool = True) -> int | None:
+    """Argument count of the call whose parameter list opens at `opening`.
+
+    `<` is the only genuinely ambiguous character: a generic argument list
+    needs it treated as a bracket, while `a << b` and `a<b` need it as an
+    operator, and no lexical rule separates the two. The ambiguity is resolved
+    by outcome — a strict walk that treats `<`/`>` as brackets, and when that
+    cannot balance, a lossy retry (`angles_are_brackets=False`) that demotes
+    them to ordinary characters. The retry is lossy for a generic carrying a
+    comma (the exposed comma over-counts), so it must only run when the strict
+    walk failed; a call that already balanced never changes arity.
+    """
+    strict = _arity_walk(masked, opening, angles_are_brackets)
+    if strict is None and angles_are_brackets:
+        strict = _arity_walk(masked, opening, False)
+    return strict
+
+
+def _arity_walk(masked: str, opening: int, angles_are_brackets: bool) -> int | None:
     stack: list[str] = []
     pairs = {")": "(", "]": "[", "}": "{", ">": "<"}
     segments = 0
@@ -504,9 +545,15 @@ def _arity(masked: str, opening: int) -> int | None:
         char = masked[i]
         if char == "(" or char == "[" or char == "{":
             stack.append(char)
-        elif char == "<":
-            # Parameter lists use angle brackets for types. Do not treat Kotlin/Swift arrows as generics.
-            if i + 1 >= len(masked) or masked[i + 1] not in "= ":
+        elif char == "<" and angles_are_brackets:
+            # `..<` is Swift's half-open range operator, not a bracket — its `<`
+            # starts the upper bound, so it presents exactly like `Array<Int>`
+            # and must be exempted here rather than left to the lossy retry.
+            # Parameter lists use angle brackets for types. Do not treat
+            # Kotlin/Swift arrows as generics.
+            if masked[max(0, i - 2) : i] == "..":
+                pass
+            elif i + 1 >= len(masked) or masked[i + 1] not in "= ":
                 stack.append(char)
         elif char in pairs:
             if char == ")" and not stack:
@@ -2624,6 +2671,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--bootstrap-map", action="store_true", help="write a fresh inventory map before scanning")
     parser.add_argument("--write-baseline", action="store_true", help="rewrite the baseline with current findings")
     parser.add_argument("--refresh-derived", action="store_true", help="refresh existing derived snapshots only if the ratchet accepts the result")
+    parser.add_argument("--repair-stale-base", action="store_true", help="with --refresh-derived: accept a stale base authority when the change is metadata-only")
     parser.add_argument("--base", default="origin/main", help="exact git ref used to prove debt reductions")
     args = parser.parse_args(argv)
 
@@ -2632,6 +2680,9 @@ def main(argv: list[str] | None = None) -> int:
     baseline_path = args.baseline_path or root / "Tools/parity_ledger_baseline.json"
     if args.bootstrap_map != args.write_baseline:
         print("FAIL --bootstrap-map and --write-baseline must be used together")
+        return 2
+    if args.repair_stale_base and not args.refresh_derived:
+        print("FAIL --repair-stale-base is only meaningful with --refresh-derived")
         return 2
     if args.refresh_derived:
         if args.bootstrap_map or args.write_baseline or args.no_baseline:
@@ -2658,6 +2709,8 @@ def main(argv: list[str] | None = None) -> int:
                 sys.executable, str(Path(__file__).with_name("parity_ratchet.py")),
                 "--root", str(root), "--base", args.base, "--offline",
             ]
+            if args.repair_stale_base:
+                command.append("--repair-stale-base")
             completed = subprocess.run(command, cwd=root, text=True, capture_output=True)
             if completed.returncode:
                 print("FAIL derived refresh rejected; snapshots restored")

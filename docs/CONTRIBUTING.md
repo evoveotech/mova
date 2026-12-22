@@ -312,12 +312,48 @@ personal build. See [`BUILD.md`](BUILD.md) for the signed-bundle recipe and pair
 
 ### Before you push
 
+Verification in MOVA is **local-first**: the same gates CI runs are enforced on your machine
+before a push. [`Tools/check.sh`](../Tools/check.sh) mirrors the CI gates (the cheap always-on
+gates plus the heavy ones, scoped to the paths your diff touches) and the pre-push hook runs it
+on every `git push`. Set it up once per clone:
+
+```bash
+Tools/install-hooks.sh    # git config core.hooksPath .githooks
+Tools/check.sh --quick    # smoke-test the always-on gates
+```
+
+From then on, `git push` is blocked until the gate is green. Run it by hand any time:
+
+```bash
+Tools/check.sh            # diff-scoped: every gate your change would trigger in CI
+Tools/check.sh --all      # the full suite this machine can run
+Tools/check.sh --skip app,server   # drop a leg that genuinely can't run here
+```
+
+Legs the machine can't run report `SKIP` (e.g. the app build on Linux); `MOVA_CHECK_STRICT=1`
+turns skips into failures. `git push --no-verify` / `MOVA_SKIP_CHECK=1` bypass the gate — for
+emergencies only, and say so in the PR. Honest limits: hooks are per-clone, so install it, and
+the legacy-Windows-encoding tools leg has no local equivalent.
+
 - `swift test` passes in every package you touched (and the app's `StrandTests` if you touched the
-  app layer).
+  app layer) — `Tools/check.sh` runs both.
 - `xcodegen generate` has been run if you added or removed files, **but do not commit
   `Strand.xcodeproj/`** — it's gitignored and regenerated from `project.yml`.
 - No new third-party dependency unless it's discussed first. Today the only ones are **GRDB.swift**
   (SQLite) and **ZIPFoundation** (export unzip), both via SwiftPM.
+
+### The merge process
+
+1. **Author** on a feature branch off `main`.
+2. **Gate locally** — `Tools/check.sh` (or just `git push`; the pre-push hook runs it for you). The
+   diff-scoped run executes every gate your change would trigger in CI. A red leg blocks the push.
+3. **Raise the PR** — the PR template's checklist mirrors the gates; tick what you ran. The same
+   checks then run server-side as the merge-time backstop, so nothing merges on a hook that was
+   never installed or a `--no-verify` push.
+4. **Green, reviewed, merge.** If a leg legitimately can't run on your machine (app build on Linux),
+   it reports `SKIP` — say so in the PR and the server-side check covers it instead. A gate that
+   fails on `main` itself is a bug to fix first, never a thing to bypass: land a healing PR, then
+   rebase.
 
 ### What CI gates — and what it deliberately doesn't
 

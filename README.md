@@ -140,6 +140,7 @@ control — whichever band they happen to wear.
 - [Platform status](#platform-status)
 - [Architecture](#architecture)
 - [Quickstart (macOS)](#quickstart-macos)
+- [Contributing](#contributing)
 - [How your data flows](#how-your-data-flows)
 - [Privacy](#privacy)
 - [Attribution](#attribution)
@@ -523,6 +524,25 @@ To explore without an Xcode project, the packages build on their own:
 ```bash
 cd Packages/WhoopProtocol && swift build && swift test
 ```
+
+---
+
+## Contributing
+
+MOVA verifies **local-first**: every gate CI runs is mirrored by
+[`Tools/check.sh`](Tools/check.sh), and a pre-push hook runs it on every `git push`
+so a red pipeline never reaches the remote. One-time setup per clone:
+
+```bash
+Tools/install-hooks.sh    # wire the pre-push gate into this clone
+Tools/check.sh --quick    # smoke-test the always-on gates
+```
+
+`Tools/check.sh` is diff-scoped — it runs every gate your change would trigger in
+CI and skips the rest (see `Tools/check.sh --help` for `--all`, `--skip`, `--base`).
+A push is blocked until the gate is green; the full contributor flow, what each
+gate covers, and the merge process live in
+[`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md#before-you-push).
 
 ---
 

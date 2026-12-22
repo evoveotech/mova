@@ -104,18 +104,28 @@ class RepositoryBaselineTests(unittest.TestCase):
         core = (REPOSITORY / ".github/workflows/tools-python.yml").read_text(
             encoding="utf-8"
         )
+        windows = (REPOSITORY / ".github/workflows/tools-python-windows.yml").read_text(
+            encoding="utf-8"
+        )
         governance = (REPOSITORY / ".github/workflows/parity-governance.yml").read_text(
             encoding="utf-8"
         )
-        self.assertIn("pull_request:\n    branches: [main]\n    paths:", core)
-        core_paths = [
+        # The Linux leg is UNFILTERED on purpose: the core Tools/ suites read
+        # product source (test_home_i18n.py asserts on Swift/Kotlin files), so a
+        # path filter would silence exactly the suites that catch product edits
+        # (#1671, #1691 — see the workflow header). Windows stays filtered: it
+        # only re-runs Tools/linux-capture, which reads nothing outside itself.
+        self.assertIn("pull_request:\n    branches: [main]\n  push:", core)
+        self.assertNotIn("pull_request:\n    branches: [main]\n    paths:", core)
+        self.assertIn("pull_request:\n    branches: [main]\n    paths:", windows)
+        windows_paths = [
             line.strip()[3:-1]
-            for line in core.splitlines()
+            for line in windows.splitlines()
             if line.startswith("      - '")
         ]
         self.assertEqual(
-            ["Tools/**", ".github/workflows/tools-python.yml"] * 2,
-            core_paths,
+            ["Tools/linux-capture/**", ".github/workflows/tools-python-windows.yml"] * 2,
+            windows_paths,
         )
         self.assertNotIn("unittest discover -s tests", core)
         self.assertIn("pull_request:\n    branches: [main]\n    paths:", governance)
@@ -134,7 +144,9 @@ class RepositoryBaselineTests(unittest.TestCase):
             ] * 2,
             governance_paths,
         )
-        self.assertIn("Tools/**", core_paths)
+        # Unfiltered means every governance tool path (Tools/parity_*, Tools/tests,
+        # issue_ref) is covered by the core job on every PR — the property the
+        # old filter assertion existed to guarantee.
         self.assertTrue(
             all(
                 path.startswith("Tools/")
