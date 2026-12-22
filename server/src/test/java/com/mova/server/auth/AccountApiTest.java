@@ -19,15 +19,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
- * Integration tests for the user-initiated right-to-erasure endpoint
- * ({@code DELETE /api/v1/account}). Proves GDPR Art. 17 behavior:
+ * Integration tests for the account endpoints:
  * <ul>
- *   <li>Account becomes {@code DELETED}.</li>
- *   <li>PII (email) is anonymized to {@code deleted-<uuid>@erased.mova.app}.</li>
- *   <li>All sessions (refresh tokens) are revoked.</li>
- *   <li>A {@code USER}-actor audit row is written.</li>
- *   <li>The per-user envelope-encryption DEK is removed (cryptographic erasure).</li>
- *   <li>A second deletion is safe (idempotent — does not throw).</li>
+ *   <li>{@code GET /api/v1/account} — unified-profile spec §3.1 account info +
+ *       provider visibility (email, displayName, emailVerified, providers,
+ *       hasPassword).</li>
+ *   <li>{@code DELETE /api/v1/account} — user-initiated right-to-erasure.
+ *       Proves GDPR Art. 17 behavior: account becomes {@code DELETED}, PII is
+ *       anonymized, sessions revoked, a {@code USER}-actor audit row written,
+ *       the per-user DEK removed, and a second call does not 500.</li>
  * </ul>
  */
 @AutoConfigureMockMvc
@@ -36,6 +36,13 @@ class AccountApiTest extends BaseIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate jdbc;
+
+    /** Unique-per-run address — the test DB is persistent, so fixed emails
+     *  collide on re-run for accounts that stay alive. */
+    private static String uniqueEmail(String base) {
+        return base.replace("@",
+                "+" + UUID.randomUUID().toString().replace("-", "").substring(0, 8) + "@");
+    }
 
     private String[] registerAndGetTokens(String email) throws Exception {
         String body = json.writeValueAsString(Map.of("email", email, "password", "supersecret",
@@ -116,5 +123,73 @@ class AccountApiTest extends BaseIntegrationTest {
                         .header("Authorization", "Bearer " + accessToken))
                 .andReturn().getResponse().getStatus();
         assertTrue(status < 500, "second deletion must not cause a server error, got: " + status);
+    }
+
+    // == GET /api/v1/account — provider visibility (unified-profile spec §3.1) ==
+
+    @Test
+    void getAccount_passwordOnlyUser_returnsEmptyProvidersAndHasPassword() throws Exception {
+        String email = uniqueEmail("acct-info@mova.app");
+        String[] tokens = registerAndGetTokens(email);
+        UUID userId = jdbc.queryForObject(
+                "SELECT id FROM user_account WHERE email = ?", UUID.class, email);
+
+        mvc.perform(get("/api/v1/account")
+                        .header("Authorization", "Bearer " + tokens[0]))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(email))
+                .andExpect(jsonPath("$.displayName").doesNotExist())
+                .andExpect(jsonPath("$.emailVerified").value(false))
+                .andExpect(jsonPath("$.providers").isArray())
+                .andExpect(jsonPath("$.providers.length()").value(0))
+                .andExpect(jsonPath("$.hasPassword").value(true));
+    }
+
+    @Test
+    void getAccount_linkedOauthConnections_returnsDistinctProviders() throws Exception {
+        String email = uniqueEmail("acct-prov@mova.app");
+        String[] tokens = registerAndGetTokens(email);
+        UUID userId = jdbc.queryForObject(
+                "SELECT id FROM user_account WHERE email = ?", UUID.class, email);
+
+        // Two providers + a duplicate provider row must collapse via DISTINCT.
+        String nonce = UUID.randomUUID().toString().substring(0, 8);
+        jdbc.update("INSERT INTO oauth_connection (user_id, provider, provider_user_id) VALUES (?, 'google', ?)",
+                userId, "g-" + nonce);
+        jdbc.update("INSERT INTO oauth_connection (user_id, provider, provider_user_id) VALUES (?, 'apple', ?)",
+                userId, "a-" + nonce);
+        jdbc.update("INSERT INTO oauth_connection (user_id, provider, provider_user_id) VALUES (?, 'google', ?)",
+                userId, "g2-" + nonce);
+
+        mvc.perform(get("/api/v1/account")
+                        .header("Authorization", "Bearer " + tokens[0]))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.providers.length()").value(2))
+                .andExpect(jsonPath("$.providers[0]").value("apple"))
+                .andExpect(jsonPath("$.providers[1]").value("google"))
+                .andExpect(jsonPath("$.hasPassword").value(true));
+    }
+
+    @Test
+    void getAccount_noPasswordCredential_reportsHasPasswordFalse() throws Exception {
+        String email = uniqueEmail("acct-nopw@mova.app");
+        String[] tokens = registerAndGetTokens(email);
+        UUID userId = jdbc.queryForObject(
+                "SELECT id FROM user_account WHERE email = ?", UUID.class, email);
+        jdbc.update("UPDATE user_account SET password_hash = NULL WHERE id = ?", userId);
+        jdbc.update("INSERT INTO oauth_connection (user_id, provider, provider_user_id) VALUES (?, 'apple', ?)",
+                userId, "a-" + UUID.randomUUID().toString().substring(0, 8));
+
+        mvc.perform(get("/api/v1/account")
+                        .header("Authorization", "Bearer " + tokens[0]))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.providers[0]").value("apple"))
+                .andExpect(jsonPath("$.hasPassword").value(false));
+    }
+
+    @Test
+    void getAccount_unauthenticated_isRejected() throws Exception {
+        mvc.perform(get("/api/v1/account"))
+                .andExpect(status().isForbidden());
     }
 }

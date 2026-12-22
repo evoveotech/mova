@@ -1,5 +1,6 @@
 package com.mova.server.admin.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mova.server.admin.dto.DataExportResponse;
 import com.mova.server.admin.dto.UserActionRequest;
 import com.mova.server.admin.dto.UserDetail;
@@ -7,6 +8,7 @@ import com.mova.server.auth.entity.RefreshToken;
 import com.mova.server.auth.entity.UserAccount;
 import com.mova.server.auth.repository.RefreshTokenRepository;
 import com.mova.server.auth.repository.UserAccountRepository;
+import com.mova.server.security.crypto.EnvelopeEncryptionService;
 import com.mova.server.sync.registry.TableRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +30,8 @@ public class UserManagementService {
     private final PasswordEncoder passwordEncoder;
     private final JdbcTemplate jdbc;
     private final TableRegistry registry;
+    private final EnvelopeEncryptionService envelope;
+    private final ObjectMapper objectMapper;
 
     public UserDetail getUserDetail(UUID userId) {
         UserAccount user = userRepo.findById(userId)
@@ -191,6 +195,27 @@ public class UserManagementService {
 
         export.put("tableCounts", tableCounts);
         export.put("data", tableData);
+
+        // Unified profile (V18): a single envelope-encrypted document, not a
+        // sync table — include it DECRYPTED (same treatment as the BYTEA
+        // payloads SyncService decrypts on pull; the export must show the
+        // document, not ciphertext). A soft-deleted user's DEK is already gone,
+        // in which case decryption fails and the profile is simply omitted —
+        // cryptographic erasure working as intended.
+        try {
+            byte[] ct = jdbc.query(
+                    "SELECT payload_encrypted FROM user_profile WHERE user_id = ?",
+                    rs -> rs.next() ? rs.getBytes("payload_encrypted") : null,
+                    userId);
+            if (ct != null) {
+                export.put("profile",
+                        objectMapper.readValue(envelope.decrypt(userId, ct), Map.class));
+                tableCounts.put("user_profile", 1L);
+            }
+        } catch (Exception e) {
+            log.warn("Failed to export user_profile for user {}: {}", userId, e.getMessage());
+        }
+
         export.put("exportedAt", Instant.now().toString());
 
         long totalRows = tableCounts.values().stream().mapToLong(Long::longValue).sum();

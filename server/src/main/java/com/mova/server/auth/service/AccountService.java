@@ -2,6 +2,11 @@ package com.mova.server.auth.service;
 
 import com.mova.server.admin.dto.UserDetail;
 import com.mova.server.admin.service.UserManagementService;
+import com.mova.server.auth.dto.AccountInfoResponse;
+import com.mova.server.auth.entity.OAuthConnection;
+import com.mova.server.auth.entity.UserAccount;
+import com.mova.server.auth.repository.OAuthConnectionRepository;
+import com.mova.server.auth.repository.UserAccountRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -10,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -31,6 +37,30 @@ public class AccountService {
 
     private final UserManagementService userManagement;
     private final JdbcTemplate jdbc;
+    private final UserAccountRepository userRepo;
+    private final OAuthConnectionRepository oauthRepo;
+
+    /**
+     * {@code GET /api/v1/account} — account info plus sign-in provider
+     * visibility (unified-profile spec §3.1). {@code providers} is the
+     * distinct, sorted set of linked {@code oauth_connection} providers;
+     * {@code hasPassword} reflects a password credential existing at all.
+     */
+    public AccountInfoResponse getAccountInfo(UUID userId) {
+        UserAccount user = userRepo.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+        List<String> providers = oauthRepo.findByUserId(userId).stream()
+                .map(OAuthConnection::getProvider)
+                .distinct()
+                .sorted()
+                .toList();
+        return new AccountInfoResponse(
+                user.getEmail(),
+                user.getDisplayName(),
+                user.getEmailVerifiedAt() != null,
+                providers,
+                user.getPasswordHash() != null);
+    }
 
     @Transactional
     public UserDetail softDeleteSelf(UUID userId, String reason) {
