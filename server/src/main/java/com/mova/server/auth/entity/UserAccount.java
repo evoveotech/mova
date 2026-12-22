@@ -25,6 +25,8 @@ public class UserAccount {
 
     private String status;           // ACTIVE, SUSPENDED, BANNED, DELETED
 
+    private Instant emailVerifiedAt; // NULL until mailbox control is proven
+
     private java.time.Instant deletedAt;
 
     private java.time.Instant suspendedAt;

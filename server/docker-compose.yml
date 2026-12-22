@@ -39,6 +39,13 @@ services:
       SYNC_DEFAULT_QUOTA_ROWS: ${SYNC_DEFAULT_QUOTA_ROWS:-100000}
       JSON_LOGS_ENABLED: ${JSON_LOGS_ENABLED:-true}
       MOVA_ENV: ${MOVA_ENV:-prod}
+      MOVA_MAIL_ENABLED: ${MOVA_MAIL_ENABLED:-false}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MOVA_MAIL_FROM: ${MOVA_MAIL_FROM:-MOVA <no-reply@mova.local>}
+      MOVA_PUBLIC_BASE_URL: ${MOVA_PUBLIC_BASE_URL:-http://localhost:8080}
     ports:
       - "${SERVER_PORT:-8080}:8080"
     healthcheck:

@@ -59,6 +59,15 @@ All settings are environment-variable driven (see `application.yml`):
 | `SYNC_DEFAULT_QUOTA_ROWS` | `100000` | Default per-user row limit |
 | `SYNC_SUPPORTED_VERSIONS` | `1.0` | Accepted `MOVA-Sync-Version` values (others → 406) |
 | `SYNC_MAX_UPLOAD_BYTES` | `4194304` | Upload body cap (spec §3: 4 MiB) |
+| `MOVA_MAIL_ENABLED` | `false` | Send transactional mail via SMTP; `false` logs codes/links instead |
+| `MAIL_HOST` / `MAIL_PORT` | — / `587` | SMTP relay host and port (STARTTLS) |
+| `MAIL_USERNAME` / `MAIL_PASSWORD` | *(empty)* | SMTP credentials |
+| `MOVA_MAIL_FROM` | `MOVA <no-reply@mova.local>` | From header for outbound mail |
+| `MOVA_PUBLIC_BASE_URL` | `http://localhost:8080` | Public origin used in verify/reset links |
+| `VERIFY_CODE_TTL_MINUTES` | `10` | Verification code/link lifetime |
+| `VERIFY_RESEND_COOLDOWN_SECONDS` | `60` | Minimum gap between resends per account |
+| `VERIFY_MAX_DAILY_EMAILS` | `5` | Max verification mails per account per day |
+| `VERIFY_MAX_ATTEMPTS` | `5` | Wrong-code tries before the code is burned |
 
 ### Docker
 
@@ -84,11 +93,17 @@ docker run -p 8080:8080 \
 | `POST` | `/api/v1/auth/refresh` | `{refreshToken}` | Rotate tokens; old refresh revoked |
 | `POST` | `/api/v1/auth/logout` | `{refreshToken}` | Revoke refresh token |
 | `POST` | `/api/v1/auth/change-password` | `{currentPassword, newPassword}` | Change password (auth'd); revokes all sessions |
-| `POST` | `/api/v1/auth/password/forgot` | `{email}` | Issue password-reset token |
-| `POST` | `/api/v1/auth/password/reset` | `{resetToken, newPassword}` | Reset password; revokes all sessions |
+| `POST` | `/api/v1/auth/password/forgot` | `{email}` | Email a reset link (`/reset-password.html?token=…`, 15-min JWT) — always 204 |
+| `POST` | `/api/v1/auth/password/reset` | `{resetToken, newPassword}` | Reset password; revokes all sessions; marks email verified (mailbox control proven) |
+| `POST` | `/api/v1/auth/email/verify` | `{email, code}` | Verify email with the 6-digit code → 204; invalid/expired → 400 |
+| `GET` | `/api/v1/auth/email/confirm?token=…` | — | Verify via link; 302 → `/verify-email.html?status=success|invalid` |
+| `POST` | `/api/v1/auth/email/resend` | `{email}` | Resend code+link (60s cooldown, 5/day); always 204 |
 | `DELETE` | `/api/v1/account` | — | GDPR Art. 17 soft-delete (auth'd) |
 
-All auth endpoints return `{userId, email, displayName, accessToken, refreshToken}`.
+All auth endpoints return `{userId, email, displayName, accessToken, refreshToken, emailVerified}`.
+`emailVerified` is `false` for password-registered accounts until the code/link
+is confirmed; OAuth accounts are verified when the provider's signed ID token
+asserts the email.
 Authentication failures return `401` so clients can distinguish them from `400`
 request-validation errors (docs/SYNC_PROTOCOL.md §1.2).
 

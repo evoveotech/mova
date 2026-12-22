@@ -4,6 +4,7 @@ import com.mova.server.auth.dto.*;
 import com.mova.server.auth.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -55,6 +56,26 @@ public class AuthController {
     @PostMapping("/password/reset")
     public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest req) {
         authService.resetPassword(req);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/email/verify")
+    public ResponseEntity<Void> verifyEmail(@Valid @RequestBody VerifyEmailRequest req) {
+        authService.verifyEmail(req);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/email/confirm")
+    public ResponseEntity<Void> confirmEmail(@RequestParam String token) {
+        String status = authService.verifyEmailLink(token) ? "success" : "invalid";
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .location(java.net.URI.create("/verify-email.html?status=" + status))
+                .build();
+    }
+
+    @PostMapping("/email/resend")
+    public ResponseEntity<Void> resendVerification(@Valid @RequestBody ResendVerificationRequest req) {
+        authService.resendVerification(req);
         return ResponseEntity.noContent().build();
     }
 }

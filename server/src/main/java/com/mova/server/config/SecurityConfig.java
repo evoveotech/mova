@@ -74,6 +74,8 @@ public class SecurityConfig {
                 .requestMatchers("/index.html").permitAll()
                 .requestMatchers("/privacy.html").permitAll()
                 .requestMatchers("/terms.html").permitAll()
+                .requestMatchers("/verify-email.html").permitAll()
+                .requestMatchers("/reset-password.html").permitAll()
                 .requestMatchers("/api/v1/admin/auth/login").permitAll()
                 .requestMatchers("/swagger-ui/**").permitAll()
                 .requestMatchers("/swagger-ui.html").permitAll()

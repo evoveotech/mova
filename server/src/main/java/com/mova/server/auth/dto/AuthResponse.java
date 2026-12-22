@@ -7,5 +7,6 @@ public record AuthResponse(
         String email,
         String displayName,
         String accessToken,
-        String refreshToken
+        String refreshToken,
+        boolean emailVerified
 ) {}

@@ -32,6 +32,8 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final OAuthTokenVerifier oauthTokenVerifier;
+    private final EmailVerificationService emailVerificationService;
+    private final MailService mailService;
 
     @Transactional
     public AuthResponse register(RegisterRequest req) {
@@ -49,6 +51,13 @@ public class AuthService {
                 .consentedAt(Instant.now())
                 .build();
         user = userRepo.save(user);
+        // Best-effort: a mail hiccup must not fail registration — the user can
+        // always hit /email/resend.
+        try {
+            emailVerificationService.issue(user);
+        } catch (RuntimeException e) {
+            log.error("Could not issue verification for {}: {}", user.getEmail(), e.getMessage());
+        }
         return issueTokens(user);
     }
 
@@ -80,9 +89,11 @@ public class AuthService {
         if (existing.isPresent()) {
             user = userRepo.findById(existing.get().getUserId())
                     .orElseThrow(() -> new IllegalStateException("OAuth connection references missing user"));
+            markVerifiedIfProviderAsserted(user, verified);
         } else {
             if (email != null && !email.isBlank() && userRepo.existsByEmail(email)) {
                 user = userRepo.findByEmail(email).orElseThrow();
+                markVerifiedIfProviderAsserted(user, verified);
             } else {
                 // New account via OAuth — same consent requirement as password
                 // registration (GDPR Art 9(2)(a)); a sign-in to an existing
@@ -100,6 +111,10 @@ public class AuthService {
                         .privacyVersion(req.acceptedPrivacyVersion())
                         .ageAttested(true)
                         .consentedAt(Instant.now())
+                        // The provider's signed ID token asserts the mailbox —
+                        // treat that as verification. A client-supplied fallback
+                        // email (verified.email() == null) is not asserted.
+                        .emailVerifiedAt(verified.email() != null ? Instant.now() : null)
                         .build();
                 user = userRepo.save(user);
             }
@@ -163,14 +178,14 @@ public class AuthService {
         refreshRepo.deleteByUserId(userId);
     }
 
-    public String forgotPassword(ForgotPasswordRequest req) {
+    public void forgotPassword(ForgotPasswordRequest req) {
         Optional<UserAccount> userOpt = userRepo.findByEmail(normalizeEmail(req.email()));
-        if (userOpt.isEmpty()) return null;
+        if (userOpt.isEmpty()) return;
         UserAccount user = userOpt.get();
-        if ("DELETED".equals(user.getStatus())) return null;
+        if ("DELETED".equals(user.getStatus())) return;
+        if (user.getPasswordHash() == null) return; // OAuth-only account: nothing to reset
         String resetToken = jwtService.generatePasswordResetToken(user.getId());
-        log.info("Password reset token generated for user {}", user.getEmail());
-        return resetToken;
+        mailService.sendPasswordResetEmail(user.getEmail(), resetToken);
     }
 
     @Transactional
@@ -187,8 +202,36 @@ public class AuthService {
             throw new UnauthorizedException("Account is deleted");
         }
         user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
+        // The reset link went to the mailbox: reaching this point proves
+        // mailbox control, so mark the address verified. Any pre-hijack state
+        // is cleared — the attacker's password is replaced and their sessions
+        // are revoked below.
+        if (user.getEmailVerifiedAt() == null) {
+            user.setEmailVerifiedAt(Instant.now());
+        }
         userRepo.save(user);
         refreshRepo.deleteByUserId(userId);
+    }
+
+    public void verifyEmail(VerifyEmailRequest req) {
+        emailVerificationService.verifyByCode(req.email(), req.code());
+    }
+
+    public boolean verifyEmailLink(String token) {
+        if (token == null || token.isBlank()) return false;
+        return emailVerificationService.verifyByLink(token);
+    }
+
+    public void resendVerification(ResendVerificationRequest req) {
+        emailVerificationService.resend(req.email());
+    }
+
+    private void markVerifiedIfProviderAsserted(UserAccount user, OAuthTokenVerifier.VerifiedToken verified) {
+        if (verified.email() == null || user.getEmailVerifiedAt() != null) return;
+        if (normalizeEmail(verified.email()).equals(user.getEmail())) {
+            user.setEmailVerifiedAt(Instant.now());
+            userRepo.save(user);
+        }
     }
 
     private AuthResponse issueTokens(UserAccount user) {
@@ -201,7 +244,8 @@ public class AuthService {
                 .expiresAt(Instant.now().plus(jwtService.getRefreshTokenTtl()))
                 .revoked(false)
                 .build());
-        return new AuthResponse(user.getId(), user.getEmail(), user.getDisplayName(), access, refresh);
+        return new AuthResponse(user.getId(), user.getEmail(), user.getDisplayName(), access, refresh,
+                user.getEmailVerifiedAt() != null);
     }
 
     private static String normalizeEmail(String email) {

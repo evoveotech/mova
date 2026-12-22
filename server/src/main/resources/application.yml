@@ -47,6 +47,26 @@ spring:
     exclude:
       - org.springframework.boot.autoconfigure.security.oauth2.client.OAuth2ClientAutoConfiguration
 
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          # STARTTLS for submission ports (587); set MAIL_SSL=true with port
+          # 465 for implicit-TLS relays — transport is never plaintext either way.
+          starttls:
+            enable: ${MAIL_STARTTLS:true}
+            required: ${MAIL_STARTTLS:true}
+          ssl:
+            enable: ${MAIL_SSL:false}
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
+
 management:
   endpoints:
     web:
@@ -87,6 +107,18 @@ mova:
   logging:
     json-enabled: ${JSON_LOGS_ENABLED:false}
   env: ${MOVA_ENV:dev}
+  mail:
+    # Master switch. When false, no SMTP is attempted and verification/reset
+    # codes are written to the app log instead (local dev default).
+    enabled: ${MOVA_MAIL_ENABLED:false}
+    from: ${MOVA_MAIL_FROM:MOVA <no-reply@mova.local>}
+    # Public origin used to build verify/reset links in outbound mail.
+    public-base-url: ${MOVA_PUBLIC_BASE_URL:http://localhost:8080}
+  verification:
+    code-ttl-minutes: ${VERIFY_CODE_TTL_MINUTES:10}
+    resend-cooldown-seconds: ${VERIFY_RESEND_COOLDOWN_SECONDS:60}
+    max-daily-emails: ${VERIFY_MAX_DAILY_EMAILS:5}
+    max-attempts: ${VERIFY_MAX_ATTEMPTS:5}
   sync:
     max-batch-size: 5000
     default-page-size: 1000
