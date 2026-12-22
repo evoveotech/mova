@@ -1,5 +1,13 @@
 import Foundation
 
+extension Notification.Name {
+    /// Posted after a sync pass lands pulled rows in the local store —
+    /// listeners (AppModel) rebuild their read models so the new data shows
+    /// without a relaunch. Android needs no analogue: Room flows emit on the
+    /// table writes directly.
+    static let movaHostedSyncApplied = Notification.Name("movaHostedSyncApplied")
+}
+
 /// UI-facing orchestrator for hosted sync: owns the `SyncAuthManager`
 /// credentials, lazily builds the `SyncHttpClient` once a server URL is set,
 /// and drives `SyncCoordinator` passes. Local-first stays intact — with no
@@ -240,6 +248,9 @@ final class HostedSyncStore: ObservableObject {
         lastSyncAt = now
         lastSummary = summary
         UserDefaults.standard.set(now.timeIntervalSince1970, forKey: lastSyncKey)
+        if !summary.pulled.isEmpty {
+            NotificationCenter.default.post(name: .movaHostedSyncApplied, object: summary)
+        }
         return summary
     }
 
