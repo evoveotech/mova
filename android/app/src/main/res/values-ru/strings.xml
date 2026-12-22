@@ -3180,4 +3180,12 @@
     <string name="terms_point_independent_head">Независимый проект: не аффилирован ни с одним производителем устройств</string>
     <string name="terms_point_tos_body">Используйте только с устройством, которым вы владеете, для чтения собственных данных. Решение об использовании (и любые последствия для вашего аккаунта, подписки, самого устройства или его гарантии) принимаете вы, и риск несёте только вы.</string>
     <string name="terms_point_tos_head">Использование MOVA может нарушать условия обслуживания производителя вашего устройства</string>
+    <string name="sync_verify_title">Подтвердите электронную почту</string>
+    <string name="sync_verify_blurb">Мы отправили 6-значный код на вашу электронную почту — введите его ниже. Срок действия — 10 минут.</string>
+    <string name="sync_verify_code">Код подтверждения</string>
+    <string name="sync_verify">Подтвердить</string>
+    <string name="sync_verifying">Проверка…</string>
+    <string name="sync_verify_resend">Отправить код повторно</string>
+    <string name="sync_verify_sent">Код отправлен — проверьте входящие.</string>
+    <string name="sync_verified">Почта подтверждена.</string>
 </resources>

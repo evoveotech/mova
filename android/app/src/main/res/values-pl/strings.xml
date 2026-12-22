@@ -3180,4 +3180,12 @@
     <string name="terms_point_independent_head">Niezależny: brak powiązań z producentami urządzeń</string>
     <string name="terms_point_tos_body">Używaj wyłącznie z urządzeniem, którego jesteś właścicielem, aby odczytywać własne dane. Decyzja o użytkowaniu (i wszelkie skutki dla konta, subskrypcji, samego urządzenia lub jego gwarancji) należy do Ciebie i ryzyko ponosisz wyłącznie Ty.</string>
     <string name="terms_point_tos_head">Korzystanie z MOVA może naruszać Warunki świadczenia usług producenta Twojego urządzenia</string>
+    <string name="sync_verify_title">Zweryfikuj e-mail</string>
+    <string name="sync_verify_blurb">Wysłaliśmy 6-cyfrowy kod na Twój e-mail — wpisz go poniżej. Wygasa za 10 minut.</string>
+    <string name="sync_verify_code">Kod weryfikacyjny</string>
+    <string name="sync_verify">Zweryfikuj</string>
+    <string name="sync_verifying">Weryfikowanie…</string>
+    <string name="sync_verify_resend">Wyślij kod ponownie</string>
+    <string name="sync_verify_sent">Kod wysłany — sprawdź skrzynkę odbiorczą.</string>
+    <string name="sync_verified">E-mail zweryfikowany.</string>
 </resources>

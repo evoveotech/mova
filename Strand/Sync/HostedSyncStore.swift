@@ -18,6 +18,7 @@ final class HostedSyncStore: ObservableObject {
     @Published private(set) var phase: Phase = .signedOut
     @Published private(set) var email: String?
     @Published private(set) var displayName: String?
+    @Published private(set) var emailVerified = false
     @Published private(set) var serverURL: String
     @Published private(set) var lastSyncAt: Date?
     @Published private(set) var lastSummary: SyncSummary?
@@ -38,6 +39,7 @@ final class HostedSyncStore: ObservableObject {
         self.serverURL = auth.serverURL ?? ""
         self.email = auth.userEmail
         self.displayName = auth.displayName
+        self.emailVerified = auth.emailVerified
         let last = UserDefaults.standard.double(forKey: lastSyncKey)
         if last > 0 { self.lastSyncAt = Date(timeIntervalSince1970: last) }
         if auth.isConfigured {
@@ -58,6 +60,7 @@ final class HostedSyncStore: ObservableObject {
         serverURL = auth.serverURL ?? ""
         email = auth.userEmail
         displayName = auth.displayName
+        emailVerified = auth.emailVerified
         if auth.isConfigured {
             phase = .signedIn
             rebuildClient()
@@ -147,6 +150,7 @@ final class HostedSyncStore: ObservableObject {
     private func finishSignIn(_ resp: SyncAuthResponse) {
         self.email = auth.userEmail
         self.displayName = auth.displayName ?? resp.displayName
+        self.emailVerified = resp.emailVerified ?? false
         phase = .signedIn
         notice = nil
         Task { _ = await syncNow() }   // first pull lands companion-device data
@@ -193,6 +197,35 @@ final class HostedSyncStore: ObservableObject {
         }
     }
 
+    /// Submits the 6-digit code mailed at sign-up/resend. On success the
+    /// account flips to verified and the verify card hides itself.
+    @discardableResult
+    func verifyEmail(code: String) async -> String? {
+        guard let client = clientForAuth() else { return "Enter the sync server address first." }
+        guard let account = auth.userEmail else { return "No account email on file." }
+        do {
+            try await client.verifyEmail(email: account, code: code.trimmingCharacters(in: .whitespacesAndNewlines))
+            emailVerified = true
+            return nil
+        } catch {
+            return friendly(error)
+        }
+    }
+
+    /// Re-mails the verification code. Server rate-caps resends; the response
+    /// is intentionally opaque (204 even for unknown emails).
+    @discardableResult
+    func resendVerification() async -> String? {
+        guard let client = clientForAuth() else { return "Enter the sync server address first." }
+        guard let account = auth.userEmail else { return "No account email on file." }
+        do {
+            try await client.resendVerification(email: account)
+            return nil
+        } catch {
+            return friendly(error)
+        }
+    }
+
     // MARK: - Sync
 
     /// One full upload→pull pass. Safe to call while signed out (returns a
@@ -233,6 +266,7 @@ final class HostedSyncStore: ObservableObject {
         phase = .signedOut
         email = nil
         displayName = nil
+        emailVerified = false
         lastSummary = nil
     }
 

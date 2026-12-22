@@ -31,6 +31,8 @@ class HostedSyncController(context: Context) {
         private set
     var signedIn by mutableStateOf(auth.isConfigured)
         private set
+    var emailVerified by mutableStateOf(auth.emailVerified)
+        private set
     var busy by mutableStateOf(false)
         private set
     var lastSyncAtMs by mutableLongStateOf(prefs.getLong(KEY_LAST_SYNC, 0L))
@@ -100,6 +102,7 @@ class HostedSyncController(context: Context) {
     private fun finishSignIn() {
         email = auth.userEmail
         displayName = auth.displayName
+        emailVerified = auth.emailVerified
         signedIn = true
     }
 
@@ -129,6 +132,34 @@ class HostedSyncController(context: Context) {
     suspend fun forgotPassword(email: String): String? {
         val client = clientForAuth() ?: return "Enter the sync server address first."
         return client.forgotPassword(email.trim()).fold(
+            onSuccess = { null },
+            onFailure = { friendly(it) },
+        )
+    }
+
+    /** Submits the 6-digit code mailed at sign-up/resend. On success the
+     *  account flips to verified and the verify card hides itself. */
+    suspend fun verifyEmail(code: String): String? {
+        val client = clientForAuth() ?: return "Enter the sync server address first."
+        val account = auth.userEmail ?: return "No account email on file."
+        busy = true
+        val result = client.verifyEmail(account, code.trim())
+        busy = false
+        return result.fold(
+            onSuccess = {
+                emailVerified = true
+                null
+            },
+            onFailure = { friendly(it) },
+        )
+    }
+
+    /** Re-mails the verification code. Server rate-caps resends; the response
+     *  is intentionally opaque (204 even for unknown emails). */
+    suspend fun resendVerification(): String? {
+        val client = clientForAuth() ?: return "Enter the sync server address first."
+        val account = auth.userEmail ?: return "No account email on file."
+        return client.resendVerification(account).fold(
             onSuccess = { null },
             onFailure = { friendly(it) },
         )
@@ -178,6 +209,7 @@ class HostedSyncController(context: Context) {
         signedIn = false
         email = null
         displayName = null
+        emailVerified = false
         lastUploaded = null
         lastPulled = null
         lastErrorCount = 0

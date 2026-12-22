@@ -30,6 +30,9 @@ struct HostedSyncView: View {
     @State private var showChangePassword = false
     @State private var currentPassword = ""
     @State private var newPassword = ""
+    @State private var verifyCode = ""
+    @State private var verifyError: String?
+    @State private var verifyInfo: String?
 
     private enum Mode { case signIn, signUp }
 
@@ -45,6 +48,7 @@ struct HostedSyncView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: MovaMetrics.sectionSpacing) {
                     if store.isSignedIn {
+                        if !store.emailVerified { verifyCard }
                         accountCard
                         deviceCard
                         syncCard
@@ -218,6 +222,66 @@ struct HostedSyncView: View {
     }
 
     // MARK: - Signed in
+
+    /// Mailbox-control prompt — stays up until the emailed code/link is
+    /// confirmed (or OAuth asserted the address). The digit-only, 6-char
+    /// Binding is the cross-OS equivalent of Android's `isDigit().take(6)`
+    /// filter without relying on a post-iOS-17 `onChange` overload.
+    private var verifyCard: some View {
+        SyncSectionCard(icon: "envelope.badge",
+                   title: "Verify your email",
+                   blurb: "We sent a 6-digit code to your email — enter it below. It expires in 10 minutes.") {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                TextField("Verification code", text: Binding(
+                    get: { verifyCode },
+                    set: { verifyCode = String($0.filter(\.isNumber).prefix(6)) }
+                ))
+                .syncFieldChrome()
+                #if os(iOS)
+                .keyboardType(.numberPad)
+                #endif
+
+                if let verifyError {
+                    Text(verifyError)
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.statusCritical)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let verifyInfo {
+                    Text(verifyInfo)
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.accent)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                MovaButton(store.isBusy ? "Verifying…" : "Verify",
+                           systemImage: "checkmark.seal", kind: .primary, fullWidth: true) {
+                    Task {
+                        verifyError = nil; verifyInfo = nil
+                        if let failure = await store.verifyEmail(code: verifyCode) {
+                            verifyError = failure
+                        } else {
+                            verifyCode = ""
+                            info = "Email verified."
+                        }
+                    }
+                }
+                .disabled(verifyCode.count != 6 || store.isBusy)
+
+                MovaButton("Resend code", kind: .tertiary) {
+                    Task {
+                        verifyError = nil; verifyInfo = nil
+                        if let failure = await store.resendVerification() {
+                            verifyError = failure
+                        } else {
+                            verifyInfo = "Code sent — check your inbox."
+                        }
+                    }
+                }
+                .disabled(store.isBusy)
+            }
+        }
+    }
 
     private var accountCard: some View {
         SyncSectionCard(icon: "person.crop.circle", title: "Account",

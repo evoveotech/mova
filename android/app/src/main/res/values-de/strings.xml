@@ -3173,4 +3173,12 @@
     <string name="onboarding_none_title">Kein Wearable nötig.</string>
     <string name="onboarding_none_body">MOVA erstellt dein Bild auch aus verbundenen Apps und Importen – WHOOP, Oura, Fitbit, Garmin, Health Connect und mehr. Du wählst deine Quellen in wenigen Schritten. Tippe auf Weiter, wenn du bereit bist.</string>
     <string name="l10n_app_changelog_one_mova_account_every_device_the_812f7c81">Ein MOVA-Konto, alle Geräte — die erste Version</string>
+    <string name="sync_verify_title">E-Mail bestätigen</string>
+    <string name="sync_verify_blurb">Wir haben einen 6-stelligen Code an deine E-Mail gesendet — gib ihn unten ein. Er läuft in 10 Minuten ab.</string>
+    <string name="sync_verify_code">Bestätigungscode</string>
+    <string name="sync_verify">Bestätigen</string>
+    <string name="sync_verifying">Wird bestätigt…</string>
+    <string name="sync_verify_resend">Code erneut senden</string>
+    <string name="sync_verify_sent">Code gesendet — prüfe deinen Posteingang.</string>
+    <string name="sync_verified">E-Mail bestätigt.</string>
 </resources>

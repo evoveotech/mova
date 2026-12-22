@@ -14,11 +14,11 @@ actor SyncHttpClient {
     private let config: SyncConfig
     private let session: URLSession
 
-    init(auth: SyncAuthManager, config: SyncConfig) {
+    init(auth: SyncAuthManager, config: SyncConfig, session: URLSession? = nil) {
         self.auth = auth
         self.config = config
         let delegate = NoRedirectSessionDelegate()
-        self.session = URLSession(
+        self.session = session ?? URLSession(
             configuration: .default,
             delegate: delegate,
             delegateQueue: nil
@@ -90,6 +90,21 @@ actor SyncHttpClient {
     func forgotPassword(email: String) async throws {
         let body: [String: Any] = ["email": email]
         _ = try await post("/api/v1/auth/password/forgot", body: body, requireAuth: false)
+    }
+
+    /// 6-digit code emailed at registration/resend. 204 on success; the server
+    /// burns the code after a handful of wrong tries, so surface the error.
+    func verifyEmail(email: String, code: String) async throws {
+        let body: [String: Any] = ["email": email, "code": code]
+        _ = try await post("/api/v1/auth/email/verify", body: body, requireAuth: false)
+        auth.emailVerified = true
+    }
+
+    /// Always 204 by design (no account enumeration); the server rate-caps
+    /// resends per account, so the UI just reports "sent".
+    func resendVerification(email: String) async throws {
+        let body: [String: Any] = ["email": email]
+        _ = try await post("/api/v1/auth/email/resend", body: body, requireAuth: false)
     }
 
     func resetPassword(resetToken: String, newPassword: String) async throws {
@@ -225,6 +240,7 @@ actor SyncHttpClient {
         let parsed = try JSONDecoder().decode(SyncAuthResponse.self, from: data)
         auth.accessToken = parsed.accessToken
         auth.refreshToken = parsed.refreshToken
+        auth.emailVerified = parsed.emailVerified ?? false
         if let email = parsed.email { auth.userEmail = email }
         if let userId = parsed.userId { auth.userId = userId }
         if let displayName = parsed.displayName { auth.displayName = displayName }

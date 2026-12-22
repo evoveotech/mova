@@ -14,6 +14,9 @@ data class SyncAuthResponse(
     val userId: String? = null,
     val email: String? = null,
     val displayName: String? = null,
+    /** Mailbox-control flag — false for password accounts until the emailed
+     *  code/link is confirmed. Absent on pre-verification servers → false. */
+    val emailVerified: Boolean = false,
 )
 
 data class SyncUploadRequest(

@@ -88,6 +88,28 @@ class SyncHttpClient(
             Unit
         }
 
+    /** 6-digit code emailed at registration/resend. 204 on success; the server
+     *  burns the code after a handful of wrong tries, so surface the error. */
+    suspend fun verifyEmail(email: String, code: String): Result<Unit> =
+        runCatching {
+            val body = JSONObject()
+                .put("email", email)
+                .put("code", code)
+                .toString()
+            post("/api/v1/auth/email/verify", body, requireAuth = false)
+            auth.emailVerified = true
+            Unit
+        }
+
+    /** Always 204 by design (no account enumeration); the server rate-caps
+     *  resends per account, so the UI just reports "sent". */
+    suspend fun resendVerification(email: String): Result<Unit> =
+        runCatching {
+            val body = JSONObject().put("email", email).toString()
+            post("/api/v1/auth/email/resend", body, requireAuth = false)
+            Unit
+        }
+
     suspend fun resetPassword(resetToken: String, newPassword: String): Result<Unit> =
         runCatching {
             val body = JSONObject()
@@ -219,9 +241,11 @@ class SyncHttpClient(
             userId = json.optString("userId").ifBlank { null },
             email = json.optString("email").ifBlank { null },
             displayName = json.optString("displayName").ifBlank { null },
+            emailVerified = json.optBoolean("emailVerified", false),
         ).also {
             auth.accessToken = it.accessToken
             auth.refreshToken = it.refreshToken
+            auth.emailVerified = it.emailVerified
             it.email?.let { e -> auth.userEmail = e }
             it.userId?.let { id -> auth.userId = id }
             it.displayName?.let { n -> auth.displayName = n }

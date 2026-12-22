@@ -3102,4 +3102,12 @@
     <string name="energy_net_per_day">Neto por día</string>
     <string name="energy_no_intake">Aún no hay calorías ingeridas en este periodo. Importa un CSV de nutrición en Fuentes de datos y vuelve a abrir esta pantalla.</string>
     <string name="l10n_app_changelog_one_mova_account_every_device_the_812f7c81">Una cuenta MOVA, todos tus dispositivos — la primera versión</string>
+    <string name="sync_verify_title">Verifica tu correo</string>
+    <string name="sync_verify_blurb">Enviamos un código de 6 dígitos a tu correo — introdúcelo abajo. Caduca en 10 minutos.</string>
+    <string name="sync_verify_code">Código de verificación</string>
+    <string name="sync_verify">Verificar</string>
+    <string name="sync_verifying">Verificando…</string>
+    <string name="sync_verify_resend">Reenviar código</string>
+    <string name="sync_verify_sent">Código enviado — revisa tu bandeja de entrada.</string>
+    <string name="sync_verified">Correo verificado.</string>
 </resources>
