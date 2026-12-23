@@ -8,7 +8,12 @@ import Security
 /// If no server URL is configured, sync is dormant — the local GRDB store
 /// remains authoritative and the BLE strap path is unaffected (local-first).
 struct SyncAuthManager {
-    private let service = "com.mova.sync"
+    private static let defaultService = NSClassFromString("XCTestCase") == nil ? "com.mova.sync" : "com.mova.sync.tests"
+    private let service: String
+
+    init(service: String = SyncAuthManager.defaultService) {
+        self.service = service
+    }
 
     /// Resolution order: the build-baked `MovaDefaultSyncServerURL` Info.plist
     /// value (operator-managed via `MOVA_DEFAULT_SYNC_URL` in the xcconfigs) wins —
