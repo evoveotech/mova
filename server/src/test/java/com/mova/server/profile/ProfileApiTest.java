@@ -104,12 +104,12 @@ class ProfileApiTest extends BaseIntegrationTest {
                 "fields", Map.of(
                         "dateOfBirth", "1990-05-12",
                         "sex", "male",
-                        "weightKg", 75.5,
-                        "heightCm", 178.0,
+                        "weightKg", 66 / 2.20462262185,
+                        "heightCm", 91 * 2.54,
                         "waistCm", 84.0,
-                        "hrMaxOverride", 0,
-                        "hrZoneThresholds", List.of(180, 170, 160, 150, 140),
-                        "stepsManualCoefficient", 0),
+                        "hrMaxOverride", 230,
+                        "hrZoneThresholds", List.of(140, 150, 160, 170, 250),
+                        "stepsManualCoefficient", 50),
                 "fieldTimestamps", Map.of("weightKg", 200L),
                 "updatedAt", 200L);
 
@@ -119,9 +119,11 @@ class ProfileApiTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fields.dateOfBirth").value("1990-05-12"))
                 .andExpect(jsonPath("$.fields.sex").value("male"))
-                .andExpect(jsonPath("$.fields.weightKg").value(75.5))
-                .andExpect(jsonPath("$.fields.heightCm").value(178.0))
-                .andExpect(jsonPath("$.fields.hrZoneThresholds[0]").value(180))
+                .andExpect(jsonPath("$.fields.weightKg").value(66 / 2.20462262185))
+                .andExpect(jsonPath("$.fields.heightCm").value(91 * 2.54))
+                .andExpect(jsonPath("$.fields.hrMaxOverride").value(230))
+                .andExpect(jsonPath("$.fields.stepsManualCoefficient").value(50))
+                .andExpect(jsonPath("$.fields.hrZoneThresholds[4]").value(250))
                 .andExpect(jsonPath("$.fields.hrZoneThresholds.length()").value(5))
                 .andExpect(jsonPath("$.fieldTimestamps.weightKg").value(200))
                 .andExpect(jsonPath("$.updatedAt").value(200));
@@ -264,7 +266,7 @@ class ProfileApiTest extends BaseIntegrationTest {
                 Map.<String, Object>of("heightCm", 90.0),      // below 120
                 Map.<String, Object>of("hrMaxOverride", 300),  // above 220
                 Map.<String, Object>of("waistCm", -1.0),       // negative
-                Map.<String, Object>of("stepsManualCoefficient", 12.0))) { // above 10
+                Map.<String, Object>of("stepsManualCoefficient", -0.5))) {
             mvc.perform(put("/api/v1/profile")
                             .header("Authorization", "Bearer " + token)
                             .contentType(MediaType.APPLICATION_JSON)

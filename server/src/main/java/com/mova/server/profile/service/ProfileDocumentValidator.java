@@ -20,10 +20,10 @@ import java.util.regex.Pattern;
  * <p>Enforces the spec §3.2 contract: only the three known top-level keys;
  * {@code fields} may contain only the eight known fields; {@code sex} ∈
  * male/female/nonbinary; {@code dateOfBirth} is an ISO {@code YYYY-MM-DD}
- * calendar date; numerics are ≥ 0 and within sane bounds (weight 30–250 kg,
- * height 120–230 cm, waist 0–200 cm, HRmax 0–220, manual steps coefficient
- * 0–10 — the 0-is-unset fields follow ProfileStore); {@code hrZoneThresholds}
- * is empty or exactly 5 integers in [30, 220]; {@code fieldTimestamps} keys
+ * calendar date; numeric bounds include the native metric and imperial pickers.
+ * The manual steps coefficient is finite and non-negative; its slider scales
+ * with the fitted coefficient. {@code hrZoneThresholds}
+ * is empty or exactly 5 integers in [30, 250]; {@code fieldTimestamps} keys
  * are known fields with non-negative epoch-ms values; {@code updatedAt} is a
  * non-negative long.
  */
@@ -89,11 +89,11 @@ public final class ProfileDocumentValidator {
         return switch (name) {
             case "dateOfBirth" -> validateDateOfBirth(v);
             case "sex" -> validateSex(v);
-            case "weightKg" -> numeric(v, name, 30, 250);
-            case "heightCm" -> numeric(v, name, 120, 230);
+            case "weightKg" -> numeric(v, name, 29.93, 250);  // 66 lb lower picker stop
+            case "heightCm" -> numeric(v, name, 47 * 2.54, 91 * 2.54);
             case "waistCm" -> numeric(v, name, 0, 200);
-            case "hrMaxOverride" -> numeric(v, name, 0, 220);
-            case "stepsManualCoefficient" -> numeric(v, name, 0, 10);
+            case "hrMaxOverride" -> numeric(v, name, 0, 230);
+            case "stepsManualCoefficient" -> numeric(v, name, 0, Double.MAX_VALUE);
             case "hrZoneThresholds" -> validateZoneThresholds(v);
             default -> throw new IllegalArgumentException("unknown profile field: '" + name + "'");
         };
@@ -128,7 +128,7 @@ public final class ProfileDocumentValidator {
             throw new IllegalArgumentException(name + " must be a number");
         }
         double d = v.doubleValue();
-        if (d < min || d > max) {
+        if (!Double.isFinite(d) || d < min || d > max) {
             throw new IllegalArgumentException(
                     name + " out of range [" + min + ", " + max + "]: " + d);
         }
@@ -145,9 +145,9 @@ public final class ProfileDocumentValidator {
         }
         List<Integer> out = new ArrayList<>(v.size());
         for (JsonNode e : v) {
-            if (!e.isIntegralNumber() || e.longValue() < 30 || e.longValue() > 220) {
+            if (!e.isIntegralNumber() || !e.canConvertToInt() || e.intValue() < 30 || e.intValue() > 250) {
                 throw new IllegalArgumentException(
-                        "hrZoneThresholds entries must be integers in [30, 220]");
+                        "hrZoneThresholds entries must be integers in [30, 250]");
             }
             out.add(e.intValue());
         }
