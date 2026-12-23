@@ -1,4 +1,1 @@
-enum Engine {
-    /// Kotlin twin: `Engine.score`.
-    static func score(_ value: Int) -> Int { value }
-}
+enum Engine { static func inheritedDebt() {} }

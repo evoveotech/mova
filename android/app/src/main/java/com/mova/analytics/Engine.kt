@@ -1,1 +1,1 @@
-object Engine { fun score(value: Int): Int = value }
+object Engine {}
