@@ -52,4 +52,23 @@ final class PmdControlTests: XCTestCase {
         XCTAssertNil(PolarPmdControl.parseResponse([0xF0, 0x02, 0x03]))         // too short
         XCTAssertNil(PolarPmdControl.parseResponse([]))
     }
+
+    // MARK: - sessionRequest (the start-vs-probe-vs-nothing decision — spec 001 AC-01)
+
+    func testSessionRequestStartsPpiOnlyForCatalogPpiModels() {
+        // OH1 / Verity Sense expose PPI → REQUEST_MEASUREMENT_START(PPI) = [0x02, 0x03].
+        XCTAssertEqual(PolarPmdControl.sessionRequest(for: .oh1), [0x02, 0x03])
+        XCTAssertEqual(PolarPmdControl.sessionRequest(for: .veritySense), [0x02, 0x03])
+    }
+
+    func testSessionRequestProbesUnknownPolar() {
+        // An unrecognised Polar model gets a READ-ONLY probe, never a stream start.
+        XCTAssertEqual(PolarPmdControl.sessionRequest(for: .unknown), [0x01, 0x03])
+    }
+
+    func testSessionRequestSilentForNonPpiModels() {
+        // H10/H9 have no PPI in the catalog — their R-R already rides 0x180D; "no write" is a decision.
+        XCTAssertNil(PolarPmdControl.sessionRequest(for: .h10))
+        XCTAssertNil(PolarPmdControl.sessionRequest(for: .h9))
+    }
 }
