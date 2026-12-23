@@ -2,6 +2,7 @@ package com.mova.data
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
@@ -119,7 +120,7 @@ data class LiftProgramItemRow(
 
 /**
  * One gym session. Pairs 1:1 with a `workout` row through the natural key
- * `(deviceId, startTs, sport)`, which is why that index is UNIQUE.
+ * `(deviceId, startTs, sport)` when `importKey` is empty. Imported sessions can share a start.
  *
  * `sessionRpe` is a NUMBER rather than text appended to the note: Foster's session load is
  * sRPE x duration, so the rating has to be computable or the metric cannot be derived at all.
@@ -127,7 +128,7 @@ data class LiftProgramItemRow(
 @Entity(
     tableName = "liftSession",
     indices = [
-        Index(name = "idx_liftSession_natural", value = ["deviceId", "startTs", "sport"], unique = true),
+        Index(name = "idx_liftSession_natural", value = ["deviceId", "startTs", "sport", "importKey"], unique = true),
     ],
 )
 data class LiftSessionRow(
@@ -146,6 +147,8 @@ data class LiftSessionRow(
     val programName: String? = null,
     val sessionRpe: Double? = null,
     val note: String? = null,
+    @ColumnInfo(defaultValue = "''")
+    val importKey: String = "",
 )
 
 /**
@@ -191,4 +194,92 @@ data class LiftSetEntity(
     /** Rest ACTUALLY taken after this set, measured from the taps rather than planned. */
     val restSec: Int? = null,
     val note: String? = null,
+    val importExerciseOrd: Int? = null,
 )
+
+@Entity(
+    tableName = "liftImportSession",
+    foreignKeys = [ForeignKey(
+        entity = LiftSessionRow::class,
+        parentColumns = ["id"],
+        childColumns = ["sessionId"],
+        onDelete = ForeignKey.CASCADE,
+    )],
+)
+data class LiftImportSessionRow(
+    @PrimaryKey val sessionId: String,
+    val source: String,
+    val title: String,
+    val localStart: String,
+    val zoneId: String,
+    val offsetSeconds: Int,
+    val sourceOrdinal: Int,
+)
+
+@Entity(
+    tableName = "liftImportExercise",
+    primaryKeys = ["sessionId", "ord"],
+    foreignKeys = [ForeignKey(
+        entity = LiftSessionRow::class,
+        parentColumns = ["id"],
+        childColumns = ["sessionId"],
+        onDelete = ForeignKey.CASCADE,
+    )],
+)
+data class LiftImportExerciseRow(
+    val sessionId: String,
+    val ord: Int,
+    val heading: String,
+    val note: String?,
+)
+
+@Entity(
+    tableName = "liftImportLoad",
+    foreignKeys = [ForeignKey(
+        entity = LiftSetEntity::class,
+        parentColumns = ["id"],
+        childColumns = ["setId"],
+        onDelete = ForeignKey.CASCADE,
+    )],
+)
+data class LiftImportLoadRow(
+    @PrimaryKey val setId: String,
+    val valueText: String,
+    val unit: String,
+)
+
+@Entity(
+    tableName = "liftPlan",
+    indices = [Index(name = "idx_liftPlan_device_updated", value = ["deviceId", "updatedAt"])],
+)
+data class LiftPlanRow(
+    @PrimaryKey val id: String,
+    val deviceId: String,
+    val name: String,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+@Entity(
+    tableName = "liftPlanWorkout",
+    primaryKeys = ["planId", "ord"],
+    foreignKeys = [
+        ForeignKey(
+            entity = LiftPlanRow::class,
+            parentColumns = ["id"],
+            childColumns = ["planId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = LiftProgramRow::class,
+            parentColumns = ["id"],
+            childColumns = ["programId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [
+        Index(name = "idx_liftPlanWorkout_membership", value = ["planId", "programId"], unique = true),
+        Index(name = "idx_liftPlanWorkout_program", value = ["programId"]),
+    ],
+)
+data class LiftPlanWorkoutRow(val planId: String, val ord: Int, val programId: String)

@@ -1,5 +1,8 @@
 package com.mova.data
 
+import android.content.Context
+import com.mova.analytics.recommendation.DailyRecommendations.Night
+import java.time.Instant
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -46,9 +49,8 @@ object DemoSeeder {
     )
 
     /** Seed only if the demo (and the user) has no daily history yet. Safe to call on every launch. */
-    suspend fun seedIfEmpty(repo: WhoopRepository) {
-        if (repo.days(WHOOP).isNotEmpty()) return
-        seed(repo)
+    suspend fun seedIfEmpty(repo: WhoopRepository, context: Context) = RecommendationSnapshot.withMutation {
+        if (repo.days(WHOOP).isEmpty()) seed(repo, context)
     }
 
     /**
@@ -85,7 +87,8 @@ object DemoSeeder {
     private fun SourceCoordinatorIsWhoop(d: PairedDeviceRow): Boolean =
         d.id == "my-whoop" || d.brand.equals("WHOOP", ignoreCase = true)
 
-    private suspend fun seed(repo: WhoopRepository) {
+    private suspend fun seed(repo: WhoopRepository, context: Context) {
+        val evidenceRevision = RecommendationSnapshot.revision.value
         val rng = Random(0xC0FFEE)
         val zone = ZoneId.systemDefault()
         val startDay = LocalDate.now().minusDays((DAYS - 1).toLong())
@@ -94,6 +97,7 @@ object DemoSeeder {
 
         val daily = ArrayList<DailyMetric>(DAYS)
         val sleeps = ArrayList<SleepSession>(DAYS)
+        val recommendationNights = ArrayList<Night>(31)
         val series = ArrayList<MetricSeriesRow>(DAYS * 2)
         val apple = ArrayList<AppleDaily>(DAYS)
         val workouts = ArrayList<WorkoutRow>()
@@ -181,6 +185,20 @@ object DemoSeeder {
             series.add(MetricSeriesRow(WHOOP, day, "sleep_consistency",
                 round1(gauss(rng, 80.0, 8.0).coerceIn(40.0, 100.0))))
             series.add(MetricSeriesRow(WHOOP, day, "sleep_need_min", round1(demoNeedMin)))
+            if (i >= DAYS - 31) {
+                recommendationNights.add(
+                    Night(
+                        sourceId = WHOOP,
+                        wakeDay = date,
+                        startedAt = Instant.ofEpochSecond(onset),
+                        endedAt = Instant.ofEpochSecond(onset + inBedSec),
+                        asleepMinutes = daily.last().totalSleepMin,
+                        needMinutes = round1(demoNeedMin),
+                        hrv = daily.last().avgHrv,
+                        restingHr = daily.last().restingHr,
+                    )
+                )
+            }
             series.add(MetricSeriesRow(WHOOP, day, "sleep_debt_min",
                 round1((demoNeedMin - totalSleep).coerceAtLeast(0.0))))
 
@@ -296,6 +314,7 @@ object DemoSeeder {
         repo.upsertAppleDaily(apple)
         if (workouts.isNotEmpty()) repo.upsertWorkouts(workouts)
         if (journal.isNotEmpty()) repo.upsertJournal(journal)
+        RecommendationSnapshot.replace(context, recommendationNights, expectedRevision = evidenceRevision)
     }
 
     // MARK: - helpers

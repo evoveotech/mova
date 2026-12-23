@@ -186,8 +186,9 @@ private fun StartSportRow(sp: Sport, isSelected: Boolean, onPick: () -> Unit) {
  * (the rich live card stays on Live); otherwise an action row with Start (when a strap is bonded, since
  * a live session needs the strap to stream) beside Add — or just Add when there's no strap.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun WorkoutStartSection(vm: AppViewModel, onAdd: () -> Unit) {
+fun WorkoutStartSection(vm: AppViewModel, onAdd: () -> Unit, onOpenDevices: () -> Unit) {
     val live by vm.live.collectAsStateWithLifecycle()
     val activeWorkout by vm.activeWorkout.collectAsStateWithLifecycle()
     var showSportPicker by remember { mutableStateOf(false) }
@@ -281,11 +282,18 @@ fun WorkoutStartSection(vm: AppViewModel, onAdd: () -> Unit) {
             AddWorkoutButton(onAdd, Modifier.weight(1f))
         }
     } else {
-        // No strap to stream from: no live Start, but keep Add so a user with no imports can still log.
-        // PRIMARY here, unlike the pair above. There is no Start to be secondary to, and this is the
-        // only action the screen offers, so the secondary treatment would leave a wearer with no strap
-        // looking at the faintest control in the app as their sole way forward.
-        AddWorkoutButton(onAdd, Modifier.fillMaxWidth(), kind = MovaButtonKind.Primary)
+        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space4)) {
+            Text(stringResource(R.string.l10n_workout_start_start_workout_d0f3f2cd), style = MovaType.headline, color = Palette.textPrimary)
+            Text(
+                stringResource(R.string.nav_workout_connect_device),
+                style = MovaType.body,
+                color = Palette.textSecondary,
+            )
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+                MovaButton(text = stringResource(R.string.nav_devices), kind = MovaButtonKind.Secondary, onClick = onOpenDevices)
+                AddWorkoutButton(onAdd, kind = MovaButtonKind.Tertiary)
+            }
+        }
     }
 
     if (showSportPicker) {

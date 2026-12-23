@@ -1153,6 +1153,61 @@ extension WhoopStore {
                 t.primaryKey(["deviceId", "ts", "sequence"])
             }
         }
+        migrator.registerMigration("v49-lift-workout-import") { db in
+            try db.execute(sql: """
+                ALTER TABLE liftSession ADD COLUMN importKey TEXT NOT NULL DEFAULT '';
+                ALTER TABLE liftSet ADD COLUMN importExerciseOrd INTEGER;
+                DROP INDEX idx_liftSession_natural;
+                CREATE UNIQUE INDEX idx_liftSession_natural
+                    ON liftSession (deviceId, startTs, sport, importKey);
+                CREATE TABLE liftImportSession (
+                    sessionId TEXT NOT NULL PRIMARY KEY,
+                    source TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    localStart TEXT NOT NULL,
+                    zoneId TEXT NOT NULL,
+                    offsetSeconds INTEGER NOT NULL,
+                    sourceOrdinal INTEGER NOT NULL,
+                    FOREIGN KEY (sessionId) REFERENCES liftSession (id) ON DELETE CASCADE
+                );
+                CREATE TABLE liftImportExercise (
+                    sessionId TEXT NOT NULL,
+                    ord INTEGER NOT NULL,
+                    heading TEXT NOT NULL,
+                    note TEXT,
+                    PRIMARY KEY (sessionId, ord),
+                    FOREIGN KEY (sessionId) REFERENCES liftSession (id) ON DELETE CASCADE
+                );
+                CREATE TABLE liftImportLoad (
+                    setId TEXT NOT NULL PRIMARY KEY,
+                    valueText TEXT NOT NULL,
+                    unit TEXT NOT NULL,
+                    FOREIGN KEY (setId) REFERENCES liftSet (id) ON DELETE CASCADE
+                );
+                """)
+        }
+        migrator.registerMigration("v50-lift-plans") { db in
+            try db.execute(sql: """
+                CREATE TABLE liftPlan (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    deviceId TEXT NOT NULL,
+                    name TEXT NOT NULL,
+                    createdAt INTEGER NOT NULL,
+                    updatedAt INTEGER NOT NULL
+                );
+                CREATE INDEX idx_liftPlan_device_updated ON liftPlan (deviceId, updatedAt);
+                CREATE TABLE liftPlanWorkout (
+                    planId TEXT NOT NULL,
+                    ord INTEGER NOT NULL,
+                    programId TEXT NOT NULL,
+                    PRIMARY KEY (planId, ord),
+                    FOREIGN KEY (planId) REFERENCES liftPlan (id) ON DELETE CASCADE,
+                    FOREIGN KEY (programId) REFERENCES liftProgram (id) ON DELETE CASCADE
+                );
+                CREATE UNIQUE INDEX idx_liftPlanWorkout_membership ON liftPlanWorkout (planId, programId);
+                CREATE INDEX idx_liftPlanWorkout_program ON liftPlanWorkout (programId);
+                """)
+        }
         return migrator
     }
 }

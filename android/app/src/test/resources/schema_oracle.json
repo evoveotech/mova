@@ -1,6 +1,6 @@
 {
   "_readme": "SHARED Room<->GRDB SCHEMA ORACLE (#775). Two byte-identical copies: Packages/WhoopStore/Tests/WhoopStoreTests/Resources/schema_oracle.json and android/app/src/test/resources/schema_oracle.json. SchemaOracleTests.swift compares GRDB's PRAGMA table_info/index_list against it; SchemaOracleTest.kt compares Room's exported schema JSON against it. `columns` is the iOS/GRDB shape in GRDB column order (macOS is the reference implementation); every way Android differs is spelled out in an `android` / `iosAbsent` / `androidColumnOrder` override naming a key in `divergenceReasons`. Adding a column, reordering one, or changing a type/nullability on one platform only fails both suites until it is either fixed or written down here.",
-  "roomVersion": 42,
+  "roomVersion": 44,
   "grdbMigrations": [
     "v1",
     "v2",
@@ -49,7 +49,9 @@
     "v45-rr-source-index",
     "v46-lift-log",
     "v47-rr-whoop5-fill",
-    "v48-ecg-waveform"
+    "v48-ecg-waveform",
+    "v49-lift-workout-import",
+    "v50-lift-plans"
   ],
   "divergenceReasons": {
     "android-orphan-synced-column": "REAL COLUMN DRIFT: `synced` exists on Android only. GRDB's v10 note is explicit that stepSample gets no `synced` column ('unused; see StreamStore'), and v12's ppgHrSample never had one either; the Room entities copied the flag from the older per-second entities. Nothing reads it on Android \u2014 the per-row upload flag belongs to an upload path that does not exist there \u2014 so it is dead width, not divergent data. Removing it needs a Room table rebuild.",
@@ -947,6 +949,98 @@
         }
       ]
     },
+    "liftPlan": {
+      "platform": "both",
+      "columns": [
+        {
+          "name": "id",
+          "affinity": "TEXT",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "deviceId",
+          "affinity": "TEXT",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "name",
+          "affinity": "TEXT",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "createdAt",
+          "affinity": "INTEGER",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "updatedAt",
+          "affinity": "INTEGER",
+          "notNull": true,
+          "default": null
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "indices": [
+        {
+          "name": "idx_liftPlan_device_updated",
+          "unique": false,
+          "columns": [
+            "deviceId",
+            "updatedAt"
+          ]
+        }
+      ]
+    },
+    "liftPlanWorkout": {
+      "platform": "both",
+      "columns": [
+        {
+          "name": "planId",
+          "affinity": "TEXT",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "ord",
+          "affinity": "INTEGER",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "programId",
+          "affinity": "TEXT",
+          "notNull": true,
+          "default": null
+        }
+      ],
+      "primaryKey": [
+        "planId",
+        "ord"
+      ],
+      "indices": [
+        {
+          "name": "idx_liftPlanWorkout_membership",
+          "unique": true,
+          "columns": [
+            "planId",
+            "programId"
+          ]
+        },
+        {
+          "name": "idx_liftPlanWorkout_program",
+          "unique": false,
+          "columns": [
+            "programId"
+          ]
+        }
+      ]
+    },
     "liftProgram": {
       "platform": "both",
       "columns": [
@@ -1112,6 +1206,118 @@
         }
       ]
     },
+    "liftImportExercise": {
+      "platform": "both",
+      "columns": [
+        {
+          "name": "sessionId",
+          "affinity": "TEXT",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "ord",
+          "affinity": "INTEGER",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "heading",
+          "affinity": "TEXT",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "note",
+          "affinity": "TEXT",
+          "notNull": false,
+          "default": null
+        }
+      ],
+      "primaryKey": [
+        "sessionId",
+        "ord"
+      ],
+      "indices": []
+    },
+    "liftImportLoad": {
+      "platform": "both",
+      "columns": [
+        {
+          "name": "setId",
+          "affinity": "TEXT",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "valueText",
+          "affinity": "TEXT",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "unit",
+          "affinity": "TEXT",
+          "notNull": true,
+          "default": null
+        }
+      ],
+      "primaryKey": [
+        "setId"
+      ],
+      "indices": []
+    },
+    "liftImportSession": {
+      "platform": "both",
+      "columns": [
+        {
+          "name": "sessionId",
+          "affinity": "TEXT",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "source",
+          "affinity": "TEXT",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "title",
+          "affinity": "TEXT",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "localStart",
+          "affinity": "TEXT",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "zoneId",
+          "affinity": "TEXT",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "offsetSeconds",
+          "affinity": "INTEGER",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "sourceOrdinal",
+          "affinity": "INTEGER",
+          "notNull": true,
+          "default": null
+        }
+      ],
+      "primaryKey": [
+        "sessionId"
+      ],
+      "indices": []
+    },
     "liftSession": {
       "platform": "both",
       "columns": [
@@ -1172,6 +1378,12 @@
           "affinity": "TEXT",
           "notNull": false,
           "default": null
+        },
+        {
+          "name": "importKey",
+          "affinity": "TEXT",
+          "notNull": true,
+          "default": "''"
         }
       ],
       "primaryKey": [
@@ -1184,7 +1396,8 @@
           "columns": [
             "deviceId",
             "startTs",
-            "sport"
+            "sport",
+            "importKey"
           ]
         }
       ]
@@ -1289,6 +1502,12 @@
         {
           "name": "note",
           "affinity": "TEXT",
+          "notNull": false,
+          "default": null
+        },
+        {
+          "name": "importExerciseOrd",
+          "affinity": "INTEGER",
           "notNull": false,
           "default": null
         }
@@ -2242,6 +2461,92 @@
       "primaryKey": [
         "deviceId",
         "ts"
+      ],
+      "indices": []
+    },
+    "workoutGoal": {
+      "platform": "android_only",
+      "reason": "Feature 008 stores user-defined workout goals in the Android Room backup database. Apple GRDB and the shared settings whitelist retain their existing contract.",
+      "columns": [
+        {
+          "name": "id",
+          "affinity": "INTEGER",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "createdAt",
+          "affinity": "INTEGER",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "zoneId",
+          "affinity": "TEXT",
+          "notNull": true,
+          "default": null
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "indices": []
+    },
+    "workoutGoalInterval": {
+      "platform": "android_only",
+      "reason": "Feature 008 stores user-defined workout goals in the Android Room backup database. Apple GRDB and the shared settings whitelist retain their existing contract.",
+      "columns": [
+        {
+          "name": "goalId",
+          "affinity": "INTEGER",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "startedAt",
+          "affinity": "INTEGER",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "endedAt",
+          "affinity": "INTEGER",
+          "notNull": false,
+          "default": null
+        }
+      ],
+      "primaryKey": [
+        "goalId",
+        "startedAt"
+      ],
+      "indices": []
+    },
+    "workoutGoalTarget": {
+      "platform": "android_only",
+      "reason": "Feature 008 stores user-defined workout goals in the Android Room backup database. Apple GRDB and the shared settings whitelist retain their existing contract.",
+      "columns": [
+        {
+          "name": "goalId",
+          "affinity": "INTEGER",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "effectiveAt",
+          "affinity": "INTEGER",
+          "notNull": true,
+          "default": null
+        },
+        {
+          "name": "minimum",
+          "affinity": "INTEGER",
+          "notNull": true,
+          "default": null
+        }
+      ],
+      "primaryKey": [
+        "goalId",
+        "effectiveAt"
       ],
       "indices": []
     },

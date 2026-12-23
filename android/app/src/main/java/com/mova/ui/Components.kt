@@ -48,8 +48,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoGraph
 import androidx.compose.material.icons.filled.Close
+
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -84,8 +84,11 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -177,7 +180,7 @@ fun MovaCard(
 
 // MARK: - DataPendingNote — the shared "what shows now vs what needs an import" banner
 //
-// A MovaCard with a leading AutoGraph glyph, a bold title and a body line. Every data
+// A shared state message with a title and body. A data
 // screen drops one of these in its empty/partial state so the user always knows what is
 // live now and what an import will backfill. Copy is passed verbatim by the call site.
 
@@ -211,26 +214,14 @@ fun DataPendingNote(
     modifier: Modifier = Modifier,
     onDismiss: (() -> Unit)? = null,
 ) {
-    MovaCard(modifier = modifier, padding = 18.dp) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Icon(
-                Icons.Filled.AutoGraph,
-                contentDescription = null,
-                tint = Palette.accent,
-                modifier = Modifier.size(20.dp),
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(title, style = MovaType.headline, color = Palette.textPrimary)
-                Text(body, style = MovaType.subhead, color = Palette.textSecondary)
-            }
-            // In-flow × on the title row, not a TopEnd overlay — level with the header text.
-            onDismiss?.let { CardDismissButton(onClick = it) }
+    // mova keeps the dismiss affordance: when set, the shared × overlays the card's top-right corner —
+    // the same place Today's dismissible cards put it (upstream's private TodayCardDismissButton idiom).
+    if (onDismiss == null) {
+        DesignStateMessage(DesignMessageKind.Partial, title, body = body, modifier = modifier)
+    } else {
+        Box(modifier) {
+            DesignStateMessage(DesignMessageKind.Partial, title, body = body)
+            CardDismissButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd))
         }
     }
 }
@@ -307,6 +298,81 @@ enum class StrandTone(val color: Color) {
     Positive(Palette.statusPositive),
     Warning(Palette.statusWarning),
     Critical(Palette.statusCritical),
+}
+
+/** Semantic state roles for shared content feedback. Colors resolve through Palette at read time. */
+enum class DesignMessageKind {
+    Loading,
+    Empty,
+    Stale,
+    Estimated,
+    Partial,
+    Permission,
+    Error,
+}
+
+private val DesignMessageKind.color: Color
+    get() = when (this) {
+        DesignMessageKind.Loading -> Palette.accent
+        DesignMessageKind.Empty -> Palette.textSecondary
+        DesignMessageKind.Stale,
+        DesignMessageKind.Estimated,
+        DesignMessageKind.Partial,
+        DesignMessageKind.Permission -> Palette.statusWarning
+        DesignMessageKind.Error -> Palette.statusCritical
+    }
+
+/**
+ * Shared, non-diagnostic message surface for loading, empty, stale, estimated, partial,
+ * permission and error states. The caller supplies localized title, body and state description.
+ */
+@Composable
+fun DesignStateMessage(
+    kind: DesignMessageKind,
+    title: String,
+    stateDescription: String? = null,
+    body: String? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    require((actionLabel == null) == (onAction == null)) {
+        "actionLabel and onAction must be supplied together"
+    }
+
+    MovaCard(
+        modifier = modifier.semantics(mergeDescendants = true) {
+            liveRegion = LiveRegionMode.Polite
+            if (stateDescription != null) this.stateDescription = stateDescription
+        },
+        padding = Metrics.cardPadding,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Metrics.space8),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(Metrics.iconSmall)
+                        .clip(CircleShape)
+                        .background(kind.color),
+                )
+                Text(title, style = MovaType.headline, color = Palette.textPrimary)
+            }
+            if (!body.isNullOrBlank()) {
+                Text(body, style = MovaType.body, color = Palette.textSecondary)
+            }
+            if (actionLabel != null && onAction != null) {
+                MovaButton(
+                    text = actionLabel,
+                    kind = MovaButtonKind.Tertiary,
+                    modifier = Modifier.padding(top = Metrics.space4),
+                    onClick = onAction,
+                )
+            }
+        }
+    }
 }
 
 // MARK: - ConnectionDot — tiny status dot with optional breathing pulse halo
@@ -655,6 +721,7 @@ fun <T> SegmentedPillControl(
     // history builds. Defaulted so every existing call site is untouched.
     enabled: (T) -> Boolean = { true },
     accessibilityLabel: String? = null,
+    controlHeight: Dp = 36.dp,
 ) {
     val outerShape = RoundedCornerShape(50)
     val scrollsForLargeText = adaptsToAvailableWidth && LocalDensity.current.fontScale > 1f
@@ -670,7 +737,7 @@ fun <T> SegmentedPillControl(
             .then(if (accessibilityLabel != null) Modifier.semantics { contentDescription = accessibilityLabel } else Modifier)
             .then(if (scrollsForLargeText) Modifier.horizontalScroll(rangeScrollState) else Modifier)
             .then(if (usesEqualWidth) Modifier.fillMaxWidth() else Modifier)
-            .height(36.dp)
+            .height(controlHeight)
             .clip(outerShape)
             .background(Palette.surfaceInset)
             .border(1.dp, Palette.hairline, outerShape)
@@ -993,6 +1060,7 @@ fun GlowRing(
     showsLabel: Boolean = true,
     format: (Double) -> String = { it.toInt().toString() },
     targetRange: ClosedFloatingPointRange<Float>? = null,
+    subtleHalo: Boolean = false,
 ) {
     val target = fraction.coerceIn(0f, 1f)
     val renderStill = rememberPoseStill()
@@ -1091,13 +1159,13 @@ fun GlowRing(
                     // rings the maintainer flagged. Below the threshold we show just the clean full-circle
                     // track — exactly like the iOS GlowRing's empty state.
                     if (animFraction > 0.001f) {
-                        // NO glow (#2407). iOS dropped the ring's additive bloom in the Design Reset flat-mockup
-                        // pass; this twin kept a stand-in for it — a 1.5x-stroke arc at alpha 0.45 drawn under the
-                        // crisp one — and never followed. With no RenderEffect blur at minSdk 26 that stand-in has
-                        // HARD edges, so it spilled a quarter-stroke past the track on both sides and a quarter
-                        // past each round cap: on a saturated arc (the gold Charge hero) it read as a misaligned
-                        // double edge rather than a glow. Flat crisp arc only, exactly like iOS GlowRing.
-                        //
+                        // The default remains the crisp flat arc used by other screens (#2407).
+                        // Today opts into the approved restrained halo in the dark theme.
+                        if (subtleHalo) {
+                            drawArc(color.copy(alpha = .19f), -90f, sweep, false,
+                                topLeft = tl, size = arcSize,
+                                style = Stroke(width = stroke + Metrics.space6.toPx(), cap = StrokeCap.Round))
+                        }
                         // The crisp, solid arc — from 12 o'clock clockwise.
                         drawArc(
                             color = color, startAngle = -90f, sweepAngle = sweep, useCenter = false,
@@ -1291,6 +1359,8 @@ fun ScreenScaffold(
     // the screen on plain canvas (the "sky doesn't reach the lower cards" report on the vital
     // details). Defaulted, so every existing caller is byte-for-byte untouched.
     fullBleedBackground: Boolean = false,
+    horizontalPadding: Dp = 28.dp,
+    rowSpacing: Dp = Metrics.screenRowSpacing,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // The scrolling content column. Its OUTER modifier differs by path: with no topBackground it is the
@@ -1313,14 +1383,14 @@ fun ScreenScaffold(
                 // backdrop paints behind and around the glass, while the scrolling content still stops
                 // clear of the bar. Zero when the overlay is off, so the slot layout is untouched.
                 .padding(
-                    start = 28.dp,
-                    end = 28.dp,
+                    start = horizontalPadding,
+                    end = horizontalPadding,
                     top = topPadding,
                     bottom = 28.dp + BottomBarStyleStore.barHeightForContent(),
                 ),
             // #765: one shared inter-card spacing token (was a bare `20.dp`), so the eager + lazy scaffolds
             // and every screen through them keep the SAME uniform gap between top-level cards.
-            verticalArrangement = Arrangement.spacedBy(Metrics.screenRowSpacing),
+            verticalArrangement = Arrangement.spacedBy(rowSpacing),
         ) {
             // Compact top bar: an optional LEADING action (e.g. the Today profile avatar, mirroring iOS's
             // avatar-leading header), the screen title/subtitle, then an optional trailing action (e.g. the
@@ -1434,6 +1504,7 @@ fun LazyScreenScaffold(
     // (Today's hold-to-drag section reorder needs layoutInfo + scrollBy). Defaulted, so every existing
     // caller is byte-for-byte untouched.
     listState: LazyListState = rememberLazyListState(),
+    horizontalPadding: Dp = 28.dp,
     content: LazyListScope.() -> Unit,
 ) {
     // The header row: optional leading action, the title/subtitle, optional trailing action. Omitted
@@ -1479,7 +1550,7 @@ fun LazyScreenScaffold(
         LazyColumn(
             modifier = listModifier,
             state = listState,
-            contentPadding = PaddingValues(start = 28.dp, top = topPadding, end = 28.dp, bottom = 28.dp),
+            contentPadding = PaddingValues(start = horizontalPadding, top = topPadding, end = horizontalPadding, bottom = 28.dp),
             // #765: the shared inter-card spacing token by default (Today/Explore + the eager screens share
             // one uniform card rhythm); a caller may pass a tighter [rowSpacing] (the liquid Today does, for
             // the iOS-compact section rhythm).

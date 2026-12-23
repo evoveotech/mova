@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.runtime.getValue
@@ -38,6 +37,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,8 +49,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -57,54 +62,41 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mova.R
+import com.mova.BuildConfig
 import com.mova.analytics.WeeklyDigestEngine
+import com.mova.analytics.WeeklyMetric
+import com.mova.analytics.WeeklyMetricSummary
 import com.mova.data.DailyMetric
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
-// MARK: - Trends
-//
-// The longitudinal view, ported from Strand/Screens/TrendsView.swift onto the locked
-// Android component system so every surface, height and gap matches: one
-// SegmentedPillControl for the range (W / M / 3M / 6M / 1Y / ALL), a hero Recovery
-// ChartCard, and a uniform set of HRV / Resting HR / Day-strain ChartCards (all
-// Metrics.chartHeight tall), followed by a recovery history strip.
-//
-// Windows are taken relative to the phone's actual local day, with the macOS auto-expand
-// rule: if the selected window holds zero points for a metric, the smallest larger range
-// that does is used and the card caption notes the widening.
-//
-// Data: full history is loaded once via repo.days("my-whoop"); until it arrives the
-// reactive recentDays flow backs the charts, so the screen is never empty when data exists.
-//
-// Difference from macOS: the macOS Trends footer carries a YearHeatStrip calendar
-// (a bespoke 53-week heat grid) that has no Android foundation equivalent. Rather than
-// fake it, the "Recovery history" card renders the real per-day recovery series as a
-// bar strip over the same window, with a short note pointing at the macOS calendar view.
-
-// MARK: - Liquid hero tokens (the liquid Trends restyle)
-//
-// The Charge hero card floats over the day-of-sky, so it carries the liquid translucent near-black fill
-// (rgba(13,14,20,.80)) rather than the classic frosted surface — the card does the contrast work so the
-// crisp line chart + the count-up vessel accent read clean over the sky. Radius 26 + a white@0.11 hairline
-// give it the frosted-glass edge. Mirrors the liquid Today heroCard (LiquidTodayView / TodayScreen).
 private val LIQUID_HERO_RADIUS: Dp = 26.dp
 
 @Composable
-fun TrendsScreen(vm: AppViewModel) {
+fun TrendsScreen(vm: AppViewModel, onOpenMetric: (String) -> Unit) {
     // Reactive cache (oldest → newest) as the immediate backing.
     val reactiveDays by vm.recentDays.collectAsStateWithLifecycle()
+    val live by vm.live.collectAsStateWithLifecycle()
 
     // Full history loaded once for the long (1Y / ALL) ranges; falls back to the flow
     // until it lands so the screen is populated on first frame when any data exists.
-    var fullHistory by remember { mutableStateOf<List<DailyMetric>?>(null) }
-    LaunchedEffect(Unit) {
+    val activeDevice = vm.activeStrapId
+    var fullHistory by remember(activeDevice) { mutableStateOf<List<DailyMetric>?>(null) }
+    var historyFailed by remember(activeDevice) { mutableStateOf(false) }
+    LaunchedEffect(activeDevice, reactiveDays) {
+        historyFailed = false
         // Merged: imported WHOOP days win; on-device computed days gap-fill the trends. Reads the registry's
         // ACTIVE strap id so daysMerged resolves the active-id ∪ canonical "my-whoop" union (SPINE / #814) ,
         // a re-added strap's data and the canonical import both surface; a single-WHOOP install is unchanged.
-        fullHistory = vm.repo.daysMerged(vm.activeStrapId)
+        try {
+            fullHistory = vm.repo.daysMerged(activeDevice)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            historyFailed = true
+        }
     }
     val days = fullHistory ?: reactiveDays
 
@@ -120,51 +112,69 @@ fun TrendsScreen(vm: AppViewModel) {
     // cards reveal it the whole way down, exactly like Today and the metric-detail screens.
     val skyBehindCards = remember { MovaPrefs.skyBehindCards(trendsCtx) }
 
-    var range by remember { mutableStateOf(TrendsRange.Quarter) }
+    var period by rememberSaveable { mutableStateOf<Int?>(90) }
+    var metric by rememberSaveable { mutableStateOf(DailyTrendMetric.Charge) }
+    val today by produceState(LocalDate.now()) {
+        while (true) {
+            value = LocalDate.now()
+            delay(15_000)
+        }
+    }
 
     // #710 , browse previous weeks in the Week-in-review digest. 0 = the week containing today; each step
     // back is one Mon–Sun week earlier, clamped so it never runs past the earliest day we hold. The Trends
     // RANGE control above scopes the long charts; this only moves the weekly digest at the top.
-    var weekOffset by remember { mutableStateOf(0) }
+    var weekOffset by rememberSaveable { mutableStateOf(0) }
     // Re-clamp the offset whenever the loaded history changes (e.g. an import lands more weeks), so a
     // stored offset can never point past the new earliest week. Mirrors the iOS minWeekOffset clamp.
     val minWeekOffset = remember(days) { minWeekOffset(days) }
-    LaunchedEffect(minWeekOffset) { weekOffset = weekOffset.coerceIn(minWeekOffset, 0) }
+    val historyLoaded = fullHistory != null
+    LaunchedEffect(historyLoaded, minWeekOffset) {
+        if (historyLoaded) weekOffset = weekOffset.coerceIn(minWeekOffset, 0)
+    }
 
-    // Resolve each metric's window ONCE per composition and reuse below , mirrors the macOS resolve(_:)
-    // so caption / widened / points aren't recomputed per use. HOISTED above the lazy scaffold: these
-    // are @Composable `remember` hooks, which can't run inside the LazyListScope content lambda. They're
-    // cheap memoized resolves (no-ops over an empty `days`), so the empty branch below simply ignores
-    // them , same as Intelligence's hoisted range/filter. Mirrors the eager body's per-composition resolve.
-    val recovery = remember(days, range) { resolveMetric(days, range) { it.recovery } }
-    val hrv = remember(days, range) { resolveMetric(days, range) { it.avgHrv } }
-    val rhr = remember(days, range) { resolveMetric(days, range) { it.restingHr?.toDouble() } }
-    val strain = remember(days, range) { resolveMetric(days, range) { it.strain } }
-    // Rest = the sleep_performance COMPOSITE (0–100) , the SAME metric the Today Rest score/tile and the
-    // Sleep Rest-detail plot (#614 follow-up), NOT raw efficiency, which is a different number under the
-    // same "Rest" label and made the Trends Rest graph disagree with the Today Rest score (#732).
-    // sleep_performance is a metricSeries (imported-wins resolved), not a DailyMetric column, so fetch the
-    // resolved series and key it by day for the existing windowing/widening below. Mirrors the source
-    // TodayScreen's restScore reads, so the two screens now plot the same number.
-    var sleepPerfByDay by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    LaunchedEffect(days) {
-        sleepPerfByDay = runCatching {
-            vm.repo.resolvedSeries("sleep_performance", "my-whoop", "0000-00-00", "9999-99-99",
-                strapDeviceId = vm.activeStrapId)
-                .values.associate { it.first to it.second }
-        }.getOrDefault(emptyMap())
+    val chartDays = if (period?.let { it <= 365 } == true && reactiveDays.isNotEmpty()) reactiveDays else days
+    val isRest = metric == DailyTrendMetric.Rest
+    val rest by produceState<Result<List<DailyTrendPoint>>?>(null, activeDevice, isRest, period, today, reactiveDays) {
+        value = null
+        if (isRest) {
+            val from = period?.let { today.minusDays(it.toLong() - 1).toString() } ?: "0000-00-00"
+            value = try {
+                Result.success(vm.repo.resolvedSeries(
+                    "sleep_performance", "my-whoop", from, today.toString(), strapDeviceId = activeDevice,
+                ).points.mapNotNull { point ->
+                    parseDailyTrendDate(point.day)?.let { DailyTrendPoint(it, point.value, point.source) }
+                })
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Result.failure(failure)
+            }
+        }
     }
-    val rest = remember(days, range, sleepPerfByDay) {
-        resolveMetric(days, range) { d -> sleepPerfByDay[d.day] }
+    val chart = remember(metric, chartDays, rest, today, period) {
+        dailyTrendWindow(
+            if (isRest) rest?.getOrNull().orEmpty() else chartDays.trendPoints(metric),
+            today,
+            period,
+        )
     }
-    val recAvg = recovery.values.averageOrNull()
-    val rangeSubtitle = range.days?.let { dayCount ->
-        stringResource(R.string.trends_trailing_days, dayCount)
-    } ?: stringResource(R.string.trends_all_history)
+    val historyPeriod = if (period == null) null else 365
+    val history = remember(days, today, historyPeriod) {
+        dailyTrendWindow(days.trendPoints(DailyTrendMetric.Charge), today, historyPeriod)
+    }
 
     LazyScreenScaffold(
         title = stringResource(R.string.nav_trends),
-        subtitle = stringResource(R.string.trends_subtitle),
+        subtitle = listOf(
+            today.format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+                .withLocale(LocalConfiguration.current.locales[0])),
+            period?.let { stringResource(R.string.trends_period_days, it) }
+                ?: stringResource(R.string.trends_all_history),
+        ).joinToString(" · "),
+        topPadding = Metrics.space12,
+        rowSpacing = Metrics.space8,
+        horizontalPadding = Metrics.space16,
         // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
         // into the theme canvas behind the header + top rows, full-bleed via the scaffold's topBackground
         // plumbing. Static (LiquidSkyStatic, inside the helper) — never an animated sky behind a scrolling
@@ -174,154 +184,62 @@ fun TrendsScreen(vm: AppViewModel) {
         // (Today / metric-detail parity — the same two prefs drive the same two behaviours everywhere).
         fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
-        if (days.isEmpty()) {
-            item { EmptyTrends() }
-            return@LazyScreenScaffold
-        }
-
-        // The main card list ripples in once on appear (Reduce-Motion safe), mirroring the iOS
-        // staggeredAppear sequence , each top-level section is one staggered child.
-
-        // --- Week-in-review digest (#208) with prev/next week browsing (#710). Past weeks render in the
-        // same format; the chevrons stay visible on an empty PAST week so the user can step on. ---
         item {
-            Column(modifier = Modifier.staggeredAppear(index = 0)) {
-                WeeklyDigestNav(
-                    days = days,
-                    weekOffset = weekOffset,
-                    minWeekOffset = minWeekOffset,
-                    onStep = { delta -> weekOffset = (weekOffset + delta).coerceIn(minWeekOffset, 0) },
+            Text(
+                listOfNotNull(
+                    stringResource(R.string.trends_demo_source).takeIf { BuildConfig.ENABLE_DEMO },
+                    stringResource(if (live.connected) R.string.health_overview_connected else R.string.health_overview_offline),
+                ).joinToString(" · "),
+                style = MovaType.caption,
+                color = Palette.textSecondary,
+            )
+            DailyTrendSelector(metric, { metric = it }, period, { period = it })
+        }
+        item {
+            val title = stringResource(metric.title)
+            val (unit, color) = when (metric) {
+                DailyTrendMetric.Charge -> stringResource(R.string.trends_score_unit) to Palette.chargeColor
+                DailyTrendMetric.Effort -> "/${UnitFormatter.effortScaleMax(effortScale)}" to Palette.effortColor
+                DailyTrendMetric.Rest -> stringResource(R.string.trends_score_unit) to Palette.restColor
+                DailyTrendMetric.Hrv -> "ms" to Palette.metricPurple
+                DailyTrendMetric.RestingHr -> "bpm" to Palette.metricRose
+            }
+            key(activeDevice, metric, period) {
+                DailyTrendCard(title, unit, chart, color,
+                    bar = UnitPrefs.trendChartStyle(LocalContext.current) == TrendChartStyle.BAR,
+                    format = { value ->
+                        if (metric == DailyTrendMetric.Effort) UnitFormatter.effortDisplay(value, effortScale)
+                        else value.roundToInt().toString()
+                    },
+                    activeDevice = activeDevice,
+                    loading = if (isRest) rest == null else !historyLoaded && !historyFailed && chart.points.isEmpty(),
+                    failed = if (isRest) rest?.isFailure == true else historyFailed && chart.points.isEmpty(),
+                    onOpenDetail = { onOpenMetric(metric.detailKey) },
+                    explanationMetric = when (metric) {
+                        DailyTrendMetric.Charge -> MetricId.Recovery
+                        DailyTrendMetric.Effort -> MetricId.Effort
+                        DailyTrendMetric.Rest -> MetricId.RestScore
+                        DailyTrendMetric.Hrv -> MetricId.Hrv
+                        DailyTrendMetric.RestingHr -> MetricId.RestingHr
+                    },
                 )
             }
         }
-
-        // --- Range control ---
-        item {
-            Column(
-                modifier = Modifier.staggeredAppear(index = 1),
-                verticalArrangement = Arrangement.spacedBy(Metrics.space8),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SegmentedPillControl(
-                        items = TrendsRange.entries.toList(),
-                        selection = range,
-                        label = { it.label },
-                        onSelect = { range = it },
-                    )
-                    Spacer(Modifier.weight(1f))
-                    TrendsRangeCaption(range = range, fullSubtitle = rangeSubtitle)
+        if (days.isNotEmpty()) {
+            item {
+                WeeklyDigestNav(days, weekOffset, minWeekOffset) { delta ->
+                    weekOffset = (weekOffset + delta).coerceIn(minWeekOffset, 0)
                 }
-                Text(
-                    recovery.caption,
-                    style = MovaType.footnote,
-                    color = if (recovery.widened) Palette.statusWarning else Palette.textTertiary,
-                )
             }
-        }
-
-        // --- The Charge / Effort / Rest averages over the range selected just above, in MOVA's pip
-        // language (PipBar + CountUpText), mirroring the iOS TrendsView.weekInReview card. It sits BELOW the
-        // range control and is titled "Average" because it averages that window (3M by default): titled
-        // "Week in review" above the control, it read as a second, different figure for the week the
-        // digest at the top already summarises. Self-hides when none of the three carry a window mean. ---
-        item {
-            WeekInReviewCard(
-                charge = recovery,
-                effort = strain,
-                rest = rest,
-                effortScale = effortScale,
-                modifier = Modifier.staggeredAppear(index = 2),
-            )
-        }
-
-        // --- Hero , charge over time. Charge (green) world: domain card wash, a crisp flat line with a
-        // bright "now" end-cap, and a TrendChip for the window's move. ---
-        item {
-            ChartCard(
-                modifier = Modifier.staggeredAppear(index = 3),
-                title = stringResource(R.string.trends_charge),
-                // The range bar above already prints the authoritative reading-count caption;
-                // the hero only names its window so the count isn't doubled in one card height.
-                subtitle = rangeSubtitle,
-                trailing = recAvg?.let { "${it.roundToInt()}" },
-                // LIQUID hero: the translucent-black frosted wrapper + a small count-up Charge vessel accent
-                // in the header (the screen's one headline single value — the window-average Charge). The
-                // line chart below stays crisp. Small multiples pass liquidHero = false → untouched.
-                liquidHero = true,
-                headlineValue = recAvg,
-                color = Palette.chargeColor,
-                tipColor = Palette.chargeBright,
-                values = recovery.values,
-                dates = recovery.dates,
-                formatY = { "${it.roundToInt()}" },
-                change = periodChange(recovery.values),
-                higherIsBetter = true,
-                changeFmt = { "${it.roundToInt()}" },
-                // Lift the ceiling ~6% so a near-100 peak and the now-cap halo clear the top gridline ,
-                // mirrors the iOS hero's `valueRange: 0...106`.
-                chartHeadroom = 0.06f,
-                footer = listOf(
-                    stringResource(R.string.trends_avg) to (recAvg?.let { "${it.roundToInt()}" } ?: EM_DASH),
-                    stringResource(R.string.trends_peak) to (recovery.values.maxOrNull()?.let { "${it.roundToInt()}" } ?: EM_DASH),
-                    stringResource(R.string.trends_low) to (recovery.values.minOrNull()?.let { "${it.roundToInt()}" } ?: EM_DASH),
-                    stringResource(R.string.trends_days) to "${recovery.values.size}",
-                ),
-            )
-        }
-
-        // --- Small multiples , HRV / Resting HR / Effort. HRV/RHR are Charge sub-signals; the card
-        // surface is neutral (EXP-004) and each line keeps its metric hue; Effort is the WHOOP blue
-        // strain world. ---
-        // No trailing window label , the range bar's overline already states it.
-        item {
-            Column(
-                modifier = Modifier.staggeredAppear(index = 4),
-                verticalArrangement = Arrangement.spacedBy(Metrics.gap),
-            ) {
-                SectionHeader(stringResource(R.string.trends_daily_signals), overline = stringResource(R.string.nav_trends))
-                MetricTrendCard(
-                    title = stringResource(R.string.trends_hrv_full), unit = "ms",
-                    color = Palette.metricPurple,
-                    higherIsBetter = true,
-                    resolved = hrv,
-                    fmt = { "${it.roundToInt()}" },
+            item { TrainingLoadCard(days = days) }
+            item {
+                DailyTrendCard(
+                    stringResource(R.string.trends_recovery_history_daily),
+                    stringResource(R.string.trends_score_unit), history, Palette.chargeColor,
+                    bar = true, format = { it.roundToInt().toString() }, activeDevice = activeDevice,
+                    onOpenDetail = { onOpenMetric(DailyTrendMetric.Charge.detailKey) },
+                    explanationMetric = MetricId.Recovery,
                 )
-                MetricTrendCard(
-                    title = stringResource(R.string.trends_resting_hr_full), unit = "bpm",
-                    color = Palette.metricRose,
-                    higherIsBetter = false,
-                    resolved = rhr,
-                    fmt = { "${it.roundToInt()}" },
-                )
-                MetricTrendCard(
-                    // Plotted values stay on the stored 0–100 scale (line shape unchanged); only the displayed
-                    // numbers + unit follow the Effort-scale toggle, converted inside `fmt`. (#268)
-                    title = stringResource(R.string.trends_effort), unit = "/ ${UnitFormatter.effortScaleMax(effortScale)}",
-                    // WHOOP: Effort/Strain is always BLUE , a deep→bright blue line, not the amber ramp.
-                    color = Palette.effortColor,
-                    tint = Palette.effortColor,
-                    tipColor = Palette.effortBright,
-                    higherIsBetter = null,
-                    resolved = strain,
-                    fmt = { UnitFormatter.effortDisplay(it, effortScale) },
-                )
-            }
-        }
-
-        // --- Long-horizon training load (CTL/ATL/TSB). Full history, not the range window — chronic
-        // load is inherently a 42-day horizon. Shows an honest "needs N more days" state until enough
-        // contiguous Effort history exists. Twin of the Apple TrainingLoadCard. ---
-        item {
-            TrainingLoadCard(days = days, modifier = Modifier.staggeredAppear(index = 5))
-        }
-
-        // --- Recovery history strip (stands in for the macOS YearHeatStrip) ---
-        item {
-            Column(modifier = Modifier.staggeredAppear(index = 6)) {
-                RecoveryHistoryCard(days = days, range = range)
             }
         }
 
@@ -388,6 +306,7 @@ private fun WeeklyDigestNav(
     val scope = rememberCoroutineScope()
     val hostView = LocalView.current
     var cardBounds by remember { mutableStateOf<Rect?>(null) }
+    var detail by remember(anchorDay) { mutableStateOf<WeeklyMetricSummary?>(null) }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         WeekNavBar(weekOffset = weekOffset, minWeekOffset = minWeekOffset, onStep = onStep)
@@ -398,7 +317,7 @@ private fun WeeklyDigestNav(
             )
         } else {
             Box(modifier = Modifier.onGloballyPositioned { cardBounds = it.boundsInRoot() }) {
-                MovaCard { WeeklyDigestContent(digest = digest, compact = true) }
+                MovaCard { WeeklyDigestContent(digest = digest, compact = true, onMetricClick = { detail = it }) }
             }
             MovaButton(
                 text = uiString(R.string.trends_screen_share_recap),
@@ -411,6 +330,26 @@ private fun WeeklyDigestNav(
                 },
             )
         }
+    }
+    detail?.let { summary ->
+        val effortScale = UnitPrefs.effortScale(context)
+        val hasReading = summary.thisWeek.n > 0
+        MetricReadingDetail(
+            weeklyExplanationMetric(summary.metric),
+            MetricExplanationContext(
+                value = DisplayText.Dynamic(meanText(summary, effortScale)).takeIf { hasReading },
+                unit = if (summary.metric == WeeklyMetric.EFFORT) {
+                    DisplayText.Dynamic("/${UnitFormatter.effortScaleMax(effortScale)}")
+                } else null,
+                period = DisplayText.Dynamic("${digest.weekStart} – ${digest.weekEnd}"),
+                method = MetricMethod.Calculated.takeIf { hasReading },
+                methodDetail = DisplayText.Resource(
+                    R.string.metric_explanation_weekly_mean, listOf(summary.thisWeek.n),
+                ).takeIf { hasReading },
+                availability = if (hasReading) MetricAvailability.Available else MetricAvailability.Missing,
+            ),
+            onDismiss = { detail = null },
+        )
     }
 }
 
@@ -471,90 +410,7 @@ private fun WeekNavBar(weekOffset: Int, minWeekOffset: Int, onStep: (Int) -> Uni
     }
 }
 
-// MARK: - Week in review , the Charge / Effort / Rest trio in pip language
-//
-// The three daily scores as MOVA pip rows over the resolved window: Charge (recovery, 0–100),
-// Effort (strain, shown on the WHOOP 0–21 / 0–100 scale per the unit toggle) and Rest (sleep
-// efficiency, 0–100). Each value ticks up via CountUpText; the segmented PipBar cascades on appear.
-// Self-hides when none of the three carry a window mean. Mirrors iOS TrendsView.weekInReview.
-
-@Composable
-private fun WeekInReviewCard(
-    charge: ResolvedMetric,
-    effort: ResolvedMetric,
-    rest: ResolvedMetric,
-    effortScale: EffortScale,
-    modifier: Modifier = Modifier,
-) {
-    val chargeAvg = charge.values.averageOrNull()
-    val effortAvg = effort.values.averageOrNull() // stored 0–100 internal Effort scale
-    val restAvg = rest.values.averageOrNull()
-    if (chargeAvg == null && effortAvg == null && restAvg == null) return
-
-    MovaCard(modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SectionHeader(stringResource(R.string.explore_average), overline = stringResource(R.string.trends_charge_effort_rest))
-            if (chargeAvg != null) {
-                PipScoreRow(
-                    label = stringResource(R.string.trends_charge), value = chargeAvg, range = 0f..100f,
-                    tint = Palette.chargeColor, format = { "${it.roundToInt()}" },
-                )
-            }
-            if (effortAvg != null) {
-                // Effort is stored 0–100 but reads on the user's chosen scale: convert the displayed
-                // number AND the bar position so the pip fill and the count-up value agree. On WHOOP's
-                // 0–21 scale Effort reads to one decimal; on 0–100 it's a whole number.
-                val display = UnitFormatter.effortValue(effortAvg, effortScale)
-                val maxV = UnitFormatter.effortValue(100.0, effortScale)
-                val oneDecimal = effortScale == EffortScale.WHOOP
-                PipScoreRow(
-                    label = stringResource(R.string.trends_effort), value = display, range = 0f..maxV.toFloat(),
-                    tint = Palette.effortColor,
-                    format = { if (oneDecimal) String.format(Locale.US, "%.1f", it) else "${it.roundToInt()}" },
-                )
-            }
-            if (restAvg != null) {
-                PipScoreRow(
-                    label = stringResource(R.string.trends_rest), value = restAvg, range = 0f..100f,
-                    tint = Palette.restColor, format = { "${it.roundToInt()}" },
-                )
-            }
-        }
-    }
-}
-
-/**
- * One pip row matching PipBarRow's layout, but with the value driven by [CountUpText] so the big
- * number ticks up. UPPERCASE label + big white count-up value over the segmented count-up bar.
- * Mirrors iOS TrendsView.pipScoreRow.
- */
-@Composable
-private fun PipScoreRow(
-    label: String,
-    value: Double,
-    range: ClosedFloatingPointRange<Float>,
-    tint: Color,
-    format: (Double) -> String,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
-        Text(
-            text = label.uppercase(),
-            style = MovaType.overline,
-            color = Palette.textSecondary,
-        )
-        CountUpText(
-            value = value,
-            format = format,
-            style = MovaType.number(30f, weight = FontWeight.Bold),
-            color = Palette.textPrimary,
-        )
-        PipBar(value = value.toFloat(), range = range, tint = tint)
-    }
-}
-
-// MARK: - Range control model (ported from TrendsView.Range)
-
-/** W(7) / M(30) / 3M(90) / 6M(180) / 1Y(365) / ALL. */
+// Legacy period resolution for the optional Today host cards.
 private enum class TrendsRange(val days: Int?, val label: String, val longName: String) {
     Week(7, "W", "week"),
     Month(30, "M", "month"),
@@ -568,33 +424,6 @@ private enum class TrendsRange(val days: Int?, val label: String, val longName: 
         get() = entries.dropWhile { it != this }
 }
 
-@Composable
-private fun TrendsRangeCaption(range: TrendsRange, fullSubtitle: String) {
-    val days = range.days
-    if (days == null) {
-        Overline(fullSubtitle, color = Palette.textTertiary)
-    } else {
-        // Keep both lines leading-aligned while the row's weighted spacer pins this
-        // intrinsic-width column to the shared trailing content edge.
-        Column(
-            modifier = Modifier.clearAndSetSemantics {
-                contentDescription = fullSubtitle
-            },
-            horizontalAlignment = Alignment.Start,
-        ) {
-            Overline(stringResource(R.string.trends_trailing), color = Palette.textTertiary)
-            Overline(
-                pluralStringResource(R.plurals.trends_n_days, days, days),
-                color = Palette.textTertiary,
-            )
-        }
-    }
-}
-
-// MARK: - Resolved metric (mirrors TrendsView.ResolvedMetric / resolve)
-
-/** A metric's window: its plotted values + the day-string of each point, the range it
- *  resolved to, whether the selection was widened to find data, and the caption to show. */
 private data class ResolvedMetric(
     val values: List<Double>,
     val dates: List<String>,
@@ -1069,63 +898,6 @@ private fun ChartFooter(items: List<Pair<String, String>>) {
     }
 }
 
-// MARK: - Recovery history strip (stands in for the macOS YearHeatStrip)
-
-/**
- * The recovery history card. macOS shows a YearHeatStrip (a 53-week calendar heat grid);
- * that bespoke component has no Android foundation equivalent, so we plot the real
- * per-day recovery series as a bar strip over the same window and note the difference.
- * Always shows at least a full year of context, like the macOS strip.
- */
-@Composable
-private fun RecoveryHistoryCard(days: List<DailyMetric>, range: TrendsRange) {
-    // PERF (#scroll-jank): memoise the window slice + recovery extraction on (days, range) so the
-    // 800+-day takeLast + mapNotNull don't re-run on every recomposition (e.g. the staggered-appear
-    // animation frames that drive this whole strip). Same span rule, same values, same order , purely
-    // skips redundant re-slicing. NOTE: the bars are NOT caller-downsampled , BarChart already mean-
-    // bucket-downsamples internally to ~one bar per horizontal pixel (pixel-identical), so a second,
-    // coarser caller-side bucket (e.g. ≤180) would visibly widen the bars and is deliberately avoided.
-    val recovery = remember(days, range) {
-        // Always show at least a year; expand to all history on ALL.
-        val span = (range.days ?: days.size).coerceAtLeast(365)
-        days.takeLast(span).mapNotNull { it.recovery }
-    }
-    val title = if (range == TrendsRange.All && days.size > 365) {
-        "Charge , all history"
-    } else {
-        "Charge , past year"
-    }
-
-    MovaCard {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SectionHeader(title, overline = stringResource(R.string.trends_calendar), trailing = "${recovery.size} days")
-            if (recovery.size >= 2) {
-                BarChart(
-                    values = recovery,
-                    modifier = Modifier.height(Metrics.trendStripHeight),
-                    color = Palette.accent,
-                )
-            } else {
-                SparsePlaceholder(height = Metrics.trendStripHeight)
-            }
-            HorizontalDivider(color = Palette.hairline)
-            Text(
-                stringResource(R.string.trends_calendar_footnote),
-                style = MovaType.footnote,
-                color = Palette.textTertiary,
-            )
-        }
-    }
-}
-
-// MARK: - Shared bits
-
-/**
- * A glowing dot pinned to a LineChart's latest sample , the Bevel "now" end-cap (a soft halo + bright
- * core + white centre), matching Today's OverviewHRChart. Drawn as a sibling overlay so the shared
- * LineChart stays untouched; it reproduces that chart's point geometry exactly (strokePx 2.5, top/
- * bottom pad strokePx+4, finite-value min/max) so the cap sits on the curve's final point.
- */
 @Composable
 private fun GlowEndCap(values: List<Double>, tipColor: Color) {
     val clean = remember(values) { values.filter { it.isFinite() } }
@@ -1168,17 +940,14 @@ private fun SparsePlaceholder(height: Dp = Metrics.chartHeight) {
     }
 }
 
-@Composable
-private fun EmptyTrends() {
-    DataPendingNote(
-        title = stringResource(R.string.trends_empty_title),
-        body = stringResource(R.string.trends_empty_body),
-    )
-}
-
-// MARK: - Small numeric helpers
-
 private const val EM_DASH = ","
 
 private fun List<Double>.averageOrNull(): Double? =
     if (isEmpty()) null else sum() / size
+
+private fun List<DailyMetric>.trendPoints(metric: DailyTrendMetric): List<DailyTrendPoint> =
+    mapNotNull { row ->
+        val value = metric.value(row) ?: return@mapNotNull null
+        val day = parseDailyTrendDate(row.day) ?: return@mapNotNull null
+        DailyTrendPoint(day, value, row.deviceId.takeIf { it.endsWith("-mova") })
+    }

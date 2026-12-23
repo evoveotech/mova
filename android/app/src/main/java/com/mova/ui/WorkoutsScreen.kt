@@ -5,6 +5,7 @@ import com.mova.data.HrBucket
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.background
@@ -112,6 +113,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
@@ -122,6 +125,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -158,27 +162,29 @@ import kotlin.math.roundToInt
  * delete. The windowing is anchored to the LATEST session (not "now"), so an old log still resolves;
  * an empty window auto-widens to the next larger range, exactly like the macOS screen.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun WorkoutsScreen(vm: AppViewModel) {
+fun WorkoutsScreen(vm: AppViewModel, onOpenDevices: () -> Unit) {
     // The ViewModel owns the loaded rows now (ALL sources incl. detected, dismissed-filtered) so a
     // mutation (add / edit / relabel / dismiss / delete) republishes the list and the screen updates.
     val allRows by vm.workouts.collectAsState()
     val lastHistorySyncAt by vm.lastHistorySyncAt.collectAsStateWithLifecycle()
     // Cached daily metrics — the Charge side of the post-log activity-cost note (#439).
     val recentDays by vm.recentDays.collectAsStateWithLifecycle()
-    var range by remember { mutableStateOf(WorkoutRange.All) }
+    var historyKind by rememberSaveable { mutableStateOf(0) }
+    var range by rememberSaveable { mutableStateOf(WorkoutRange.All) }
     // Pick the default range ONCE on first non-empty load; later mutations must not fight a range the
     // user chose. Mirrors macOS, which sets the default only in `.task` / first onAppear.
-    var didPickDefaultRange by remember { mutableStateOf(false) }
+    var didPickDefaultRange by rememberSaveable { mutableStateOf(false) }
 
     // The manual add/edit dialog target: Some(null) = add, Some(row) = edit, null = closed.
     var dialog by remember { mutableStateOf<DialogTarget?>(null) }
 
     // #64: filters beyond the time range — sport (null = all), source class (null = all), free-text
     // search over the displayed sport. The pure WorkoutFilter applies them AFTER the window cut.
-    var sportFilter by remember { mutableStateOf<String?>(null) }
-    var sourceFilter by remember { mutableStateOf<WorkoutSource?>(null) }
-    var searchText by remember { mutableStateOf("") }
+    var sportFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    var sourceFilter by rememberSaveable { mutableStateOf<WorkoutSource?>(null) }
+    var searchText by rememberSaveable { mutableStateOf("") }
     val filter = WorkoutFilter(sportFilter, sourceFilter, searchText)
 
     // #64: multi-select + merge. `selectionMode` toggles the leading checkmarks + the toolbar strip;
@@ -263,7 +269,9 @@ fun WorkoutsScreen(vm: AppViewModel) {
     val skyBehindCards = remember { MovaPrefs.skyBehindCards(skyCtx) }
     LazyScreenScaffold(
         title = uiString(R.string.l10n_workouts_screen_workouts_ccb58b22),
-        subtitle = uiString(R.string.workouts_screen_subtitle),
+        subtitle = null,
+        rowSpacing = Metrics.space12,
+        horizontalPadding = Metrics.space16,
         // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
         // into the theme canvas behind the header + top rows (bled full-width up behind the status bar via
         // the scaffold's topBackground plumbing), and the cards float OVER it on the flat surface below. The
@@ -275,10 +283,26 @@ fun WorkoutsScreen(vm: AppViewModel) {
     ) {
         // Start (or stop) a workout right here, not only on Live — mirrors the Live control (#115).
         // Start + Add sit side-by-side as an action row when a strap is bonded (EXP-018 parity).
+        item { StrengthPlansAction() }
         item {
-        WorkoutStartSection(vm, onAdd = { dialog = DialogTarget(null) })
+            MovaCard(padding = Metrics.space12) {
+                WorkoutStartSection(vm, onAdd = { dialog = DialogTarget(null) }, onOpenDevices = onOpenDevices)
+            }
         }
 
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+                Text(uiString(R.string.workout_history_title), style = MovaType.title2, color = Palette.textPrimary)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Metrics.space4), verticalArrangement = Arrangement.spacedBy(Metrics.space4)) {
+                    listOf(R.string.workout_history_all, R.string.workout_history_strength, R.string.workout_history_activities).forEachIndexed { index, label ->
+                        MovaButton(text = uiString(label), kind = if (historyKind == index) MovaButtonKind.Primary else MovaButtonKind.Secondary,
+                            modifier = Modifier.semantics { selected = historyKind == index },
+                            onClick = { historyKind = index })
+                    }
+                }
+            }
+        }
+        if (historyKind != 2) item { StrengthHistorySection() }
         if (allRows.isEmpty()) {
             item {
             EmptyWorkouts()
@@ -288,6 +312,11 @@ fun WorkoutsScreen(vm: AppViewModel) {
             // WorkoutFilter narrows the window AFTER the range cut, so every section reads one filtered set.
             val resolved = effectiveRange(allRows, range, filter)
             val windowRows = filter.apply(sessions(allRows, resolved))
+            val historyRows = windowRows.filter { row ->
+                val strength = WorkoutEditing.classify(row.source) == WorkoutSource.LIFTING ||
+                    WorkoutEditing.displaySport(row.sport).trim().lowercase(Locale.ROOT) in setOf("strength", "strength training", "traditional strength training", "functional strength training", "weightlifting", "weight lifting", "weight training", "powerlifting")
+                when (historyKind) { 1 -> strength; 2 -> !strength; else -> true }
+            }
             val groups = sportGroups(windowRows)
             val fellBack = resolved != range
 
@@ -295,10 +324,13 @@ fun WorkoutsScreen(vm: AppViewModel) {
             RangeBar(
                 range = range,
                 effectiveRange = resolved,
-                rowCount = windowRows.size,
+                rowCount = historyRows.size,
                 fellBack = fellBack,
                 filterActive = filter.isActive,
-                onSelect = { range = it },
+                onSelect = {
+                    didPickDefaultRange = true
+                    range = it
+                },
             )
             }
             item {
@@ -312,18 +344,10 @@ fun WorkoutsScreen(vm: AppViewModel) {
             )
             }
             postLogNote?.let { item { PostLogNoteBanner(it) } }
-            item { EffortHero(rows = windowRows, effectiveRange = resolved, groups = groups) }
-            item { SummarySection(rows = windowRows, effectiveRange = resolved, groups = groups) }
-            item { CalorieHeatmapSection(recentDays) }
-            item { BreakdownSection(groups = groups, rows = windowRows) }
-            item { ZonesSection(windowRows) }
-            if (recoveryTrend.isNotEmpty()) {
-                item { RecoveryTrendSection(recoveryTrend, recoveryRange.localizedCaption()) }
-            }
             item {
             SessionsSection(
                 vm = vm,
-                rows = windowRows,
+                rows = historyRows,
                 selectionMode = selectionMode,
                 selectedKeys = selectedKeys,
                 onToggleSelectMode = {
@@ -356,7 +380,17 @@ fun WorkoutsScreen(vm: AppViewModel) {
                 onDelete = { vm.deleteWorkout(it) },
             )
             }
+            item { AlphaWorkoutImport(showRecent = historyKind != 2) }
+            item { EffortHero(rows = windowRows, effectiveRange = resolved, groups = groups) }
+            item { SummarySection(rows = windowRows, effectiveRange = resolved, groups = groups) }
+            item { CalorieHeatmapSection(recentDays) }
+            item { BreakdownSection(groups = groups, rows = windowRows) }
+            item { ZonesSection(windowRows) }
+            if (recoveryTrend.isNotEmpty()) {
+                item { RecoveryTrendSection(recoveryTrend, recoveryRange.localizedCaption()) }
+            }
         }
+        if (allRows.isEmpty()) item { AlphaWorkoutImport(showRecent = historyKind != 2) }
     }
 
     // #64: name an all-detected merge (no sport to inherit) before committing it.
@@ -403,9 +437,8 @@ private fun EmptyWorkouts() {
     // Add lives in the action row above (WorkoutStartSection provides it in every idle state), so the
     // empty state is just the note — no second Add button here.
     DataPendingNote(
-        title = uiString(R.string.l10n_workouts_screen_no_workouts_yet_85a92042),
-        body = "No workouts yet. They come from your WHOOP and Apple Health history. " +
-            "Import in Data Sources to bring them in, or add one you tracked elsewhere.",
+        title = uiString(R.string.workout_history_empty_activity),
+        body = uiString(R.string.workout_history_empty_activity_detail),
     )
 }
 
@@ -1189,8 +1222,6 @@ private fun SessionsSection(
         if (selectionMode) SelectionToolbar(chosen, onMerge, onBulkDelete, onCancelSelect)
         MovaCard(padding = 0.dp) {
             Column {
-                SessionHeaderRow(selectionMode)
-                FullDivider()
                 visible.forEachIndexed { idx, row ->
                     SessionRow(
                         row = row,
@@ -1394,8 +1425,8 @@ private fun SessionRow(
             ) {
                 if (selectionMode) { if (selectable) onToggleRow(row) } else onClick(row)
             }
-            .height(56.dp)
-            .padding(start = Metrics.cardPadding)
+            .heightIn(min = Metrics.minTouchTarget)
+            .padding(horizontal = Metrics.space12, vertical = Metrics.space8)
             .semantics { contentDescription = rowLabel },
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1418,44 +1449,13 @@ private fun SessionRow(
             }
             Spacer(Modifier.width(8.dp))
         }
-        // Date + time range (#157). The 0.3f comes out of Sport: "HH:mm–HH:mm" clips at footnote
-        // size in the old 1.4f, while sport names already ellipsize gracefully.
-        Column(modifier = Modifier.weight(1.7f)) {
-            Text(dateLabel(row.startTs), style = MovaType.subhead, color = Palette.textPrimary, maxLines = 1)
-            Text(timeRangeLabel(row.startTs, row.endTs), style = MovaType.footnote, color = Palette.textTertiary, maxLines = 1)
-        }
-        // Sport ("detected" reads as "Activity").
-        Row(modifier = Modifier.weight(1.3f), verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                sportIcon(row.sport),
-                contentDescription = null,
-                tint = Palette.textSecondary,
-                modifier = Modifier.size(14.dp),
-            )
-            Spacer(Modifier.width(7.dp))
-            Text(
-                WorkoutEditing.displaySport(row.sport),
-                style = MovaType.subhead,
-                color = Palette.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Cell(durationLabel(row.durationS), Modifier.weight(1f))
-        Cell(
-            row.avgHr?.toString() ?: "–",
-            Modifier.weight(1.1f),
-            color = if (row.avgHr != null) Palette.metricRose else null,
-        )
-        Cell(
-            row.energyKcal?.let { grouped(it) } ?: "–",
-            Modifier.weight(1f),
-            color = if (row.energyKcal != null) Palette.metricAmber else null,
-        )
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Metrics.space4)) {
+            Text(WorkoutEditing.displaySport(row.sport), style = MovaType.headline, color = Palette.textPrimary)
+            Text(uiString(R.string.workout_history_date_duration, dateLabel(row.startTs), durationLabel(row.durationS)), style = MovaType.footnote, color = Palette.textSecondary)
             val (srcLabel, srcTint) = row.sourceBadge
             SourceBadge(srcLabel, tint = srcTint)
         }
+        if (!selectionMode) Text(uiString(R.string.workout_history_details), style = MovaType.footnote, color = Palette.accent)
         // #64: hide the per-row ••• menu in selection mode (the toolbar owns the actions there); keep a
         // 32dp spacer so the Src column stays aligned with the header.
         if (selectionMode) Spacer(Modifier.width(32.dp)) else RowActionsMenu(row, onEdit, onRelabel, onDismiss, onDelete)
@@ -1502,6 +1502,11 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
         sheetState = sheetState,
         containerColor = Palette.surfaceOverlay,
     ) {
+        val explanation = rememberMetricExplanationState()
+        var metricDetail by remember(row) { mutableStateOf<Pair<MetricId, MetricExplanationContext>?>(null) }
+        fun metricLink(metric: MetricId, value: String): Modifier = Modifier.heightIn(min = Metrics.minTouchTarget).clickable {
+            metricDetail = metric to workoutExplanationContext(row, value)
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1521,21 +1526,48 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                 Column(modifier = Modifier.weight(1f)) {
                     Text(WorkoutEditing.displaySport(row.sport), style = MovaType.title2, color = Palette.textPrimary)
                     Text(dateLabel(row.startTs), style = MovaType.footnote, color = Palette.textTertiary)
+                    val (srcLabel, srcTint) = row.sourceBadge
+                    SourceBadge(srcLabel, tint = srcTint)
                 }
-                val (srcLabel, srcTint) = row.sourceBadge
-                SourceBadge(srcLabel, tint = srcTint)
+                MetricExplanationAction(
+                    MetricId.SessionDuration,
+                    workoutExplanationContext(row, row.durationS?.takeIf { it.isFinite() && it > 0 }?.let(::durationLabel)),
+                    explanation,
+                )
             }
             CardDivider()
             DetailRow("Time", timeRangeLabel(row.startTs, row.endTs))
             DetailRow("Duration", durationLabel(row.durationS))
-            if (row.avgHr != null) DetailRow("Avg HR", "${row.avgHr} bpm")
-            if (row.maxHr != null) DetailRow("Max HR", "${row.maxHr} bpm")
-            if (row.energyKcal != null) DetailRow("Calories", "${grouped(row.energyKcal)} kcal")
+            row.avgHr?.let {
+                val value = "$it bpm"
+                DetailRow("Avg HR", value, metricLink(MetricId.AverageHr, value))
+            }
+            row.maxHr?.let {
+                val value = "$it bpm"
+                DetailRow("Max HR", value, metricLink(MetricId.PeakHr, value))
+            }
+            row.energyKcal?.let {
+                val value = "${grouped(it)} kcal"
+                DetailRow("Calories", value, metricLink(MetricId.SessionActiveEnergy, value))
+            }
             if (row.distanceM != null) {
                 val unitSystem = UnitPrefs.distanceSystem(LocalContext.current)
-                DetailRow("Distance", UnitFormatter.distanceFromKilometers(row.distanceM / 1000.0, unitSystem))
+                val value = UnitFormatter.distanceFromKilometers(row.distanceM / 1000.0, unitSystem)
+                DetailRow("Distance", value, metricLink(MetricId.SessionDistance, value))
             }
-            steps?.let { DetailRow("Steps", "${grouped(it.toDouble())} steps") }  // #398, on-foot sports
+            steps?.let { count ->
+                val value = grouped(count.toDouble())
+                DetailRow(
+                    stringResource(R.string.today_metric_steps), value,
+                    Modifier.heightIn(min = Metrics.minTouchTarget).clickable {
+                        metricDetail = MetricId.SessionSteps to workoutExplanationContext(row, value).copy(
+                            source = null,
+                            method = MetricMethod.Calculated,
+                            methodDetail = DisplayText.Resource(R.string.metric_explanation_session_steps_method),
+                        )
+                    },
+                )
+            }
             if (!row.notes.isNullOrBlank()) DetailRow("Notes", row.notes)
 
             // #796 - per-session Effort contribution. The session's captured strain re-homed from a plain
@@ -1548,12 +1580,26 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                 val effortScale = UnitPrefs.effortScale(LocalContext.current)
                 CardDivider()
                 SessionEffortCard(strain = strain, effortScale = effortScale)
+                TextButton(onClick = {
+                    val effortContext = workoutExplanationContext(
+                        row, UnitFormatter.effortDisplay(strain, effortScale),
+                    ).copy(unit = DisplayText.Dynamic("0–${UnitFormatter.effortScaleMax(effortScale)}"))
+                    metricDetail = MetricId.SessionEffort to if (WorkoutEditing.classify(row.source) == WorkoutSource.MANUAL) {
+                        effortContext.copy(source = null)
+                    } else effortContext
+                }) {
+                    Text(stringResource(
+                        R.string.metric_explanation_open_detail,
+                        stringResource(MetricExplanationRegistry[MetricId.SessionEffort].name),
+                    ))
+                }
             }
 
             // HR curve over the session window (#410). A faint baseline shows under 2 points.
             if (hrCurve.size > 1) {
                 val hrValues = remember(hrCurve) { hrCurve.map { it.avgBpm } }
                 val hrTimes = remember(hrCurve) { hrCurve.map { it.bucket } }
+                var selectedHr by remember(hrCurve) { mutableStateOf<Int?>(null) }
                 val context = LocalContext.current
                 val profile = remember { ProfileStore.from(context.applicationContext) }
                 val zoneSet = remember(profile.hrMax, profile.hrZoneThresholds) { profile.hrZoneSet }
@@ -1593,6 +1639,7 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                         selectionEnabled = true,
                         selectionLabelTextSize = MovaType.body.fontSize,
                         timestamps = hrTimes,
+                        onReadingSelected = { selectedHr = it },
                         pointColors = if (zoneColorsEnabled) zoneColors else null,
                         formatValue = { value ->
                             val zone = if (zoneColorsEnabled) zoneSet.zoneNumber(value) else 0
@@ -1613,6 +1660,21 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                     MiniStat("Avg", row.avgHr?.let { "$it bpm" } ?: "–", Modifier.weight(1f))
                     MiniStat("Peak", (row.maxHr ?: hi).let { "$it bpm" }, Modifier.weight(1f))
                     MiniStat("Low", "$lo bpm", Modifier.weight(1f))
+                }
+                TextButton(onClick = {
+                    val reading = selectedHr?.let(hrCurve::getOrNull) ?: hrCurve.last()
+                    metricDetail = MetricId.SessionHr to vitalDetailExplanation(
+                        reading.avgBpm.roundToInt().toString(), timeLabel(reading.bucket), "bpm", null,
+                    ).copy(
+                        method = MetricMethod.Calculated,
+                        methodDetail = DisplayText.Resource(R.string.metric_explanation_workout_hr_bucket),
+                        demo = com.mova.BuildConfig.ENABLE_DEMO,
+                    )
+                }) {
+                    Text(stringResource(
+                        R.string.metric_explanation_open_detail,
+                        stringResource(MetricExplanationRegistry[MetricId.SessionHr].name),
+                    ))
                 }
                 // #18: the Avg HR shown above can be EDITED on the manual sheet while the graph, zones and
                 // Effort stay from the recorded session (preservingCaptured keeps the captured strain/zones).
@@ -1657,6 +1719,22 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                         style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
+                    TextButton(onClick = {
+                        metricDetail = MetricId.HeartRateZone to workoutExplanationContext(row, null).copy(
+                            source = null,
+                            method = if (zonesFromImport) MetricMethod.Calculated else MetricMethod.Estimated,
+                            methodDetail = DisplayText.Resource(
+                                if (zonesFromImport) R.string.metric_explanation_workout_zones_import
+                                else R.string.metric_explanation_workout_zones_estimate,
+                            ),
+                            availability = MetricAvailability.Available,
+                        )
+                    }) {
+                        Text(stringResource(
+                            R.string.metric_explanation_open_detail,
+                            stringResource(MetricExplanationRegistry[MetricId.HeartRateZone].name),
+                        ))
+                    }
                 }
             }
 
@@ -1704,7 +1782,39 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                 }
             }
         }
+        metricDetail?.let { (metric, context) ->
+            MetricReadingDetail(metric, context, onDismiss = { metricDetail = null })
+        }
+        MetricExplanationSheet(explanation)
     }
+}
+
+internal fun workoutExplanationContext(row: WorkoutRow, value: String?): MetricExplanationContext {
+    val source = when (WorkoutEditing.classify(row.source)) {
+        WorkoutSource.MANUAL -> R.string.metric_explanation_workout_manual
+        WorkoutSource.DETECTED -> R.string.today_source_on_device
+        WorkoutSource.ACTIVITY_FILE -> R.string.today_source_workout_files
+        WorkoutSource.LIFTING -> R.string.metric_explanation_workout_lifting
+        WorkoutSource.WHOOP -> R.string.today_source_whoop
+        WorkoutSource.APPLE -> when (row.source.lowercase(Locale.ROOT)) {
+            "apple-health" -> R.string.today_source_apple_health
+            "health-connect" -> R.string.today_source_health_connect
+            else -> null
+        }
+    }
+    val imported = source in setOf(
+        R.string.today_source_apple_health, R.string.today_source_health_connect,
+        R.string.today_source_workout_files, R.string.metric_explanation_workout_lifting,
+    )
+    return vitalDetailExplanation(
+        value,
+        "${Instant.ofEpochSecond(row.startTs).atZone(ZoneId.systemDefault()).toLocalDate()} · ${timeRangeLabel(row.startTs, row.endTs)}",
+        null, null,
+    ).copy(
+        source = source?.let { DisplayText.Resource(it) },
+        method = MetricMethod.Imported.takeIf { imported && value != null },
+        demo = com.mova.BuildConfig.ENABLE_DEMO,
+    )
 }
 
 /** Per-workout HRR readout (#516). Values are signed bpm changes from the exercise-end HR; missing
@@ -1940,9 +2050,9 @@ private fun SessionEffortCard(strain: Double, effortScale: EffortScale) {
 }
 
 @Composable
-private fun DetailRow(label: String, value: String) {
+private fun DetailRow(label: String, value: String, modifier: Modifier = Modifier) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {

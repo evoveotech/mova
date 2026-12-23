@@ -9411,7 +9411,11 @@ class WhoopBleClient(
      * this client. The coordinator injects this as a closure so generic-HR lifecycle lines land in the
      * one log the user copies for a bug report. (Issue #421 — the generic-HR path used to be invisible.)
      */
-    fun externalLog(s: String) { log(s) }
+    fun externalLog(s: String, domain: com.mova.testcentre.TestDomain? = null) {
+        // mova: the Test Centre tagged-line export plumbing upstream has isn't ported (no tag filter UI),
+        // so the domain is accepted for call-site parity and the line lands untagged in the strap log.
+        log(s)
+    }
 
 
     /** #1468 follow-up: the export as LINES, without ever building the joined string.

@@ -1,0 +1,15 @@
+﻿"Sample upper";"2025-02-03 8:05 Uhr";"43 Min."
+"1. Demo press · Dumbbell";"Example; keep the quote ""here"""
+#;KG;WDH
+1;12,5;8
+2;+5;7
+3;-;-
+"2. Demo pull · Bodyweight"
+#;KG;WDH
+1;+0;6
+
+"Sample lower";"2025-02-03 8:05 Uhr";"1:07 Std."
+"1. Demo custom exercise"
+#;WDH
+1;10
+2;8

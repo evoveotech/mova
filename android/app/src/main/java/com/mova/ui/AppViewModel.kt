@@ -42,11 +42,9 @@ import com.mova.data.CycleTrackingStore
 import com.mova.data.HrSample
 import com.mova.data.WhoopRepository
 import com.mova.data.WorkoutRow
-import com.mova.ingest.ActivityFileImporter
 import com.mova.ingest.HealthConnectImporter
 import com.mova.ble.WhoopBleClient
 import com.mova.ingest.HealthConnectWriter
-import com.mova.ingest.LiftingImporter
 import com.mova.notif.IllnessAlertNotifier
 import com.mova.notif.ScheduledReportNotifier
 import com.mova.notif.StrainTargetNotifier
@@ -181,6 +179,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // observers on the last fully-applied id instead of advertising a half-switched source.
         if (movaApp.sourceCoordinator.reconcileActiveDevice(id)) {
             refreshActiveDeviceName()
+            com.mova.notif.DailyGuidanceAlerts.recheck(appContext)
         }
     }
 
@@ -1504,6 +1503,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val distanceM: Double = 0.0,
         val paceSecPerKm: Double? = null,
         val liveStrain: Double = 0.0,
+        val hasLiveStrain: Boolean = false,
         val avgHr: Int = 0,
         val peakHr: Int = 0,
         val pausedAtMs: Long? = null,
@@ -1634,6 +1634,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _activeWorkout.value = ActiveWorkout(
             startMs = snap.startMs, sport = sport, gpsEnabled = false,
             samples = snap.samples, avgHr = snap.avgHr, peakHr = snap.peakHr, liveStrain = snap.liveStrain,
+            // Legacy snapshots use zero for both an unavailable score and a calculated zero.
+            hasLiveStrain = snap.liveStrain != 0.0 || calculateLiveWorkoutStrain(snap.samples) == 0.0,
             pausedAtMs = snap.pausedAtMs, pausedDurationMs = snap.pausedDurationMs,
         )
     }
@@ -1739,7 +1741,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _lastWorkout.value = row
         buzz(2, HapticPrefs.WORKOUT)
         viewModelScope.launch {
-            val saved = runCatching { repository.upsertWorkouts(listOf(row)) }.isSuccess
+            val saved = runCatching {
+                com.mova.notif.GoalProgressAlerts.saveNewWorkout(appContext, repository, deviceId, row) {
+                    repository.upsertWorkouts(listOf(row))
+                }
+            }.isSuccess
             // #528: persist the live 1 Hz workout HR into hrSample so it can export to Health Connect
             // at full resolution NOW (the HR export keeps workout-window samples un-decimated), instead
             // of only after the next strap offload sync. IGNORE-on-conflict makes a later sync of the
@@ -1757,6 +1763,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    private fun calculateLiveWorkoutStrain(samples: List<HrSample>): Double? =
+        StrainScorer.strain(
+            samples, maxHR = profileStore.hrMax.toDouble(),
+            method = MovaPrefs.effortMethod(appContext), sex = profileStore.sex,
+        )
 
     /** Append the current smoothed bpm to the active workout and recompute its running strain. Called
      *  from ingestHr on every fresh sample; a no-op when no workout is running. */
@@ -1781,12 +1793,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         val s = w.samples + HrSample(deviceId = deviceId, ts = ts, bpm = bpm)
-        val strain = StrainScorer.strain(
-            s, maxHR = profileStore.hrMax.toDouble(),
-            method = MovaPrefs.effortMethod(appContext), sex = profileStore.sex) ?: 0.0
+        val strain = calculateLiveWorkoutStrain(s)
         val updated = w.copy(
             // Grown by comparison, not recomputed from `s`, so a peak folded in from a repeated second is kept.
-            samples = s, avgHr = s.sumOf { it.bpm } / s.size, peakHr = maxOf(w.peakHr, bpm), liveStrain = strain,
+            samples = s, avgHr = s.sumOf { it.bpm } / s.size, peakHr = maxOf(w.peakHr, bpm), liveStrain = strain ?: 0.0,
+            hasLiveStrain = strain != null,
         )
         _activeWorkout.value = updated
         // Re-snapshot the durable non-GPS session so a process kill keeps the latest accumulated HR (#529).
@@ -1970,51 +1981,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }.onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
         IntelligenceEngine.stepsHasMotionSink = null
     }
+    internal suspend fun readWorkoutHistory(traceDuplicates: Boolean = false): List<WorkoutRow> {
+        val trace = if (traceDuplicates && com.mova.testcentre.TestCentre.from(appContext)
+                .active(com.mova.testcentre.TestDomain.WORKOUTS)
+        ) {
+            { line: String -> ble.externalLog(line, com.mova.testcentre.TestDomain.WORKOUTS) }
+        } else null
+        return readSavedWorkoutHistory(repository, appContext, deviceId, System.currentTimeMillis() / 1000, trace)
+    }
+
     fun loadWorkouts() {
         viewModelScope.launch {
-            val now = System.currentTimeMillis() / 1000
-            // #28: read across the strap-id + "my-whoop" union (like HR/sleep), so a re-added/newly-paired
-            // strap whose workouts live under "my-whoop" isn't shown an empty Workouts screen.
-            val whoop = repository.workoutsUnion(deviceId, 0L, now)
-            val apple = repository.workouts("apple-health", 0L, now) +
-                repository.workouts("health-connect", 0L, now)
-            val detected = repository.detectedWorkoutsUnion(deviceId, 0L, now)
-            // Imported lifting sessions (Hevy / Liftosaur) carry a volume-load note but no HR — they're
-            // a strength-volume estimate, not cardio. Kept OUT of the strap HR-fill below so we never
-            // fabricate a heart rate the lift never measured.
-            val lifting = repository.workouts(LiftingImporter.SOURCE_ID, 0L, now)
-            // #29: imported activity FILES (FIT / GPX / TCX) live under their own "activity-file" source, so
-            // without reading it a successful file import never appears in the Workouts list (Data Sources
-            // counts it, the load didn't). They're cardio (often GPS + HR), so they go through the strap
-            // HR-fill below like the imported Apple sessions — a GPX with no HR borrows the strap's, while a
-            // FIT that already carries HR is untouched (fill only fills nulls).
-            val activityFiles = repository.workouts(ActivityFileImporter.SOURCE_ID, 0L, now)
-            val markers = repository.dismissedDetectedUnion(deviceId)
-            // Fill imported sessions' missing HR from strap samples (#77), same as before; detected /
-            // manual rows already carry their own HR so they pass through unchanged. #961: also backfill a
-            // strap-native row's Effort (strain) from the strap trace when it's null, so a live/manual
-            // session that ended with sparse HR can't show a blank Effort while the day total counted it.
-            // #1601: pass the ACTIVE strap id. Left to its "my-whoop" default, the fill resolved
-            // `importedSourceIdsFor("my-whoop")` = the canonical id ALONE, while the detail sheet's chart,
-            // zones and HR-recovery all resolve `importedSourceIdsFor(deviceId)` = active ∪ canonical. On
-            // an install whose strap banks under a non-canonical id the chart therefore found HR and this
-            // fill did not, and an imported session rendered "AVG –" beside a populated graph, a full zone
-            // split and a peak — every one of them derived from the samples the average claimed not to
-            // have. The fill's own doc promises "display == graph == zones == effort by construction";
-            // this is the line that has to pass the same id for that to hold.
-            val filled = repository.fillWorkoutHrFromStrap(
-                (whoop + apple + detected + activityFiles),
-                strapDeviceId = deviceId,
-                strainMaxHR = profileStore.hrMax.toDouble(),
-                strainSex = profileStore.sex,
-                effortMethod = MovaPrefs.effortMethod(appContext),
-            )
-            // #687: collapse the SAME activity tracked live under the strap AND imported from Health
-            // Connect / Apple Health into one richer entry — they sit under different sources so without
-            // this they show as two sessions. Dedup runs on the dismissed-filtered set, before the sort.
-            val filteredRows = WorkoutEditing.filterDismissed(filled + lifting, markers)
-            val deduped = WorkoutEditing.dedupCrossSource(filteredRows)
-            val sorted = deduped.sortedByDescending { it.startTs }
+            val sorted = readWorkoutHistory(traceDuplicates = true)
             _workouts.value = sorted
             // Post-workout summary (#517) — opt-in, default OFF. The newest session (by start) drives a
             // one-shot Effort + duration + avg-HR notification when it's strictly newer than the last one
@@ -2150,7 +2128,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Save a retroactive / edited manual workout, then reload. [replacing] is the original on edit. */
     fun saveManualWorkout(row: WorkoutRow, replacing: WorkoutRow? = null) {
         viewModelScope.launch {
-            runCatching { repository.saveManualWorkout(row, replacing) }
+            runCatching {
+                if (replacing == null) {
+                    com.mova.notif.GoalProgressAlerts.saveNewWorkout(appContext, repository, deviceId, row) {
+                        repository.saveManualWorkout(row)
+                    }
+                } else {
+                    repository.saveManualWorkout(row, replacing)
+                }
+            }
             // #598: rescore the just-added workout from the strap's HR for its window NOW, so its average /
             // peak HR, strain and calories appear immediately instead of waiting for the next analyze tick.
             // No-ops when there's no strap HR for the window; never overrides a value the user typed.
@@ -2591,6 +2577,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (enabled && !SmartAlarmScheduler.canScheduleExact(appContext)) return false
         phoneAlarmStore.enabled = enabled
         _phoneAlarmEnabled.value = enabled
+        com.mova.notif.GoalProgressAlerts.recheck(appContext)
+        com.mova.notif.DailyGuidanceAlerts.recheck(appContext)
         if (enabled) SmartAlarmScheduler.arm(appContext, phoneAlarmStore)
         else SmartAlarmScheduler.cancel(appContext, phoneAlarmStore)
         return true
@@ -2601,6 +2589,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setPhoneAlarmTargetMinutes(minutes: Int) {
         phoneAlarmStore.targetMinutes = minutes
         _phoneAlarmTargetMinutes.value = phoneAlarmStore.targetMinutes
+        com.mova.notif.GoalProgressAlerts.recheck(appContext)
+        com.mova.notif.DailyGuidanceAlerts.recheck(appContext)
         if (phoneAlarmStore.enabled) SmartAlarmScheduler.arm(appContext, phoneAlarmStore)
         // The wind-down nudge is derived from the wake time, so keep it in step.
         if (windDownStore.enabled) WindDownScheduler.schedule(
@@ -2624,6 +2614,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (minutes == null) next.remove(dayOfWeek) else next[dayOfWeek] = minutes
         phoneAlarmStore.targetOverrides = next
         _phoneAlarmDayOverrides.value = phoneAlarmStore.targetOverrides
+        com.mova.notif.GoalProgressAlerts.recheck(appContext)
+        com.mova.notif.DailyGuidanceAlerts.recheck(appContext)
         if (phoneAlarmStore.enabled) SmartAlarmScheduler.arm(appContext, phoneAlarmStore)
         // The strap-buzz companion derives its buzz time FROM the phone alarm, so an override that moves a
         // wake time has to move the buzz with it. `setPhoneAlarmWeekdays` already reconciles for exactly
@@ -2648,6 +2640,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setPhoneAlarmWeekdays(days: Set<Int>) {
         phoneAlarmStore.weekdays = days
         _phoneAlarmWeekdays.value = phoneAlarmStore.weekdays
+        com.mova.notif.GoalProgressAlerts.recheck(appContext)
+        com.mova.notif.DailyGuidanceAlerts.recheck(appContext)
         if (phoneAlarmStore.enabled) SmartAlarmScheduler.arm(appContext, phoneAlarmStore)
         reconcileStrapAlarm()
     }
@@ -2667,6 +2661,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setPhoneAlarmWindowMinutes(minutes: Int) {
         phoneAlarmStore.windowMinutes = minutes
         _phoneAlarmWindowMinutes.value = phoneAlarmStore.windowMinutes
+        com.mova.notif.GoalProgressAlerts.recheck(appContext)
+        com.mova.notif.DailyGuidanceAlerts.recheck(appContext)
         if (phoneAlarmStore.enabled) SmartAlarmScheduler.arm(appContext, phoneAlarmStore)
     }
 
@@ -2678,6 +2674,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setWindDownEnabled(enabled: Boolean) {
         windDownStore.enabled = enabled
         _windDownEnabled.value = enabled
+        com.mova.notif.GoalProgressAlerts.recheck(appContext)
+        com.mova.notif.DailyGuidanceAlerts.recheck(appContext)
         if (enabled) WindDownScheduler.schedule(
             appContext, windDownStore, phoneAlarmStore.targetMinutes, phoneAlarmStore.targetOverrides,
         )

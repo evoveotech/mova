@@ -117,6 +117,67 @@ IN REVIEW / ACCEPTED / BLOCKED — "compiles" is not "implemented"; BLE changes 
 device validated them). New specs copy [`specs/000-template.md`](specs/000-template.md): every
 requirement and acceptance criterion gets a stable ID so review can point at one clause.
 
+## Spec-driven development for Proactive MOVA
+
+Follow [DEVELOPMENT.md](docs/REDESIGN_DEVELOPMENT.md) and keep [PROGRESS.md](docs/REDESIGN_PROGRESS.md) current.
+
+1. **Refine requirements.** Start from [REQUIREMENTS.md](docs/REQUIREMENTS.md), the
+   [roadmap](docs/REDESIGN_ROADMAP.md), and the applicable [feature spec](specs/). Check the current code for
+   behavior to preserve. Link product requirements, record dependencies and scope, and give
+   measurable acceptance criteria stable IDs. Ask the user about important product decisions,
+   significant architectural changes, or blocking errors after diagnosis. Handle routine choices
+   within the spec and record assumptions that affect acceptance.
+2. **Plan and implement.** Map each criterion to its verification before coding. Work on one
+   feature at a time and reuse existing components, data owners and tests. Keep the scope, design
+   system, BLE safety and cross-platform contracts below in force.
+3. **Branch safely.** Start new features from the current integration base, normally `main`, as
+   `codex/<NNN>-<short-name>`. Continue existing work on its established branch. Preserve local
+   edits, including Feature 001 on `feature/001-design-foundation`. Obtain explicit approval
+   before committing or pushing.
+4. **Run targeted tests first.** On Windows, use the build and test scripts in
+   [Tools/android](Tools/android/). Use the same JDK 17 for Android Studio and the Gradle wrapper.
+   Keep the default daemon and caches for normal iteration. Apply `--no-build-cache --rerun-tasks`
+   to affected verification tasks after a branch switch. Before merging, run the full Android JVM
+   regression suite and build both debug flavors.
+5. **Validate in the emulator.** Use seeded Demo data, run applicable instrumentation checks, and
+   inspect the spec's manual UI states and accessibility scenarios. Save relevant screenshots under
+   ignored `android/captures/` and record their location and test conditions. Validate changed BLE
+   behavior on a physical strap.
+6. **Review and accept.** Have an independent reviewer check the actual diff against the spec and
+   repository contracts. Resolve findings and record the reviewer and reviewed revision or diff.
+   Record a result and evidence for each acceptance criterion before marking the feature accepted.
+7. **Update documentation.** Update affected specs and project docs for agreed changes. Record the
+   implementation status, validation outcomes, blockers and next action in PROGRESS.md.
+
+## Long-running tasks and completion
+
+When asked to implement, verify, monitor, or finish a feature, own the authorized work through
+its stated completion criteria. A progress update is not a completion condition.
+
+- **Keep the turn active while work is running.** If a command or tool returns a session ID,
+  poll that session until it reports an exit status. Use bounded waits of up to 60 seconds
+  and repeat as needed. A timeout or yield is a signal to continue polling. Report progress
+  in commentary and resume monitoring without waiting for another user message.
+- **Verify the final outcome.** Check actual exit codes, test reports, APK outputs, screenshots,
+  and review results against the current working diff. A launched command or an earlier
+  successful build does not establish that the current revision passes.
+- **Recover autonomously.** Diagnose failures, fix in-scope issues and rerun affected checks.
+  Monitor existing Gradle processes before starting another build in the same checkout.
+  Run dependent verification tasks sequentially, avoiding concurrent writes to generated
+  outputs and caches. Retry schema regeneration or cache-related failures only after
+  identifying the cause, using the repository's build and test scripts.
+- **Complete the feature gate.** Follow the feature's acceptance criteria through targeted
+  tests, full regression, both APKs, emulator and applicable physical-device checks,
+  independent review, and PROGRESS.md evidence. Commit and push when explicitly authorized.
+- **Return a final answer only when the requested work is complete or genuinely blocked.**
+  A running build, recoverable failure, pending review, or pending in-scope check is not a
+  reason to stop. If a hardware dependency, missing authorization or material product decision
+  actually blocks progress, finish independent checks first, then identify the specific
+  blocker and evidence needed. Never mark an unverified criterion as passed.
+
+This applies equally to work resumed after an interrupted turn. Reconcile existing processes
+and artifacts before retrying. Honor an explicit request to stop or pause.
+
 ## Build, test & CI — and what actually validates your change
 
 **This is the part people get wrong.** Know exactly what covers your change before you claim it works.
@@ -125,8 +186,9 @@ requirement and acceptance criterion gets a stable ID so review can point at one
 Versions are pinned by the repo — install these before the loops below:
 - **JDK 17** — Android + Gradle (`sourceCompatibility`/`jvmTarget` are 17 in `android/app/build.gradle.kts`).
   Gradle **8.7** is provisioned by `android/gradlew`; don't install a system Gradle.
-- **Android SDK** — `platform-tools`, `platforms;android-34`, `build-tools;34.0.0` (match `compileSdk` /
-  build-tools in `android/app/build.gradle.kts`). Point Gradle at it via `android/local.properties`
+- **Android SDK** — `platform-tools`, the platform matching `compileSdk` in
+  `android/app/build.gradle.kts` (currently `platforms;android-35`), and the build tools selected by
+  the Android Gradle Plugin. Point Gradle at it via `android/local.properties`
   (`sdk.dir=…`, gitignored) or `$ANDROID_HOME`.
 - **Swift toolchain ≥ 5.9** — the pure packages declare `swift-tools-version: 5.9`; a 6.x toolchain builds
   them. On **macOS** this ships with Xcode (also required for the app targets); on **Linux** use a

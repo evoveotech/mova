@@ -370,7 +370,12 @@ object DataBackup {
      * On any error the current database is left exactly as it was. On success the caller
      * MUST instruct the user to fully restart the app.
      */
-    fun importFrom(context: Context, uri: Uri, allowOversize: Boolean = false): ImportResult {
+    fun importFrom(context: Context, uri: Uri, allowOversize: Boolean = false): ImportResult =
+        kotlinx.coroutines.runBlocking {
+            RecommendationSnapshot.withMutation { importDatabase(context, uri, allowOversize) }
+        }
+
+    private fun importDatabase(context: Context, uri: Uri, allowOversize: Boolean): ImportResult {
         val appContext = context.applicationContext
         val resolver = appContext.contentResolver
 
@@ -496,6 +501,8 @@ object DataBackup {
             tempSettings.delete()
             return ImportResult.Failed("Could not back up the current data: ${e.message}")
         }
+
+        RecommendationSnapshot.clear(appContext)
 
         // 6. Overwrite the db file with the extracted backup, then drop the stale sidecars.
         try {

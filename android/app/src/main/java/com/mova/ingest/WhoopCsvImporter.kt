@@ -6,6 +6,7 @@ import com.mova.data.DailyMetric
 import com.mova.data.ImportSummary
 import com.mova.data.JournalEntry
 import com.mova.data.MetricSeriesRow
+import com.mova.data.RecommendationSnapshot
 import com.mova.data.SleepSession
 import com.mova.data.WhoopRepository
 import com.mova.data.WorkoutRow
@@ -18,6 +19,8 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.zip.ZipInputStream
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Imports a WHOOP CSV export (the four-CSV bundle, zipped or loose) into the local Room store.
@@ -91,7 +94,17 @@ object WhoopCsvImporter {
         uri: Uri,
         repo: WhoopRepository,
         deviceId: String = WHOOP_DEVICE,
+    ): ImportSummary = RecommendationSnapshot.withMutation {
+        importExport(context, uri, repo, deviceId)
+    }
+
+    private suspend fun importExport(
+        context: Context,
+        uri: Uri,
+        repo: WhoopRepository,
+        deviceId: String,
     ): ImportSummary {
+        val startingRevision = RecommendationSnapshot.revision.value
         val (csvData, truncated) = try {
             loadCsvData(context, uri)
         } catch (e: Exception) {
@@ -105,9 +118,11 @@ object WhoopCsvImporter {
             )
         }
 
-        val cycles = csvData[CYCLES_NAME]?.let { parseCycles(CsvTable.fromData(it), deviceId) } ?: emptyList()
-        val cycleSeries = csvData[CYCLES_NAME]?.let { parseCycleSeries(CsvTable.fromData(it), deviceId) } ?: emptyList()
-        val sleepParse = csvData[SLEEPS_NAME]?.let { parseSleeps(CsvTable.fromData(it), deviceId) }
+        val cycleTable = csvData[CYCLES_NAME]?.let(CsvTable::fromData)
+        val sleepTable = csvData[SLEEPS_NAME]?.let(CsvTable::fromData)
+        val cycles = cycleTable?.let { parseCycles(it, deviceId) } ?: emptyList()
+        val cycleSeries = cycleTable?.let { parseCycleSeries(it, deviceId) } ?: emptyList()
+        val sleepParse = sleepTable?.let { parseSleeps(it, deviceId) }
         val sleepSessions = sleepParse?.sessions ?: emptyList()
         val sleepDaily = sleepParse?.daily ?: emptyList()
         val workouts = csvData[WORKOUTS_NAME]?.let { parseWorkouts(CsvTable.fromData(it), deviceId) } ?: emptyList()
@@ -125,6 +140,20 @@ object WhoopCsvImporter {
             return ImportSummary.failure(SOURCE_LABEL, "Export contained no usable WHOOP rows.")
         }
 
+        val replacesEvidence = deviceId == WHOOP_DEVICE && (cycleTable != null || sleepTable != null)
+        val evidence = if (replacesEvidence && !truncated && cycleTable != null && sleepTable != null) {
+            recommendationNights(cycleTable, sleepTable, deviceId)
+        } else {
+            emptyList()
+        }
+        val snapshotRevision = if (replacesEvidence) {
+            withContext(Dispatchers.IO) {
+                RecommendationSnapshot.clear(context, expectedRevision = startingRevision)
+            }
+        } else {
+            null
+        }
+
         repo.upsertDevice(deviceId, name = "WHOOP")
         if (daily.isNotEmpty()) repo.upsertDailyMetrics(daily)
         if (sleepSessions.isNotEmpty()) repo.upsertSleepSessions(sleepSessions)
@@ -139,6 +168,12 @@ object WhoopCsvImporter {
             repo.replaceJournalRange(deviceId, jDays.min(), jDays.max(), journal)
         }
         if (cycleSeries.isNotEmpty()) repo.upsertMetricSeries(cycleSeries)
+
+        if (snapshotRevision != null && evidence.isNotEmpty()) {
+            withContext(Dispatchers.IO) {
+                RecommendationSnapshot.replace(context, evidence, expectedRevision = snapshotRevision)
+            }
+        }
 
         val counts = LinkedHashMap<String, Int>()
         if (daily.isNotEmpty()) counts["dailyMetric"] = daily.size

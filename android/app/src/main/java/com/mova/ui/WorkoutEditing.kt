@@ -1,5 +1,6 @@
 package com.mova.ui
 
+import com.mova.analytics.WorkoutsTrace
 import com.mova.data.DismissedWorkout
 import com.mova.data.WorkoutRow
 import kotlin.math.roundToInt
@@ -287,6 +288,49 @@ object WorkoutEditing {
         WorkoutSource.MANUAL -> "manual"
         WorkoutSource.LIFTING -> "lifting"
         WorkoutSource.ACTIVITY_FILE -> "activityFile"
+    }
+
+    /**
+     * Diagnostic twin of [dedupCrossSource] for the Workouts & GPS test mode: returns the BYTE-IDENTICAL kept
+     * list (the SAME walk, the SAME [preferred] choice) plus a trace line per collapsed pair naming the kept
+     * vs dropped source and their richness. The kept output equals [dedupCrossSource] exactly. Mirrors Swift.
+     */
+    fun dedupCrossSourceTrace(rows: List<WorkoutRow>): Pair<List<WorkoutRow>, List<String>> {
+        val lines = ArrayList<String>()
+        // #975: detected-shadow drop first (byte-identical to dedupCrossSource's dropDetectedShadows), tracing
+        // each drop with a `detectedBout verdict=droppedShadow` line naming the real row it collided with.
+        val reals = rows.filter { classify(it.source) != WorkoutSource.DETECTED }
+        val input = ArrayList<WorkoutRow>(rows.size)
+        for (row in rows) {
+            if (classify(row.source) == WorkoutSource.DETECTED) {
+                val hit = reals.firstOrNull { detectedShadowsReal(row, it) }
+                if (hit != null) {
+                    val durMin = maxOf(0L, (row.endTs - row.startTs) / 60L).toInt()
+                    lines.add(
+                        WorkoutsTrace.detectedBoutLine(
+                            verdict = "droppedShadow", durMin = durMin, avgBpm = row.avgHr ?: 0,
+                            overlapSource = sourceLabel(hit),
+                        ),
+                    )
+                    continue
+                }
+            }
+            input.add(row)
+        }
+        // Same bucketed collapse as the plain path, so the kept list can never diverge from what the screen
+        // shows; the callback records one dedup line per collapsed pair. winner/loser come from the REAL
+        // [preferred] decision (identity, not a startTs+source tuple that collides on a same-start same-source
+        // pair). traceSportKey reads the winner's sport — same sportKey as the loser, so the token is stable.
+        val kept = collapseCrossSource(input) { winner, loser ->
+            lines.add(
+                WorkoutsTrace.dedupLine(
+                    sportKey = traceSportKey(winner.sport), // PRIVACY: catalogue key or "custom", never free text
+                    keptSource = sourceLabel(winner), droppedSource = sourceLabel(loser),
+                    keptRichness = richness(winner), droppedRichness = richness(loser),
+                ),
+            )
+        }
+        return kept to lines
     }
 
 
