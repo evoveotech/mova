@@ -1,0 +1,71 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mova
+      POSTGRES_USER: ${DB_USERNAME:-mova}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD required}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-mova}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - mova-net
+
+  server:
+    build: .
+    image: ghcr.io/evoveotech/mova/mova-server:latest
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/mova
+      DB_USERNAME: ${DB_USERNAME:-mova}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET required}
+      JWT_ACCESS_TTL_MINUTES: ${JWT_ACCESS_TTL_MINUTES:-15}
+      ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:?ADMIN_BOOTSTRAP_EMAIL required}
+      ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:?ADMIN_BOOTSTRAP_PASSWORD required}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://dashboard.mova.app}
+      SYNC_DEVICE_AUTH_ENABLED: ${SYNC_DEVICE_AUTH_ENABLED:-true}
+      SYNC_QUOTA_ENABLED: ${SYNC_QUOTA_ENABLED:-true}
+      SYNC_DEFAULT_QUOTA_ROWS: ${SYNC_DEFAULT_QUOTA_ROWS:-100000}
+      JSON_LOGS_ENABLED: ${JSON_LOGS_ENABLED:-true}
+      MOVA_ENV: ${MOVA_ENV:-prod}
+      MOVA_MAIL_ENABLED: ${MOVA_MAIL_ENABLED:-false}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MOVA_MAIL_FROM: ${MOVA_MAIL_FROM:-MOVA <no-reply@mova.local>}
+      MOVA_PUBLIC_BASE_URL: ${MOVA_PUBLIC_BASE_URL:-http://localhost:8080}
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+      retries: 3
+    networks:
+      - mova-net
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 512M
+
+volumes:
+  pgdata:
+
+networks:
+  mova-net:
+    driver: bridge

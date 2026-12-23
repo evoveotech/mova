@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOVA — Email Verification</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { margin: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: #0b0d10; color: #e8eaed; line-height: 1.65;
+         padding: 48px 24px; }
+  main { max-width: 480px; margin: 0 auto; text-align: center; }
+  h1 { font-size: 28px; margin-bottom: 12px; }
+  p { font-size: 15px; color: #c8ccd2; }
+  .ok { color: #7ee2a8; }
+  .bad { color: #f28b82; }
+  nav.home { margin-top: 32px; font-size: 14px; }
+  nav.home a { color: #8ab4f8; text-decoration: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Email verification</h1>
+  <p id="message">Checking…</p>
+  <nav class="home"><a href="/index.html">&larr; MOVA</a></nav>
+</main>
+<script>
+  const status = new URLSearchParams(location.search).get('status');
+  const title = document.getElementById('title');
+  const message = document.getElementById('message');
+  if (status === 'success') {
+    title.textContent = 'Email verified';
+    title.className = 'ok';
+    message.textContent = 'Your email address is verified. You can return to the MOVA app.';
+  } else {
+    title.textContent = 'Link invalid or expired';
+    title.className = 'bad';
+    message.textContent = 'This verification link is invalid or has expired. Request a new code from the app.';
+  }
+</script>
+</body>
+</html>

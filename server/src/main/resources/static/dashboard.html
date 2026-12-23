@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOVA Cloud — Admin Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0d1117; --surface: #161b22; --border: #30363d;
+    --text: #e6edf3; --text-dim: #8b949e; --accent: #e8b84b;
+    --green: #3fb950; --red: #f85149; --blue: #58a6ff; --orange: #d29922;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); }
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 24px; display: flex; align-items: center; gap: 16px; }
+  .header h1 { font-size: 20px; font-weight: 600; }
+  .header .logo { width: 28px; height: 28px; border-radius: 6px; background: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: bold; color: #000; font-size: 14px; }
+  .header .admin-info { font-size: 13px; color: var(--text-dim); }
+  .header .admin-info .email { color: var(--text); }
+  .header .admin-info .role { color: var(--accent); font-size: 11px; text-transform: uppercase; }
+  .nav { display: flex; gap: 0; background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; }
+  .nav-item { padding: 12px 20px; font-size: 14px; color: var(--text-dim); cursor: pointer; border-bottom: 2px solid transparent; }
+  .nav-item.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .nav-item:hover { color: var(--text); }
+  .container { max-width: 1400px; margin: 0 auto; padding: 24px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; }
+  .stat-card .label { font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .stat-card .value { font-size: 32px; font-weight: 700; }
+  .stat-card .value.accent { color: var(--accent); }
+  .stat-card .value.green { color: var(--green); }
+  .stat-card .value.blue { color: var(--blue); }
+  .section { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 24px; overflow: hidden; }
+  .section-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .section-header h2 { font-size: 16px; font-weight: 600; }
+  .section-header .actions { display: flex; gap: 8px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 10px 16px; font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
+  td { padding: 10px 16px; font-size: 14px; border-bottom: 1px solid var(--border); }
+  tr:hover { background: rgba(255,255,255,0.03); cursor: pointer; }
+  tr:last-child td { border-bottom: none; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+  .badge.green { background: rgba(63,185,80,0.15); color: var(--green); }
+  .badge.blue { background: rgba(88,166,255,0.15); color: var(--blue); }
+  .badge.accent { background: rgba(232,184,75,0.15); color: var(--accent); }
+  .badge.red { background: rgba(248,81,73,0.15); color: var(--red); }
+  .badge.orange { background: rgba(210,153,34,0.15); color: var(--orange); }
+  .search-box { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; color: var(--text); font-size: 14px; width: 250px; }
+  .search-box:focus { outline: none; border-color: var(--accent); }
+  .btn { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px 16px; color: var(--text); font-size: 14px; cursor: pointer; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 600; }
+  .btn.danger { border-color: var(--red); color: var(--red); }
+  .btn.danger:hover { background: rgba(248,81,73,0.1); }
+  .btn.small { padding: 4px 10px; font-size: 12px; }
+  .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 100; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; max-width: 900px; width: 90%; max-height: 85vh; overflow: hidden; display: flex; flex-direction: column; }
+  .modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-body { overflow-y: auto; flex: 1; padding: 20px; }
+  .modal-close { background: none; border: none; color: var(--text-dim); font-size: 24px; cursor: pointer; }
+  .modal-close:hover { color: var(--text); }
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); padding: 0 20px; }
+  .tab { padding: 12px 16px; font-size: 14px; color: var(--text-dim); cursor: pointer; border-bottom: 2px solid transparent; }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab:hover { color: var(--text); }
+  .pagination { display: flex; gap: 8px; align-items: center; padding: 12px 20px; border-top: 1px solid var(--border); }
+  .empty { padding: 40px; text-align: center; color: var(--text-dim); }
+  .loading { padding: 40px; text-align: center; color: var(--text-dim); }
+  .mono { font-family: 'Cascadia Code', 'Consolas', monospace; font-size: 13px; }
+  .action-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .form-row { margin-bottom: 16px; }
+  .form-row label { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
+  .form-row input, .form-row textarea, .form-row select { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; color: var(--text); font-size: 14px; }
+  .form-row input:focus, .form-row textarea:focus { outline: none; border-color: var(--accent); }
+  .page { display: none; }
+  .page.active { display: block; }
+  .audit-entry { padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .audit-entry:last-child { border-bottom: none; }
+  .audit-entry .action { font-weight: 600; color: var(--accent); }
+  .audit-entry .meta { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+  /* Charts view */
+  .charts-view { padding: 0 0 20px; }
+  .chart-range-bar { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+  .chart-range-bar .label { font-size: 12px; color: var(--text-dim); margin-right: 4px; }
+  .range-btn { padding: 4px 12px; font-size: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; color: var(--text-dim); cursor: pointer; }
+  .range-btn.active { background: var(--accent); color: #000; border-color: var(--accent); }
+  .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .chart-grid.full { grid-template-columns: 1fr; }
+  .chart-card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+  .chart-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: var(--text); }
+  .chart-card .subtitle { font-size: 11px; color: var(--text-dim); margin-top: 4px; }
+  .chart-container { position: relative; height: 220px; }
+  .chart-container.tall { height: 300px; }
+  .chart-container.heatmap { height: 180px; }
+  .score-rings { display: flex; gap: 20px; justify-content: center; margin-bottom: 16px; flex-wrap: wrap; }
+  .score-ring { text-align: center; }
+  .score-ring .ring-value { font-size: 28px; font-weight: 700; }
+  .score-ring .ring-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; margin-top: 4px; }
+  .metric-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 16px; }
+  .metric-tile { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; }
+  .metric-tile .label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; }
+  .metric-tile .value { font-size: 20px; font-weight: 600; margin-top: 2px; }
+  .metric-tile .unit { font-size: 11px; color: var(--text-dim); }
+  .hr-day-picker { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .hr-day-picker select { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 4px 8px; color: var(--text); font-size: 13px; }
+  .workout-list { max-height: 300px; overflow-y: auto; }
+  .workout-item { padding: 10px 12px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 13px; display: flex; justify-content: space-between; }
+  .workout-item:hover { background: rgba(255,255,255,0.05); }
+  .workout-item.active { border-left: 3px solid var(--accent); }
+  .heatmap-grid { display: grid; grid-template-columns: repeat(53, 1fr); gap: 2px; }
+  .heatmap-cell { aspect-ratio: 1; border-radius: 2px; min-height: 10px; }
+  .heatmap-legend { display: flex; gap: 4px; align-items: center; justify-content: flex-end; margin-top: 8px; font-size: 11px; color: var(--text-dim); }
+  .heatmap-legend .cell { width: 12px; height: 12px; border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">N</div>
+  <h1>MOVA Cloud — Admin Dashboard</h1>
+  <div style="flex:1"></div>
+  <div class="admin-info" id="adminInfo">
+    <span class="email" id="adminEmail">—</span> <span class="role" id="adminRole"></span>
+  </div>
+  <button class="btn small" onclick="logout()">Logout</button>
+</div>
+
+<div class="nav">
+  <div class="nav-item active" onclick="showPage('dashboard', this)">Dashboard</div>
+  <div class="nav-item" onclick="showPage('users', this)">Users</div>
+  <div class="nav-item" onclick="showPage('admins', this)">Admins</div>
+  <div class="nav-item" onclick="showPage('audit', this)">Audit Log</div>
+</div>
+
+<div class="container">
+
+  <!-- Dashboard Page -->
+  <div class="page active" id="page-dashboard">
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card"><div class="label">Total Users</div><div class="value accent" id="statUsers">—</div></div>
+      <div class="stat-card"><div class="label">Total Data Rows</div><div class="value green" id="statRows">—</div></div>
+      <div class="stat-card"><div class="label">Tables in Use</div><div class="value blue" id="statTables">—</div></div>
+    </div>
+    <div class="section">
+      <div class="section-header"><h2>Data by Table</h2></div>
+      <table id="tableSummaryTable">
+        <thead><tr><th>Table</th><th>Rows</th><th>Last Updated</th></tr></thead>
+        <tbody id="tableSummaryBody"><tr><td colspan="3" class="loading">Loading...</td></tr></tbody>
+      </table>
+    </div>
+    <div class="section">
+      <div class="section-header"><h2>Recent Users</h2></div>
+      <table id="recentUsersTable">
+        <thead><tr><th>Email</th><th>Display Name</th><th>Tables Used</th><th>Total Rows</th><th>Joined</th></tr></thead>
+        <tbody id="recentUsersBody"><tr><td colspan="5" class="loading">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Users Page -->
+  <div class="page" id="page-users">
+    <div class="section">
+      <div class="section-header">
+        <h2>Users</h2>
+        <div class="actions"><input type="text" class="search-box" id="userSearch" placeholder="Search by email..." oninput="searchUsers()"></div>
+      </div>
+      <table id="usersTable">
+        <thead><tr><th>Email</th><th>Display Name</th><th>Status</th><th>Tables</th><th>Rows</th><th>Joined</th><th>Actions</th></tr></thead>
+        <tbody id="usersBody"><tr><td colspan="7" class="loading">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Admins Page -->
+  <div class="page" id="page-admins">
+    <div class="section">
+      <div class="section-header">
+        <h2>Admin Accounts</h2>
+        <div class="actions"><button class="btn primary small" onclick="showCreateAdminModal()">+ Add Admin</button></div>
+      </div>
+      <table id="adminsTable">
+        <thead><tr><th>Email</th><th>Display Name</th><th>Role</th><th>Status</th><th>Last Login</th><th>Created</th><th>Actions</th></tr></thead>
+        <tbody id="adminsBody"><tr><td colspan="7" class="loading">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Audit Page -->
+  <div class="page" id="page-audit">
+    <div class="section">
+      <div class="section-header">
+        <h2>Audit Log</h2>
+        <div class="actions">
+          <input type="text" class="search-box" id="auditActionFilter" placeholder="Filter by action..." oninput="loadAudit()" style="width:200px">
+          <button class="btn small" onclick="loadAudit()">Refresh</button>
+        </div>
+      </div>
+      <div id="auditBody" style="padding: 0 20px"><div class="loading">Loading...</div></div>
+      <div class="pagination">
+        <button class="btn small" id="auditPrev" onclick="auditPrevPage()">← Prev</button>
+        <span id="auditPageInfo" style="color:var(--text-dim);font-size:14px;">Page 1</span>
+        <button class="btn small" id="auditNext" onclick="auditNextPage()">Next →</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- User Detail Modal -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">User Details</h2>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="userDetailInfo" style="margin-bottom:20px"></div>
+      <div class="action-bar" id="actionBar"></div>
+      <div class="tabs" id="modalTabs"></div>
+      <!-- Charts view -->
+      <div id="chartsView" style="display:none" class="charts-view"></div>
+      <!-- Table view (original) -->
+      <div id="tableView">
+        <table id="modalTable">
+          <thead id="modalTableHead"></thead>
+          <tbody id="modalTableBody"></tbody>
+        </table>
+        <div class="pagination" id="modalPagination">
+          <button class="btn" id="prevBtn" onclick="prevPage()">← Prev</button>
+          <span id="pageInfo" style="color:var(--text-dim);font-size:14px;">Page 1</span>
+          <button class="btn" id="nextBtn" onclick="nextPage()">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Action Modal (for suspend/ban/delete with reason input) -->
+<div class="modal-overlay" id="actionModal">
+  <div class="modal" style="max-width:500px">
+    <div class="modal-header">
+      <h2 id="actionModalTitle">Action</h2>
+      <button class="modal-close" onclick="closeActionModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <label>Reason / Justification</label>
+        <textarea id="actionReason" rows="3" placeholder="Enter reason for this action (audit-logged)..."></textarea>
+      </div>
+      <div class="form-row" id="passwordRow" style="display:none">
+        <label>New Password</label>
+        <input type="password" id="newPassword" placeholder="Enter new password">
+      </div>
+      <button class="btn primary" id="actionConfirmBtn" onclick="confirmAction()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create Admin Modal -->
+<div class="modal-overlay" id="createAdminModal">
+  <div class="modal" style="max-width:500px">
+    <div class="modal-header">
+      <h2>Create New Admin Account</h2>
+      <button class="modal-close" onclick="closeCreateAdminModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <label>Email</label>
+        <input type="email" id="newAdminEmail" placeholder="admin@example.com">
+      </div>
+      <div class="form-row">
+        <label>Password (min 8 chars)</label>
+        <input type="password" id="newAdminPassword" placeholder="Set a strong password">
+      </div>
+      <div class="form-row">
+        <label>Display Name</label>
+        <input type="text" id="newAdminDisplayName" placeholder="Full Name">
+      </div>
+      <div class="form-row">
+        <label>Role</label>
+        <select id="newAdminRole">
+          <option value="SUPER_ADMIN">Super Admin (full access)</option>
+          <option value="COMPLIANCE_OFFICER">Compliance Officer (GDPR/HIPAA)</option>
+          <option value="SUPPORT_AGENT">Support Agent (user management)</option>
+          <option value="READ_ONLY_AUDITOR">Read-Only Auditor</option>
+        </select>
+      </div>
+      <button class="btn primary" onclick="createAdmin()">Create Admin Account</button>
+      <div id="createAdminError" style="color:var(--red);font-size:13px;margin-top:8px;min-height:18px"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api/v1/admin';
+let adminToken = sessionStorage.getItem('adminToken') || '';
+let currentUserId = null;
+let currentTableName = null;
+let currentPage = 0;
+let auditPage = 0;
+let pendingAction = null;
+
+// Redirect to login if no token
+if (!adminToken) { window.location.href = '/admin-login.html'; }
+
+// Centralized fetch wrapper — on 401/403, clears sessionStorage and redirects to login.
+// This prevents the page from hanging when the token expires.
+let isRedirecting = false;
+async function apiFetch(url, options = {}) {
+  options.headers = options.headers || authHeaders();
+  const resp = await fetch(url, options);
+  if ((resp.status === 401 || resp.status === 403) && !isRedirecting) {
+    isRedirecting = true;
+    sessionStorage.removeItem('adminToken');
+    sessionStorage.removeItem('adminEmail');
+    sessionStorage.removeItem('adminRoles');
+    window.location.href = '/admin-login.html';
+    throw new Error('Session expired');
+  }
+  return resp;
+}
+
+// Load admin info
+async function loadAdminInfo() {
+  try {
+    const resp = await apiFetch(API + '/auth/me', { headers: authHeaders() });
+    if (!resp.ok) {
+      // Non-401/403 error (e.g. 500) — token is valid but server errored
+      document.getElementById('adminEmail').textContent = sessionStorage.getItem('adminEmail') || 'Admin';
+      return;
+    }
+    const data = await resp.json();
+    document.getElementById('adminEmail').textContent = data.email;
+    document.getElementById('adminRole').textContent = data.roles.join(', ');
+  } catch (e) {
+    // apiFetch already handles 401/403 redirect. For network errors, just show cached info.
+    if (!isRedirecting) {
+      document.getElementById('adminEmail').textContent = sessionStorage.getItem('adminEmail') || 'Admin';
+    }
+  }
+}
+
+function authHeaders() {
+  return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + adminToken };
+}
+
+function logout() {
+  sessionStorage.clear();
+  window.location.href = '/admin-login.html';
+}
+
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  el.classList.add('active');
+  if (name === 'dashboard') loadDashboard();
+  if (name === 'users') loadUsers();
+  if (name === 'admins') loadAdmins();
+  if (name === 'audit') loadAudit();
+}
+
+function fmtTime(ts) {
+  if (!ts) return '—';
+  if (typeof ts === 'number') return new Date(ts * 1000).toLocaleString();
+  if (typeof ts === 'string') return new Date(ts).toLocaleString();
+  return String(ts);
+}
+
+function fmtNum(n) { return n ? n.toLocaleString() : '0'; }
+
+function statusBadge(status) {
+  const cls = { ACTIVE: 'green', SUSPENDED: 'orange', BANNED: 'red', DELETED: 'red' }[status] || 'blue';
+  return `<span class="badge ${cls}">${status}</span>`;
+}
+
+// == Dashboard ==
+async function loadDashboard() {
+  try {
+    const resp = await apiFetch(API + '/dashboard', { headers: authHeaders() });
+    if (!resp.ok) throw new Error();
+    const data = await resp.json();
+    document.getElementById('statUsers').textContent = fmtNum(data.totalUsers);
+    document.getElementById('statRows').textContent = fmtNum(data.totalRows);
+    document.getElementById('statTables').textContent = data.tableSummaries.length;
+    document.getElementById('tableSummaryBody').innerHTML = data.tableSummaries.map(t =>
+      `<tr><td class="mono">${t.table}</td><td>${fmtNum(t.totalRows)}</td><td>${fmtTime(t.lastUpdatedAt)}</td></tr>`
+    ).join('');
+    document.getElementById('recentUsersBody').innerHTML = data.recentUsers.map(u =>
+      `<tr onclick="openUserModal('${u.id}')"><td>${u.email || '—'}</td><td>${u.displayName || '—'}</td><td>${u.tablesUsed}</td><td>${fmtNum(u.totalRows)}</td><td>${fmtTime(u.createdAt)}</td></tr>`
+    ).join('');
+  } catch (e) { document.getElementById('tableSummaryBody').innerHTML = '<tr><td colspan="3" class="empty">Failed to load</td></tr>'; }
+}
+
+// == Users ==
+async function loadUsers() {
+  try {
+    const resp = await apiFetch(API + '/users', { headers: authHeaders() });
+    if (!resp.ok) throw new Error();
+    const users = await resp.json();
+    renderUsers(users);
+  } catch (e) { document.getElementById('usersBody').innerHTML = '<tr><td colspan="7" class="empty">Failed to load</td></tr>'; }
+}
+
+async function searchUsers() {
+  const q = document.getElementById('userSearch').value.trim();
+  if (!q) { loadUsers(); return; }
+  try {
+    const resp = await apiFetch(API + '/users/search?q=' + encodeURIComponent(q), { headers: authHeaders() });
+    if (!resp.ok) throw new Error();
+    const users = await resp.json();
+    renderUsers(users);
+  } catch (e) {}
+}
+
+function renderUsers(users) {
+  if (!users.length) { document.getElementById('usersBody').innerHTML = '<tr><td colspan="7" class="empty">No users found</td></tr>'; return; }
+  document.getElementById('usersBody').innerHTML = users.map(u =>
+    `<tr onclick="openUserModal('${u.id}')">
+      <td>${u.email || '—'}</td><td>${u.displayName || '—'}</td>
+      <td>${statusBadge('ACTIVE')}</td><td>${u.tablesUsed}</td><td>${fmtNum(u.totalRows)}</td>
+      <td>${fmtTime(u.createdAt)}</td>
+      <td><button class="btn small" onclick="event.stopPropagation();openUserModal('${u.id}')">View</button></td>
+    </tr>`
+  ).join('');
+}
+
+// == User Modal ==
+async function openUserModal(userId) {
+  currentUserId = userId;
+  currentPage = 0;
+  currentTableName = null;
+  document.getElementById('userModal').classList.add('show');
+  try {
+    // Load user detail
+    const [detailResp, dataResp] = await Promise.all([
+      apiFetch(API + '/users/' + userId + '/detail', { headers: authHeaders() }),
+      apiFetch(API + '/users/' + userId + '/data', { headers: authHeaders() })
+    ]);
+    const detail = await detailResp.json();
+    const tables = await dataResp.json();
+    document.getElementById('modalTitle').textContent = detail.email || 'User ' + userId;
+    document.getElementById('userDetailInfo').innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:14px">
+        <div><strong>ID:</strong> <span class="mono">${detail.id}</span></div>
+        <div><strong>Status:</strong> ${statusBadge(detail.status)}</div>
+        <div><strong>Display Name:</strong> ${detail.displayName || '—'}</div>
+        <div><strong>Joined:</strong> ${fmtTime(detail.createdAt)}</div>
+        ${detail.suspendedAt ? `<div><strong>Suspended:</strong> ${fmtTime(detail.suspendedAt)}</div><div><strong>Reason:</strong> ${detail.suspendedReason || '—'}</div>` : ''}
+        ${detail.deletedAt ? `<div><strong>Deleted:</strong> ${fmtTime(detail.deletedAt)}</div>` : ''}
+      </div>`;
+    // Action buttons
+    const bar = document.getElementById('actionBar');
+    if (detail.status === 'ACTIVE') {
+      bar.innerHTML = `
+        <button class="btn small" onclick="doAction('suspend')">Suspend</button>
+        <button class="btn small" onclick="doAction('ban')">Ban</button>
+        <button class="btn small" onclick="doAction('reset-password')">Reset Password</button>
+        <button class="btn small" onclick="doAction('revoke-sessions')">Revoke Sessions</button>
+        <button class="btn small" onclick="doAction('delete')">Soft Delete (GDPR)</button>
+        <a class="btn small" href="${API}/users/${userId}/export/download" target="_blank">Export Data (JSON)</a>
+      `;
+    } else if (detail.status === 'SUSPENDED') {
+      bar.innerHTML = `
+        <button class="btn small primary" onclick="doAction('unsuspend')">Unsuspend</button>
+        <button class="btn small" onclick="doAction('ban')">Ban</button>
+        <button class="btn small" onclick="doAction('delete')">Soft Delete (GDPR)</button>
+        <a class="btn small" href="${API}/users/${userId}/export/download" target="_blank">Export Data (JSON)</a>
+      `;
+    } else if (detail.status === 'BANNED') {
+      bar.innerHTML = `
+        <button class="btn small" onclick="doAction('unsuspend')">Unban</button>
+        <button class="btn small danger" onclick="doAction('hard-delete')">Hard Delete</button>
+        <a class="btn small" href="${API}/users/${userId}/export/download" target="_blank">Export Data (JSON)</a>
+      `;
+    } else {
+      bar.innerHTML = `<button class="btn small danger" onclick="doAction('hard-delete')">Hard Delete (Permanent)</button>`;
+    }
+    // Tabs — Charts tab first, then data tables
+    const tabsEl = document.getElementById('modalTabs');
+    let tabsHtml = `<div class="tab active" onclick="selectChartsTab(this)">📊 Charts</div>`;
+    tabsHtml += tables.map((t, i) =>
+      `<div class="tab" onclick="selectTab('${t.table}', this)">${t.table} (${t.rowCount})</div>`
+    ).join('');
+    tabsEl.innerHTML = tabsHtml;
+    // Show charts view by default
+    showChartsView();
+    if (tables.length === 0) {
+      document.getElementById('modalTableHead').innerHTML = '';
+      document.getElementById('modalTableBody').innerHTML = '<tr><td class="empty">No data for this user</td></tr>';
+      document.getElementById('modalPagination').style.display = 'none';
+    }
+  } catch (e) { document.getElementById('userDetailInfo').innerHTML = '<div class="empty">Failed to load user details</div>'; }
+}
+
+async function selectTab(tableName, el) {
+  currentTableName = tableName;
+  currentPage = 0;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  if (el) el.classList.add('active');
+  document.getElementById('chartsView').style.display = 'none';
+  document.getElementById('tableView').style.display = 'block';
+  await loadTableData();
+}
+
+function selectChartsTab(el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  if (el) el.classList.add('active');
+  showChartsView();
+}
+
+// Destroy all existing charts to prevent canvas reuse errors
+let activeCharts = [];
+function destroyCharts() {
+  activeCharts.forEach(c => { try { c.destroy(); } catch(e){} });
+  activeCharts = [];
+}
+
+async function showChartsView() {
+  document.getElementById('chartsView').style.display = 'block';
+  document.getElementById('tableView').style.display = 'none';
+  destroyCharts();
+  const view = document.getElementById('chartsView');
+  view.innerHTML = '<div class="loading">Loading charts...</div>';
+  try {
+    const [dmResp, sleepResp, workoutResp, heatmapResp] = await Promise.all([
+      apiFetch(API + '/users/' + currentUserId + '/charts/daily-metrics?days=30', { headers: authHeaders() }),
+      apiFetch(API + '/users/' + currentUserId + '/charts/sleep-sessions?limit=30', { headers: authHeaders() }),
+      apiFetch(API + '/users/' + currentUserId + '/charts/workouts?limit=20', { headers: authHeaders() }),
+      apiFetch(API + '/users/' + currentUserId + '/charts/recovery-heatmap?days=365', { headers: authHeaders() })
+    ]);
+    const dailyMetrics = await dmResp.json();
+    const sleepSessions = await sleepResp.json();
+    const workouts = await workoutResp.json();
+    const heatmapData = await heatmapResp.json();
+
+    if (!dailyMetrics.length && !sleepSessions.length && !workouts.length) {
+      view.innerHTML = '<div class="empty">No chartable data for this user yet. Import a .movabak backup to see visualizations.</div>';
+      return;
+    }
+    renderChartsView(dailyMetrics, sleepSessions, workouts, heatmapData);
+  } catch (e) {
+    view.innerHTML = '<div class="empty">Failed to load charts: ' + e.message + '</div>';
+  }
+}
+
+// Chart color palette matching mobile app gradients
+const CHART_COLORS = {
+  recovery: '#e8b84b', strain: '#d29922', hrv: '#2dd4bf', rhr: '#fb7185',
+  sleep: '#58a6ff', deep: '#6366f1', rem: '#a78bfa', light: '#67e8f9',
+  steps: '#4ade80', spo2: '#f472b6', resp: '#fbbf24', temp: '#60a5fa',
+  grid: 'rgba(139,148,158,0.1)', text: '#8b949e'
+};
+
+function chartOpts(yLabel, xType) {
+  return {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#161b22', borderColor: '#30363d', borderWidth: 1,
+        titleColor: '#e6edf3', bodyColor: '#e6edf3', padding: 10
+      }
+    },
+    scales: {
+      x: { grid: { color: CHART_COLORS.grid }, ticks: { color: CHART_COLORS.text, maxRotation: 0, maxTicksLimit: 8 } },
+      y: { grid: { color: CHART_COLORS.grid }, ticks: { color: CHART_COLORS.text }, title: { display: !!yLabel, text: yLabel, color: CHART_COLORS.text } }
+    },
+    interaction: { mode: 'index', intersect: false },
+    elements: { point: { radius: 0, hoverRadius: 5 }, line: { borderWidth: 2, tension: 0.3 } }
+  };
+}
+
+function makeLineChart(canvasId, labels, data, color, yLabel) {
+  const ctx = document.getElementById(canvasId);
+  if (!ctx) return null;
+  const gradient = ctx.getContext('2d').createLinearGradient(0, 0, 0, 220);
+  gradient.addColorStop(0, color + '40');
+  gradient.addColorStop(1, color + '00');
+  return new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets: [{ data, borderColor: color, backgroundColor: gradient, fill: true }] },
+    options: chartOpts(yLabel)
+  });
+}
+
+function renderChartsView(dailyMetrics, sleepSessions, workouts, heatmapData) {
+  const view = document.getElementById('chartsView');
+  const latest = dailyMetrics.length ? dailyMetrics[dailyMetrics.length - 1] : null;
+  const first = dailyMetrics.length ? dailyMetrics[0] : null;
+
+  // Build score rings (latest day)
+  let ringsHtml = '';
+  if (latest) {
+    const rec = latest.recovery != null ? Math.round(latest.recovery) : '—';
+    const strain = latest.strain != null ? Math.round(latest.strain) : '—';
+    const sleepMin = latest.total_sleep_min != null ? Math.round(latest.total_sleep_min) : null;
+    const sleepH = sleepMin != null ? (sleepMin / 60).toFixed(1) + 'h' : '—';
+    ringsHtml = `
+      <div class="score-rings">
+        <div class="score-ring"><div class="ring-value" style="color:${CHART_COLORS.recovery}">${rec}</div><div class="ring-label">Recovery</div></div>
+        <div class="score-ring"><div class="ring-value" style="color:${CHART_COLORS.strain}">${strain}</div><div class="ring-label">Strain</div></div>
+        <div class="score-ring"><div class="ring-value" style="color:${CHART_COLORS.sleep}">${sleepH}</div><div class="ring-label">Sleep</div></div>
+        <div class="score-ring"><div class="ring-value" style="color:${CHART_COLORS.hrv}">${latest.avg_hrv != null ? Math.round(latest.avg_hrv) : '—'}</div><div class="ring-label">HRV (ms)</div></div>
+        <div class="score-ring"><div class="ring-value" style="color:${CHART_COLORS.rhr}">${latest.resting_hr != null ? latest.resting_hr : '—'}</div><div class="ring-label">Resting HR</div></div>
+      </div>`;
+  }
+
+  // Metric summary tiles (latest values)
+  let tilesHtml = '';
+  if (latest) {
+    const tile = (label, val, unit) => `<div class="metric-tile"><div class="label">${label}</div><div class="value">${val ?? '—'}<span class="unit"> ${unit||''}</span></div></div>`;
+    tilesHtml = `<div class="metric-summary">
+      ${tile('Steps', latest.steps?.toLocaleString(), '')}
+      ${tile('SpO₂', latest.spo2_pct?.toFixed(1), '%')}
+      ${tile('Resp', latest.resp_rate_bpm?.toFixed(1), 'rpm')}
+      ${tile('Skin Temp', latest.skin_temp_dev_c?.toFixed(1), '°C')}
+      ${tile('Deep', latest.deep_min != null ? Math.round(latest.deep_min) : null, 'min')}
+      ${tile('REM', latest.rem_min != null ? Math.round(latest.rem_min) : null, 'min')}
+      ${tile('Efficiency', latest.efficiency?.toFixed(0), '%')}
+      ${tile('Active kcal', latest.active_kcal_est?.toFixed(0), '')}
+    </div>`;
+  }
+
+  // Range selector
+  const rangeBar = `
+    <div class="chart-range-bar">
+      <span class="label">Time range:</span>
+      <button class="range-btn" onclick="reloadDailyMetrics(7, this)">7D</button>
+      <button class="range-btn active" onclick="reloadDailyMetrics(30, this)">30D</button>
+      <button class="range-btn" onclick="reloadDailyMetrics(90, this)">90D</button>
+      <button class="range-btn" onclick="reloadDailyMetrics(365, this)">1Y</button>
+    </div>`;
+
+  view.innerHTML = `
+    ${ringsHtml}
+    ${tilesHtml}
+    ${rangeBar}
+    <div class="chart-grid full">
+      <div class="chart-card">
+        <h3>Recovery & Strain Trend</h3>
+        <div class="chart-container"><canvas id="chartRecoveryStrain"></canvas></div>
+      </div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <h3>HRV Trend</h3>
+        <div class="chart-container"><canvas id="chartHrv"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Resting Heart Rate</h3>
+        <div class="chart-container"><canvas id="chartRhr"></canvas></div>
+      </div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <h3>Sleep Duration (hours)</h3>
+        <div class="chart-container"><canvas id="chartSleep"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Sleep Stages (Deep / REM / Light)</h3>
+        <div class="chart-container"><canvas id="chartSleepStages"></canvas></div>
+      </div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <h3>Steps</h3>
+        <div class="chart-container"><canvas id="chartSteps"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>SpO₂ & Respiratory Rate</h3>
+        <div class="chart-container"><canvas id="chartVitals"></canvas></div>
+      </div>
+    </div>
+    <div class="chart-grid full">
+      <div class="chart-card">
+        <h3>Recovery Heatmap (last 365 days)</h3>
+        <div id="heatmapContainer"></div>
+      </div>
+    </div>
+    <div class="chart-grid full">
+      <div class="chart-card">
+        <h3>24-Hour Heart Rate</h3>
+        <div class="hr-day-picker">
+          <label style="font-size:12px;color:var(--text-dim)">Select day:</label>
+          <select id="hrDaySelect" onchange="loadHrChart()"></select>
+        </div>
+        <div class="chart-container tall"><canvas id="chartHr24h"></canvas></div>
+      </div>
+    </div>
+    <div class="chart-grid full">
+      <div class="chart-card">
+        <h3>Recent Sleep Sessions</h3>
+        <div id="sleepSessionsContainer"></div>
+      </div>
+    </div>
+    <div class="chart-grid full">
+      <div class="chart-card">
+        <h3>Recent Workouts</h3>
+        <div id="workoutsContainer"></div>
+      </div>
+    </div>
+    <div class="chart-grid full">
+      <div class="chart-card">
+        <h3>Workout HR Curve</h3>
+        <div id="workoutHrContainer"><div class="empty" style="padding:20px">Select a workout above to view its HR curve</div></div>
+      </div>
+    </div>
+  `;
+
+  // Render daily metric charts
+  renderDailyMetricCharts(dailyMetrics);
+
+  // Render heatmap
+  renderHeatmap(heatmapData);
+
+  // Load HR day picker
+  loadHrDayPicker();
+
+  // Render sleep sessions
+  renderSleepSessions(sleepSessions);
+
+  // Render workouts
+  renderWorkouts(workouts);
+}
+
+function renderDailyMetricCharts(dm) {
+  if (!dm.length) return;
+  const labels = dm.map(d => d.day?.substring(5) || '');
+
+  // Recovery & Strain (dual axis)
+  const ctx1 = document.getElementById('chartRecoveryStrain');
+  if (ctx1) {
+    const grad1 = ctx1.getContext('2d').createLinearGradient(0,0,0,220);
+    grad1.addColorStop(0, CHART_COLORS.recovery + '30'); grad1.addColorStop(1, CHART_COLORS.recovery + '00');
+    const grad2 = ctx1.getContext('2d').createLinearGradient(0,0,0,220);
+    grad2.addColorStop(0, CHART_COLORS.strain + '30'); grad2.addColorStop(1, CHART_COLORS.strain + '00');
+    const c = new Chart(ctx1, {
+      type: 'line',
+      data: { labels, datasets: [
+        { label: 'Recovery', data: dm.map(d=>d.recovery), borderColor: CHART_COLORS.recovery, backgroundColor: grad1, fill: true, yAxisID: 'y' },
+        { label: 'Strain', data: dm.map(d=>d.strain), borderColor: CHART_COLORS.strain, backgroundColor: grad2, fill: true, yAxisID: 'y' }
+      ]},
+      options: { ...chartOpts(), plugins: { ...chartOpts().plugins, legend: { display: true, labels: { color: CHART_COLORS.text } } }, scales: { ...chartOpts().scales, y: { ...chartOpts().scales.y, position: 'left', title: { display: true, text: 'Score (0-100)', color: CHART_COLORS.text } } } }
+    });
+    activeCharts.push(c);
+  }
+
+  activeCharts.push(makeLineChart('chartHrv', labels, dm.map(d=>d.avg_hrv), CHART_COLORS.hrv, 'ms'));
+  activeCharts.push(makeLineChart('chartRhr', labels, dm.map(d=>d.resting_hr), CHART_COLORS.rhr, 'bpm'));
+
+  // Sleep duration in hours
+  activeCharts.push(makeLineChart('chartSleep', labels, dm.map(d=>d.total_sleep_min ? d.total_sleep_min/60 : null), CHART_COLORS.sleep, 'hours'));
+
+  // Sleep stages stacked
+  const ctx5 = document.getElementById('chartSleepStages');
+  if (ctx5) {
+    const c = new Chart(ctx5, {
+      type: 'bar',
+      data: { labels, datasets: [
+        { label: 'Deep', data: dm.map(d=>d.deep_min), backgroundColor: CHART_COLORS.deep },
+        { label: 'REM', data: dm.map(d=>d.rem_min), backgroundColor: CHART_COLORS.rem },
+        { label: 'Light', data: dm.map(d=>d.light_min), backgroundColor: CHART_COLORS.light }
+      ]},
+      options: { ...chartOpts('minutes'), plugins: { ...chartOpts().plugins, legend: { display: true, labels: { color: CHART_COLORS.text } } }, scales: { x: chartOpts().scales.x, y: { ...chartOpts().scales.y, stacked: true }, x2: { ...chartOpts().scales.x, stacked: true } } }
+    });
+    activeCharts.push(c);
+  }
+
+  // Steps
+  const ctx6 = document.getElementById('chartSteps');
+  if (ctx6) {
+    const c = new Chart(ctx6, { type: 'bar', data: { labels, datasets: [{ data: dm.map(d=>d.steps), backgroundColor: CHART_COLORS.steps + '80' }] }, options: chartOpts('steps') });
+    activeCharts.push(c);
+  }
+
+  // SpO2 & Resp (dual axis)
+  const ctx7 = document.getElementById('chartVitals');
+  if (ctx7) {
+    const c = new Chart(ctx7, {
+      type: 'line',
+      data: { labels, datasets: [
+        { label: 'SpO₂', data: dm.map(d=>d.spo2_pct), borderColor: CHART_COLORS.spo2, yAxisID: 'y', fill: false },
+        { label: 'Resp', data: dm.map(d=>d.resp_rate_bpm), borderColor: CHART_COLORS.resp, yAxisID: 'y1', fill: false }
+      ]},
+      options: { ...chartOpts(), plugins: { ...chartOpts().plugins, legend: { display: true, labels: { color: CHART_COLORS.text } } },
+        scales: { x: chartOpts().scales.x, y: { ...chartOpts().scales.y, position: 'left', title: { display: true, text: '%', color: CHART_COLORS.text } },
+          y1: { ...chartOpts().scales.y, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'rpm', color: CHART_COLORS.text } } } }
+    });
+    activeCharts.push(c);
+  }
+}
+
+async function reloadDailyMetrics(days, btn) {
+  document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  try {
+    const resp = await apiFetch(API + '/users/' + currentUserId + '/charts/daily-metrics?days=' + days, { headers: authHeaders() });
+    const dm = await resp.json();
+    // Destroy only the daily metric charts and re-render them
+    // Simpler: destroy all and re-render everything
+    destroyCharts();
+    if (dm.length) {
+      renderDailyMetricCharts(dm);
+    }
+  } catch(e) {}
+}
+
+function renderHeatmap(data) {
+  const container = document.getElementById('heatmapContainer');
+  if (!container || !data.length) { if (container) container.innerHTML = '<div class="empty" style="padding:20px">No recovery data for heatmap</div>'; return; }
+
+  // Build a map of day -> recovery score
+  const dayMap = {};
+  data.forEach(d => { dayMap[d.day] = d.recovery; });
+
+  // Build 53-week grid ending today
+  const today = new Date();
+  const weeks = 53;
+  const days = weeks * 7;
+  const startDate = new Date(today);
+  startDate.setDate(startDate.getDate() - days + 1);
+  // Align to Sunday
+  startDate.setDate(startDate.getDate() - startDate.getDay());
+
+  let html = '<div style="overflow-x:auto"><div style="display:grid;grid-template-columns:repeat(' + weeks + ', 1fr);gap:2px;min-width:600px">';
+  for (let w = 0; w < weeks; w++) {
+    for (let d = 0; d < 7; d++) {
+      const cellDate = new Date(startDate);
+      cellDate.setDate(cellDate.getDate() + w * 7 + d);
+      if (cellDate > today) {
+        html += '<div style="aspect-ratio:1;min-height:10px;border-radius:2px;background:transparent"></div>';
+      } else {
+        const dayStr = cellDate.toISOString().substring(0, 10);
+        const score = dayMap[dayStr];
+        const color = score == null ? '#21262d' : score >= 67 ? '#3fb950' : score >= 34 ? '#d29922' : score >= 1 ? '#f85149' : '#21262d';
+        const title = dayStr + ': ' + (score != null ? Math.round(score) + '% recovery' : 'no data');
+        html += `<div title="${title}" style="aspect-ratio:1;min-height:10px;border-radius:2px;background:${color};cursor:pointer"></div>`;
+      }
+    }
+  }
+  html += '</div></div>';
+  html += '<div class="heatmap-legend">Less <div class="cell" style="background:#21262d"></div><div class="cell" style="background:#f85149"></div><div class="cell" style="background:#d29922"></div><div class="cell" style="background:#3fb950"></div> More</div>';
+  container.innerHTML = html;
+}
+
+async function loadHrDayPicker() {
+  try {
+    const resp = await apiFetch(API + '/users/' + currentUserId + '/charts/hr-dates', { headers: authHeaders() });
+    const dates = await resp.json();
+    const select = document.getElementById('hrDaySelect');
+    if (!dates.length) {
+      select.innerHTML = '<option>No HR data available</option>';
+      return;
+    }
+    select.innerHTML = dates.map(d => `<option value="${d}">${d}</option>`).join('');
+    loadHrChart();
+  } catch(e) {}
+}
+
+async function loadHrChart() {
+  const select = document.getElementById('hrDaySelect');
+  if (!select) return;
+  const date = select.value;
+  if (!date || date === 'No HR data available') return;
+  try {
+    const resp = await apiFetch(API + '/users/' + currentUserId + '/charts/hr?date=' + date, { headers: authHeaders() });
+    const buckets = await resp.json();
+    const ctx = document.getElementById('chartHr24h');
+    if (!ctx) return;
+    // Destroy previous HR chart if exists
+    const existing = Chart.getChart(ctx);
+    if (existing) existing.destroy();
+
+    const labels = buckets.map(b => {
+      const d = new Date(b.bucket_ts * 1000);
+      return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+    });
+    const gradient = ctx.getContext('2d').createLinearGradient(0,0,0,300);
+    gradient.addColorStop(0, '#f8514940'); gradient.addColorStop(1, '#f8514900');
+    new Chart(ctx, {
+      type: 'line',
+      data: { labels, datasets: [
+        { label: 'Avg HR', data: buckets.map(b=>b.avg_bpm), borderColor: '#f85149', backgroundColor: gradient, fill: true, tension: 0.3 },
+        { label: 'Min HR', data: buckets.map(b=>b.min_bpm), borderColor: '#f8514960', fill: false, borderDash: [3,3] },
+        { label: 'Max HR', data: buckets.map(b=>b.max_bpm), borderColor: '#f8514960', fill: false, borderDash: [3,3] }
+      ]},
+      options: { ...chartOpts('bpm'), plugins: { ...chartOpts().plugins, legend: { display: true, labels: { color: CHART_COLORS.text } } } }
+    });
+  } catch(e) {}
+}
+
+function renderSleepSessions(sessions) {
+  const container = document.getElementById('sleepSessionsContainer');
+  if (!container) return;
+  if (!sessions.length) { container.innerHTML = '<div class="empty" style="padding:20px">No sleep sessions recorded</div>'; return; }
+
+  // Show last 10 sessions as a summary table + latest hypnogram
+  const recent = sessions.slice(0, 10);
+  let html = '<table><thead><tr><th>Date</th><th>Start</th><th>End</th><th>Duration</th><th>Efficiency</th><th>Resting HR</th><th>HRV</th></tr></thead><tbody>';
+  recent.forEach(s => {
+    const start = new Date(s.start_ts * 1000);
+    const end = new Date(s.end_ts * 1000);
+    const durMin = (s.end_ts - s.start_ts) / 60;
+    const durH = (durMin / 60).toFixed(1);
+    html += `<tr>
+      <td class="mono">${start.toISOString().substring(0,10)}</td>
+      <td class="mono">${start.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</td>
+      <td class="mono">${end.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</td>
+      <td>${durH}h</td>
+      <td>${s.efficiency != null ? s.efficiency.toFixed(0) + '%' : '—'}</td>
+      <td>${s.resting_hr || '—'}</td>
+      <td>${s.avg_hrv != null ? s.avg_hrv.toFixed(0) : '—'}</td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+
+  // Try to render hypnogram for latest session
+  if (sessions[0] && sessions[0].stages_json) {
+    try {
+      const stages = JSON.parse(sessions[0].stages_json);
+      html += '<div style="margin-top:16px"><h3 style="font-size:14px;margin-bottom:8px">Latest Sleep Hypnogram</h3><div id="hypnogramContainer"></div></div>';
+      container.innerHTML = html;
+      renderHypnogram(stages, sessions[0].start_ts);
+    } catch(e) {
+      container.innerHTML = html;
+    }
+  } else {
+    container.innerHTML = html;
+  }
+}
+
+function renderHypnogram(stages, startTs) {
+  const container = document.getElementById('hypnogramContainer');
+  if (!container) return;
+  // stages_json format: array of {stage, start, end} or {stage, start_s, duration_s}
+  // Try to normalize
+  const intervals = (stages || []).map(s => {
+    let stage = s.stage || s.stage_name || s.name || 'unknown';
+    let start = s.start != null ? s.start : (s.start_s != null ? s.start_s : 0);
+    let end = s.end != null ? s.end : (s.end_s != null ? s.end_s : (start + (s.duration_s || s.duration || 0)));
+    return { stage: String(stage).toLowerCase(), start, end };
+  }).filter(i => i.end > i.start);
+
+  if (!intervals.length) { container.innerHTML = '<div class="empty" style="padding:12px">No stage data available</div>'; return; }
+
+  const stageOrder = ['awake', 'light', 'deep', 'rem'];
+  const stageColors = { awake: '#8b949e', light: '#67e8f9', deep: '#6366f1', rem: '#a78bfa' };
+  const minTs = Math.min(...intervals.map(i=>i.start));
+  const maxTs = Math.max(...intervals.map(i=>i.end));
+  const totalDur = maxTs - minTs;
+
+  let html = '<div style="display:flex;gap:2px;height:80px;align-items:stretch;border-radius:4px;overflow:hidden">';
+  intervals.forEach(i => {
+    const widthPct = ((i.end - i.start) / totalDur * 100).toFixed(2);
+    const stageIdx = stageOrder.indexOf(i.stage);
+    const lane = stageIdx >= 0 ? stageIdx : 0;
+    const bottomPct = (lane / stageOrder.length * 100).toFixed(0);
+    const heightPct = (1 / stageOrder.length * 100).toFixed(0);
+    const color = stageColors[i.stage] || '#8b949e';
+    html += `<div title="${i.stage} — ${((i.end-i.start)/60).toFixed(0)}min" style="width:${widthPct}%;height:${heightPct}%;align-self:flex-end;margin-bottom:${bottomPct}%;background:${color};border-radius:2px"></div>`;
+  });
+  html += '</div>';
+  // Legend
+  html += '<div style="display:flex;gap:12px;margin-top:8px;font-size:11px;color:var(--text-dim)">';
+  stageOrder.forEach(s => {
+    html += `<div style="display:flex;align-items:center;gap:4px"><div style="width:10px;height:10px;border-radius:2px;background:${stageColors[s]}"></div>${s}</div>`;
+  });
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+function renderWorkouts(workouts) {
+  const container = document.getElementById('workoutsContainer');
+  if (!container) return;
+  if (!workouts.length) { container.innerHTML = '<div class="empty" style="padding:20px">No workouts recorded</div>'; return; }
+
+  let html = '<div class="workout-list">';
+  workouts.forEach((w, i) => {
+    const start = new Date(w.start_ts * 1000);
+    const durMin = w.duration_s ? Math.round(w.duration_s / 60) : (w.end_ts ? Math.round((w.end_ts - w.start_ts)/60) : 0);
+    const durH = (durMin / 60).toFixed(1);
+    html += `<div class="workout-item ${i === 0 ? 'active' : ''}" onclick="loadWorkoutHr(${w.start_ts}, ${w.end_ts}, this)">
+      <div><strong>${w.sport || 'Workout'}</strong> — ${start.toLocaleDateString()} ${start.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</div>
+      <div style="color:var(--text-dim)">${durH}h | ${w.avg_hr || '—'} bpm avg | ${w.max_hr || '—'} max | ${w.energy_kcal ? Math.round(w.energy_kcal) + ' kcal' : ''}</div>
+    </div>`;
+  });
+  html += '</div>';
+  container.innerHTML = html;
+
+  // Auto-load first workout HR curve
+  if (workouts[0]) {
+    loadWorkoutHr(workouts[0].start_ts, workouts[0].end_ts, null);
+  }
+}
+
+async function loadWorkoutHr(startTs, endTs, el) {
+  if (el) {
+    document.querySelectorAll('.workout-item').forEach(w => w.classList.remove('active'));
+    el.classList.add('active');
+  }
+  const container = document.getElementById('workoutHrContainer');
+  if (!container) return;
+  container.innerHTML = '<div class="loading" style="padding:20px">Loading HR curve...</div>';
+  try {
+    const resp = await apiFetch(API + '/users/' + currentUserId + '/charts/workouts/' + startTs + '/hr?endTs=' + endTs, { headers: authHeaders() });
+    const buckets = await resp.json();
+    if (!buckets.length) { container.innerHTML = '<div class="empty" style="padding:20px">No HR samples for this workout period</div>'; return; }
+
+    container.innerHTML = '<div class="chart-container tall"><canvas id="chartWorkoutHr"></canvas></div>';
+    const ctx = document.getElementById('chartWorkoutHr');
+    const labels = buckets.map(b => {
+      const mins = Math.round((b.bucket_ts - startTs) / 60);
+      return mins + 'm';
+    });
+    const gradient = ctx.getContext('2d').createLinearGradient(0,0,0,300);
+    gradient.addColorStop(0, '#f8514940'); gradient.addColorStop(1, '#f8514900');
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: { labels, datasets: [
+        { label: 'HR', data: buckets.map(b=>b.avg_bpm), borderColor: '#f85149', backgroundColor: gradient, fill: true, tension: 0.3 },
+        { label: 'Min', data: buckets.map(b=>b.min_bpm), borderColor: '#f8514960', borderDash: [3,3], fill: false },
+        { label: 'Max', data: buckets.map(b=>b.max_bpm), borderColor: '#f8514960', borderDash: [3,3], fill: false }
+      ]},
+      options: { ...chartOpts('bpm'), plugins: { ...chartOpts().plugins, legend: { display: true, labels: { color: CHART_COLORS.text } } } }
+    });
+    activeCharts.push(chart);
+  } catch(e) { container.innerHTML = '<div class="empty" style="padding:20px">Failed to load HR curve</div>'; }
+}
+
+async function loadTableData() {
+  if (!currentTableName || !currentUserId) return;
+  try {
+    const resp = await apiFetch(API + '/users/' + currentUserId + '/data/' + currentTableName + '?page=' + currentPage + '&pageSize=50', { headers: authHeaders() });
+    if (!resp.ok) throw new Error();
+    const data = await resp.json();
+    if (data.rows && data.rows.length > 0) {
+      const cols = Object.keys(data.rows[0]);
+      document.getElementById('modalTableHead').innerHTML = '<tr>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr>';
+      document.getElementById('modalTableBody').innerHTML = data.rows.map(r =>
+        '<tr>' + cols.map(c => `<td class="mono" style="max-width:200px;overflow:hidden;text-overflow:ellipsis">${r[c] !== null ? String(r[c]).substring(0, 100) : '—'}</td>`).join('') + '</tr>'
+      ).join('');
+      document.getElementById('modalPagination').style.display = 'flex';
+      document.getElementById('pageInfo').textContent = `Page ${currentPage + 1} of ${Math.ceil(data.rowCount / 50)} (${data.rowCount} rows)`;
+    } else {
+      document.getElementById('modalTableHead').innerHTML = '';
+      document.getElementById('modalTableBody').innerHTML = '<tr><td class="empty">No rows in this table</td></tr>';
+      document.getElementById('modalPagination').style.display = 'none';
+    }
+  } catch (e) { document.getElementById('modalTableBody').innerHTML = '<tr><td class="empty">Failed to load</td></tr>'; }
+}
+
+function prevPage() { if (currentPage > 0) { currentPage--; loadTableData(); } }
+function nextPage() { currentPage++; loadTableData(); }
+
+function closeModal() { document.getElementById('userModal').classList.remove('show'); destroyCharts(); }
+
+// == Actions (suspend/ban/delete/etc) ==
+function doAction(action) {
+  pendingAction = action;
+  const titles = {
+    'suspend': 'Suspend User', 'ban': 'Ban User', 'unsuspend': 'Unsuspend User',
+    'delete': 'Soft Delete User (GDPR Art 17)', 'hard-delete': 'Hard Delete User (Permanent)',
+    'reset-password': 'Reset User Password', 'revoke-sessions': 'Revoke All Sessions'
+  };
+  document.getElementById('actionModalTitle').textContent = titles[action] || action;
+  document.getElementById('actionReason').value = '';
+  document.getElementById('passwordRow').style.display = action === 'reset-password' ? 'block' : 'none';
+  document.getElementById('actionConfirmBtn').textContent = action === 'hard-delete' ? 'Delete Permanently' : 'Confirm';
+  document.getElementById('actionConfirmBtn').className = action === 'hard-delete' || action === 'delete' ? 'btn danger' : 'btn primary';
+  document.getElementById('actionModal').classList.add('show');
+}
+
+async function confirmAction() {
+  if (!pendingAction || !currentUserId) return;
+  const reason = document.getElementById('actionReason').value;
+  const password = document.getElementById('newPassword').value;
+  const body = JSON.stringify({ reason, newPassword: password || undefined });
+  try {
+    let method = 'POST';
+    if (pendingAction === 'hard-delete') method = 'DELETE';
+    const resp = await apiFetch(API + '/users/' + currentUserId + '/' + pendingAction.replace('-', '_'), {
+      method, headers: authHeaders(), body: method === 'DELETE' ? undefined : body
+    });
+    // Also handle hard-delete which is DELETE on the user resource itself
+    if (pendingAction === 'hard-delete') {
+      const resp2 = await apiFetch(API + '/users/' + currentUserId, { method: 'DELETE', headers: authHeaders() });
+    }
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.error || 'Action failed');
+    }
+    closeActionModal();
+    closeModal();
+    loadUsers();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+function closeActionModal() { document.getElementById('actionModal').classList.remove('show'); pendingAction = null; }
+
+// == Audit Log ==
+async function loadAudit() {
+  const actionFilter = document.getElementById('auditActionFilter').value.trim();
+  let url = API + '/audit?page=' + auditPage + '&size=50';
+  if (actionFilter) url += '&action=' + encodeURIComponent(actionFilter);
+  try {
+    const resp = await apiFetch(url, { headers: authHeaders() });
+    if (!resp.ok) throw new Error();
+    const data = await resp.json();
+    const entries = data.content || [];
+    if (!entries.length) {
+      document.getElementById('auditBody').innerHTML = '<div class="empty">No audit entries</div>';
+    } else {
+      document.getElementById('auditBody').innerHTML = entries.map(e => `
+        <div class="audit-entry">
+          <div class="action">${e.action}</div>
+          <div class="meta">
+            <span class="mono">${e.actorId || 'system'}</span> →
+            ${e.targetType || ''} ${e.targetId ? '<span class="mono">' + e.targetId.substring(0, 8) + '...</span>' : ''}
+            at ${fmtTime(e.createdAt)}
+            ${e.ipAddress ? ' from ' + e.ipAddress : ''}
+            ${e.metadata && Object.keys(e.metadata).length ? ' | ' + JSON.stringify(e.metadata) : ''}
+          </div>
+        </div>`).join('');
+    }
+    document.getElementById('auditPageInfo').textContent = `Page ${auditPage + 1} (${data.totalElements} total)`;
+  } catch (e) { document.getElementById('auditBody').innerHTML = '<div class="empty">Failed to load audit log</div>'; }
+}
+
+function auditPrevPage() { if (auditPage > 0) { auditPage--; loadAudit(); } }
+function auditNextPage() { auditPage++; loadAudit(); }
+
+// == Admin Management ==
+async function loadAdmins() {
+  try {
+    const resp = await apiFetch(API + '/manage', { headers: authHeaders() });
+    if (!resp.ok) throw new Error();
+    const admins = await resp.json();
+    if (!admins.length) { document.getElementById('adminsBody').innerHTML = '<tr><td colspan="7" class="empty">No admin accounts</td></tr>'; return; }
+    document.getElementById('adminsBody').innerHTML = admins.map(a =>
+      `<tr>
+        <td>${a.email}</td><td>${a.displayName || '—'}</td>
+        <td>${a.roles.map(r => `<span class="badge ${r === 'SUPER_ADMIN' ? 'accent' : 'blue'}">${r}</span>`).join(' ')}</td>
+        <td>${statusBadge(a.status)}</td>
+        <td>${fmtTime(a.lastLoginAt)}</td><td>${fmtTime(a.createdAt)}</td>
+        <td>${a.status === 'ACTIVE' ? `<button class="btn small danger" onclick="deactivateAdmin('${a.id}')">Disable</button>` : `<button class="btn small primary" onclick="reactivateAdmin('${a.id}')">Enable</button>`}</td>
+      </tr>`).join('');
+  } catch (e) { document.getElementById('adminsBody').innerHTML = '<tr><td colspan="7" class="empty">Failed to load</td></tr>'; }
+}
+
+function showCreateAdminModal() {
+  document.getElementById('newAdminEmail').value = '';
+  document.getElementById('newAdminPassword').value = '';
+  document.getElementById('newAdminDisplayName').value = '';
+  document.getElementById('newAdminRole').value = 'SUPER_ADMIN';
+  document.getElementById('createAdminError').textContent = '';
+  document.getElementById('createAdminModal').classList.add('show');
+}
+
+function closeCreateAdminModal() { document.getElementById('createAdminModal').classList.remove('show'); }
+
+async function createAdmin() {
+  const email = document.getElementById('newAdminEmail').value;
+  const password = document.getElementById('newAdminPassword').value;
+  const displayName = document.getElementById('newAdminDisplayName').value;
+  const role = document.getElementById('newAdminRole').value;
+  const errEl = document.getElementById('createAdminError');
+  errEl.textContent = '';
+  try {
+    const resp = await apiFetch(API + '/manage', {
+      method: 'POST', headers: authHeaders(),
+      body: JSON.stringify({ email, password, displayName, role })
+    });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.error || err.message || 'Failed to create admin');
+    }
+    closeCreateAdminModal();
+    loadAdmins();
+  } catch (e) { errEl.textContent = e.message; }
+}
+
+async function deactivateAdmin(id) {
+  if (!confirm('Deactivate this admin account? They will lose access immediately.')) return;
+  try {
+    await apiFetch(API + '/manage/' + id + '/deactivate', { method: 'POST', headers: authHeaders() });
+    loadAdmins();
+  } catch (e) { alert('Failed to deactivate admin'); }
+}
+
+async function reactivateAdmin(id) {
+  if (!confirm('Reactivate this admin account?')) return;
+  try {
+    await apiFetch(API + '/manage/' + id + '/reactivate', { method: 'POST', headers: authHeaders() });
+    loadAdmins();
+  } catch (e) { alert('Failed to reactivate admin'); }
+}
+
+// == Init ==
+loadAdminInfo();
+loadDashboard();
+</script>
+</body>
+</html>

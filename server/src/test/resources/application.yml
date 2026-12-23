@@ -1,0 +1,38 @@
+spring:
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+
+mova:
+  jwt:
+    secret: test-secret-key-that-is-at-least-256-bits-long-for-HS256-signing
+    access-token-ttl-minutes: 60
+    refresh-token-ttl-days: 30
+  cors:
+    allowed-origins: http://localhost:3000,http://localhost:8080
+  sync:
+    max-batch-size: 5000
+    default-page-size: 1000
+    device-auth-enabled: false
+    quota-enabled: false
+    default-quota-rows: 100000
+  rate-limit:
+    auth-per-minute: 100
+    upload-per-minute: 100
+    pull-per-minute: 100
+  encryption:
+    master-key: test-master-key-for-envelope-encryption-256bit
+    enabled: true

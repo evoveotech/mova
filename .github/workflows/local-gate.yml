@@ -1,0 +1,43 @@
+# The merge-time mirror of the local-first gate: this job runs the SAME
+# `Tools/check.sh` every contributor's pre-push hook runs — against the PR's
+# merge-base diff, on the dev-machine runner. A red gate cannot merge whether
+# or not the author ever ran Tools/install-hooks.sh; the hook just moves the
+# same failure earlier, where it is cheaper to fix.
+#
+# One job by design: it is the single required check that proves "this diff
+# would pass every gate locally". The per-suite workflows keep their own
+# reporting for granularity, but this is the enforcement point.
+name: Local Gate
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: local-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  local-gate:
+    # MOVA's dev-machine runner — fast local silicon; flip to ubuntu-latest
+    # (with --skip app,android) if the runner is ever offline.
+    runs-on: [self-hosted, dev]
+    # Same-repo PRs only — fork code must never execute on a private runner.
+    # Fork contributions are gated by a maintainer's local Tools/check.sh
+    # run + review; a skipped required check still merges red-safe only
+    # because review stands between it and main.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Run the local-first gate
+        # Diff-scoped vs the merge-base with main, same as the pre-push hook —
+        # except `server`, which needs the Postgres container and stays a
+        # maintainer-side / deploy-path check.
+        run: |
+          git fetch origin main
+          bash Tools/check.sh --skip server
