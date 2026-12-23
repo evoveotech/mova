@@ -35,18 +35,17 @@ class TimeoutSyncErrorTest {
      * shipped — the neighbouring `bankedThisOffload` counts offload FRAMES, and a stall still receives them
      * (three sessions in one field log ran 66–109s and took 42, 51 and 59 frames while banking zero rows).
      * No test over this function can catch that, because a frame count is not one of its inputs. The guard
-     * is the signature plus named arguments at both call sites: `chunks`, `rows` and `deepPackets` make a
+     * is the signature plus named arguments at both call sites: `chunks` and `rows` make a
      * frame count visibly wrong where it is passed, not here. Twin of the Swift
      * `TimeoutSyncErrorTests.testBankedIffSomeCounterMoved`.
      */
     @Test
     fun bankedIffSomeCounterMoved() {
-        assertFalse(WhoopBleClient.offloadBankedAnything(chunks = 0, rows = 0, deepPackets = 0))
+        assertFalse(WhoopBleClient.offloadBankedAnything(chunks = 0, rows = 0))
         // ...and the productive night from the same log is banked on rows alone.
-        assertTrue(WhoopBleClient.offloadBankedAnything(chunks = 0, rows = 17_205, deepPackets = 0))
-        assertTrue(WhoopBleClient.offloadBankedAnything(chunks = 3, rows = 0, deepPackets = 0))
-        assertTrue(WhoopBleClient.offloadBankedAnything(chunks = 0, rows = 0, deepPackets = 5))
-    }
+        assertTrue(WhoopBleClient.offloadBankedAnything(chunks = 0, rows = 17_205))
+        assertTrue(WhoopBleClient.offloadBankedAnything(chunks = 3, rows = 0))
+            }
 
     /**
      * #324/#928: a future-dated strap times out BECAUSE of its clock, so that banner names the real cause
@@ -99,6 +98,6 @@ class TimeoutSyncErrorTest {
             WhoopBleClient.sessionEndedOutcome("timeout", bankedRows = false))
         assertNull(WhoopBleClient.timeoutSyncError(
             null,
-            WhoopBleClient.offloadBankedAnything(chunks = 3, rows = 0, deepPackets = 0)))
+            WhoopBleClient.offloadBankedAnything(chunks = 3, rows = 0)))
     }
 }

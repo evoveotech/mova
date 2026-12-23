@@ -181,13 +181,6 @@ enum class CommandNumber(val rawValue: Int) {
     // strap log shows which case it hit. User-initiated + confirmation-gated only; never automatic.
     // Port of Swift WhoopCommand.rebootStrap.
     REBOOT_STRAP(29),
-    // POWER_CYCLE_STRAP (32) — a harder restart than REBOOT_STRAP (a full power cycle of the strap SoC
-    // vs a warm reboot). Non-destructive: stored data lives in flash and survives, the strap re-advertises
-    // after boot. Included ONLY as a gated candidate for the WHOOP 4.0 reboot probe (#235: a real 4.0
-    // silently ignores opcode 29/empty, and the correct 4.0 reboot frame is unknown). NOT hardware-confirmed
-    // on any family. Sent only via rebootProbe(POWER_CYCLE_32_EMPTY), itself gated behind Test Centre →
-    // Connection + a confirmation. Never sent automatically. Port of Swift WhoopCommand.powerCycleStrap.
-    POWER_CYCLE_STRAP(32),
     GET_DATA_RANGE(34),
     GET_HELLO_HARVARD(35),
     // GET_HELLO (145): WHOOP 5.0/MG hello. The response carries the device name plus `fw_version`
@@ -228,52 +221,12 @@ enum class CommandNumber(val rawValue: Int) {
     // REBOOT_STRAP(29) over puffin, which is also unconfirmed on this family, with one difference worth
     // naming: reboot carries no body, this carries a guessed one.
     //
-    // Gated accordingly: Test Centre Connection, user-initiated, never automatic, and the allow-list
+    // Gated accordingly: user-initiated, never automatic, and the allow-list
     // admits it only while a confirmed write is in flight. The COMMAND_RESPONSE is logged so a strap log
     // says whether the frame was accepted.
     SET_ADVERTISING_NAME_5MG(140),
     RUN_HAPTICS_PATTERN(79),
-    GET_ALL_HAPTICS_PATTERN(80),
-    // SET_CONFIG / SET_FF_VALUE (0x78) — write one persistent feature flag. The 5/MG "enable R22
-    // packets" sequence (Whoop5Config) sends 15 of these to switch on the deep biometric streams.
-    // Reversible; gated behind the deep-data opt-in; iOS/Android only. (#174)
-    SET_CONFIG(120),
-    // SET_DEVICE_CONFIG (0x77) — write one persistent DEVICE-config value (distinct from the
-    // feature-flag SET_CONFIG/0x78). Used for the "Broadcast HR" flag whoop_live_hr_in_adv_ind_pkt,
-    // which makes the strap advertise its HR as a standard 0x180D BLE sensor. Validated on real
-    // hardware (paired on a Garmin Edge 840). Reversible; gated behind the broadcast-HR opt-in. (#181)
-    SET_DEVICE_CONFIG(119),
-    START_RAW_DATA(81),
-    STOP_RAW_DATA(82),
-    // WHOOP 5/MG realtime 6-axis IMU. The production WHOOP app sends revision 1 plus an enabled
-    // byte while a Strength Builder workout is active (hardware-captured on a normal WHOOP 5).
-    // MOVA exposes this only through the explicitly user-started Ground Truth collector.
-    TOGGLE_IMU_MODE(106),
-    // GET_EXTENDED_BATTERY_INFO (98) — read-only extended battery read (mV etc.). The NUMBER is disputed
-    // (#592): an independent APK decompile reads this family 11 lower (87), while community research's table says 98 —
-    // partially supported by a real WHOOP 5 (fw 50.38.1.0) ANSWERING 98, though with a short stub that
-    // could be valid-but-minimal or a generic unknown-command ack. Sent ONLY by probeExtendedBatteryInfo()
-    // (user-initiated, Test Centre → Connection gated, never automatic); the raw COMMAND_RESPONSE is
-    // dumped in full to the strap log so a normal export settles which number this firmware serves.
-    // Mirrors Swift WhoopCommand.getExtendedBatteryInfo.
-    GET_EXTENDED_BATTERY_INFO(98),
     /** The 5/MG battery pack's fuel gauge, read THROUGH the strap. A 4.0 never answers it. */
-    GET_BATTERY_PACK_INFO(151),
-    // #690: read-only body-location/status probe. Documented in the WHOOP protocol; driven only by the
-    // user-triggered, Test-Centre-gated probeBodyLocationAndStatus(). Decoded to a diagnostic report only.
-    GET_BODY_LOCATION_AND_STATUS(84),
-    // START_FF_KEY_EXCHANGE (117 / 0x75) — READ-ONLY: ask the strap how many feature flags its firmware
-    // knows. The READ half of the flag surface MOVA has only ever written (SET_CONFIG/120): the protocol's
-    // own CommandNumber table names 117/118 alongside 119/120, and only the SET pair was implemented.
-    // Driven ONLY by probeFeatureFlags() (user-initiated, Test Centre → Connection gated); parsing lives in
-    // the pure com.mova.protocol.FeatureFlagProbe. Mirrors Swift WhoopCommand.startFeatureFlagKeyExchange.
-    // (#761, and #103 which it exists to answer.)
-    START_FF_KEY_EXCHANGE(117),
-    // SEND_NEXT_FF (118 / 0x76) — READ-ONLY: advance the strap's own key cursor and report one flag NAME.
-    // Names only, no values, nothing written. Its body is a CURSOR, not an index, so the same frame is
-    // repeated to walk the list; bounded by FeatureFlagProbe.MAX_FLAGS and the strap's own end marker.
-    // Mirrors Swift WhoopCommand.sendNextFeatureFlag. (#761)
-    SEND_NEXT_FF(118),
     // GET_DEVICE_CONFIG_VALUE (121 / 0x79) — READ-ONLY: ask for ONE device-config value by key name.
     // Body is [0x01] + the key ASCII NUL-padded to 32 bytes (the SET side's name field minus its value
     // byte). The read half of the DEVICE-CONFIG namespace SET_DEVICE_CONFIG/119 writes, which the #761
@@ -427,47 +380,4 @@ object CommandNames {
 
     /** `"NAME(raw)"` for a known opcode, else `"0xHH(raw)"` — byte-identical to Swift `Schema.enumName`. */
     fun label(v: Int): String = byRaw[v]?.let { "$it($v)" } ?: "0x%02X(%d)".format(v, v)
-}
-
-/**
- * Candidate reboot frames for the WHOOP 4.0 reboot probe (Test Centre → Connection, WHOOP 4.0 only).
- *
- * A real WHOOP 4.0 silently ignores MOVA's production reboot frame (opcode 29 REBOOT_STRAP, empty body
- * — #235: no reboot, no disconnect, no COMMAND_RESPONSE), and the correct 4.0 frame is unknown. These
- * are the plausible NON-DESTRUCTIVE candidates — a restart / power-cycle only, never a data-wiping
- * opcode — tried one at a time on real hardware so the strap log tells which one works: `reboot: link
- * dropped …` = the strap acted; `reboot: no disconnect within 12s …` = ignored.
- *
- * The definitive fix is still an HCI capture of the official app rebooting a 4.0 (exactly how the alarm
- * frame was pinned — the capture, #535). This probe is the interim way to find the frame when a 4.0
- * is in hand. Twin of Swift `RebootProbeVariant` (Commands.swift); the [logTag] strings are byte-identical
- * across platforms so a strap log reads the same either side.
- */
-enum class RebootProbeVariant(
-    val command: CommandNumber,
-    val payload: ByteArray,
-    /** Short menu label, e.g. "A · REBOOT_STRAP(29) empty". */
-    val menuLabel: String,
-    /** Tag written to the strap log so each attempt is correlatable (byte-identical to Swift). */
-    val logTag: String,
-) {
-    // A — opcode 29 REBOOT_STRAP, empty body: MOVA's current production frame (ignored on 4.0).
-    REBOOT_29_EMPTY(CommandNumber.REBOOT_STRAP, byteArrayOf(),
-        "A · REBOOT_STRAP(29) empty", "A/reboot29-empty"),
-    // B — opcode 32 POWER_CYCLE_STRAP, empty body: a harder restart, never tried.
-    POWER_CYCLE_32_EMPTY(CommandNumber.POWER_CYCLE_STRAP, byteArrayOf(),
-        "B · POWER_CYCLE(32) empty", "B/powercycle32-empty"),
-    // C — opcode 29 REBOOT_STRAP, payload [0x01]: same opcode with a non-empty sub-command byte.
-    // On a real 4.0 this DROPPED THE LINK but did NOT power-cycle (sensor stayed on) — a BLE
-    // disconnect, not a reboot (#275). So the sub-command byte reaches the strap; the next two try it
-    // on the harder power-cycle opcode and a different byte on reboot.
-    REBOOT_29_PAYLOAD1(CommandNumber.REBOOT_STRAP, byteArrayOf(0x01),
-        "C · REBOOT_STRAP(29) payload=01", "C/reboot29-payload01"),
-    // D — opcode 32 POWER_CYCLE_STRAP, payload [0x01]: the "harder restart" opcode with the sub-command
-    // byte that made 29 react (#275). Best remaining safe candidate for a genuine power-cycle.
-    POWER_CYCLE_32_PAYLOAD1(CommandNumber.POWER_CYCLE_STRAP, byteArrayOf(0x01),
-        "D · POWER_CYCLE(32) payload=01", "D/powercycle32-payload01"),
-    // E — opcode 29 REBOOT_STRAP, payload [0x00]: the zero-byte sub-command (vs empty vs 0x01).
-    REBOOT_29_PAYLOAD0(CommandNumber.REBOOT_STRAP, byteArrayOf(0x00),
-        "E · REBOOT_STRAP(29) payload=00", "E/reboot29-payload00"),
 }

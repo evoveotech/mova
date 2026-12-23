@@ -242,7 +242,7 @@ class LiveSessionRunner(
 
 // MARK: - LiveSessionPrefs — the `live_sessions_beta` feature flag (Settings toggle, default ON)
 
-/** Gate for the Today entry + the Settings row. BETA-labelled at every surface; flag default ON. */
+/** Gate for the Today entry + the Settings row. Flag default ON. */
 object LiveSessionPrefs {
     const val KEY_ENABLED = "live_sessions_beta"
 

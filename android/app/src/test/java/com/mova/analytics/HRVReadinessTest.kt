@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * HRVReadiness (Plews/Altini SWC) — the OPT-IN experimental HRV-readiness tier readout.
+ * HRVReadiness (Plews/Altini SWC) — the OPT-IN HRV-readiness tier readout.
  *
  * The oracle for the Swift HRVReadinessTests; keep the two in lockstep (same fixtures, same assertions).
  * Pins each tier on a fixture series and the < MIN_NIGHTS calibrating/null edge (including that

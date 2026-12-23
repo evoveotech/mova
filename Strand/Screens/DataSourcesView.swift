@@ -56,7 +56,6 @@ struct DataSourcesView: View {
     // by AppModel (not this view) so the broadcast survives tab switches and navigation — matching
     // Android's AppViewModel-owned HrBroadcaster.
     @AppStorage(HrBroadcaster.defaultsKey) private var broadcastHrEnabled = false
-    @AppStorage(PuffinExperiment.broadcastHrKey) private var strapBroadcastHrEnabled = false
 
     // The broadcaster's diagnostic sink forwards to THIS box, which `onAppear` points at the screen's
     // `live`. A reference box lets the `@StateObject` capture a stable target at init even though the
@@ -654,32 +653,7 @@ struct DataSourcesView: View {
                     wearableImporting = false
                     return
                 }
-                // Import & Data Ingest test mode: a gated trace sink. The sink is nil when the mode is off
-                // (the importer then takes its byte-identical untraced path). The brand is auto-detected, so
-                // the kind-bearing file-meta line is emitted AFTER the result lands, with the real detected
-                // kind; the size is bucketed in ImportTrace so no path, name or byte-exact size leaves.
-                // The importer runs nonisolated, so the sink hops each batch to the main actor (LiveState is
-                // @MainActor) before appending, keeping the tagged log append race-free and ordered.
-                // Import & Data Ingest test mode: read the gate ONCE for this completion (the trace sink AND
-                // the post-result file-meta line below share it), so a mid-import toggle can't make the two
-                // reads disagree and the bool is read a single time.
-                let importTracing = TestCentre.active(.dataImport)
-                let result = try await WearableImporter.importExport(
-                    url: url, into: store,
-                    trace: importTracing
-                        ? { @Sendable [weak live] lines in
-                            Task { @MainActor [weak live] in
-                                lines.forEach { live?.append(log: $0, domain: .dataImport) }
-                            }
-                          }
-                        : nil)
-                if importTracing {
-                    let ext = url.pathExtension
-                    let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? -1
-                    live.append(log: ImportTrace.fileMetaLine(sourceKind: result.brand.dataSourceKind,
-                                                              ext: ext, sizeBytes: size),
-                                domain: .dataImport)
-                }
+                let result = try await WearableImporter.importExport(url: url, into: store)
                 await repo.refresh()
                 wearableSummary = WearableExportImporter.summaryText(result)
                 wearableFailed = false
@@ -907,7 +881,7 @@ struct DataSourcesView: View {
 
     private var liveCard: some View {
         // Three-state, consistent with the Live screen's connection pill — a connected-but-
-        // not-yet-streaming strap (e.g. an experimental WHOOP 5/MG link) no longer reads as
+        // not-yet-streaming strap (e.g. a WHOOP 5/MG link) no longer reads as
         // "Not connected" on one screen and "Connected" on another (issue #8).
         // Written as statements rather than a ternary chain: five arms of (StrandTone,
         // LocalizedStringKey) tuples is the shape that pushes this expression past the iOS type-check
@@ -927,20 +901,6 @@ struct DataSourcesView: View {
              tint: StrandPalette.accent,
              status: StatePill(label, tone: tone, pulsing: live.connected && !live.bonded),
              subtitle: String(localized: "Pairs directly with your strap over Bluetooth: no WHOOP app, no cloud.")) {
-            Toggle(isOn: $strapBroadcastHrEnabled) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Broadcast heart rate from the strap")
-                        .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                    Text("Broadcasts the strap's own live heart rate over Bluetooth.")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                }
-            }
-            .toggleStyle(.switch)
-            .tint(StrandPalette.accent)
-            .accessibilityLabel("Broadcast heart rate from the strap")
-            .onChangeCompat(of: strapBroadcastHrEnabled) { model.ble.setBroadcastHr($0) }
         }
     }
 

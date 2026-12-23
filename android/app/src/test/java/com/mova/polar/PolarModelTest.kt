@@ -51,7 +51,7 @@ class PolarModelTest {
         assertEquals(PolarModel.OH1, PolarModel.fromAdvertisedName("Polar OH1 H10ABCDE"))
     }
 
-    // Debug identification (Test Centre / strap-log diagnostics) — parity with the Swift twin.
+    // Debug identification (strap-log diagnostics) — parity with the Swift twin.
 
     @Test fun isPolarSeparatesPolarFromUnrecognisedAndForeign() {
         assertTrue(PolarModel.isPolar("Polar H10 A1B2C3D4"))

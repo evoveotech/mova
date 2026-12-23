@@ -89,6 +89,12 @@ public final class ProfileDocumentValidator {
         return switch (name) {
             case "dateOfBirth" -> validateDateOfBirth(v);
             case "sex" -> validateSex(v);
+            case "dayCycleMode" -> {
+                if (!v.isTextual() || !Set.of("sleep_onset", "midnight").contains(v.textValue())) {
+                    throw new IllegalArgumentException("unsupported dayCycleMode");
+                }
+                yield v.textValue();
+            }
             case "weightKg" -> numeric(v, name, 29.93, 250);  // 66 lb lower picker stop
             case "heightCm" -> numeric(v, name, 47 * 2.54, 91 * 2.54);
             case "waistCm" -> numeric(v, name, 0, 200);

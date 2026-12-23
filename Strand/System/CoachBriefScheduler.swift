@@ -11,14 +11,14 @@ import WidgetKit
 /// bring-your-own-key request Coach already makes on every send, just user-armed on a daily timer
 /// instead of triggered by a tap. Default OFF, like every MOVA automation.
 ///
-/// Cross-platform (macOS + iOS), same architecture as `ScheduledDebugExport`:
+/// Cross-platform (macOS + iOS):
 /// - **macOS** — the app is usually running; a foreground `DispatchSourceTimer` fires at the chosen
 ///   minute, and `catchUpIfDue` covers the time having passed while the app wasn't open.
 /// - **iOS** — a sideloaded, backgrounded app can't guarantee a wake at the exact minute. A
 ///   `BGAppRefreshTaskRequest` is submitted for *no earlier than* the chosen time; iOS decides when it
 ///   actually runs. If the slot is missed entirely (app never woken), the next foreground open's
 ///   `activateIfEnabled` catches up and generates then instead — same honest "best-effort" posture
-///   `ScheduledDebugExport`'s Settings copy already uses.
+///   the diagnostics Settings copy already uses.
 ///
 /// Triple-gated network call: `enabled` (this feature, default OFF) + a saved Coach key + the existing
 /// `dataConsent`. `generateBrief` is `AICoachEngine.generateBrief()`, itself gated on both of those; this
@@ -27,7 +27,7 @@ import WidgetKit
 @MainActor
 enum CoachBriefScheduler {
 
-    // MARK: - Persisted settings (own keys; mirrors ScheduledDebugExport's shape)
+    // MARK: - Persisted settings
 
     private enum K {
         static let enabled = "coachBrief.enabled"          // master enable; default OFF
@@ -41,7 +41,7 @@ enum CoachBriefScheduler {
         static let widgetBriefDateKey = "coachBrief.widgetDate"
     }
 
-    /// 07:00 — a brief waiting when you check your phone (matches `ScheduledDebugExport`'s default).
+    /// 07:00 — a brief waiting when you check your phone.
     static let defaultTimeMinutes = 7 * 60
     private static let minutesPerDay = 24 * 60
 
@@ -330,7 +330,7 @@ enum CoachBriefScheduler {
     }
 
     /// Seconds from now until the next wall-clock occurrence of `minuteOfDay` (today if still ahead, else
-    /// tomorrow). Mirrors `ScheduledDebugExport.secondsToNextOccurrence`.
+    /// tomorrow).
     private static func secondsToNextOccurrence(_ minuteOfDay: Int, now: Date = Date()) -> TimeInterval {
         let cal = Calendar.current
         var comps = cal.dateComponents([.year, .month, .day], from: now)
@@ -427,7 +427,7 @@ enum CoachBriefScheduler {
     }
 
     /// Submit a background-refresh request for *no earlier than* the next chosen time. iOS decides when
-    /// (and whether) to actually run it — best-effort, same honesty as `ScheduledDebugExport`.
+    /// (and whether) to actually run it — best-effort.
     private static func submitBackgroundRequest() {
         let request = BGAppRefreshTaskRequest(identifier: bgTaskIdentifier)
         request.earliestBeginDate = Date(timeIntervalSinceNow: secondsToNextOccurrence(timeMinutes))

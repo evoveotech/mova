@@ -151,6 +151,11 @@ extension WidgetSnapshot {
     /// so that value is still current); the full publish path omits it and this loads once for the dedup.
     @MainActor
     private static func saveAndReloadIfChanged(_ snap: WidgetSnapshot, previous: WidgetSnapshot? = nil) {
+        // The suite did not open (a sideload whose App Group did not survive re-signing): nothing
+        // below can write OR reload, so skipping avoids a "reloaded" count in the diagnostics for a
+        // publish that never happened. `groupProvisioned` is a one-time probe — the answer cannot
+        // change for the life of the process.
+        guard WidgetSnapshot.groupProvisioned else { return }
         let previous = previous ?? load()
         if renderedContentChanged(from: previous, to: snap) {
             snap.save(previousSeries: previous?.hrSeries ?? [])

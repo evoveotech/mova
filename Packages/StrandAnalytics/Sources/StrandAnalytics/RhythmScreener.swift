@@ -2,7 +2,7 @@ import Foundation
 import WhoopProtocol
 
 // RhythmScreener.swift — beat-to-beat regularity DESCRIPTIVE statistics + Poincaré
-// point cloud for an experimental, non-clinical wellness VISUALIZATION.
+// point cloud for a non-clinical wellness VISUALIZATION.
 //
 // Spec: docs/superpowers/specs/2026-06-19-v5-rhythm-screening-design.md (§3, §11).
 //
@@ -488,7 +488,7 @@ public enum RhythmScreener {
 }
 
 /// Neutral, visualization-scoped regularity category. Strings are deliberately benign:
-/// no disease names, no diagnostic terms, no call-to-action. These back an experimental
+/// no disease names, no diagnostic terms, no call-to-action. These back an opt-in
 /// wellness PLOT, not a screening verdict.
 ///
 /// User-facing copy maps these to plain language, e.g.

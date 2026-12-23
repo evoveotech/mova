@@ -921,9 +921,9 @@ fun extractHistoricalStreams(
     // (unchanged). Kept in lockstep with the Swift extractHistoricalStreams session args.
     sessionOldestUnix: Long? = null,
     sessionNewestUnix: Long? = null,
-    // Opt-in "HR-from-PPG sub-lag interpolation" (Test Centre → Experimental algorithms, default false):
+    // Opt-in "HR-from-PPG sub-lag interpolation" (research algorithms, default false):
     // threaded straight into the v26 PPG-HR estimator below. The pure protocol package can't read prefs, so
-    // the app-layer caller (Backfiller / archive replay / capture import) reads PuffinExperiment.ppgHrSubLagInterp
+    // the app-layer caller (Backfiller / archive replay / capture import) reads PuffinFlags.ppgHrSubLagInterp
     // and passes it. Default false = byte-identical to today. Mirrors the Swift extractHistoricalStreams arg.
     ppgHrSubLagInterp: Boolean = false,
 ): StreamBatch {

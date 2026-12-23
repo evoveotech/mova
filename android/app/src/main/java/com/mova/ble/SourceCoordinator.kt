@@ -422,8 +422,8 @@ class SourceCoordinator(
 
     /**
      * Build the isolated [LiveHrSource] for a device from its registered `sourceKind` — the ONE place that
-     * maps a kind to a concrete driver. An FTMS gym machine runs the FtmsSource; an EXPERIMENTAL Huami
-     * device (Amazfit / Zepp / Mi Band) runs the HuamiHrSource; an EXPERIMENTAL Oura ring runs the
+     * maps a kind to a concrete driver. An FTMS gym machine runs the FtmsSource; a Huami
+     * device (Amazfit / Zepp / Mi Band) runs the HuamiHrSource; an Oura ring runs the
      * OuraLiveSource; everything else is a generic HR strap on StandardHrSource. Adding a brand adds ONE arm
      * here (plus a conforming source); nothing else in the coordinator changes. Returns the source WITHOUT
      * connecting — the caller ([switchToStrap]) does the connect-by-address-else-scan bring-up. Mirrors
@@ -474,16 +474,6 @@ class SourceCoordinator(
                         _sensorMetrics.value = metrics
                         sensorSink(metrics)
                     },
-                    // #polar-debug: read the toggle live at connect so a Polar strap logs its identified
-                    // model (default off; the Test Centre only exposes the toggle when a Polar strap is paired).
-                    polarDebug = { MovaPrefs.polarDebugLogging(ctx) },
-                    // The per-sample host-received readout belongs to the modes that exist for it; without one,
-                    // the log carries the summary instead (twin of BLEManager's wiring).
-                    hostReceivedDetail = {
-                        val tc = com.mova.testcentre.TestCentre.from(ctx)
-                        tc.active(com.mova.testcentre.TestDomain.HRV) ||
-                            tc.active(com.mova.testcentre.TestDomain.CONNECTION)
-                    },
                 )
             }
         }
@@ -509,7 +499,7 @@ class SourceCoordinator(
     }
 
     /**
-     * Build the EXPERIMENTAL Oura ring source (gen3 / gen4 / gen5) for [id]. Also wires the adopt-outcome
+     * Build the Oura ring source (gen3 / gen4 / gen5) for [id]. Also wires the adopt-outcome
      * mirror ([ouraStateJob]) and consumes the one-shot adopt consent — side effects the coordinator owns,
      * so they live here rather than in the plain FTMS / Huami / Standard arms of [makeSource]. Mirrors the
      * Oura branch of macOS `makeOuraSource`.
@@ -542,62 +532,11 @@ class SourceCoordinator(
                         val session = com.mova.data.SleepSession(
                             deviceId = deviceId, startTs = s.startTs, endTs = s.endTs,
                             efficiency = s.efficiency, stagesJSON = s.stagesJson)
-                        // #1284 duplicate-generation diagnostic (LOG-ONLY). The in-source
-                        // duplicate-gen(#1284) line compares a PER-CONNECTION memory list, so it is blind to
-                        // the common case: an overnight with link drops mints the duplicate across DIFFERENT
-                        // connections. Read the day's stored sessions here (cross-connection, survives an app
-                        // restart) and log — using the SAME SleepSessionDedup.isDuplicate rule the heal uses —
-                        // when this persist duplicates one. startDelta is END-ANCHOR DRIFT, NOT 0x49 onset
-                        // jitter: startTs is `end - laidCodes*30 s`, and the 0x49 onset is applied only as a
-                        // one-way PRE-onset clip (OuraLiveSource sleepStart), which does not bind when the
-                        // backward lay never reaches it — so every row can be tagged [0x49-onset] yet none
-                        // start AT the onset (08-16: 4,206 s startDelta over 21 s of real onset jitter). The
-                        // two shapes say WHICH row is fuller. One compact line per duplicate, to survive the
-                        // log head-clip; this is the corpus the generation-side 0x49-onset keying targets.
-                        //
-                        // ISOLATED in its own runCatching: log-only means log-only. The read below is a DB
-                        // round-trip on the BLE persist path and CAN throw (locked DB, disk I/O, a store
-                        // closed under a background teardown); sharing the outer runCatching would let a
-                        // failed DIAGNOSTIC skip the upsert underneath it and silently lose the night. The
-                        // Swift twin contains its read the same way (`(try? ...) ?? []`).
-                        runCatching {
-                            val from = s.startTs - 16 * 3600 - 3600
-                            val to = s.endTs + 3600
-                            repo.sleepSessionsForDevice(deviceId, from, to, 64)
-                                .filter { it.startTs != s.startTs && com.mova.analytics.SleepSessionDedup.isDuplicate(session, it) }
-                                .forEach { e ->
-                                    straplog("Oura: dup-gen(#1284) persist ${dupGenShape(s.startTs, s.endTs, s.stagesJson)} duplicates stored ${dupGenShape(e.startTs, e.endTs, e.stagesJSON)} startDelta=${s.startTs - e.startTs}s (end-anchor drift) - cross-connection DB read")
-                                }
-                        }
-                        if (MovaPrefs.ouraOnsetKeying(ctx)) {
-                            // #1284 residual 3 (EXPERIMENTAL): completeness-guarded onset keying — suppress or
-                            // replace a duplicate re-serve BEFORE banking. UNFILTERED read so a fuller row at the
-                            // candidate's keyed PK suppresses it; a read failure falls back to empty → bank the
-                            // candidate (safe default). Mirrors the Swift twin's structure + FAILED log.
-                            val from = s.startTs - 16 * 3600 - 3600
-                            val to = s.endTs + 3600
-                            val nearby = runCatching { repo.sleepSessionsForDevice(deviceId, from, to, 64) }.getOrDefault(emptyList())
-                            val plan = com.mova.analytics.SleepSessionDedup.planBank(session, nearby)
-                            if (plan.bank) {
-                                // Bank the survivor FIRST, retire what it supersedes only after it lands — so a
-                                // failed upsert never leaves the night with neither the candidate nor its deleted
-                                // duplicates; on failure the stored rows are kept and the heal reconciles next pass.
-                                runCatching {
-                                    repo.upsertSleepSessions(listOf(session))
-                                    nearby.filter { it.startTs in plan.supersededStarts }.forEach { row -> runCatching { repo.deleteSleepSessionRowOnly(row) } }
-                                    straplog("Oura: onset-key(#1284) banked ${dupGenShape(s.startTs, s.endTs, s.stagesJson)} superseded ${plan.supersededStarts.size} stored row(s) - generation keying")
-                                }.onFailure { straplog("Oura: onset-key(#1284) bank FAILED (${it.message}) - kept ${nearby.size} stored row(s); heal will reconcile") }
-                            } else {
-                                straplog("Oura: onset-key(#1284) suppressed ${dupGenShape(s.startTs, s.endTs, s.stagesJson)} - a stored same-night row is at least as complete")
-                            }
-                        } else {
-                            repo.upsertSleepSessions(listOf(session))
-                        }
+                        repo.upsertSleepSessions(listOf(session))
+
                     }
                 }
             },
-            onsetKeying = { MovaPrefs.ouraOnsetKeying(ctx) },  // #1284 residual 3
-            notifyMaskFull = { MovaPrefs.ouraNotifyMaskFull(ctx) },  // packed-notification A/B
             log = straplog,           // Oura connect/auth/stream lifecycle → the SAME exported strap log (#421)
             onBattery = batterySink,  // ring battery → the same live state the WHOOP strap battery uses
             onModel = { model -> scope.launch { runCatching { registry.setModel(id, model) } } },  // #772: correct a name-guessed gen
@@ -651,7 +590,7 @@ class SourceCoordinator(
      * off the BLE callback thread; re-checks it is still the active device before acting.
      */
     private fun adoptOuraSerial(currentId: String, serial: String) {
-        val serialId = "${ExperimentalBrand.OURA.idPrefix}-$serial"
+        val serialId = "${UnlistedBrand.OURA.idPrefix}-$serial"
         if (currentId == serialId) return
         scope.launch {
             if (registry.activeDeviceId() != currentId) return@launch

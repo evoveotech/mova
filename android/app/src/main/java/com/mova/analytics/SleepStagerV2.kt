@@ -15,7 +15,7 @@ import kotlin.math.sqrt
 /*
  * SleepStagerV2.kt — the DEFAULT sleep-staging recipe. It became the default over the older percentile-band
  * stager [SleepStager] (V1) after a 44-subject cross-subject benchmark; V1 stays available behind the
- * PuffinExperiment flag.
+ * PuffinFlags flag.
  *
  * Byte-identical-logic Kotlin twin of StrandAnalytics/SleepStagerV2.swift, itself reimplemented clean from
  * the contributor recipe (pre-fork PR #600 — NOT this repo's #600, which is an iOS

@@ -146,7 +146,7 @@ fun ScoringGuideScreen(
 ) {
     val scroll = rememberScrollState()
     // Section → its Y offset within the scroll column, captured as each card lays out, so the
-    // deep-link can animate-scroll to it. Plain scroll positions (not the experimental
+    // deep-link can animate-scroll to it. Plain scroll positions (not the opt-in
     // BringIntoViewRequester) keep this on stable foundation APIs.
     val anchors = remember { mutableStateMapOf<ScoreSection, Int>() }
     var highlighted by remember { mutableStateOf<ScoreSection?>(null) }

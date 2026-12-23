@@ -24,9 +24,8 @@ import CoreBluetooth
 @MainActor
 public final class HrBroadcaster: NSObject, ObservableObject {
 
-    /// Shared with the Data Sources toggle via `@AppStorage(HrBroadcaster.defaultsKey)`. Deliberately a
-    /// DISTINCT key from `PuffinExperiment.broadcastHrKey` — that one makes the WHOOP *strap* advertise
-    /// its own HR via a firmware device-config; THIS one makes the MOVA *app* act as the HR peripheral.
+    /// Shared with the Data Sources toggle via `@AppStorage(HrBroadcaster.defaultsKey)`: makes the MOVA
+    /// *app* act as the HR peripheral (distinct from a strap's own HR advertisement).
     /// Default OFF (a bare `UserDefaults.bool` read is false when unset).
     public static let defaultsKey = "movaHrPeripheral"
 

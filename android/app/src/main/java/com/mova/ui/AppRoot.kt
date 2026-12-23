@@ -185,8 +185,6 @@ internal enum class Destination(
     // name fits. Route id stays "smart_alarm" (display string only).
     SmartAlarm("smart_alarm", R.string.nav_alarms, Icons.Filled.Alarm),
     Devices("devices", R.string.nav_devices, Icons.Filled.Sensors),
-    // The plain 4.0 vs 5.0/MG capability grid — what MOVA reads live off each strap vs import-only.
-    MovaLimitations("mova_limitations", R.string.nav_mova_limitations, Icons.AutoMirrored.Filled.Rule),
     DataSources("data_sources", R.string.nav_data_sources, Icons.Filled.Storage),
     BackupSync("backup_sync", R.string.nav_backup_sync, Icons.Filled.CloudSync),
     // Opt-in hosted sync account (sign in / sign up / sync status) — reached
@@ -199,7 +197,7 @@ internal enum class Destination(
     OtherApps("other_apps", R.string.l10n_notifications_settings_screen_app_notifications_00e65fd6, Icons.Filled.Apps),
     PowerSaving("power_saving", R.string.nav_power_saving, Icons.Filled.BatteryStd),
     Settings("settings", R.string.nav_settings, Icons.Filled.Settings),
-    // Experimental and intentionally absent from More: reachable only through Settings > Advanced.
+    // Opt-in and intentionally absent from More: reachable only through Settings > Advanced.
     SelfHostedPush("self_hosted_push", R.string.nav_self_hosted_push, Icons.Filled.CloudSync),
     // Nested Settings destination shared by the Settings row and a blank WHOOP 4.0 Steps tile (#1515).
     // Deliberately absent from [drawerGroups]: it is contextual, not another top-level More item.
@@ -208,8 +206,6 @@ internal enum class Destination(
         R.string.l10n_settings_screen_steps_estimate_ce7a604d,
         Icons.Filled.Tune,
     ),
-    TestCentre("test_centre", R.string.nav_test_centre, Icons.Filled.BugReport),
-    GroundTruthCollector("ground_truth_collector", R.string.ground_truth_title, Icons.Filled.Sensors),
 
     // The "More" tab: its own navigated page (mirroring the iOS More tab) that hosts the full
     // grouped destination list. It is NOT itself in any [DrawerGroup] — it's the door to them.
@@ -258,11 +254,11 @@ internal val drawerGroups: List<DrawerGroup> = listOf(
     ), defaultExpanded = true),
     DrawerGroup("Data", R.string.more_group_data, listOf(
         Destination.FusedRecord, Destination.AppleHealth, Destination.DataSources,
-        Destination.BackupSync, Destination.Devices, Destination.MovaLimitations,
+        Destination.BackupSync, Destination.Devices,
     ), defaultExpanded = false),
     DrawerGroup("App", R.string.more_group_app, listOf(
         Destination.Automations, Destination.SmartAlarm, Destination.Notifications,
-        Destination.TestCentre, Destination.PowerSaving, Destination.Settings,
+        Destination.PowerSaving, Destination.Settings,
     ), defaultExpanded = false),
 )
 
@@ -771,13 +767,9 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 composable(Destination.FusedRecord.route) { FusedRecordRoute(viewModel) }
                 composable(Destination.AppleHealth.route) { AppleHealthScreen(viewModel) }
                 composable(Destination.Devices.route) {
-                    DevicesScreen(
-                        viewModel,
-                        onUseFileImport = { nav.navigateTopLevel(Destination.DataSources.route) },
-                    )
+                    DevicesScreen(viewModel)
                 }
                 composable(Destination.DataSources.route) { DataSourcesScreen(viewModel) }
-                composable(Destination.MovaLimitations.route) { MovaLimitationsScreen() }
                 composable(Destination.BackupSync.route) { BackupSyncScreen() }
                 composable(Destination.HostedSync.route) { SyncAccountScreen() }
                 composable(Destination.Notifications.route) { NotificationsSettingsScreen(viewModel, onOpenOtherApps = { nav.navigate(Destination.OtherApps.route) }) }
@@ -786,7 +778,6 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 composable(Destination.Settings.route) {
                     SettingsScreen(
                         viewModel,
-                        onOpenTestCentre = { nav.navigate(Destination.TestCentre.route) },
                         onOpenBackupSync = { nav.navigate(Destination.BackupSync.route) },
                         onOpenSelfHostedPush = { nav.navigate(Destination.SelfHostedPush.route) },
                         onOpenHostedSync = { nav.navigate(Destination.HostedSync.route) },
@@ -807,12 +798,6 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                     )
                 }
                 composable(Destination.SelfHostedPush.route) { SelfHostedPushScreen() }
-                composable(Destination.TestCentre.route) {
-                    TestCentreScreen(viewModel, onOpenGroundTruthCollector = {
-                        nav.navigate(Destination.GroundTruthCollector.route)
-                    })
-                }
-                composable(Destination.GroundTruthCollector.route) { GroundTruthCollectorScreen(viewModel) }
                 // The "More" page — the iOS More tab's twin: a navigated ScreenScaffold page hosting the
                 // full grouped destination list (was a pull-up sheet). A row pushes its destination so
                 // Android Back returns to More instead of skipping straight to Today.

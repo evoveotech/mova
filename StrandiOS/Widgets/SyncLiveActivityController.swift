@@ -148,7 +148,7 @@ final class SyncLiveActivityController {
 
     private func request(state: SyncActivityAttributes.ContentState) {
         // Each refusal names its gate. These are rare-event lines (one per attempted start), so they stay
-        // always-on rather than behind a Test Centre domain.
+        // always-on rather than behind a diagnostics gate.
         guard authInfo.areActivitiesEnabled else {
             live?.append(log: "Sync activity: not started — Live Activities are off for MOVA in iOS Settings")
             return

@@ -160,12 +160,6 @@ extension WhoopStore {
     /// "hrSample non-empty OR ppgHrSample non-empty". OR short-circuits, so the common case is one probe.
     /// Twin of Kotlin's `WhoopDao.hasHrInWindow`.
     public nonisolated func hasHrInWindow(deviceId: String, from: Int, to: Int) async throws -> Bool {
-        // Counted HERE rather than at the call site, mirroring the Kotlin repository: the resolver this
-        // serves is `nonisolated static`, so it has nowhere to accumulate, and the steps loop that drives
-        // most of these runs inside a detached task. One call site each makes the count unambiguous.
-        // See `StoreProbeTally` (StrandAnalytics). Instrumentation only.
-        let probeStarted = DispatchTime.now().uptimeNanoseconds
-        defer { StoreProbeRecorder.record(.ownerHr, nanos: DispatchTime.now().uptimeNanoseconds &- probeStarted) }
         return try syncRead { db in
             try Bool.fetchOne(db, sql: """
                 SELECT EXISTS(SELECT 1 FROM hrSample WHERE deviceId = ? AND ts >= ? AND ts <= ?)
@@ -187,9 +181,6 @@ extension WhoopStore {
     /// the steps loop asks for sixty days every pass, and the pair is persisted with the motion fold, so
     /// the value itself stays the content-derived `(count, maxTs)`.
     public func gravityFingerprint(deviceId: String, from: Int, to: Int) async throws -> (count: Int, maxTs: Int) {
-        // Counted for the same reason as `hasHrInWindow` above; see `StoreProbeTally`.
-        let probeStarted = DispatchTime.now().uptimeNanoseconds
-        defer { StoreProbeRecorder.record(.gravityFp, nanos: DispatchTime.now().uptimeNanoseconds &- probeStarted) }
         let n = try memoizedWitness(.gravity, deviceId: deviceId, from: from, to: to) { db in
             guard let row = try Row.fetchOne(db, sql: """
                 SELECT COUNT(*) AS c, COALESCE(MAX(ts), 0) AS m FROM gravitySample
@@ -961,87 +952,6 @@ extension WhoopStore {
         }
     }
 
-    /// Per-table row counts for every accumulating decoded stream, keyed identically to Android's
-    /// `WhoopRepository.storageRowCounts` so a maintainer reads the SAME map from either platform.
-    ///
-    /// #1911 wants to know WHICH table holds a multi-gigabyte database, and the answer was unavailable on
-    /// Apple: the Test Centre probe emitted nine keys and left out `ppgHr`, `sleepState`, `ppgWaveform`
-    /// and `v18Aux` — the four Android's own comment singles out as "can each be large", and the ones a
-    /// row-count model misprices worst, since `ppgWaveformSample` was the only blob table here. A
-    /// footprint that omits the blob table cannot attribute the bytes it was collected to explain.
-    /// `ecgWaveformSample` (#2847) is the second, and the one where a row count misleads by the widest
-    /// margin: 1,572 bytes a row against roughly 30 for a scalar stream.
-    ///
-    /// Shares `rawTableKeys` with `storageStats()` and `TimestampHeal` so a table added to one is seen by
-    /// all three — counted in the total, named in the breakdown, and healed. Best-effort
-    /// per table: an unreadable count is omitted rather than reported as zero, because a zero here reads
-    /// as "this table is empty" and that is a different claim from "this table could not be read".
-    public nonisolated func storageRowCounts() async throws -> [String: Int] {
-        try syncRead { db in
-            var out: [String: Int] = [:]
-            for (key, table) in Self.rawTableKeys {
-                if let n = try? Int.fetchOne(db, sql: "SELECT COUNT(*) FROM \(table)") { out[key] = n }
-            }
-            return out
-        }
-    }
-
-    /// Estimated payload bytes per decoded stream table, keyed as `storageRowCounts()` keys.
-    ///
-    /// #1911 asks which table holds a multi-gigabyte database, and row counts alone cannot answer it: the
-    /// fixed-width tables are comparable by rows, but `ppgWaveformSample` and `ecgWaveformSample` each
-    /// store a BLOB whose size varies, and those are the tables most likely to hold bytes a per-second row
-    /// model does not predict. So this measures the blob rather than assuming it.
-    ///
-    /// Sampled, not scanned: the mean payload of up to `sampleRows` rows, multiplied by the count. A full
-    /// `SUM(LENGTH(...))` over a 6.5 GB store is exactly the kind of read this diagnostic exists to let
-    /// someone avoid, and an estimate answers "which table dominates" just as well.
-    ///
-    /// What it measures: BLOB and TEXT columns by their real byte/character length, numeric columns at a
-    /// nominal 8. It EXCLUDES index pages, page slack and the WAL, so it is a payload lower bound, not the
-    /// file size — compare it against `db_bytes` in the same probe rather than expecting the two to meet.
-    /// An unreadable table is omitted, on the same reasoning as the row counts: absent is not zero.
-    /// `rowCounts` lets a caller that already has them - the Test Centre probe does - avoid a second
-    /// `COUNT(*)` pass over every table. That matters here more than it usually would: this diagnostic is
-    /// read on the multi-gigabyte stores it exists to explain, where each count is a full scan, so a tool
-    /// that counts the same thirteen tables three times is slowest exactly where it is needed.
-    public nonisolated func storageByteEstimates(sampleRows: Int = 500,
-                                     rowCounts: [String: Int]? = nil) async throws -> [String: Int] {
-        try syncRead { db in
-            var out: [String: Int] = [:]
-            for (key, table) in Self.rawTableKeys {
-                let known = rowCounts?[key]
-                guard let rows = known ?? (try? Int.fetchOne(db, sql: "SELECT COUNT(*) FROM \(table)")),
-                      rows > 0
-                else { continue }
-                let cols = try? Row.fetchAll(db, sql: "PRAGMA table_info(\(table))")
-                guard let cols, !cols.isEmpty else { continue }
-                // Table and column names come from the schema, never from user input, so interpolating
-                // them is safe here in the same way the COUNT above is.
-                // `typeof()` at runtime, not the DECLARED type, and byte length via CAST rather than
-                // LENGTH: SQLite is dynamically typed, so a column declared INTEGER can hold text, and
-                // LENGTH on text counts CHARACTERS while the store spends bytes. Mirrors the expression
-                // Kotlin already uses in `PushSnapshotPreflight.rowEstimateExpression`.
-                let terms = cols.compactMap { c -> String? in
-                    guard let name = c["name"] as String? else { return nil }
-                    let q = "\"\(name)\""
-                    return "(CASE WHEN \(q) IS NULL THEN 0 "
-                        + "WHEN typeof(\(q)) IN ('text','blob') THEN length(CAST(\(q) AS BLOB)) "
-                        + "ELSE 8 END)"
-                }
-                guard !terms.isEmpty else { continue }
-                let sql = "SELECT AVG(n) FROM (SELECT (\(terms.joined(separator: " + "))) AS n "
-                    // Clamped: SQLite reads a NEGATIVE limit as no limit at all, so an unchecked value
-                    // here would full-scan the very tables the sampling exists to avoid scanning.
-                    + "FROM \(table) LIMIT \(max(1, sampleRows)))"
-                if let mean = try? Double.fetchOne(db, sql: sql), mean.isFinite, mean >= 0 {
-                    out[key] = Int((mean * Double(rows)).rounded())
-                }
-            }
-            return out
-        }
-    }
-
     /// The decoded stream tables and the key each reports under. The keys are Android's, verbatim.
     static let rawTableKeys: [(String, String)] = [
         ("hr", "hrSample"), ("rr", "rrInterval"), ("events", "event"), ("battery", "battery"),
@@ -1054,9 +964,8 @@ extension WhoopStore {
 
     /// The raw outbox alone: batch count and total byteSize, with NO decoded-table counting.
     ///
-    /// `storageStats()` returns these beside a 13-table `COUNT(*)` sweep, and the Test Centre probe was
-    /// calling it purely for `rawBytes` and discarding the rest - thirteen full scans, on the large stores
-    /// where a scan is least free, for two numbers that touch a different table entirely.
+    /// `storageStats()` returns these beside a 13-table `COUNT(*)` sweep; a caller after only the outbox
+    /// pair should not pay thirteen full scans on the large stores where a scan is least free.
     public nonisolated func rawOutboxStats() async throws -> (batches: Int, bytes: Int) {
         try syncRead { try Self.rawOutbox($0) }
     }
@@ -1076,8 +985,7 @@ extension WhoopStore {
         try syncRead { db in
             // The COMPLETE set of accumulating decoded raw streams, from `rawTableKeys` — no longer a
             // "keep in sync with TimestampHeal" instruction, because that copy is gone and the heal now
-            // reads the same list. Android's `WhoopRepository.storageRowCounts` is the one that still has
-            // to be kept in step by hand; the note there says so.
+            // reads the same list.
             //
             // Summed by iterating the list rather than a hand-written expression, because the old fixed
             // sum silently under-reported: it omitted stepSample, ppgHrSample, sleepStateSample,

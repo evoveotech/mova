@@ -169,8 +169,7 @@ object BatteryEstimator {
      * Side-effect-free diagnostic twin of [estimate]: returns the SAME Estimate plus a list of trace
      * lines describing the full (t, soc) series, the detected charge step(s), the trailing discharge run
      * start/span/drop, the fitted slope, and which gate (minSpanHours / minDropPct) decided source =
-     * measured vs rated. The Battery test mode gates this behind TestCentre.active(BATTERY); when the mode
-     * is off it is never called, so there is zero cost. Pure: no clock, no I/O. Twin of the Swift trace.
+     * measured vs rated. Pure: no clock, no I/O. Twin of the Swift trace.
      */
     fun estimateTrace(samples: List<Pair<Long, Double>>, ratedHours: Double):
         Pair<Estimate?, List<String>> {

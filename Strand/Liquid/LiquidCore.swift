@@ -1,5 +1,5 @@
 //  LiquidCore.swift
-//  MOVA · Liquid design language (experimental redesign)
+//  MOVA · Liquid design language
 //
 //  The physics + motion foundation shared by every liquid element. Ported from the
 //  HTML design prototype: a spring-damped surface that stays level with the world

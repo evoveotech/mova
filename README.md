@@ -54,7 +54,7 @@ Pre-built apps you can run right now:
 |---|---|---|
 | **macOS** | `MOVA.app` (see [Releases](https://github.com/evoveotech/mova/releases)) | Apple Silicon + Intel. Drag to Applications. Not notarized — see **First launch on macOS** below. _(A Homebrew cask isn't currently published for MOVA — grab the `.app` from Releases.)_ |
 | **Android** | `MOVA-full.apk` (see [Releases](https://github.com/evoveotech/mova/releases)) | The full app. `minSdk 26` (Android 8+). Sideload — enable "install unknown apps". Blocked by Play Protect? See **Installing on Android** below. |
-| **iOS** | **TestFlight**: [join the public beta](https://testflight.apple.com/join/9tQ2YPeS) — signed build, auto-updates. | Open the link on your iPhone; it installs and updates like an App Store app. See [docs/IOS.md](docs/IOS.md). Or build from source in Xcode. |
+| **iOS** | **TestFlight**: [get it on TestFlight](https://testflight.apple.com/join/9tQ2YPeS) — signed build, auto-updates. | Open the link on your iPhone; it installs and updates like an App Store app. See [docs/IOS.md](docs/IOS.md). Or build from source in Xcode. |
 
 > **First launch on macOS.** MOVA is **not notarized** by Apple — notarization needs a paid Apple
 > Developer ID tied to a real identity, which doesn't fit an anonymous, free project. The app *is*
@@ -108,8 +108,8 @@ fitness band** — not locked to one vendor. Devices plug in through an open,
 per-brand driver layer ([docs/DEVICE_DRIVER_ARCHITECTURE.md](docs/DEVICE_DRIVER_ARCHITECTURE.md)),
 so each band gets a clean-room protocol driver while the app, scoring and storage
 stay identical. **WHOOP straps ship today** (4.0 fully supported; 5.0/MG live HR
-with deeper metrics in progress) and the **Oura Ring** is in the tree behind an
-experimental flag. More bands follow the same path — see the
+with deeper metrics in progress) and the **Oura Ring** is in the tree behind a
+gated, unlisted path. More bands follow the same path — see the
 [device support roadmap](docs/DEVICE_SUPPORT_ROADMAP.md).
 
 It pairs directly with the strap over Bluetooth, imports your existing WHOOP and
@@ -204,11 +204,11 @@ shared cross-platform code.
 | **Notifications** | Configure local notifications and thresholds (`Strand/Data/NotificationSettingsStore.swift`). |
 | **Automations** | Turn the strap's physical inputs and live biometrics into Mac actions — all on-device (see below). |
 | **Coach** | An optional **AI Coach** you can ask about your data in plain language. It is off until you add your own key — Anthropic, OpenAI, or any OpenAI-compatible endpoint including a local/self-hosted model (Ollama, LM Studio) — and it sends only a short text summary of recent metrics plus your question, never raw streams or identifiers. With a local model the conversation never leaves your machine. Available on macOS, Android, and iOS. See [`docs/PRIVACY_SECURITY.md`](docs/PRIVACY_SECURITY.md). |
-| **Settings** | Profile, preferences, **step calibration** (tune the stride/step estimate to your own walking), unit choices, the in-app **What's new** changelog, and an opt-in **Experimental** section (WHOOP 5/MG protocol probes). On **iOS**, also **Export for Shortcuts** — a HealthKit-free path that hands your metrics to Apple Health via the Shortcuts app. |
+| **Settings** | Profile, preferences, **step calibration** (tune the stride/step estimate to your own walking), unit choices, the in-app **What's new** changelog, and an opt-in **Advanced** section (WHOOP 5/MG protocol probes). On **iOS**, also **Export for Shortcuts** — a HealthKit-free path that hands your metrics to Apple Health via the Shortcuts app. |
 
 There is also a **menu-bar extra** (`Strand/MenuBar/MenuBarContent.swift`) with a
 glanceable live HR readout and a compact popover, a first-run **onboarding wizard**
-that sets expectations (independent/experimental, WHOOP 4.0 vs 5/MG, on-device only),
+that sets expectations (independent, WHOOP 4.0 vs 5/MG, on-device only),
 and an in-app **"What's new"** changelog shown after each update.
 
 ### Automations (on-device)
@@ -221,7 +221,7 @@ and an in-app **"What's new"** changelog shown after each update.
 - **Wear & presence.** Lock the Mac (or run a Shortcut) the moment the strap
   leaves your wrist; run a Shortcut when it goes back on. *(macOS reserves true
   auto-**unlock** for Apple Watch — MOVA can lock, not unlock.)*
-- **Haptic coaching.** HR-zone coaching and an experimental resting-stress nudge —
+- **Haptic coaching.** HR-zone coaching and a resting-stress nudge —
   the strap buzzes so you don't have to watch a screen.
 - **Inactivity reminder.** An optional gentle wrist buzz after you've been sitting
   still too long — your idle threshold, your active hours, a re-nudge cooldown,
@@ -250,18 +250,18 @@ import required.
 |---|---|
 | **macOS** | ✅ Full app (`Strand/`, SwiftUI, macOS 13+). Pairs over BLE, offloads the strap's history, and scores recovery / strain / sleep on-device. The complete feature set above runs here. |
 | **Android** | ✅ Full app (`android/`, Jetpack Compose, Android 8+). Pairs over BLE, persists and scores on-device, and imports WHOOP / Apple Health / Health Connect. Grab the APK from [Releases](https://github.com/evoveotech/mova/releases). |
-| **iOS** | 📲 **TestFlight**: [join the public beta](https://testflight.apple.com/join/9tQ2YPeS) — signed, auto-updating builds (see [docs/IOS.md](docs/IOS.md)). Also builds from source in Xcode. Shares the cross-platform Swift packages, so scoring matches macOS. Newer and less battle-tested than macOS/Android — live BLE on a real iPhone is still being validated. |
+| **iOS** | 📲 **TestFlight**: [get it on TestFlight](https://testflight.apple.com/join/9tQ2YPeS) — signed, auto-updating builds (see [docs/IOS.md](docs/IOS.md)). Also builds from source in Xcode. Shares the cross-platform Swift packages, so scoring matches macOS. Newer and less battle-tested than macOS/Android — live BLE on a real iPhone is still being validated. |
 
 ### Band support
 
-MOVA is an independent, **experimental** project — capable, but a work in progress.
+MOVA is an independent project — capable, but a work in progress.
 The driver layer is designed so any band can plug in; today that means:
 
 | Strap | Status |
 |---|---|
 | **WHOOP 4.0** | ✅ The tested, supported path. Live HR, recovery, strain, sleep, history offload — the full experience. (v1.95 also unlocked sleep + recovery on the newer "v25" 4.0 firmware layout that earlier versions could only read live HR from.) |
-| **WHOOP 5.0 / MG** | 🧪 **Live heart rate works** (confirmed on real hardware). Pick "WHOOP 5.0 / MG" before connecting — and see the pairing note below, because you can't just scan for it. Deeper 5/MG metrics (recovery, strain, sleep) are still being mapped; there's an opt-in **Settings → Experimental** toggle for 5/MG owners who want to help document the protocol. |
-| **Oura Ring (Gen 3 measured; Ring 5 reported)** | 🧪 **Experimental, not a supported strap.** Pairs on **iOS / Android only** and reads real overnight data — heart rate, sleep stages, skin temperature, SpO₂, motion. The ring's night feeds the scorer, so a ring-only day gets a **Sleep** and a **Strain** score but **no Recovery** (it needs an HRV baseline the ring cannot provide), and some metrics are permanently out of reach. See **Oura ring support** below before you expect anything from it. |
+| **WHOOP 5.0 / MG** | 🧪 **Live heart rate works** (confirmed on real hardware). Pick "WHOOP 5.0 / MG" before connecting — and see the pairing note below, because you can't just scan for it. Deeper 5/MG metrics (recovery, strain, sleep) are still being mapped; there's an opt-in **Settings → Advanced** toggle for 5/MG owners who want to help document the protocol. |
+| **Oura Ring (Gen 3 measured; Ring 5 reported)** | 🧪 **In the tree, gated — not a supported strap.** Pairs on **iOS / Android only** and reads real overnight data — heart rate, sleep stages, skin temperature, SpO₂, motion. The ring's night feeds the scorer, so a ring-only day gets a **Sleep** and a **Strain** score but **no Recovery** (it needs an HRV baseline the ring cannot provide), and some metrics are permanently out of reach. See **Oura ring support** below before you expect anything from it. |
 
 > ### WHOOP 5.0 / MG analysis limits
 >
@@ -270,7 +270,7 @@ The driver layer is designed so any band can plug in; today that means:
 >
 > | Input / output | Current direct-from-strap status |
 > |---|---|
-> | Sleep duration / detection | Experimental; can fall back to heart rate when motion is sparse |
+> | Sleep duration / detection | Limited; can fall back to heart rate when motion is sparse |
 > | Sleep stages | Approximate and not reliable while full overnight motion and cardiorespiratory inputs remain incomplete |
 > | Skin temperature | Raw values decode on supported historical layouts; not available consistently across 5/MG firmware |
 > | Blood oxygen / SpO₂ | Not recoverable offline from current time-multiplexed PPG data |
@@ -313,9 +313,9 @@ The app always tells you what's live now versus still building, both in onboardi
 
 ### Oura ring support
 
-MOVA has **experimental, clean-room** support for the **Oura Ring**. It is not a supported strap and
-it is not on the same footing as a WHOOP 4.0: it lives behind the experimental-device path in the
-pairing wizard, and parts of it are permanently limited by what the ring will hand over. It reads real
+MOVA has **clean-room** support for the **Oura Ring** in the tree. It is not a shipped, supported
+strap and it is not on the same footing as a WHOOP 4.0 — parts of it are permanently limited by
+what the ring will hand over. It reads real
 data from a ring you own, over Bluetooth, with no Oura account and no Oura cloud — the same rules as
 everything else here.
 
@@ -575,7 +575,7 @@ MOVA's own backend — over TLS, per-user isolated, with right-to-erasure and da
 (GDPR Art. 17/20 — see [`docs/SYNC_PROTOCOL.md`](docs/SYNC_PROTOCOL.md)). Prefer no account?
 Everything works fully offline: strap data, imports, and computed metrics stay in a local SQLite
 database on your device and leave only through an export or a network feature you deliberately
-configure (e.g. Android's default-off Experimental one-way push to your own endpoint). Details in
+configure (e.g. Android's default-off one-way push to your own endpoint). Details in
 [`docs/PRIVACY_SECURITY.md`](docs/PRIVACY_SECURITY.md).
 
 The [canonical network inventory](docs/PRIVACY_SECURITY.md#11-network-paths-canonical-inventory)

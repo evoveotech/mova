@@ -338,8 +338,8 @@ sealed class RecordingState {
 
     /** #580, a connected WHOOP 5/MG streaming live HR fine, but its firmware hands over no history
      *  offload yet. NOT the WHOOP-4 "not recording" failure: the link is live, history sync is just
-     *  experimental on 5.0. Surfaced from `LiveState.historySyncExperimental`, overriding the resolver. */
-    object HistoryExperimental : RecordingState()
+     *  limited on 5.0. Surfaced from `LiveState.historySyncLimited`, overriding the resolver. */
+    object HistoryLimited : RecordingState()
 
     /** #612, connected with no live HR AND no evidence data is actually flowing — either this is the
      *  strap's first-ever pairing (never once synced) or a WHOOP-4/generic strap whose last several
@@ -352,7 +352,7 @@ sealed class RecordingState {
             Recording -> R.string.recording_chip_title_recording
             is LastSynced -> R.string.recording_chip_title_last_synced
             NotRecording -> R.string.recording_chip_title_not_recording
-            HistoryExperimental, ConnectedNoData -> R.string.recording_chip_title_connected
+            HistoryLimited, ConnectedNoData -> R.string.recording_chip_title_connected
         }
 
     val detailRes: Int
@@ -360,19 +360,19 @@ sealed class RecordingState {
             Recording -> R.string.recording_chip_detail_recording
             is LastSynced -> R.string.recording_chip_detail_last_synced
             NotRecording -> R.string.recording_chip_detail_not_recording
-            HistoryExperimental -> R.string.recording_chip_detail_history_experimental
+            HistoryLimited -> R.string.recording_chip_detail_history_limited
             ConnectedNoData -> R.string.recording_chip_detail_connected_no_data
         }
 
     /** Chip hue: live recording reads positive (gold/green dot), a stale-but-recent sync reads neutral,
-     *  not-recording reads critical so a dropped link is obvious; the 5.0 experimental-history state and
+     *  not-recording reads critical so a dropped link is obvious; the 5.0 limited-history state and
      *  the connected-no-data state are both connected so they read accent, not critical. */
     val tone: StrandTone
         get() = when (this) {
             Recording -> StrandTone.Positive
             is LastSynced -> StrandTone.Neutral
             NotRecording -> StrandTone.Critical
-            HistoryExperimental -> StrandTone.Accent
+            HistoryLimited -> StrandTone.Accent
             ConnectedNoData -> StrandTone.Accent
         }
 }
@@ -413,7 +413,7 @@ internal fun recordingStateFor(
  *  `SyncChipState` 1:1 (same four cases, same priority order) so the twin can't drift on WHEN to show
  *  what. THREE non-hidden states so the ABSENCE of active syncing reads as "caught up", not "missing
  *  indicator": actively offloading -> [Syncing]; idle with a known last-sync -> [Synced]; a 5/MG whose
- *  history sync is experimental (live-connected, no completed offload yet) -> [ExperimentalLive].
+ *  history sync is limited (live-connected, no completed offload yet) -> [LimitedLive].
  *  [Hidden] only on a true cold start (the building-scores note owns that case). Previously this
  *  priority order lived inline inside the `@Composable`, where it could not be unit-tested. */
 sealed class SyncChipState {
@@ -425,12 +425,12 @@ sealed class SyncChipState {
      *  act on. [resolve] applies that rule so both platforms drop the same case. */
     data class Syncing(val chunks: Int, val pagesBehind: Int? = null) : SyncChipState()
     data class Synced(val agoText: String) : SyncChipState()
-    object ExperimentalLive : SyncChipState()
+    object LimitedLive : SyncChipState()
     object Hidden : SyncChipState()
 
     companion object {
         /** Pure + unit-tested. Mirrors Swift `SyncChipState.resolve` exactly: backfilling wins over a
-         *  known last-sync, which wins over the 5/MG experimental fallback.
+         *  known last-sync, which wins over the 5/MG limited fallback.
          *
          *  [nowSec] (unix seconds) is a PARAMETER rather than something this function reaches for, which
          *  is what keeps "pure" true — same injected-clock style as [recordingStateFor] just above.
@@ -444,7 +444,7 @@ sealed class SyncChipState {
             backfilling: Boolean,
             chunks: Int,
             lastSyncAtSec: Long?,
-            historySyncExperimental: Boolean,
+            historySyncLimited: Boolean,
             nowSec: Long,
             pagesBehind: Int? = null,
         ): SyncChipState = when {
@@ -453,7 +453,7 @@ sealed class SyncChipState {
             // off the wire (the decoder returns a ring delta), but the bound reads the same either way.
             backfilling -> Syncing(chunks, pagesBehind?.takeIf { it > 0 })
             lastSyncAtSec != null -> Synced(shortSyncAgo(lastSyncAtSec, nowSec))
-            historySyncExperimental -> ExperimentalLive
+            historySyncLimited -> LimitedLive
             else -> Hidden
         }
     }

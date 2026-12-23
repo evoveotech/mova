@@ -47,7 +47,7 @@ import WhoopStore
 ///   * the retained generations are pruned oldest-first to `maxRetainedBytes`, so the ring is bounded in
 ///     BYTES and not merely in file count (each generation may be up to `maxSessionBytes`).
 ///
-/// `TestBundleAssembler` ships the LARGEST generation for this kind, so the export carries the night even
+/// The export ships the LARGEST generation for this kind, so it carries the night even
 /// when the live file is a fresh 30-second session — which is exactly the state a morning export is taken
 /// in. Keeping generations on disk without that change would only help someone with a USB cable.
 ///

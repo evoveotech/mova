@@ -87,7 +87,7 @@ Distinguishable by feel alone, mid-effort. Validate distinguishability during th
 
 ---
 
-## 7. The transport risk (smaller than first framed; proven by beta, not by a test session)
+## 7. The transport risk (smaller than first framed; proven in early access, not by a test session)
 
 The original framing overstated this. Two facts shrink it:
 
@@ -98,7 +98,7 @@ The original framing overstated this. Two facts shrink it:
 
 1. **Engineer the drop-tolerance in.** Silence-first already makes a *dropped* buzz harmless (a *wrong* buzz is the only unforgivable failure, and that's an accuracy concern, handled in §4). The transport queues one pending cue, drops stale cues rather than backing up, and if the strap NAKs/throttles a buzz it is simply skipped, never retried into a burst.
 2. **Optional sedentary self-check (nice-to-have, not a gate).** The buzz-while-streaming loop can be exercised fully at rest, strap on a wrist at a desk, no exercise needed, if we ever want bench numbers. Not required to ship.
-3. **Prove it in the wild via a BETA flag.** Ship the live-coaching path clearly labelled **beta / experimental** (MOVA's established pattern for safe-but-unproven-in-the-field features: band sleep-state, Oura, WHOOP 5/MG capture). Real users on real bikes/runs exercise the sustained loop on both strap generations; the feature degrades gracefully if the transport ever misbehaves, and we harden from real reports. No telemetry (offline-first); we rely on opt-in bug reports / Test Centre exports.
+3. **Prove it in the wild via an opt-in flag.** Ship the live-coaching path clearly labelled **early / opt-in** (MOVA's established pattern for safe-but-unproven-in-the-field features: band sleep-state, Oura, WHOOP 5/MG capture). Real users on real bikes/runs exercise the sustained loop on both strap generations; the feature degrades gracefully if the transport ever misbehaves, and we harden from real reports. No telemetry (offline-first); we rely on opt-in bug reports / Test Centre exports.
 
 ---
 
@@ -110,7 +110,7 @@ Engine-first, fully hardware-free, no test session from the maintainer at any po
 2. **Kotlin twin** ported against the same test vectors (JVM tests).
 3. **Transport adapter** — wire the engine's `CoachCue`s to the existing Haptic Clock buzz API and subscribe it to the existing live-HR publisher; drop-tolerant (skip, never burst-retry). Reuse the existing active-workout / Live Activity / Android foreground-service plumbing for background survival.
 4. **Wiring + UI** — Today entry, live session screen, summary, `LiveSession` persistence record + migration.
-5. **Ship the live-coaching path as clearly-labelled BETA** so real users' real workouts exercise the sustained transport loop on both strap generations; harden from opt-in reports. Steady-state is the hero; interval precision is "sharper with a HR strap."
+5. **Ship the live-coaching path as clearly-labelled early access** so real users' real workouts exercise the sustained transport loop on both strap generations; harden from opt-in reports. Steady-state is the hero; interval precision is "sharper with a HR strap."
 6. **Central cross-platform build-verify + lockstep release.**
 
 ---

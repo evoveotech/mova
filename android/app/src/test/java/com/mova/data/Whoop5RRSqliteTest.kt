@@ -516,7 +516,7 @@ class Whoop5RRSqliteTest {
         gravity += (0 until duration).map { GravitySample(id, start + it, 0.0, 0.0, 1.0) }
         repo.insert(StreamBatch(hr = (0 until duration).map { HrRow(start + it, 52 + (it / 60) % 3) }), id)
         suspend fun restage() = SleepStageHealer.restageFromRaw(repo, id, start, start + duration,
-            useExperimentalSleepV2 = true)
+            useSleepStagerV2 = true)
         val baseline = restage()
         assertNotNull(baseline)
         repo.insert(StreamBatch(rr = (0 until duration).map {

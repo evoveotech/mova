@@ -141,7 +141,7 @@ class FrameRejectTally {
 
     /**
      * One line naming every reason that actually occurred, in a stable order, or null when nothing was
-     * rejected — a per-connection readout, so its caller gates it behind the Test Centre domain.
+     * rejected — a per-connection readout, so its caller gates it behind the diagnostics domain.
      * Silence when there is nothing to report; no "0 rejections" line to read past.
      *
      * Byte-identical in shape to the Swift `FrameRejectTally.summaryLine()`, including the reasons'

@@ -40,60 +40,55 @@ struct SettingsView: View {
     @State private var showOversizeRestoreConfirm = false
     @State private var oversizeRestoreMessage = ""
 
-    /// Opt-in WHOOP 5/MG "R22" deep-data unlock (off by default) — the one probe that writes a
-    /// persistent feature flag to the strap. See [PuffinExperiment.deepDataKey]. (#174)
-    @AppStorage(PuffinExperiment.deepDataKey) private var deepDataEnabled = false
-
     /// #174: set when the deep-data switch is turned OFF, so the app can OFFER to clear the flags on the
     /// strap instead of silently leaving them set. The switch alone has never written anything in either
     /// direction — it gates sends — so turning it off used to change nothing on the hardware while reading
     /// like an undo. Asking is the right shape rather than writing automatically: the strap may not be
     /// connected, and a write to bonded hardware is not something a toggle should do unannounced.
-    @State private var confirmingDeepDataDisable = false
 
     /// #103 opt-in: surfaces the WHOOP 5/MG `spo2_candidate_82` nightly mean in the Blood Oxygen tile
     /// as a "strap estimate (unverified)" fallback when no calibrated `spo2Pct` exists. Display-only —
-    /// writes nothing to the strap. See [PuffinExperiment.spo2CandidateDisplayKey].
-    @AppStorage(PuffinExperiment.spo2CandidateDisplayKey) private var spo2CandidateDisplayEnabled = false
+    /// writes nothing to the strap. See [PuffinFlags.spo2CandidateDisplayKey].
+    @AppStorage(PuffinFlags.spo2CandidateDisplayKey) private var spo2CandidateDisplayEnabled = false
     @AppStorage(AppModel.ouraAllDayLiveHRKey) private var ouraAllDayLiveHREnabled = false   // item 27
 
     /// #1545 opt-in: score Effort with Banister's exponential TRIMP instead of Edwards' heart-rate zones.
     /// Default OFF — it re-scores the whole window against a different recipe. See
-    /// [PuffinExperiment.banisterEffortKey].
-    @AppStorage(PuffinExperiment.banisterEffortKey) private var banisterEffortEnabled = false
+    /// [PuffinFlags.banisterEffortKey].
+    @AppStorage(PuffinFlags.banisterEffortKey) private var banisterEffortEnabled = false
 
     /// Opt-in "Continuous HRV capture" (off by default) — holds the dense realtime stream armed 24/7 so
     /// the strap banks beat-to-beat R-R for better overnight HRV/recovery/sleep, at a battery cost.
-    /// See [PuffinExperiment.keepRealtimeForDataKey].
-    @AppStorage(PuffinExperiment.keepRealtimeForDataKey) private var continuousHrvEnabled = false
+    /// See [PuffinFlags.keepRealtimeForDataKey].
+    @AppStorage(PuffinFlags.keepRealtimeForDataKey) private var continuousHrvEnabled = false
 
     /// #927 "Overnight only" refinement of Continuous HRV capture (off by default): arm the stream only
     /// inside the nightly quiet-hours window instead of 24/7. Composed with the base toggle (base on +
     /// this off = ALWAYS, the pre-#927 behaviour); existing installs are pinned to OFF by
-    /// `PuffinExperiment.migrateContinuousHrvOvernightDefault()` at launch, so they still see no change.
+    /// `PuffinFlags.migrateContinuousHrvOvernightDefault()` at launch, so they still see no change.
     ///
-    /// The `@AppStorage` default MUST match `PuffinExperiment.continuousHrvOvernightOnlyEnabled` (#1008).
+    /// The `@AppStorage` default MUST match `PuffinFlags.continuousHrvOvernightOnlyEnabled` (#1008).
     /// They read the same key by different routes, so a mismatch shows the toggle OFF on a fresh install
     /// while capture is actually overnight-only — and a user "correcting" that would write an explicit
     /// false and get the 24/7 behaviour they were trying to avoid.
-    @AppStorage(PuffinExperiment.continuousHrvOvernightOnlyKey) private var continuousHrvOvernightOnly = true
+    @AppStorage(PuffinFlags.continuousHrvOvernightOnlyKey) private var continuousHrvOvernightOnly = true
 
     // #477 Power saving moved OUT of this screen into `PowerSavingView` — a first-class More row on
-    // iPhone (between Test Centre and Settings) and its own sidebar item on macOS. Its `@AppStorage`
+    // iPhone and its own sidebar item on macOS. Its `@AppStorage`
     // keys live there now; nothing here reads them.
 
-    /// "Experimental sleep staging (V2)" (ON by default, promoted after the 44-subject cross-subject
+    /// "Sleep staging (V2)" (ON by default, promoted after the 44-subject cross-subject
     /// benchmark). When on, detected nights are re-staged with `SleepStagerV2` (the transparent
     /// cardiorespiratory recipe) instead of the older V1 stager. Read at the staging call site in
-    /// `Repository`. See [PuffinExperiment.experimentalSleepV2Key].
-    @AppStorage(PuffinExperiment.experimentalSleepV2Key) private var experimentalSleepV2Enabled = true
+    /// `Repository`. See [PuffinFlags.sleepStagerV2Key].
+    @AppStorage(PuffinFlags.sleepStagerV2Key) private var sleepStagerV2Enabled = true
 
     /// "Motion-aware wake refinement" (#364 follow-up, OFF by default). A post-pass over the already-staged
     /// hypnogram: reclassifies a scored WAKE segment to `light` when its per-minute step-tick cadence shows
     /// no locomotion and its per-minute gravity posture is stable outside a minority of isolated burst
     /// minutes. Self-gates on OBSERVED gravity + step density (#345) — a no-op on a sparse night (e.g.
-    /// WHOOP 4.0) regardless of this switch. See [PuffinExperiment.motionAwareWakeKey].
-    @AppStorage(PuffinExperiment.motionAwareWakeKey) private var motionAwareWakeEnabled = false
+    /// WHOOP 4.0) regardless of this switch. See [PuffinFlags.motionAwareWakeKey].
+    @AppStorage(PuffinFlags.motionAwareWakeKey) private var motionAwareWakeEnabled = false
 
     // Display preferences. `units.system` remains the body-measurement choice for compatibility;
     // exercise distance/pace can override it independently. Stored data is always SI.
@@ -157,11 +152,11 @@ struct SettingsView: View {
     /// Opt-in "Auto-detect workouts" (default OFF). When ON, Today scans the last day or two of HR for a
     /// sustained-elevated window and offers — via a single dismissible card — to save it as a workout.
     /// Nothing is ever created automatically. Mirrors the Android `MovaPrefs.KEY_AUTO_DETECT_WORKOUTS`.
-    @AppStorage(PuffinExperiment.autoDetectWorkoutsKey) private var autoDetectWorkoutsEnabled = false
+    @AppStorage(PuffinFlags.autoDetectWorkoutsKey) private var autoDetectWorkoutsEnabled = false
 
     /// "Journal reminder" (#627, default ON). When ON, Today shows the persistent journal widget
     /// (last-7-days strip + tap-through). Mirrors the Android `MovaPrefs.KEY_JOURNAL_REMINDER_ENABLED`.
-    @AppStorage(PuffinExperiment.journalReminderKey) private var journalReminderEnabled = true
+    @AppStorage(PuffinFlags.journalReminderKey) private var journalReminderEnabled = true
 
     /// Opt-in "Keep screen on during a workout" (default OFF, #703). When ON, the live-workout view
     /// holds the screen awake while a manual recording is running so you can glance at your live HR
@@ -200,15 +195,10 @@ struct SettingsView: View {
         Binding(get: { distanceUnitSystem.rawValue }, set: { distanceSystemRaw = $0 })
     }
 
-    /// Raw-sensor CSV export (experimental diagnostic, #308/#276/#322). Holds the last-written file so
+    /// Raw-sensor CSV export (power-user diagnostic, #308/#276/#322). Holds the last-written file so
     /// macOS can "Reveal in Finder" after a share, mirroring the puffin-capture export.
     @State private var rawCsvBusy = false
     @State private var lastRawCsvURL: URL?
-
-    /// Passive WHOOP 5/MG optical experiment: the picker writes local timestamp markers into the
-    /// durable deep-buffer JSONL. It never calls a BLE write path.
-    @State private var showOpticalPhasePicker = false
-    @State private var opticalPhaseStatus = ""
 
     /// Confirm gate for the "Recalibrate Charge baseline" action (it re-learns the HRV anchor from tonight).
     @State private var showRecalibrateConfirm = false
@@ -234,19 +224,9 @@ struct SettingsView: View {
     /// and offers a manual coefficient override. See [StepsCalibrationSheet].
     @State private var showStepsCalibration = false
 
-    /// iOS environment-diagnostics sheet (device, iOS+build, Data Protection, background refresh,
-    /// low-power, sideload + cert expiry). iOS-only; the macOS strap log already carries OS + version.
-    @State private var showDiagnostics = false
     @State private var showHostedSync = false
 
-    /// User-initiated GitHub release check behind the About "Check for updates" button.
-    @StateObject private var updateChecker = UpdateChecker()
-    /// #1659. Default comes from `UpdateAvailability.defaultEnabled` so the toggle and the launch check
-    /// cannot disagree about what "unset" means.
-    @AppStorage(UpdateWatch.Keys.enabled) private var autoCheckUpdates = UpdateAvailability.defaultEnabled
-    @Environment(\.openURL) private var openURL
-
-    /// Whether the "Advanced" disclosure (Recovery, Test Centre, experimental probes, Backup &
+    /// Whether the "Advanced" disclosure (Recovery, Backup &
     /// restore) is expanded. Default FALSE so a first-run user lands on the handful of everyday
     /// sections (profile, units, appearance, strap, features) instead of the full wall of 11 cards
     /// (S3). Nothing is removed; every section below stays one tap away by expanding this group.
@@ -277,17 +257,16 @@ struct SettingsView: View {
 
                 // Lower-frequency sections collapse behind a single default-closed disclosure so the
                 // screen opens at ~6 sections instead of 11. Nothing is removed; every section here
-                // (Recovery / advanced scoring, Test Centre, the experimental probes + raw-capture, and
-                // Backup & restore) stays one tap away. Modelled on the Test Centre "Advanced" group.
+                // (Recovery / advanced scoring, display + session options, and Backup & restore)
+                // stays one tap away.
                 SettingsDisclosureGroup(
                     title: "Advanced",
-                    subtitle: "Recovery, HRV tuning, Test Centre, experimental probes, and backup. Tucked away to keep the everyday screen tidy.",
+                    subtitle: "Recovery, HRV tuning, display options, and backup. Tucked away to keep the everyday screen tidy.",
                     isExpanded: $advancedOpen
                 ) {
                     recoveryCard
                     hrvCard   // #518: Continuous HRV capture + HRV window moved here out of the always-visible Strap card
-                    testCentreCard
-                    experimentalCard
+                    advancedCards
                     backupCard
                 }
                 .staggeredAppear(index: 6)
@@ -317,25 +296,6 @@ struct SettingsView: View {
         } message: {
             Text("This restarts the roughly 4-night build-up for Charge and your HRV baseline. Your history stays. Use it if a bad first week, like wearing it while sick, set your baseline off.")
         }
-        // #174: the switch going OFF is the moment to offer the undo. Declining leaves the flags set and
-        // says so — which is still an improvement on the old behaviour, where the same tap silently left
-        // them set with no indication either way.
-        .confirmationDialog("Clear the R22 flags on your strap?",
-                            isPresented: $confirmingDeepDataDisable, titleVisibility: .visible) {
-            Button("Clear flags on strap") { model.ble.disableWhoop5DeepData() }
-            Button("Just stop sending", role: .cancel) { }
-        } message: {
-            Text("Turning this switch off only stops MOVA sending the unlock. The flags it already wrote stay on the strap until something clears them. MOVA can write the off value to all 16 now and read each one back so you can see what the strap actually stores. Needs the strap connected and bonded.")
-        }
-        .confirmationDialog("Mark optical experiment phase",
-                            isPresented: $showOpticalPhasePicker, titleVisibility: .visible) {
-            ForEach(PuffinOpticalExperimentPhase.allCases, id: \.self) { phase in
-                Button(phase.displayName) { markOpticalPhase(phase) }
-            }
-            Button("Cancel", role: .cancel) { }
-        } message: {
-            Text("A marker starts the selected phase and ends the previous one. This only timestamps the local capture file; it sends nothing to the strap.")
-        }
         .sheet(isPresented: $showWhatsNew) {
             WhatsNewView(onClose: { showWhatsNew = false })
         }
@@ -352,11 +312,6 @@ struct SettingsView: View {
             StepsCalibrationSheet(repo: model.repo, onClose: { showStepsCalibration = false })
                 .environmentObject(profile)
         }
-        #if os(iOS)
-        .sheet(isPresented: $showDiagnostics) {
-            DiagnosticsSheet(onClose: { showDiagnostics = false })
-        }
-        #endif
         .sheet(isPresented: $showHostedSync) {
             HostedSyncView(repo: model.repo, onClose: { showHostedSync = false })
         }
@@ -492,7 +447,7 @@ struct SettingsView: View {
                     Picker("Day starts", selection: Binding(
                         get: { DayCycleMode.persisted(dayCycleModeRaw) },
                         set: { mode in
-                            dayCycleModeRaw = mode.rawValue
+                            profile.setDayCycleMode(mode)
                             Task { await model.intelligence.analyzeRecent(); await model.repo.refresh() }
                         }
                     )) {
@@ -1035,7 +990,7 @@ struct SettingsView: View {
                     .accessibilityLabel("Effort scale")
                 }
 
-                // #1545: directly under the Effort SCALE row on purpose. It shipped in the experimental
+                // #1545: directly under the Effort SCALE row on purpose. It shipped in the advanced
                 // block beside the SpO2 and stress-baseline toggles, where the person who asked for it
                 // could not find it. The two are different concepts — that row is the display AXIS,
                 // this the computation RECIPE — but a user asking "how is my Effort worked out" reaches
@@ -1677,34 +1632,6 @@ struct SettingsView: View {
         showBackupAlert = true
     }
 
-    // MARK: - Test Centre (the diagnostic home, #507/#509)
-
-    /// A nav row into the Test Centre, the single home for the diagnostic, log and test controls (spec
-    /// section 7). The strap log, recalibrate, scheduled export and experimental toggles also live there
-    /// on the same bindings, so this is a faster door to the full set without growing this screen.
-    private var testCentreCard: some View {
-        SettingsSection(
-            icon: "testtube.2",
-            title: "Test Centre",
-            blurb: "Turn on a test for the thing that's wrong, wear the strap, then tap Report. Your strap log, recalibrate, scheduled export and experimental probes all live here too."
-        ) {
-            NavigationLink(destination: TestCentreView()) {
-                HStack {
-                    Text("Open Test Centre")
-                        .font(StrandFont.body)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(StrandPalette.textTertiary)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(LiquidPressStyle())
-            .accessibilityLabel("Open Test Centre")
-        }
-    }
-
     // MARK: - Features (opt-in trackers)
 
     /// Opt-in, manual-first feature toggles (default OFF). Hydration tracking gates the water-log card on
@@ -1825,7 +1752,7 @@ struct SettingsView: View {
 
     // MARK: - Backup & restore
 
-    // MARK: - Experimental (WHOOP 5 / MG)
+    // MARK: - Advanced (WHOOP 5 / MG)
 
     // #518 (declutter): HRV tuning relocated out of the always-visible Strap card into Advanced. Same
     // @AppStorage bindings and the same BLE + re-score wiring — just tucked away as power-user tuning.
@@ -1860,7 +1787,7 @@ struct SettingsView: View {
                     .toggleStyle(.switch)
                     .tint(StrandPalette.accent)
                     .onChangeCompat(of: continuousHrvOvernightOnly) { _ in
-                        model.ble.setKeepRealtimeForData(PuffinExperiment.keepRealtimeForDataEnabled)
+                        model.ble.setKeepRealtimeForData(PuffinFlags.keepRealtimeForDataEnabled)
                     }
                     Text("Runs the continuous HRV stream only during your quiet hours window (22:00–07:00 by default), roughly halving the battery cost. Daytime Stress readings will be sparser. Note: continuous background HRV capture (including daytime naps) is paused outside this window. For on-demand daytime HRV readings (including naps), use the \"Take an HRV reading\" button on the Live screen.")
                         .font(StrandFont.caption)
@@ -1901,11 +1828,11 @@ struct SettingsView: View {
     /// #22); the raw-sensor CSV diagnostic is split into its own card so it stays available on every
     /// model — a 4.0 owner still needs the export to share decoded streams. The SpO2 candidate card is
     /// split out the same way (see `spo2CandidateCard`'s comment) — it is NOT WHOOP-5/MG-specific.
-    @ViewBuilder private var experimentalCard: some View {
+    @ViewBuilder private var advancedCards: some View {
         liquidTodayCard
         liveSessionsCard
-        // WHOOP 5/MG protocol research now lives in Test Centre. Everyday Settings no longer carries
-        // a second copy; the persisted keys and reversible disable actions remain unchanged there.
+        // Everyday Settings no longer carries
+        // a second copy; the persisted keys and reversible disable actions remain unchanged here.
         if showFiveMGControls || model.repo.activeDeviceIsOura { spo2CandidateCard }
         if model.repo.activeDeviceIsOura { ouraAllDayLiveHRCard }   // item 27
         sleepStagingCard
@@ -1918,18 +1845,18 @@ struct SettingsView: View {
     private var liquidTodayCard: some View {
         SettingsSection(
             icon: "drop.fill",
-            title: "Experimental · Liquid Today",
+            title: "Liquid Today",
             blurb: "A redesigned Today screen in the new liquid language: the scores as living liquid, a time-of-day sky, and a calmer layout. Same numbers, new look."
         ) {
             VStack(alignment: .leading, spacing: MovaMetrics.rowSpacing) {
                 Toggle(isOn: $liquidTodayEnabled) {
-                    Text("Liquid Today (prototype)")
+                    Text("Liquid Today")
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textPrimary)
                 }
                 .toggleStyle(.switch)
                 .tint(StrandPalette.accent)
-                Text("Replaces the Today tab with the prototype redesign. Turn it off any time to return to the classic dashboard. Reads the same live data from your strap.")
+                Text("Replaces the Today tab with the redesigned dashboard. Turn it off any time to return to the classic dashboard. Reads the same live data from your strap.")
                     .font(StrandFont.caption)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1937,19 +1864,18 @@ struct SettingsView: View {
         }
     }
 
-    /// Live Sessions (beta) — the silent-guardian in-workout coach. Default ON (the entry itself is
-    /// BETA-labelled on the Liquid Today); off removes the Start-session control entirely. Same key the
-    /// Today entry reads (`LiveSessionPrefs.betaKey`).
-    @AppStorage(LiveSessionPrefs.betaKey) private var liveSessionsBeta = true
+    /// Live Sessions — the silent-guardian in-workout coach. Default ON; off removes the Start-session
+    /// control entirely. Same key the Today entry reads (`LiveSessionPrefs.enabledKey`).
+    @AppStorage(LiveSessionPrefs.enabledKey) private var liveSessionsEnabled = true
     private var liveSessionsCard: some View {
         SettingsSection(
             icon: "shield.lefthalf.filled",
-            title: "Experimental · Live Sessions",
+            title: "Live Sessions",
             blurb: "A one-tap guarded workout: the strap watches your heart rate against a band gated on today's Charge, and only ever buzzes to correct course. Silence means you're on track."
         ) {
             VStack(alignment: .leading, spacing: MovaMetrics.rowSpacing) {
-                Toggle(isOn: $liveSessionsBeta) {
-                    Text("Live Sessions (beta)")
+                Toggle(isOn: $liveSessionsEnabled) {
+                    Text("Live Sessions")
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textPrimary)
                 }
@@ -1974,7 +1900,7 @@ struct SettingsView: View {
             blurb: "How MOVA splits a night into light / deep / REM. The V2 recipe is the default; turn it off to fall back to the older V1 staging."
         ) {
             VStack(alignment: .leading, spacing: MovaMetrics.rowSpacing) {
-                Toggle(isOn: $experimentalSleepV2Enabled) {
+                Toggle(isOn: $sleepStagerV2Enabled) {
                     Text("Sleep staging (V2)")
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textPrimary)
@@ -2016,7 +1942,7 @@ struct SettingsView: View {
     private var spo2CandidateCard: some View {
         SettingsSection(
             icon: "lungs.fill",
-            title: "Experimental · Blood Oxygen",
+            title: "Blood Oxygen",
             blurb: "Surfaces a device-conditional, unverified SpO₂ estimate in the Blood Oxygen tile when no calibrated reading exists."
         ) {
             VStack(alignment: .leading, spacing: MovaMetrics.rowSpacing) {
@@ -2049,7 +1975,7 @@ struct SettingsView: View {
     private var ouraAllDayLiveHRCard: some View {
         SettingsSection(
             icon: "waveform.path.ecg",
-            title: "Experimental · Oura ring all-day heart rate",
+            title: "Oura ring all-day heart rate",
             blurb: "Oura ring only. Keeps your ring measuring heart rate through the day, standing it down only for your night. A WHOOP strap is not affected."
         ) {
             VStack(alignment: .leading, spacing: MovaMetrics.rowSpacing) {
@@ -2172,14 +2098,6 @@ struct SettingsView: View {
                     showBackupAlert = true
                 }
             }
-        }
-    }
-
-    private func markOpticalPhase(_ phase: PuffinOpticalExperimentPhase) {
-        if model.ble.markWhoop5OpticalPhase(phase) {
-            opticalPhaseStatus = String(localized: "Marked: \(phase.displayName)")
-        } else {
-            opticalPhaseStatus = String(localized: "Marker wasn't saved. Keep frame recording on and try again.")
         }
     }
 
@@ -2377,24 +2295,6 @@ struct SettingsView: View {
     /// the hand-maintained changelog version only if the Info.plist key is somehow missing.
     private var bundleVersionString: String { UpdateWatch.installedVersion }
 
-    /// Whether to show "Check for updates" and "Project home & source" (both point at GitHub,
-    /// MOVAs sideload/dev release channel). macOS ships unsigned with no App Store route, so
-    /// GitHub is the ONLY channel there — always show it. On iOS the same bundle id
-    /// (com.evoveo.mova) ships either as a genuine sideload/dev install OR via TestFlight/App
-    /// Store, so gate on the runtime IOSDiagnostics.isSideloaded signal (embedded provisioning
-    /// profile + no App Store receipt) rather than the bundle id: a TestFlight/App Store install
-    /// already updates through Apples mechanism, and a GitHub source/releases link doesn	
-    /// apply — and isn	 appropriate to surface — there.
-    private var showsGitHubDistributionLinks: Bool {
-        #if os(macOS)
-        return true
-        #elseif os(iOS)
-        return IOSDiagnostics.capture().isSideloaded == true
-        #else
-        return false
-        #endif
-    }
-
     private var aboutCard: some View {
         SettingsSection(
             icon: "info.circle.fill",
@@ -2534,176 +2434,12 @@ struct SettingsView: View {
                 .buttonStyle(LiquidPressStyle())
                 .accessibilityLabel("Storage")
 
-                #if os(iOS)
-                // iOS reality & diagnostics — honest expectations for a sideloaded iPhone build, plus a
-                // one-tap environment dump (device, iOS+build, Data Protection, background refresh,
-                // low-power, sideload expiry) for bug reports. iOS-only; macOS doesn't have these gotchas.
-                iosDiagnosticsRow
-                // The sideloading callout (re-sign cadence, Data Protection lock, background-BLE limits)
-                // only applies to an actual sideload/dev install — gate on IOSDiagnostics.isSideloaded
-                // (embedded provisioning profile + no App Store receipt) rather than the bundle id, since
-                // com.evoveo.mova is also the bundle id MOVAs normal sideload distribution ships under.
-                // A TestFlight/App Store install carries a receipt, so isSideloaded is false and none of
-                // this text (which would be wrong there) is shown.
-                if IOSDiagnostics.capture().isSideloaded == true {
-                    iphoneExpectations
-                }
-                #endif
-
-                if showsGitHubDistributionLinks {
-                // Check for updates — a single, user-initiated read of GitHub's public releases API.
-                // No background polling, no auto-update; sends nothing about you, just reads the version.
-                VStack(alignment: .leading, spacing: MovaMetrics.space2) {
-                    HStack(spacing: MovaMetrics.space2 + 2) {
-                        Button {
-                            // Compare the ACTUAL installed bundle version against GitHub's latest, not the
-                            // hand-maintained AppChangelog.currentVersion (which drifts stale and told v7
-                            // users they were behind, #697-adjacent). Mirrors Android's BuildConfig check.
-                            updateChecker.check(currentVersion: bundleVersionString)
-                        } label: {
-                            if updateChecker.state == .checking {
-                                HStack(spacing: MovaMetrics.space1 + 2) {
-                                    ProgressView().controlSize(.small)
-                                    Text("Checking…")
-                                }
-                            } else {
-                                Label("Check for updates", systemImage: "arrow.triangle.2.circlepath")
-                            }
-                        }
-                        .buttonStyle(MovaButtonStyle(.secondary))
-                        .disabled(updateChecker.state == .checking)
-
-                        if case .upToDate(let v) = updateChecker.state {
-                            Text("You're on the latest (\(v)).")
-                                .font(StrandFont.footnote)
-                                .foregroundStyle(StrandPalette.textSecondary)
-                        } else if case .failed = updateChecker.state {
-                            Text("Couldn't check. Try again.")
-                                .font(StrandFont.footnote)
-                                .foregroundStyle(StrandPalette.statusWarning)
-                        }
-                        Spacer()
-                    }
-
-                    // #1659: the automatic half. iOS cannot auto-update a sideloaded build at all — no API
-                    // lets an app install or re-sign an .ipa — so noticing and saying so is the whole of
-                    // what is possible. ON by default, because a sideloaded app has no store to tell the
-                    // user anything and a setting nobody finds is the feature not existing; switching it
-                    // off here stops the request entirely. See UpdateAvailability.defaultEnabled.
-                    Toggle(isOn: $autoCheckUpdates) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Check automatically")
-                                .font(StrandFont.subhead)
-                                .foregroundStyle(StrandPalette.textPrimary)
-                            Text("Once a day, MOVA asks GitHub for the latest version number and puts a note in Updates if there's a newer one. Nothing about you is sent, and it never installs anything.")
-                                .font(StrandFont.footnote)
-                                .foregroundStyle(StrandPalette.textSecondary)
-                        }
-                    }
-                    .tint(StrandPalette.accent)
-
-                    // Update available: show what's new, with a download straight to the release.
-                    if case .available(let v, let url, let notes) = updateChecker.state {
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack {
-                                Text("Version \(v) is available")
-                                    .font(StrandFont.subhead)
-                                    .foregroundStyle(StrandPalette.textPrimary)
-                                Spacer()
-                                MovaButton("Download", systemImage: "arrow.down.circle.fill", kind: .primary) {
-                                    openURL(url)
-                                }
-                            }
-                            if !notes.isEmpty {
-                                ScrollView {
-                                    Text(notes)
-                                        .font(StrandFont.footnote)
-                                        .foregroundStyle(StrandPalette.textSecondary)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                                #if os(iOS)
-                                // #697/#horizontal-swipe parity, see ScreenScaffold.
-                                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                                #endif
-                                .frame(maxHeight: 150)
-                            }
-                        }
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(StrandPalette.surfaceInset,
-                                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .stroke(StrandPalette.accent.opacity(0.3), lineWidth: 1)
-                        )
-                    }
-
-                    Text("Checks the project's home (GitHub) for the latest version when you tap. Nothing else is sent.")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                }
-
-                // Project home — MOVA's code, releases, issues and wiki live on GitHub.
-                Link(destination: URL(string: "https://github.com/evoveotech/mova")!) {
-                    HStack(spacing: 10) {
-                        Image(systemName: "chevron.left.forwardslash.chevron.right")
-                            .foregroundStyle(StrandPalette.accent)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("Project home & source")
-                                .font(StrandFont.body)
-                                .foregroundStyle(StrandPalette.textPrimary)
-                            Text("GitHub: code, releases, issues and the wiki.")
-                                .font(StrandFont.footnote)
-                                .foregroundStyle(StrandPalette.textTertiary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer()
-                        Image(systemName: "arrow.up.right")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(StrandPalette.textTertiary)
-                            .accessibilityHidden(true)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .accessibilityLabel("Project home and source code on GitHub")
-                }
-
-                Text("A standalone companion for your WHOOP. Everything lives on this device — your history, your live stream, your numbers. Sign in and our cloud keeps a synced copy on every device; stay signed out and nothing is uploaded. MOVA is an independent, experimental project, not the WHOOP app.")
-                    .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                // Medical disclaimer
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(StrandPalette.statusWarning)
-                        .font(.system(size: 13))
-                        .accessibilityHidden(true)
-                    Text("MOVA is not a medical device. It is for informational and personal-insight purposes only and is not intended to diagnose, treat, cure or prevent any condition. Talk to a clinician for medical advice.")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(StrandPalette.surfaceInset,
-                            in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(StrandPalette.statusWarning.opacity(0.25), lineWidth: 1)
-                )
-
                 rowDivider
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Built by").strandOverline()
                     attribution(repo: "Evoveo Tech", note: String(localized: "MOVA platform"))
                 }
-
-                Text("Evoveo Tech. All rights reserved.")
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
             }
         }
     }
@@ -2723,112 +2459,6 @@ struct SettingsView: View {
         }
         .accessibilityElement(children: .combine)
     }
-
-    // MARK: - iOS reality & diagnostics (iOS-only)
-
-    #if os(iOS)
-    /// A tappable row (mirroring "How your scores work") that opens the environment-diagnostics sheet.
-    private var iosDiagnosticsRow: some View {
-        Button {
-            showDiagnostics = true
-        } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "stethoscope")
-                    .foregroundStyle(StrandPalette.accent)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Diagnostics")
-                        .font(StrandFont.body)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                    Text("Device, iOS build, Data Protection and sideload status, for bug reports.")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .accessibilityHidden(true)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(LiquidPressStyle())
-        .accessibilityLabel("Diagnostics")
-    }
-
-    /// Calm, honest "what to expect running MOVA on iPhone" callout — sideloading reality, re-sign
-    /// cadence, the unlock-after-reboot (#222) note, background-BLE limits, and beta-iOS caveat. Surfaces
-    /// the live sideload-cert expiry when we can read it, with a gentle warning under ~3 days.
-    private var iphoneExpectations: some View {
-        let diag = IOSDiagnostics.capture()
-        let expiry = diag.expiryDaysRemaining()
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: "iphone.gen3")
-                    .foregroundStyle(StrandPalette.accent)
-                    .accessibilityHidden(true)
-                Text("Using MOVA on iPhone")
-                    .font(StrandFont.subhead.weight(.semibold))
-                    .foregroundStyle(StrandPalette.textPrimary)
-            }
-
-            iphoneExpectationLine(String(localized: "This is a sideloaded build, installed outside the App Store. It needs re-signing periodically: roughly every 7 days on a free Apple ID, about a year on a paid developer account."))
-            iphoneExpectationLine(String(localized: "After your iPhone reboots, unlock it once. Until you do, iOS keeps MOVA's files locked (Data Protection), so new history can't be written or synced."))
-            iphoneExpectationLine(String(localized: "Background Bluetooth has OS limits: iOS may pause MOVA when it's not in the foreground, so keep it open while syncing a fresh strap."))
-            iphoneExpectationLine(String(localized: "On a beta version of iOS, things can break that work on the release build."))
-
-            if let days = expiry {
-                let warning = days <= 3
-                HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: warning ? "exclamationmark.triangle.fill" : "clock.badge.checkmark")
-                        .font(.system(size: 13))
-                        .foregroundStyle(warning ? StrandPalette.statusWarning : StrandPalette.textTertiary)
-                        .accessibilityHidden(true)
-                    Text(expiryMessage(days))
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(warning ? StrandPalette.statusWarning : StrandPalette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.top, 2)
-            }
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(StrandPalette.surfaceInset,
-                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .stroke(StrandPalette.hairline, lineWidth: 1)
-        )
-    }
-
-    private func expiryMessage(_ days: Int) -> String {
-        if days < 0 {
-            let expired = -days
-            return expired == 1
-                ? String(localized: "This sideloaded build expired 1 day ago. Re-sign it to keep it running.")
-                : String(localized: "This sideloaded build expired \(expired) days ago. Re-sign it to keep it running.")
-        }
-        return days == 1
-            ? String(localized: "This sideloaded build expires in 1 day. Re-sign to keep it running.")
-            : String(localized: "This sideloaded build expires in \(days) days. Re-sign to keep it running.")
-    }
-
-    private func iphoneExpectationLine(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "circle.fill")
-                .font(.system(size: 4))
-                .foregroundStyle(StrandPalette.textTertiary)
-                .padding(.top, 6)
-                .accessibilityHidden(true)
-            Text(text)
-                .font(StrandFont.footnote)
-                .foregroundStyle(StrandPalette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-    #endif
 
     // MARK: - Shared bits
 
@@ -2852,7 +2482,7 @@ enum SettingsDisclosureDefaults {
 
 /// A collapsible group that tucks the lower-frequency settings sections behind one tap. It is NOT a
 /// section card itself (the cards it wraps keep their own `SettingsSection` chrome). It's just a
-/// header row + a default-collapsed reveal, modelled on the Test Centre "Advanced" group. Nothing is
+/// header row + a default-collapsed reveal, modelled on the "Advanced" disclosure group. Nothing is
 /// removed: collapsed simply means the wrapped sections aren't drawn until the row is tapped open.
 /// A custom header (not SwiftUI's `DisclosureGroup`) is used so it matches MOVA's near-black
 /// instrument look, which the system control's tint and inset don't.
@@ -2934,87 +2564,6 @@ private struct SettingsSection<Content: View>: View {
     }
 }
 
-// MARK: - iOS diagnostics sheet
-
-#if os(iOS)
-/// A read-only environment dump for bug reports: device, iOS+build, Data Protection (#222),
-/// background refresh, low-power, sideload + cert expiry — with a one-tap Copy.
-private struct DiagnosticsSheet: View {
-    let onClose: () -> Void
-
-    /// Captured once at presentation; a snapshot, not a live monitor.
-    private let lines: [String] = IOSDiagnostics.capture().summaryLines()
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Diagnostics").font(StrandFont.title2)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                    Text("Attach this to a bug report.").font(StrandFont.caption)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                }
-                Spacer()
-                Button(action: onClose) {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 20))
-                        .foregroundStyle(StrandPalette.textTertiary)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Close")
-            }
-            .padding(20)
-
-            Divider().overlay(StrandPalette.hairline)
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    if lines.isEmpty {
-                        Text("No iOS diagnostics available.")
-                            .font(StrandFont.subhead)
-                            .foregroundStyle(StrandPalette.textTertiary)
-                    } else {
-                        ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                            Text(line)
-                                .font(StrandFont.mono(12))
-                                .foregroundStyle(StrandPalette.textSecondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .textSelection(.enabled)
-                        }
-                    }
-                }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(StrandPalette.surfaceInset,
-                            in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .padding(20)
-            }
-            #if os(iOS)
-            // #697/#horizontal-swipe parity, see ScreenScaffold.
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            #endif
-
-            Divider().overlay(StrandPalette.hairline)
-
-            HStack {
-                Spacer()
-                Button {
-                    // UIPasteboard via the shared cross-platform wrapper.
-                    PlatformPasteboard.copy(lines.joined(separator: "\n"))
-                } label: {
-                    Label("Copy", systemImage: "doc.on.doc")
-                        .frame(minWidth: 120)
-                }
-                .buttonStyle(MovaButtonStyle(.primary))
-                .disabled(lines.isEmpty)
-            }
-            .padding(16)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(StrandPalette.surfaceBase)
-    }
-}
-#endif
 
 // MARK: - Steps estimate calibration
 
@@ -3074,10 +2623,9 @@ struct StepsCalibrationSheet: View {
     private var strapHasNoMotion: Bool { didLoad && sampleMotion == nil }
 
     /// #107: the sheet's guidance depends on the strap family. A WHOOP 4.0 streams motion automatically, so
-    /// "let it sync" is right; a 5/MG only streams motion once the experimental deep-data unlock is on, so
+    /// "let it sync" is right; a 5/MG only streams motion once the R22 deep-data unlock is on, so
     /// the 4.0 advice is futile there and the empty state must say so instead.
     @AppStorage("selectedWhoopModel") private var selectedWhoopModelRaw = WhoopModel.whoop4.rawValue
-    @AppStorage(PuffinExperiment.deepDataKey) private var deepDataEnabled = false
     private var is5MG: Bool { selectedWhoopModelRaw == WhoopModel.whoop5mg.rawValue }
 
     /// The coefficient the slider's max anchors to — generous headroom over whatever the auto-fit found so
@@ -3182,7 +2730,7 @@ struct StepsCalibrationSheet: View {
     /// history, so without a backfill there is nothing to estimate from — calibration can't help yet.
     ///
     /// #107: family-aware. A 4.0 streams motion automatically → "let it sync" is right. A 5/MG only streams
-    /// motion once the experimental deep-data unlock is ON — so on a 5/MG the honest advice is "turn that on
+    /// motion once the R22 deep-data unlock is ON — so on a 5/MG the honest advice is "turn that on
     /// and reconnect", not "wait for a sync" (which never comes). Imports don't supply strap motion either.
     private var noMotionNote: some View {
         MovaCard(tint: StrandPalette.metricAmber) {
@@ -3205,18 +2753,15 @@ struct StepsCalibrationSheet: View {
     /// The "why it's empty" line — a 5/MG needs the deep-data unlock before it streams motion at all.
     private var noMotionLead: String {
         if is5MG {
-            return String(localized: "We're not seeing motion from your WHOOP 5.0 / MG yet. Keep MOVA connected and let strap history finish syncing; the experimental R22 flags are not required. Account or Apple Health imports do not contain the raw strap motion this estimate needs.")
+            return String(localized: "We're not seeing motion from your WHOOP 5.0 / MG yet. Keep MOVA connected and let strap history finish syncing; the R22 flags are not required. Account or Apple Health imports do not contain the raw strap motion this estimate needs.")
         }
         return String(localized: "We're not seeing any motion from your strap yet. Steps are estimated from your WHOOP's banked motion history, so your strap needs to sync that history before MOVA has anything to count.")
     }
 
-    /// The "what to do" line — 5/MG points at the deep-data toggle (unless it's already on, then just sync).
+    /// The "what to do" line — a 5/MG needs a full strap-history sync before banked motion can calibrate.
     private var noMotionAction: String {
-        if is5MG && !deepDataEnabled {
-            return String(localized: "Open MOVA near the strap and let WHOOP 5/MG history finish syncing. The step estimate and calibration fill in once enough stored motion has arrived; the legacy R22 experiment is not required.")
-        }
         if is5MG {
-            return String(localized: "Deep data is on — open MOVA near your strap and let it sync its motion history (a full first-run sync can take a while). Once a day or two of motion lands, your step estimate and the calibration below fill in.")
+            return String(localized: "Open MOVA near the strap and let WHOOP 5/MG history finish syncing. The step estimate and calibration fill in once enough stored motion has arrived.")
         }
         return String(localized: "Open MOVA near your strap and let it catch up (a full history sync can take a while on first run). Once a day or two of motion lands, your step estimate and the calibration below will start to fill in.")
     }

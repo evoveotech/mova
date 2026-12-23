@@ -17,7 +17,7 @@ The **opt-in hosted backend** (scope change accepted — see
 [`proposals/scope-change-hosted-backend.md`](proposals/scope-change-hosted-backend.md)) is the one
 deliberate exception: a MOVA-operated secondary store that users may opt into. It never replaces
 local-first, never becomes a prerequisite for the BLE strap path, and never carries user-behaviour
-telemetry. The default-off Experimental self-hosted push (#1314) remains available as the
+telemetry. The default-off self-hosted push (#1314) remains available as the
 user-owned-endpoint export path. Everything else on this page is a consequence of these constraints,
 not a separate rule.
 
@@ -83,10 +83,10 @@ boundaries hold — they are the floor, not a ceiling:
 - **Wire format.** The sync wire format, auth, conflict-resolution, and deletion semantics are
   versioned in a new `docs/SYNC_PROTOCOL.md`, versioned like [`PUSH_PROTOCOL.md`](PUSH_PROTOCOL.md).
 
-## Experimental exception — self-hosted one-way push
+## Self-hosted one-way push — a scoped exception
 
 Issue #1314 deliberately changed the scope for one narrow export path. MOVA may offer a
-**default-off Experimental** client that sends incremental data to an HTTP(S) endpoint the user owns
+**default-off** client that sends incremental data to an HTTP(S) endpoint the user owns
 and configures. It remains in scope only while all of these boundaries hold:
 
 - With no endpoint configured, it never runs: no network egress and no change to current battery,
@@ -106,7 +106,7 @@ This is automated export, not restore or two-way sync. The #1314 path remains a 
 one-way** export — it does not read data back and ships no receiver in this repository. The
 **MOVA-operated** counterpart (accounts, server read-back, two-way sync) is now in scope under the
 "Hosted backend" section above, subject to its opt-in and security boundaries. The #1314 feature stays
-Experimental until its Android background behaviour is proven quiet and reliable in real-world use.
+default-off until its Android background behaviour is proven quiet and reliable in real-world use.
 
 ## Proposing a scope change
 

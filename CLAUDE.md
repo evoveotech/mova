@@ -8,7 +8,7 @@ Shared repository guidance lives in [AGENTS.md](AGENTS.md).
 MOVA is an **offline-by-default, on-device** fitness companion built to work with **any band** —
 devices plug in through a per-brand driver layer (see `docs/DEVICE_DRIVER_ARCHITECTURE.md` and
 `docs/DEVICE_SUPPORT_ROADMAP.md`). Shipped support is WHOOP 4.0 and 5.0/MG straps (with
-**experimental** Oura support in the tree — gated behind `ExperimentalBrand`, not a shipped supported
+gated Oura support in the tree — behind `UnlistedBrand`, not a shipped supported
 strap). It pairs over Bluetooth, stores everything in on-device SQLite, and computes recovery / strain
 / HRV / sleep locally. Users who sign in with a **MOVA account** get hosted sync to MOVA's backend —
 their data is stored server-side and follows them across devices worldwide (device migration, restore
@@ -39,7 +39,7 @@ the offline, anonymous mode. The boundaries that hold:
   backend must meet the controls in [`docs/SCOPE.md`](docs/SCOPE.md) §"Hosted backend (in scope)" and
   a privacy/legal review for target jurisdictions is committed to before launch. Secrets never live
   in-repo (see `server/.gitignore`); `server/k8s/secrets.yml` must never be committed.
-- Issue #1314's default-off Experimental one-way self-hosted push remains available as the
+- Issue #1314's default-off one-way self-hosted push remains available as the
   user-owned-endpoint export path; the hosted backend is the MOVA-operated counterpart.
 
 These are hard constraints, not preferences. A PR is out of scope if it:
@@ -237,7 +237,7 @@ Swift, you MUST build the app yourself: `xcodebuild … build` locally, or run `
   single "matched WHOOP" night is **not** validation. Prove the method **tracks a varying input**
   (different subjects, or nights where the true value moves; for synthetic tests, recover *multiple*
   injected values, not one). Until it does, land it as **instrumentation** (decode + store + log the
-  estimate beside the incumbent) or behind a **default-off Experimental toggle** — never make it the
+  estimate beside the incumbent) or behind a **default-off opt-in toggle** — never make it the
   default or feed it a downstream gate (recovery, illness) on thin evidence. (WHOOP 4.0 motion is
   separately too sparse to reliably stage sleep or tell in-bed from out-of-bed — see #345.)
 

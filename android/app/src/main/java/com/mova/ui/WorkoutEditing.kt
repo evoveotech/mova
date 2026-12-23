@@ -1,6 +1,5 @@
 package com.mova.ui
 
-import com.mova.analytics.WorkoutsTrace
 import com.mova.data.DismissedWorkout
 import com.mova.data.WorkoutRow
 import kotlin.math.roundToInt
@@ -133,7 +132,7 @@ object WorkoutEditing {
         com.mova.analytics.WorkoutSport.all.map { sportKey(it.name) }.toSet()
 
     /**
-     * PRIVACY (TRACE PATH ONLY): a redaction-safe sport key for the Workouts test-mode trace. [sportKey]
+     * PRIVACY (TRACE PATH ONLY): a redaction-safe sport key for the dedup trace. [sportKey]
      * returns a free-typed name verbatim (folded), so a user-named sport like "Johns Birthday 5k" would
      * otherwise surface as `sport=johnsbirthday5k` in the export, which redactStrapLogPii cannot catch. Here
      * we emit the key ONLY when it matches the named catalogue; any off-catalogue / free-text sport folds to
@@ -245,7 +244,7 @@ object WorkoutEditing {
         collapseCrossSource(dropDetectedShadows(rows))
 
     /**
-     * The shared cross-source collapse walk behind [dedupCrossSource] and [dedupCrossSourceTrace]. Byte-
+     * The shared cross-source collapse walk behind [dedupCrossSource]. Byte-
      * identical to the naive "compare every kept row" walk — same first match (kept insertion order), same
      * [preferred] winner, same resulting list — but near-linear instead of O(n²): [sportKey] is computed
      * ONCE per row (not twice per comparison), rows are bucketed by it, and a candidate only ever compares
@@ -280,7 +279,7 @@ object WorkoutEditing {
         return kept
     }
 
-    /** A short, source-only descriptor of a row for the Workouts test-mode dedup trace. Mirrors Swift. */
+    /** A short, source-only descriptor of a row for the dedup trace. Mirrors Swift. */
     fun sourceLabel(row: WorkoutRow): String = when (classify(row.source)) {
         WorkoutSource.WHOOP -> "strap"
         WorkoutSource.APPLE -> "apple"
@@ -290,48 +289,6 @@ object WorkoutEditing {
         WorkoutSource.ACTIVITY_FILE -> "activityFile"
     }
 
-    /**
-     * Diagnostic twin of [dedupCrossSource] for the Workouts & GPS test mode: returns the BYTE-IDENTICAL kept
-     * list (the SAME walk, the SAME [preferred] choice) plus a trace line per collapsed pair naming the kept
-     * vs dropped source and their richness. The kept output equals [dedupCrossSource] exactly. Mirrors Swift.
-     */
-    fun dedupCrossSourceTrace(rows: List<WorkoutRow>): Pair<List<WorkoutRow>, List<String>> {
-        val lines = ArrayList<String>()
-        // #975: detected-shadow drop first (byte-identical to dedupCrossSource's dropDetectedShadows), tracing
-        // each drop with a `detectedBout verdict=droppedShadow` line naming the real row it collided with.
-        val reals = rows.filter { classify(it.source) != WorkoutSource.DETECTED }
-        val input = ArrayList<WorkoutRow>(rows.size)
-        for (row in rows) {
-            if (classify(row.source) == WorkoutSource.DETECTED) {
-                val hit = reals.firstOrNull { detectedShadowsReal(row, it) }
-                if (hit != null) {
-                    val durMin = maxOf(0L, (row.endTs - row.startTs) / 60L).toInt()
-                    lines.add(
-                        WorkoutsTrace.detectedBoutLine(
-                            verdict = "droppedShadow", durMin = durMin, avgBpm = row.avgHr ?: 0,
-                            overlapSource = sourceLabel(hit),
-                        ),
-                    )
-                    continue
-                }
-            }
-            input.add(row)
-        }
-        // Same bucketed collapse as the plain path, so the kept list can never diverge from what the screen
-        // shows; the callback records one dedup line per collapsed pair. winner/loser come from the REAL
-        // [preferred] decision (identity, not a startTs+source tuple that collides on a same-start same-source
-        // pair). traceSportKey reads the winner's sport — same sportKey as the loser, so the token is stable.
-        val kept = collapseCrossSource(input) { winner, loser ->
-            lines.add(
-                WorkoutsTrace.dedupLine(
-                    sportKey = traceSportKey(winner.sport), // PRIVACY: catalogue key or "custom", never free text
-                    keptSource = sourceLabel(winner), droppedSource = sourceLabel(loser),
-                    keptRichness = richness(winner), droppedRichness = richness(loser),
-                ),
-            )
-        }
-        return kept to lines
-    }
 
     // MARK: - Building / preserving rows
 

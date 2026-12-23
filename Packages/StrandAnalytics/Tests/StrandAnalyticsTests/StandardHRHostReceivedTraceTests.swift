@@ -1,7 +1,7 @@
 import XCTest
 @testable import StrandAnalytics
 
-/// What a strap log keeps about the standard-HR transport when no Test Centre mode is on.
+/// What a strap log keeps about the standard-HR transport.
 ///
 /// The per-sample line was 52.8% of one gym session's log (3,009 of 5,704 lines on 22 Sep 2026), which is what
 /// decides how much history the on-disk log (#2386) can hold. These tests pin what survives that: every refusal
@@ -22,7 +22,7 @@ final class StandardHRHostReceivedTraceTests: XCTestCase {
     func testAQuietMinuteBecomesOneLineThatCarriesTheMinute() {
         var trace = Trace()
         var lines: [String] = []
-        for second in 0...60 { lines += trace.record(routine(at: 1_790_000_000 + second), detailed: false) }
+        for second in 0...60 { lines += trace.record(routine(at: 1_790_000_000 + second)) }
         XCTAssertEqual(lines, [
             "standard-hr transport host-received summary windowSec=59 samples=60 gapMaxSec=1"
             + " acceptedHRRows=60 acceptedRRRows=120 rejectedHRRows=0 rejectedRRRows=0"
@@ -35,10 +35,10 @@ final class StandardHRHostReceivedTraceTests: XCTestCase {
     func testARefusedSampleIsWrittenAtOnceAndCounted() {
         var trace = Trace()
         var lines: [String] = []
-        for second in 0..<30 { lines += trace.record(routine(at: second), detailed: false) }
+        for second in 0..<30 { lines += trace.record(routine(at: second)) }
         lines += trace.record(Trace.Sample(hostUnixSeconds: 30, acceptedHRRows: 0, acceptedRRRows: 1,
                                            rejectedHRRows: 1, rejectedRRRows: 2,
-                                           pendingHRRows: 3, pendingRRRows: 4), detailed: false)
+                                           pendingHRRows: 3, pendingRRRows: 4))
         XCTAssertEqual(lines, [
             "standard-hr transport host-received hostUnixSec=30 acceptedHRRows=0 acceptedRRRows=1"
             + " rejectedHRRows=1 rejectedRRRows=2 pendingHRRows=3 pendingRRRows=4",
@@ -53,7 +53,7 @@ final class StandardHRHostReceivedTraceTests: XCTestCase {
     /// A gap is the stall a reader used to have to find by eye through sixty timestamps.
     func testTheWidestGapIsReported() {
         var trace = Trace()
-        for second in [0, 1, 2, 14, 15] { _ = trace.record(routine(at: second), detailed: false) }
+        for second in [0, 1, 2, 14, 15] { _ = trace.record(routine(at: second)) }
         XCTAssertEqual(trace.close(), [
             "standard-hr transport host-received summary windowSec=15 samples=5 gapMaxSec=12"
             + " acceptedHRRows=5 acceptedRRRows=10 rejectedHRRows=0 rejectedRRRows=0"
@@ -61,21 +61,11 @@ final class StandardHRHostReceivedTraceTests: XCTestCase {
         ])
     }
 
-    /// With a Test Centre mode on, the per-sample readout is back in full — and the window still lands, so the
-    /// two modes describe the same stream.
-    func testDetailWritesEverySampleAndStillSummarises() {
-        var trace = Trace()
-        var lines: [String] = []
-        for second in 0...60 { lines += trace.record(routine(at: second), detailed: true) }
-        XCTAssertEqual(lines.filter { $0.contains("hostUnixSec=") }.count, 61)
-        XCTAssertEqual(lines.filter { $0.contains("summary") }.count, 1)
-    }
-
     /// Closing is what a disconnect, a background flush or a termination does: the last, partial window is the
     /// part a report is usually taken for.
     func testClosingWritesThePartialWindowOnceAndThenNothing() {
         var trace = Trace()
-        for second in 0..<5 { _ = trace.record(routine(at: second), detailed: false) }
+        for second in 0..<5 { _ = trace.record(routine(at: second)) }
         XCTAssertEqual(trace.close().count, 1)
         XCTAssertEqual(trace.close(), [])
     }
@@ -84,8 +74,8 @@ final class StandardHRHostReceivedTraceTests: XCTestCase {
     /// rendering a negative one.
     func testAClockGoingBackwardsEndsTheWindow() {
         var trace = Trace()
-        _ = trace.record(routine(at: 1_000), detailed: false)
-        let lines = trace.record(routine(at: 900), detailed: false)
+        _ = trace.record(routine(at: 1_000))
+        let lines = trace.record(routine(at: 900))
         XCTAssertEqual(lines.count, 1)
         XCTAssertTrue(lines[0].hasPrefix("standard-hr transport host-received summary windowSec=0 samples=1"), lines[0])
         XCTAssertEqual(trace.close().first?.contains("samples=1"), true)
@@ -95,7 +85,7 @@ final class StandardHRHostReceivedTraceTests: XCTestCase {
     func testAnHourOfStreamingIsSixtyLines() {
         var trace = Trace()
         var lines = 0
-        for second in 0..<3_600 { lines += trace.record(routine(at: second), detailed: false).count }
+        for second in 0..<3_600 { lines += trace.record(routine(at: second)).count }
         lines += trace.close().count
         XCTAssertEqual(lines, 60, "3,600 per-sample lines an hour become one a minute")
     }
@@ -109,7 +99,7 @@ final class StandardHRHostReceivedTraceTests: XCTestCase {
     func testTheQuietMinutePairMatchesTheKotlinOracle() {
         var trace = Trace()
         var lines: [String] = []
-        for second in 0...60 { lines += trace.record(routine(at: second), detailed: false) }
+        for second in 0...60 { lines += trace.record(routine(at: second)) }
         lines += trace.close()
         XCTAssertEqual(lines, [
             "standard-hr transport host-received summary windowSec=59 samples=60 gapMaxSec=1"
@@ -129,9 +119,9 @@ final class StandardHRHostReceivedTraceTests: XCTestCase {
     func testAStallLongerThanTheWindowIsReportedByTheWindowItOpens() {
         var trace = Trace()
         var lines: [String] = []
-        for t in 0..<30 { lines += trace.record(routine(at: 1_000 + t), detailed: false) }
+        for t in 0..<30 { lines += trace.record(routine(at: 1_000 + t)) }
         // Two minutes of silence, then the stream comes back.
-        lines += trace.record(routine(at: 1_000 + 29 + 120), detailed: false)
+        lines += trace.record(routine(at: 1_000 + 29 + 120))
         lines += trace.close()
 
         XCTAssertEqual(lines.count, 2, "the rolled window, then the closing one: \(lines)")
@@ -144,8 +134,8 @@ final class StandardHRHostReceivedTraceTests: XCTestCase {
     func testABackwardsClockAcrossTheBoundarySeedsNoGap() {
         var trace = Trace()
         var lines: [String] = []
-        for t in 0..<5 { lines += trace.record(routine(at: 1_000 + t), detailed: false) }
-        lines += trace.record(routine(at: 900), detailed: false)   // before this window began
+        for t in 0..<5 { lines += trace.record(routine(at: 1_000 + t)) }
+        lines += trace.record(routine(at: 900))   // before this window began
         lines += trace.close()
 
         XCTAssertTrue(lines.last?.contains("gapMaxSec=0") == true, "got: \(lines)")
@@ -155,9 +145,9 @@ final class StandardHRHostReceivedTraceTests: XCTestCase {
     /// silence on its own. A stall measured across one would be reported twice.
     func testAGapAcrossACloseIsNotSeeded() {
         var trace = Trace()
-        _ = trace.record(routine(at: 1_000), detailed: false)
+        _ = trace.record(routine(at: 1_000))
         _ = trace.close()
-        var lines = trace.record(routine(at: 1_000 + 600), detailed: false)
+        var lines = trace.record(routine(at: 1_000 + 600))
         lines += trace.close()
 
         XCTAssertTrue(lines.last?.contains("gapMaxSec=0") == true, "got: \(lines)")

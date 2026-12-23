@@ -1,6 +1,6 @@
 import Foundation
 
-/// EXPERIMENTAL Garmin support — the in-app "enable Broadcast Heart Rate" hint.
+/// Garmin support — the in-app "enable Broadcast Heart Rate" hint.
 ///
 /// HONEST, NON-PROPRIETARY BY DESIGN. Garmin watches do NOT expose a MOVA-readable proprietary live
 /// stream. They DO broadcast the STANDARD Bluetooth Heart Rate profile (0x180D / 0x2A37) when the user
@@ -8,7 +8,7 @@ import Foundation
 /// (`StandardHRSource`) — there is nothing Garmin-proprietary to implement, and we don't pretend there is.
 ///
 /// This type carries the user-facing hint to enable Broadcast HR, which makes the watch discoverable
-/// on 0x180D. Advertised-name recognition lives in `ExperimentalBrand`.
+/// on 0x180D. Advertised-name recognition lives in `UnlistedBrand`.
 /// A Garmin device is registered with `sourceKind: .liveBLE` so the SourceCoordinator already runs it
 /// through `StandardHRSource` — no new BLE driver is needed, and the WHOOP/standard paths are untouched.
 public enum GarminBroadcast {

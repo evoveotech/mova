@@ -19,7 +19,7 @@ import UIKit
 /// appears when the app is next opened. What changes is that the phone stops paying for a full doomed pass
 /// on every single offload to get there.
 ///
-/// HONEST about platform limits, in the shape of `ScheduledDebugExport`:
+/// HONEST about platform limits:
 /// - **macOS** — the app is a normal foreground app with no suspension deadline. Every entry point here is
 ///   a no-op that reports `.run`, so the existing behaviour is exactly preserved.
 /// - **iOS** — needs the `processing` background mode AND the identifier listed in
@@ -358,7 +358,7 @@ enum RescoreBackgroundScheduler {
     /// Guards `setTaskCompleted` against being called twice — once normally and once from the expiration
     /// handler — which `BGTaskScheduler` treats as a programmer error. Plain lock rather than actor
     /// isolation: iOS can invoke the expiration handler on a different queue. Mirrors the guard in
-    /// `ScheduledDebugExport`.
+    ///
     private final class TaskCompletionGuard: @unchecked Sendable {
         private let task: BGTask
         private let lock = NSLock()

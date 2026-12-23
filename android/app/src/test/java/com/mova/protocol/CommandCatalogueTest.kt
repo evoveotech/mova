@@ -170,7 +170,7 @@ class CommandCatalogueTest {
      * timer), and the reboot/power-cycle branch is the accept-or-reject signal a 5/MG owner's strap log is
      * read for.
      *
-     * Moving the label source from the sender enum to the schema is safe today only because these five
+     * Moving the label source from the sender enum to the schema is safe today only because these four
      * names are identical in both. That is currently a coincidence rather than a guarantee, so it is
      * asserted here: if a future schema edit renames one, this fails instead of the backfill quietly
      * getting slower.
@@ -180,7 +180,6 @@ class CommandCatalogueTest {
         val loadBearing = mapOf(
             34 to "GET_DATA_RANGE",     // releases the 5/MG history request
             29 to "REBOOT_STRAP",       // reboot accept/reject signal
-            32 to "POWER_CYCLE_STRAP",  // same branch
             66 to "SET_ALARM_TIME",     // 4.0 alarm readback
             67 to "GET_ALARM_TIME",     // 4.0 alarm readback
         )

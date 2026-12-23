@@ -124,6 +124,25 @@ user_profile (
 
 ## 4. Client behaviour
 
+### Follow-up: settings shown alongside the profile
+
+These changes are **not** part of the original V18 release:
+
+| Setting | Scope and compatibility | Verification |
+|---|---|---|
+| Day cycle (implemented in the follow-up) | Optional `fields.dayCycleMode`: `"sleep_onset"` or `"midnight"`, with the existing per-field edit timestamp. An install that never selected a mode omits it; an older client omitting the field does not delete it. Deploy the accepting server **before** enabling new clients: the V18 validator rejects unknown fields. | Choose midnight on the phone, sync, then sync a second device. Verify the stored preference and the day boundary, including after restart. A subsequent legacy-client PUT must preserve it. |
+| Avatar (proposed) | Keep already-selected images local unless the user explicitly enables account sharing. Use a separate, account-scoped image resource, not bytes in every profile PUT. Normalize dimensions, strip metadata, bound the decoded image size, and support removal on every device and account erasure. | No network upload before consent. Verify replace, remove, offline edit, and account switch without showing the previous account's image. |
+| Strap step calibration (proposed) | Sync manual ticks-per-step **per physical strap**, not as a single user default. Establish a shared strap identity first; a platform-local Bluetooth identifier or the generic `my-whoop` label is insufficient. Keep automatically fitted calibration local. | Two receivers using the same strap get its manual factor; a second strap or unknown identity does not inherit it. |
+
+**Effort is not a profile field.** Before changing its display, distinguish a
+missing phone upload from an incomplete Mac pull. Account for new rows rather
+than charging an update as another insert; choose a retention or capacity
+policy explicitly rather than silently dropping old samples. For pulls, a
+timestamp alone cannot resume inside an upload batch. Test a stable continuation
+over the timestamp and natural key, including a page break inside one batch.
+Previously skipped rows need an idempotent repair pull, not a reset of uploads
+or local user data.
+
 - **On sign-in:** `GET /api/v1/profile` → merge against local `ProfileStore` → apply winners.
   No server doc → PUT the local profile (first-device bootstrap).
 - **On local edit while signed in:** stamp `fieldTimestamps[field] = now`, then schedule a PUT

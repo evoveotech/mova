@@ -9,7 +9,7 @@ import java.text.Normalizer
  * twin of Packages/WhoopStore/Sources/WhoopStore/DeviceBrandCatalog.swift.
  *
  * Adding a recognised brand is ONE row in [all]: the wizard's brand labelling ([brandGuess]), the
- * experimental-tier gate ([com.mova.ble.ExperimentalBrand]), and the source routing all derive from here
+ * unlisted-tier gate ([com.mova.ble.UnlistedBrand]), and the source routing all derive from here
  * instead of re-listing the advertised-name tokens per call site.
  */
 data class DeviceBrandSpec(
@@ -20,16 +20,16 @@ data class DeviceBrandSpec(
     val nameTokens: List<String>,
     /** The routing kind stored on the device (drives `SourceCoordinator.makeSource`). [SourceKind.liveBLE]
      *  for a brand whose live HR is the standard 0x180D broadcast (generic straps + Garmin); [SourceKind.huami]
-     *  / [SourceKind.oura] for the experimental custom-protocol sources. */
+     *  / [SourceKind.oura] for the unlisted custom-protocol sources. */
     val sourceKind: SourceKind,
     /** The registry id prefix for a device of this brand ("huami", "oura", "garmin", "strap"). */
     val idPrefix: String,
     /** Whether this brand can stream LIVE heart rate at all in MOVA. false for Oura (no open live stream) —
      *  the wizard routes those to import instead of pretending to connect. */
     val canStreamLiveHR: Boolean,
-    /** True for the opt-in EXPERIMENTAL tier (Amazfit / Mi Band / Garmin / Oura); false for the shipped
-     *  generic HR straps (Polar / Wahoo / …). `ExperimentalBrand.recognise` returns only these. */
-    val isExperimentalTier: Boolean,
+    /** True for the opt-in unlisted tier (Amazfit / Mi Band / Garmin / Oura); false for the shipped
+     *  generic HR straps (Polar / Wahoo / …). `UnlistedBrand.recognise` returns only these. */
+    val isUnlistedTier: Boolean,
 )
 
 object DeviceBrandCatalog {
@@ -37,27 +37,27 @@ object DeviceBrandCatalog {
      *  Mi Band (a Huami sub-brand) precedes Amazfit so a "Mi Smart Band" is not mis-labelled Amazfit. Tokens
      *  are otherwise disjoint across rows, so the remaining order is cosmetic. */
     val all: List<DeviceBrandSpec> = listOf(
-        // EXPERIMENTAL tier — custom-protocol or broadcast live sources, opt-in and best-effort.
+        // Unlisted tier — custom-protocol or broadcast live sources, opt-in and best-effort.
         DeviceBrandSpec("Mi Band", listOf("mi band", "miband", "smart band", "xiaomi"),
-            SourceKind.huami, "huami", canStreamLiveHR = true, isExperimentalTier = true),
+            SourceKind.huami, "huami", canStreamLiveHR = true, isUnlistedTier = true),
         DeviceBrandSpec("Amazfit", listOf("amazfit", "zepp", "helio", "huami"),
-            SourceKind.huami, "huami", canStreamLiveHR = true, isExperimentalTier = true),
+            SourceKind.huami, "huami", canStreamLiveHR = true, isUnlistedTier = true),
         DeviceBrandSpec("Garmin",
             listOf("garmin", "forerunner", "fenix", "vivoactive", "venu", "instinct", "epix", "vivosmart", "hrm"),
-            SourceKind.liveBLE, "garmin", canStreamLiveHR = true, isExperimentalTier = true),
+            SourceKind.liveBLE, "garmin", canStreamLiveHR = true, isUnlistedTier = true),
         DeviceBrandSpec("Oura", listOf("oura"),
-            SourceKind.oura, "oura", canStreamLiveHR = false, isExperimentalTier = true),
+            SourceKind.oura, "oura", canStreamLiveHR = false, isUnlistedTier = true),
         // Shipped generic HR straps — standard 0x180D broadcast, labelled for display only.
         DeviceBrandSpec("Polar", listOf("polar"),
-            SourceKind.liveBLE, "strap", canStreamLiveHR = true, isExperimentalTier = false),
+            SourceKind.liveBLE, "strap", canStreamLiveHR = true, isUnlistedTier = false),
         DeviceBrandSpec("Wahoo", listOf("wahoo", "tickr"),
-            SourceKind.liveBLE, "strap", canStreamLiveHR = true, isExperimentalTier = false),
+            SourceKind.liveBLE, "strap", canStreamLiveHR = true, isUnlistedTier = false),
         DeviceBrandSpec("Coospo", listOf("coospo"),
-            SourceKind.liveBLE, "strap", canStreamLiveHR = true, isExperimentalTier = false),
+            SourceKind.liveBLE, "strap", canStreamLiveHR = true, isUnlistedTier = false),
         DeviceBrandSpec("Scosche", listOf("scosche", "rhythm"),
-            SourceKind.liveBLE, "strap", canStreamLiveHR = true, isExperimentalTier = false),
+            SourceKind.liveBLE, "strap", canStreamLiveHR = true, isUnlistedTier = false),
         DeviceBrandSpec("Magene", listOf("magene"),
-            SourceKind.liveBLE, "strap", canStreamLiveHR = true, isExperimentalTier = false),
+            SourceKind.liveBLE, "strap", canStreamLiveHR = true, isUnlistedTier = false),
     )
 
     /** The brand whose advertised name matches, or null if unrecognised. Diacritic-folded (NFD + strip
@@ -70,7 +70,7 @@ object DeviceBrandCatalog {
         return all.firstOrNull { spec -> spec.nameTokens.any { n.contains(it) } }
     }
 
-    /** The row for a known brand string ("Amazfit", …), or null. Lets the typed `ExperimentalBrand` derive
+    /** The row for a known brand string ("Amazfit", …), or null. Lets the typed `UnlistedBrand` derive
      *  its facts (capability/routing) from this table rather than re-declaring them. */
     fun specForBrand(brand: String): DeviceBrandSpec? = all.firstOrNull { it.brand == brand }
 

@@ -194,8 +194,8 @@ extension WhoopStore {
     /// summing `byteSize`, and DELETE every row once the running total exceeds the cap —
     /// i.e. drop the OLDEST raw. Raw is transient working data, not an archive: the decoded
     /// streams are persisted BEFORE the raw batch is enqueued (Collector E2 invariant), so
-    /// dropping the oldest raw never loses a decoded metric. Without this an experimental
-    /// capture toggle could grow local storage without bound (a 5/MG user saw 19 GB).
+    /// dropping the oldest raw never loses a decoded metric. Without this a raw-capture
+    /// toggle could grow local storage without bound (a 5/MG user saw 19 GB).
     ///
     /// - Parameters:
     ///   - now: Current unix-second timestamp used to compute the synced-aging cutoff.

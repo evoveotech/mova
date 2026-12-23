@@ -92,7 +92,7 @@ class StressPersonalBaselineSurfaceTest {
         assertTrue(
             "Stress detail must pass the selected personal-baseline preference",
             Regex("DaytimeStressMode\\.selected\\([\\s\\S]*?personalBaseline:\\s*" +
-                "PuffinExperiment\\.stressPersonalBaselineEnabled")
+                "PuffinFlags\\.stressPersonalBaselineEnabled")
                 .containsMatchIn(detail),
         )
         assertTrue(
@@ -111,7 +111,7 @@ class StressPersonalBaselineSurfaceTest {
                 "$name must pass the selected personal-baseline preference",
                 Regex(
                     "StressDayCurve\\.today\\([\\s\\S]*?" +
-                        "personalBaseline:\\s*PuffinExperiment\\.stressPersonalBaselineEnabled",
+                        "personalBaseline:\\s*PuffinFlags\\.stressPersonalBaselineEnabled",
                 ).containsMatchIn(body),
             )
         }

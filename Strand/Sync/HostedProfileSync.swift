@@ -37,12 +37,14 @@ final class HostedProfileSync {
     /// (shared so a 401 refreshes the token once for the whole pass); when nil a
     /// client is built from the persisted session so sign-in paths without a
     /// store instance can still run the cycle.
-    func syncNow(http: SyncHttpClient? = nil) async {
-        guard !passInFlight else { return }
+    func syncNow(http: SyncHttpClient? = nil) async -> String? {
+        guard !passInFlight else { return "Sync already in progress" }
         passInFlight = true
         defer { passInFlight = false }
-        guard let profile, auth.isConfigured else { return }
-        guard let client = http ?? makeClient() else { return }
+        guard let profile, auth.isConfigured, let client = http ?? makeClient() else {
+            return "Profile sync unavailable"
+        }
+        let accountID = auth.userId
 
         // §3.1: refresh the account-level facts the provider chip and verify card
         // cache beside the tokens (e.g. a second provider linked on another
@@ -59,12 +61,17 @@ final class HostedProfileSync {
             // the PUT below is the first-device bootstrap (§4).
             let remote = try await client.fetchProfile()
                 ?? ProfileDocument(fields: ProfileFields(), fieldTimestamps: [:], updatedAt: 0)
+            guard auth.isConfigured, auth.userId == accountID else { return "Session changed" }
             let merged = ProfileMerge.merge(local: profile.syncDocument(), remote: remote)
             profile.apply(merged)
-            try await client.putProfile(merged)
+            let stored = try await client.putProfile(merged)
+            guard auth.isConfigured, auth.userId == accountID else { return "Session changed" }
+            // The server owns a tie (including legacy fields with no edit stamp).
+            // Preserve newer device edits made while the PUT was outstanding.
+            profile.apply(ProfileMerge.merge(local: stored, remote: profile.syncDocument()))
+            return nil
         } catch {
-            // Offline / 5xx / decode failure — leave the local profile as the
-            // surviving authority; the next pass merges and retries the PUT.
+            return SyncCoordinator.diagnostic(error)
         }
     }
 

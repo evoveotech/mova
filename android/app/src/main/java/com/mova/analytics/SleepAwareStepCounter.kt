@@ -78,7 +78,7 @@ object SleepAwareStepCounter {
         aux: List<V18AuxRow> = emptyList(),
     ): Int? = count(samples, sleepSessions, gravity, aux).totalTicks.takeIf { it > 0 }
 
-    /** Detailed form intended for the Test Centre/shadow trace. */
+    /** Detailed form intended for the diagnostics trace. */
     fun count(
         samples: List<StepSample>,
         sleepSessions: List<DetectedSleep>,

@@ -238,7 +238,7 @@ internal enum class VitalCaptionMode {
  *
  * #103/queue-11a: [spo2CandidateByDay] carries the nightly SpO₂ candidate mean per day — WHOOP's
  * `spo2_candidate_82` (70–100), or an Oura owner's ceiling@100 `0x6F` mean (device-conditional, see
- * IntelligenceEngine) — loaded from the "spo2_candidate" metricSeries key when the experimental
+ * IntelligenceEngine) — loaded from the "spo2_candidate" metricSeries key when the opt-in
  * display toggle is ON. When the selected day has no calibrated `spo2Pct` but DOES have a candidate,
  * the Blood O₂ tile falls back to the candidate with an "estimate" caption. [spo2ToggleOn]
  * distinguishes "toggle ON, no estimate yet" from "toggle OFF" so the missingCaption can tell the
@@ -360,7 +360,7 @@ internal fun vitalsFor(
         Vital(
             key = "spo2", label = uiString(R.string.l10n_health_screen_blood_o_9bf5ed9b), unit = "%",
             // #103: fall back to the spo2_candidate_82 strap estimate when no calibrated spo2Pct exists
-            // and the experimental display toggle is ON (candidate map is non-empty). The candidate is
+            // and the opt-in display toggle is ON (candidate map is non-empty). The candidate is
             // an unverified strap-computed value (split cross-device evidence), so it ships behind a
             // default-off toggle and is labelled "estimate" — never fed into a downstream gate.
             // The condition is EXACTLY the Raw SpO₂ tile's own value expression (`d?.let(spo2RawMean)`,

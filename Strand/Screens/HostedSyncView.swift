@@ -78,7 +78,7 @@ struct HostedSyncView: View {
         .sheet(isPresented: $showChangePassword) { changePasswordSheet }
     }
 
-    // MARK: - Header (mirrors DiagnosticsSheet)
+    // MARK: - Header
 
     private var header: some View {
         HStack(spacing: 12) {
@@ -372,12 +372,28 @@ struct HostedSyncView: View {
                         .font(StrandFont.caption)
                         .foregroundStyle(StrandPalette.textTertiary)
                 }
+                if let status = store.profileSyncStatus {
+                    Text(status).font(StrandFont.caption)
+                }
                 if let summary = store.lastSummary {
                     let up = summary.uploaded.values.reduce(0, +)
                     let down = summary.pulled.values.reduce(0, +)
                     Text("\(up) uploaded · \(down) pulled\(summary.errors.isEmpty ? "" : " · \(summary.errors.count) table errors")")
                         .font(StrandFont.caption)
                         .foregroundStyle(summary.errors.isEmpty ? StrandPalette.textSecondary : StrandPalette.statusWarning)
+                    // The coordinator catches per-table failures into strings — show them verbatim
+                    // (capped) so a failing table is diagnosable, not just a count.
+                    ForEach(Array(summary.errors.prefix(3)), id: \.self) { entry in
+                        Text(entry)
+                            .font(StrandFont.caption)
+                            .foregroundStyle(StrandPalette.textTertiary)
+                            .textSelection(.enabled)
+                    }
+                    if summary.errors.count > 3 {
+                        Text("+ \(summary.errors.count - 3) more")
+                            .font(StrandFont.caption)
+                            .foregroundStyle(StrandPalette.textTertiary)
+                    }
                 }
                 MovaButton("Sync now", systemImage: "arrow.triangle.2.circlepath", kind: .primary, fullWidth: true) {
                     Task { _ = await store.syncNow() }

@@ -4,7 +4,7 @@ MOVA — Evoveo Tech internal release history.
 
 ## What to expect
 
-- **Independent, and experimental.** Treat MOVA as a capable work-in-progress rather than a finished
+- **Independent, and still in progress.** Treat MOVA as a capable work-in-progress rather than a finished
  product.
 - **WHOOP 4.0 is the supported path.** It is tested and works end to end. WHOOP 5.0/MG is newer: live
  heart rate works today, but deeper metrics (recovery, strain, sleep) for 5/MG are still being
@@ -91,7 +91,7 @@ had been claiming slightly more than they could attribute now say only what they
  early, and the ring's final pass no longer loses to an older one.
 - **A read crossing wake keeps the daytime beats (#2624),** chosen per hour so a
  day-wide read does not swap channels.
-- **Experimental all-day heart rate and HRV** holds its daytime arming for the learned night rather than
+- **Early: all-day heart rate and HRV** holds its daytime arming for the learned night rather than
  for every screen-off (#2412).
 
 **Charge**
@@ -297,7 +297,7 @@ A feature-and-accuracy release on top of 9.0.1.
 
 - **"Optimal strain reached" notification (#593).** Opt in and MOVA buzzes once when your day's effort lands in the optimal range for your recovery. Off by default; it only fires for the day you're actually building, never for a backfilled past day.
 - **Strap pack voltage in Devices (#592).** Alongside the battery percent, MOVA now shows the strap's measured pack voltage — a truer read of remaining charge than the percentage alone.
-- **Faster history sync (experimental, #533).** New opt-in toggles ask the strap for a higher-priority connection and a faster radio mode during a history offload, so a deep backlog drains in fewer, quicker syncs. Off by default while it's being proven out.
+- **Faster history sync (opt-in, #533).** New opt-in toggles ask the strap for a higher-priority connection and a faster radio mode during a history offload, so a deep backlog drains in fewer, quicker syncs. Off by default while it's being proven out.
 - **Recompute a sleep you deleted (#526).** Removing a bad sleep window no longer leaves a hole — you can ask MOVA to recompute the night from the raw stream.
 
 **Fixed**
@@ -381,9 +381,9 @@ review turned up. Everything runs on your own device, offline, no account.
 - **Numeric journal entries.** A journal item can hold a number with a unit (caffeine in mg, alcohol
  in units) instead of only yes or no, and those numbers feed the what-moves-your-recovery ranking.
  Items group into sections, and a custom item renames without losing its history.
-- **Band sleep state (beta).** For WHOOP 5.0 and MG, the band's own sleep-state signal now reaches a
+- **Band sleep state (early).** For WHOOP 5.0 and MG, the band's own sleep-state signal now reaches a
  track in the Deep Timeline and a column in the raw sensor export, and it can gently confirm the
- on-device sleep detection. Beta because the codes are still being confirmed against real nights,
+ on-device sleep detection. Early because the codes are still being confirmed against real nights,
  so it never overrides your derived sleep.
 - **Delete a sleep and it stays gone.** Deleting a detected sleep now keeps it from returning on the
  next sync, with an undo. A hand-edited nap you delete just goes away quietly, since there is
@@ -443,7 +443,7 @@ refreshed Italian. Reimplemented under the project.
 ## 7.7.0: smoother (especially on Mac), an Oura live-HR fix, and a big pile of improvements (all platforms)
 
 - **Smoother, especially on Mac.** The long freeze some people hit when opening the app or the Insights tab should be gone, and after a sync Charge and Rest now catch up to the latest night instead of sometimes sticking on an older one.
-- **Oura ring (beta): live heart rate again.** Live heart rate from the ring had stopped coming through; it streams again now. The file import accepts more export shapes, and the ring is easier to find when adding a device.
+- **Oura ring (early): live heart rate again.** Live heart rate from the ring had stopped coming through; it streams again now. The file import accepts more export shapes, and the ring is easier to find when adding a device.
 - **A workout in progress on Today.** A live "workout in progress" card taps straight through to the live view.
 - **WHOOP 4.0 data shows sooner.** While the strap is still building history, the screens show what has banked so far instead of looking empty, and steps can show still / walking / running.
 - **Pinch to zoom the heart rate (iPhone).** Pinch and drag the Today heart-rate chart to look closer at any part of the day.
@@ -456,7 +456,7 @@ You told us the home screen and sleep cards felt laggy, so this is a top-to-bott
 
 - **Scrolling is much smoother on every screen, all platforms.** Charts and rings now cache their drawing instead of redrawing on every frame, long screens build only what is actually on screen, and the home screen no longer redraws itself on every heartbeat.
 - **The analytics stopped thrashing your phone's memory.** The sleep and scoring engines were re-crunching the same nights over and over; now each night is worked out once and reused, so the app stays quieter and faster while it scores.
-- **Fixed the Sleep V2 crash (#707).** With the experimental sleep staging on, the app could get choppy and then crash on Android while scrolling back through previous nights: the V2 staging never trimmed each night down to that night and redid the same heavy windowed maths a million times, so it ran the phone out of memory. Fixed by clipping each night's data to that night before staging, doing the windowed maths in a single pass, and collapsing the sleep cards' accessibility tree. Your sleep numbers are unchanged.
+- **Fixed the Sleep V2 crash (#707).** With the V2 sleep staging on, the app could get choppy and then crash on Android while scrolling back through previous nights: the V2 staging never trimmed each night down to that night and redid the same heavy windowed maths a million times, so it ran the phone out of memory. Fixed by clipping each night's data to that night before staging, doing the windowed maths in a single pass, and collapsing the sleep cards' accessibility tree. Your sleep numbers are unchanged.
 - **The day no longer jumps when you come back to the app** (the Rest graph now matches the Rest score, and the sleep arrows say something useful when there is no earlier night stored yet) (#614).
 - **New Settings toggle to turn off the day-cycle background** (#698).
 
@@ -464,7 +464,7 @@ You told us the home screen and sleep cards felt laggy, so this is a top-to-bott
 
 A fast follow-up to 7.0.0.
 
-- **The experimental sleep staging (V2) toggle now actually works.** It was only re-staging nights you had edited; flip it on and every detected night is re-staged from now on (#690).
+- **The sleep staging (V2) toggle now actually works.** It was only re-staging nights you had edited; flip it on and every detected night is re-staged from now on (#690).
 - **Step-estimate calibration unsticks.** WHOOP 4.0 step calibration sat on "need more days" forever because it read your phone steps from the wrong place; it now accumulates properly (#693).
 - **Manual workouts record on WHOOP 5/MG.** Starting a workout from the Workouts tab now holds the live heart-rate stream open, so it captures HR and saves instead of logging nothing (#681).
 - **No more nonsense HRV headline.** An imported HRV measured a different way (e.g. an Oura ring's SDNN vs your strap's RMSSD) no longer renders a wild "210% over baseline" line (#696).
@@ -481,7 +481,7 @@ The biggest MOVA release yet.
 - **A complete redesign.** Every screen rebuilt around a clean Apple-Fitness-meets-WHOOP look: flat colour rings for Charge/Effort/Rest, a living day-cycle scene behind Today, SF Pro + rounded numbers, borderless cards, pip bars in place of gauges, a green brand mark (gold dropped), a customisable Today, and a softly-glowing header while recording. Same on iPhone, Mac and Android, light or dark.
 - **Hydration tracking (new, opt-in).** A local water log with a daily goal that adapts to your sex and the day's Effort. Tap Sip/Cup/Bottle. Settings → Features. (#685)
 - **Automatic workout detection (new, opt-in).** Spots a probable workout from sustained elevated heart rate after a sync and offers a non-destructive "save it?" card; it never auto-creates a session. Settings → Features. (#683)
-- **Experimental sleep staging V2 (opt-in).** A new cardiorespiratory recipe that recovers Deep and REM better, especially on nights the default stager flattened to "light." Settings → Experimental (Android: Diagnostics).
+- **Sleep staging V2 (opt-in).** A new cardiorespiratory recipe that recovers Deep and REM better, especially on nights the default stager flattened to "light." Settings → Advanced (Android: Diagnostics).
 - **Sleep marks.** Log your own bedtime/wake boundaries from the Sleep screen or a strap double-tap; logging only, never moves the detected night. (#461)
 - **Sleep + recovery tune-ups** reimplemented and verified from PRs: steadier resting-HR floor (#686), motion-weighted step calibration (#682), a 0%-REM-night diagnostic (#688), and side-by-side resting-HR logging (#691).
 - **Fixes:** the "fully charged" battery alert now clears itself (#514), Rest derives from the selected day (#614), Hevy imports respect your device timezone (#649), a WHOOP-4 bond-loop reconnect guide (#617), a "remove all Apple Health data" button (#616), the iOS Today top bar no longer hides under the status bar (#611), the Android HR chart updates live as samples land (#605), cross-source workout dedup (#687), backfill diagnostics for stalled history (#601), and a round of Mac chrome polish.
@@ -515,7 +515,7 @@ A large update built straight from the open board: one big new feature plus a wa
 - **Tighter sleep dates (#547):** a WHOOP with a wandering internal clock could re-send records stamped with wrong dates and scramble which night was which. MOVA now checks every record against the strap's own data range and drops the impossible ones, while keeping legitimately old history.
 
 **WHOOP 5.0 & sync**
-- A connected 5.0 streaming live HR but offloading no history now honestly says **history sync is experimental on the 5.0** instead of "not connected", and **stops the battery-draining reconnect loop** while it waits (#580).
+- A connected 5.0 streaming live HR but offloading no history now honestly says **history sync is limited on the 5.0** instead of "not connected", and **stops the battery-draining reconnect loop** while it waits (#580).
 - The Mac now explains that **R22 deep data needs an iPhone or Android** — a Mac structurally can't form the encrypted bond a 5/MG needs (#587).
 
 **Storage, steps, notifications**
@@ -639,8 +639,8 @@ The biggest release yet. MOVA started as a way to read your own WHOOP over Bluet
 **Broadcast out**
 - **MOVA as a heart-rate sensor.** Turn on Broadcast in Data Sources and MOVA re-shares your strap's live heart rate as a standard Bluetooth HR sensor, so a treadmill, Zwift, Peloton or any fitness app can read it. Local Bluetooth only, nothing leaves your device. Off by default.
 
-**Experimental: more bands (help us test)**
-- **New Experimental tier in Add a device.** A clearly-labeled section lists Amazfit / Zepp (including Helio), Xiaomi Mi Band, Garmin watches, and Oura rings. Best-effort, opt-in, and honest about what they can actually do. None of them ever makes up a number.
+**More bands (help us test)**
+- **New best-effort tier in Add a device.** A clearly-labeled section lists Amazfit / Zepp (including Helio), Xiaomi Mi Band, Garmin watches, and Oura rings. Best-effort, opt-in, and honest about what they can actually do. None of them ever makes up a number.
 - **Amazfit / Zepp and Mi Band:** live heart rate over the standard profile where the band exposes it, otherwise the documented custom Huami characteristic. Bands that need a pairing handshake we can't do yet say so plainly and point you at file import, instead of faking a reading.
 - **Garmin:** turn on Broadcast Heart Rate on the watch and it shows up like a normal strap. We walk you through it.
 - **Oura:** the ring is proprietary and only syncs to the Oura app, so there's no open live stream. MOVA scans for it and checks its services so you can see we looked, then points you at file import.
@@ -861,7 +861,7 @@ limits.
  **never leave your device**; because MOVA is an independent app you run yourself (not a healthcare
  provider) it is **not "HIPAA-covered"** — the protection is that the data is local-only and yours. Always
  rely on your doctor or pharmacist to interpret results. Open **Health → Lab Book**.
-- **Rhythm (experimental) — a picture of your beat-to-beat timing.** On *every* strap (4.0 and 5/MG), MOVA
+- **Rhythm (early) — a picture of your beat-to-beat timing.** On *every* strap (4.0 and 5/MG), MOVA
  can draw a **Poincaré scatter** of your beat-to-beat intervals with plain descriptive stats (SD1, SD2,
  the SD1:SD2 ratio) and a calm categorical read — *Rhythm — steady* / *Some occasional extra or skipped
  beats* / *Your rhythm varied more than usual*. **It is a visualisation, not a verdict: not an ECG, not a
@@ -879,7 +879,7 @@ limits.
  offline everywhere else.
 
 **Honest, as ever.** WHOOP 4.0 is the supported path; deeper 5/MG metrics are still being figured out.
-Skin-temp estimates, resonance detection, the haptic-paced wake, and Rhythm are explicitly experimental
+Skin-temp estimates, resonance detection, the haptic-paced wake, and Rhythm are explicitly early-stage
 build over a week or two of wear. Nothing here is medical; nothing is a diagnosis; nothing leaves your
 device. Internal data keys are unchanged, so years of history and every import keep working. Engines are
 unit-tested with Swift↔Kotlin parity locked across macOS, iOS and Android.
@@ -897,7 +897,7 @@ unit-tested with Swift↔Kotlin parity locked across macOS, iOS and Android.
 - **Fixed WHOOP-import day shift (Android).** Importing a WHOOP export could file a night's sleep on
  the wrong day (a day early) and split it across two days — it now keys to the correct wake-day.
 - **Honest Smart-alarm wording (iPhone/Mac).** The Smart-alarm card now states up front that a
- strap-driven wake is experimental and unverified on WHOOP 4.0 / 5/MG — keep a backup alarm.
+ strap-driven wake is unverified on WHOOP 4.0 / 5/MG — keep a backup alarm.
 - **iPhone sideload fix.** The AltStore/SideStore source no longer fails with "given data not valid
  JSON" — the install docs and source pointed at the dead GitHub host; they now use noop.fans.
 
@@ -954,11 +954,11 @@ unit-tested with Swift↔Kotlin parity locked across macOS, iOS and Android.
 - **Fixed:** a workout's calories rendered with a trend arrow that read as a minus sign ("-874 kcal");
  plain magnitudes now show no arrow. (.)
 - **Fixed:** tapping a metric in Explore on iPhone no longer flashes the detail and bounces back. (#38.)
-- **Cleaner Settings on a WHOOP 4.0** — the 5/MG-only experimental controls are hidden when you're on a
+- **Cleaner Settings on a WHOOP 4.0** — the 5/MG-only opt-in controls are hidden when you're on a
  4.0 (model detected automatically). (#22.)
 - **Faster overnight catch-up** — after the phone's been off, a strap that drip-feeds its history drains
  back-to-back instead of stalling between chunks. (#25.)
-- **Bounded local storage** — experimental raw-capture buffers are now size-capped. (#27.)
+- **Bounded local storage** — raw-capture buffers are now size-capped. (#27.)
 - **Apple Health body composition** — MOVA reads weight, body-fat %, lean mass and BMI on iPhone. (#20.)
 - Fixed the misleading "turn on 5/MG raw capture" message a WHOOP 4.0 user could get stuck on. (
  — #32.)
@@ -1019,7 +1019,7 @@ unit-tested with Swift↔Kotlin parity locked across macOS, iOS and Android.
 
 ## 4.5.2 — Honest labelling for WHOOP 5/MG deep-data diagnostics (all platforms)
 
-- **Corrected the experimental R22 "deep data" telemetry wording (#494).** The diagnostic used to announce *"Deep data is flowing — N R22 packets this session. Please share your strap log!"* (green, celebratory) when it saw `type-0x2F` frames outside our own history sync. #494 established those frames are **historical-offload data** — typically a SECOND BLE client pulling the strap's backlog over the shared notify channel (the burst scales with backlog time, not wall-clock) — and that the `enable_r22_*` SET_CONFIG sequence (accepted 15/15) starts **no** separate live stream; `type-0x2F` is only ever the historical offload (confirmed across #344's v20/v21 captures too). The counter, the strap-log lines, and the Settings text now describe them accurately as historical-offload frames rather than a live-stream "unlock", so nobody is sent chasing a stream that isn't there. **Purely a labelling/doc change — no behaviour difference** (the flag-ACK counting and the trailing-offload cooldown are untouched). Swift + Android.
+- **Corrected the R22 "deep data" telemetry wording (#494).** The diagnostic used to announce *"Deep data is flowing — N R22 packets this session. Please share your strap log!"* (green, celebratory) when it saw `type-0x2F` frames outside our own history sync. #494 established those frames are **historical-offload data** — typically a SECOND BLE client pulling the strap's backlog over the shared notify channel (the burst scales with backlog time, not wall-clock) — and that the `enable_r22_*` SET_CONFIG sequence (accepted 15/15) starts **no** separate live stream; `type-0x2F` is only ever the historical offload (confirmed across #344's v20/v21 captures too). The counter, the strap-log lines, and the Settings text now describe them accurately as historical-offload frames rather than a live-stream "unlock", so nobody is sent chasing a stream that isn't there. **Purely a labelling/doc change — no behaviour difference** (the flag-ACK counting and the trailing-offload cooldown are untouched). Swift + Android.
 
 ## 4.5.1 — Sleep: keep real nights when the strap comes off (all platforms)
 
@@ -1070,7 +1070,7 @@ unit-tested with Swift↔Kotlin parity locked across macOS, iOS and Android.
 
 - The shareable Trends report (**Trends → Export**) now includes **Respiratory rate** and **Skin temperature** — two more rows measured from the strap, alongside HRV, Resting HR, Sleep, Recovery and Strain. Each shows its average, min/max with the day it fell on, daily trend and a per-day sparkline over the window you pick. Respiratory rate treats a **rising** trend as *"worth a look"* (a higher resting breathing rate can signal illness or strain — lower is the calmer read). **Skin temperature is shown as the signed deviation from your own baseline** (e.g. `+0.3 °C`), and deliberately carries **no good/bad verdict** — a move in either direction can matter, so the report states the direction and lets you read it. The "How to read this" legend now lists both as measured. *(Workouts and stress in the report are still tracked as the next follow-ups.)*
 
-## 4.2.8 — Double-tap to log a sleep mark (iPhone & Mac, experimental)
+## 4.2.8 — Double-tap to log a sleep mark (iPhone & Mac, early)
 
 - A new double-tap action: **"Log a sleep mark."** Set it under **Settings → Automations** (the strap double-tap action), and a double-tap on your band writes a timestamped `Sleep mark @ 23:42` line into your strap log — with a single confirming buzz — so you can mark bedtime, wake, or a mid-night wake with no screenshots and nothing to remember. The marks ride along in your shareable strap log. This is **Phase 1** (just capturing the marks) — the foundation for tap-driven sleep bounds and personal sleep-stage calibration down the line. *(iPhone & Mac first; Android to follow — its strap double-tap doesn't yet have a configurable action.)*
 
@@ -1170,7 +1170,7 @@ A fix release following a full code review of the v4 line.
  Mac, iPhone and Android.com/Evoveo Tech/noop/issues/406)).
 - **Late nights and long lie-ins are captured** — the sleep-detection window was widened so a wake after
  noon isn't cut short.com/Evoveo Tech/noop/pull/425)).
-- **Smart alarm is now honestly flagged experimental.** The strap acknowledges the alarm, but a
+- **Smart alarm is now honestly flagged as unverified.** The strap acknowledges the alarm, but a
  strap-driven wake hasn't been verified firing yet — on WHOOP 4.0 *or* 5/MG — so the app asks you to keep
  a backup alarm while we confirm the exact firmware buzz pattern.com/Evoveo Tech/noop/issues/428)).
 - **Android: rename your WHOOP's Bluetooth name** — brings Android up to the iPhone/Mac feature.
@@ -1210,9 +1210,9 @@ from data you already have, all framed honestly as wellness estimates rather tha
 
 - **Mac & iPhone reconnect on their own.** If your strap briefly dropped out of range, or a connection attempt failed mid-handshake (a weak-signal encrypted handshake on a 5/MG at the edge of range), the app used to sit idle until you reconnected by hand — the disconnect path rescheduled a rescan, but the failed-connect path never did. It now retries on its own with a capped exponential back-off (3s → 6s → 12s … up to 60s) and stops the instant it reconnects. macOS/iOS.
 - **Android: GPS workouts write back to Health Connect.** Workouts tracked in MOVA weren't being saved to Health Connect — the `WRITE_EXERCISE` / `WRITE_DISTANCE` permissions were never declared in the manifest, so the runtime request was silently dropped and nothing was written. Declared them and broadened the writeback gate; existing vitals-only writeback users are re-prompted once for exercise + distance.
-- **Raw sensor export no longer runs out of memory.** The experimental raw-sensor CSV export built the entire file in memory (and then a second full copy) before writing, which could OOM on a busy 24-hour window. Both the Android and Mac/iOS exporters now stream rows straight to the file through a buffer, holding only the data itself.
+- **Raw sensor export no longer runs out of memory.** The raw-sensor CSV export built the entire file in memory (and then a second full copy) before writing, which could OOM on a busy 24-hour window. Both the Android and Mac/iOS exporters now stream rows straight to the file through a buffer, holding only the data itself.
 - **Android: sleep stage breakdown reads cleanly.** Stage-breakdown values under the sleep chart no longer wrap onto a second line and clip against the card edge (#406).
-- **WHOOP 4.0: no phantom deep-data counter.** The experimental deep-data (R22) packet counter is a WHOOP 5/MG concept; it no longer increments on a WHOOP 4.0, where a type-0x2F frame means something else (#346).
+- **WHOOP 4.0: no phantom deep-data counter.** The deep-data (R22) packet counter is a WHOOP 5/MG concept; it no longer increments on a WHOOP 4.0, where a type-0x2F frame means something else (#346).
 - **Protocol reference: 5-class (MAVERICK) command numbers** documented in `docs/PROTOCOL.md` and the protocol schema (`SEND_EVENT_PACKETS`, `SET_AFE_PARAMETERS`, `GET_AFE_PARAMETERS`, plus the MAVERICK clock renumbering). Reference only — MOVA does not send these.
 
 ---
@@ -1230,7 +1230,7 @@ from data you already have, all framed honestly as wellness estimates rather tha
 
 - **A new Devices screen — MOVA reads more than just WHOOP now.** Pair a **standard Bluetooth heart-rate strap** (Polar, Wahoo, Coospo, a Garmin HRM, or the Amazfit Helio's HR broadcast) for **live heart rate + HRV**. The new **Devices** screen (System group) lists what's paired, lets you switch which strap is active, rename, or remove one (with a separate, deliberate "delete this device's data" path). Built on a device registry + a per-day source-ownership rule so **only one strap is ever active at a time and MOVA never mixes or double-counts data from two devices**.
 - **WHOOP stays the priority.** It remains the primary, fully-supported band; other straps are an early, opt-in addition that stream live HR + HRV only (not WHOOP's deeper sleep/recovery/strain). The generic-strap path is fully isolated from the WHOOP BLE path — with no strap paired, behaviour is byte-identical to before, so WHOOP users are completely unaffected.
-- **Early and experimental.** This is the first build that talks to non-WHOOP straps; the live connection is still being proven on real hardware. The Devices screen, pairing flow and data isolation are verified (and the iPhone/Mac screen is render-checked), but the live radio handshake needs real straps to confirm — pair one and let us know. Cross-platform (iPhone, Mac, Android).
+- **Early, and still being proven.** This is the first build that talks to non-WHOOP straps; the live connection is still being proven on real hardware. The Devices screen, pairing flow and data isolation are verified (and the iPhone/Mac screen is render-checked), but the live radio handshake needs real straps to confirm — pair one and let us know. Cross-platform (iPhone, Mac, Android).
 
 ---
 
@@ -1297,7 +1297,7 @@ A maintenance release with no user-facing behaviour change.
 
 A large wave of fixes, each independently verified and reimplemented under the project.
 
-- **Smart alarm now re-arms daily (all platforms):** a continuously-connected strap keeps waking you past the first morning instead of firing once and going silent. On WHOOP 5/MG the strap firmware alarm stays gated behind the Experimental toggle until it's confirmed.
+- **Smart alarm now re-arms daily (all platforms):** a continuously-connected strap keeps waking you past the first morning instead of firing once and going silent. On WHOOP 5/MG the strap firmware alarm stays gated behind the opt-in toggle until it's confirmed.
 - **More honest numbers:** workout calories count sparse (WHOOP 5/MG) heart-rate streams correctly without over-counting your whole day; heart-rate zones are no longer inflated by an off-wrist gap; daytime stress no longer false-alarms from overnight sleep; the recovery baseline reads imported data cleanly.
 - **Bluetooth & live HR:** WHOOP 5/MG keeps decoding correctly after iOS relaunches the app in the background (#378); the Lock-Screen / Dynamic-Island live HR ends on disconnect instead of freezing a stale number (#386).
 - **Safer data:** a failed import keeps your existing data instead of risking an empty database (#383); the AI Coach never sends a key saved for one provider to a different one (#385).
@@ -1372,7 +1372,7 @@ A complete, ground-up redesign of all three apps. Deep-navy surfaces, a warm gol
 
 ## 2.18.0 — Export your raw sensor data (CSV)
 
-- **New (experimental):** a Settings **Export raw sensor data (CSV)** button dumps the decoded per-sample streams MOVA stores (heart rate, R-R, accelerometer, motion/step counter, SpO2/PPG, events) for the last 24h as a plain CSV — for prototyping your own sleep / activity / VBT algorithms on real data, no BLE coding. On-device only.
+- **New (opt-in):** a Settings **Export raw sensor data (CSV)** button dumps the decoded per-sample streams MOVA stores (heart rate, R-R, accelerometer, motion/step counter, SpO2/PPG, events) for the last 24h as a plain CSV — for prototyping your own sleep / activity / VBT algorithms on real data, no BLE coding. On-device only.
 
 ---
 
@@ -1584,7 +1584,7 @@ A complete, ground-up redesign of all three apps. Deep-navy surfaces, a warm gol
 - **Fixed (Mac):** the sidebar and the Settings strap card could disagree about your connection — one saying
  "Connecting…" while the other said "Connected" for the same state. They now share one source.
 . (#266)
-- **Fixed (Mac & iPhone):** the experimental WHOOP 5/MG deep-data unlock now requires the full encrypted bond.
+- **Fixed (Mac & iPhone):** the WHOOP 5/MG deep-data unlock now requires the full encrypted bond.
  A live-HR-only link (strap still owned by the official app) can't carry the unlock, so the button waits for
  a real bond and tells you to free the strap from the official app first. (#269)
 - **New (Android):** the "Start a workout" sport list shows a scrollbar so you can tell it scrolls, and adds
@@ -1739,12 +1739,12 @@ A large batch of fixes from reported issues.
 - **Fixed (WHOOP 4.0):** an empty history sync now reliably surfaces the charge-to-100% guidance instead
  of silently showing nothing. (#214)
 - **Fixed (Mac):** the on-device store stays in the app's sandbox container, with a one-time migration.
-- **Fixed (WHOOP 5/MG):** the experimental deep-data telemetry no longer miscounts a trailing history
+- **Fixed (WHOOP 5/MG):** the deep-data telemetry no longer miscounts a trailing history
  frame as a live deep packet.
 
 ## 2.6.10 — WHOOP 5/MG deep data: live confirmation it's working
 
-- **New (iPhone & Android, experimental):** the WHOOP 5/MG **deep-data (R22)** section now shows **live
+- **New (iPhone & Android, early):** the WHOOP 5/MG **deep-data (R22)** section now shows **live
  confirmation** of what the strap is doing — "**strap accepted 15/15 R22 flags**" the moment you send
  the enable sequence, plus a **count of deep packets** if the strap starts streaming them. You can see
  whether it's working without reading a log. A real 5/MG accepting the full sequence is now
@@ -1782,10 +1782,10 @@ A large batch of fixes from reported issues.
 
 ## 2.6.5 — Broadcast your heart rate to Garmin, Zwift and gym kit
 
-- **New (iPhone & Android, experimental):Broadcast heart rate** — your WHOOP 5.0/MG can now
+- **New (iPhone & Android, early): Broadcast heart rate** — your WHOOP 5.0/MG can now
  advertise its heart rate as a standard Bluetooth HR sensor (`0x180D`), so a Garmin (Edge/watch),
  Zwift, Peloton or a gym machine can read it directly during a workout. Turn it on under
- **Settings → Experimental**; it's opt-in and reversible (it writes the strap's
+ **Settings → Advanced**; it's opt-in and reversible (it writes the strap's
  `whoop_live_hr_in_adv_ind_pkt` flag), and re-applied on each connection. WHOOP 5.0/MG only — a Mac
  can't write to a 5/MG. (#181)
 
@@ -1835,15 +1835,15 @@ A large batch of fixes from reported issues.
  and consistency. Renamed from Recovery / Strain / Sleep and put on one consistent 0–100 axis; imported
  WHOOP history is rescaled to match. Honest approximations, **not** WHOOP's scores.
 
-## 2.5.0 — Experimental: unlocking WHOOP 5.0/MG deep data
+## 2.5.0 — Unlocking WHOOP 5.0/MG deep data
 
-- **New (Mac, iOS and Android — experimental, opt-in):** a **WHOOP 5.0/MG "deep data" unlock** under
- **Settings → Experimental**. 5/MG straps give a fresh third-party app only live heart rate; the official
+- **New (Mac, iOS and Android — opt-in):** a **WHOOP 5.0/MG "deep data" unlock** under
+ **Settings → Advanced**. 5/MG straps give a fresh third-party app only live heart rate; the official
  app switches on the deeper streams (high-rate HR + motion + history) by writing a set of **feature
  flags**. MOVA can now send that exact, documented sequence to your strap —
  one button, only when the strap is **worn and bonded**. It does write to the strap, but it's
  **reversible** (it only changes which data the strap emits) and is the same thing the official app does.
- Experimental: it may do nothing on your firmware yet. If you own a 5/MG, turning it on and sharing your
+ Heads-up: it may do nothing on your firmware yet. If you own a 5/MG, turning it on and sharing your
  strap log on [#174](https://github.com/Evoveo Tech/noop/issues/174) is exactly what we need to finish 5.0/MG
  support. **iPhone/Android only** — a Mac can't write to a 5/MG. Built on public protocol research.
 
@@ -2041,7 +2041,7 @@ than it got) and 's logs on #156:
  session was often saved showing ~1 kcal and no strain — now, once your strap offloads the heart rate
  it banked during the session, MOVA re-scores that workout from the fuller data (conservatively:
  well-scored workouts are left untouched, and a still-sparse window is a no-op). (#137)
-- **Developer (iOS):** the experimental iOS app target is now folded into `main` and builds against
+- **Developer (iOS):** the iOS app target is now folded into `main` and builds against
  current code (app shell, WidgetKit + Live Activity, two-way HealthKit, App Intents), with a CI job
  compiling both the macOS and iOS targets on every change. iOS remains **build-from-source only** —
  there is no App Store / TestFlight build, because that would require a non-anonymous Apple Developer
@@ -2200,8 +2200,8 @@ than it got) and 's logs on #156:
 - **New (Android):** start a workout straight from the **Workouts** screen, not only from Live — the
  same searchable sport picker and GPS toggle, with a compact running banner and an **End** button
  while a session is in progress.
-- **Changed (Android):** the **Smart alarm** now says plainly that it's experimental, and that a
- WHOOP 5/MG only arms it when **Experimental mode** is on — so your wake time is no longer silently
+- **Changed (Android):** the **Smart alarm** now says plainly that it's unverified, and that a
+ WHOOP 5/MG only arms it when **the opt-in protocol probes** are on — so your wake time is no longer silently
  saved against a strap that was never armed. Keep a backup alarm until you've confirmed it wakes you.
 
 ---
@@ -2371,7 +2371,7 @@ full build-verify (Android suite green, both Swift packages + the macOS app targ
  + day-key-set-inside-the-grant-callback bug found in review, so the once-per-day limit holds even if
  notifications were declined.
 - **5/MG firmware alarm** (Mac): byte-identical to the hardware-confirmed Android rev-4 golden frame.
- **Experimental on WHOOP 5/MG** — arming is ACKed on hardware, a strap-driven wake-fire has not been
+ **On WHOOP 5/MG, still unverified** — arming is ACKed on hardware, a strap-driven wake-fire has not been
  captured yet; the smart-alarm card now says so. WHOOP 4 path byte-for-byte unchanged.
 - **Cleanup**: removed the dead "light-sleep window" stepper (stored but never read — no wake-window
  watcher exists) and `Tools/translate-de.py` now pins UTF-8 (a Windows run had mojibaked the umlauts).
@@ -2451,10 +2451,10 @@ Reviewed part-by-part against current main + the objectivity discipline. **Adopt
  sets the `overallLoop` byte to 1, but our shipped golden frame
  (`…0113012f98…00…`, harshavin hardware-confirmed) has it **0**. The buzz already works; changing a
  proven payload for a refactor is regression risk for zero user value. Kept our inline buzz.
-- **5/MG firmware alarm (MODIFIED — experimental-gated):** adopted `AlarmPayload` (`SET_ALARM_TIME`
+- **5/MG firmware alarm (MODIFIED — opt-in-gated):** adopted `AlarmPayload` (`SET_ALARM_TIME`
  rev4 + `DISABLE_ALARM` rev2) + byte-exact tests, and wired `armStrapAlarm`/`disableStrapAlarm` for
  5/MG. But the rev4 layout is **unconfirmed on our side** (no captured `STRAP_DRIVEN_ALARM_EXECUTED`)
- and our own notes deferred it — so arming is **gated behind the Experimental probes opt-in**, not
+ and our own notes deferred it — so arming is **gated behind the protocol-probes opt-in**, not
  the plain smart-alarm toggle: a normal user can never rely on an alarm that might silently not fire,
  while opted-in testers can verify it. (`SET_ALARM_TIME`/`DISABLE_ALARM` added to the 5/MG allowlist.)
 - macOS: **version bump only.**
@@ -2666,7 +2666,7 @@ killed standard-0x2A37 live HR).
 
 ## 1.52 — WHOOP 5.0/MG history offload, Android (#78)
 
-- **New (Android, experimental): WHOOP 5.0/MG historical offload** — Android reaches parity with the
+- **New (Android, early): WHOOP 5.0/MG historical offload** — Android reaches parity with the
  Mac, which already had this. A 5/MG can now download its stored history (not just stream live HR),
  which is what feeds recovery / strain / sleep.
 - **The fix that made it actually work.** The 5/MG "puffin" envelope shifts the inner record **+4** vs
@@ -2680,7 +2680,7 @@ killed standard-0x2A37 live HR).
  the 5/MG `send` allow-list (`SEND_HISTORICAL_DATA` + `HISTORICAL_DATA_RESULT`, framed as puffin
  commands), and the 5/MG post-bond offload kick (the CLIENT_HELLO ack now marks the handshake done,
  which gates the offload). A new `Whoop5OffloadTest` pins the type-56 case the original PR's tests missed.
-- **Experimental — please verify on a real strap.** The offsets are cross-confirmed (Swift + Linux tool +
+- **Please verify on a real strap.** The offsets are cross-confirmed (Swift + Linux tool +
  the hardware-anchored +4), but no captured 5/MG HISTORY_END frame exists in-repo, so 5.0/MG owners:
  please report whether your history actually populates end-to-end. Reimplemented (#78); the v1.48–1.51 reliability work (write queue, resubscribe, sync pill,
  family-gated battery) is untouched.
@@ -2956,9 +2956,9 @@ killed standard-0x2A37 live HR).
  **WHOOP 4.0 buzz is byte-for-byte unchanged** (still opcode 79 + its own frame). Awaiting hardware
  confirmation on #48.
 
-## 1.34 — WHOOP 5/MG haptics opcode (experimental, #48)
+## 1.34 — WHOOP 5/MG haptics opcode (early, #48)
 
-- **Experimental (WHOOP 5.0/MG): buzz now sends opcode `0x13`, not the 4.0 `RUN_HAPTICS_PATTERN`
+- **WHOOP 5.0/MG: buzz now sends opcode `0x13`, not the 4.0 `RUN_HAPTICS_PATTERN`
  (79).** Decoding 's real-MG puffin capture showed the strap **rejecting** our
  opcode 79 (`COMMAND_RESPONSE result=0x03`, while every accepted command — toggle-HR `0x03`,
  historical `0x16`/`0x17` — returns `0x01`), and a working third-party 5.0 app fires the buzz with
@@ -3099,9 +3099,9 @@ killed standard-0x2A37 live HR).
  5.0/MG the alarm command is dropped by the `send` guard, same as the buzz, until verified.) The other
  Automations toggles (zone coaching / stress nudge / auto-lock) remain preview-only — a separate follow-up.
 
-## 1.25 — WHOOP 5/MG history offload (experimental) + pairing clarity (Mac)
+## 1.25 — WHOOP 5/MG history offload (early) + pairing clarity (Mac)
 
-- **Added (macOS, experimental): a bonded WHOOP 5/MG strap now runs the historical offload.** Four
+- **Added (macOS, early): a bonded WHOOP 5/MG strap now runs the historical offload.** Four
  interlocking gaps blocked it; all are now fixed, scoped strictly to `.whoop5` (WHOOP 4.0 byte-for-byte
  unchanged): (1) `connectHandshakeDone` is set after the 5/MG bond + notify-subscribe, behind a new
  `whoop5SessionStarted` once-guard that mirrors the WHOOP4 ack-storm guard (so the per-chunk acks
@@ -3266,11 +3266,11 @@ killed standard-0x2A37 live HR).
 
 ## 1.15 — WHOOP 5/MG: the wrist buzz works
 
-- **The haptic buzz now fires on WHOOP 5.0/MG (experimental), both platforms.** confirming live
+- **The haptic buzz now fires on WHOOP 5.0/MG (early), both platforms.** confirming live
  HR on v1.13 proved a 5/MG strap acts on MOVA's puffin-framed commands — so the buzz
  (`RUN_HAPTICS_PATTERN`) is now allowlisted through the same `puffinCommandFrame` transport that the
  realtime-HR toggle uses, in `send` on both `BLEManager.swift` and `WhoopBleClient.kt`. That powers
- Test buzz, the smart alarm, and any haptic feedback on 5/MG. Still experimental — whether the strap
+ Test buzz, the smart alarm, and any haptic feedback on 5/MG. Still early — whether the strap
  honours that specific command is the unverified part, but the transport is proven and the worst case is
  a no-op (no link teardown observed with the HR toggle). All other commands stay dropped for 5/MG (the
  offload set needs its own verified framing). Battery already worked on 5/MG via the standard `0x2A19`
@@ -3303,7 +3303,7 @@ killed standard-0x2A37 live HR).
  at the WHOOP5 `+4` offsets (HR) — the same hardware-verified decode shipped for macOS in PR #21;
  (4) sends the realtime-HR toggle with **puffin command framing** (`send` dropped every 5/MG command
  before). Verified by unit tests against a real worn-strap frame (HR=98, R-R=[603,587]); the new decode +
- reassembler are covered. Still experimental on 5/MG; WHOOP 4.0 is byte-for-byte unaffected (issue #17/#26).
+ reassembler are covered. Still early on 5/MG; WHOOP 4.0 is byte-for-byte unaffected (issue #17/#26).
 - **Note:** other 5/MG commands (battery poll, haptic buzz) still need their own verified puffin framing
  and remain dropped for now — only the realtime-HR toggle is wired, because it's the one confirmed on
  hardware. So buzz on a 5/MG strap isn't expected to fire yet (issue #28).
@@ -3353,7 +3353,7 @@ killed standard-0x2A37 live HR).
  unacknowledged (`WRITE_TYPE_NO_RESPONSE`), which never triggered the just-works bond the `fd4b` strap
  needs — so it sat connected, unbonded, and silent (the strap won't even stream the standard `0x2A37`
  HR on an unauthenticated link). `CLIENT_HELLO` is now a confirmed write that triggers bonding (the
- same fix shipped for macOS in v1.5), so live HR can come through. Experimental; isolated to the 5/MG
+ same fix shipped for macOS in v1.5), so live HR can come through. Early; isolated to the 5/MG
  path — WHOOP 4.0 unaffected (issue #17).
 - **Fixed (Health Monitor): the heart-rate chart freezing when opened from the Live page.** Leaving
  Live sent `TOGGLE_REALTIME_HR=0`, switching the stream off, so Health Monitor (which also shows live
@@ -3386,7 +3386,7 @@ killed standard-0x2A37 live HR).
 
 ## 1.7 — WHOOP 5/MG frame capture + protocol workbench
 
-- **New (Mac): opt-in WHOOP 5/MG frame capture.** Settings → Experimental → "Record puffin frames"
+- **New (Mac): opt-in WHOOP 5/MG frame capture.** Settings → Advanced → "Record puffin frames"
  logs the strap's raw 5/MG ("puffin") frames — each stamped with a timestamp and your live heart
  rate as ground-truth — to a JSON file, with Export / Reveal actions. Read-only on the strap, off by
  default, and never touches WHOOP 4.0. This is how 5/MG owners can contribute the captures needed to
@@ -3415,12 +3415,12 @@ killed standard-0x2A37 live HR).
 
 ## 1.5 — WHOOP 5/MG: secure-pairing fix
 
-- **Fixed (experimental): WHOOP 5.0/MG stuck at "Finishing the secure pairing handshake."** The 5/MG
+- **Fixed (5/MG): WHOOP 5.0/MG stuck at "Finishing the secure pairing handshake."** The 5/MG
  strap requires an encrypted (bonded) Bluetooth link before it will let the app subscribe to its
  characteristics — it was rejecting them with "Authentication is insufficient," so the handshake
  waited forever and live heart rate never arrived. MOVA now writes the `CLIENT_HELLO` with-response
  to trigger just-works bonding, then subscribes once the link is authenticated. Diagnosed from a
- shared strap log by a contributor on issue #17. **Still experimental on 5/MG** — if you have one,
+ shared strap log by a contributor on issue #17. **Still early on 5/MG** — if you have one,
  please try it and share your strap log so we can keep improving it. WHOOP 4.0 is unaffected.
 
 ---
@@ -3462,8 +3462,8 @@ killed standard-0x2A37 live HR).
  ratio, Gabbett) and training variety (monotony, Foster) — into one headline (Primed / Balanced /
  Strained / Run down) with the drivers beneath it. Pure on-device math; not medical advice.
 - **WHOOP 5/MG: live heart rate now works.** Deeper 5/MG metrics (recovery, strain, sleep) are still
- experimental and being worked on.
-- **Opt-in WHOOP 5/MG protocol probes** under Settings → Experimental, for 5/MG owners who want to
+ in progress and being worked on.
+- **Opt-in WHOOP 5/MG protocol probes** under Settings → Advanced, for 5/MG owners who want to
  help map the protocol. Off by default; never affects WHOOP 4.0.
 - **Localized exports import fully.** German (and other localized) WHOOP exports now import with real
  values, not blanks — the column headers are mapped, not just the filenames.

@@ -270,24 +270,13 @@ struct SmartAlarmView: View {
                     }
                     Divider().overlay(StrandPalette.hairline)
                     alarmWeekdayPicker
-                    // #864: a WHOOP 5/MG only arms its firmware alarm when Protocol probes is on (see
-                    // BLEManager.armStrapAlarm, which logs "not armed" and returns otherwise). Without this
-                    // branch the card claimed "Armed on the strap itself" to a 5/MG owner whose strap was
-                    // NOT armed, an honest-data violation (reporter: 5/MG, Experimental off, never buzzed).
-                    // Mirrors the Android SmartAlarmScreen StrapAlarmCard wording exactly. The else copy
-                    // was truth-synced once a real 4.0 wake was confirmed (PR #535: official-app wire
-                    // capture + on-device buzz by the capture author); 5/MG remains experimental, so this
-                    // gated branch keeps its backup-alarm wording.
-                    if model.whoop5Detected && !PuffinExperiment.isEnabled {
-                        Text("WHOOP 5/MG strap alarms require Protocol probes (Test Centre → 5/MG protocol diagnostics). Your wake time is saved, but the strap is not armed yet. Keep a backup alarm.")
-                            .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.statusWarning)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    } else if model.whoop5Detected {
-                        // 5/MG with Protocol probes ON: the rev-4 command arms the strap. One wake was
-                        // captured on an MG (#864) and one reported on a 5.0 without a log (#2464);
-                        // neither repeated, so the copy simplifies both to "reported" and promises none.
-                        Text("Armed on the strap with an experimental 5/MG command. Strap-driven wakes have been reported on 5.0 and MG, but are not guaranteed. Keep a backup alarm for anything you cannot miss.")
+                    // #864: a WHOOP 5/MG arms its firmware alarm via the opt-in rev-4 command.
+                    // One wake was captured on an MG (#864) and one reported on a 5.0 without a log
+                    // (#2464); neither repeated, so the copy simplifies both to "reported" and promises
+                    // none. The 4.0 copy was truth-synced once a real 4.0 wake was confirmed (PR #535:
+                    // official-app wire capture + on-device buzz by the capture author).
+                    if model.whoop5Detected {
+                        Text("Armed on the strap with a 5/MG command. Strap-driven wakes have been reported on 5.0 and MG, but are not guaranteed. Keep a backup alarm for anything you cannot miss.")
                             .font(StrandFont.footnote)
                             .foregroundStyle(StrandPalette.textTertiary)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -485,24 +474,6 @@ struct SmartAlarmView: View {
         return formatter.string(from: next)
     }
 
-    /// Whether switching the alarm on actually arms anything that will go off.
-    ///
-    /// A WHOOP 5/MG arms its firmware alarm only with Experimental on: `BLEManager.armStrapAlarm` logs
-    /// "not armed" and returns otherwise. That is the #864 case, reported by a 5/MG owner whose strap
-    /// never buzzed while this card told them it was armed, and the card carries a warning for it.
-    ///
-    /// A countdown is a promise, so it must not be made for an alarm that will not exist. On macOS there
-    /// is not even a fallback to fall back to: `scheduleSmartAlarmBackupNotification` is `#if os(iOS)`
-    /// with no `#else`, so in that state nothing whatsoever happens at the chosen time. Saying "Alarm in
-    /// 18 hours" directly above the line admitting the strap is NOT armed would reintroduce the exact
-    /// honesty bug one row up from its own fix.
-    ///
-    /// A strap that is merely disconnected is NOT excluded here: `armStrapAlarm` queues and arms on
-    /// reconnect, so the alarm is real and the countdown to it is true.
-    private var strapAlarmWillArm: Bool {
-        !(model.whoop5Detected && !PuffinExperiment.isEnabled)
-    }
-
     /// The one moment every alarm readout on this screen is derived from, or nil when nothing will fire.
     ///
     /// Single funnel on purpose. This resolver was called from three places, each repeating the gate and
@@ -513,7 +484,7 @@ struct SmartAlarmView: View {
     /// `from` is a parameter so the ticking countdown re-resolves against the clock it is given rather
     /// than a `Date()` captured somewhere else.
     private func nextStrapAlarm(from now: Date = Date()) -> Date? {
-        guard behavior.smartAlarmEnabled, strapAlarmWillArm else { return nil }
+        guard behavior.smartAlarmEnabled else { return nil }
         return AppModel.nextSmartAlarmDate(minutes: behavior.smartAlarmMinutes,
                                            weekdays: behavior.smartAlarmWeekdays,
                                            overrides: overrides,

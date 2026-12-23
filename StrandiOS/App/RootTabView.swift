@@ -233,6 +233,13 @@ struct RootTabView: View {
                 // (InsightsView), matching the FAB's "Log journal" action. Calm sheet easing.
                 withAnimation(Self.sheetEase) { quickAction = .journal }
                 router.requestedDestination = nil
+            case .settings:
+                // Raised by the Today avatar when the iOS build runs on a Mac — the floating sheet
+                // renders cramped on a Mac window, so land on More with the Settings destination
+                // pushed (a full-window surface). iPhone/iPad keep the sheet and never raise this.
+                selectedTab = 4
+                tabPaths[4].append(MoreDestination.settings)
+                router.requestedDestination = nil
             case nil:
                 break
             }
@@ -326,6 +333,9 @@ struct RootTabView: View {
                 // question riding on `AICoachEngine.pendingPrompt`).
                 case .coach: CoachView()
                 case .alarms: SmartAlarmView()
+                // .settings routes to the More tab's own Settings push (handled above); this keeps the
+                // switch exhaustive and falls back to Settings if it ever reaches the pillar host.
+                case .settings: SettingsView()
                 }
             }
             // The Trends/Today fallbacks above emit TabRoute value pushes (#198), which need a
@@ -475,7 +485,7 @@ struct RootTabView: View {
                     MoreRow("Stress", "bolt.heart.fill", .stress)
                     MoreRow("Breathe", "wind", .breathe)
                     MoreRow("Intervals", "timer", .intervals)
-                    // Experimental beat-to-beat regularity visualization — self-gates on its own consent.
+                    // Beat-to-beat regularity visualization — self-gates on its own consent.
                     MoreRow("Rhythm", "waveform.path", .rhythm)
                 }
                 moreSection("Data") {
@@ -487,8 +497,6 @@ struct RootTabView: View {
                     // #155: HealthKit-free Apple Health path for sideloaded installs (Siri Shortcut
                     // reads the opt-in Documents/mova_sync.txt drop file).
                     MoreRow("Shortcuts Export", "square.and.arrow.up.fill", .shortcutsExport)
-                    // The plain 4.0 vs 5.0/MG capability grid — what MOVA reads live off each strap.
-                    MoreRow("MOVA Limitations", "list.bullet.rectangle", .movaLimitations)
                 }
                 moreSection("App") {
                     // #805/#811: the v7.3.1 #766 alarm consolidation moved Smart Alarm under a single
@@ -503,9 +511,7 @@ struct RootTabView: View {
                     // Automations screen instead. Its absence from the iPhone More list is correct.
                     MoreRow("Alarms", "alarm.fill", .alarms)
                     MoreRow("Automations", "wand.and.stars", .automations)
-                    // The Test Centre (the diagnostics + bug-report hub) gets a first-class home here, not
-                    // just buried in Settings, so the feedback loop is one tap from the More tab.
-                    MoreRow("Test Centre", "stethoscope", .testCentre)
+
                     MoreRow("Siri & Shortcuts", "mic.fill", .siriShortcuts)
                     // #477 lives here rather than inside Settings: the strap-battery levers are the
                     // ones people reach for when a strap is running down, so they get their own row.
@@ -622,8 +628,8 @@ private struct WhoopCommunityView: View {
 private enum MoreDestination: Hashable {
     case insightsHub, intelligence, coach, insights, explore, compare, trends, sleep
     case live, workouts, liftLog, health, energy, labBook, stress, breathe, intervals, rhythm
-    case fusedRecord, appleHealth, miBand, dataSources, backupSync, shortcutsExport, movaLimitations
-    case alarms, automations, testCentre, siriShortcuts, powerSaving, settings
+    case fusedRecord, appleHealth, miBand, dataSources, backupSync, shortcutsExport
+    case alarms, automations, siriShortcuts, powerSaving, settings
 
     @ViewBuilder var destination: some View {
         switch self {
@@ -649,12 +655,10 @@ private enum MoreDestination: Hashable {
         case .appleHealth:     AppleHealthView()
         case .miBand:          XiaomiBandView()
         case .dataSources:     DataSourcesView()
-        case .movaLimitations: MovaLimitationsView()
         case .backupSync:      BackupSyncView()
         case .shortcutsExport: ShortcutExportSettingsView()
         case .alarms:          SmartAlarmView()
         case .automations:     AutomationsView()
-        case .testCentre:      TestCentreView()
         case .siriShortcuts:   SiriShortcutsSettingsView()
         case .powerSaving:     PowerSavingView()
         case .settings:        SettingsView()

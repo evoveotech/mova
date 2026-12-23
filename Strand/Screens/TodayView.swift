@@ -270,7 +270,7 @@ struct TodayView: View {
     @AppStorage(HostedCardPrefs.selectionKey) private var hostedCardsRaw = ""
     @AppStorage(TodayLayoutPrefs.orderKey) private var sectionOrderRaw = ""
     @AppStorage(TodayLayoutPrefs.hiddenKey) private var hiddenSectionsRaw = ""
-    @AppStorage(LiveSessionPrefs.betaKey) private var liveSessionsBeta = true
+    @AppStorage(LiveSessionPrefs.enabledKey) private var liveSessionsEnabled = true
     private var sectionOrder: [TodaySection] {
         TodayLayoutPrefs.visibleOrder(orderRaw: sectionOrderRaw, hiddenRaw: hiddenSectionsRaw)
     }
@@ -621,7 +621,7 @@ struct TodayView: View {
 
     /// PER-FIELD SpO₂ carry — the twin of `lastVitalsDay` for the field its predicate does NOT check. The
     /// on-device engine writes `spo2Pct = nil` for WHOOP 5/MG (no raw red/IR in the v18 layout; the
-    /// `spo2_candidate_82` @82 byte is surfaced behind an experimental toggle, never as `spo2Pct`), and
+    /// `spo2_candidate_82` @82 byte is surfaced behind an opt-in toggle, never as `spo2Pct`), and
     /// for WHOOP 4.0 the ratio-of-ratios computation may still return nil on too few samples. Only
     /// imported rows carry a calibrated percentage. A whole-row carry (`lastScoredRecoveryDay` or
     /// `lastVitalsDay`) therefore lands on a row with null `spo2Pct` and the Blood Oxygen card reads
@@ -902,9 +902,9 @@ struct TodayView: View {
     /// DOES observe `live` calls this. Past days aren't "recording", so it's nil off offset 0.
     static func recordingState(live: LiveState, selectedDayOffset: Int) -> RecordingState? {
         guard selectedDayOffset == 0 else { return nil }
-        // #580, a connected WHOOP 5/MG streaming live HR but offloading no history reads "Connected,         // history sync is experimental on 5.0" rather than a WHOOP-4-style "not recording"/sync-error.
+        // #580, a connected WHOOP 5/MG streaming live HR but offloading no history reads "Connected,         // history sync is limited on 5.0" rather than a WHOOP-4-style "not recording"/sync-error.
         // BLEManager only flips this true while connected + streaming, so it overrides the honest mapper.
-        if live.connected && live.historySyncExperimental { return .historyExperimental }
+        if live.connected && live.historySyncLimited { return .historyLimited }
         return RecordingState.resolve(connected: live.connected,
                                       heartRate: live.heartRate,
                                       lastSyncedAt: live.lastSyncedAt,
@@ -1343,7 +1343,7 @@ struct TodayView: View {
                         .symbolRenderingMode(.hierarchical)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .frame(width: 36, height: 36)
-                        .background(Circle().fill(StrandPalette.surfaceInset))
+                        .movaGlassIconDisc { Circle().fill(StrandPalette.surfaceInset) }
                         .overlay(alignment: .topTrailing) {
                             if updateStore.unreadCount > 0 {
                                 Text("\(min(updateStore.unreadCount, 99))")
@@ -1366,7 +1366,9 @@ struct TodayView: View {
                         .font(.system(size: 17, weight: .bold))
                         .foregroundStyle(StrandPalette.goldDeepText)
                         .frame(width: 36, height: 36)
-                        .background(Circle().fill(StrandPalette.accent))
+                        // iOS 26: gold-tinted glass disc (the primary action keeps its accent hue);
+                        // older platforms keep the solid gold circle.
+                        .movaGlassIconDisc(tint: StrandPalette.accent) { Circle().fill(StrandPalette.accent) }
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
@@ -1375,6 +1377,7 @@ struct TodayView: View {
                 // Menu (Settings), the avatar, same 36 size.
                 Button { showSettings = true } label: {
                     ProfileAvatarView(imageData: profile.avatarImageData, size: 36)
+                        .nativeLiquidGlassCircleFinish()
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
@@ -1502,20 +1505,18 @@ struct TodayView: View {
                     // so it refreshes without re-rendering the rest of Today (scroll-stutter fix).
                     SyncingHistoryNoteIfBackfilling()
                     if !scoresBuildingDismissed {
+                        // The × dismisses the card INTO the Updates inbox (restorable from there).
                         DataPendingNote(
                             title: "Live now. Your scores are building.",
-                            message: "Your live heart rate is working from the strap, and charge, effort and rest build from it over your next few nights of wear, sharpening as it learns your baseline. Want your full history instantly? Import your WHOOP export in Data Sources and it backfills in about a minute."
-                        )
-                        // A small × dismisses the card INTO the Updates inbox (restorable from there).
-                        .overlay(alignment: .topTrailing) {
-                            todayCardDismissButton {
+                            message: "Your live heart rate is working from the strap, and charge, effort and rest build from it over your next few nights of wear, sharpening as it learns your baseline. Want your full history instantly? Import your WHOOP export in Data Sources and it backfills in about a minute.",
+                            onDismiss: {
                                 dismissTodayCard(
                                     id: "scoresBuilding",
                                     title: String(localized: "Live now. Your scores are building."),
                                     message: String(localized: "Charge, Effort and Rest build over your next few nights of wear.")
                                 )
                             }
-                        }
+                        )
                         .transition(.opacity.combined(with: .scale(scale: 0.97)))
                     }
                 }
@@ -1710,20 +1711,6 @@ struct TodayView: View {
             message: message,
             restorePayload: id
         ))
-    }
-
-    /// A small top-trailing × for a Today info-card that has no built-in dismiss control (the shared
-    /// `DataPendingNote`). Matches the "New here?" card's × styling.
-    private func todayCardDismissButton(_ action: @escaping () -> Void) -> some View {
-        Button { withAnimation(StrandMotion.interactive) { action() } } label: {
-            Image(systemName: "xmark")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(StrandPalette.textTertiary)
-                .padding(8)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Dismiss to Updates")
     }
 
     // MARK: First-run scoring-guide card (one-time, dismissible)
@@ -1954,7 +1941,7 @@ struct TodayView: View {
         case .hero:
             classicHeroSection
         case .liveSession:
-            if liveSessionsBeta { liveSessionStartSection }
+            if liveSessionsEnabled { liveSessionStartSection }
         case .synthesis:
             synthesisSection
         case .keyMetrics:
@@ -2003,8 +1990,6 @@ struct TodayView: View {
                             .foregroundStyle(StrandPalette.textSecondary)
                     }
                     Spacer(minLength: MovaMetrics.space2)
-                    Text("BETA")
-                        .strandOverline()
                     Image(systemName: "chevron.right")
                         .font(StrandFont.caption.weight(.semibold))
                         .foregroundStyle(StrandPalette.textTertiary)
@@ -2013,7 +1998,7 @@ struct TodayView: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Start a live session. Beta. Silent strap coaching against today's Charge.")
+        .accessibilityLabel("Start a live session. Silent strap coaching against today's Charge.")
     }
 
     private var recoveryVitalsSection: some View {
@@ -2060,18 +2045,15 @@ struct TodayView: View {
             // #827: this repeats nightly through the calibration window, so it's dismissible into the inbox
             // (restorable) instead of nagging a returning user every day. Hidden once dismissed.
             if selectedDayOffset == 0, !calibratingDismissed, let banked = recoveryCalibration {
-                chargeCalibrationCountdown(banked: banked)
-                    // A small × tucks the calibration note into the Updates inbox (restorable from there).
-                    .overlay(alignment: .topTrailing) {
-                        todayCardDismissButton {
-                            dismissTodayCard(
-                                id: "calibratingBaseline",
-                                title: String(localized: "Building your baseline"),
-                                message: String(localized: "Charge, Effort and Rest become personal after a few nights of wear.")
-                            )
-                        }
-                    }
-                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
+                // The × tucks the calibration note into the Updates inbox (restorable from there).
+                chargeCalibrationCountdown(banked: banked) {
+                    dismissTodayCard(
+                        id: "calibratingBaseline",
+                        title: String(localized: "Building your baseline"),
+                        message: String(localized: "Charge, Effort and Rest become personal after a few nights of wear.")
+                    )
+                }
+                .transition(.opacity.combined(with: .scale(scale: 0.97)))
             }
         }
     }
@@ -2125,9 +2107,9 @@ struct TodayView: View {
     /// A4 , the Charge calibrating countdown callout. `banked` is the existing `recoveryCalibration`
     /// (nights gathered so far); the nights-to-go and progress copy come from the pure
     /// `ChargeBreakdownFormat` helpers so they read identically here and in tests. Near-black Charge card,
-    /// slate confidence tier, no fabricated number.
+    /// no fabricated number.
     @ViewBuilder
-    private func chargeCalibrationCountdown(banked: Int) -> some View {
+    private func chargeCalibrationCountdown(banked: Int, onDismiss: (() -> Void)? = nil) -> some View {
         let remaining = max(1, Baselines.minNightsSeed - banked)
         let countdown = ChargeBreakdownFormat.calibrationCountdown(nightsRemaining: remaining)
         let unlock = ChargeBreakdownFormat.calibrationUnlockCopy(scoreName: String(localized: "Charge"))
@@ -2137,15 +2119,12 @@ struct TodayView: View {
                 Image(systemName: "gauge.with.dots.needle.bottom.50percent")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(StrandPalette.chargeColor)
+                    .frame(maxHeight: .infinity, alignment: .center)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(countdown)
-                            .font(StrandFont.headline)
-                            .foregroundStyle(StrandPalette.textPrimary)
-                        Spacer(minLength: 0)
-                        ConfidenceTierChip(confidence: .calibrating)
-                    }
+                    Text(countdown)
+                        .font(StrandFont.headline)
+                        .foregroundStyle(StrandPalette.textPrimary)
                     Text(unlock)
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textSecondary)
@@ -2163,10 +2142,16 @@ struct TodayView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Charge baseline calibrating. \(countdown), \(unlock). \(progress).")
+                // In-flow × on the title row (aligned .top of the card's row), not a .topTrailing
+                // overlay — so it sits level with the header text instead of jamming into the corner.
+                if let onDismiss {
+                    Spacer(minLength: 4)
+                    CardDismissButton(action: onDismiss)
+                }
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Charge baseline calibrating. \(countdown), \(unlock). \(progress).")
     }
 
     // MARK: A1/S4 Charge breakdown sheet (the Charge-ring tap target)
@@ -2390,7 +2375,13 @@ struct TodayView: View {
                 withAnimation(StrandMotion.interactive) { synthesisExpanded = true }
             } label: {
                 MovaCard(tint: StrandPalette.chargeColor) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    HStack(alignment: .center, spacing: 12) {
+                        // The brain glyph the intelligence surfaces already use (IntelligenceView), so the
+                        // collapsed card sits in the same leading-icon family as its neighbours.
+                        Image(systemName: "brain.head.profile")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(StrandPalette.chargeColor)
+                            .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Synthesis").strandOverline()
                             Text(status)
@@ -2428,8 +2419,12 @@ struct TodayView: View {
                 .foregroundStyle(readinessColor(readiness.level))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(Capsule(style: .continuous).fill(readinessColor(readiness.level).opacity(0.12)))
-                .overlay(Capsule(style: .continuous).stroke(readinessColor(readiness.level).opacity(0.32), lineWidth: 1))
+                // iOS 26: readiness-tinted interactive glass capsule; older platforms keep the tint fill.
+                .movaGlassCapsuleChrome(tint: readinessColor(readiness.level), interactive: true) {
+                    Capsule(style: .continuous)
+                        .fill(readinessColor(readiness.level).opacity(0.12))
+                        .overlay(Capsule(style: .continuous).stroke(readinessColor(readiness.level).opacity(0.32), lineWidth: 1))
+                }
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -2738,13 +2733,13 @@ struct TodayView: View {
             // PER-FIELD carry: today → whole-row vitals carry → the last row that actually HAS a reading
             // (computed "-mova" rows write spo2Pct = nil), so this card agrees with the Key Metrics tile
             // (`d?.spo2Pct ?? carriedVital(perField: lastSpo2Day)`). Mirrors the Android dashboardCardValue.
-            // #103/queue-11a: when no calibrated spo2Pct exists AND the experimental toggle is ON, fall
+            // #103/queue-11a: when no calibrated spo2Pct exists AND the opt-in toggle is ON, fall
             // back to the spo2_candidate sparkline tail (WHOOP `spo2_candidate_82` or Oura ceiling@100
             // `0x6F`, device-conditional — see IntelligenceEngine) so the card shows a strap-estimate
             // (unverified) number instead of "—".
             let calibrated = (d?.spo2Pct ?? lastVitalsDay?.spo2Pct ?? lastSpo2Day?.spo2Pct)
             if let v = calibrated { return String(format: "%.0f%%", locale: AppLanguage.activeLocale, v) }
-            if PuffinExperiment.spo2CandidateDisplayEnabled, let tail = sparks["spo2_candidate"]?.last {
+            if PuffinFlags.spo2CandidateDisplayEnabled, let tail = sparks["spo2_candidate"]?.last {
                 return String(format: "%.0f%%", locale: AppLanguage.activeLocale, tail)
             }
             return "—"
@@ -3429,7 +3424,7 @@ struct TodayView: View {
                      color: StrandPalette.recoveryColor(carried.value), diameter: diameter, lineWidth: diameter * 0.10)
                 .opacity(0.8)
         } else {
-            emptyHeroRing(diameter: diameter) { ringEmptyOverlay(d: d, diameter: diameter) }
+            chargePendingSlot(diameter: diameter)
         }
     }
 
@@ -3442,7 +3437,8 @@ struct TodayView: View {
                      format: { effortScale == .whoop ? String(format: "%.1f", locale: AppLanguage.activeLocale, $0) : "\(Int($0.rounded()))" },
                      color: StrandPalette.effortColor, diameter: diameter, lineWidth: diameter * 0.10)
         } else {
-            emptyHeroRing(diameter: diameter) { ringNoData(diameter: diameter) }
+            pendingScoreSlot(diameter: diameter, icon: "bolt.fill", tint: StrandPalette.effortColor,
+                             state: "No data")
         }
     }
 
@@ -3470,34 +3466,73 @@ struct TodayView: View {
             // reading as broken. When a Charge IS present for the day but Rest is absent, say WHY honestly
             // instead. We do NOT fabricate a Rest number , an aggregate genuinely has no scored night. A day
             // with no Charge either (truly empty) still falls through to "No data". Mirrors Android.
-            emptyHeroRing(diameter: diameter) { ringNeedsTrackedNight() }
+            pendingScoreSlot(diameter: diameter, icon: "moon.stars.fill", tint: StrandPalette.restColor,
+                             state: "Calibrating", caption: "needs a tracked night")
         } else {
-            emptyHeroRing(diameter: diameter) { ringNoData(diameter: diameter) }
+            pendingScoreSlot(diameter: diameter, icon: "moon.stars.fill", tint: StrandPalette.restColor,
+                             state: "No data")
         }
     }
 
-    /// #898: the Rest ring's overlay when a Charge exists for the day but there's no scored sleep (the
-    /// aggregate-import case). Says why Rest is blank instead of a bare "No data", without fabricating a
-    /// number. Mirrors Android's RingNeedsTrackedNight.
+    /// A pending score's hero slot, the un-scored state rendered as a quiet glyph "socket" + status word
+    /// instead of an empty ring track, so a score that hasn't landed doesn't draw the same vessel a real
+    /// number does. Keeps the ring's diameter×diameter footprint so the self-sizing hero row never shifts
+    /// when a score lands or drops out. The glyph is the domain's Key-Metric icon at a soft tint, the same
+    /// identity the tile grid uses.
     @ViewBuilder
-    private func ringNeedsTrackedNight() -> some View {
-        VStack(spacing: 3) {
-            Text("Calibrating").font(StrandFont.headline).foregroundStyle(StrandPalette.textTertiary)
-                .lineLimit(1).minimumScaleFactor(0.7).fixedSize()
-            Text("needs a tracked night").font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
-                .lineLimit(1).minimumScaleFactor(0.6).fixedSize()
-        }
-    }
-
-    /// The faint full-circle track with a centred overlay, shown when a score is still calibrating/absent.
-    @ViewBuilder
-    private func emptyHeroRing<Overlay: View>(diameter: CGFloat, @ViewBuilder overlay: () -> Overlay) -> some View {
-        ZStack {
-            Circle().stroke(StrandPalette.textPrimary.opacity(0.10),
-                            style: StrokeStyle(lineWidth: diameter * 0.10, lineCap: .round))
-            overlay()
+    private func pendingScoreSlot(diameter: CGFloat, icon: String, tint: Color,
+                                  state: LocalizedStringKey, caption: LocalizedStringKey? = nil,
+                                  nightsBanked: Int? = nil) -> some View {
+        VStack(spacing: 7) {
+            ZStack {
+                Circle()
+                    .fill(.clear)
+                    .movaGlassIconDisc(tint: tint) {
+                        Circle().fill(StrandPalette.textPrimary.opacity(0.05))
+                    }
+                Image(systemName: icon)
+                    .font(.system(size: diameter * 0.16, weight: .light))
+                    .foregroundStyle(tint.opacity(0.6))
+            }
+            .frame(width: diameter * 0.46, height: diameter * 0.46)
+            .accessibilityHidden(true)
+            VStack(spacing: 4) {
+                Text(state)
+                    .font(StrandFont.footnote.weight(.semibold))
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .lineLimit(1).minimumScaleFactor(0.7).fixedSize()
+                if let n = nightsBanked {
+                    // A tick per required night — the banked ones tinted — so calibration progress reads
+                    // as something FILLING rather than as another empty circle.
+                    HStack(spacing: 3) {
+                        ForEach(0..<Baselines.minNightsSeed, id: \.self) { i in
+                            Capsule()
+                                .fill(i < n ? tint.opacity(0.6) : StrandPalette.textPrimary.opacity(0.12))
+                                .frame(width: 9, height: 3.5)
+                        }
+                    }
+                } else if let caption {
+                    Text(caption)
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                        .lineLimit(1).minimumScaleFactor(0.6).fixedSize()
+                }
+            }
         }
         .frame(width: diameter, height: diameter)
+    }
+
+    /// The Charge hero slot for the two un-scored cases, calibrating (banked-nights ticks) and no-data.
+    /// The carried last-scored case is a real dimmed ring in `chargeRing`, not a slot.
+    @ViewBuilder
+    private func chargePendingSlot(diameter: CGFloat) -> some View {
+        if let n = recoveryCalibration {
+            pendingScoreSlot(diameter: diameter, icon: "heart.fill", tint: StrandPalette.chargeColor,
+                             state: "Calibrating", nightsBanked: n)
+        } else {
+            pendingScoreSlot(diameter: diameter, icon: "heart.fill", tint: StrandPalette.chargeColor,
+                             state: "No data")
+        }
     }
 
     /// The effective Effort strain (MOVA 0–100 axis) the gauge shows. For TODAY this prefers the live
@@ -3543,41 +3578,6 @@ struct TodayView: View {
     /// The Effort gauge's scale maximum, 100 on MOVA's native axis, 21 on the WHOOP axis. Drives
     /// the arc fraction and the gauge's "of N" caption so both follow the toggle (#313).
     private var effortGaugeMax: Double { effortScale == .whoop ? 21 : 100 }
-
-    /// Honest overlay shown over the Charge ring when today's recovery is nil: either the calibrating
-    /// count or No data. The carried last-scored Charge case is NOT handled here anymore: chargeRing now
-    /// intercepts it and draws a dimmed FILLED ring (so it reads like the Rest ring, not a bare number on
-    /// an empty track, #802). This overlay therefore only covers the calibrating and no-data cases.
-    @ViewBuilder
-    private func ringEmptyOverlay(d: DailyMetric?, diameter: CGFloat) -> some View {
-        VStack(spacing: 3) {
-            if let n = recoveryCalibration {
-                // "Calibrating" is a long word for the ring's interior, it reads as the centre label, with
-                // the same lineLimit/scaleFactor guard so it never wraps, then its "N of 4" subtitle below.
-                Text("Calibrating").font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
-                    .lineLimit(1).minimumScaleFactor(0.7).fixedSize()
-                // #1816's lesson on a second tile: a bare "2 of 4" under "Calibrating" is read as DAYS,
-                // and a wearer five days in reports it stuck. It counts NIGHTS THAT BANKED A USABLE HRV
-                // (`Baselines.update` only advances `nValid` for a non-nil in-range value), so a week of
-                // wear with three R-R-less nights genuinely sits at 2. Naming the unit is the whole fix:
-                // the number is right, the reader's unit was not.
-                Text("\(n) of \(Baselines.minNightsSeed) nights").font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .lineLimit(1).minimumScaleFactor(0.7)
-            } else {
-                ringNoData(diameter: diameter)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func ringNoData(diameter: CGFloat) -> some View {
-        // "No data" reads as the centre label at the same weight family as the ring numbers. lineLimit +
-        // fixedSize so a small flanking ring (Rest/Effort) never wraps it mid-word inside the ring's narrow
-        // interior (#495/#549).
-        Text("No data").font(StrandFont.headline).foregroundStyle(StrandPalette.textSecondary)
-            .lineLimit(1).minimumScaleFactor(0.7).fixedSize()
-    }
 
     // MARK: HEART RATE, today's continuous HR, off the strap's own ~1Hz history.
 
@@ -4035,7 +4035,7 @@ struct TodayView: View {
             let spo2 = carriedVital(unit: "SpO₂", today: d?.spo2Pct,
                                     prior: { $0.spo2Pct }, perField: lastSpo2Day,
                                     format: { String(format: "%.0f%%", locale: AppLanguage.activeLocale, $0) })
-            // #103/queue-11a: SpO₂ candidate fallback. When spo2Pct is nil AND the experimental toggle is
+            // #103/queue-11a: SpO₂ candidate fallback. When spo2Pct is nil AND the opt-in toggle is
             // ON, surface the device's own nightly candidate mean — WHOOP's `spo2_candidate_82` V18Aux
             // byte, or an Oura ring's ceiling@100 `0x6F` mean (device-conditional, see
             // IntelligenceEngine) — as a "strap estimate (unverified)" so the tile shows a number instead
@@ -4048,7 +4048,7 @@ struct TodayView: View {
             // owner's device, or the engine hasn't re-scored yet), show "toggle ON · no estimate yet" so
             // the user can tell "toggle off" apart from "toggle on but no data" — a silent blank reads as
             // broken.
-            let spo2CandidateOn = PuffinExperiment.spo2CandidateDisplayEnabled
+            let spo2CandidateOn = PuffinFlags.spo2CandidateDisplayEnabled
             let candidateTail = spo2CandidateOn ? sparks["spo2_candidate"]?.last : nil
             let spo2Value = spo2.value == "—" && candidateTail != nil
                 ? String(format: "%.0f%%", locale: AppLanguage.activeLocale, candidateTail!)
@@ -4643,7 +4643,7 @@ struct TodayView: View {
         // than stepping through it, matching the widget and the Android card.
         let result = await StressDayCurve.today(
             repo: repo,
-            personalBaseline: PuffinExperiment.stressPersonalBaselineEnabled
+            personalBaseline: PuffinFlags.stressPersonalBaselineEnabled
         )?.result
         hostedStressHours = result?.timeline ?? []
         hostedStressActivityMaskedHours = result?.activityMaskedHours ?? 0
@@ -5074,7 +5074,7 @@ struct TodayView: View {
             // maximum is above it. See `ProfileStore.effortHRmax`.
             let maxHR = profile.effortHRmax
             let restHR = displayDay?.restingHr.map(Double.init) ?? StrainScorer.defaultRestingHR
-            let method = PuffinExperiment.effortMethod
+            let method = PuffinFlags.effortMethod
             let sex = profile.sex
             // The full-day fingerprint and score are pure; do not occupy the main actor
             // while the Today cards are scrolling or responding to touch.
@@ -5519,7 +5519,7 @@ struct TodayDayScopedCache {
 /// #245: the sync-status state used by the Devices screen's larger sync card, resolved once from
 /// `LiveState`. THREE states mean the ABSENCE of active syncing reads as "caught up", not
 /// "missing indicator" (the real #245 confusion): actively offloading → `⟳ N`; idle with a known
-/// last-sync → `✓ Xm`; a 5/MG whose history sync is experimental (live-connected, no completed offload
+/// last-sync → `✓ Xm`; a 5/MG whose history sync is limited (live-connected, no completed offload
 /// yet) → `✓ live`. `.hidden` only on a true cold start (the building-scores note owns that case). Twin
 /// of Android `SyncStatusChip`.
 enum SyncChipState: Equatable {
@@ -5532,7 +5532,7 @@ enum SyncChipState: Equatable {
     /// `SyncChipState.Syncing`.
     case syncing(chunks: Int, pagesBehind: Int?)
     case synced(agoText: String)
-    case experimentalLive
+    case limitedLive
     case hidden
 
     @MainActor
@@ -5544,7 +5544,7 @@ enum SyncChipState: Equatable {
                             pagesBehind: live.pagesBehindAtConnect.flatMap { $0 > 0 ? $0 : nil })
         }
         if let ts = live.lastSyncedAt { return .synced(agoText: shortAgo(ts)) }
-        if live.historySyncExperimental { return .experimentalLive }
+        if live.historySyncLimited { return .limitedLive }
         return .hidden
     }
 
@@ -5567,7 +5567,7 @@ enum SyncChipState: Equatable {
 }
 
 /// The compact 36pt recording-status light in the iOS top bar, a colour-coded dot (green recording,
-/// amber last-synced, red not recording, accent for experimental 5.0 history). Taps to Devices. Owns
+/// amber last-synced, red not recording, accent for limited 5.0 history). Taps to Devices. Owns
 /// the `LiveState` observation so a live-HR tick refreshes only this dot.
 private struct RecordingStatusLight: View {
     @EnvironmentObject private var live: LiveState
@@ -5585,13 +5585,13 @@ private struct RecordingStatusLight: View {
     @ObservedObject private var motion = MovaMotionState.shared
 
     /// Colour for the light: green recording, amber last-synced, red not recording, accent for
-    /// experimental history. Mirrors the prior `TodayView.recordingHue` semantics verbatim.
+    /// limited history. Mirrors the prior `TodayView.recordingHue` semantics verbatim.
     private func hue(_ state: RecordingState) -> Color {
         switch state {
         case .recording:           return StrandPalette.statusPositive
         case .lastSynced:          return StrandPalette.statusWarning
         case .notRecording:        return Color(red: 0.98, green: 0.27, blue: 0.23)
-        case .historyExperimental: return StrandPalette.accent
+        case .historyLimited:      return StrandPalette.accent
         case .connectedNoData:     return StrandPalette.accent
         }
     }
@@ -5608,8 +5608,10 @@ private struct RecordingStatusLight: View {
         // recording hue underneath; an expanding accent ring says "handing over history now".
         let syncing = live.backfilling && selectedDayOffset == 0
         Button(action: onTap) {
-            Circle().fill(StrandPalette.surfaceInset)
+            Circle()
+                .fill(.clear)
                 .frame(width: 36, height: 36)
+                .movaGlassIconDisc { Circle().fill(StrandPalette.surfaceInset) }
                 .overlay {
                     if syncing {
                         // Expanding, fading accent ring behind a steady accent dot — a "pulling data" beat.
@@ -5915,8 +5917,8 @@ enum RecordingState: Equatable {
     case notRecording
     /// #580, a connected WHOOP 5/MG streaming live HR fine, but its firmware hands over no history
     /// offload yet. NOT the WHOOP-4 "not recording" failure: the link is live, history sync is just
-    /// experimental on 5.0. Surfaced from `LiveState.historySyncExperimental`, overriding the mapper.
-    case historyExperimental
+    /// limited on 5.0. Surfaced from `LiveState.historySyncLimited`, overriding the mapper.
+    case historyLimited
     /// #612, connected with no live HR AND no evidence data is actually flowing — either this is the
     /// strap's first-ever pairing (never once synced) or a WHOOP-4/generic strap whose last several
     /// offloads all came back empty (`LiveState.sustainedEmptyOffload`). Distinct from `.notRecording`:
@@ -5929,7 +5931,7 @@ enum RecordingState: Equatable {
         case .recording:                 return "Recording"
         case .lastSynced(let mins):      return "Last synced \(mins)m ago"
         case .notRecording:              return "Not recording"
-        case .historyExperimental:       return "Connected"
+        case .historyLimited:            return "Connected"
         case .connectedNoData:           return "Connected"
         }
     }
@@ -5940,7 +5942,7 @@ enum RecordingState: Equatable {
         case .recording:           return "Your strap is connected and saving data."
         case .lastSynced:          return "Reconnect to pull the latest."
         case .notRecording:        return "Strap not connected. Tap to connect."
-        case .historyExperimental: return "History sync is experimental on 5.0."
+        case .historyLimited:      return "History sync is limited on 5.0."
         case .connectedNoData:     return "No live heart rate or synced history yet this session."
         }
     }
@@ -5954,8 +5956,8 @@ enum RecordingState: Equatable {
             return String(localized: "Last synced \(mins) minutes ago. Reconnect to pull the latest.")
         case .notRecording:
             return String(localized: "Not recording. Strap not connected. Tap to connect.")
-        case .historyExperimental:
-            return String(localized: "Connected. History sync is experimental on 5.0.")
+        case .historyLimited:
+            return String(localized: "Connected. History sync is limited on 5.0.")
         case .connectedNoData:
             return String(localized: "Connected. No live heart rate or synced history yet this session.")
         }

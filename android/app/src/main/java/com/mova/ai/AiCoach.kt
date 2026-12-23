@@ -36,7 +36,7 @@ import kotlin.math.roundToInt
 /**
  * The AI Coach.
  *
- * Privacy posture: this is an opt-in networked feature, independent of the default-off Experimental
+ * Privacy posture: this is an opt-in networked feature, independent of the default-off opt-in
  * self-hosted push. Nothing leaves through the Coach until the user has saved their own API key (see
  * [AiKeyStore]) and asked a question. Only a compact plain-text summary of their metrics plus their
  * question is sent to the provider the user picked. No raw samples, no identifiers.

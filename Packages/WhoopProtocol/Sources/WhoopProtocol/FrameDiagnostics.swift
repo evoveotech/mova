@@ -125,7 +125,7 @@ public struct FrameRejectTally: Equatable, Sendable {
     public var totalRejected: Int { counts.values.reduce(0, +) }
 
     /// One line naming every reason that actually occurred, in a stable order, or nil when nothing was
-    /// rejected — a per-connection readout, so its caller gates it behind the Test Centre domain.
+    /// rejected — a per-connection readout, so its caller gates it behind the diagnostics domain.
     /// Silence when there is nothing to report; no "0 rejections" line to read past.
     public func summaryLine() -> String? {
         guard totalRejected > 0 else { return nil }

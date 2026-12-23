@@ -12,12 +12,12 @@ enum XiaomiImporter {
     /// Per-source partition key (mirrors `"my-whoop"` / `"apple-health"`).
     static let deviceId = "xiaomi-band"
 
-    /// The Mi Fitness mapping revision, stamped into the Import test-mode parser line.
+    /// The Mi Fitness mapping revision, stamped into the import-diagnostics parser line.
     static let importerVersion = 1
 
     @discardableResult
     static func importExport(url: URL, into store: WhoopStore, deviceId: String = deviceId,
-                             trace: (@Sendable ([String]) -> Void)? = nil) async throws -> ImportSummary {
+                             ) async throws -> ImportSummary {
         let result = try ImportCoordinator().importXiaomiBand(from: url)
 
         // Day rollups → DailyMetric. The Mi Fitness export has no HRV / recovery /
@@ -41,7 +41,7 @@ enum XiaomiImporter {
                 skinTempDevC: nil,
                 respRateBpm: nil))
         }
-        // Capture the rows the store actually wrote (summed SQLite changes) for the Import test mode.
+        // Capture the rows the store actually wrote (summed SQLite changes) for the import diagnostics.
         let metricsWritten = try await store.upsertDailyMetrics(metrics, deviceId: deviceId)
 
         // Sleep sessions → CachedSleepSession with the band's actual hypnogram.
@@ -92,21 +92,6 @@ enum XiaomiImporter {
         }
         try await store.upsertMetricSeries(points, deviceId: deviceId)
 
-        // Import & Data Ingest test mode: emit the per-stage / reject / day-delta trace iff the mode is on.
-        // The numbers are the import's own parsed + persisted counts, so emission changes nothing saved.
-        if let trace {
-            let daysMapped = Set(metrics.map { $0.day }).count
-            let lines: [String] = [
-                ImportTrace.parserVersionLine(sourceKind: .xiaomiBand, importerVersion: importerVersion),
-                ImportTrace.stageLine(category: "days", rowsIn: metrics.count, rowsOut: metricsWritten),
-                ImportTrace.stageLine(category: "sleeps", rowsIn: sessions.count, rowsOut: sessionsWritten),
-                // The Mi Fitness rollups already drop unusable rows upstream in StrandImport; the app map
-                // keeps every day/sleep, so the only reject signal at this seam is the day-delta below.
-                ImportTrace.rejectLine(droppedRows: 0, skippedSpans: result.summary.skippedSpans),
-                ImportTrace.dayDeltaLine(category: "days", daysMapped: daysMapped, daysPersisted: metricsWritten),
-            ]
-            trace(lines)
-        }
 
         return result.summary
     }

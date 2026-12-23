@@ -469,7 +469,7 @@ public enum AnalyticsEngine {
                                   // are staged by `SleepStagerV2` instead of V1. This PARAMETER defaults
                                   // false to keep pure-function callers/tests byte-identical — it is NOT
                                   // the product default. IntelligenceEngine threads
-                                  // `PuffinExperiment.experimentalSleepV2Enabled`, which is default ON
+                                  // `PuffinFlags.sleepStagerV2Enabled`, which is default ON
                                   // (#277/#351), so the shipped app stages with V2. (7.0.0)
                                   useSleepStagerV2: Bool = false,
                                   // Opt-in motion-aware wake refinement (#364 "Proposal 2" follow-up; density
@@ -480,7 +480,7 @@ public enum AnalyticsEngine {
                                   // observed gravity + step density, so it is a no-op on a sparse (e.g. WHOOP
                                   // 4.0) night regardless of this flag. Default false keeps every pure-function
                                   // caller/test byte-identical; IntelligenceEngine threads
-                                  // `PuffinExperiment.motionAwareWakeEnabled`.
+                                  // `PuffinFlags.motionAwareWakeEnabled`.
                                   useMotionAwareWake: Bool = false,
                                   // Caller-supplied, already-staged sleep sessions to fold in ALONGSIDE the
                                   // motion detector's — the day owner's OWN device-provided hypnogram (an
@@ -498,27 +498,6 @@ public enum AnalyticsEngine {
                                   // RHR/HRV light up. Default `[]` (every WHOOP / pure-function caller) keeps
                                   // the byte-identical motion-only path.
                                   providedSleep: [SleepSession] = [],
-                                  // Sleep PROVENANCE for the per-day sleep trace (CAPTURE-C / #799). The
-                                  // measured BLE path is `.measured` (the default); the caller passes
-                                  // `.imported(...)` when a previously-imported sleep row WON the daily merge,
-                                  // so the trace shows the import winning instead of silently substituting the
-                                  // measured night. Trace-only: never alters the DayResult. nil/default keeps
-                                  // pure-function callers/tests byte-identical (still emits `measured`).
-                                  sleepProvenance: SleepProvenance = .measured,
-                                  // Sleep & Rest test-mode trace sink (zero-cost default nil = byte-identical).
-                                  // When non-nil, the gate trace from detectSleep and the Rest sub-score line
-                                  // are forwarded line-by-line. Side-effect-only; never alters the DayResult.
-                                  traceSink: ((String) -> Void)? = nil,
-                                  // HRV & Autonomic test-mode sink (#141). nil = byte-identical default. When
-                                  // non-nil, the nightly per-5-min-window RMSSDs (tagged by sleep stage) + a
-                                  // whole-night vs deep-only vs last-SWS summary are forwarded so an "HRV reads
-                                  // ~2x higher than WHOOP" report shows WHICH stages lift it.
-                                  hrvTraceSink: ((String) -> Void)? = nil,
-                                  // Whether to emit the ~90 per-window `hrv window …` lines (vs just the 1-line
-                                  // summary). The caller sets it TRUE only for the most-recent night so the
-                                  // 5000-line ring buffer isn't flooded (21 nights × ~90 windows would evict the
-                                  // always-on diagnostics); the 1-line `hrv nightSummary` is kept for EVERY night.
-                                  hrvWindowDetail: Bool = false,
                                   // #141: when true, the nightly HRV is RMSSD over DEEP-sleep windows only
                                   // (WHOOP-style), instead of the whole-night mean. Threaded from the caller
                                   // (UnitPrefs.hrvWindowKey). Default false = byte-identical whole-night value.
@@ -546,8 +525,7 @@ public enum AnalyticsEngine {
         let detectedSessions = SleepStager.detectSleep(hr: hr, rr: rr, resp: resp, gravity: gravity,
                                                   tzOffsetSeconds: tzOffsetSeconds, wristOff: wristOff,
                                                   bandSleepState: bandSleepState,
-                                                  useSleepStagerV2: useSleepStagerV2,
-                                                  traceSink: traceSink)
+                                                  useSleepStagerV2: useSleepStagerV2)
         // Motion-aware wake refinement (#364 follow-up) runs AFTER V1/V2 staging, over every detected
         // session (naps included — the same eligibility gates apply). `steps` is the SAME calendar-day/
         // night-window stream the caller passed for the rest of this analysis; the pass self-gates on its
@@ -681,51 +659,6 @@ public enum AnalyticsEngine {
         // #345: gravity-sparse computed ONCE — reused by the sleep-motion trace below AND the Rest
         // confidence guard, so the two can never diverge and isGravitySparse runs only once per day.
         let gravitySparse = SleepStager.isGravitySparse(gravity, hr: hr)
-        // Sleep & Rest test mode (E5): emit the Rest sub-score breakdown for this night, reusing the
-        // IDENTICAL inputs `restScore` consumed above so the trace can never disagree with the score.
-        // `subScoreLine` itself reuses `Rest.composite` for the final value. Side-effect-only; emitted
-        // only when a trace is requested and this day actually scored a night.
-        if let traceSink, !matched.isEmpty {
-            if restScore != nil {
-                traceSink(Rest.subScoreLine(
-                    tstSeconds: tstS, inBedSeconds: inBedS, efficiency: efficiency,
-                    restorativeSeconds: deepS + remS, needHours: sleepNeedHours,
-                    consistency: sleepConsistency, deepSeconds: deepS,
-                    groupFragments: mainGroup.count, groupInBedSeconds: inBedS))
-            }
-            // #319: the motion-coverage + staging context behind the Rest number, so a high score on a poor
-            // night can be explained from an export (WHOOP 4.0 banks motion coarsely → sparse=true → most
-            // epochs default to sleep → over-counted duration → high Rest). `stager` says whether V1/V2 ran.
-            traceSink(AnalyticsEngine.sleepMotionLine(
-                day: day, grav: gravity.count, hr: hr.count,
-                sparse: gravitySparse,
-                useSleepStagerV2: useSleepStagerV2, family: skinTempFamily))
-            // CAPTURE-C (#799): append the sleep PROVENANCE so an imported row winning the merge is visible
-            // (not silently swapped for the measured night). hoursAsleep = the scored night's tst in minutes;
-            // sourceRowId = the main-night's start ts for the measured path (stable per night), else the
-            // caller-supplied winning-row id. Trace-only; the DayResult is unchanged.
-            let mainStart = mainGroup.map { $0.start }.min() ?? matched.map { $0.start }.min() ?? 0
-            traceSink(sleepProvenanceLine(provenance: sleepProvenance,
-                                          hoursAsleepMin: tstS / 60.0,
-                                          sourceRowId: String(mainStart)))
-            // #271: the ONSET decision — did HR actually dip when the window opened, or did it open on a
-            // still-but-awake stretch (HR still ~baseline)? Both the day-median baseline AND the at-onset
-            // window read from the SAME HR that DETECTION ran over (`dayHr ?? hr` — the full calendar day
-            // when the caller supplies it, else the night window), so the onset instant is guaranteed to be
-            // inside it and the baseline reads as a real DAY median (a real onset sits BELOW it, matching the
-            // daytime/re-onset guards). Emitted only when both have HR, so a motion-only night stays silent.
-            let onsetHr = dayHr ?? hr
-            if mainStart > 0,
-               let baselineHr = AnalyticsEngine.medianBpm(onsetHr.map { $0.bpm }),
-               let hrAtOnset = AnalyticsEngine.medianBpm(
-                   onsetHr.filter { $0.ts >= mainStart && $0.ts < mainStart + AnalyticsEngine.onsetTraceWindowSec }
-                     .map { $0.bpm }) {
-                traceSink(AnalyticsEngine.sleepOnsetLine(onsetTs: mainStart,
-                                                         hrAtOnsetBpm: hrAtOnset,
-                                                         baselineHrBpm: baselineHr))
-            }
-        }
-
         // #525 NOTE: the sleep-DURATION figures above are main-night-only (the headline "your night"),
         // but the physiological aggregates below (resting HR, HRV, respiration) intentionally stay over
         // ALL matched sessions. This is deliberate, not an oversight: recovery should reflect the body's
@@ -810,67 +743,6 @@ public enum AnalyticsEngine {
             return inBed.isEmpty ? nil : HRVAnalyzer.sdnnIndex(inBed, segmentSec: 300)
         }()
 
-        // ── HRV & Autonomic nightly trace (#141) ──────────────────────────────
-        // Per-5-min-window RMSSD tagged by the sleep stage at its center, then a night summary comparing
-        // MOVA's whole-night mean (what it reports) against a deep-only mean and a WHOOP-style
-        // last-slow-wave-sleep value — so an "HRV reads ~2x higher than WHOOP" report shows WHICH stages
-        // lift it, and lets a deep-sleep-windowed fix be validated before it ships. Reuses the SAME
-        // sessionHrvWindows the value is built from (can't diverge). Zero cost when the sink is nil.
-        if let hrvTraceSink {
-            func r2(_ x: Double) -> Double { (x * 100).rounded() / 100 }
-            // sessionHrvWindows requires ts-sorted rr (RMSSD = successive diffs); the value path passes the
-            // stager's pre-sorted rrS, so sort our own copy of the day's raw rr once here for the re-window.
-            let rrSorted = rr.sortedByTsStable()
-            var allWin: [SleepStager.HrvWindow] = []
-            for s in matched {
-                let wins = SleepStager.sessionHrvWindows(start: s.start, end: s.end, rr: rrSorted, stages: s.stages)
-                if hrvWindowDetail {
-                    for w in wins {
-                        let rm = w.rmssd.map { "\(r2($0))ms" } ?? "nil"
-                        hrvTraceSink("hrv window t=\((w.startTs - s.start) / 60)min stage=\(w.stage) beats=\(w.cleanBeats) rmssd=\(rm)")
-                    }
-                }
-                allWin.append(contentsOf: wins)
-            }
-            func meanMs(_ ws: [SleepStager.HrvWindow]) -> String {
-                let v = ws.compactMap { $0.rmssd }
-                return v.isEmpty ? "nil" : "\(r2(v.reduce(0, +) / Double(v.count)))ms"
-            }
-            let withR = allWin.filter { $0.rmssd != nil }
-            let deepW = withR.filter { $0.stage == "deep" }
-            let lastSws = SleepStager.lastDeepRun(allWin).filter { $0.rmssd != nil }
-            // `reported` is the value MOVA actually displays (duration-weighted session-mean-of-means);
-            // `wholeNight` is the pooled-window mean it equals on single-session nights and the apples-to-
-            // apples baseline for the deepOnly/lastSWS comparison (all three are pooled window means).
-            let reported = avgHRVDaily.map { "\(r2($0))ms" } ?? "nil"
-            // #2128: say WHY `reported` is nil, but ONLY when the night printed real window means beside
-            // it. That is the confusing case: a nil next to `wholeNight=31.55ms` reads as a value that went
-            // missing, when the usual cause is the #1118 gate refusing an over-counted night on purpose. A
-            // night with no windows at all explains itself and pays nothing here.
-            //
-            // The `hrv diag` row above carries `rrIntegrity`, but that verdict is scored over the whole DAY
-            // while the gate runs per SESSION, so the two disagree exactly when it matters: a day reading
-            // `underCovered` can still hold a session the gate refused. Reading the adjacent line is what
-            // led #2128 to be filed against intended behaviour.
-            //
-            // Derived from the two existing calls rather than by re-classifying the beats. Inside
-            // `sessionAvgHRV` the ONLY paths to nil are "no window yielded an RMSSD" and the gate, so
-            // windows-with-RMSSD plus a nil value IS the gate, with nothing restated that could later
-            // disagree with it. It says `overCount` rather than naming a verdict because that function pins
-            // every over-count to crossSecondOverCount internally to avoid a sort, so the specific label
-            // would be a distinction it does not actually make.
-            //
-            // NOT in deep-window mode. That branch re-derives from `sessionHrvWindows` and never reads
-            // `s.avgHRV`, so the gate plays no part in its nil and naming it would be a diagnostic
-            // asserting a cause it did not verify. `nDeep` on this same line already explains that case.
-            let refused = !deepHrvWindow && avgHRVDaily == nil && !withR.isEmpty
-                && physiologySessions.contains { s in
-                    SleepStager.sessionHrvWindows(start: s.start, end: s.end, rr: rrSorted, stages: [])
-                        .contains { $0.rmssd != nil }
-                        && SleepStager.sessionAvgHRV(start: s.start, end: s.end, rr: rrSorted) == nil
-                }
-            hrvTraceSink("hrv nightSummary reported=\(reported) \(refused ? "refused=overCount " : "")wholeNight=\(meanMs(withR)) deepOnly=\(meanMs(deepW)) lastSWS=\(meanMs(lastSws)) nWin=\(withR.count) nDeep=\(deepW.count)")
-        }
 
         // Nightly APPROXIMATE respiratory rate (breaths/min) from the R-R stream via
         // RSA. WHOOP5 v18 carries no raw resp ADC, so this is an on-device estimate,
@@ -1722,5 +1594,27 @@ public enum AnalyticsEngine {
                                         rawMin: rawMin, rawMedian: rawMedian, rawMax: rawMax,
                                         inBandCount: inBandCount, resolvedAnchorRaw: usedAnchor,
                                         medianMappedC: medianMappedC)
+    }
+}
+
+extension AnalyticsEngine {
+
+    /// #1567: the pass-level warning that this scoring run has no device registry behind it.
+    ///
+    /// Twin of Kotlin `IntelligenceEngine.ownerSourceAbsentLine` — same grammar, deliberately different
+    /// cause token, because the two platforms reach this state by genuinely different routes. Kotlin's
+    /// `analyzeRecent` takes an OPTIONAL owner source and a caller could omit it (`ownerSource=absent`);
+    /// Swift's reads the registry itself, so the only way in is that read FAILING (`registry=unavailable`).
+    /// Forcing one identical string would hide which of the two actually happened, which is the one thing a
+    /// reader of this line needs to know.
+    ///
+    /// Worth having on both because the underlying flaw is shared: an unresolvable device family does not
+    /// error, it silently becomes WHOOP5 — and on a WHOOP 4.0 that reads a raw skin-temp ADC as
+    /// centidegrees, missing the 28–42 °C worn gate, so the night yields nothing at all. A pass that scored
+    /// against fallbacks was previously indistinguishable from one that scored against the real registry.
+    ///
+    /// PURE. Counts and an id only, same privacy class as the sibling `sleep day=` line.
+    public static func registryUnavailableLine(importedDeviceId: String) -> String {
+        "analyzeRecent registry=unavailable owner->\(importedDeviceId) skinTempScale->whoop5"
     }
 }

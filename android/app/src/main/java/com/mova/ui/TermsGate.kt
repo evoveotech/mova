@@ -51,7 +51,7 @@ object Terms {
     val points: List<Pair<Int, Int>> = listOf(
         R.string.terms_point_independent_head to R.string.terms_point_independent_body,
         R.string.terms_point_tos_head to R.string.terms_point_tos_body,
-        R.string.terms_point_experimental_head to R.string.terms_point_experimental_body,
+        R.string.terms_point_risk_head to R.string.terms_point_risk_body,
         R.string.terms_point_medical_head to R.string.terms_point_medical_body,
         R.string.terms_point_warranty_head to R.string.terms_point_warranty_body,
     )

@@ -61,16 +61,32 @@ public struct MovaPanelSurface: View {
     public var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         #if os(iOS)
-        // Scrolling stacks contain many panels. Layered translucent gradients and blurred shadows
-        // multiply their compositing work, so iOS uses one theme-aware fill and a thin tinted rim.
-        // This changes decorative depth only; card geometry and the design-system colors stay the same.
-        shape
-            .fill(MovaVisualStyle.surface)
-            .overlay(shape.strokeBorder(
-                tint?.opacity(0.14) ?? MovaVisualStyle.borderHighlight.opacity(elevated ? 0.9 : 0.65),
-                lineWidth: 0.8
-            ))
-            .opacity(surfaceOpacity)
+        if #available(iOS 26.0, *) {
+            // Liquid Glass era: every card/panel is a NEUTRAL `.regular` glass surface — the health
+            // colour lives in the content (numbers, glyphs, arcs), not the surface itself. A caller's
+            // `tint` survives only as a faint domain rim so a tinted card still reads its family at a
+            // glance; the Card-transparency setting keeps fading the whole surface exactly as before.
+            shape
+                .fill(.clear)
+                .glassEffect(.regular, in: shape)
+                .overlay {
+                    if let tint {
+                        shape.strokeBorder(tint.opacity(0.22), lineWidth: 0.8)
+                    }
+                }
+                .opacity(surfaceOpacity)
+        } else {
+            // Scrolling stacks contain many panels. Layered translucent gradients and blurred shadows
+            // multiply their compositing work, so iOS uses one theme-aware fill and a thin tinted rim.
+            // This changes decorative depth only; card geometry and the design-system colors stay the same.
+            shape
+                .fill(MovaVisualStyle.surface)
+                .overlay(shape.strokeBorder(
+                    tint?.opacity(0.14) ?? MovaVisualStyle.borderHighlight.opacity(elevated ? 0.9 : 0.65),
+                    lineWidth: 0.8
+                ))
+                .opacity(surfaceOpacity)
+        }
         #else
         shape
             .fill(
@@ -118,6 +134,26 @@ public struct MovaChromeSurface: View {
     public init() {}
 
     public var body: some View {
+        #if os(iOS)
+        if #available(iOS 26.0, *) {
+            // Liquid Glass era: sheet/split chrome is a full-bleed glass panel so the page beneath
+            // refracts through the header strip, keeping the bottom divider hairline.
+            Color.clear
+                .glassEffect(.regular, in: .rect)
+                .overlay(alignment: .bottom) {
+                    Rectangle()
+                        .fill(MovaVisualStyle.divider)
+                        .frame(height: 0.5)
+                }
+        } else {
+            legacy
+        }
+        #else
+        legacy
+        #endif
+    }
+
+    private var legacy: some View {
         LinearGradient(
             colors: [MovaVisualStyle.surfaceTop, MovaVisualStyle.surfaceBottom],
             startPoint: .top,

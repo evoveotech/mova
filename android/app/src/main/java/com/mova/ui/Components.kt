@@ -49,7 +49,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoGraph
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
@@ -179,8 +181,36 @@ fun MovaCard(
 // screen drops one of these in its empty/partial state so the user always knows what is
 // live now and what an import will backfill. Copy is passed verbatim by the call site.
 
+/**
+ * The small × a dismissible info-card carries in-flow at the trailing edge of its top row — level
+ * with the header line rather than overlaid in the card's top-right corner. Shared by
+ * [DataPendingNote] and Today's [ScoreStateNote] callouts so every card's dismiss affordance sits in
+ * the same place; the caller owns what dismiss means. Twin of the iOS `CardDismissButton`.
+ */
 @Composable
-fun DataPendingNote(title: String, body: String, modifier: Modifier = Modifier) {
+fun CardDismissButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(
+        onClick = onClick,
+        modifier = modifier
+            .size(Metrics.iconButton)
+            .semantics { contentDescription = uiString(R.string.l10n_today_screen_dismiss_to_updates_2c7915b8) },
+    ) {
+        Icon(
+            Icons.Filled.Close,
+            contentDescription = null,
+            tint = Palette.textTertiary,
+            modifier = Modifier.size(14.dp),
+        )
+    }
+}
+
+@Composable
+fun DataPendingNote(
+    title: String,
+    body: String,
+    modifier: Modifier = Modifier,
+    onDismiss: (() -> Unit)? = null,
+) {
     MovaCard(modifier = modifier, padding = 18.dp) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -192,10 +222,15 @@ fun DataPendingNote(title: String, body: String, modifier: Modifier = Modifier) 
                 tint = Palette.accent,
                 modifier = Modifier.size(20.dp),
             )
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Text(title, style = MovaType.headline, color = Palette.textPrimary)
                 Text(body, style = MovaType.subhead, color = Palette.textSecondary)
             }
+            // In-flow × on the title row, not a TopEnd overlay — level with the header text.
+            onDismiss?.let { CardDismissButton(onClick = it) }
         }
     }
 }

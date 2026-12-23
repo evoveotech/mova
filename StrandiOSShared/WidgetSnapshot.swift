@@ -98,9 +98,51 @@ public struct WidgetSnapshot: Codable, Equatable {
     /// key is somehow absent (each process reads its OWN bundle, so the app and the widget extension
     /// each carry the key in their generated Info.plist).
     public static let suiteName: String = {
-        resolveSuiteName(infoDictionary: Bundle.main.infoDictionary ?? [:])
+        resolveProvisionedSuiteName(infoDictionary: Bundle.main.infoDictionary ?? [:])
     }()
     public static let storageKey = "mova.widget.snapshot"
+
+    /// True when `suiteName` actually opened — i.e. an App Group this process is entitled to survived
+    /// re-signing. False means every suite consumer (widgets, PendingIntents, Live Activity) silently
+    /// no-ops; the diagnostics render reports it so a bug-report export shows WHY the widget is blank
+    /// instead of needing the user to describe their install.
+    public static let groupProvisioned: Bool = UserDefaults(suiteName: suiteName) != nil
+
+    /// Resolve to a group the running signature ACTUALLY grants. `resolveSuiteName` picks the best
+    /// DECLARED identifier; this layer verifies the winner opens, and when it does not, tries every
+    /// other declared candidate before giving up. Re-signers can grant the group under a name their
+    /// manifest did not predict — AltStore/SideStore publish theirs via `ALTAppGroups` (which
+    /// `resolveSuiteName` already prefers), and other tools may rename the group with no plist hint at
+    /// all. Probing is the only way to KNOW: `UserDefaults(suiteName:)` opens only for an entitled
+    /// group, so without it an unprovisioned name wins and every consumer silently starves.
+    static func resolveProvisionedSuiteName(
+        infoDictionary: [String: Any],
+        canOpen: (String) -> Bool = { UserDefaults(suiteName: $0) != nil }
+    ) -> String {
+        let primary = resolveSuiteName(infoDictionary: infoDictionary)
+        if canOpen(primary) { return primary }
+        for candidate in declaredGroupCandidates(infoDictionary: infoDictionary)
+        where candidate != primary && canOpen(candidate) {
+            return candidate
+        }
+        return primary
+    }
+
+    /// Every group identifier the bundle declares it MIGHT have been granted: the build-time
+    /// identifier, then whatever the re-signer published, then the canonical fallback — the same
+    /// preference order `resolveSuiteName` applies, so the probe keeps its choice whenever it works.
+    static func declaredGroupCandidates(infoDictionary: [String: Any]) -> [String] {
+        var ordered: [String] = []
+        func add(_ raw: String?) {
+            guard let value = raw?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  value.hasPrefix("group."), !ordered.contains(value) else { return }
+            ordered.append(value)
+        }
+        add(infoDictionary["AppGroupIdentifier"] as? String)
+        for alt in infoDictionary["ALTAppGroups"] as? [String] ?? [] { add(alt) }
+        add("group.com.evoveo.mova")
+        return ordered
+    }
 
     /// Resolve the App Group the current signature actually grants.
     ///

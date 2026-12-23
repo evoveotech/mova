@@ -131,7 +131,7 @@ class MainActivity : ComponentActivity() {
             runCatching { BackupSync.catchUpIfDue(applicationContext) }
         }
 
-        // Experimental self-hosted push: launch only queues a catch-up when fully configured and
+        // Opt-in self-hosted push: launch only queues a catch-up when fully configured and
         // enabled. The Activity never reads health rows, credentials, or performs network I/O.
         lifecycleScope.launch(Dispatchers.IO) {
             runCatching { SelfHostedPushScheduler.enqueueLaunchCatchUp(applicationContext) }
@@ -269,7 +269,7 @@ object MovaPrefs {
         )
 
     fun setDayCycleMode(context: Context, mode: com.mova.analytics.DayCycleMode) {
-        of(context).edit().putString(KEY_DAY_CYCLE_MODE, mode.persistedValue).apply()
+        ProfileStore.from(context).setDayCycleMode(mode)
     }
 
     /** "Continuous HRV capture", when on (AND background connection is on), MOVA holds the dense
@@ -291,14 +291,14 @@ object MovaPrefs {
      *  calibrated `spo2Pct` exists. Display-only — writes nothing to the strap. The @82 candidate has
      *  split cross-device evidence (corr +0.99 on 8 nights, but 2 nights moved opposite on the original
      *  device), so it ships behind a default-off toggle per the derived-biosignal rule (CLAUDE.md).
-     *  Mirrors iOS `PuffinExperiment.spo2CandidateDisplayKey`. */
+     *  Mirrors iOS `PuffinFlags.spo2CandidateDisplayKey`. */
     const val KEY_SPO2_CANDIDATE_DISPLAY = "mova.spo2CandidateDisplay"
 
     /** "Personal daytime-stress baseline" (#463). When ON, the intraday stress timeline scores TODAY
      *  against a PERSONAL cross-day rolling baseline (Oura-style `.baselineRelative`) instead of the
      *  day's own calm hours (`.dayRelative`, the default). Default OFF — the validated r≈0.6 HR-only
      *  margin is single-subject so far, so it ships as a chooseable lens, not a silent default, per the
-     *  derived-biosignal rule (CLAUDE.md). Mirrors iOS `PuffinExperiment.stressPersonalBaselineKey`. */
+     *  derived-biosignal rule (CLAUDE.md). Mirrors iOS `PuffinFlags.stressPersonalBaselineKey`. */
     const val KEY_STRESS_PERSONAL_BASELINE = "mova.stressPersonalBaseline"
 
     /** Opt-in "Banister Effort" (#1545): score Effort with Banister's EXPONENTIAL TRIMP instead of the
@@ -314,7 +314,7 @@ object MovaPrefs {
      *  window against a different recipe, so flipping it silently would move a headline metric's whole
      *  history. Each method maps a theoretical maximum day to exactly 100 via its own log denominator
      *  ([StrainScorer.logMapDenominator]), so the two share an axis. Mirrors iOS
-     *  `PuffinExperiment.banisterEffortKey`. */
+     *  `PuffinFlags.banisterEffortKey`. */
     const val KEY_BANISTER_EFFORT = "mova.banisterEffort"
 
     fun banisterEffort(context: Context): Boolean = of(context).getBoolean(KEY_BANISTER_EFFORT, false)
@@ -420,12 +420,12 @@ object MovaPrefs {
         of(context).edit().putBoolean(KEY_PAUSE_HRV_ON_POWER_SAVE, enabled).apply()
     }
 
-    /** EXPERIMENTAL (#533): escalate the GATT connection interval to HIGH for the bounded historical
+    /** Opt-in (#533): escalate the GATT connection interval to HIGH for the bounded historical
      *  offload burst, so a large backlog drains faster. Drives the SAFE half of #477's connection-priority
      *  management via [com.mova.ble.WhoopBleClient.setConnectionPriorityManagement]; the risky idle
      *  throttle stays off, and the live/overnight stream never escalates.
      *
-     *  DEFAULT OFF and behind an "(experimental)" label on purpose: BLE behaviour cannot be CI- or
+     *  DEFAULT OFF and behind an opt-in label on purpose: BLE behaviour cannot be CI- or
      *  Linux-tested, so both the speedup and its battery cost need real-strap field reports before this
      *  could ever be considered for default-on. */
     const val KEY_FAST_HISTORY_SYNC = "mova.fastHistorySync"
@@ -437,7 +437,7 @@ object MovaPrefs {
         of(context).edit().putBoolean(KEY_FAST_HISTORY_SYNC, enabled).apply()
     }
 
-    /** EXPERIMENTAL (#477): strap-battery % at/below which an IDLE link drops to LOW_POWER while the
+    /** Opt-in (#477): strap-battery % at/below which an IDLE link drops to LOW_POWER while the
      *  strap is discharging. 0 = off, which is the default and today's behaviour for everyone.
      *
      *  Two preconditions, both easy to miss. It needs [KEY_FAST_HISTORY_SYNC] on as well, because
@@ -468,7 +468,7 @@ object MovaPrefs {
      *  without a Context. */
     internal fun clampIdleThrottlePct(raw: Int): Int = if (raw in 10..30) raw else 0
 
-    /** EXPERIMENTAL (#533): prefer the LE 2M PHY around the historical offload. LE 2M doubles the symbol
+    /** Opt-in (#533): prefer the LE 2M PHY around the historical offload. LE 2M doubles the symbol
      *  rate, so the same bytes spend half the air-time — it should cost LESS radio energy per byte, not
      *  more (unlike [KEY_FAST_HISTORY_SYNC]'s connection-interval lever). MOVA has never called
      *  setPreferredPhy, so every offload to date has run on 1M. Orthogonal to that lever; they stack, and
@@ -580,7 +580,7 @@ object MovaPrefs {
 
     /**
      * The migration's decision, lifted out so it is testable without a `Context`. Twin of the Swift
-     * `PuffinExperiment.shouldPinLegacyOvernightDefault`.
+     * `PuffinFlags.shouldPinLegacyOvernightDefault`.
      *
      * Pin the OLD default only for an install that has used Continuous HRV and never chose an overnight
      * setting. Everything else is left alone: an explicit choice is already recorded, or the install is
@@ -613,7 +613,7 @@ object MovaPrefs {
      * against `flowOf(spo2CandidateDisplay(…))` — a flow that emits once and completes — so the toggle
      * was frozen at ViewModel construction: turning the setting off left the Key Metrics tile showing
      * strap estimates until the process restarted, and turning it on showed nothing until then. iOS reads
-     * `PuffinExperiment.spo2CandidateDisplayEnabled` per render and has never had the lag.
+     * `PuffinFlags.spo2CandidateDisplayEnabled` per render and has never had the lag.
      *
      * Named for this one key rather than generic, so it sits beside the getter it mirrors and the two
      * cannot drift on the default.
@@ -668,45 +668,6 @@ object MovaPrefs {
 
     fun setDebugLogging(context: Context, enabled: Boolean) {
         of(context).edit().putBoolean(KEY_DEBUG_LOGGING, enabled).apply()
-    }
-
-    /** Whether a connecting Polar strap logs the model MOVA identifies it as (+ its PMD/HRV capability
-     *  summary) to the strap log. Default off; the Test Centre only exposes it when a Polar strap is
-     *  paired. Diagnostic-only — nothing gates behaviour on it. Twin of iOS AppModel.polarDebugLoggingKey. */
-    const val KEY_POLAR_DEBUG_LOGGING = "mova.polarDebugLogging"
-
-    fun polarDebugLogging(context: Context): Boolean =
-        of(context).getBoolean(KEY_POLAR_DEBUG_LOGGING, false)
-
-    fun setPolarDebugLogging(context: Context, enabled: Boolean) {
-        of(context).edit().putBoolean(KEY_POLAR_DEBUG_LOGGING, enabled).apply()
-    }
-
-    /** #1284 residual 3 (EXPERIMENTAL, default OFF): generation-side 0x49-onset keying for Oura sleep. When
-     *  on, an Oura hypnogram persist keys its startTs on the rounded 0x49 onset and a completeness guard
-     *  suppresses/replaces a duplicate re-serve BEFORE it is banked. A hardware-validation toggle; no effect
-     *  without an Oura ring. Twin of iOS AppModel.ouraOnsetKeyingKey. */
-    const val KEY_OURA_ONSET_KEYING = "mova.ouraOnsetKeying"
-
-    fun ouraOnsetKeying(context: Context): Boolean =
-        of(context).getBoolean(KEY_OURA_ONSET_KEYING, false)
-
-    fun setOuraOnsetKeying(context: Context, enabled: Boolean) {
-        of(context).edit().putBoolean(KEY_OURA_ONSET_KEYING, enabled).apply()
-    }
-
-    /** Oura packed-notification A/B (EXPERIMENTAL, default OFF): send the official app's SetNotification mask
-     *  `1c 01 ff` at the next connect instead of MOVA's `3f`. The ring packs ~10 packets per notification for
-     *  the official app (9x the drain throughput) and MOVA's session never gets that shape; the mask is the
-     *  first candidate switch (OURA_PROTOCOL.md s2.3). Read once per connect, so turning it off restores `3f`
-     *  on the next session — nothing persists on the ring. Twin of iOS AppModel.ouraNotifyMaskFullKey. */
-    const val KEY_OURA_NOTIFY_MASK_FULL = "mova.ouraNotifyMaskFull"
-
-    fun ouraNotifyMaskFull(context: Context): Boolean =
-        of(context).getBoolean(KEY_OURA_NOTIFY_MASK_FULL, false)
-
-    fun setOuraNotifyMaskFull(context: Context, enabled: Boolean) {
-        of(context).edit().putBoolean(KEY_OURA_NOTIFY_MASK_FULL, enabled).apply()
     }
 
     /** #1121: whether the opt-in "detailed capture" rolling strap-log file is on. Persisted so capture
@@ -1613,25 +1574,6 @@ fun MovaRoot() {
     // bell in the Today header surfaces it; the inbox row deep-links to the full changelog read.
     LaunchedEffect(onboarded) {
         if (onboarded) UpdateStore.from(context).seedWhatsNewIfNeeded()
-        // #1659: a sideloaded build has no store to update it, so the most MOVA can do is NOTICE a
-        // release and say so in the same inbox. On by default and switchable off in Settings — see
-        // UpdateAvailability.DEFAULT_ENABLED.
-        //
-        // Gated on onboarding AND terms, matching both Swift hooks: a default-on check must not reach the
-        // network during first run, nor while a returning user is looking at a re-prompted clickwrap —
-        // the Terms gate below sits AFTER this effect, so `onboarded` alone would not have held it back.
-        // Read from prefs rather than the `acceptedTerms` state, which is not declared until after this
-        // block.
-        //
-        // No re-entrancy guard here, unlike the Swift twin's `inFlight`: LaunchedEffect does not re-run on
-        // recomposition, only when its key changes, so this cannot fire twice for one launch. `.onAppear`
-        // gives no such promise, which is why the Swift side needs the flag. Moving this call anywhere
-        // that re-runs (a plain composable body, a keyless effect) would need the guard back.
-        val termsCurrent =
-            prefs.getString(MovaPrefs.KEY_ACCEPTED_TERMS_VERSION, "") == Terms.CURRENT_VERSION
-        if (onboarded && termsCurrent) {
-            com.mova.update.UpdateWatch.runIfDue(context, BuildConfig.VERSION_NAME)
-        }
     }
 
     // Terms acknowledgment gate, over EVERYTHING (before onboarding/pairing/Bluetooth) until the

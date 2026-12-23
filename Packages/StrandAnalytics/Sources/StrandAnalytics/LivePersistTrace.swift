@@ -60,7 +60,7 @@ public enum LivePersistTrace {
     }
 
     /// The host-received line above, summarised: what a strap log carries about this transport when no
-    /// Test Centre mode is on.
+    /// diagnostics domain is on.
     ///
     /// WHY. `standardHRHostReceivedLine` is written for EVERY standard-HR sample, which a streaming strap
     /// produces once a second. In one 75-minute gym session on 22 Sep 2026 that was 3,009 of the log's 5,704
@@ -74,7 +74,7 @@ public enum LivePersistTrace {
     /// while nothing is wrong. The routine ones are counted and rendered once a window as a line that says
     /// how many arrived, over how long, the widest gap between two of them (a stall a reader used to have to
     /// find by eye), what was accepted and refused, and what is still pending. Full per-sample detail comes
-    /// back while the Test Centre's HRV or Connection mode is on, which is what those modes are for: gate the
+    /// per-sample detail while the HRV or Connection domain is on: gate the
     /// per-sample readout behind the domain, leave the rare-event evidence always on (`AGENTS.md`).
     ///
     /// Twin of the Kotlin `StandardHrHostReceivedTrace` (`com.mova.ble`), line for line: same window, same
@@ -121,7 +121,7 @@ public enum LivePersistTrace {
         /// first, because it describes the samples before this one.
         ///
         /// Twin of the Kotlin `StandardHrHostReceivedTrace.record`.
-        public mutating func record(_ sample: Sample, detailed: Bool) -> [String] {
+        public mutating func record(_ sample: Sample) -> [String] {
             var lines: [String] = []
             if let first = firstSecond,
                // 60 s: a window long enough to turn a streaming hour into 60 lines, short enough that a stall
@@ -158,7 +158,7 @@ public enum LivePersistTrace {
             rejectedRR += sample.rejectedRRRows
             pendingHR = sample.pendingHRRows
             pendingRR = sample.pendingRRRows
-            if detailed || sample.rejectedHRRows > 0 || sample.rejectedRRRows > 0 {
+            if sample.rejectedHRRows > 0 || sample.rejectedRRRows > 0 {
                 lines.append(standardHRHostReceivedLine(
                     hostUnixSeconds: sample.hostUnixSeconds,
                     acceptedHRRows: sample.acceptedHRRows, acceptedRRRows: sample.acceptedRRRows,

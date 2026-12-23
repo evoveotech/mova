@@ -1,6 +1,6 @@
 package com.mova.ui
 
-import com.mova.ble.ExperimentalBrand
+import com.mova.ble.UnlistedBrand
 import com.mova.ble.SourceIdentity
 import com.mova.data.PairedDeviceRow
 
@@ -50,7 +50,7 @@ object LiveConsoleReadout {
     fun activeIsOura(devices: List<PairedDeviceRow>, activeId: String?): Boolean {
         if (activeId == null) return false
         val active = devices.firstOrNull { it.id == activeId } ?: return false
-        return active.brand.equals(ExperimentalBrand.OURA.displayBrand, ignoreCase = true)
+        return active.brand.equals(UnlistedBrand.OURA.displayBrand, ignoreCase = true)
     }
 
     /**

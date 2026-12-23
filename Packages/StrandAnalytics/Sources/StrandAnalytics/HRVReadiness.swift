@@ -1,12 +1,12 @@
 import Foundation
 
-// HRVReadiness.swift — OPT-IN experimental "HRV readiness (Plews/Altini)" tier readout.
+// HRVReadiness.swift — OPT-IN "HRV readiness (Plews/Altini)" tier readout.
 //
 // The Kotlin twin is android/.../analytics/HRVReadiness.kt. Cross-platform parity is the contract: every
 // constant, gate, and formula here must stay byte-identical to that source.
 //
 // This is a PURE, deterministic, DB-free engine and it does NOT change the default Charge/ring in any way
-// — it is only surfaced (read-only) behind the PuffinExperiment `movaHrvReadiness` flag (off by default)
+// — it is only surfaced (read-only) behind the PuffinFlags `movaHrvReadiness` flag (off by default)
 // and feeds NO downstream gate. It reimplements the endurance-science "smallest worthwhile change" (SWC)
 // reading of nightly HRV popularised by Plews et al. and Marco Altini: work in the LOG domain (ln RMSSD is
 // closer to normal and stabilises variance), compare a short 7-night rolling baseline against a longer
@@ -58,7 +58,7 @@ public struct HRVReadinessResult: Equatable, Sendable {
     }
 }
 
-/// OPT-IN experimental HRV-readiness (Plews/Altini SWC) engine. Mirrors Kotlin `HRVReadiness`.
+/// OPT-IN HRV-readiness (Plews/Altini SWC) engine. Mirrors Kotlin `HRVReadiness`.
 public enum HRVReadiness {
 
     // MARK: - Constants (name them; mirror Kotlin exactly)

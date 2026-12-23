@@ -37,9 +37,8 @@ data class BackfillCaptureRecord(
     /**
      * Why the frame failed its integrity check; [FrameRejectReason.NONE] on an intact one. ADDITIVE in
      * the strict sense: it is encoded as a new trailing key ONLY when there is a reason, so the line an
-     * intact frame produces is unchanged, and the default keeps existing constructions compiling. Twin
-     * of the Swift `PuffinCaptureRecord.rejectReason` / `reject_reason`, whose decoder reads an absent
-     * key as `none` for exactly the same reason.
+     * intact frame produces is unchanged, and the default keeps existing constructions compiling.
+     * Consumers of the record format read an absent key as `none` for exactly the same reason.
      */
     val rejectReason: FrameRejectReason = FrameRejectReason.NONE,
 )

@@ -105,7 +105,7 @@ final class DayCacheConfigFieldTests: XCTestCase {
         defer { profile.weightKg = savedWeight }
         let engine = IntelligenceEngine(repo: repo, profile: profile, deviceId: "test")
         var logged: [String] = []
-        engine.diagnosticSink = { line, _ in logged.append(line) }
+        engine.diagnosticSink = { line in logged.append(line) }
 
         await engine.analyzeRecent(maxDays: 2, force: true)
         logged.removeAll()

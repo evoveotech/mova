@@ -17,7 +17,7 @@ import Combine
 final class NavRouter: ObservableObject {
     /// A top-level destination a screen can ask the shell to open. Deliberately minimal — the Devices
     /// manager, the v5 pillar screens the new in-hub rows deep-link to (Insights hub, Lab Book, the
-    /// fused record, the experimental Rhythm visualization), Trends, and the active-workout return route
+    /// fused record, the Rhythm visualization), Trends, and the active-workout return route
     /// the Today indicator card raises.
     enum Destination: String, Equatable, Identifiable {
         case devices
@@ -35,6 +35,10 @@ final class NavRouter: ObservableObject {
         /// Also the K5 scheduled morning-brief notification's tap-through target.
         case coach
         case alarms
+        /// macOS: the Today header avatar routes to the Settings sidebar pane (an iOS-style sheet
+        /// hosting the whole SettingsView renders as a cramped modal there). iPhone/iPad keep the
+        /// top-bar sheet; an iOS build running on Mac routes to the More tab's Settings row.
+        case settings
 
         var id: String { rawValue }
 
@@ -70,13 +74,15 @@ final class NavRouter: ObservableObject {
     func openCoach() { requestedDestination = .coach }
     /// Open the existing wake-alarm and wind-down settings from Sleep.
     func openAlarms() { requestedDestination = .alarms }
+    /// Ask the shell to open Settings (macOS sidebar pane; iOS → More tab's Settings push).
+    func openSettings() { requestedDestination = .settings }
     /// Open the v5 Insights hub (the n-of-1 "what moves your Charge" surface).
     func openInsightsHub() { requestedDestination = .insightsHub }
     /// Open the Lab Book (private health-records logbook).
     func openLabBook() { requestedDestination = .labBook }
     /// Open the "Your Data, Fused" multi-device record.
     func openFusedRecord() { requestedDestination = .fusedRecord }
-    /// Open the experimental Rhythm visualization (self-gates on its own consent).
+    /// Open the Rhythm visualization (self-gates on its own consent).
     func openRhythm() { requestedDestination = .rhythm }
     /// Open the Trends screen (where a "new data" reading deep-links).
     func openTrends() { requestedDestination = .trends }
@@ -84,7 +90,7 @@ final class NavRouter: ObservableObject {
     /// presents the in-exercise screen even when the workout is already running, in one tap from the Today
     /// indicator card. The flag is consumed (and cleared) by `LiveView.consumeActiveWorkoutRequest()`.
     func openActiveWorkout() { presentActiveWorkout = true; requestedDestination = .activeWorkout }
-    /// Open a Live Session (silent guardian, beta). The Liquid Today entry presents the session screen
+    /// Open a Live Session (silent guardian). The Liquid Today entry presents the session screen
     /// directly today; this route exists for deep-link parity so a future shell/inbox item can raise it
     /// the same way as every other destination.
     func openLiveSession() { requestedDestination = .liveSession }

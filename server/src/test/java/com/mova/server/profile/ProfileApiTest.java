@@ -130,6 +130,20 @@ class ProfileApiTest extends BaseIntegrationTest {
     }
 
     @Test
+    void dayCycleSurvivesLegacyClientsAndRejectsUnknownModes() throws Exception {
+        String token = registerAndGetToken(uniqueEmail("day-cycle@mova.app"));
+        assertEquals(200, putProfile(token, Map.of("fields", Map.of("dayCycleMode", "midnight"),
+                "fieldTimestamps", Map.of("dayCycleMode", 100))).getResponse().getStatus());
+        assertEquals(200, putProfile(token, Map.of("fields", Map.of("weightKg", 72))).getResponse().getStatus());
+        assertEquals(400, putProfile(token, Map.of("fields", Map.of("dayCycleMode", "unknown")))
+                .getResponse().getStatus());
+        mvc.perform(get("/api/v1/profile").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fields.dayCycleMode").value("midnight"))
+                .andExpect(jsonPath("$.fieldTimestamps.dayCycleMode").value(100));
+    }
+
+    @Test
     void put_withoutTimestamps_stillStoresFields() throws Exception {
         // First-device bootstrap: fields with no fieldTimestamps must persist
         // (absent local value → remote fills it).

@@ -208,19 +208,6 @@ final class IntelligenceEngine: ObservableObject {
         /// provenance sets, which are resolved on the main actor).
         let readOwner: String
         let hrRows: Int
-        /// Sleep & Rest test-mode gate-trace + Rest sub-score lines for this day, collected off the main
-        /// actor and replayed through `diagnosticSink` tagged `.sleep` in per-day order. Empty unless the
-        /// Sleep mode is active (the gate is read once before the loop), so the default path is unchanged.
-        let sleepTrace: [String]
-        /// Steps test-mode raw-counter trace lines (5/MG cumulative @57 series + wrap-aware deltas + dropped
-        /// deltas) for this day, collected off the main actor and replayed tagged `.steps` in per-day order.
-        /// Empty unless the Steps mode is active (the gate is read once before the loop), so the default path
-        /// is byte-identical: the trace recomputes the SAME wrap-aware sum analyzeDay already computed.
-        let stepsTrace: [String]
-        /// HRV test-mode nightly trace lines (per-5-min-window RMSSD by sleep stage + the whole-night vs
-        /// deep-only vs last-SWS summary) for this day, collected off the main actor and replayed tagged
-        /// `.hrv` in per-day order. Empty unless the HRV mode is active. (#141)
-        let hrvTrace: [String]
         /// #195: the ALWAYS-ON whole-night HRV cleaning summary (`hrv diag …`), built off the main actor
         /// where `rr` is in scope and replayed through `diagnosticSink` in pass 2 (which is main-actor
         /// isolated). nil when the night has no in-sleep R-R.
@@ -297,9 +284,8 @@ final class IntelligenceEngine: ObservableObject {
     /// totalSleepMin=… matched=… source=…") so the next bug report ships proof of what was computed per
     /// day, addressing the project's log-failures-not-successes blind spot and the data needed to settle
     /// "Rest repeats across days". (Sleep overhaul §2.5.)
-    /// `AppModel` wires it to `live.append(log:domain:)`. Each line is a concise, counts-only summary,
-    /// optionally tagged with the TestDomain so the Sleep/Battery emitters land under their profile tag.
-    var diagnosticSink: ((String, TestDomain?) -> Void)?
+    /// `AppModel` wires it to `live.append(log:)`. Each line is a concise, counts-only summary.
+    var diagnosticSink: ((String) -> Void)?
 
     init(repo: Repository, profile: ProfileStore, deviceId: String) {
         self.repo = repo; self.profile = profile; self.deviceId = deviceId
@@ -742,7 +728,7 @@ final class IntelligenceEngine: ObservableObject {
             return   // leave the flag unset so a transient failure retries
         }
         if result.didChange {
-            diagnosticSink?("Heal(#547): purged \(result.rawRowsDeleted) raw + \(result.computedRowsDeleted) computed row(s) with implausible (bad-clock) timestamps; rescoring the real days.", nil)
+            diagnosticSink?("Heal(#547): purged \(result.rawRowsDeleted) raw + \(result.computedRowsDeleted) computed row(s) with implausible (bad-clock) timestamps; rescoring the real days.")
             // Recompute the affected real days from the surviving raw rows so the polluted (e.g. 721)
             // blocks regenerate cleanly. The dashboard refresh happens inside analyzeRecent on persist.
             await analyzeRecent(maxDays: historyDays)
@@ -772,7 +758,7 @@ final class IntelligenceEngine: ObservableObject {
                 // turns every post-offload re-score into a silent no-op, and the log shows syncs but no scores.
                 if !pendingForcedRescore, let started = runningPassStart {
                     let heldFor = Int(Double(DispatchTime.now().uptimeNanoseconds &- started) / 1_000_000_000)
-                    diagnosticSink?("re-score: queued behind a \(runningPassDays)-day pass running for \(heldFor) s", nil)
+                    diagnosticSink?("re-score: queued behind a \(runningPassDays)-day pass running for \(heldFor) s")
                 }
                 pendingForcedRescore = true
             }
@@ -840,7 +826,7 @@ final class IntelligenceEngine: ObservableObject {
             // path was the only one opting in; the resume opts in now, and a skip reported under someone
             // else's name is the same wrong-caller trail #1538 lost three nights to.
             let skipped = triggerLabel ?? "post-offload"
-            diagnosticSink?("re-score: trigger=\(skipped) newData=no — skipped (nothing changed since last run)", nil)
+            diagnosticSink?("re-score: trigger=\(skipped) newData=no — skipped (nothing changed since last run)")
             return
         }
         // Attribute the re-score that is ABOUT TO RUN. `trigger=post-offload` was previously logged only on
@@ -867,7 +853,7 @@ final class IntelligenceEngine: ObservableObject {
         let trigger = triggerLabel ?? (!force ? "idle" : (skipIfUnchanged ? "post-offload" : "forced"))
         let hadNew = wmKey.isEmpty || storedWatermark != wmKey
         diagnosticSink?("re-score: trigger=\(trigger) "
-                        + "newData=\(hadNew ? "yes" : "no (nothing changed since last run)")", nil)
+                        + "newData=\(hadNew ? "yes" : "no (nothing changed since last run)")")
 
         // #1005: time the whole pass — the trigger line above records WHY; this records how many nights
         // and how long (the CPU cost per run), so a re-score STORM is visible in the strap log.
@@ -967,7 +953,7 @@ final class IntelligenceEngine: ObservableObject {
             regDevices = try registry.all()
         } catch {
             regDevices = []
-            diagnosticSink?(AnalyticsEngine.registryUnavailableLine(importedDeviceId: deviceId), nil)
+            diagnosticSink?(AnalyticsEngine.registryUnavailableLine(importedDeviceId: deviceId))
         }
         let regActiveId = (try? registry.activeDeviceId()) ?? deviceId
 
@@ -1017,49 +1003,30 @@ final class IntelligenceEngine: ObservableObject {
         // Bind `deviceId` (a MainActor instance `let`) to a local Sendable `String` so the @Sendable
         // detached closure captures the VALUE, never `self` (which would be an isolation violation).
         let ownerFallbackId = deviceId
-        // Sleep & Rest test mode (E5): read the zero-cost gate ONCE here (a single Bool) and capture it
-        // into the detached loop. When false (the default), no per-day trace sink is built and analyzeDay
-        // runs its byte-identical default path. When true, each day collects its gate-trace + Rest line,
-        // replayed below through `diagnosticSink` tagged `.sleep` in per-day order.
-        let sleepTraceActive = TestCentre.active(.sleep)
-        // HRV & Autonomic test mode (#141): read the zero-cost gate ONCE. When true, each day collects the
-        // nightly per-window RMSSD (by stage) + the whole-night/deep-only/last-SWS summary, replayed below
-        // tagged `.hrv`. When false (the default), no HRV trace is built and analyzeDay's path is unchanged.
-        let hrvTraceActive = TestCentre.active(.hrv)
         // HRV window (#141): read ONCE. When the user picked WHOOP-style, the nightly HRV is RMSSD over deep
         // sleep only; default whole-night otherwise. Captured into the detached loop, threaded to analyzeDay.
         let deepHrvWindow = UserDefaults.standard.string(forKey: UnitPrefs.hrvWindowKey) == HrvWindow.deep.rawValue
-        // Steps test mode: read the zero-cost gate ONCE here (a single Bool) and capture it into the detached
-        // loop. When false (the default), no raw-counter trace is built per day. When true, each day collects
-        // the 5/MG cumulative @57 series + wrap-aware deltas + dropped deltas, replayed below tagged `.steps`.
-        // The trace recomputes the SAME wrap-aware sum analyzeDay already did, so the steps total is unchanged.
-        let stepsTraceActive = TestCentre.active(.steps)
         // #103/queue-11a: read the SpO₂ candidate display toggle ONCE here (off the detached executor,
         // matching the other toggle reads above). When ON, each night's candidate mean (WHOOP:
         // `spo2_candidate_82`; Oura: ceiling@100 `0x6F`, see the per-day block below) is written to
         // metricSeries as "spo2_candidate" under the "-mova" device ID, so the Blood Oxygen tile can
         // surface it as a "strap estimate (unverified)" fallback. Default OFF per the derived-biosignal
         // rule (CLAUDE.md) — neither candidate is a validated calibration.
-        let spo2CandidateDisplayOn = PuffinExperiment.spo2CandidateDisplayEnabled
+        let spo2CandidateDisplayOn = PuffinFlags.spo2CandidateDisplayEnabled
         // #1545: the Effort TRIMP recipe, read ONCE per pass. Global (same for every day), so it folds
         // into the config signature below rather than the per-day key.
-        let effortMethodGlobal = PuffinExperiment.effortMethod
+        let effortMethodGlobal = PuffinFlags.effortMethod
         let dayCycleMode = DayCycleMode.persisted(UserDefaults.standard.string(forKey: DayCycleMode.storageKey))
 
-        // Zero the per-day probe counters so the line emitted after the steps phase describes THIS pass
-        // and never accumulates across the back-to-back passes an offload storm is made of. Must precede
-        // the day loop below, which is the scoring half of the owner probes. See `StoreProbeTally`.
-        _ = StoreProbeRecorder.take()
         // ── #1005 BATTERY: per-day reuse cache setup (see `dayScanCache`) ────────────────────────────
         // The stager toggles are read per-day inside the loop below, but they are global (same value every
         // day); read them ONCE here too so the config signature can fold them without reaching into the
         // detached loop.
-        let useSleepStagerV2Global = PuffinExperiment.experimentalSleepV2Enabled
-        let useMotionAwareWakeGlobal = PuffinExperiment.motionAwareWakeEnabled
+        let useSleepStagerV2Global = PuffinFlags.sleepStagerV2Enabled
+        let useMotionAwareWakeGlobal = PuffinFlags.motionAwareWakeEnabled
         // Cache eligibility for the whole pass: never reuse while a Test-Centre trace is active (a cached
         // scan carries no fresh gate trace). Owner-level eligibility (registered WHOOP) is checked per day.
         // #1575: an active trace no longer disables reuse. Swift was already safe by construction here —
-        // `DayScan` carries `sleepTrace` / `hrvTrace` / `stepsTrace`, a cache hit appends the whole scan, and
         // the main-actor loop replays all three — so the gate was the only thing costing a full 21-day
         // re-read + re-score on every pass whenever a diagnostic was switched on. (Kotlin emits its trace
         // inline in pass 1 and therefore needed per-day recorders to reach the same place.)
@@ -1274,13 +1241,7 @@ final class IntelligenceEngine: ObservableObject {
                             // over the same `(deviceId, ts)` keys, answered from the store's memo while the
                             // night stands still (#2314); a miss costs the 7 full stream reads this gate
                             // exists to skip.
-                            streams: streamFp + "|rrAlias5=\(activeWhoop5RR && owner == Repository.whoopSource)",
-                            // #1575: `hrvTraceActive &&` matters. With the HRV trace OFF no detail
-                            // line is ever produced, so the flag describes nothing — but it would still
-                            // flip at midnight and invalidate yesterday, charging EVERY user an extra
-                            // day's re-score to protect lines they never see. Gating it keeps the default
-                            // path exactly as it was.
-                            hrvWindowDetail: hrvTraceActive && dayStart == nowLocalMidnight)
+                            streams: streamFp + "|rrAlias5=\(activeWhoop5RR && owner == Repository.whoopSource)")
                         dayCacheKey = key
                         if dayScanCacheLocal[day] == nil {
                             // No entry at all: a first pass, a night new to the window, or a cache just
@@ -1447,7 +1408,7 @@ final class IntelligenceEngine: ObservableObject {
                                                                      from: from, to: to, store: store)
                 }
 
-                // #690: read the experimental-V2 toggle ONCE here (off the detached executor, matching the
+                // #690: read the V2 toggle ONCE here (off the detached executor, matching the
                 // Repository self-heal call site) and capture the Bool, so the Settings toggle now drives the
                 // NORMAL detected-night staging path , not only the userEdited self-heal restage.
                 // V2 is the default staging engine for EVERY strap (the toggle defaults on); turn it off to
@@ -1455,23 +1416,16 @@ final class IntelligenceEngine: ObservableObject {
                 // (#319) and V1 can badly UNDER-stage deep/REM (#347), so neither is proven; the
                 // toggle is the honest escape until real 4.0 ground truth settles it (#271/#319). Matches the
                 // self-heal restage below, which reads the same toggle.
-                let useSleepStagerV2 = PuffinExperiment.experimentalSleepV2Enabled
+                let useSleepStagerV2 = PuffinFlags.sleepStagerV2Enabled
                 // #364 follow-up: read the motion-aware wake refinement toggle the same way (once, off the
-                // detached executor). Default OFF — see `PuffinExperiment.motionAwareWakeEnabled`. It only
+                // detached executor). Default OFF — see `PuffinFlags.motionAwareWakeEnabled`. It only
                 // ever runs AFTER whichever stager above just ran, and self-gates on the night's observed
                 // gravity + step density, so flipping it on is a no-op for any night too sparse to trust.
-                let useMotionAwareWake = PuffinExperiment.motionAwareWakeEnabled
+                let useMotionAwareWake = PuffinFlags.motionAwareWakeEnabled
 
                 // Already OFF the main actor , score directly (the prior nested `Task.detached` here only
                 // existed to hop off the main actor; the whole loop now runs off it, so the score is computed
                 // inline with the identical inputs and identical result).
-                // Sleep & Rest test mode (E5): a per-day collector for the gate trace + Rest sub-score line,
-                // built ONLY when the mode is active. nil otherwise = analyzeDay's byte-identical default path.
-                var sleepTrace: [String] = []
-                let traceSink: ((String) -> Void)? = sleepTraceActive ? { sleepTrace.append($0) } : nil
-                // HRV mode (#141): a per-day collector for the nightly per-window RMSSD + summary; nil = default.
-                var hrvTrace: [String] = []
-                let hrvTraceSink: ((String) -> Void)? = hrvTraceActive ? { hrvTrace.append($0) } : nil
                 // #804 Fix A: when this day's owner is a device that sends NO usable gravity vector — so the
                 // motion detector can't stage the night and it scored blank — AND it has persisted its OWN
                 // hypnogram under its device namespace (an Oura ring's SleepNet night, #773), hand that
@@ -1499,25 +1453,15 @@ final class IntelligenceEngine: ObservableObject {
                                                                     limit: 4000)) ?? []
                     let stored = persisted.compactMap { AnalyticsEngine.sleepSession(fromProvided: $0) }
                     if owner != Repository.whoopSource, !stored.isEmpty {
-                        traceSink?(SleepStager.GateTrace.hrOnlyGateLine(
-                            day: day, attempted: false, reason: "stored-hypnogram",
-                            gravRows: grav.count, storedNights: stored.count))
                         providedSleep = stored
                     } else if !stored.isEmpty {
-                        traceSink?(SleepStager.GateTrace.hrOnlyGateLine(
-                            day: day, attempted: false, reason: "stored-sessions-exist",
-                            gravRows: grav.count, storedNights: stored.count))
                         providedSleep = []
                     } else {
                         // Reachable for ANY owner now, which widens this past the 5/MG it was built for:
                         // a WHOOP 4.0 day that banked nothing at all also lands here, where the owner
                         // check previously blocked it. A normal 4.0 day is untouched — it streams
                         // gravity, so it never reaches this gate.
-                        traceSink?(SleepStager.GateTrace.hrOnlyGateLine(
-                            day: day, attempted: true, reason: "no-motion-no-hypnogram",
-                            gravRows: grav.count, storedNights: 0))
-                        providedSleep = SleepStager.hrOnlySessions(day: day, hr: hr, rr: rr, resp: resp,
-                                                                   traceSink: traceSink)
+                        providedSleep = SleepStager.hrOnlySessions(day: day, hr: hr, rr: rr, resp: resp)
                     }
                 } else {
                     providedSleep = []
@@ -1556,17 +1500,11 @@ final class IntelligenceEngine: ObservableObject {
                                                      // #804 Fix A: the owner's own device-provided hypnogram
                                                      // (empty for WHOOP / non-ring days → default path).
                                                      providedSleep: providedSleep,
-                                                     traceSink: traceSink,
-                                                     hrvTraceSink: hrvTraceSink,
-                                                     // Per-window HRV detail ONLY for the most-recent night
-                                                     // (dayStart == today's local midnight), so the 5000-line
-                                                     // ring buffer isn't flooded; every night keeps the summary.
-                                                     hrvWindowDetail: dayStart == nowLocalMidnight,
                                                      deepHrvWindow: deepHrvWindow,
                                                      effortMethod: effortMethodGlobal)
                 dayScoreSeconds += Date().timeIntervalSince(tScore0)
                 // #195: whole-night HRV cleaning-pipeline summary for the always-on strap log, so a "reads ~2x
-                // too high" report is triageable without the HRV test mode: RMSSD vs SDNN (rmssd >> sdnn =
+                // too high" report is triageable without the HRV trace: RMSSD vs SDNN (rmssd >> sdnn =
                 // beat-to-beat jitter surviving the ectopic filter, not real HRV), meanNN as an HR sanity-check,
                 // and how many R-R intervals survived cleaning (a low count also flags the sparse-capture /
                 // calibration side — `nInput` is set before the min-beats gate, so a sparse night still shows
@@ -1749,21 +1687,10 @@ final class IntelligenceEngine: ObservableObject {
                     // HRV card can mark the reading unverified until the two-channel de-dup lands.
                     hrvOverCounted = (verdict == .crossSecondOverCount || verdict == .sameSecondOverCount)
                 }
-                // ── Steps test mode: 5/MG raw-counter trace ──────────────────────────────────────────────
+                // ── Steps diagnostics: 5/MG raw-counter trace ────────────────────────────────────────────
                 // Only built when the Steps mode is on (the gate was read once before the loop). Recomputes
                 // the SAME wrap-aware @57 sum analyzeDay just ran, over the SAME `daySteps` calendar-day
                 // stream, so the reported scaledSteps equals the day's steps_est, so the trace cannot diverge.
-                // Pure inputs, carried out so the main actor replays it tagged `.steps` in per-day order.
-                var stepsTrace: [String] = []
-                // #807 — only a counter strap (WHOOP 5/MG) banks step samples; a WHOOP 4.0 has none, so
-                // without the daySteps guard the trace spams "counterSamples=0 (need >=2 for a delta)" every
-                // day and buries the motion-volume calibration trace that actually explains a 4.0's steps.
-                // Mirrors the Android IntelligenceEngine guard (stepsTraceSink != null && daySteps.isNotEmpty()).
-                if stepsTraceActive && !daySteps.isEmpty {
-                    stepsTrace = StepsEstimateEngine.rawCounterTrace(
-                        daySteps: daySteps, dayKey: day, tzOffsetSeconds: tzOffset,
-                        ticksPerStep: up.stepTicksPerStep)
-                }
                 // ── RHR floor-vs-mean diagnostic (#691) ────────────────────────────────────────────────
                 // Make the recurring "MOVA's resting HR reads LOWER than my sleeping-HR app" reports
                 // explainable from the strap log instead of a guess. The two numbers measure different
@@ -1842,7 +1769,6 @@ final class IntelligenceEngine: ObservableObject {
                 let scan = DayScan(result: res, rhrLine: rhrLine, rhrBinLine: rhrBinLine,
                                    respLine: respLine,
                                    readOwner: owner, hrRows: hr.count,
-                                   sleepTrace: sleepTrace, stepsTrace: stepsTrace, hrvTrace: hrvTrace,
                                    hrvDiag: Self.mergedDayDiag(
                                        hrvDiag,
                                        strainDiagLines + (dayWindowSkew.map { [$0] } ?? [])),
@@ -1907,23 +1833,9 @@ final class IntelligenceEngine: ObservableObject {
         // #1005: write the loop's updated reuse cache back to the (main-actor) stored property. The pass ran
         // to completion above (`.value` awaited), so there is no concurrent access.
         dayScanCache = updatedDayScanCache
-        // #1538: the pass after the day loop was never measured. The cost line above brackets the loop and
-        // is emitted the moment it returns, so a pass whose time went somewhere later reported a small
-        // prep/score and no account of the rest — which is where the steps calibration was re-folding sixty
-        // days of gravity every pass, unseen. Stamp each phase as it completes; `AnalysisPhaseTally` renders
-        // them in execution order beside `re-score: done`. `Date()` matches the clock the loop's own tally
-        // uses, and the formatter floors a backwards clock step at zero.
-        var postLoopPhases: [(name: String, seconds: Double)] = []
-        var postLoopMark = Date()
-        func markPostLoopPhase(_ name: String) {
-            let now = Date()
-            postLoopPhases.append((name: name, seconds: now.timeIntervalSince(postLoopMark)))
-            postLoopMark = now
-        }
-
         // #714: replay each skipped day's diagnostic now that we're back on the main actor (diagnosticSink
-        // is MainActor-bound). Always-on , not gated behind a test mode, mirroring the Kotlin `diag` sink.
-        for line in skippedDayLines { diagnosticSink?(line, nil) }
+        // is MainActor-bound). Always-on, not gated behind a domain flag, mirroring the Kotlin `diag` sink.
+        for line in skippedDayLines { diagnosticSink?(line) }
 
         // CAPTURE-B (#814/#799): per-day resolved READ owner + that owner's HR-row count, keyed by day, so
         // the second pass (which has the provenance sets) can emit the universal `dayOwner …` line. The
@@ -1969,18 +1881,9 @@ final class IntelligenceEngine: ObservableObject {
             if let cov = scan.primarySessionRHRCoverage {
                 primarySessionRHRCoverageByDay[res.daily.day] = cov
             }
-            if let line = scan.rhrLine { diagnosticSink?(line, nil) }
-            if let line = scan.rhrBinLine { diagnosticSink?(line, nil) }
-            if let line = scan.respLine { diagnosticSink?(line, nil) }
-            // Sleep & Rest test mode (E5): replay this day's gate-trace + Rest lines tagged `.sleep` so they
-            // land under the profile tag in the export. Empty unless the mode is active.
-            for line in scan.sleepTrace { diagnosticSink?(line, .sleep) }
-            // HRV test mode (#141): replay this day's nightly per-window RMSSD + summary tagged `.hrv`.
-            // Empty unless the HRV mode is active, so the default path emits zero `.hrv` lines here.
-            for line in scan.hrvTrace { diagnosticSink?(line, .hrv) }
-            // Steps test mode: replay this day's 5/MG raw-counter trace tagged `.steps`. Empty unless the
-            // mode is active, so the default path emits zero `.steps` lines here.
-            for line in scan.stepsTrace { diagnosticSink?(line, .steps) }
+            if let line = scan.rhrLine { diagnosticSink?(line) }
+            if let line = scan.rhrBinLine { diagnosticSink?(line) }
+            if let line = scan.respLine { diagnosticSink?(line) }
             scoredNights.append((daily: res.daily, strain: res.strain, cachedSleep: res.cachedSleep,
                                  workouts: res.workouts, nightlySkin: res.nightlySkinTempC,
                                  sessionMotion: res.sessionMotionByStart,
@@ -1989,7 +1892,6 @@ final class IntelligenceEngine: ObservableObject {
                                  detectionFunnel: res.detectionFunnel))
         }
 
-        markPostLoopPhase("dayReplay")
         // ── Charge baselines (#2525). Each baseline is folded from the wearer's OWN nights over the last
         // `ChargeBaselines.windowDays` calendar days, counted back from today; imported vendor nights only
         // SEED it until the own nights alone would be trusted, then drop out (see `ChargeBaselines`). This
@@ -2073,15 +1975,6 @@ final class IntelligenceEngine: ObservableObject {
         // and the trace cannot describe a baseline the scorer is not using. #2525 adds one line naming
         // what each of the four baselines was folded from (own nights, or own nights still seeded by the
         // import), read off the same histories the folds below consume.
-        if TestCentre.active(.recovery) {
-            diagnosticSink?(ChargeBaselines.logLine(anchorDay: newestDay, hrv: hrvHistory, restingHR: rhrHistory,
-                                                    resp: respHistory, skin: skinHistory), .recovery)
-            let traced = Baselines.foldHistoryTrace(hrvHistory.values, dayKeys: hrvHistory.dayKeys, cfg: hrvCfg,
-                                                    metric: "hrv",
-                                                    baselineEpoch: hrvEpoch,
-                                                    tail: 14)
-            for line in traced.lines { diagnosticSink?(line, .recovery) }
-        }
         let baselines2 = AnalyticsEngine.ProfileBaselines(
             // HRV honours mova.hrvBaselineEpoch; rhr/resp/skin honour mova.recoveryBaselineEpoch via their
             // parallel day keys, so the manual Recalibrate restarts the whole Charge build-up together.
@@ -2105,7 +1998,6 @@ final class IntelligenceEngine: ObservableObject {
         realWorkouts += (try? await store.workouts(deviceId: "apple-health", from: windowStart,
                                                     to: now, limit: 100_000)) ?? []
 
-        markPostLoopPhase("baselines")
         // ── Pass 2: re-score ONLY recovery against the now-seeded baseline (cheap, baseline-dependent);
         // every other field was computed once in pass 1. Recovery stays nil until the HRV baseline is
         // usable (≥ minNightsSeed valid nights) , honest cold-start, via RecoveryScorer's usable gate.
@@ -2174,8 +2066,7 @@ final class IntelligenceEngine: ObservableObject {
             cache: dayCycleCache,
             profile: up,
             maxHROverride: maxHR,
-            effortMethod: effortMethodGlobal,
-            trace: stepsTraceActive ? { self.diagnosticSink?($0, .steps) } : nil)
+            effortMethod: effortMethodGlobal)
         // #299: `editsByStart` is now built PER DAY inside the scoring loop (scoped to the day each edit
         // belongs to), NOT window-wide here. sleepEditedDaily folds any edited row that isn't a twin of THIS
         // day's detected sessions in as a "manual" block, so a window-wide edit set let ONE user edit /
@@ -2198,19 +2089,11 @@ final class IntelligenceEngine: ObservableObject {
             .sorted { $0.day < $1.day }
         let appleHealthDays = Set(appleRows.map { $0.day })
 
-        // Recovery (Charge) test mode (Group G): read the zero-cost gate ONCE here (a single Bool) before
+        // Recovery (Charge) diagnostics (Group G): read the zero-cost gate ONCE here (a single Bool) before
         // the scoring loop. When false (the default), no Charge term-breakdown trace is built and the score
         // path is byte-identical. When true, each scored night emits its Charge breakdown tagged `.recovery`
         // via `recoveryTrace`, which returns the SAME score `recomputeRecovery` computes (it reuses
         // RecoveryScorer.recovery verbatim), so the headline Charge number is unaffected.
-        let recoveryTraceActive = TestCentre.active(.recovery)
-        // CAPTURE-B (#814/#799): the universal dayOwner line rides every export, so its gate is "ANY mode
-        // active" (TestCentre.active(.universal) == anyActive). Read once here, like the other gates.
-        let universalTraceActive = TestCentre.active(.universal)
-        // Workouts & GPS test mode (#975/#2187): read the zero-cost gate ONCE before the scoring loop so
-        // each analytics-only/backfill decision can emit one `.workouts` line per derived bout. Diagnostic
-        // only; this path no longer publishes or reconciles generic workout rows.
-        let workoutsTraceActive = TestCentre.active(.workouts)
         let strictCanonicalAlias = (try? await store.isWhoop5RRSource(deviceId: regActiveId)) ?? true
         let legacySnapshots = await Self.legacyScoreSnapshots(
             store: store, computedId: computedId, from: oldestDay, to: newestDay,
@@ -2235,12 +2118,9 @@ final class IntelligenceEngine: ObservableObject {
                                                baselines: baselines2)
             let recovery = daily.recovery
             let skinDev = daily.skinTempDevC
-            // Charge term-breakdown trace (Group G): only when the Recovery test mode is on. Emits which
+            // Charge term-breakdown trace (Group G): only when the Recovery diagnostics gate is on. Emits which
             // term moved Charge and which was nil and forced the renorm, tagged `.recovery`. The trace's
             // score is RecoveryScorer.recovery verbatim, so the `recovery` written above is unchanged.
-            if recoveryTraceActive {
-                for line in recoveryTraceLines(daily, baselines2) { diagnosticSink?(line, .recovery) }
-            }
             let source = DaySource.classify(day: daily.day, importedWhoopDays: importedWhoopDays,
                                             appleHealthDays: appleHealthDays)
             // SHARED CONTRACT enrichment: the ordered Charge driver list + the relative skin-temp marker,
@@ -2273,7 +2153,7 @@ final class IntelligenceEngine: ObservableObject {
             diagnosticSink?("sleep day=\(daily.day) totalSleepMin=\(tsmLog) "
                             + "stages=\(Self.sleepStagesLogToken(deep: daily.deepMin, rem: daily.remMin, light: daily.lightMin)) "
                             + "eff=\(effLog) "
-                            + "matched=\(night.cachedSleep.count) source=\(source.logToken)", nil)
+                            + "matched=\(night.cachedSleep.count) source=\(source.logToken)")
             // #674/#1244: flag a COMPUTED day carrying a sleep total with NO matched session — the folded
             // edited/hand-logged block on a day the detector staged nothing (see sleepDivergenceLogLine).
             // Scoped to computed days: an imported-total-only day legitimately has a total without our
@@ -2282,25 +2162,25 @@ final class IntelligenceEngine: ObservableObject {
             if !dayImported, let tsm = daily.totalSleepMin, night.cachedSleep.isEmpty {
                 diagnosticSink?(Self.sleepDivergenceLogLine(day: daily.day,
                                                             totalSleepMin: Int(tsm.rounded()),
-                                                            editFold: dayEditedRows.count), nil)
+                                                            editFold: dayEditedRows.count))
             }
             // #195: one always-on line per scored night with the computed HRV value + the window it used,
             // so an "HRV reads high / deep-sleep window not changing" report is self-diagnosing straight
             // from the strap log — the whole-night vs deep-sleep value, and `avgHrv=nil window=deep` when a
-            // deep-window night has no detected deep sleep — without needing the HRV & Autonomic test mode.
+            // deep-window night has no detected deep sleep — without needing the HRV & Autonomic trace.
             // Counts-only (a rounded ms + the window), PII-free; byte-identical to the Kotlin line.
             let hrvLog = daily.avgHrv.map { String(format: "%.1f", $0) } ?? "nil"
-            diagnosticSink?("hrv day=\(daily.day) window=\(deepHrvWindow ? "deep" : "whole") avgHrv=\(hrvLog)", nil)
+            diagnosticSink?("hrv day=\(daily.day) window=\(deepHrvWindow ? "deep" : "whole") avgHrv=\(hrvLog)")
             // #195: the whole-night HRV cleaning summary built in loop 1 (rmssd vs sdnn / cleaning counts).
             // #1008: on an over-count night this carries a second `hrv rrsample …` line, \n-joined at the
             // build site; split it back into one diagnosticSink call per line so each is its own log line.
             if let hrvDiagLine = night.hrvDiag {
                 for line in hrvDiagLine.split(separator: "\n", omittingEmptySubsequences: true) {
-                    diagnosticSink?(String(line), nil)
+                    diagnosticSink?(String(line))
                 }
             }
             // ── CAPTURE-B: universal dayOwner self-diagnostic (#814/#799) ────────────────────────────────
-            // ONE line per scored day, tagged `.universal` so it rides EVERY Test Centre export regardless
+            // ONE line per scored day, tagged `.universal` so it rides EVERY strap-log export regardless
             // of which mode is on. It pins down the read/write split #814 is about: `readId` is the owner
             // this day was actually read+scored from, `writeActiveId` is the registry's active id the
             // Collector writes raw under; when they DIVERGE on a day with HR rows, the dashboard and the
@@ -2308,16 +2188,9 @@ final class IntelligenceEngine: ObservableObject {
             // window; `provenance` says what backed the day (strap-measured vs a WHOOP/Apple import).
             // Counts + ids only (ids are local "my-whoop"/"whoop-…"/import tokens, no PII; LiveState also
             // scrubs). Verbatim format so the export parser reads it.
-            // Gated on `.universal` (== any Test Centre mode active) so it rides every export but stays OFF
+            // Gated on `.universal` (== any diagnostics domain active) so it rides every export but stays OFF
             // the strap log in normal use, matching the sleep/recovery/steps emitters' call-site gate. The
             // gate is one UserDefaults bool; the line is only built when it passes.
-            if universalTraceActive {
-                let owned = readOwnerByDay[daily.day]
-                diagnosticSink?(Self.dayOwnerLine(
-                    day: daily.day, readId: owned?.owner ?? regActiveId, writeActiveId: regActiveId,
-                    hrRows: owned?.hrRows ?? 0, importedWhoop: importedWhoopDays.contains(daily.day),
-                    importedApple: appleHealthDays.contains(daily.day)), .universal)
-            }
             // Persist the ABSOLUTE beside the deviation derived from it (#1636). Same value, same pass,
             // same `night.nightlySkin` the line above takes the deviation from — so the two can never
             // describe different nights, and no second derivation exists to drift.
@@ -2333,7 +2206,7 @@ final class IntelligenceEngine: ObservableObject {
             // #103: persist the SpO₂ candidate @82 nightly mean to metricSeries as "spo2_candidate" so the
             // Blood Oxygen tile can surface it as a "strap estimate (unverified)" fallback when the toggle
             // is ON. Written under the "-mova" computed device ID, never to `spo2Pct` — the candidate has
-            // split cross-device evidence and stays behind the experimental display toggle.
+            // split cross-device evidence and stays behind the opt-in display toggle.
             if let cand = spo2CandidateByDay[daily.day] {
                 restPoints.append(MetricPoint(day: daily.day, key: "spo2_candidate", value: Double(cand)))
             }
@@ -2364,7 +2237,7 @@ final class IntelligenceEngine: ObservableObject {
             // report it exists for. The `effort bout` line below explains a bout that exists; a strap log
             // showing 37 days and no workouts at all previously carried nothing to explain the absence.
             if let f = night.detectionFunnel {
-                diagnosticSink?(WorkoutDetector.detectionFunnelLine(day: daily.day, funnel: f), nil)
+                diagnosticSink?(WorkoutDetector.detectionFunnelLine(day: daily.day, funnel: f))
             }
             for s in night.workouts {
                 let durMin = max(0, (s.end - s.start) / 60)
@@ -2378,7 +2251,7 @@ final class IntelligenceEngine: ObservableObject {
                 // `sleep day=` line: a day key, a duration, bpm and percentages.
                 diagnosticSink?(WorkoutDetector.boutCalibrationLine(
                     day: daily.day, durMin: durMin, hrmax: s.hrmax, hrmaxSource: s.hrmaxSource,
-                    avgHRRPct: s.avgHRRPct, hrCoveragePct: s.hrCoveragePct, strain: s.strain), nil)
+                    avgHRRPct: s.avgHRRPct, hrCoveragePct: s.hrCoveragePct, strain: s.strain))
                 // The overlap test is bare time overlap (any source), so a detected bout collapses against a
                 // manual session even though their SPORTS differ ("detected" vs the user's sport) , the
                 // #975 "two workouts, one vanished" seam. Find the collider so the trace can name its source.
@@ -2401,22 +2274,11 @@ final class IntelligenceEngine: ObservableObject {
                         let hitDeviceId = hit.source == "apple-health" ? "apple-health" : deviceId
                         backfilledByDevice[hitDeviceId, default: []].append(backfilled)
                     }
-                    if workoutsTraceActive {
-                        diagnosticSink?(WorkoutsTrace.detectedBoutLine(
-                            verdict: didBackfill ? "droppedOverlapBackfilled" : "droppedOverlap",
-                            durMin: durMin, avgBpm: avgBpm,
-                            overlapSource: WorkoutSource.sourceLabel(hit)), .workouts)
-                    }
                     continue
-                }
-                if workoutsTraceActive {
-                    diagnosticSink?(WorkoutsTrace.detectedBoutLine(
-                        verdict: "analyticsOnly", durMin: durMin, avgBpm: avgBpm), .workouts)
                 }
             }
         }
 
-        markPostLoopPhase("score2")
         // ── Apple-Watch recovery fold (M1 "Watch as a device") ──────────────────────────────────────
         // A watch-only user has apple-health DAILY aggregates (SDNN HRV + resting HR) but no raw stream, so
         // the raw-HR scoring loop above never touched their days and the import left `recovery: nil`. Fill
@@ -2446,7 +2308,6 @@ final class IntelligenceEngine: ObservableObject {
             _ = try? await store.upsertDailyMetrics(appleRecoveryRows, deviceId: Repository.appleHealthSource)
         }
 
-        markPostLoopPhase("watchFold")
         // #277 migration: the loop now keys days by the LOCAL calendar day. A prior run (before this
         // fix) wrote the SAME period under UTC-day keys, so without a cleanup an off-by-one UTC row and
         // the new local row would coexist as duplicate days. We reconcile the COMPUTED ("-mova") daily
@@ -2589,7 +2450,7 @@ final class IntelligenceEngine: ObservableObject {
                     replaceMetricSourceIds: markerSources)
             }
         } catch {
-            diagnosticSink?("re-score: daily persistence failed; history repair remains pending", nil)
+            diagnosticSink?("re-score: daily persistence failed; history repair remains pending")
             return
         }
 
@@ -2611,7 +2472,7 @@ final class IntelligenceEngine: ObservableObject {
                 _ = try? await store.deleteDailyMetrics(deviceId: computedId, from: stale.day, to: stale.day)
             }
         }
-        markPostLoopPhase("persist")
+
         // ── Fitness Age (Phase 2) , weekly, keyed to the week's Saturday ────────────────────────────
         // Roll the last 7 computed days into the Nes/HUNT inputs and upsert a weekly Fitness Age (+ an
         // optional VO₂max when a waist is set) under the same "-mova" source. Idempotent on the Saturday
@@ -2669,7 +2530,6 @@ final class IntelligenceEngine: ObservableObject {
             ], deviceId: computedId)
         }
 
-        markPostLoopPhase("weekly")
         // ── Steps ESTIMATE (WHOOP 4.0) , DAILY, keyed to each strap-only day ────────────────────────
         // A WHOOP 4.0 sends no step count over BLE, so for days the phone DIDN'T also count steps we
         // estimate them: calibrate the strap's daily MOTION VOLUME against the phone's real step count
@@ -2796,15 +2656,7 @@ final class IntelligenceEngine: ObservableObject {
             stepsMotionCachePersisted = stepsMotionPayload
             UserDefaults.standard.set(stepsMotionPayload, forKey: Self.stepsMotionCacheDefaultsKey)
         }
-        diagnosticSink?(stepsMotionLogLine, nil)
-        // What the pass spent on its per-day probe queries, beside the `stepsMotion reused=N/M` line above.
-        // Together they say whether a warm pass that folded nothing still went into the round trips.
-        let probeCounts = StoreProbeRecorder.take()
-        diagnosticSink?(StoreProbeTally.logLine([
-            (name: "dayOwner", calls: probeCounts.dayOwner.calls, seconds: probeCounts.dayOwner.seconds),
-            (name: "ownerHr", calls: probeCounts.ownerHr.calls, seconds: probeCounts.ownerHr.seconds),
-            (name: "gravityFp", calls: probeCounts.gravityFp.calls, seconds: probeCounts.gravityFp.seconds),
-        ]), nil)
+        diagnosticSink?(stepsMotionLogLine)
         // #1816: persist whether the strap has banked ANY motion in the calibration scan window, so the
         // Today tile can distinguish "Need N more phone-step days" (motion exists, phone half missing)
         // from "No motion synced yet" (the motion half is the blocker, and no number of phone-step days
@@ -2849,27 +2701,6 @@ final class IntelligenceEngine: ObservableObject {
             }
         }
 
-        // Steps test mode: emit the WHOOP-4 motion-volume calibration trace (per-day points + the fitted /
-        // manual / withheld calibration state) and a per-day estimate line, tagged `.steps`. Only when the
-        // mode is on (the gate was read once before the scan loop), so the default path emits zero `.steps`
-        // lines here. The trace reuses StepsEstimateEngine.calibrate/estimate VERBATIM, so it cannot diverge
-        // from the coefficient + steps_est just written above.
-        if stepsTraceActive {
-            for line in StepsEstimateEngine.calibrationTrace(points: calPoints,
-                                                             manualOverride: profile.stepsManualOverride) {
-                diagnosticSink?(line, .steps)
-            }
-            if let cal = StepsEstimateEngine.calibrate(calPoints, manualOverride: profile.stepsManualOverride) {
-                for dm in dailies where refStepsByDay[dm.day] == nil {
-                    guard let motion = motionByDay[dm.day],
-                          let est = StepsEstimateEngine.estimate(motion: motion, calibration: cal) else { continue }
-                    diagnosticSink?("stepsEst day=\(dm.day) steps=\(est) "
-                        + "motion=\((motion * 100).rounded() / 100) (motion-volume estimate)", .steps)
-                }
-            }
-        }
-
-        markPostLoopPhase("steps")
         // Drop any freshly-detected session that overlaps a night the user has already hand-corrected.
         // A detected onset can drift second-to-second as more raw data arrives, so without this the
         // re-detected night would upsert as a SECOND row beside the edited one (different startTs ⇒ no
@@ -2891,7 +2722,7 @@ final class IntelligenceEngine: ObservableObject {
                 _ = try await store.upsertSleepSessions(cachedSleepKept, deviceId: computedId)
             }
         } catch {
-            diagnosticSink?("re-score: sleep persistence failed; history repair remains pending", nil)
+            diagnosticSink?("re-score: sleep persistence failed; history repair remains pending")
             return
         }
         // ── Persist per-epoch motion (H8) beside each kept session's stagesJSON ──────────────────────────
@@ -2924,7 +2755,7 @@ final class IntelligenceEngine: ObservableObject {
         for (start, states) in sleepStateByStart {
             _ = try? await store.persistSessionSleepState(deviceId: computedId, sessionStart: start, states: states)
         }
-        markPostLoopPhase("sleepWrite")
+
         // ── Overlap-aware banked-sleep heal (#899) ────────────────────────────────────────────────────
         // An unstable strap clock re-banks the SAME night under a shifted timebase, so successive passes
         // detect it at shifted bounds and the upsert above lands a SECOND row beside the stale one (the
@@ -2974,7 +2805,7 @@ final class IntelligenceEngine: ObservableObject {
                 // #1284: log which copy was dropped and which survived, so the corpus can confirm the heal
                 // keeps the fuller / end-correct row (the survivor the collapse resolved this stale into).
                 if let survivor = sweep.kept.first(where: { SleepSessionDedup.isDuplicate($0, stale) }) {
-                    diagnosticSink?("Dedup(#1284): dropped \(sleepShape(stale)) kept \(sleepShape(survivor)) - heal", nil)
+                    diagnosticSink?("Dedup(#1284): dropped \(sleepShape(stale)) kept \(sleepShape(survivor)) - heal")
                 }
             }
             healDropped.append(contentsOf: sweep.dropped)
@@ -2983,10 +2814,10 @@ final class IntelligenceEngine: ObservableObject {
         // silent (the line below only fired on a non-empty drop), so from the strap log alone it was
         // indistinguishable from never having run. Counts only, no PII.
         diagnosticSink?("Dedup(#899): swept \(healDeviceIds.count) device id(s), removed "
-            + "\(healDropped.count) overlapping duplicate session(s).", nil)
+            + "\(healDropped.count) overlapping duplicate session(s).")
         if !healDropped.isEmpty {
             diagnosticSink?("Dedup(#899): removed \(healDropped.count) overlapping duplicate sleep "
-                + "session(s) re-banked under a shifted strap timebase; re-scoring the affected days.", nil)
+                + "session(s) re-banked under a shifted strap timebase; re-scoring the affected days.")
             // Re-score against the cleaned store via the existing #899-A re-arm: the days scored THIS
             // pass consumed the read-side deduped view, but that view had no bank-recency witness (the
             // fresh detections weren't banked yet), so its survivor can differ from the heal's. One
@@ -3008,7 +2839,6 @@ final class IntelligenceEngine: ObservableObject {
             _ = try? await store.upsertWorkouts(rows, deviceId: devId)
         }
 
-        markPostLoopPhase("sleepHeal")
         // #137: a manually-started workout is scored from sparse live HR at save time , near-zero
         // calories/strain on a 5/MG. Now that offloaded HR may cover the window, re-score the
         // under-sampled ones from that denser data.
@@ -3034,31 +2864,29 @@ final class IntelligenceEngine: ObservableObject {
         // Sleep tab stops showing the removed duplicates right away.
         if !dailies.isEmpty || !healDropped.isEmpty { await repo.refresh() }
 
-        markPostLoopPhase("workouts")
         // #836/#sleep-sync: record the complete raw-analysis fingerprint this run scored against, so a later
         // NON-forced tick can short-circuit while it's unchanged. Written ONLY at the end of a completed run (never on an
         // early guard-return), so an interrupted/failed run can't advance the watermark past unscored data.
         if !wmKey.isEmpty { UserDefaults.standard.set(wmKey, forKey: Self.analyzeWatermarkKey) }
-        markPostLoopPhase("tail")
-        diagnosticSink?(AnalysisPhaseTally.logLine(scope: "postLoop", postLoopPhases), nil)
+
         // #1538: clear the started-mark and bank how long a COMPLETED pass costs on this install. The
         // measurement is what lets `RescoreBackgroundPolicy` tell an install that finishes comfortably in a
         // background wake from one that never could, instead of guessing from a constant — the cost varies
         // by more than an order of magnitude with history size.
         let elapsed = Double(DispatchTime.now().uptimeNanoseconds &- reScoreStart) / 1_000_000_000
         let settled = RescoreBackgroundScheduler.markRescoreCompleted(seconds: elapsed, owedToken: owedToken)
-        diagnosticSink?("re-score: done — scored \(scoredNights.count) night(s) in \(Int(elapsed * 1000)) ms (#1005)", nil)
+        diagnosticSink?("re-score: done — scored \(scoredNights.count) night(s) in \(Int(elapsed * 1000)) ms (#1005)")
         diagnosticSink?(RescoreBackgroundScheduler.passCostLogLine(
             cpuSeconds: RescoreBackgroundScheduler.processCPUSeconds().flatMap { end in reScoreCPUStart.map { end - $0 } },
             elapsedSeconds: elapsed,
             assertionExpiries: RescoreBackgroundScheduler.assertionExpiries - reScoreExpiriesAtStart,
-            backgroundedAtEnd: RescoreBackgroundScheduler.isBackgrounded), nil)
+            backgroundedAtEnd: RescoreBackgroundScheduler.isBackgrounded))
         // #1681: a pass that completes while leaving the mark SET looks identical in a capture to one that
         // cleared it. Rare-event evidence, so always-on: it costs a line only when it actually happens,
         // and it is exactly what is missing when someone reports the app re-scoring on every launch.
         if !settled {
             diagnosticSink?("re-score: debt NOT settled — a newer re-score was recorded while this pass "
-                            + "was running, so the mark stays and another pass will run (#1681)", nil)
+                            + "was running, so the mark stays and another pass will run (#1681)")
         }
         // New-data debt does not invalidate the repair writes that just succeeded (#2606).
         // Cancellation and persistence failures still leave the repair flags unset.
@@ -3113,13 +2941,8 @@ final class IntelligenceEngine: ObservableObject {
                                             devices: [PairedDevice], activeId: String,
                                             registry: DeviceRegistryStore,
                                             fallbackDeviceId: String) async -> String {
-        // A locked override wins outright and skips the presence checks entirely. Timed because it runs on
-        // EVERY call, ahead of any presence probe, and the first cut of this instrumentation counted only
-        // the probe: that reported the cheap half of owner resolution while a warm pass still had seconds
-        // unaccounted for. See `StoreProbeRecorder`.
-        let lockedStarted = DispatchTime.now().uptimeNanoseconds
+        // A locked override wins outright and skips the presence checks entirely.
         let lockedOwner = (try? registry.dayOwner(day))?.deviceId
-        StoreProbeRecorder.record(.dayOwner, nanos: DispatchTime.now().uptimeNanoseconds &- lockedStarted)
         if let lockedOwner {
             return lockedOwner
         }
@@ -3344,31 +3167,6 @@ final class IntelligenceEngine: ObservableObject {
                                             skinTempDev: daily.skinTempDevC)
     }
 
-    /// The Charge term-breakdown trace lines for one day (Recovery test mode, Group G). Pure: it feeds the
-    /// SAME inputs `recomputeRecovery` does (the SAME `restQuality` derivation) into RecoveryScorer's
-    /// side-effect-free `recoveryTrace`, whose returned score IS `RecoveryScorer.recovery` verbatim, so the
-    /// trace can never diverge from the Charge number written for the day. Empty when a hard input
-    /// (HRV / RHR / HRV-baseline) is missing, mirroring `recomputeRecovery`'s own early-nil. Only CALLED
-    /// when `TestCentre.active(.recovery)` is true, so it costs nothing when the mode is off.
-    private func recoveryTraceLines(_ daily: DailyMetric, _ baselines: AnalyticsEngine.ProfileBaselines) -> [String] {
-        guard let hrvVal = daily.avgHrv, let rhrVal = daily.restingHr, let hrvBase = baselines.hrv else {
-            return ["charge day=\(daily.day) nilScore reason=missingInput "
-                + "(hrv/rhr/hrvBaseline required)"]
-        }
-        let restQuality = AnalyticsEngine.Rest.composite(daily: daily).map { $0 / 100.0 } ?? daily.efficiency
-        let (_, trace) = RecoveryScorer.recoveryTrace(
-            hrv: hrvVal, rhr: Double(rhrVal), resp: daily.respRateBpm,
-            hrvBaseline: hrvBase, rhrBaseline: baselines.restingHR,
-            respBaseline: baselines.resp, sleepPerf: restQuality,
-            skinTempDev: daily.skinTempDevC)
-        // Prefix each line with the day key so a multi-night export stays parseable, matching the sleep
-        // trace's per-day shape. Strip ONLY the leading "charge " token the trace builder writes (every
-        // line starts with it), then re-emit as "charge day=<day> ...".
-        return trace.map { line in
-            let body = line.hasPrefix("charge ") ? String(line.dropFirst("charge ".count)) : line
-            return "charge day=\(daily.day) " + body
-        }
-    }
 
     /// One day's watch-derived recovery output, keyed by day.
     struct WatchScoredDay: Equatable {

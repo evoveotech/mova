@@ -3,7 +3,7 @@ import XCTest
 import WhoopProtocol
 
 /// Basic coverage for `SleepStagerV2` (V7 Pillar 3b, reimplemented from the recipe) — the recipe
-/// that stages a normal user's nights, since `PuffinExperiment.experimentalSleepV2Enabled` is default ON
+/// that stages a normal user's nights, since `PuffinFlags.sleepStagerV2Enabled` is default ON
 /// (#277 promoted it over V1; #351 extended it to every strap family). These assert the drop-in CONTRACT —
 /// same `stageSession` signature + return shape as V1, segments that tile `[start, end]` with canonical
 /// stage labels — and a couple of recipe invariants.
@@ -288,7 +288,7 @@ final class SleepStagerV2Tests: XCTestCase {
         }
     }
 
-    /// 7.0.0 regression: the "Experimental sleep staging (V2)" toggle must affect a NORMAL detected
+    /// 7.0.0 regression: the "Sleep staging (V2)" toggle must affect a NORMAL detected
     /// night — not only the userEdited self-heal restage. With the flag ON, `detectSleep` stages the
     /// accepted window with V2 (deep + REM present); with the flag OFF it returns the EXACT V1 result, so
     /// the byte-identical default (and the frozen-golden tests) is preserved.

@@ -2,7 +2,7 @@ import Foundation
 
 // User-info setters (opcode 0x20) and their 0x21 replies.
 //
-// EXPERIMENTAL / QUARANTINED. These are the only builders in this package that write user data to
+// UNVERIFIED / QUARANTINED. These are the only builders in this package that write user data to
 // the ring, and nothing in OuraDriver's flow produces them - they exist to answer one question:
 // does writing 0x20 change what tag 0x5c reports? See OuraUserInfoWrite for why that is open.
 //

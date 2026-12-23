@@ -215,14 +215,6 @@ final class Repository: ObservableObject {
     @Published private(set) var cycleTrackingSeq = 0
     func noteCycleTrackingChanged() { cycleTrackingSeq += 1 }
 
-    /// Workouts & GPS test mode (Test Centre): the tagged sink for the `.workouts` diagnostic lines
-    /// (auto-detect inputs/thresholds/why, cross-source dedup decisions). Default nil (inert) so tests +
-    /// non-prod inits get the byte-identical untraced path; AppModel wires it to `live.append(log:domain:)`.
-    /// We ALWAYS check `TestCentre.active(.workouts)` BEFORE building any line (the gate is one UserDefaults
-    /// bool read), so the read facades pay nothing when the mode is off. Diagnostic only - it never changes
-    /// the workout list the query returns.
-    var workoutsLog: ((String) -> Void)?
-
     /// The user's HRmax + sex, injected once by AppModel so the read path can BACKFILL a strap-native
     /// workout's Effort (strain) on display when its stored value is nil (#961). Default nil (inert): tests
     /// and non-prod inits skip the fill and take the byte-identical untraced path. A live/manual session can
@@ -234,14 +226,6 @@ final class Repository: ObservableObject {
     /// window is genuinely dense (the same minSamples gate the HR reconcile uses); never fabricated.
     struct StrainProfile: Sendable { let hrMax: Double; let sex: String }
     var strainProfile: StrainProfile?
-
-    /// Emit one Workouts & GPS test-mode line iff the mode is on and a sink is wired. The cheap
-    /// `TestCentre.active(.workouts)` gate is checked BEFORE `build()` runs, so the string is never
-    /// constructed when the mode is off (the @autoclosure defers it).
-    private func emitWorkouts(_ build: @autoclosure () -> String) {
-        guard TestCentre.active(.workouts), let workoutsLog else { return }
-        workoutsLog(build())
-    }
 
     init(deviceId: String) { self.deviceId = deviceId }
 
@@ -811,14 +795,19 @@ final class Repository: ObservableObject {
         return GrdbSyncLocalDataSource(dbWriter: store.registryWriter)
     }
 
-    /// CAPTURE-D (#797): the on-device DATA VOLUME read FRESH from the STORE (never the `@Published`
-    /// dashboard caches), for the Display & Performance test mode's `dataVolume` line. dbRows is the raw
-    /// decoded-stream footprint; importedDays is the count of imported daily-metric rows under the active
-    /// strap id (the #799 import surface, the SAME `deviceId` rows `importedDays` is derived from);
-    /// workouts is the recorded/detected workout-row count. Resolves the active strap id from `deviceId`
-    /// (already re-pointed to the registry's activeDeviceId, #814) so it reads the right source, not the
-    /// hardcoded legacy id. Returns nil when the store can't be opened. Pure store reads; no merge, no
-    /// scoring, no @Published mutation, so calling it never perturbs the screens it is measuring.
+    /// The on-device DATA VOLUME read FRESH from the STORE (never the `@Published` dashboard caches),
+    /// for the debug export's `Volume:` line. dbRows is the raw decoded-stream footprint; importedDays is
+    /// the count of imported daily-metric rows under the active strap id (the #799 import surface, the SAME
+    /// `deviceId` rows `importedDays` is derived from); workouts is the recorded/detected workout-row
+    /// count. Resolves the active strap id from `deviceId` (already re-pointed to the registry's
+    /// activeDeviceId, #814) so it reads the right source, not the hardcoded legacy id. Returns nil when
+    /// the store can't be opened. Pure store reads; no merge, no scoring, no @Published mutation, so
+    /// calling it never perturbs the screens it is measuring.
+    struct DataVolume: Sendable, Equatable {
+        let dbRows: Int
+        let importedDays: Int
+        let workouts: Int
+    }
     func dataVolumeSnapshot() async -> DataVolume? {
         guard let store = await ensureStore() else { return nil }
         let dbRows = (try? await store.storageStats().decodedRows) ?? 0
@@ -833,15 +822,8 @@ final class Repository: ObservableObject {
         // lastRenderRows = the size of the merged DAILY set the dashboard list/charts actually render: the
         // union of distinct days across the three daily sources (imported strap + on-device computed + Apple)
         // over the full local-history window. This is the read-set whose size drives the post-import list/
-        // chart lag (#797) - so the trace pairs frame stats with "how many rows it was rendering over".
-        let computed = await unionComputedDailyMetrics(store: store, from: "0000-01-01", to: "9999-12-31")
-        let apple = (try? await store.dailyMetrics(deviceId: Self.appleHealthSource, from: "0000-01-01", to: "9999-12-31")) ?? []
-        var renderDays = Set<String>()
-        for m in imported { renderDays.insert(m.day) }
-        for m in computed { renderDays.insert(m.day) }
-        for m in apple { renderDays.insert(m.day) }
         return DataVolume(dbRows: dbRows, importedDays: imported.count,
-                          workouts: workouts.count, lastRenderRows: renderDays.count)
+                          workouts: workouts.count)
     }
 
     /// Checkpoint the WAL into the main DB file if the store is already open, so a file-level
@@ -1790,23 +1772,23 @@ final class Repository: ObservableObject {
             deviceId: deviceId)
         // Read only when the refinement below might actually use it (see `useMotionAwareWake`) — a plain
         // read cost, but no point paying it on the (default) off path.
-        let useMotionAwareWake = PuffinExperiment.motionAwareWakeEnabled
+        let useMotionAwareWake = PuffinFlags.motionAwareWakeEnabled
         let steps = useMotionAwareWake
             ? ((try? await store.stepSamples(deviceId: deviceId, from: lo, to: hi, limit: 200_000)) ?? [])
             : []
-        // Which staging engine re-stages this window (Settings → Experimental · Sleep staging). The flag is
+        // Which staging engine re-stages this window (Settings → Advanced · Sleep staging). The flag is
         // **default ON** (#277 promoted V2 over V1; #351 extended it to every strap family), so unless the
         // user has explicitly turned it OFF this re-stages with the cardiorespiratory recipe `SleepStagerV2`;
         // turning it off falls back to V1 `SleepStager`. Read once here off the actor; the switch is purely
         // which engine runs over the already-detected window — detection is identical either way.
         // (V7 Pillar 3b)
-        let useV2 = PuffinExperiment.experimentalSleepV2Enabled
+        let useV2 = PuffinFlags.sleepStagerV2Enabled
         let segs = await Task.detached(priority: .utility) {
             let staged = useV2
                 ? SleepStagerV2.stageSession(start: start, end: end, grav: grav, hr: hr, rr: rr, resp: resp)
                 : SleepStager.stageSession(start: start, end: end, grav: grav, hr: hr, rr: rr, resp: resp)
             // #364 follow-up: motion-aware wake refinement post-pass, same toggle-shaped no-op when off
-            // as every other Experimental switch here.
+            // as every other opt-in switch here.
             return WakeMotionRefinement.apply(staged, grav: grav, steps: steps, enabled: useMotionAwareWake)
         }.value
         return AnalyticsEngine.encodeStages(segs)
@@ -2826,18 +2808,7 @@ final class Repository: ObservableObject {
         // Apple Health into one richer entry , they sit under different sources so without this they show
         // as two sessions. Dedup runs on the dismissed-filtered set, before the final newest-first sort.
         let filtered = rows.filter { !WorkoutSource.isDismissed($0, spans: spans) }
-        // Workouts & GPS test mode: when on, run the dedup twin which returns the BYTE-IDENTICAL kept list
-        // plus a trace line per collapsed cross-source pair, tagged `.workouts`. Zero-cost when off (the gate
-        // is one UserDefaults bool read inside emitWorkouts), and the kept list equals dedupCrossSource(...)
-        // exactly, so the workout list the screen shows is unchanged.
-        let deduped: [WorkoutRow]
-        if TestCentre.active(.workouts), workoutsLog != nil {
-            let (kept, trace) = WorkoutSource.dedupCrossSourceTrace(filtered)
-            for line in trace { emitWorkouts(line) }
-            deduped = kept
-        } else {
-            deduped = WorkoutSource.dedupCrossSource(filtered)
-        }
+        let deduped = WorkoutSource.dedupCrossSource(filtered)
         let visible = deduped.sorted { $0.startTs > $1.startTs }
         return await reconcileWorkoutHrWithTrace(visible, store: store)
     }
@@ -2945,7 +2916,7 @@ final class Repository: ObservableObject {
                                                                       from: startTs, to: endTs,
                                                                       limit: 8000)) ?? []
                             strain = StrainScorer.strain(samples, maxHR: p.hrMax,
-                                                method: PuffinExperiment.effortMethod, sex: p.sex)
+                                                method: PuffinFlags.effortMethod, sex: p.sex)
                         } else {
                             strain = nil
                         }
@@ -3272,7 +3243,7 @@ final class Repository: ObservableObject {
     /// Returns nil when the toggle is off, there's nothing to suggest, or detection finds nothing.
     /// PURE READ: never writes a workout. The window scans from `daysBack` days ago to now.
     func autoDetectCandidate(daysBack: Int = 2) async -> DetectedWorkout? {
-        guard PuffinExperiment.autoDetectWorkoutsEnabled else { return nil }
+        guard PuffinFlags.autoDetectWorkoutsEnabled else { return nil }
         let now = Int(Date().timeIntervalSince1970)
         let from = now - daysBack * 86_400
         let samples = await hrSamples(from: from, to: now, limit: 200_000)
@@ -3286,36 +3257,8 @@ final class Repository: ObservableObject {
         let saved = await workoutRows()
         let savedSpans = saved.map { SavedWorkoutSpan(startSec: $0.startTs, endSec: $0.endTs) }
 
-        // Workouts & GPS test mode: the published 12-minute result remains byte-identical. Aggregate,
-        // local-only comparisons include that 12-minute baseline plus the 10- and 15-minute alternatives.
-        // Shadow candidates are compared only with manual/imported labels; legacy detector rows are not
-        // ground truth. No shadow output can mutate the DB, visible card, daily scores or anything off-device.
-        let candidates: [DetectedWorkout]
-        if TestCentre.active(.workouts), workoutsLog != nil {
-            let (results, trace) = AutoWorkoutDetector.detectTrace(
-                hr: hr, restingBpm: restingBpm, motion: nil, savedSpans: savedSpans,
-                minimumSustainedMinutes: AutoWorkoutDetector.minSustainedMin,
-                path: "autoDetect")
-            for line in trace { emitWorkouts(line) }
-            let labelledSpans = saved
-                // `workoutRows()` intentionally returns long-lived history for the UI. Shadow candidates
-                // only cover this detector scan, so count labels in that same [from, now] start-time window
-                // (matching Android's range-scoped queries) or old sessions become false "missed" results.
-                .filter {
-                    $0.startTs >= from && $0.startTs <= now
-                        && WorkoutSource.classify($0.source) != .detected
-                }
-                .map { SavedWorkoutSpan(startSec: $0.startTs, endSec: $0.endTs) }
-            for line in AutoWorkoutDetector.shadowComparisonLines(
-                hr: hr, restingBpm: restingBpm, motion: nil, savedSpans: labelledSpans) {
-                emitWorkouts(line)
-            }
-            candidates = results
-        } else {
-            candidates = AutoWorkoutDetector.detect(hr: hr, restingBpm: restingBpm,
-                                                    motion: nil, savedSpans: savedSpans,
-                                                    minimumSustainedMinutes: AutoWorkoutDetector.minSustainedMin)
-        }
+        let candidates = AutoWorkoutDetector.detect(hr: hr, restingBpm: restingBpm,
+                                                    motion: nil, savedSpans: savedSpans)
         return Self.selectAutoDetectCandidate(
             candidates,
             autoDismissedTokens: autoDetectDismissedSpans,

@@ -441,7 +441,7 @@ collection and ECG state after reconnecting.
 `enable_r22_packets` gates historical packet 47/layout 22. The inverse
 `disable_pip_r26_packets` flag removes historical packet 47/layout 26 publication permission; it is not a global
 optical acquisition stop. The latter path also requires record availability.
-Unresolved experimental settings should remain opaque: names alone do not prove
+Unresolved settings should remain opaque: names alone do not prove
 physical effects, deployed defaults, safe values or support for additional wire
 formats.
 

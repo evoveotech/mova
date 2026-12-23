@@ -104,7 +104,7 @@ public enum PolarModel: String, Sendable, Equatable, CaseIterable {
         return "\(streams); \(hrvPmdStream == nil ? "HRV via standard R-R" : "HRV via PMD PPI")"
     }
 
-    /// The full one-line identification for the debug strap log / Test Centre when a Polar strap is seen —
+    /// The full one-line identification for the debug strap log when a Polar strap is seen —
     /// e.g. "Polar H10 identified — PMD ecg,acc; HRV via standard R-R". Auto-detected from any advertised
     /// name, whether a live scan result or a stored `PairedDevice.model`. Returns `nil` for a non-Polar
     /// name, so a caller emits nothing at all for a Wahoo/Garmin strap. The caller adds its own tag prefix.

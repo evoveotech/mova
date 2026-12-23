@@ -44,9 +44,8 @@ final class SleepStagerCacheFingerprintTests: XCTestCase {
         let moving = gravity(start: start, duration: duration, flippingAxes: true)
         let hr = heartRate(start: start, duration: duration)
 
-        // A trace sink bypasses detectSleep's memo and supplies real-path controls.
-        let controlA = SleepStager.detectSleep(hr: hr, gravity: still, traceSink: { _ in })
-        let controlB = SleepStager.detectSleep(hr: hr, gravity: moving, traceSink: { _ in })
+        let controlA = SleepStager.detectSleep(hr: hr, gravity: still)
+        let controlB = SleepStager.detectSleep(hr: hr, gravity: moving)
         XCTAssertFalse(controlA.isEmpty, "control A must be a detected still night")
         XCTAssertTrue(controlB.isEmpty, "control B must be motion, not sleep")
 

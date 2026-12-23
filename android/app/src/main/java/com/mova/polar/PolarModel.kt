@@ -98,7 +98,7 @@ enum class PolarModel {
         fun isPolar(name: String?): Boolean =
             name?.trim()?.lowercase()?.startsWith("polar ") == true
 
-        /** The full one-line identification for the debug strap log / Test Centre when a Polar strap is
+        /** The full one-line identification for the debug strap log when a Polar strap is
          *  seen — e.g. "Polar H10 identified — PMD ecg,acc; HRV via standard R-R". Auto-detected from any
          *  advertised name, whether a live scan result or a stored PairedDevice model. Returns null for a
          *  non-Polar name, so a caller emits nothing for a Wahoo/Garmin strap. Twin of Swift

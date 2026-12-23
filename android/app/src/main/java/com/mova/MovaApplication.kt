@@ -21,7 +21,7 @@ import kotlinx.coroutines.runBlocking
  * Application entry point.
  *
  * MOVA is a fully on-device WHOOP companion: it connects to the strap over BLE and persists
- * everything locally via Room. Network access is opt-in: the AI Coach and the experimental,
+ * everything locally via Room. Network access is opt-in: the AI Coach and the opt-in,
  * one-way self-hosted push are both disabled by default.
  *
  * The data layer ([WhoopRepository]) and the BLE client ([WhoopBleClient]) are owned **here**, at the

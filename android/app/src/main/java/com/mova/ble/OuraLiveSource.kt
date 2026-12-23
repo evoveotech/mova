@@ -81,7 +81,7 @@ internal fun ouraAdvertisedLabel(advertisedName: String, fallback: String): Stri
 
 
 /**
- * EXPERIMENTAL, ISOLATED live-BLE source for the Oura ring (gen3 / gen4 / gen5).
+ * ISOLATED live-BLE source for the Oura ring (gen3 / gen4 / gen5).
  *
  * Faithful Kotlin twin of Strand/BLE/OuraLiveSource.swift. This replaced an earlier honest dead-end
  * probe: where that probe only proved "there's no OPEN stream", this transport speaks the
@@ -134,14 +134,6 @@ class OuraLiveSource(
      *  Oura's SleepNet staging win over MOVA's sparse-motion computed night. Wired to
      *  `repository.upsertSleepSessions`; default no-op so the discovery-only scanner + tests stay inert. */
     private val persistSleepSession: (OuraSleepSession, String) -> Unit = { _, _ -> },
-    /** #1284 residual 3 (default OFF): read live at persist — when true, an Oura hypnogram night is keyed on
-     *  its rounded 0x49 onset (stable per-night anchor) instead of the end-anchored first-code time. */
-    private val onsetKeying: () -> Boolean = { false },
-    /** Packed-notification A/B (default OFF): read once per connect — when true the session's SetNotification
-     *  is the official app's `ff` instead of `3f` (OURA_PROTOCOL.md s2.3). The next connect re-reads it, so
-     *  switching the toggle off restores the default with nothing left on the ring. Twin of Swift's
-     *  `notifyMaskFull`. */
-    private val notifyMaskFull: () -> Boolean = { false },
     /** Diagnostic sink for the connect/auth/stream lifecycle - the SAME exportable strap log (#421).
      *  Every line is prefixed "Oura: ". Statuses / UUIDs / counts only, NEVER a device address. Default
      *  no-op keeps existing call sites compiling and tests silent. */
@@ -961,28 +953,13 @@ class OuraLiveSource(
         // over MOVA's computed night (#325 persist). Uses the anchored+0x49-refined `end` via `laid`. The
         // confirmation line makes the persist self-evident in the strap log for on-device validation.
         OuraSleepSessionMapping.session(laid.map { m -> m.ts to m.phase.stage })?.let { mapped ->
-            // #1284 residual 3: when onset keying is on and a 0x49 onset was applied, key the session's
-            // startTs on the ROUNDED onset (stable across the ring's re-serves) rather than the end-anchored
-            // first-code time — so re-serves of one night share a PK and the bedtime is the true onset. The
-            // completeness guard in the persist closure then suppresses/replaces any duplicate.
-            // safeKeyedStart refuses the rekey when `sleepStart` didn't actually bind in the assembler's own
-            // clip (item 22, 2026-09-12: a mis-paired 0x49 window otherwise wrote a startTs 16 min AFTER its
-            // own endTs) — see its doc comment for why `onset <= mapped.startTs` is the exact test.
-            val onset = sleepStart
-            val keyed = onset?.let {
-                com.mova.analytics.SleepSessionDedup.safeKeyedStart(it, mapped.startTs, mapped.endTs)
-            }
-            val session = if (onsetKeying() && keyed != null) {
-                mapped.copy(startTs = keyed)
-            } else {
-                mapped
-            }
+            val session = mapped
             val start = session.startTs
             // #1284 residual 3: log when this persist lands wholly inside — or overlapping — a session already
             // banked this connection. That is the duplicate GENERATION (an early partial drain banked a short
             // session; this fuller burst nests it), which the #899 heal only cleans up afterward. Include the
             // 0x49 anchor state, since a persist with NO 0x49 anchor is the prime suspect for the short row.
-            // Diagnostic only — nothing is skipped here; the fix is 0x49-window session keying (hardware-gated).
+            // Diagnostic only — nothing is skipped here.
             recentPersistedSessionWindows.firstOrNull { (s, e) -> start < e && end > s }?.let { (s, e) ->
                 val nested = start >= s && end <= e
                 val anchor = if (sleepStart != null) "0x49 onset=$sleepStart" else "no 0x49 onset (start derived from burst end)"
@@ -1229,15 +1206,8 @@ class OuraLiveSource(
         // actually sends (raw bytes per kind, decoded MET for 0x50) so the layouts can be validated
         // against real captures. It can never leak a value into scoring: OuraStreamMapping drops
         // TierB/ActivityInfo unconditionally - the Tier-discipline gate that matters lives there, not here.
-        // Packed-notification A/B: the mask is decided here, once per session, and named on its own line
-        // ONLY when it is not the default - the `-> notify_all(ff)` write line then confirms it went out.
-        val notificationMask = if (notifyMaskFull()) OuraCommands.NOTIFICATION_MASK_FULL else OuraCommands.NOTIFICATION_MASK_DEFAULT
-        if (notificationMask != OuraCommands.NOTIFICATION_MASK_DEFAULT) {
-            log("Oura: SetNotification mask %02x this session (packed-notification A/B, Test Centre) - default is %02x"
-                .format(notificationMask, OuraCommands.NOTIFICATION_MASK_DEFAULT))
-        }
         driver = OuraDriver(ringGen = ringGen, authKey = authKey(), allowTierB = true,
-                            allowKeyInstall = adoptIntent, notificationMask = notificationMask)
+                            allowKeyInstall = adoptIntent, notificationMask = OuraCommands.NOTIFICATION_MASK_DEFAULT)
         reassembler.reset()
         pendingInstallKey = null       // a new connection starts with no install in flight
         _adoptPhase.value = AdoptPhase.Idle   // a stale outcome must never drive the wizard's transition
@@ -1443,7 +1413,7 @@ class OuraLiveSource(
             // Best-effort generation guess from the advertised name — a LABEL only (the wizard falls back
             // to GEN3 when it is null). Nothing is dropped here: startScan's ScanFilter pins SERVICE_UUID in
             // the BT stack, so that is the gate, and a ring is listed even when it advertises no local name
-            // at all. This callback USED TO drop a nameless device (`ExperimentalBrand.recognise(name) !=
+            // at all. This callback USED TO drop a nameless device (`UnlistedBrand.recognise(name) !=
             // OURA`, and `recognise("")` is null because no brand token is a substring of ""), so a BONDED
             // ring — which often stops advertising a local name, and whose Android `device.name` bond-cache
             // fallback is empty when the bond lives elsewhere — was the one ring the wizard could not show.
@@ -2387,7 +2357,7 @@ class OuraLiveSource(
 
     /**
      * The nonce timer expired with no nonce (#2304). Print the one line that says what was not answered
-     * — always-on, because this is exactly the rare-event evidence a report without Test Centre lacks —
+     * — always-on, because this is exactly the rare-event evidence a bug report lacks —
      * then take the next bounded step from [OuraAuthWatchdog]: re-send once, toggle the subscription and
      * re-send once, then drop the link and let the ordinary reconnect backoff take over. Never
      * [announceNeedsPairing]: silence is not an auth verdict, and the "re-pair it in the Oura app" dead
@@ -2484,7 +2454,7 @@ class OuraLiveSource(
     /**
      * Record the honest "this ring needs a pairing handshake MOVA can't complete" outcome (the message is
      * already RECOVERY-HONEST: a factory-reset ring is NOT bricked, re-pairing in the Oura app brings it
-     * back, and adopt is Beta). Also marks [AdoptPhase.Failed] so an in-flight adopt's Adopting step lands
+     * back, and adopt is best-effort). Also marks [AdoptPhase.Failed] so an in-flight adopt's Adopting step lands
      * on a REACHABLE honest Failed state, and clears any in-flight install key WITHOUT persisting it (a
      * failed install must never leave a wrongly-trusted key). We never claim a key was installed here.
      * Mirrors the Swift `announceNeedsPairing`.
@@ -2628,12 +2598,12 @@ class OuraLiveSource(
 
         /**
          * Honest fallback copy: live data is not available, AND the ring is RECOVERABLE. A factory-reset
-         * ring is not bricked: re-pairing it in the Oura app sets it up again. MOVA adopt is Beta and may
+         * ring is not bricked: re-pairing it in the Oura app sets it up again. MOVA adopt is best-effort and may
          * not succeed on every ring or firmware yet. No "installing key" wording (no install ran here).
          */
         private const val KEY_INSTALL_MESSAGE =
             "MOVA couldn't pair with this Oura ring. Live data isn't available. The ring is not damaged: " +
-                "re-pair it in the Oura app to set it up again. MOVA adopt is Beta and may not work on " +
+                "re-pair it in the Oura app to set it up again. MOVA adopt is best-effort and may not work on " +
                 "every ring or firmware yet. You can also export from the Oura app and use file import."
 
         /** Honest fallback copy: a key IS installed but it does not match this ring. Same recovery note. */

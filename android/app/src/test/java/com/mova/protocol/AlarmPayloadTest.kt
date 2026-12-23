@@ -13,8 +13,8 @@ import java.time.ZonedDateTime
  * Byte-exact tests for the WHOOP 5.0/MG firmware wake-alarm payload encoder [AlarmPayload]. The
  * expected vectors are the protocol's own wire-format facts (command numbers, field offsets, byte
  * values) modelled on the official app — so a passing test pins the encoder to the claimed layout.
- * (The layout itself is EXPERIMENTAL/unconfirmed on a real strap; the runtime path is gated behind
- * the Experimental opt-in. Adopted from PR #85.)
+ * (The layout itself is unverified/unconfirmed on a real strap; the runtime path is gated behind
+ * the opt-in. Adopted from PR #85.)
  */
 class AlarmPayloadTest {
 

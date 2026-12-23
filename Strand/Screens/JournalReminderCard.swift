@@ -10,7 +10,7 @@ import StrandDesign
 // prompt is the once-a-morning sleep sheet — missed on any day you don't open Sleep. This surfaces it on
 // Today where it can't be missed, and doubles as the "direct link to Insights" the report (#627) asked for.
 //
-// Opt-out via `PuffinExperiment.journalReminderKey` (default ON — the same key also gates the Android
+// Opt-out via `PuffinFlags.journalReminderKey` (default ON — the same key also gates the Android
 // morning sleep sheet twin). Read-only: it never writes a journal entry. Twin of Android
 // `JournalReminderCard` (android/.../ui/JournalReminder.kt). Design-Reset compliant — a flat accent-tinted
 // MovaCard, MovaMetrics / StrandPalette / StrandFont tokens, matching the other Today cards.
@@ -21,7 +21,7 @@ struct JournalReminderCard: View {
     @EnvironmentObject var router: NavRouter
 
     /// Default ON so the reminder works out of the box; the Settings toggle / this key opt out.
-    @AppStorage(PuffinExperiment.journalReminderKey) private var reminderEnabled = true
+    @AppStorage(PuffinFlags.journalReminderKey) private var reminderEnabled = true
 
     /// Which of the last `stripDays` day-keys carry a native journal entry. nil = still loading / read
     /// error → render nothing (never a misleading all-empty strip).

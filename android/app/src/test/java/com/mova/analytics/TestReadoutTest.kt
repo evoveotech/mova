@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * Twin of the Swift TestReadoutTests: the Recovery / HRV live-readout tagged-tail parsers (Test Centre
+ * Twin of the Swift TestReadoutTests: the Recovery / HRV readout tagged-tail parsers (the diagnostics
  * Group G). Pure-JVM, no Robolectric.
  */
 class TestReadoutTest {

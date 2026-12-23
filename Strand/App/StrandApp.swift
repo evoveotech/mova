@@ -7,7 +7,7 @@ struct StrandApp: App {
     init() {
         // #1008: pin the pre-change Overnight-only default for existing installs before
         // anything reads it. Idempotent; a no-op on fresh installs and after the first launch.
-        PuffinExperiment.migrateContinuousHrvOvernightDefault()
+        PuffinFlags.migrateContinuousHrvOvernightDefault()
         // noop→mova rebrand: carry stored state from the old `noop*` key names. Idempotent.
         AppModel.migrateNoopKeyNames()
         #if DEBUG

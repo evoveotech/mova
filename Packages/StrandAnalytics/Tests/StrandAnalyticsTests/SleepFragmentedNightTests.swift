@@ -111,33 +111,11 @@ final class SleepFragmentedNightTests: XCTestCase {
         XCTAssertFalse(SleepStager.isGravitySparse(grav, hr: hr),
                        "the fixture must be DENSE, or the old sparse gate would already rescue it")
 
-        var lines: [String] = []
-        let sessions = SleepStager.detectSleep(hr: hr, gravity: grav, traceSink: { lines.append($0) })
+        let sessions = SleepStager.detectSleep(hr: hr, gravity: grav)
 
         XCTAssertFalse(sessions.isEmpty,
-                       "a night of five 59-minute runs must now produce a session, got none.\n"
-                        + lines.joined(separator: "\n"))
+                       "a night of five 59-minute runs must now produce a session, got none")
         let spanMin = sessions.reduce(0) { $0 + ($1.end - $1.start) / 60 }
         XCTAssertGreaterThanOrEqual(spanMin, 240, "expected most of the 295 sleeping minutes, got \(spanMin)")
-        // Anti-vacuity: the session must exist BECAUSE the rescue fired. Without this the test passes
-        // when the fixture is not actually fragmented, which is exactly what a 3-minute stir did.
-        XCTAssertTrue(lines.contains { $0.contains("gate=sparseBridge ") && $0.contains("fragmentedToNothing=true") },
-                      "the session must come from the #1937 rescue, not an unfragmented fixture.\n"
-                        + lines.joined(separator: "\n"))
-    }
-
-    /// The trace must name BOTH gates, so a dense rescue cannot contradict the summary line beside it.
-    ///
-    /// The contiguous substring pins key ORDER and spacing, not just presence. Nothing in the tree
-    /// compares the two languages' trace output automatically, so a format change on one side would
-    /// otherwise diverge in silence; the Kotlin twin asserts this identical fragment.
-    func testTheTraceNamesBothGates() {
-        let (hr, grav) = fragmentedDenseNight()
-        var lines: [String] = []
-        _ = SleepStager.detectSleep(hr: hr, gravity: grav, traceSink: { lines.append($0) })
-        let bridge = lines.first { $0.contains("gate=sparseBridge ") }
-        XCTAssertNotNil(bridge, "expected a sparseBridge line, got:\n" + lines.joined(separator: "\n"))
-        XCTAssertTrue(bridge!.contains("sparse=false fragmentedToNothing=true gapMin="),
-                      "unexpected sparseBridge detail format: \(bridge!)")
     }
 }

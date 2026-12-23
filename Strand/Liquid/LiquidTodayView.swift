@@ -63,7 +63,7 @@ struct LiquidTodayView: View {
     @State private var vitality: Double?           // exploreSeries("vitality").last
     // Queue 11a: day-keyed "spo2_candidate" metricSeries (WHOOP `spo2_candidate_82` or Oura
     // ceiling@100 `0x6F`, device-conditional — see `IntelligenceEngine`). Empty when the
-    // experimental toggle is OFF (the engine writes nothing) or the owner has no in-band reading.
+    // opt-in toggle is OFF (the engine writes nothing) or the owner has no in-band reading.
     // Read unconditionally like the classic TodayView's `spo2CandidateSpark` — always empty when
     // the toggle is off, so no separate gate is needed at fetch time.
     @State private var spo2CandidateByDay: [String: Double] = [:]
@@ -101,9 +101,9 @@ struct LiquidTodayView: View {
     @State private var synthesisExpanded = false
     @State private var showLiveSession = false
 
-    /// Live Sessions (silent guardian) beta gate — the SAME key the Settings toggle writes. Default ON
-    /// (the entry is BETA-labelled in-UI); off removes the Start-session control entirely.
-    @AppStorage(LiveSessionPrefs.betaKey) private var liveSessionsBeta = true
+    /// Live Sessions (silent guardian) gate — the SAME key the Settings toggle writes. Default ON;
+    /// off removes the Start-session control entirely.
+    @AppStorage(LiveSessionPrefs.enabledKey) private var liveSessionsEnabled = true
     // #today-layout (parity with Android): the user-chosen section order, persisted under the byte-identical
     // "today.sectionOrder" key the Android TodayLayoutPrefs uses. Reordered via the Arrange sheet (native
     // drag-to-reorder rows); every section always renders (decode inserts a missing one at its default spot).
@@ -391,7 +391,7 @@ struct LiquidTodayView: View {
                         case .hero:
                             heroCard
                             if chargeLegacyRRGap { ChargeLegacyRRGapNote() }
-                        case .liveSession: if liveSessionsBeta { liveSessionStartRow }
+                        case .liveSession: if liveSessionsEnabled { liveSessionStartRow }
                         case .synthesis: synthesisSection
                         case .keyMetrics: keyMetricsSection
                         case .workouts: lastWorkoutsSection
@@ -412,7 +412,7 @@ struct LiquidTodayView: View {
                         }
                     }
                     // Opt-in "looks like a workout?" suggestion, dropped in the liquid Home rewrite. Its
-                    // Settings toggle (PuffinExperiment.autoDetectWorkoutsKey) had no visible effect on the
+                    // Settings toggle (PuffinFlags.autoDetectWorkoutsKey) had no visible effect on the
                     // DEFAULT screen: the card's only mount was classic TodayView, so a user could switch
                     // auto-detect on and never be shown a single suggestion. Same position classic uses
                     // (after the cards block, before Data Sources) and the same leaf Android renders.
@@ -527,6 +527,7 @@ struct LiquidTodayView: View {
         .sheet(isPresented: $showCoachLauncher) {
             CoachLauncherSheet()
         }
+        #if os(iOS)
         .sheet(isPresented: $showSettings) {
             NavigationStack {
                 SettingsView()
@@ -534,7 +535,8 @@ struct LiquidTodayView: View {
                     .liquidSheetDoneChrome { showSettings = false }
             }
         }
-        // Live Session (silent guardian, beta): the in-session screen owns the whole display — full
+        #endif
+        // Live Session (silent guardian): the in-session screen owns the whole display — full
         // screen on iOS (nothing should compete with the ring mid-workout), a sheet on macOS where
         // fullScreenCover doesn't exist.
         .liveSessionCover(isPresented: $showLiveSession)
@@ -642,7 +644,21 @@ struct LiquidTodayView: View {
                 .headerTrailingControlFadeMask(reserving: headerControlsWidth)
                 HStack(spacing: headerClusterSpacing) {
                     // Profile pic (the one set in Settings) → opens Settings, matching the classic Today.
-                    Button { showSettings = true } label: {
+                    // iPhone/iPad present Settings as a sheet; the native macOS shell routes to the
+                    // Settings sidebar pane, and an iOS build running on Mac routes to the More tab's
+                    // Settings push — a floating iPhone sheet renders as a cramped, mostly-empty modal
+                    // panel on a Mac window in both cases.
+                    Button {
+                        #if os(iOS)
+                        if ProcessInfo.processInfo.isiOSAppOnMac {
+                            router.openSettings()
+                        } else {
+                            showSettings = true
+                        }
+                        #else
+                        router.openSettings()
+                        #endif
+                    } label: {
                         Color.clear.frame(
                             width: MovaMetrics.compactControlSize,
                             height: MovaMetrics.compactControlSize
@@ -701,7 +717,7 @@ struct LiquidTodayView: View {
         }
     }
 
-    /// One-tap Live Session start (silent guardian, beta) — sits directly under the hero scores, the
+    /// One-tap Live Session start (silent guardian) — sits directly under the hero scores, the
     /// Charge its band is gated on. Same translucent chrome as the hero card so it reads as part of the
     /// sky scene, quiet by design.
     private var liveSessionStartRow: some View {
@@ -715,15 +731,6 @@ struct LiquidTodayView: View {
                 Text("Start session")
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textPrimary)
-                Text("BETA")
-                    .font(StrandFont.overlineScaled(8.5)).tracking(1.2)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .padding(.horizontal, 8).padding(.vertical, 2.5)
-                    .background(Capsule().fill(StrandPalette.surfaceInset.opacity(0.72))
-                        .overlay(Capsule().strokeBorder(
-                            StrandPalette.hairline,
-                            lineWidth: MovaMetrics.hairlineWidth
-                        )))
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(StrandPalette.textTertiary)
@@ -733,7 +740,7 @@ struct LiquidTodayView: View {
             .background(MovaPanelSurface(cornerRadius: 18, surfaceOpacity: cardOpacity))
         }
         .buttonStyle(LiquidPressStyle())
-        .accessibilityLabel("Start a live session. Beta. Silent strap coaching against today's Charge.")
+        .accessibilityLabel("Start a live session. Silent strap coaching against today's Charge.")
     }
 
     private var heroCard: some View {
@@ -1072,11 +1079,11 @@ struct LiquidTodayView: View {
             // `displayDay`. Reported with a clean A/B: turning Liquid Today off restored both immediately.
             //
             // The VALUE resolution is copied from the Key Metrics tile below rather than reinvented —
-            // candidate fallback and experimental gating included — so the card and the tile cannot
+            // candidate fallback and opt-in gating included — so the card and the tile cannot
             // disagree about the same day's number. The tile's key/route handling is deliberately NOT
             // copied; see below for why the two are not interchangeable.
             let spo2Real = displayDay?.spo2Pct ?? vitalsDay?.spo2Pct
-            let spo2CandidateOn = PuffinExperiment.spo2CandidateDisplayEnabled
+            let spo2CandidateOn = PuffinFlags.spo2CandidateDisplayEnabled
             let spo2Candidate = spo2Real == nil && spo2CandidateOn
                 ? spo2CandidateByDay[cachedDisplayDay?.day ?? selectedDayKey]
                 : nil
@@ -1089,7 +1096,7 @@ struct LiquidTodayView: View {
             // key spaces.
             // The candidate MUST carry its label. Every other surface that shows it says "strap estimate
             // (unverified)" — the Key Metrics tile below, VitalSignsSummary, the classic TodayView — and
-            // PuffinExperiment's own doc says the toggle surfaces it "in the Blood Oxygen tile/card,
+            // PuffinFlags's own doc says the toggle surfaces it "in the Blood Oxygen tile/card,
             // labelled". An unlabelled number here would read as a measured SpO2 on the one surface that
             // is the DEFAULT Today screen on iOS 26. The subtitle is the slot this card has.
             cardLink(.metric("spo2"),
@@ -1450,12 +1457,12 @@ struct LiquidTodayView: View {
         case .bloodOxygen:
             // Queue 11a: the Liquid tile used to read `spo2Pct` only, with no candidate fallback at all
             // (unlike the classic `TodayView`/`VitalSignsSummary`), so an Oura-only or BLE-only WHOOP
-            // 5/MG install with the experimental toggle ON still saw a bare "—" here. Falls back to the
+            // 5/MG install with the opt-in toggle ON still saw a bare "—" here. Falls back to the
             // device-conditional "spo2_candidate" mean (WHOOP: `spo2_candidate_82`; Oura: ceiling@100
             // `0x6F`, see `AnalyticsEngine.nightlySpo2CeilingMean`) only when `spo2Pct` is nil AND the
             // toggle is ON — same gating as the classic tile, never as the default.
             let spo2Real = displayDay?.spo2Pct ?? vitalsDay?.spo2Pct
-            let spo2CandidateOn = PuffinExperiment.spo2CandidateDisplayEnabled
+            let spo2CandidateOn = PuffinFlags.spo2CandidateDisplayEnabled
             let spo2CandidateValue = spo2Real == nil && spo2CandidateOn
                 ? spo2CandidateByDay[cachedDisplayDay?.day ?? selectedDayKey]
                 : nil
@@ -1761,7 +1768,7 @@ struct LiquidTodayView: View {
             // maximum is above it. See `ProfileStore.effortHRmax`.
             let maxHR = profile.effortHRmax
             let restHR = day?.restingHr.map(Double.init) ?? StrainScorer.defaultRestingHR
-            let method = PuffinExperiment.effortMethod
+            let method = PuffinFlags.effortMethod
             let sex = profile.sex
             // Fingerprinting and scoring a full day's HR samples is pure work. Keep it off the
             // main actor so a Repository refresh cannot block an in-progress scroll.
@@ -1944,7 +1951,7 @@ struct LiquidTodayView: View {
         if HostedCardPrefs.decodeEnabled(hostedCardsRaw).contains(.stressToday) {
             let result = await StressDayCurve.today(
                 repo: repo,
-                personalBaseline: PuffinExperiment.stressPersonalBaselineEnabled
+                personalBaseline: PuffinFlags.stressPersonalBaselineEnabled
             )?.result
             hostedStressHours = result?.timeline ?? []
             hostedStressActivityMaskedHours = result?.activityMaskedHours ?? 0

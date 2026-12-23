@@ -22,8 +22,8 @@ final class DetectedWorkoutReconciliationTests: XCTestCase {
             "mova.hrvBaselineEpoch", "mova.recoveryBaselineEpoch", UnitPrefs.hrvWindowKey,
             RescoreBackgroundScheduler.owedKey, RescoreBackgroundScheduler.owedTokenKey,
             RescoreBackgroundScheduler.lastPassSecondsKey, DayCycleMode.storageKey,
-            PuffinExperiment.experimentalSleepV2Key, PuffinExperiment.motionAwareWakeKey,
-            PuffinExperiment.autoDetectWorkoutsKey,
+            PuffinFlags.sleepStagerV2Key, PuffinFlags.motionAwareWakeKey,
+            PuffinFlags.autoDetectWorkoutsKey,
             WorkoutSource.dismissedDefaultsKey,
             "testcentre.active.workouts", "testcentre.active.master",
         ]
@@ -36,10 +36,9 @@ final class DetectedWorkoutReconciliationTests: XCTestCase {
         }
         for key in keys { defaults.removeObject(forKey: key) }
         defaults.set(DayCycleMode.midnight.rawValue, forKey: DayCycleMode.storageKey)
-        defaults.set(true, forKey: PuffinExperiment.experimentalSleepV2Key)
-        defaults.set(false, forKey: PuffinExperiment.motionAwareWakeKey)
-        defaults.set(false, forKey: PuffinExperiment.autoDetectWorkoutsKey)
-        TestCentre.activate(.workouts)
+        defaults.set(true, forKey: PuffinFlags.sleepStagerV2Key)
+        defaults.set(false, forKey: PuffinFlags.motionAwareWakeKey)
+        defaults.set(false, forKey: PuffinFlags.autoDetectWorkoutsKey)
         try await body()
     }
 
@@ -166,7 +165,7 @@ final class DetectedWorkoutReconciliationTests: XCTestCase {
 
     func testOptInCandidatePublishesTwelveMinutesAndOnlyLogsTenFifteenMinuteShadows() async throws {
         try await withPreferences {
-            UserDefaults.standard.set(true, forKey: PuffinExperiment.autoDetectWorkoutsKey)
+            UserDefaults.standard.set(true, forKey: PuffinFlags.autoDetectWorkoutsKey)
             let store = try await WhoopStore.inMemory()
             let start = Int(Date().timeIntervalSince1970) - 2 * 3_600
             let hr = (0...(13 * 60)).map { HRSample(ts: start + $0, bpm: 120) }
@@ -174,21 +173,12 @@ final class DetectedWorkoutReconciliationTests: XCTestCase {
 
             let repo = Repository(deviceId: deviceId)
             repo.setStoreForTesting(store)
-            var diagnostics: [String] = []
-            repo.workoutsLog = { diagnostics.append($0) }
 
             let candidate = await repo.autoDetectCandidate(daysBack: 1)
 
             XCTAssertEqual(candidate?.startSec, start)
             XCTAssertEqual(candidate?.durationMin, 13,
                            "the visible card must keep the published 12-minute policy")
-            XCTAssertTrue(diagnostics.contains { $0.contains("minSustainedMin=12.0") })
-            XCTAssertTrue(diagnostics.contains {
-                $0.contains("workout shadow policy=10min candidates=1")
-            }, "10-minute evaluation must remain a local diagnostic: \(diagnostics)")
-            XCTAssertTrue(diagnostics.contains {
-                $0.contains("workout shadow policy=15min candidates=0")
-            }, "15-minute evaluation must remain a local diagnostic: \(diagnostics)")
 
             let importedRows = try await store.workouts(
                 deviceId: deviceId, from: start - 1, to: start + 86_400, limit: 100)
@@ -234,8 +224,6 @@ final class DetectedWorkoutReconciliationTests: XCTestCase {
             let repo = Repository(deviceId: deviceId)
             repo.setStoreForTesting(store)
             let engine = IntelligenceEngine(repo: repo, profile: ProfileStore(), deviceId: deviceId)
-            var diagnostics: [String] = []
-            engine.diagnosticSink = { line, _ in diagnostics.append(line) }
 
             await engine.analyzeRecent(maxDays: 2, force: true)
 
@@ -253,11 +241,6 @@ final class DetectedWorkoutReconciliationTests: XCTestCase {
             XCTAssertNotNil(enriched.avgHr, "the detector must still enrich a real overlapping workout")
             XCTAssertNotNil(enriched.maxHr)
             XCTAssertNotNil(enriched.strain)
-
-            XCTAssertTrue(diagnostics.contains { $0.contains("detectedBout verdict=analyticsOnly") },
-                          "the unpersisted analytics bout should remain locally diagnosable: \(diagnostics)")
-            XCTAssertTrue(diagnostics.contains { $0.contains("detectedBout verdict=droppedOverlapBackfilled") },
-                          "the retained overlap enrichment should remain locally diagnosable: \(diagnostics)")
         }
     }
 }

@@ -17,7 +17,7 @@ import java.io.File
  * Share the weekly-recap card as a PNG. The image sibling of [RouteExportShare] / [TrendsReportShare]; the
  * Swift twin is `TrendsReportRenderer.exportPNG`.
  *
- * Capture uses the app's established [com.mova.testcentre.DisplayScreenshot] technique — draw the Compose
+ * Capture draws the Compose
  * host [View] into a software Bitmap (no Compose-1.7 `GraphicsLayer` API, which this Compose 1.6.8 build
  * lacks) — then crop to the card's on-screen bounds. The card sits on the screen's `surfaceBase`, so the
  * crop is already opaque.

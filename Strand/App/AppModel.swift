@@ -271,13 +271,7 @@ final class AppModel: ObservableObject {
         // subsystem writes to (PII-scrubbed by `live.append(log:)`), so a bug report ships proof of what
         // was computed per day. `live` is captured strongly (created just above) , the engine outlives the
         // app session, so there's no retain-cycle risk worth a weak dance here. (Sleep overhaul §2.5.)
-        self.intelligence.diagnosticSink = { [live] line, domain in live.append(log: line, domain: domain) }
-        // Workouts & GPS test mode (Test Centre): wire the Repository (auto-detect inputs/why + cross-source
-        // dedup decisions) and the GPS recorder (fix-progress) tagged sinks to the SAME shareable strap log.
-        // Each emitter re-checks `TestCentre.active(.workouts)` before building a line, so these wirings are
-        // inert (one UserDefaults bool read) when the mode is off. `live` is captured strongly, as above.
-        self.repo.workoutsLog = { [live] line in live.append(log: line, domain: .workouts) }
-        self.gpsRecorder.workoutsLog = { [live] line in live.append(log: line, domain: .workouts) }
+        self.intelligence.diagnosticSink = { [live] line in live.append(log: line) }
         // HR broadcaster: owned here (not in DataSourcesView) so it survives navigation. Bound to `live`
         // as a pure consumer of $heartRate, and resumed on launch if the user left it on — matching
         // Android's AppViewModel init block. The log sink forwards to the same strap log the WHOOP path
@@ -316,12 +310,6 @@ final class AppModel: ObservableObject {
         // purpose: the classic Today already reads these three for its own note, but the Liquid shell is
         // the iOS default, and the wearer this explains is the one whose HRV silently went blank there.
         // Two indexed MINs plus one registry read, once per connect, so it is cheap enough not to gate.
-        live.$connected.sink { [weak self] isConnected in
-            // The disconnect path clears via `clearBiometrics`, so only a link coming UP refreshes.
-            guard isConnected, let self else { return }
-            Task { await self.refreshRRTransportFacts() }
-        }.store(in: &hrCancellables)
-
         // Hosted-sync pull landed rows written by ANOTHER device (e.g. the
         // phone's strap history arriving on the Mac): GRDB writes don't emit
         // through @Published, so without this the dashboard stayed empty until
@@ -432,10 +420,10 @@ final class AppModel: ObservableObject {
         // Re-apply "Continuous HRV capture" on every (re)bond: if on, the strap should hold the dense
         // realtime stream armed even with no Live screen open, so it banks beat-to-beat R-R 24/7 for
         // better overnight HRV/recovery/sleep. The BLE reconciler arms it on the off→on edge; pushing it
-        // here (and at the init tail) covers a fresh launch and every reconnect. (See PuffinExperiment.)
+        // here (and at the init tail) covers a fresh launch and every reconnect. (See PuffinFlags.)
         live.$bonded.removeDuplicates().sink { [weak self] _ in
             guard let self else { return }
-            self.ble.setKeepRealtimeForData(PuffinExperiment.keepRealtimeForDataEnabled)
+            self.ble.setKeepRealtimeForData(PuffinFlags.keepRealtimeForDataEnabled)
             self.applyPowerSaving()
         }.store(in: &hrCancellables)
         // A completed backfill has just written strap history. Refresh the dashboard cache,
@@ -475,7 +463,7 @@ final class AppModel: ObservableObject {
         // Seed the BLE client with the persisted "Continuous HRV capture" intent so `wantsRealtime`
         // reflects it from launch , the reconciler then arms the dense stream as soon as the strap bonds
         // (and the bond sink above re-applies it on every reconnect).
-        ble.setKeepRealtimeForData(PuffinExperiment.keepRealtimeForDataEnabled)
+        ble.setKeepRealtimeForData(PuffinFlags.keepRealtimeForDataEnabled)
         applyPowerSaving()
 
         // Turn the strap's offloaded raw data into dashboard scores on launch and every 15
@@ -585,45 +573,14 @@ final class AppModel: ObservableObject {
     /// when the master is off); the HRV pause is a sub-option, only effective while the master is on.
     /// The riskier connection-priority idle throttle is intentionally not wired (Android-only, and dormant).
     func applyPowerSaving() {
-        let on = PuffinExperiment.powerSavingEnabled
+        let on = PuffinFlags.powerSavingEnabled
         // Sub-option: only in effect while the Power-saving master is on, like the HRV-pause lever below.
-        ble.setLowRefreshMode(on && PuffinExperiment.lowRefreshEnabled)
-        ble.setLowBatteryOffloadThrottle(on ? PuffinExperiment.powerSavingBatteryPct : 0)
+        ble.setLowRefreshMode(on && PuffinFlags.lowRefreshEnabled)
+        ble.setLowBatteryOffloadThrottle(on ? PuffinFlags.powerSavingBatteryPct : 0)
         // HRV pause is battery-%-aware like the offload lever — pass the same threshold.
-        ble.setPauseCaptureOnPowerSave(on && PuffinExperiment.pauseHrvOnPowerSaveEnabled,
-                                       thresholdPct: PuffinExperiment.powerSavingBatteryPct)
+        ble.setPauseCaptureOnPowerSave(on && PuffinFlags.pauseHrvOnPowerSaveEnabled,
+                                       thresholdPct: PuffinFlags.powerSavingBatteryPct)
     }
-    /// #2117: resolve what this device has banked versus what its unit policy can score, and hand the
-    /// facts to `LiveState` so every Test Centre export carries the universal `rrTransport` line.
-    ///
-    /// Facts only. The judgement is `UniversalTrace.rrTransportLine`, shared byte for byte with Android.
-    /// Silent on failure: a diagnostic that cannot read its inputs says nothing rather than guessing, and
-    /// the line is simply absent from the export.
-    private func refreshRRTransportFacts() async {
-        // No store to ask: drop whatever was banked rather than leaving a previous answer standing. A
-        // diagnostic may only assert what it can attribute, and stale facts would be attributed to now.
-        guard let store = await repo.storeHandle() else {
-            live.clearRRTransport()
-            return
-        }
-        let owner = repo.deviceId
-        let strict = (try? await store.isWhoop5RRSource(deviceId: owner)) ?? false
-        // The two MINs are only ever read by a line the formatter suppresses unless this is strict, so a
-        // device the policy does not govern stops after the one registry read. That case is not
-        // hypothetical: a 4.0 in a reconnect burst (#1120) runs this repeatedly, and the timestamps would
-        // be fetched from the store queue the backfill is writing through, to be discarded every time.
-        guard strict else {
-            live.setRRTransport(strictWhoop5: false, firstRecordedUnix: nil, firstScorableUnix: nil)
-            return
-        }
-        let firstRecorded = (try? await store.firstRecordedRRTimestamp(deviceId: owner)) ?? nil
-        let firstScorable = (try? await store.firstScorableWhoop5RRTimestamp(deviceId: owner)) ?? nil
-        // AppModel is @MainActor, so this resumes on the main actor: no hop needed.
-        live.setRRTransport(strictWhoop5: strict, firstRecordedUnix: firstRecorded,
-                            firstScorableUnix: firstScorable)
-    }
-
-
     /// Tiny and guarded: with no generic strap paired the active id is "my-whoop", so the coordinator
     /// observes WHOOP-active and stays a NO-OP , the existing `scan()`/`disconnect()` WHOOP flow is
     /// untouched. The coordinator only acts if/when a non-WHOOP strap becomes the active device.
@@ -692,7 +649,7 @@ final class AppModel: ObservableObject {
             registry?.setActive(serialId)
         }
         self.sourceCoordinator = coordinator
-        bindOuraFeatureStatusMirror()
+        bindOuraLinkPhaseMirror()
         // #814 READ SPINE (HIGH-1): drive the read side off the registry's `activeDeviceId` for the WHOLE
         // session, exactly as SourceCoordinator drives the WRITE side off the SAME publisher. A Devices-
         // screen switch/remove/re-add calls `registry.setActive` DIRECTLY (NOT through `registerDevice`), so
@@ -877,46 +834,7 @@ final class AppModel: ObservableObject {
         // Make the session durable from the first instant (#529): persist it now so an OS kill right
         // after Start , before any HR sample lands , can still be rehydrated + ended on relaunch.
         persistActiveWorkout()
-        // Workouts & GPS test mode (Test Centre): one session-start line tagged `.workouts`. Zero-cost when
-        // off (the gate is one UserDefaults bool read), so the lifecycle of a missing workout is visible.
-        emitWorkoutsTrace(WorkoutsTrace.sessionLine(
-            event: "start", sportKey: WorkoutSource.traceSportKey(resolved), hrSamples: 0))
         buzz(loops: 1, gate: HapticPrefs.workout)
-    }
-
-    /// Emit one Workouts & GPS test-mode line tagged `.workouts` iff the mode is on. The cheap
-    /// `TestCentre.active(.workouts)` gate is checked BEFORE the @autoclosure builds the line, so nothing is
-    /// constructed when the mode is off. Diagnostic only - the session lifecycle is unchanged.
-    private func emitWorkoutsTrace(_ build: @autoclosure () -> String) {
-        guard TestCentre.active(.workouts) else { return }
-        live.append(log: build(), domain: .workouts)
-    }
-
-    /// The gated sink the import handlers pass to the importers for the Import & Data Ingest test mode.
-    /// Returns nil when the mode is off, so the importer takes its byte-identical untraced path (it builds
-    /// no trace line and captures nothing extra); returns a `@Sendable` closure that hops the batch of
-    /// already-redacted lines to the main actor (LiveState is @MainActor) and appends them, tagged
-    /// `.dataImport`, in order, when the mode is on. The importer runs nonisolated, so the main-actor hop
-    /// keeps the append race-free. One UserDefaults bool read decides whether any of this runs.
-    private func importTraceSink() -> (@Sendable ([String]) -> Void)? {
-        guard TestCentre.active(.dataImport) else { return nil }
-        return { [weak self] lines in
-            Task { @MainActor in
-                guard let self else { return }
-                for line in lines { self.live.append(log: line, domain: .dataImport) }
-            }
-        }
-    }
-
-    /// Emit the file-meta line for an import run (detected kind + extension + size BUCKET, never the path or
-    /// name), tagged `.dataImport`, iff the mode is on. Called by the handlers that have the materialized
-    /// URL. The size is bucketed inside `ImportTrace`, so no byte-exact size or filename leaves the device.
-    private func emitImportFileMeta(kind: DataSourceKind, url: URL) {
-        guard TestCentre.active(.dataImport) else { return }
-        let ext = url.pathExtension
-        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? -1
-        live.append(log: ImportTrace.fileMetaLine(sourceKind: kind, ext: ext, sizeBytes: size),
-                    domain: .dataImport)
     }
 
     /// Persist the in-flight manual workout to `UserDefaults` so it survives the app being killed mid-
@@ -1029,10 +947,6 @@ final class AppModel: ObservableObject {
         // Save when there's an HR window OR a real GPS route , a GPS-only walk (HR not streaming) is
         // still a workout (parity with Android's `samples.size < 2 && track.size < 2` discard gate).
         guard samples.count >= 2 || route != nil else {
-            // Workouts & GPS test mode: record WHY a session vanished (too short / no route), tagged `.workouts`.
-            emitWorkoutsTrace(WorkoutsTrace.sessionLine(
-                event: "discarded", sportKey: WorkoutSource.traceSportKey(w.sport),
-                hrSamples: samples.count, gpsPoints: route == nil ? 0 : nil))
             lastWorkout = nil
             return
         }
@@ -1048,10 +962,6 @@ final class AppModel: ObservableObject {
         // can easily carry two HR samples and would otherwise have been saved.
         let elapsed = w.elapsed(at: end)
         if Self.isTooShortToSave(elapsedSeconds: elapsed) {
-            emitWorkoutsTrace(WorkoutsTrace.sessionLine(
-                event: "discarded", sportKey: WorkoutSource.traceSportKey(w.sport),
-                hrSamples: samples.count, durationSec: Int(elapsed),
-                gpsPoints: wasGps ? gpsRecorder.pointCount : nil))
             // Drop the route too: keeping a polyline for a session that was never saved would orphan it in
             // RouteStore under a natural key no row claims.
             lastWorkout = nil
@@ -1070,7 +980,7 @@ final class AppModel: ObservableObject {
         let strain = samples.count >= 2
             ? StrainScorer.strain(samples, maxHR: Double(profile.hrMax),
                                   restingHR: restingHR,
-                                  method: PuffinExperiment.effortMethod, sex: profile.sex) : nil
+                                  method: PuffinFlags.effortMethod, sex: profile.sex) : nil
         // Estimate calories from the captured HR window (same Keytel/Harris–Benedict model the
         // auto-detector uses) so a manual session shows energy too, not just duration/strain. (#117)
         let up = UserProfile(weightKg: profile.weightKg, heightCm: profile.heightCm,
@@ -1096,14 +1006,7 @@ final class AppModel: ObservableObject {
         // device only; mirrors the moments / sleepMarks UserDefaults persistence. (#524)
         if let route { RouteStore.store(route, startTs: startTs, sport: w.sport) }
         lastWorkout = row
-        // Workouts & GPS test mode: one session-end summary tagged `.workouts` (the lastSessionSummary readout
-        // source) carrying the captured HR window size, the duration, and the accepted GPS point count, so the
-        // lifecycle of a saved session is visible end to end. `pointCount` is the recorder's accepted-fix tally
-        // (not reset by stop), 0 for a non-GPS session. Zero-cost when off.
-        emitWorkoutsTrace(WorkoutsTrace.sessionLine(
-            event: "end", sportKey: WorkoutSource.traceSportKey(w.sport), hrSamples: samples.count,
-            durationSec: Int(w.elapsed(at: end)),
-            gpsPoints: wasGps ? gpsRecorder.pointCount : nil))
+        // Workouts & GPS diagnostics: one session-end summary tagged `.workouts` (the lastSessionSummary readout
         buzz(loops: 2, gate: HapticPrefs.workout)
         Task { [weak self] in
             guard let self else { return }
@@ -1129,7 +1032,7 @@ final class AppModel: ObservableObject {
         w.peakHr = max(w.peakHr, hr)
         w.avgHr = Int((Double(w.samples.map(\.bpm).reduce(0, +)) / Double(w.samples.count)).rounded())
         w.liveStrain = StrainScorer.strain(w.samples, maxHR: Double(profile.hrMax),
-                                              method: PuffinExperiment.effortMethod, sex: profile.sex) ?? 0
+                                              method: PuffinFlags.effortMethod, sex: profile.sex) ?? 0
         activeWorkout = w
         // Re-snapshot the durable session so a kill keeps the latest accumulated HR window (#529).
         persistActiveWorkout()
@@ -1198,43 +1101,6 @@ final class AppModel: ObservableObject {
     /// Restart the connected strap (user-initiated, confirmation-gated in DevicesView). Non-destructive —
     /// the strap keeps its data and re-advertises after boot; MOVA auto-reconnects. See BLEManager.rebootStrap().
     func rebootStrap() { ble.rebootStrap() }
-    /// Send one WHOOP 4.0 reboot-probe candidate (Test Centre → Connection, 4.0 only). Confirmation-gated
-    /// in DevicesView; finds the real 4.0 reboot frame when the production one is ignored (#235).
-    func rebootProbe(_ variant: RebootProbeVariant) { ble.rebootProbe(variant) }
-
-    /// #592 read-only extended-battery opcode probe (Devices → strap menu, Test Centre → Connection gated).
-    func probeExtendedBatteryInfo() { ble.probeExtendedBatteryInfo() }
-    func clearExtendedBatteryProbe() { ble.clearExtendedBatteryProbe() }
-
-    // #690: read-only body-location/status probe (0x54). User-initiated, Test-Centre-gated in DevicesView.
-    func probeBodyLocationAndStatus() { ble.probeBodyLocationAndStatus() }
-    func clearBodyLocationProbe() { ble.clearBodyLocationProbe() }
-
-    // #761: READ-ONLY feature-flag ENUMERATION probe (117/118) — reads the flag NAMES the strap's firmware
-    // knows and writes nothing. User-initiated, Test-Centre-gated in DevicesView.
-    func probeFeatureFlags() { ble.probeFeatureFlags() }
-    func clearFeatureFlagProbe() { ble.clearFeatureFlagProbe() }
-
-    // WHOOP MG ECG ("Labrador") experimental probe. Every entry point is user-initiated and
-    // confirmation-gated in DevicesView, and BLEManager gates the sends again on the Experimental opt-in
-    // plus a positively-identified MG. Unvalidated instrumentation, never a medical measurement.
-    /// True only for a POSITIVELY identified WHOOP MG — the gate the ECG UI is offered behind.
-    var isWhoop5MG: Bool { ble.isWhoop5MG }
-    /// PERSISTENT strap write, deliberately its own action rather than part of the start flow.
-    func ecgSelectWrist(_ wrist: Whoop5Ecg.WristSelection) { ble.ecgSelectWrist(wrist) }
-    func ecgStartCapture() { ble.ecgStartCapture() }
-    /// `reportsResult: false` for the Settings-toggle path, so switching the experiment off doesn't pop
-    /// the Devices result sheet from another screen.
-    func ecgStopCapture(reportsResult: Bool = true) { ble.ecgStopCapture(reportsResult: reportsResult) }
-    func clearEcgProbe() { ble.clearEcgProbe() }
-    /// True once a start has been sent this session and no stop has completed — keeps the Stop control
-    /// reachable even after the opt-in has been switched back off.
-    var ecgMayBeRunning: Bool { ble.ecgMayBeRunning }
-    // #103: READ-ONLY device-config READ probe (121/128) — asks the strap for a key's VALUE, the
-    // follow-up to #761's key-NAME enumeration. Writes nothing. User-initiated, Test-Centre-gated in
-    // DevicesView.
-    func probeDeviceConfigValues() { ble.probeDeviceConfigValues() }
-    func clearDeviceConfigProbe() { ble.clearDeviceConfigProbe() }
 
     /// Drop the current strap and clear bond state so a newly-picked strap model connects fresh
     /// (lets a user with both a WHOOP 4 and a 5/MG switch between them).
@@ -1254,7 +1120,7 @@ final class AppModel: ObservableObject {
     /// True when the selected/connected strap is a WHOOP 5/MG. A thin window onto `BLEManager.isWhoop5`
     /// (its `selectedModel` is private) so a view can branch on the strap generation without reaching into
     /// the BLE layer. #864: the Smart-alarm card uses this to give a 5/MG owner the honest "saved but NOT
-    /// armed until Experimental is on" copy, instead of hardcoding WHOOP 4.0. Mirrors the Android
+    /// armed until the opt-in flag is on" copy, instead of hardcoding WHOOP 4.0. Mirrors the Android
     /// `LiveState.whoop5Detected` field the equivalent screen reads.
     var whoop5Detected: Bool { ble.isWhoop5 }
 
@@ -1350,32 +1216,18 @@ final class AppModel: ObservableObject {
     /// published properties above. Re-bound whenever the active Oura source changes.
     private var ouraAdoptCancellables = Set<AnyCancellable>()
 
-    /// The most recent `feature status` read-back per feature id (0x04 SpO2, 0x0b real-steps, 0x03
-    /// exercise-HR, 0x0d CVA-PPG), mirrored off the live Oura source so Test Centre's enable/disable
-    /// rows can show the ring's own current state instead of being log-only. Bound once, right after
-    /// `sourceCoordinator` is set (below) — unlike `ouraAdoptPhase` above, this isn't scoped to the
-    /// adopt wizard, so it needs to be live for any paired ring, not just one mid-adopt.
-    @Published private(set) var ouraFeatureStatuses: [Int: OuraFeatureStatus] = [:]
-    private var ouraFeatureStatusCancellable: AnyCancellable?
-
     /// The live ring's link phase (`disconnected` / `connecting` / `authenticating` / `authenticated`),
     /// mirrored off the live Oura source for the Live console's ring status and reconnect affordance
-    /// (#2305). `.disconnected` when no ring source is live. Bound beside the feature-status mirror.
+    /// (#2305). `.disconnected` when no ring source is live. Bound once, right after `sourceCoordinator`
+    /// is set (below) — unlike `ouraAdoptPhase` above, this isn't scoped to the adopt wizard, so it needs
+    /// to be live for any paired ring, not just one mid-adopt.
     @Published private(set) var ouraLinkPhase: OuraLiveSource.LinkPhase = .disconnected
     private var ouraLinkPhaseCancellable: AnyCancellable?
 
-    /// (Re)bind the feature-status and link-phase mirrors to whichever `OuraLiveSource` the coordinator
-    /// has live, and every later swap — same `flatMap`-over-`$ouraSource` shape as `bindOuraAdoptMirror`
-    /// below.
-    private func bindOuraFeatureStatusMirror() {
+    /// (Re)bind the link-phase mirror to whichever `OuraLiveSource` the coordinator has live, and every
+    /// later swap — same `flatMap`-over-`$ouraSource` shape as `bindOuraAdoptMirror` below.
+    private func bindOuraLinkPhaseMirror() {
         guard let coordinator = sourceCoordinator else { return }
-        ouraFeatureStatusCancellable = coordinator.$ouraSource
-            .flatMap { source -> AnyPublisher<[Int: OuraFeatureStatus], Never> in
-                source?.$featureStatuses.eraseToAnyPublisher()
-                    ?? Just([:]).eraseToAnyPublisher()
-            }
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] in self?.ouraFeatureStatuses = $0 }
         ouraLinkPhaseCancellable = coordinator.$ouraSource
             .flatMap { source -> AnyPublisher<OuraLiveSource.LinkPhase, Never> in
                 source?.$linkPhase.eraseToAnyPublisher()
@@ -1755,7 +1607,7 @@ final class AppModel: ObservableObject {
         ble.armStrapAlarm(at: next)
         // Replace (remove + re-add by stable identifier) on every re-arm so the backup never stacks.
         // The log sink hops to the main actor because the auth check completes off-main and LiveState is
-        // @MainActor - the same Task hop the importTraceSink uses.
+        // @MainActor - hop from the caller's context onto the UI actor.
         Self.scheduleSmartAlarmBackupNotification(minutes: behavior.smartAlarmMinutes,
                                                   weekdays: behavior.smartAlarmWeekdays,
                                                   overrides: overrides,
@@ -2182,40 +2034,7 @@ final class AppModel: ObservableObject {
         set { UserDefaults.standard.set(newValue, forKey: Self.cycleAwarenessHiddenKey) }
     }
 
-    /// #polar-debug: whether a connecting Polar strap logs the model MOVA identifies it as (+ its PMD/HRV
-    /// capability summary) to the strap log. Default off; the Test Centre only exposes the toggle when a
-    /// Polar strap is paired. Diagnostic-only — nothing gates behaviour on it. Twin of Android
-    /// `MovaPrefs.KEY_POLAR_DEBUG_LOGGING`.
-    static let polarDebugLoggingKey = "movaPolarDebugLogging"
-    var polarDebugLogging: Bool {
-        get { UserDefaults.standard.bool(forKey: Self.polarDebugLoggingKey) }
-        set { UserDefaults.standard.set(newValue, forKey: Self.polarDebugLoggingKey) }
-    }
-
-    /// #1284 residual 3 (EXPERIMENTAL, default OFF): generation-side 0x49-onset keying for Oura sleep. When
-    /// on, an Oura hypnogram persist keys its startTs on the rounded 0x49 onset (the stable per-night anchor)
-    /// and a completeness guard suppresses/replaces a duplicate re-serve BEFORE it is banked — closing the
-    /// window where the wrong night shows until the next analyze pass. Off = the shipped end-anchored persist.
-    /// A hardware-validation toggle (Test Centre); no effect for a user with no Oura ring.
-    static let ouraOnsetKeyingKey = "movaOuraOnsetKeying"
-    var ouraOnsetKeying: Bool {
-        get { UserDefaults.standard.bool(forKey: Self.ouraOnsetKeyingKey) }
-        set { UserDefaults.standard.set(newValue, forKey: Self.ouraOnsetKeyingKey) }
-    }
-
-    /// Oura packed-notification A/B (EXPERIMENTAL, default OFF): send the official app's SetNotification
-    /// mask `1c 01 ff` at the next connect instead of MOVA's `3f`. The ring packs ~10 packets per
-    /// notification for the official app (9x the drain throughput) and MOVA's session never gets that
-    /// shape; the mask is the first candidate switch (OURA_PROTOCOL.md s2.3). Read once per connect, so
-    /// turning it off restores `3f` on the next session — nothing persists on the ring. Readout: the
-    /// `-> notify_all(ff)` line and the raw sidecar's notification-size histogram. Test Centre only.
-    static let ouraNotifyMaskFullKey = "movaOuraNotifyMaskFull"
-    var ouraNotifyMaskFull: Bool {
-        get { UserDefaults.standard.bool(forKey: Self.ouraNotifyMaskFullKey) }
-        set { UserDefaults.standard.set(newValue, forKey: Self.ouraNotifyMaskFullKey) }
-    }
-
-    /// Item 27 (EXPERIMENTAL, default OFF): keep the Oura ring in its daytime-HR mode while the phone's screen
+    /// Item 27 (opt-in, default OFF): keep the Oura ring in its daytime-HR mode while the phone's screen
     /// is off during the DAY, standing it down only for the learned night band (`NightStandDown`), instead
     /// of on every screen-off. The ring emits daytime heart rate — and the beats behind windowed rMSSD —
     /// only while a client holds that mode, so with the screen-keyed suspend a pocketed phone empties the
@@ -2232,8 +2051,6 @@ final class AppModel: ObservableObject {
     /// new key is unset, then removes the legacy entry.
     static func migrateNoopKeyNames(defaults: UserDefaults = .standard) {
         let pairs: [(String, String)] = [
-            ("noopBroadcastHr", PuffinExperiment.broadcastHrKey),
-            ("noopOuraNotifyMaskFull", ouraNotifyMaskFullKey),
             ("noopOuraAllDayLiveHR", ouraAllDayLiveHRKey),
             ("noop.analyzeWatermark", "mova.analyzeWatermark"),
         ]
@@ -2242,12 +2059,6 @@ final class AppModel: ObservableObject {
                 defaults.set(v, forKey: new)
             }
             defaults.removeObject(forKey: old)
-        }
-        let ecgPrefix = "noopEcgMayBeRunning."
-        for (k, v) in defaults.dictionaryRepresentation() where k.hasPrefix(ecgPrefix) {
-            let new = "movaEcgMayBeRunning." + k.dropFirst(ecgPrefix.count)
-            if defaults.object(forKey: new) == nil { defaults.set(v, forKey: new) }
-            defaults.removeObject(forKey: k)
         }
     }
 
@@ -2527,9 +2338,8 @@ final class AppModel: ObservableObject {
                 }
                 let local = try await Self.materializeForImport(url)
                 defer { local.cleanup() }
-                emitImportFileMeta(kind: .whoopExport, url: local.url)
                 let summary = try await WhoopImporter.importExport(url: local.url, into: store,
-                                                                   deviceId: deviceId, trace: importTraceSink())
+                                                                   deviceId: deviceId)
                 try? await store.checkpointWAL()   // reclaim the WAL a bulk import grew (#590)
                 await repo.refresh()
                 let span: String
@@ -2558,9 +2368,7 @@ final class AppModel: ObservableObject {
                 }
                 let local = try await Self.materializeForImport(url)
                 defer { local.cleanup() }
-                emitImportFileMeta(kind: .xiaomiBand, url: local.url)
-                let summary = try await XiaomiImporter.importExport(url: local.url, into: store,
-                                                                    trace: importTraceSink())
+                let summary = try await XiaomiImporter.importExport(url: local.url, into: store)
                 try? await store.checkpointWAL()   // reclaim the WAL a bulk import grew (#590)
                 await repo.refresh()
                 let span: String
@@ -2592,9 +2400,8 @@ final class AppModel: ObservableObject {
                 }
                 let local = try await Self.materializeForImport(url)
                 defer { local.cleanup() }
-                emitImportFileMeta(kind: .appleHealth, url: local.url)
                 let summary = try await AppleHealthImport.importExport(url: local.url, into: store,
-                                                                       deviceId: appleDeviceId, trace: importTraceSink())
+                                                                       deviceId: appleDeviceId)
                 try? await store.checkpointWAL()   // reclaim the WAL a bulk import grew (#590)
                 await repo.refresh()
                 // #833/v7.7.2: an Apple Health import may write ONLY body-composition series (weight/body_fat/

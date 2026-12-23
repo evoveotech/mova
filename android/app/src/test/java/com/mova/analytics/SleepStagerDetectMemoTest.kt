@@ -98,9 +98,8 @@ class SleepStagerDetectMemoTest {
     @Test
     fun mutatingAReturnedResultCannotPoisonTheMemo() {
         val (hr, grav) = night()
-        // Ground truth via the TRACED path, which bypasses the memo by design (the gate ladder must run
-        // live in test mode) — i.e. a guaranteed-fresh compute of the same night.
-        val groundTruth = SleepStager.detectSleep(hr = hr, gravity = grav, traceSink = { })
+        // The first call computes fresh and seeds the memo.
+        val groundTruth = SleepStager.detectSleep(hr = hr, gravity = grav)
         val first = SleepStager.detectSleep(hr = hr, gravity = grav)
         assertEquals(groundTruth, first)
         // Vandalise the caller's copy in place (StageSegment is mutable — the whole hazard).
@@ -130,14 +129,5 @@ class SleepStagerDetectMemoTest {
         assertTrue("the axis-flipping stream is motion, not sleep — a non-empty result here means the " +
             "memo aliased two different gravity streams onto one key",
             SleepStager.detectSleep(hr = hr, gravity = flippingB).isEmpty())
-    }
-
-    @Test
-    fun tracedAndUntracedCallsAreByteIdentical() {
-        // The traceSink bypass must be observation-only: same list either way.
-        val (hr, grav) = night()
-        val traced = SleepStager.detectSleep(hr = hr, gravity = grav, traceSink = { })
-        val untraced = SleepStager.detectSleep(hr = hr, gravity = grav)
-        assertEquals(traced, untraced)
     }
 }

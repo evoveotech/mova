@@ -61,10 +61,10 @@ enum class DeviceStatus { active, paired, archived }
 
 /** How a device's data reaches the store. Stored as the enum name (Swift `SourceKind` rawValue).
  *  [ftms] = a live FTMS gym machine (treadmill / indoor bike / rower / cross-trainer).
- *  [huami] = an EXPERIMENTAL Huami-family live HR source (Amazfit / Zepp incl. Helio, Xiaomi Mi Band):
+ *  [huami] = a Huami-family live HR source (Amazfit / Zepp incl. Helio, Xiaomi Mi Band):
  *  standard 0x180D when exposed, else the documented Huami custom HR characteristic, else an honest
  *  "needs pairing" message. (Garmin uses [liveBLE] — its live HR is the standard broadcast-HR path.)
- *  [oura] = an EXPERIMENTAL Oura ring live BLE source. Owns its OWN scanner/GATT (never touches the
+ *  [oura] = an Oura ring live BLE source. Owns its OWN scanner/GATT (never touches the
  *  WHOOP client); decodes the ring's own raw signals + open HRV/sleep-phase tags and runs MOVA's own
  *  scoring, and surfaces an honest "needs pairing" state when the install key is absent (never Oura's
  *  encrypted readiness/sleep scores). Carried on string rawValue "oura"; no DB migration (the column is

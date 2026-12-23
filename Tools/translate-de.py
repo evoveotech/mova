@@ -93,7 +93,7 @@ DE: dict[str, str] = {
 
     # Sentences / labels.
     "A private window into your recovery, sleep and strain — read straight from your strap, kept only on this Mac.": "Ein privater Blick auf deine Erholung, deinen Schlaf und deine Belastung — direkt vom Strap gelesen und nur auf diesem Mac gespeichert.",
-    "A standalone companion for your WHOOP. Everything stays on this device — your history, your live stream, your numbers. Nothing is uploaded. MOVA is an independent, experimental project, not the WHOOP app.": "Ein eigenständiger Begleiter für dein WHOOP. Alles bleibt auf diesem Gerät — deine Historie, dein Live-Stream, deine Werte. Nichts wird hochgeladen. MOVA ist ein unabhängiges, experimentelles Projekt, nicht die WHOOP-App.",
+    "A standalone companion for your WHOOP. Everything lives on this device — your history, your live stream, your numbers. Sign in and our cloud keeps a synced copy on every device; stay signed out and nothing is uploaded. MOVA is an independent project, not the WHOOP app.": "Ein eigenständiger Begleiter für dein WHOOP. Alles bleibt auf diesem Gerät — deine Historie, dein Live-Stream, deine Werte. Melde dich an und unsere Cloud hält eine synchronisierte Kopie auf jedem Gerät; bleibe abgemeldet und nichts wird hochgeladen. MOVA ist ein unabhängiges Projekt, nicht die WHOOP-App.",
     "About": "Über",
     "Active energy": "Aktive Energie",
     "Activity": "Aktivität",
@@ -199,7 +199,6 @@ DE: dict[str, str] = {
     "Every session, threaded together.": "Jede Sitzung, miteinander verwoben.",
     "Every signal, one tap deep.": "Jedes Signal, nur einen Tipp entfernt.",
     "Everything stays on this Mac. Bring your history in once, then it's yours.": "Alles bleibt auf diesem Mac. Importiere deine Historie einmal, dann gehört sie dir.",
-    "Experimental · WHOOP 5 / MG": "Experimentell · WHOOP 5 / MG",
     "EXPLORATORY": "EXPLORATIV",
     "Explore": "Entdecken",
     "Export frames…": "Frames exportieren…",
@@ -318,7 +317,6 @@ DE: dict[str, str] = {
     "OK": "OK",
     "On — your recovery, sleep, HRV and workouts are shared with the provider for tailored coaching.": "An — deine Erholung, dein Schlaf, deine HRV und Workouts werden für maßgeschneidertes Coaching mit dem Anbieter geteilt.",
     "On a 5/MG connection MOVA will send a puffin realtime-stream request after the handshake, and log what comes back. If you have a 5/MG strap, turning this on and sharing your strap log helps map the protocol. No effect on WHOOP 4.0.": "Bei einer 5/MG-Verbindung sendet MOVA nach dem Handshake eine Puffin-Echtzeitstream-Anfrage und protokolliert die Antwort. Wenn du einen 5/MG-Strap hast, hilft das Aktivieren und Teilen deines Strap-Protokolls, das Protokoll zu kartieren. Keine Auswirkung auf WHOOP 4.0.",
-    "Open-source BLE reverse-engineering work. Thank you.": "Open-Source-BLE-Reverse-Engineering-Arbeit. Danke.",
     "Opens the GitHub releases page in your browser. MOVA itself makes no network connections — the macOS sandbox has no network entitlement.": "Öffnet die GitHub-Releases-Seite in deinem Browser. MOVA selbst stellt keine Netzwerkverbindungen her — die macOS-Sandbox hat keine Netzwerk-Berechtigung.",
     "Outcome metric": "Ergebnismetrik",
     "Overlay": "Überlagerung",
@@ -423,7 +421,6 @@ DE: dict[str, str] = {
     "These power your heart-rate zones, calorie estimates and recovery baselines. Keep them accurate.": "Diese steuern deine Herzfrequenzzonen, Kalorienschätzungen und Erholungs-Basislinien. Halte sie genau.",
     "Thinking": "Denkt nach",
     "This builds from the strap as it syncs. Strain and sleep appear after you have worn it and slept a night. Recovery needs about a week of nights to learn your baseline, or import your WHOOP export to skip the wait.": "Dies baut sich aus dem Strap auf, während er synchronisiert. Belastung und Schlaf erscheinen, nachdem du ihn getragen und eine Nacht geschlafen hast. Die Erholung braucht etwa eine Woche an Nächten, um deine Basislinie zu lernen, oder importiere deinen WHOOP-Export, um die Wartezeit zu überspringen.",
-    "Built by Evoveo Tech.": "Evoveo Tech.",
     "Time range": "Zeitbereich",
     "to": "bis",
     "Today": "Heute",

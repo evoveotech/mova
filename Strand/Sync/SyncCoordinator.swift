@@ -40,7 +40,9 @@ struct SyncCoordinator {
                 uploaded[table] = totalInserted
                 await local.markSynced(table: table, rows: rows)
             } catch {
-                errors.append("upload:\(table):\(error.localizedDescription)")
+                let entry = "upload:\(table):\(Self.diagnostic(error))"
+                NSLog("[MOVA Sync] %@", entry)
+                errors.append(entry)
             }
         }
 
@@ -63,11 +65,27 @@ struct SyncCoordinator {
                 if totalPulled > 0 { pulled[table] = totalPulled }
                 cursors.setHighwater(table, upTo: since)
             } catch {
-                errors.append("pull:\(table):\(error.localizedDescription)")
+                let entry = "pull:\(table):\(Self.diagnostic(error))"
+                NSLog("[MOVA Sync] %@", entry)
+                errors.append(entry)
             }
         }
 
         return SyncSummary(uploaded: uploaded, pulled: pulled, errors: errors)
+    }
+
+    // Server messages and database descriptions may contain row values. Expose codes only.
+    static func diagnostic(_ error: Error) -> String {
+        if let sync = error as? SyncError {
+            switch sync {
+            case let .httpError(status, _): return "HTTP \(status)"
+            case .authFailed, .noRefreshToken: return "Session rejected"
+            case .invalidResponse: return "Invalid response"
+            }
+        }
+        if error is DecodingError { return "Response decoding failed" }
+        let ns = error as NSError
+        return "\(ns.domain) (\(ns.code))"
     }
 }
 

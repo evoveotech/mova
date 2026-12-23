@@ -23,7 +23,7 @@ enum AppleHealthImport {
     static func stepsInt(_ v: Double) -> Int { Int(v.rounded()) }
 
 
-    /// The Apple Health mapping revision, stamped into the Import test-mode parser line. Bump when this
+    /// The Apple Health mapping revision, stamped into the import-diagnostics parser line. Bump when this
     /// importer's aggregate->store mapping changes. v3: raw `HeartRate` samples
     /// are now streamed into `hrSample` under this source (day Effort for
     /// strap-less days), in addition to the aggregates below.
@@ -31,7 +31,7 @@ enum AppleHealthImport {
 
     @discardableResult
     static func importExport(url: URL, into store: WhoopStore, deviceId: String,
-                             trace: (@Sendable ([String]) -> Void)? = nil) async throws -> ImportSummary {
+                             ) async throws -> ImportSummary {
         // retainRawSamples:false — a multi-year export is millions of HealthSample
         // structs (hundreds of MB to >1 GB); iOS jetsam-kills the app if we hold
         // them all (issue #355). The importer folds them into per-day aggregates
@@ -72,7 +72,7 @@ enum AppleHealthImport {
                        walkingHr: d.walkingHr.map { Int($0.rounded()) },
                        weightKg: d.weightKg)
         }
-        // Capture the rows the store actually wrote (summed SQLite changes) for the Import test mode; the
+        // Capture the rows the store actually wrote (summed SQLite changes) for the import diagnostics; the
         // return value already exists, so capturing it changes nothing about what is saved.
         let appleWritten = try await store.upsertAppleDaily(appleRows, deviceId: deviceId)
 
@@ -188,33 +188,6 @@ enum AppleHealthImport {
         }
         let routeOutcome = RouteStore.storeImported(routeEntries)
 
-        // Import & Data Ingest test mode: emit the per-stage / reject / day-delta trace iff the mode is on
-        // (the caller passes a non-nil `trace` only when TestCentre.active(.dataImport)). The numbers are
-        // exactly the import's own parsed + persisted counts, so emission changes nothing about what saved.
-        // A batch that failed mid-parse forfeited only its own rows; surface it
-        // in the trace (below) rather than failing the whole import over what
-        // is an additive stream — aggregates already committed independently.
-        if let trace {
-            let daysMapped = Set(daily.map { $0.day }).count
-            let lines: [String] = [
-                ImportTrace.parserVersionLine(sourceKind: .appleHealth, importerVersion: importerVersion),
-                ImportTrace.stageLine(category: "hrSamples", rowsIn: hrBatched, rowsOut: hrWritten),
-                ImportTrace.stageLine(category: "appleDaily", rowsIn: appleRows.count, rowsOut: appleWritten),
-                ImportTrace.stageLine(category: "dailyMetric", rowsIn: dm.count, rowsOut: dmWritten),
-                ImportTrace.stageLine(category: "sleepSessions", rowsIn: cachedSleeps.count, rowsOut: sleepsWritten),
-                ImportTrace.stageLine(category: "workouts", rowsIn: workouts.count, rowsOut: workoutsWritten),
-                ImportTrace.stageLine(category: "routes", rowsIn: result.routes.count, rowsOut: routeOutcome.stored),
-                // Apple Health is tolerant: skippedSpans counts XML spans the sanitizer scrubbed / a partial
-                // parse. The aggregator drops nothing further, so droppedRows is 0 here.
-                ImportTrace.rejectLine(droppedRows: 0, skippedSpans: result.summary.skippedSpans),
-                ImportTrace.dayDeltaLine(category: "appleDaily", daysMapped: daysMapped, daysPersisted: appleWritten),
-            ]
-            // #1205: every skipped route file, and routes refused because a route already exists or the store
-            // is at its cap (the import never evicts).
-            trace(lines + result.routeSkips.map { "routes skipped: \($0)" }
-                  + ["routes kept existing=\(routeOutcome.existing) overCap=\(routeOutcome.overCap)"]
-                  + (hrWriteError.map { ["hrSamples write error: \($0)"] } ?? []))
-        }
 
         return result.summary
     }

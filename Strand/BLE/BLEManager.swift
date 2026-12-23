@@ -282,17 +282,17 @@ struct EmptySyncTracker {
 /// offload frames. Live HR streams fine over the standard 0x2A37 profile, but the historical offload is
 /// empty, so every session runs the 60s idle watchdog out to a "timeout" and surfaces the WHOOP-4
 /// "strap went quiet" sync error — even though nothing is wrong, the 5/MG history offload is simply
-/// experimental/unsupported on that firmware. Worse, the empty offload leaves the link idle, so the
+/// unsupported on that firmware. Worse, the empty offload leaves the link idle, so the
 /// 120s liveness watchdog can bounce-disconnect/rescan every ~2 min in a thrash loop.
 ///
 /// This pure tracker counts CONSECUTIVE empty 5/MG offloads (a timeout with no offload frames and no
 /// rows persisted). Once `quietThreshold` is reached it reports the strap as "history-empty" so the
-/// caller can (a) surface an honest "connected, history sync experimental on 5.0" state instead of a
+/// caller can (a) surface an honest "connected, history sync limited on 5.0" state instead of a
 /// sync error, and (b) back off the bounce loop. Any offload that DOES hand over real records clears the
 /// streak — so a strap that later starts banking recovers immediately. Value type → unit-testable
 /// (Whoop5EmptyOffloadTrackerTests) without a CoreBluetooth seam. Mirrored on Android.
 struct Whoop5EmptyOffloadTracker {
-    /// Consecutive empty 5/MG offloads before we treat the strap as history-empty (experimental). 2 (not
+    /// Consecutive empty 5/MG offloads before we treat the strap as history-empty (best-effort). 2 (not
     /// 1): the very first offload after connect can race the strap waking its flash, so one empty cycle is
     /// noise; two in a row is the firmware genuinely not serving history.
     let quietThreshold: Int
@@ -535,7 +535,7 @@ public final class BLEManager: NSObject, ObservableObject {
     static let cmdNotifyChar   = CBUUID(string: "61080003-8d6d-82b8-614a-1c8cb0f8dcc6") // responses
     static let eventNotifyChar = CBUUID(string: "61080004-8d6d-82b8-614a-1c8cb0f8dcc6") // events
     static let dataNotifyChar  = CBUUID(string: "61080005-8d6d-82b8-614a-1c8cb0f8dcc6") // data (frag)
-    // WHOOP 5.0 / MG ("puffin") characteristics under the fd4b service. EXPERIMENTAL — see the
+    // WHOOP 5.0 / MG ("puffin") characteristics under the fd4b service — see the
     // whoop5 connect path in didDiscoverCharacteristics. fd4b0002 takes the static CLIENT_HELLO.
     static let whoop5CmdWriteChar = CBUUID(string: "fd4b0002-cce1-4033-93ce-002d5875f58a")
     static let whoop5NotifyChars: [CBUUID] = [
@@ -590,14 +590,6 @@ public final class BLEManager: NSObject, ObservableObject {
     private var backfiller: Backfiller?
     /// True while a historical offload session is in progress (frames route to Backfiller).
     private var backfilling = false
-    /// Wall time of the most recent offload frame OR HISTORY_COMPLETE — drives the #174 deep-packet
-    /// cooldown. A type-0x2F frame arriving just after a backfill ends (backfilling already flipped
-    /// false) is a TRAILING historical frame, not the live R22 stream; it must not be miscounted as a
-    /// "live deep packet". nil until the first offload frame this process.
-    private var lastOffloadFrameAt: Date?
-    /// Window after the last offload frame/HISTORY_COMPLETE during which a type-0x2F frame is treated
-    /// as trailing-historical, not live. ~10 s comfortably covers the post-completion drain lull.
-    static let deepPacketLiveCooldownSeconds: TimeInterval = 10
     /// How far back the inactivity reminder (#419) reads gravity on each offload completion (4 h
     /// comfortably spans the threshold + re-nudge cadence and a separating Active break for bout
     /// continuity). Mirrors the Android WhoopBleClient.INACTIVITY_LOOKBACK_S.
@@ -706,7 +698,7 @@ public final class BLEManager: NSObject, ObservableObject {
 
     /// #battery: pure periodic-offload interval for a 5/MG whose history is known-empty, unit-testable
     /// without a CoreBluetooth seam. Stretches to the low-battery floor (45 min) regardless of battery %,
-    /// because an experimental-history 5/MG banks nothing per pass. Stacks with the BackfillPolicy
+    /// because an limited-history 5/MG banks nothing per pass. Stacks with the BackfillPolicy
     /// empty-backoff (which engages one cycle later, at 3 empties). Twin of Android `nextBackfillDelayMs`'s
     /// `whoop5EmptyOffload.historyEmpty` branch.
     static func whoop5EmptyHistoryBackfillInterval(baseSeconds: Int, lowSeconds: Int,
@@ -842,33 +834,11 @@ public final class BLEManager: NSObject, ObservableObject {
     /// `===` identity check would NOT tell a healthy session apart from a later loop cycle. Named distinctly
     /// from Repository.swift's v7.0.3 refreshGen publish token so the two never get confused.
     private var connectGeneration = 0
-    // MARK: Connection & Sync test mode (Test Centre) - diagnostic-only counters
-    //
-    // These exist purely to feed the .connection-tagged diagnostic lines + readout when that test mode is
-    // active; they change NO connect / bond / offload behaviour. Every emit site that reads them is gated
-    // behind TestCentre.active(.connection) BEFORE any string is built, so the counters are still
-    // maintained cheaply (a Date()/Int) but nothing tagged is ever produced when the mode is off.
-    /// Wall time the current connect attempt began (the scan/connect call), to measure connect latency at
-    /// didConnect. nil between attempts; set when connect() kicks the radio.
-    private var connectAttemptStartedAt: Date?
-    /// Count of INVOLUNTARY reconnects this run (a drop or failed-connect that was not user-initiated),
-    /// surfaced as the reconnect-churn count. Reset by an intentional disconnect.
-    private var connReconnectCount = 0
-    /// When the current session reached connected, for the `connect down` duration readout (#1020).
-    /// A session's length separates the causes of a drop at a glance — a bond watchdog fires seconds
-    /// in, a stall bounce minutes in, a radio drop anywhere.
-    ///
-    /// Set on EVERY connect, not only when the connection test mode is active: the mode is usually
-    /// switched on after something already looks wrong, so a stamp taken under the gate would carry a
-    /// previous session's start. Never cleared on the way down, so read it only where a session is known
-    /// to have been held (`didDisconnectPeripheral`, which fires only for a peripheral that connected).
-    /// Android twin: `WhoopBleClient.connectedAtMs`.
-    private var connSessionStartedAt: Date?
     /// #126 false-alarm guard: tracks CONSECUTIVE console-only completed syncs so the "clock has lost
     /// sync" banner only fires on sustained emptiness, not a single transient empty cycle on a healthy strap.
     private var emptySyncTracker = EmptySyncTracker()
     /// #580: tracks CONSECUTIVE empty 5/MG offloads so a 5/MG whose firmware serves no history offload (but
-    /// streams live HR fine) reads as "history sync experimental on 5.0" instead of a sync error, and the
+    /// streams live HR fine) reads as "history sync limited on 5.0" instead of a sync error, and the
     /// 120s bounce loop backs off while live HR is flowing. Reset on connect / a banking offload.
     private var whoop5EmptyOffload = Whoop5EmptyOffloadTracker()
     /// When true, SKIP arming the R10/R11 raw realtime stream on connect — the radio couldn't sustain
@@ -942,8 +912,6 @@ public final class BLEManager: NSObject, ObservableObject {
     private var restoreNeedsResubscribe = false
     /// Re-entrancy guard for captureRawAccel: true while a bounded on-demand window is running.
     /// A second tap is a no-op until the active capture's asyncAfter block fires and clears this.
-    private var rawCaptureInFlight = false
-    private var rawCaptureStoppedAt = Date.distantPast
     private var unexpectedImuStopAt = Date.distantPast
     /// Ordered queue of frames awaiting drain through the serial Backfiller task.
     private var backfillFrameQueue: [[UInt8]] = []
@@ -952,33 +920,6 @@ public final class BLEManager: NSObject, ObservableObject {
     /// Keep each main-actor drain slice small enough that SwiftUI can process input/paint between slices.
     private static let backfillDrainBatchSize = 12
 
-    /// Records WHOOP 5/MG puffin frames to a JSON file for protocol mapping. Passive (read-only on the
-    /// strap) and gated by the Settings → Experimental "Record puffin frames" toggle; a no-op for
-    /// WHOOP 4.0 and when the toggle is off. Lazy so it shares `state` after init. (Cherry-picked from
-    /// the PR #20.)
-    private lazy var puffinRecorder = PuffinFrameRecorder(state: state)
-    private lazy var puffinEventLog = PuffinEventLog()
-
-    /// Durable log of the WHOOP 5/MG high-rate R22 deep buffers (type-0x2F ≥ 1 KB) for #423 reverse-
-    /// engineering. Gated on the same capture toggle; no-op otherwise.
-    private lazy var puffinDeepBufferLog = PuffinDeepBufferLog()
-
-    /// Force the puffin capture buffer to disk so the Settings export/reveal targets a current file.
-    /// `async` because the actual encode + write now happens off the main actor (#652); callers that
-    /// need the file to be current when this returns (export, reveal) must await it.
-    public func flushPuffinCaptures() async { await puffinRecorder.flush() }
-
-    /// Record a local physical-phase marker for the passive optical experiment. This deliberately has
-    /// no peripheral/write path: it only appends to `puffin-deepbuffers.jsonl` when capture is enabled.
-    @discardableResult
-    func markWhoop5OpticalPhase(_ phase: PuffinOpticalExperimentPhase) -> Bool {
-        puffinDeepBufferLog.appendOpticalPhase(phase)
-    }
-
-    /// Flush and expose the passive deep-buffer experiment log for a user-initiated export.
-    func whoop5OpticalExperimentURL() -> URL? {
-        puffinDeepBufferLog.opticalExperimentURL()
-    }
 
     // MARK: CoreBluetooth
     private var central: CBCentralManager!
@@ -1048,10 +989,6 @@ public final class BLEManager: NSObject, ObservableObject {
     /// refuses standard reads before the link is encrypted) is the open question that attempt settles
     /// either way. Serial + hardware revision are immutable, so they are read ONCE per connection
     /// (`disRead`), never re-polled like the battery.
-    /// Peripheral whose GATT tree has already been dumped, so the ~30-line enumeration is emitted once per
-    /// device rather than once per connect (#1635). Not persisted: a fresh launch is exactly when the tree
-    /// is worth seeing again, and a strap whose firmware changed between runs may expose something new.
-    private var gattTreeDumpedFor: UUID?
 
     private var disSerialCharacteristic: CBCharacteristic?
     private var disHwRevCharacteristic: CBCharacteristic?
@@ -1090,7 +1027,7 @@ public final class BLEManager: NSObject, ObservableObject {
     /// puffin report needs the bond that never happens. Published only as a fallback, never as an
     /// override — see `shouldPublishDisFirmware`.
     private var disFirmware: String?
-    /// EXPERIMENTAL WHOOP 5.0/MG puffin notify chars (fd4b0003/4/5/7), remembered at discovery so we
+    /// WHOOP 5.0/MG puffin notify chars (fd4b0003/4/5/7), remembered at discovery so we
     /// can re-subscribe them AFTER bonding — the strap refuses them ("Authentication is insufficient")
     /// until the link is encrypted (issue #17).
     private var whoop5NotifyCharacteristics: [CBCharacteristic] = []
@@ -1113,27 +1050,6 @@ public final class BLEManager: NSObject, ObservableObject {
     /// readable and avoid forcing SwiftUI to auto-scroll on every ACK row.
     private var historicalAckLogCounter = 0
 
-    // WHOOP MG ECG ("Labrador") probe run state. All main-queue only, like every other probe here.
-    /// The commands sent this run and what each came back with.
-    private var ecgProbeSteps: [Whoop5EcgProbe.Step] = []
-    /// Structural-triage hits: the empirical search for the packet TYPE these records arrive under.
-    private var ecgProbeCandidates: [String] = []
-    private var ecgProbePacketsSeen = 0
-    /// Non-nil while the listen window is open; drives `ecgProbeArmed`. A MARKER, not a deadline:
-    /// nothing compares the stamp to the clock, and the window's length lives only in the verdict
-    /// timer, so do not start reading this as the moment a run ends.
-    private var ecgProbeDeadline: Date?
-    /// Supersedes a previous run's pending verdict timer when the user taps again.
-    private var ecgProbeRunToken = 0
-    /// When the run in flight began, so the report states the time actually listened rather than the
-    /// window asked for. A terminal frame ends a run early (`Whoop5EcgProbe.terminalGraceSeconds`), so
-    /// those two stopped being the same number.
-    private var ecgProbeStartedAt: Date?
-    /// Whether this run already pushed its deadline out on a terminal frame. Once only, or a terminal
-    /// stream would postpone the verdict forever.
-    private var ecgProbeTerminalExtended = false
-    /// How many TERMINAL candidate lines this run has kept, against the reserve the cap holds back.
-    private var ecgProbeTerminalLinesKept = 0
     private var clockRequested = false
     /// #2869: the GET_CLOCK reply line is logged once per connect; reset on disconnect.
     private var clockReplyLogged = false
@@ -1317,14 +1233,13 @@ public final class BLEManager: NSObject, ObservableObject {
     private var lastLoggedHRContact: StandardHRContact?
 
     /// True when the selected/connected strap is a WHOOP 5/MG. Read-only window onto the private
-    /// `selectedModel` so a view can tell whether the firmware-alarm path is the experimental 5/MG one
-    /// (see `armStrapAlarm`, which only arms a 5/MG when Protocol probes is on). #864: the iOS Smart-alarm
-    /// UI needs this so it stops telling a 5/MG owner the strap is armed when, without that opt-in, it
-    /// isn't. Mirrors the Android `LiveState.whoop5Detected` signal the equivalent screen reads.
+    /// `selectedModel` so a view can tell whether the firmware-alarm path is the 5/MG rev-4
+    /// one (see `armStrapAlarm`). Mirrors the Android `LiveState.whoop5Detected` signal the equivalent
+    /// screen reads.
     var isWhoop5: Bool { selectedModel.deviceFamily == .whoop5 }
 
     /// True when the selected/connected strap is a WHOOP 4.0. Read-only window onto the private
-    /// `selectedModel`, used to gate the 4.0-only reboot probe (Test Centre → Connection) in the UI.
+    /// `selectedModel`; the Devices "Restart" action hides on a 4.0 (its reboot frame is unverified, #235).
     var isWhoop4: Bool { selectedModel.deviceFamily == .whoop4 }
 
     /// The 5-generation hardware variant resolved from the strap's Device Information Service (#520).
@@ -1334,11 +1249,6 @@ public final class BLEManager: NSObject, ObservableObject {
         guard selectedModel.deviceFamily == .whoop5 else { return .unknown }
         return Whoop5Variant.from(serial: disSerial, hardwareRevision: disHwRev)
     }
-
-    /// True only for a POSITIVELY identified WHOOP MG — the one variant with ECG electrodes. Gates the
-    /// experimental ECG probe in both the UI and the command allowlist. A plain 5.0 (no electrodes), a
-    /// 4.0, or an unidentified strap all read false.
-    var isWhoop5MG: Bool { whoop5Variant.isMG }
 
     /// Whether a WHOOP is the device the user actually selected (#1881). FAIL-OPEN: `true` unless
     /// something positively says otherwise, so the single-WHOOP path and every unknown state behave
@@ -1362,10 +1272,6 @@ public final class BLEManager: NSObject, ObservableObject {
     /// rather than on every tick of the family-rotation timer.
     private var lastBlockedConnectReason: String?
 
-    /// #1635: one `ScanAdvertisementSummary` line per SCAN, not per process — the question it answers
-    /// is only visible by comparing a scan before the strap was put in pairing mode against one after,
-    /// so `startScan` reopens it.
-    private var advertisementLogged = false
 
     /// Stable device id; matches the server's existing device for sync parity. Overridable.
     /// Seeded from the init argument, then refined once in bootstrapStore() to the device registry's
@@ -1519,34 +1425,18 @@ public final class BLEManager: NSObject, ObservableObject {
                 self.deviceId = activeId
             }
         }
-        // Restore the ECG latch for THIS device now that `deviceId` has settled for the launch. Done
-        // here rather than at init because the id is not known that early, and the latch is per device.
-        // Read-only: nothing is sent to the strap, matching the rule that these opcodes are never
-        // written automatically. It only keeps Stop reachable and says so in the log.
-        ecgMayBeRunning = UserDefaults.standard.bool(forKey: BLEManager.ecgRunningKey(deviceId))
-        if ecgMayBeRunning {
-            log("ECG probe: a capture was still latched for \(deviceId) at launch — the strap may still "
-                + "be generating; Stop stays available on the Devices card")
-        }
         // Look up the active device's real brand/model instead of a hardcoded string — this predated
         // multi-device support and mislabeled every non-"WHOOP 4.0" device (a WHOOP 5.0/MG strap, an Oura
         // ring, …) with the same literal "WHOOP 4.0". `device.name` has no production reader today (only
         // the `deviceRowForTest` helper), so this is dormant, but still wrong data on disk.
         let registeredName = (try? registry.all())?.first(where: { $0.id == deviceId })?.displayName
         try? await store.upsertDevice(id: deviceId, mac: nil, name: registeredName)
-        // Research toggle — OFF by default. When disabled the app is decoded-only and never
-        // persists raw frames. Flip "enableRawCapture" in UserDefaults to capture raw again.
-        let enableRawCapture = UserDefaults.standard.bool(forKey: "enableRawCapture")
         collector = Collector(store: store, deviceId: deviceId,
-                              enableRawCapture: enableRawCapture,
                               log: { [weak self] line in self?.log(line) },
                               onBanked: { [weak self] c in
                                   // Live path: hr/rr are all the realtime decoder yields.
                                   self?.liveHr += c.hr; self?.liveRr += c.rr
                               })
-        // The per-sample host-received readout belongs to the modes that exist for it; without one, the log
-        // carries the summary instead (`LivePersistTrace.StandardHRHostReceivedTrace`).
-        collector?.hostReceivedDetail = { TestCentre.active(.hrv) || TestCentre.active(.connection) }
         // The store can finish bootstrapping AFTER connect(model:) already ran (both wait on
         // poweredOn), so apply the family/clock configuration here too — whichever runs last wins.
         configureCollectorFamily()
@@ -1561,7 +1451,6 @@ public final class BLEManager: NSObject, ObservableObject {
                                     self.offloadGravity += c.gravity; self.offloadResp += c.resp
                                     self.offloadSkinTemp += c.skinTemp; self.offloadSpo2 += c.spo2
                                 },
-                                enableRawCapture: enableRawCapture,
                                 log: { [weak self] s in self?.log(s) },
                                 rejectedSink: { [weak self] frames, trim, family in
                                     self?.archiveRejectedFrames(frames, trim: trim, family: family) ?? true
@@ -1570,11 +1459,6 @@ public final class BLEManager: NSObject, ObservableObject {
                                     if decoded { self?.state.decodedChunksThisSession += 1 }
                                     if console { self?.state.consoleChunksThisSession += 1 }
                                 },
-                                // Connection & Sync test mode (Test Centre): the cheap gate + tagged sink the
-                                // Backfiller checks before building any .connection diagnostic line. The gate is
-                                // one UserDefaults bool; nothing is emitted (or built) when the mode is off.
-                                connectionActive: { TestCentre.active(.connection) },
-                                connectionLog: { [weak self] s in self?.state.append(log: s, domain: .connection) },
                                 // UNIVERSAL clock-drift: bank the strap's historical layout so the export's
                                 // universal clock-drift line is firmware-aware on every export. Unconditional.
                                 firmwareLayout: { [weak self] v in self?.state.setStrapFirmwareLayout(v) })
@@ -1718,9 +1602,6 @@ public final class BLEManager: NSObject, ObservableObject {
 
     private func connectCore(model: WhoopModel) {
         intentionalDisconnect = false
-        // Connection test mode: stamp when this connect attempt began so didConnect can report the connect
-        // latency. A plain Date() assignment, no behaviour change; only read behind the .connection gate.
-        connectAttemptStartedAt = Date()
         selectedModel = model
         // Frame the inbound stream for the chosen family (WHOOP 4.0 CRC8 vs WHOOP 5.0 CRC16/puffin)
         // and tell the router which decoder to use. Fresh per connection so no stale bytes carry over.
@@ -2299,110 +2180,6 @@ public final class BLEManager: NSObject, ObservableObject {
         await collector?.storageStats()
     }
 
-    /// Capture raw accelerometer (type-43 IMU) frames on demand for a bounded window, then stop.
-    /// Persists raw even when the global research toggle is off (that's the point: on-demand, not
-    /// 24/7). The Collector's window auto-expires at its deadline so a dropped stop can't leak raw.
-    public func captureRawAccel(seconds: TimeInterval = 30) {
-        guard !rawCaptureInFlight else {
-            log("Raw-accel capture: already in flight — ignoring")
-            return
-        }
-        rawCaptureInFlight = true
-        let secs = RawCaptureWindow.clamp(seconds)
-        collector?.beginRawCapture(seconds: secs)
-        // Hardware-verified on WHOOP 5/MG: opcode 106 alone acknowledges but does not start the
-        // producer. START_RAW_DATA must precede the two-byte realtime IMU selector.
-        send(.startRawData, payload: [0x01], writeType: .withResponse)
-        if selectedModel.deviceFamily == .whoop5 {
-            send(.toggleIMUMode, payload: [0x01, 0x01], writeType: .withResponse)
-        } else {
-            send(.toggleIMUMode, payload: [0x01], writeType: .withResponse)
-        }
-        log("Raw-accel capture: started for \(secs)s")
-        DispatchQueue.main.asyncAfter(deadline: .now() + secs) { [weak self] in
-            guard let self else { return }
-            // Only stop the raw stream if the 24/7 research toggle is OFF.  When it's ON, the
-            // continuous stream must keep running — we just flush/upload the bounded window we
-            // captured without halting the wider session.
-            if !UserDefaults.standard.bool(forKey: "enableRawCapture") {
-                self.send(.stopRawData, payload: [0x01], writeType: .withResponse)
-                if self.selectedModel.deviceFamily == .whoop5 {
-                    self.send(.toggleIMUMode, payload: [0x01, 0x00], writeType: .withResponse)
-                }
-            }
-            self.rawCaptureInFlight = false
-            Task { @MainActor in
-                await self.collector?.endRawCapture()
-            }
-            self.log("Raw-accel capture: stopped + flushed")
-        }
-    }
-
-    /// Start a manually stopped 5/MG raw-data session. Returns false when another capture is active.
-    @discardableResult
-    public func startGroundTruthRawCapture(sessionId: String) -> Bool {
-        guard !rawCaptureInFlight else { return false }
-        rawCaptureInFlight = true
-        send(.startRawData, payload: [0x01], writeType: .withResponse)
-        send(.toggleIMUMode,
-             payload: selectedModel.deviceFamily == .whoop5 ? [0x01, 0x01] : [0x01],
-             writeType: .withResponse)
-        log("Raw-data session: started")
-        return true
-    }
-
-    /// Stop and flush the current manually controlled raw-data session.
-    public func stopGroundTruthRawCapture() async {
-        if rawCaptureInFlight && !UserDefaults.standard.bool(forKey: "enableRawCapture") {
-            send(.stopRawData, payload: [0x01], writeType: .withResponse)
-            if selectedModel.deviceFamily == .whoop5 {
-                send(.toggleIMUMode, payload: [0x01, 0x00], writeType: .withResponse)
-            }
-        }
-        rawCaptureInFlight = false
-        rawCaptureStoppedAt = Date()
-        log("Raw-data session: stopped + flushed")
-    }
-
-    /// Stop a realtime IMU producer left armed after a crash, lost stop write, or another client.
-    ///
-    /// A live MG ECG record is EXEMPT (#2846). Type 43 is `REALTIME_RAW_DATA`, which is also the type an
-    /// MG emits during an ECG capture: an R17 record is type 43, revision 17. Nothing else in this guard
-    /// knows a capture exists, so before the exemption the fail-safe fired every 30 s for as long as
-    /// generation ran — 49 unrequested `stopRawData` + `toggleIMUMode` pairs measured in one 25-minute
-    /// session (#891). The recording survived it; the app was still telling the strap to stop a producer
-    /// it had started itself.
-    ///
-    /// The exemption keys on the FRAME, not on probe state, and that is the load-bearing choice. Neither
-    /// flag describes generation's lifetime: `ecgProbeArmed` covers only the listen window while
-    /// generation runs to the strap's own 10-minute limit, so a state-keyed carve-out would go quiet for
-    /// a minute and then resume writing into the rest of the recording. `ecgMayBeRunning` does outlive
-    /// the window, and is the worse choice for the opposite reason: it stays latched until a completed
-    /// stop, so keying on it would disarm the fail-safe for exactly the abandoned sessions it exists to
-    /// recover. Per-frame keeps that recovery intact, because an orphaned IMU producer streaming
-    /// alongside a capture emits frames that do not decode as R17.
-    ///
-    /// `r17FromFrame` is the same predicate `noteEcgProbeCandidate` counts a packet with, so the probe
-    /// and this guard cannot disagree about whether a frame is ECG. It is last in the guard because it is
-    /// the only clause that walks the body: the state and rate-limit checks short-circuit ahead of it.
-    private func stopUnexpectedRealtimeImu(_ frame: [UInt8], isOffload: Bool, now: Date = Date()) {
-        guard selectedModel.deviceFamily == .whoop5, !isOffload, frame.count > 8,
-              frame[8] == 43 || frame[8] == 51,
-              !rawCaptureInFlight, !UserDefaults.standard.bool(forKey: "enableRawCapture"),
-              now.timeIntervalSince(rawCaptureStoppedAt) >= 3,
-              now.timeIntervalSince(unexpectedImuStopAt) >= 30,
-              Whoop5Ecg.r17FromFrame(frame) == nil else { return }
-        unexpectedImuStopAt = now
-        send(.stopRawData, payload: [0x01], writeType: .withResponse)
-        send(.toggleIMUMode, payload: [0x01, 0x00], writeType: .withResponse)
-        log("Raw IMU fail-safe: unexpected realtime packet type \(frame[8]) while capture was off; stop requested")
-    }
-
-    public func groundTruthHistoryCSV(from: Int, to: Int) async -> Data {
-        await collector?.historySensorsCSV(from: from, to: to)
-            ?? Data("stream,unix_s,v1,v2,v3,v4\n".utf8)
-    }
-
     /// Send a command to the WHOOP strap.
     /// - Parameters:
     ///   - command: The command to send.
@@ -2418,14 +2195,6 @@ public final class BLEManager: NSObject, ObservableObject {
         guard state.connected, let p = peripheral, p.state == .connected, let ch = cmdCharacteristic else {
             let reason = state.connected ? "command characteristic unavailable" : "not connected"
             log("send(\(command.label)) ignored — \(reason)")
-            return
-        }
-        // The MG ECG family is 5/MG-only by construction, and the WHOOP 4.0 branch further down has no
-        // allowlist of its own — so without this a caller bug could frame an ECG opcode for a 4.0, which
-        // has neither the electrodes nor this command space. Dropping it HERE keeps the invariant inside
-        // send(), rather than resting entirely on every caller remembering to check.
-        if isEcgCommand(command), selectedModel.deviceFamily != .whoop5 {
-            log("send(\(command.label)) skipped — MG ECG commands are WHOOP 5/MG only")
             return
         }
         // WHOOP 5.0/MG uses puffin (CRC16) command framing, not the WHOOP4 frame. The realtime-HR toggle
@@ -2450,93 +2219,14 @@ public final class BLEManager: NSObject, ObservableObject {
                 // below. NOT hardware-confirmed on 5/MG — rebootStrap() logs the COMMAND_RESPONSE so a strap
                 // log confirms whether the frame is accepted. User-initiated + confirmation-gated only.
                 || command == .rebootStrap
-                // GET_EXTENDED_BATTERY_INFO (98) over puffin: read-only opcode probe (#592) — a real WHOOP 5
-                // (fw 50.38.1.0) already answered this number. Driven only by probeExtendedBatteryInfo().
-                || command == .getExtendedBatteryInfo
-                // GET_BODY_LOCATION_AND_STATUS (84) over puffin: read-only opcode probe (#690). Driven only by
-                // probeBodyLocationAndStatus() (user-initiated, Test Centre gated); decoded to a diagnostic
-                // report only, never gates wear/scoring. Whether 5/MG answers is a hardware check.
-                || command == .getBodyLocationAndStatus
-                // START_FF_KEY_EXCHANGE (117) / SEND_NEXT_FF (118) over puffin: the READ-ONLY feature-flag
-                // ENUMERATION probe (#761) — it reads the strap's own flag NAMES and writes no value. Gated
-                // harder than the probes above: allowed ONLY while a probe is actually in flight, so on a
-                // 5/MG a default install can never form these bytes. NOTE this whole allowlist is inside the
-                // `deviceFamily == .whoop5` branch — WHOOP 4.0 has no send allowlist at all, so on a 4.0 the
-                // only thing keeping 117/118 off the wire is probeFeatureFlags()'s own Test Centre gate.
-                // Same practical result, different mechanism, and worth knowing because the 4.0 is the
-                // family with a published key dump to reproduce and so the likely first runner.
-                // The SET verbs (120 SET_FF_VALUE / 119 SET_DEVICE_CONFIG_VALUE) keep their own separate
-                // opt-in clauses below and are never sent from this path. Driven only by
-                // probeFeatureFlags() (user-initiated, Test Centre gated).
-                || ((command == .startFeatureFlagKeyExchange || command == .sendNextFeatureFlag)
-                    && featureFlagReport != nil)
                 // ABORT_HISTORICAL_TRANSMITS (20) over puffin: stop an offload already in flight. Allowed
                 // ONLY while one actually is, so a default install can never form these bytes on a 5/MG —
                 // and the gate is the same state the command is about. Non-destructive: the strap frees
                 // records on our HISTORY_END ack, not on this, so an aborted drain re-offloads intact.
-                // The second disjunct is the ECG START list's member: see `ecgSendAbortHistorical()`.
-                || (command == .abortHistoricalTransmits && (backfilling || ecgAbortOverride))
-                // GET_DEVICE_CONFIG_VALUE (121) / GET_FF_VALUE (128) over puffin: the READ-ONLY
-                // device-config READ probe (#103) — it asks for a key's VALUE and writes none. Gated the
-                // same way as 117/118: allowed ONLY while a probe is actually in flight, and the opcode
-                // must additionally satisfy DeviceConfigReadProbe.isReadOnlyOpcode, the same predicate a
-                // unit test proves rejects SET_FF_VALUE(120) and SET_DEVICE_CONFIG_VALUE(119). Those two
-                // keep their own separate opt-in clauses below and are never sent from this path. Driven
-                // only by probeDeviceConfigValues() (user-initiated, Test Centre gated).
-                || (DeviceConfigReadProbe.isReadOnlyOpcode(command.rawValue) && deviceConfigReport != nil)
+                || (command == .abortHistoricalTransmits && backfilling)
                 || command == .sendHistoricalData || command == .historicalDataResult
                 || command == .setClock || command == .getClock
-                // Bounded Raw Data Collector only. These writes remain impossible unless the explicit
-                // user-started capture window is in flight; normal sync never enables this gate.
-                || (rawCaptureInFlight && (command == .startRawData
-                    || command == .stopRawData || command == .toggleIMUMode))
-                // SET_CONFIG / SET_FF_VALUE (120), ENABLE direction — the R22 deep-stream unlock. Allowed
-                // only while the deep-data experiment is opted in, and only for a KEY and a VALUE the gate
-                // recognises: one of the sixteen R22 flags carrying that key's own enable value. The clause
-                // this replaces was opcode-only, so it admitted ANY feature-flag key with ANY value for as
-                // long as the opt-in happened to be on — the same weakness #907 closed on opcode 119.
-                // Driven only by enableWhoop5DeepData(). (#174)
-                || FeatureFlagWriteGate.admitsEnableWrite(opcode: command.rawValue,
-                                                          payload: payload,
-                                                          deepDataOptIn: PuffinExperiment.deepDataEnabled)
-                // SET_FF_VALUE (120), DISABLE direction — the undo. Gated on a disable run being in flight
-                // rather than on the opt-in, exactly like the 128 read-back clause below, and restricted to
-                // `featureFlagOffValue`. The opt-in CANNOT gate this: `deepDataEnabled` is @AppStorage bound
-                // straight to the Settings switch, so it is already false by the time the user confirms the
-                // undo the switch itself offered — gating on it made the whole toggle-off path dead (every
-                // write refused here, and the run's own guard returning early). Gating on the run is also
-                // narrower the other way: with the opt-in merely left on, no off value reaches the wire
-                // unless a run is genuinely walking its plan. Driven only by disableWhoop5DeepData(). (#174)
-                || FeatureFlagWriteGate.admitsDisableWrite(opcode: command.rawValue,
-                                                           payload: payload,
-                                                           disableRunInFlight: r22DisableRun != nil)
-                // GET_FF_VALUE (128) as the disable run's mandatory READ-BACK. Gated on a disable run being
-                // in flight, exactly like the read probes' 121/128 clause above, so a default install can
-                // never form these bytes. The write ack is not trusted; this is what proves the clear.
-                || (FeatureFlagWriteGate.isReadBackOpcode(command.rawValue) && r22DisableRun != nil)
-                // SET_DEVICE_CONFIG (119) is KEY-AWARE now (#891): the opcode is shared between the
-                // Broadcast-HR flag (#181) and the ECG raw-data gate, so an opcode-only clause would admit
-                // ANY device-config key whenever EITHER opt-in happened to be on. `admitsSend` parses the
-                // key out of the body and admits exactly the two named keys, each only under its own opt-in
-                // — and the ECG key additionally only on an attested MG. Every other enumerated key, and
-                // SET_FF_VALUE(120), is refused. This is a tightening of the old broadcast-HR-only clause.
-                || DeviceConfigWriteGate.admitsSend(opcode: command.rawValue,
-                                                    payload: payload,
-                                                    ecgGateOptIn: PuffinExperiment.ecgRawDataEnabled,
-                                                    isMG: isWhoop5MG,
-                                                    broadcastHrOptIn: PuffinExperiment.broadcastHrEnabled)
-                // GET_DEVICE_CONFIG_VALUE(121) as a gate's mandatory READ-BACK — gated on a write being
-                // verified, exactly like the R22 read-back above. The write ack is never the proof. Both the
-                // ECG gate (#891) and the Broadcast-HR gate (#1061) read themselves back over this opcode.
-                || (DeviceConfigWriteGate.isReadBackOpcode(command.rawValue)
-                    && (ecgGateReport != nil || broadcastHrGateReport != nil))
-                // The WHOOP MG ECG ("Labrador") family — allowed ONLY when BOTH gates hold: the
-                // Experimental opt-in is on AND the strap has POSITIVELY attested itself an MG over the
-                // Device Information Service. A plain 5.0 has no electrodes and an unidentified strap
-                // proves nothing, so `.unknown` keeps these dropped. Every one is user-initiated and
-                // confirmation-gated at the call site; none is ever sent automatically. (See
-                // `Whoop5Ecg` for the payloads and the safety rationale.)
-                || (isEcgCommand(command) && ecgCommandsAllowed && isWhoop5MG) else {
+                else {
                 log("send(\(command.label)) skipped — no WHOOP 5/MG framing for this command yet")
                 return
             }
@@ -2713,8 +2403,6 @@ public final class BLEManager: NSObject, ObservableObject {
         state.rejectedFramesUnarchived = 0
         state.decodedChunksThisSession = 0
         state.consoleChunksThisSession = 0
-        state.r22FlagsAccepted = 0
-        state.deepPacketsThisSession = 0
         historicalAckLogCounter = 0
         // Payload MUST be [0x00], NOT empty: verified on-device that this strap serves type-47 only with
         // [0x00] (empty → 0 frames on a clean stable link with ~2k records pending); the Mac ground-truth
@@ -2854,7 +2542,6 @@ public final class BLEManager: NSObject, ObservableObject {
         // #174: a backfill just ended. Start (or extend) the deep-packet cooldown from this instant so
         // any type-0x2F records the strap flushes in the seconds after the session aren't miscounted as
         // the live R22 stream — they're the offload's tail.
-        lastOffloadFrameAt = Date()
         backfillTimeout?.cancel()
         backfillTimeout = nil
         backfillFrameQueue.removeAll()
@@ -2890,30 +2577,6 @@ public final class BLEManager: NSObject, ObservableObject {
         if let bf = backfiller,
            let dynLine = bf.sessionDynAccel.logLine(threshold: dynAccelStillThresholdG) {
             log(dynLine)
-        }
-        // Connection test mode: the offload OUTCOME the readout's lastOffloadResult id binds. Gated
-        // zero-cost (the .connection bool is read before any string is built). Diagnostic only - it reads
-        // the same per-session tallies the existing summary above does, changing no offload behaviour. A
-        // timeout/idle-cap exit is a STALL; a HISTORY_COMPLETE with rows is a clean complete; with none it
-        // is an empty (console-only) cycle.
-        if TestCentre.active(.connection), let bf = backfiller {
-            let rows = bf.sessionRowsPersisted
-            let result: String
-            if reason == "timeout" {
-                // #1466: an idle timeout that banked rows is a productive end, not a stall — the strap
-                // simply went quiet after handing everything over. Only rows=0 is a genuine stall. Calling
-                // both "stalled" made a healthy 17k-row night read as a failure in the log.
-                result = rows > 0
-                    ? "idle-timeout after rows=\(rows)"
-                    : "stalled (idle timeout, rows=0)"
-            } else if reason == "HISTORY_COMPLETE" {
-                result = rows > 0
-                    ? "complete rows=\(rows) nights=\(bf.sessionNights)"
-                    : "empty (console only, no sensor records)"
-            } else {
-                result = "\(reason) rows=\(rows)"
-            }
-            state.append(log: "offload result=\(result)", domain: .connection)
         }
         // #547 RE-POLLUTION: this session's ingest gate dropped bad-clock records, so the strap has a
         // wandering clock and may have banked similar garbage on an OLDER build whose gate was weaker. Arm
@@ -3063,11 +2726,11 @@ public final class BLEManager: NSObject, ObservableObject {
                 state.lastSyncError = nil
             }
             // #580: a 5/MG that reaches a real HISTORY_COMPLETE with banked sensor records proves its
-            // history offload IS working — clear the experimental note + empty streak so the home state
-            // stops saying "history sync experimental".
+            // history offload IS working — clear the limited-sync note + empty streak so the home state
+            // stops saying "history sync limited".
             if selectedModel.deviceFamily == .whoop5, bankedSensorRecords {
                 whoop5EmptyOffload.reset()
-                state.historySyncExperimental = false
+                state.historySyncLimited = false
             }
             // Stamped against the strap that actually completed this offload, never globally: the single
             // key reported one strap's sync on another's screen, and it read as reassuring rather than
@@ -3089,26 +2752,25 @@ public final class BLEManager: NSObject, ObservableObject {
             // #580: distinguish a genuine WHOOP-4 "strap went quiet mid-sync" from a WHOOP 5/MG whose
             // firmware acks SEND_HISTORICAL_DATA but never emits a single type-0x2F offload frame. The
             // 5/MG case isn't a failure — live HR is streaming fine over 0x2A37, the history offload is
-            // just experimental/empty on that firmware. "Banked" = this offload made ANY offload progress
+            // just limited/empty on that firmware. "Banked" = this offload made ANY offload progress
             // (chunks acked, rows persisted, or deep packets seen); an empty 5/MG offload has none.
             let bankedThisOffload = BLEManager.offloadBankedAnything(
                 chunks: state.syncChunksThisSession,
-                rows: backfiller?.sessionRowsPersisted ?? 0,
-                deepPackets: state.deepPacketsThisSession)
+                rows: backfiller?.sessionRowsPersisted ?? 0)
             if selectedModel.deviceFamily == .whoop5 {
                 let crossed = whoop5EmptyOffload.recordOffload(bankedRecords: bankedThisOffload)
                 if whoop5EmptyOffload.historyEmpty {
-                    // Honest home state (#580): NOT a sync error — connected + live HR, history experimental.
-                    state.historySyncExperimental = true
+                    // Honest home state (#580): NOT a sync error — connected + live HR, history limited.
+                    state.historySyncLimited = true
                     state.lastSyncError = nil
                     if crossed {
-                        log("Backfill: WHOOP 5/MG offload empty \(whoop5EmptyOffload.consecutiveEmpty)× — history sync is experimental on 5.0; surfacing 'connected, history experimental' (not a sync error) and backing off the bounce loop.")
+                        log("Backfill: WHOOP 5/MG offload empty \(whoop5EmptyOffload.consecutiveEmpty)× — history sync is limited on 5.0; surfacing 'connected, history limited' (not a sync error) and backing off the bounce loop.")
                     }
                 } else {
                     // Either the first empty cycle (could be the strap waking flash — stay quiet, don't
                     // cry failure) OR a banking offload that just cleared the streak (recovery — drop the
-                    // experimental note). Both want a clean, error-free state.
-                    state.historySyncExperimental = false
+                    // limited-sync note). Both want a clean, error-free state.
+                    state.historySyncLimited = false
                     state.lastSyncError = nil
                 }
             } else {
@@ -3310,8 +2972,8 @@ public final class BLEManager: NSObject, ObservableObject {
     /// on frames would therefore silence it on exactly the sessions it exists for. Twin of the Kotlin
     /// `offloadBankedAnything`; both platforms must answer this the same way or one of them goes quiet on a
     /// real stall.
-    nonisolated static func offloadBankedAnything(chunks: Int, rows: Int, deepPackets: Int) -> Bool {
-        chunks > 0 || rows > 0 || deepPackets > 0
+    nonisolated static func offloadBankedAnything(chunks: Int, rows: Int) -> Bool {
+        chunks > 0 || rows > 0
     }
 
     /// #2384: the `HR notify:` line, so a strap log says whether the standard 0x2A37 profile is
@@ -3483,7 +3145,7 @@ public final class BLEManager: NSObject, ObservableObject {
     /// power (#477). Reads the battery snapshot only when the lever is armed (threshold > 0).
     /// #battery: a 5/MG whose history offload is known-empty (`whoop5EmptyOffload.historyEmpty`, crossed
     /// after 2 consecutive empty offloads) is stretched to the low-battery cadence (45 min) regardless of
-    /// battery % — history sync is experimental on 5.0 and such a strap banks nothing per pass, so a 15-min
+    /// battery % — history sync is limited on 5.0 and such a strap banks nothing per pass, so a 15-min
     /// periodic kick just holds the link ~60 s for zero data. The BackfillPolicy empty-backoff also
     /// stretches (after 3 empties, doubling to a 1-hr cap), but this engages one cycle earlier (the
     /// tracker's quietThreshold is 2) and at a fixed 45-min floor that stacks with it. Twin of Android
@@ -3532,7 +3194,7 @@ public final class BLEManager: NSObject, ObservableObject {
         let d = UserDefaults.standard
         return ContinuousHrvSchedule.streamWanted(
             continuousHrv: true,
-            overnightOnly: PuffinExperiment.continuousHrvOvernightOnlyEnabled,
+            overnightOnly: PuffinFlags.continuousHrvOvernightOnlyEnabled,
             minuteOfDay: minuteOfDay,
             startMin: d.object(forKey: ContinuousHrvSchedule.quietStartKey) as? Int ?? ContinuousHrvSchedule.defaultStartMinutes,
             endMin: d.object(forKey: ContinuousHrvSchedule.quietEndKey) as? Int ?? ContinuousHrvSchedule.defaultEndMinutes)
@@ -3557,438 +3219,6 @@ public final class BLEManager: NSObject, ObservableObject {
         guard selectedModel.deviceFamily != .whoop4 || (clockSequenceStarted && clockSequence.isEmpty) else { return }
         realtimeArmed = want
         send(.toggleRealtimeHR, payload: [want ? 0x01 : 0x00])
-    }
-
-    /// EXPERIMENTAL R22 telemetry (#174): give the user (and us) live proof of what the strap is doing.
-    /// (1) Every `COMMAND_RESPONSE` (type 0x24) to a `SET_CONFIG` (0x78) is the strap ACKing one
-    ///     `enable_r22_*` flag — hardware-confirmed in sebastianwoo's capture. 15 ACKs = full acceptance.
-    /// (2) A type-0x2F record arriving OUTSIDE our own history offload is NOT a separate live stream.
-    ///     #494 showed these are historical-offload data: they appear when a SECOND BLE client pulls
-    ///     the strap's history (`SendHistoricalData`) — the burst scales with the disconnect/backlog
-    ///     time, not wall-clock — and the SET_CONFIG `enable_r22_*` sequence (accepted 15/15) starts no
-    ///     separate stream. type-0x2F is only ever the historical offload (confirmed across #344's v20/v21
-    ///     captures too). We still surface these as a diagnostic, but as what they are — another client's
-    ///     backlog reaching us over the shared notify channel — not a live R22 "unlock".
-    /// Frame layout (5/MG puffin envelope): packet_type @ byte 8, the responded-to cmd @ byte 10.
-    ///
-    /// #174 cooldown: when our own offload ENDS, the strap can keep flushing a few trailing type-0x2F
-    /// records AFTER `backfilling` has already flipped false. So we stamp `lastOffloadFrameAt` on every
-    /// offload frame (and at HISTORY_COMPLETE) and skip a non-offload 0x2F within
-    /// `deepPacketLiveCooldownSeconds` of it. The flag-ACK counting (1) is unchanged.
-    private func noteWhoop5R22Telemetry(_ frame: [UInt8], duringOffload: Bool) {
-        // R22 deep-data is a WHOOP 5/MG concept only. On a WHOOP 4 a type-0x2F frame is something else
-        // entirely, so counting it as a "deep packet" gave 4.0 owners a bogus deep-data counter (#346).
-        guard selectedModel.deviceFamily == .whoop5 else { return }
-        guard frame.count > 10 else { return }
-        // #174: a SET_CONFIG ack means "one enable_r22_* flag accepted" ONLY when we are enabling. A disable
-        // run writes through the same opcode, so without this guard turning R22 OFF would tick the
-        // "Strap accepted N/16 R22 flags" counter upwards — the exact opposite of what happened. The
-        // disable run scores its own acks (and does not trust them; the 128 read-back is its proof).
-        if frame[8] == 0x24, frame[10] == WhoopCommand.setConfig.rawValue, r22DisableRun == nil {
-            state.r22FlagsAccepted += 1
-            let total = Whoop5Config.enableR22Sequence.count
-            if state.r22FlagsAccepted == total {
-                log("Deep-data: strap ACCEPTED all \(total)/\(total) R22 flags ✓ — keep it on; watching for deep packets.")
-            }
-        }
-        if frame[8] == 0x2F {
-            if duringOffload {
-                // Trailing-history reference point: a 0x2F arriving during the offload is banked
-                // history (handled by the Backfiller). Remember when it landed so the cooldown below
-                // can discount the few that dribble in just after the session ends.
-                lastOffloadFrameAt = Date()
-                return
-            }
-            // Cooldown guard: a 0x2F within deepPacketLiveCooldownSeconds of our own last offload
-            // frame/HISTORY_COMPLETE is a trailing historical record from that session.
-            if let last = lastOffloadFrameAt,
-               Date().timeIntervalSince(last) < BLEManager.deepPacketLiveCooldownSeconds {
-                return
-            }
-            // A 0x2F outside our offload is historical-offload data, not a live R22 stream (#494) —
-            // typically another BLE client pulling the strap's backlog over the shared notify channel.
-            // Surface it as a diagnostic, but don't claim a live-stream "unlock".
-            state.deepPacketsThisSession += 1
-            if state.deepPacketsThisSession == 1 {
-                log("Deep-data: type-0x2F received outside our offload — this is historical-offload data (another BLE client pulling the strap's history, or a trailing flush), not a live R22 stream (#494).")
-            } else if state.deepPacketsThisSession.isMultiple(of: 50) {
-                log("Deep-data: \(state.deepPacketsThisSession) type-0x2F historical-offload frames seen outside our session.")
-            }
-        }
-    }
-
-    /// EXPERIMENTAL (#174): write the official app's `enable_r22_*` SET_CONFIG sequence to a bonded
-    /// WHOOP 5/MG, to switch on the deep biometric (type-0x2F "R22") streams the strap withholds from a
-    /// fresh third-party connection. The exact 15-flag sequence + values are documented by public protocol research
-    /// and public protocol research and built byte-for-byte by `Whoop5Config` (golden-frame unit-tested).
-    ///
-    /// Safety: only ever runs when the deep-data experiment is explicitly opted in AND the strap is a
-    /// bonded, worn 5/MG. The R22 stream is on-wrist gated, so an off-wrist strap is refused with a hint.
-    /// Each flag is one `.setConfig` write WITH RESPONSE, spaced ~80 ms (the official app pauses between
-    /// writes). Reversible — it only changes which data the strap emits. After it runs, the user should
-    /// wear + sync and share their strap log so we can confirm the deeper records start flowing.
-    public func enableWhoop5DeepData() {
-        guard selectedModel.deviceFamily == .whoop5 else {
-            log("Deep-data: needs a WHOOP 5.0/MG strap selected — ignored."); return
-        }
-        guard PuffinExperiment.deepDataEnabled else {
-            log("Deep-data: the deep-data experiment is off — enable it in Settings → Experimental first."); return
-        }
-        guard state.connected, state.encryptedBond else {
-            // The R22 SET_CONFIG writes go over the encrypted command channel, so the live-HR-only
-            // shortcut (`bonded` true, `encryptedBond` false on a 5/MG still owned by the official app,
-            // #69/#266) can't carry them. Require the genuine bond, or the writes silently fail (#269).
-            log("Deep-data: needs the full encrypted bond, not the live-HR-only link. Close the official WHOOP app, put the strap in pairing mode, and bond it to MOVA first — ignored."); return
-        }
-        guard state.worn else {
-            log("Deep-data: the R22 stream is on-wrist only — put the strap ON, then try again."); return
-        }
-        state.r22FlagsAccepted = 0   // fresh attempt — count this send's ACKs from zero
-        let frames = Whoop5Config.enableR22Sequence
-        log("Deep-data: sending the \(frames.count)-flag enable_r22 sequence (experimental, reversible)…")
-        for (i, flag) in frames.enumerated() {
-            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(80 * i)) { [weak self] in
-                guard let self else { return }
-                self.send(.setConfig,
-                          payload: [0x01] + Whoop5Config.payloadBody(name: flag.name, value: flag.value),
-                          writeType: .withResponse)
-            }
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(80 * frames.count + 200)) { [weak self] in
-            self?.log("Deep-data: sequence sent. Keep the strap on, let it sync, then share your strap log — we're looking for new deep records (type-0x2F) to start arriving. To undo it later, use \"Turn deep data back off\" — disableWhoop5DeepData() writes '0' to the same sixteen keys and reads each one back. (#174)")
-        }
-    }
-
-    // MARK: - R22 disable (#174)
-
-    /// Per-step reply window for the disable run. Each step is only sent once the previous reply lands (or
-    /// times out), so this bounds one round-trip, not the whole run.
-    private static let r22DisableStepTimeout: TimeInterval = 8
-
-    /// The in-flight disable run's accumulating report; nil when none is running. Doubles as the send()
-    /// allowlist's in-flight gate for the 128 read-back.
-    private var r22DisableRun: R22DisableReport?
-    /// The step whose reply we are waiting for, nil between steps.
-    private var r22DisableAwaiting: R22DisableReport.Step?
-    /// Monotonic step counter so a late timeout from an earlier step cannot cancel a live run.
-    private var r22DisableStep = 0
-
-    /// EXPERIMENTAL (#174): the undo of `enableWhoop5DeepData()` — write `'0'` to the sixteen `enable_r22_*`
-    /// feature flags and report, per key, the value the strap actually stores afterwards.
-    ///
-    /// **Why this exists.** The Settings copy has promised since #174 that the R22 unlock is "reversible",
-    /// and that was true about the hardware and false about the app: MOVA shipped an enable button and no
-    /// way back, so the only routes out were the official WHOOP app or a factory reset. This closes that.
-    ///
-    /// **Why it is staged rather than sixteen writes.** `'0'` is the confirmed off value in the
-    /// device-config namespace (#181, hardware-validated on the Broadcast-HR flag) and that namespace shares
-    /// this one's entire wire idiom — but no *feature* flag has ever been observed holding `'0'`, and the two
-    /// namespaces are proven separate at the verb level. So the run writes ONE flag, reads it back, and only
-    /// touches the other fifteen if the strap actually stopped reporting the old value. A firmware that
-    /// refuses `'0'` costs the user one round-trip and yields a publishable answer instead of fifteen mystery
-    /// writes. See `Whoop5Config.featureFlagOffValue` and `R22DisableReport` for the full reasoning.
-    ///
-    /// **The ack is never the proof.** Every write's COMMAND_RESPONSE is recorded and not believed —
-    /// `SELECT_WRIST` returns SUCCESS for a no-op and FAILURE for a real mutation on this firmware — so only
-    /// the value a `GET_FF_VALUE(128)` read returns is reported as state (#907/#891).
-    ///
-    /// Same guards as the enable: 5/MG family, explicit opt-in, full encrypted bond. `worn` is deliberately
-    /// NOT required — the on-wrist gate exists because the R22 STREAM is on-wrist-only, and a user turning
-    /// the feature off should not have to put the strap back on to do it. Result goes to
-    /// `LiveState.r22DisableReport` and the strap log; no new storage. Twin of Android
-    /// `disableWhoop5DeepData()`.
-    public func disableWhoop5DeepData() {
-        guard selectedModel.deviceFamily == .whoop5 else {
-            log("Deep-data disable: needs a WHOOP 5.0/MG strap selected — ignored."); return
-        }
-        // NOTE there is deliberately NO `PuffinExperiment.deepDataEnabled` guard here. There was one, and it
-        // made this entire function unreachable from the control users actually use: the Settings switch is
-        // @AppStorage-bound, so flipping it OFF writes the pref false immediately, THEN raises the "Clear the
-        // R22 flags on your strap?" dialog. By the time the user taps "Clear flags on strap" the pref is
-        // already false, so the guard returned at the top and nothing happened — the same shape of defect
-        // this PR exists to fix (UI promising an undo that never runs). The send allowlist now gates the
-        // off-value writes on `r22DisableRun != nil` instead, which is the state that is actually about this
-        // operation. (#174)
-        guard state.connected, state.encryptedBond else {
-            log("Deep-data disable: needs the full encrypted bond, not the live-HR-only link. Close the official WHOOP app, put the strap in pairing mode, and bond it to MOVA first — ignored."); return
-        }
-        guard r22DisableRun == nil else {
-            log("Deep-data disable: a disable run is already walking its plan — ignored."); return
-        }
-        r22DisableRun = R22DisableReport()
-        state.r22DisableReport = BLEManager.deviceConfigProbeWaiting
-        log("Deep-data disable (#174): clearing the \(Whoop5Config.disableR22Sequence.count)-flag R22 sequence — writing '0' via SET_FF_VALUE(120), each verified with GET_FF_VALUE(128). Probing \(R22DisableReport.probeKey) first; the other flags are only written if that one moves.")
-        advanceR22Disable()
-    }
-
-    /// Send the next planned step, or finish when the plan is done.
-    private func advanceR22Disable() {
-        guard let step = r22DisableRun?.nextStep() else {
-            finishR22Disable()
-            return
-        }
-        guard let command = WhoopCommand(rawValue: step.opcode) else {
-            log("Deep-data disable: refusing to send unknown opcode \(step.opcode)")
-            finishR22Disable()
-            return
-        }
-        let payload: [UInt8]
-        if step.isWrite {
-            payload = [0x01] + Whoop5Config.payloadBody(name: step.key, value: Whoop5Config.featureFlagOffValue)
-            // Fail closed: the same predicate the send path consults, asked here too, so a future edit that
-            // widened the plan cannot put an unrecognised key or value on the wire. `disableRunInFlight` is
-            // true by construction here (this is only called from inside a run) — it is passed rather than
-            // hardcoded so this and the send path evaluate the identical predicate.
-            guard FeatureFlagWriteGate.admitsDisableWrite(opcode: step.opcode, payload: payload,
-                                                          disableRunInFlight: r22DisableRun != nil) else {
-                log("Deep-data disable: refusing to write \(step.key) — not admitted by the feature-flag gate")
-                finishR22Disable()
-                return
-            }
-        } else {
-            guard FeatureFlagWriteGate.isReadBackOpcode(step.opcode) else {
-                log("Deep-data disable: refusing to read with opcode \(step.opcode)")
-                finishR22Disable()
-                return
-            }
-            payload = DeviceConfigReadProbe.requestBody(key: step.key)
-        }
-        r22DisableStep &+= 1
-        r22DisableAwaiting = step
-        let armed = r22DisableStep
-        send(command, payload: payload, writeType: .withResponse)
-        // BLE callbacks and this timer both run on the main queue, so guard-then-advance is race-free: a
-        // reply that already landed advanced `r22DisableStep`, and this stale closure no-ops.
-        DispatchQueue.main.asyncAfter(deadline: .now() + BLEManager.r22DisableStepTimeout) { [weak self] in
-            guard let self, self.r22DisableRun != nil, self.r22DisableStep == armed,
-                  self.r22DisableAwaiting != nil else { return }
-            self.r22DisableAwaiting = nil
-            self.r22DisableRun?.noteTimeout(for: step, seconds: Int(BLEManager.r22DisableStepTimeout))
-            self.advanceR22Disable()
-        }
-    }
-
-    /// Render + publish + log the report and end the run (which also re-closes the 128 send allowlist).
-    private func finishR22Disable() {
-        guard let report = r22DisableRun else { return }
-        r22DisableRun = nil
-        r22DisableAwaiting = nil
-        // The "Strap accepted N/16 R22 flags" line reports the last ENABLE send. If this run cleared even one
-        // key that claim is stale, so retire it rather than leaving the card asserting the strap is unlocked
-        // while the report below says it was just cleared. A run that changed nothing leaves it alone.
-        if report.outcomes.values.contains(where: { $0.isSuccess }) {
-            state.r22FlagsAccepted = 0
-        }
-        let text = report.render()
-        log("Deep-data disable (#174):\n\(text)")
-        state.r22DisableReport = text
-    }
-
-    /// Clear the #174 disable result (Settings card dismissed). Twin of Android clearR22DisableReport().
-    public func clearR22DisableReport() { state.r22DisableReport = nil }
-
-    /// #174: one COMMAND_RESPONSE belonging to a disable run — either a `SET_FF_VALUE(120)` write ack or a
-    /// `GET_FF_VALUE(128)` read-back. Guarded on a run being IN-FLIGHT so a stray byte match can never
-    /// surface a result. Parsing — including the CRC gate — lives in the pure `DeviceConfigReadProbe`.
-    private func handleR22DisableResponse(_ frame: [UInt8], isWhoop5: Bool) {
-        guard r22DisableRun != nil, let step = r22DisableAwaiting else { return }
-        r22DisableAwaiting = nil
-        if step.isWrite {
-            // The ack is recorded for the transcript and decides nothing. `pay[1]` is the 5/MG result code:
-            // puffin envelope puts the type @8 and the cmd @10, so the payload starts at 11 and the result
-            // byte is at 12.
-            let resultCode: Int? = frame.count > 12 ? Int(frame[12]) : nil
-            r22DisableRun?.noteWriteAck(resultCode: resultCode, for: step)
-        } else {
-            switch DeviceConfigReadProbe.parse(frame: frame, family: isWhoop5 ? .whoop5 : .whoop4,
-                                               expecting: step.opcode) {
-            case .success(let r): r22DisableRun?.noteReadBack(r, for: step)
-            case .failure(let f): r22DisableRun?.noteReadFailure(f, for: step)
-            }
-        }
-        advanceR22Disable()
-    }
-
-    /// Abandon a disable run the link interrupted, re-closing the 128 send allowlist. Called from the
-    /// disconnect path alongside the probe teardowns.
-    private func abandonR22DisableRun(_ why: String) {
-        guard r22DisableRun != nil else { return }
-        r22DisableRun?.noteAbandoned(why)
-        finishR22Disable()
-    }
-
-    /// Make a bonded strap advertise as a standard BLE HR sensor. WHOOP 4 uses the reversible
-    /// TOGGLE_GENERIC_HR_PROFILE command; WHOOP 5/MG keeps the existing device-config path.
-    public func setBroadcastHr(_ on: Bool) {
-        guard state.connected, state.bonded else {
-            log("Broadcast HR: connect and bond the strap first — ignored."); return
-        }
-        if selectedModel.deviceFamily == .whoop4 {
-            send(.toggleGenericHRProfile, payload: [on ? 0x01 : 0x00])
-            log("Broadcast HR: WHOOP 4 \(on ? "enable" : "disable") command sent (14); effect not confirmed.")
-            return
-        }
-        guard selectedModel.deviceFamily == .whoop5 else {
-            log("Broadcast HR: strap family is not known yet — ignored."); return
-        }
-        // Mutually exclusive with the ECG gate: both verify over the SAME 121 read-back opcode, so if both
-        // were in flight one strap reply would be consumed by both handlers and cross-contaminate the other's
-        // verdict (its key isn't echoed → a spurious notClaimed). Only one device-config write verifies at once.
-        guard broadcastHrGateReport == nil, ecgGateReport == nil else {
-            log("Broadcast HR: a device-config write is already being verified — ignored."); return
-        }
-        let payload = [0x01] + Whoop5Config.deviceConfigBody(name: DeviceConfigWriteGate.broadcastHrKey,
-                                                             value: DeviceConfigWriteGate.value(on: on))
-        // #1061: `send` SILENTLY drops a command the 5/MG gate refuses, so consult the SAME gate and log
-        // honestly instead of a fire-and-forget "wrote". (The gate's OFF-write fix means the disable is now
-        // admitted; this keeps the log truthful if a write is ever refused.)
-        guard DeviceConfigWriteGate.admitsSend(opcode: DeviceConfigWriteGate.setDeviceConfigValueCmd,
-                                               payload: payload,
-                                               ecgGateOptIn: PuffinExperiment.ecgRawDataEnabled,
-                                               isMG: isWhoop5MG,
-                                               broadcastHrOptIn: PuffinExperiment.broadcastHrEnabled) else {
-            log("Broadcast HR: write whoop_live_hr_in_adv_ind_pkt=\(on ? "1" : "0") REFUSED by the 5/MG send gate — strap unchanged.")
-            return
-        }
-        // #1061: write, then READ IT BACK — the ack is not the proof. A reporter on FW 50.36.2.0 saw the
-        // flag written yet the strap never advertised 0x180D, with no way to tell "accepted but not
-        // advertised" from "write ignored". The 121 read-back settles that, same discipline as the ECG gate.
-        broadcastHrGateReport = BroadcastHrGateReport(on: on)
-        log("Broadcast HR: writing \(DeviceConfigWriteGate.broadcastHrKey)='\(DeviceConfigWriteGate.valueString(on: on))' via SET_DEVICE_CONFIG_VALUE(119); the ack is NOT the result — a GET_DEVICE_CONFIG_VALUE(121) read-back follows.")
-        send(.setDeviceConfig, payload: payload, writeType: .withResponse)
-
-        broadcastHrGateStep &+= 1
-        let armed = broadcastHrGateStep
-        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(200)) { [weak self] in
-            guard let self, self.broadcastHrGateReport != nil, self.broadcastHrGateStep == armed else { return }
-            self.send(.getDeviceConfigValue,
-                      payload: DeviceConfigReadProbe.requestBody(key: DeviceConfigWriteGate.broadcastHrKey))
-            DispatchQueue.main.asyncAfter(deadline: .now() + BLEManager.ecgGateReadBackTimeout) { [weak self] in
-                guard let self, self.broadcastHrGateReport != nil, self.broadcastHrGateStep == armed else { return }
-                self.broadcastHrGateReport?.noteReadBackTimeout(seconds: Int(BLEManager.ecgGateReadBackTimeout))
-                self.finishBroadcastHrWrite()
-            }
-        }
-    }
-
-    /// Non-nil only while a Broadcast-HR write is being verified (#1061) — same single-flight discipline as
-    /// the ECG gate. The send allowlist consults it so the 121 read-back can go out; the frame router routes
-    /// the ack + read-back replies here.
-    private var broadcastHrGateReport: BroadcastHrGateReport?
-    private var broadcastHrGateStep = 0
-
-    private func finishBroadcastHrWrite() {
-        guard let report = broadcastHrGateReport else { return }
-        broadcastHrGateReport = nil
-        log("Broadcast HR (#1061):\n\(report.render())")
-    }
-
-    /// The write's own COMMAND_RESPONSE — recorded, never treated as proof. Routed here when a 119 reply
-    /// lands while a Broadcast-HR write is being verified.
-    private func handleBroadcastHrGateWriteAck(_ frame: [UInt8], cmdOff: Int) {
-        guard broadcastHrGateReport != nil else { return }
-        let resultIndex = cmdOff + 2
-        let code: Int? = frame.count > resultIndex ? Int(frame[resultIndex]) : nil
-        broadcastHrGateReport?.noteWriteAck(resultCode: code)
-    }
-
-    /// The 121 read-back — the ONLY thing that decides the verdict. Routed here from the frame router.
-    private func handleBroadcastHrGateReadBack(_ frame: [UInt8], isWhoop5: Bool) {
-        guard broadcastHrGateReport != nil else { return }
-        let family: DeviceFamily = isWhoop5 ? .whoop5 : .whoop4
-        switch DeviceConfigReadProbe.parse(frame: frame, family: family,
-                                           expecting: DeviceConfigWriteGate.getDeviceConfigValueCmd) {
-        case .success(let r): broadcastHrGateReport?.noteReadBack(r)
-        case .failure(let f): broadcastHrGateReport?.noteReadBackFailure(f)
-        }
-        finishBroadcastHrWrite()
-    }
-
-    // MARK: - ECG raw-data gate (#891) — an opt-in write with a MANDATORY read-back
-
-    private static let ecgGateReadBackTimeout: TimeInterval = 8
-
-    /// Non-nil only while a write is being verified. The send allowlist consults it so the 121 read-back
-    /// can go out, and the frame router consults it to route the ack + read-back replies here.
-    private var ecgGateReport: EcgRawDataGateReport?
-    private var ecgGateStep = 0
-
-    /// Write `enable_raw_data_w_ecg`='1'/'0' on an attested MG, then read it back — the ack is NOT the
-    /// result (#891). Preconditions match the gate: the experiment opt-in, an MG-attested strap, a full
-    /// bond. Reversible in one tap; the two directions differ only in the value byte.
-    public func setEcgRawDataGate(_ on: Bool) {
-        guard selectedModel.deviceFamily == .whoop5 else {
-            log("ECG gate (#891): needs a WHOOP 5/MG strap selected — ignored."); return
-        }
-        guard PuffinExperiment.ecgRawDataEnabled else {
-            log("ECG gate (#891): the experiment is off — enable it in Settings → Experimental first."); return
-        }
-        let variant = whoop5Variant
-        guard variant.isMG else {
-            log("ECG gate (#891): the strap has not attested itself an MG over DIS (variant=\(variant.label)) — ignored. A plain WHOOP 5.0 has no ECG electrodes.")
-            return
-        }
-        // The full encrypted bond, not the live-HR-only link — a config write over the latter silently
-        // fails (#269). Matches the R22 write paths; the Settings button that carried the same gate as
-        // `ecgGateReady` went with the WHOOP 5/MG research card in #2417, so this is the gate now.
-        guard state.connected, state.encryptedBond else {
-            log("ECG gate (#891): needs the full encrypted bond, not the live-HR-only link — close the official WHOOP app and pair the strap to MOVA first. Ignored."); return
-        }
-        // Mutually exclusive with the Broadcast-HR gate (#1061): both verify over the same 121 read-back.
-        guard ecgGateReport == nil, broadcastHrGateReport == nil else {
-            log("ECG gate (#891): a device-config write is already being verified — ignored."); return
-        }
-
-        ecgGateReport = EcgRawDataGateReport(on: on)
-        state.ecgRawDataGate = ecgGateReport
-        log("ECG gate (#891): writing \(DeviceConfigWriteGate.ecgRawDataKey)='\(DeviceConfigWriteGate.valueString(on: on))' via SET_DEVICE_CONFIG_VALUE(119) on an attested MG; the write ack will NOT be reported as the result — a GET_DEVICE_CONFIG_VALUE(121) read-back follows.")
-        send(.setDeviceConfig, payload: DeviceConfigWriteGate.writePayload(on: on), writeType: .withResponse)
-
-        // Settle before the read-back, the same spacing the R22 sequence uses; then bound the whole
-        // verification with a single read-back window. `ecgGateStep` fences a stale timer from a prior run.
-        ecgGateStep &+= 1
-        let armed = ecgGateStep
-        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(200)) { [weak self] in
-            guard let self, self.ecgGateReport != nil, self.ecgGateStep == armed else { return }
-            self.send(.getDeviceConfigValue, payload: DeviceConfigWriteGate.readBackPayload())
-            DispatchQueue.main.asyncAfter(deadline: .now() + BLEManager.ecgGateReadBackTimeout) { [weak self] in
-                guard let self, self.ecgGateReport != nil, self.ecgGateStep == armed else { return }
-                self.ecgGateReport?.noteReadBackTimeout(seconds: Int(BLEManager.ecgGateReadBackTimeout))
-                self.finishEcgGateWrite()
-            }
-        }
-    }
-
-    private func finishEcgGateWrite() {
-        guard let report = ecgGateReport else { return }
-        ecgGateReport = nil
-        state.ecgRawDataGate = report
-        log("ECG gate (#891):\n\(report.render())")
-    }
-
-    /// Clear the #891 result (Settings row dismissed / disconnect). Twin of Android clearEcgRawDataGate().
-    public func clearEcgRawDataGate() { state.ecgRawDataGate = nil }
-
-    /// The write's own COMMAND_RESPONSE — recorded, never treated as proof (#891). Routed here from the
-    /// frame router when a 119 reply lands while a write is being verified.
-    private func handleEcgGateWriteAck(_ frame: [UInt8], cmdOff: Int) {
-        guard ecgGateReport != nil else { return }
-        let resultIndex = cmdOff + 2
-        let code: Int? = frame.count > resultIndex ? Int(frame[resultIndex]) : nil
-        ecgGateReport?.noteWriteAck(resultCode: code)
-        state.ecgRawDataGate = ecgGateReport
-    }
-
-    /// The 121 read-back — the ONLY thing that decides the verdict. Routed here from the frame router.
-    private func handleEcgGateReadBack(_ frame: [UInt8], isWhoop5: Bool) {
-        guard ecgGateReport != nil else { return }
-        let family: DeviceFamily = isWhoop5 ? .whoop5 : .whoop4
-        switch DeviceConfigReadProbe.parse(frame: frame, family: family,
-                                           expecting: DeviceConfigWriteGate.getDeviceConfigValueCmd) {
-        case .success(let r): ecgGateReport?.noteReadBack(r)
-        case .failure(let f): ecgGateReport?.noteReadBackFailure(f)
-        }
-        finishEcgGateWrite()
     }
 
     /// Read the strap's current BLE advertising name (WHOOP 4.0 / Harvard). The reply lands as a
@@ -4084,789 +3314,10 @@ public final class BLEManager: NSObject, ObservableObject {
     public func rebootStrap() {
         // Production Restart: opcode 29 REBOOT_STRAP, empty body per the official app's builder
         // (rh0.C45476d0). Confirmed on WHOOP 5.0 (#227); ignored on 4.0 (#235 — see rebootProbe).
-        sendRebootFrame(command: .rebootStrap, payload: [], probe: nil)
+        sendRebootFrame(command: .rebootStrap, payload: [])
     }
 
-    /// Send one candidate reboot frame from the WHOOP 4.0 reboot probe (Test Centre → Connection).
-    /// WHOOP 4.0 only — a 5.0 already reboots on the production frame (#227), so there is nothing to
-    /// probe there. Reuses the full reboot watchdog/trail, so the strap log shows whether THIS candidate
-    /// dropped the link (`reboot: link dropped …` = it worked) or was ignored (`reboot: no disconnect
-    /// within 12s …`). Confirmation-gated at the call site (DevicesView). See `RebootProbeVariant`.
-    public func rebootProbe(_ variant: RebootProbeVariant) {
-        guard selectedModel.deviceFamily == .whoop4 else {
-            log("reboot: probe is WHOOP 4.0 only — ignored (family=\(selectedModel.deviceFamily))")
-            return
-        }
-        sendRebootFrame(command: variant.command, payload: variant.payload, probe: variant)
-    }
-
-    /// #592: sentinel value of `LiveState.extendedBatteryProbe` between sending the probe and its reply
-    /// landing (or the no-reply timeout). The result dialog shows a "waiting…" line for this value.
-    public static let extendedBatteryProbeWaiting = "__waiting__"
-    private static let extendedBatteryProbeTimeout: TimeInterval = 8
-    private static let extendedBatteryPrevPayloadKey = "mova.592.prevPayload"
-
-    // #690 body-location probe (twins of the #592 constants above).
-    public static let bodyLocationProbeWaiting = "__waiting__"
-    private static let bodyLocationProbeTimeout: TimeInterval = 8
-    private static let bodyLocationPrevPayloadKey = "mova.690.prevPayload"
-
-    /// #592 opcode probe: send the read-only GET_EXTENDED_BATTERY_INFO(98) and surface the strap's reply
-    /// (raw hex + payload triage + capture diff) on `LiveState.extendedBatteryProbe` for the Devices dialog.
-    /// The number is disputed (an APK decompile reads 87); a battery-shaped payload confirms 98 on this
-    /// firmware. Works on both families (the 4.0 is the discriminating device). User-initiated only.
-    public func probeExtendedBatteryInfo() {
-        guard state.connected else {
-            log("Extended-battery probe (#592) ignored — not connected")
-            return
-        }
-        state.extendedBatteryProbe = BLEManager.extendedBatteryProbeWaiting
-        log("Extended-battery probe (#592): sending GET_EXTENDED_BATTERY_INFO(98, read-only) on family=\(selectedModel.deviceFamily); the raw COMMAND_RESPONSE is surfaced when it lands")
-        send(.getExtendedBatteryInfo)
-        // No-reply timeout: if no COMMAND_RESPONSE for 98 arrives, the silence is itself the verdict (98 not
-        // served → toward the decompile's 87). BLE callbacks + this timer both run on the main queue, so the
-        // guard-then-set is race-free (no CAS needed): a real reply already overwrote the sentinel.
-        DispatchQueue.main.asyncAfter(deadline: .now() + BLEManager.extendedBatteryProbeTimeout) { [weak self] in
-            guard let self, self.state.extendedBatteryProbe == BLEManager.extendedBatteryProbeWaiting else { return }
-            let secs = Int(BLEManager.extendedBatteryProbeTimeout)
-            let msg = "Extended-battery probe (#592): no COMMAND_RESPONSE for opcode 98 within \(secs)s — the strap served no reply. That silence is evidence AGAINST 98 on this firmware (toward the decompile's 87); a gated 87 probe is the follow-up. (If a sync/offload was mid-flight the response can be delayed — retry idle.)"
-            self.log(msg)
-            self.state.extendedBatteryProbe = msg
-        }
-    }
-
-    /// Clear the #592 probe result (Devices dialog dismissed). Twin of Android clearExtendedBatteryProbe().
-    public func clearExtendedBatteryProbe() { state.extendedBatteryProbe = nil }
-
-    /// #592: format a GET_EXTENDED_BATTERY_INFO COMMAND_RESPONSE and publish it, diffing against the
-    /// persisted previous payload. Called from the inbound frame handler for both families.
-    private func handleExtendedBatteryProbeResponse(_ frame: [UInt8], isWhoop5: Bool) {
-        let prev = UserDefaults.standard.string(forKey: BLEManager.extendedBatteryPrevPayloadKey)
-        let (text, payHex) = ExtendedBatteryProbe.format(
-            frame: frame, cmdOff: isWhoop5 ? 10 : 6, isWhoop5: isWhoop5, prevPayloadHex: prev)
-        log("Extended-battery probe (#592):\n\(text)")
-        state.extendedBatteryProbe = text
-        if let payHex { UserDefaults.standard.set(payHex, forKey: BLEManager.extendedBatteryPrevPayloadKey) }
-    }
-
-    /// #690 opcode probe: send the read-only GET_BODY_LOCATION_AND_STATUS(84) and surface the strap's reply
-    /// (raw hex + payload triage + capture diff) on `LiveState.bodyLocationProbe` for the Devices dialog.
-    /// READ-ONLY: never changes wear detection, sleep gating, or scoring. User-initiated only. Twin of
-    /// Android WhoopBleClient.probeBodyLocationAndStatus().
-    public func probeBodyLocationAndStatus() {
-        guard state.connected else {
-            log("Body-location probe (#690) ignored — not connected")
-            return
-        }
-        state.bodyLocationProbe = BLEManager.bodyLocationProbeWaiting
-        log("Body-location probe (#690): sending GET_BODY_LOCATION_AND_STATUS(84, read-only) on family=\(selectedModel.deviceFamily); the raw COMMAND_RESPONSE is surfaced when it lands")
-        send(.getBodyLocationAndStatus)
-        // No-reply timeout: silence is itself the verdict (the strap doesn't serve 0x54 on this firmware).
-        // BLE callbacks + this timer both run on the main queue, so the guard-then-set is race-free.
-        DispatchQueue.main.asyncAfter(deadline: .now() + BLEManager.bodyLocationProbeTimeout) { [weak self] in
-            guard let self, self.state.bodyLocationProbe == BLEManager.bodyLocationProbeWaiting else { return }
-            let secs = Int(BLEManager.bodyLocationProbeTimeout)
-            let msg = "Body-location probe (#690): no COMMAND_RESPONSE for opcode 84 within \(secs)s — the strap served no reply (it may not implement 0x54 on this firmware). Retry idle if a sync/offload was mid-flight."
-            self.log(msg)
-            self.state.bodyLocationProbe = msg
-        }
-    }
-
-    /// Clear the #690 probe result (Devices dialog dismissed). Twin of Android clearBodyLocationProbe().
-    public func clearBodyLocationProbe() { state.bodyLocationProbe = nil }
-
-    // MARK: #761 feature-flag enumeration probe (READ-ONLY)
-
-    /// Sentinel while the enumeration is walking, so the dialog shows "waiting…" (twin of the #592/#690
-    /// constants above).
-    public static let featureFlagProbeWaiting = "__waiting__"
-    /// Per-step reply window. Each 118 is only sent after the previous reply lands, so this bounds one
-    /// round-trip, not the whole walk.
-    private static let featureFlagProbeTimeout: TimeInterval = 8
-
-    /// The in-flight probe's accumulating report; nil when no probe is running. Doubles as the send()
-    /// allowlist's in-flight gate — 117/118 cannot leave the app unless this is non-nil.
-    private var featureFlagReport: FeatureFlagProbeReport?
-    /// Monotonic step counter so a late timeout from an earlier step can't cancel a live walk.
-    private var featureFlagStep = 0
-    /// The opcode whose reply we are waiting for (117 or 118), nil between steps.
-    private var featureFlagAwaiting: UInt8?
-
-    /// #761 read-only probe: ask the strap to ENUMERATE the feature-flag key names its firmware knows —
-    /// `START_FF_KEY_EXCHANGE(117)` for the count, then `SEND_NEXT_FF(118)` repeatedly (its body is a
-    /// cursor, not an index) until the strap's own end marker. NOTHING is written: no `SET_FF_VALUE(120)`,
-    /// no `SET_DEVICE_CONFIG_VALUE(119)`, no value of any kind — this writes command frames purely to read,
-    /// exactly like the Oura `spo2_status` / `realsteps_status` probes MOVA already ships
-    /// (`Packages/OuraProtocol/…/Commands.swift`). `GET_FF_VALUE(128)` is deliberately NOT sent (its reply's
-    /// value field is reported unreliable — see `FeatureFlagProbe`).
-    ///
-    /// The strap's own key list is the direct evidence #103 lacks: if a 5/MG names no oxygen-related flag,
-    /// Blood Oxygen is not client-writable; if it names one, that is the answer outright. Result goes to
-    /// `LiveState.featureFlagProbe` (the Devices dialog) and to the strap log — no new storage.
-    /// User-initiated only, Test Centre → Connection gated. Twin of Android `probeFeatureFlags()`.
-    public func probeFeatureFlags() {
-        guard state.connected else {
-            log("Feature-flag probe (#761) ignored — not connected")
-            return
-        }
-        // Defence in depth: the menu entry is already Test-Centre gated, but the sender re-checks so no
-        // other path can start a probe on a default install.
-        //
-        // On WHOOP 4.0 this check is the ONLY thing standing between a default install and 117/118 on the
-        // wire: the send() allowlist that also gates them lives inside the `deviceFamily == .whoop5`
-        // branch, and 4.0 has no allowlist. So this guard is not merely belt-and-braces on every family —
-        // for the family most likely to run this first, it is the belt.
-        guard TestCentre.active(.connection) else {
-            log("Feature-flag probe (#761) ignored — Test Centre → Connection is off")
-            return
-        }
-        guard featureFlagReport == nil else {
-            log("Feature-flag probe (#761) ignored — a probe is already walking the list")
-            return
-        }
-        featureFlagReport = FeatureFlagProbeReport(family: selectedModel.deviceFamily)
-        state.featureFlagProbe = BLEManager.featureFlagProbeWaiting
-        log("Feature-flag probe (#761): sending START_FF_KEY_EXCHANGE(117, read-only) on family=\(selectedModel.deviceFamily); no value is written (SET_FF_VALUE/120 is never sent from this path)")
-        sendFeatureFlagStep(.startFeatureFlagKeyExchange)
-    }
-
-    /// Send one read-only enumeration command and arm the per-step reply window.
-    private func sendFeatureFlagStep(_ command: WhoopCommand) {
-        featureFlagStep &+= 1
-        featureFlagAwaiting = command.rawValue
-        let step = featureFlagStep
-        send(command, payload: FeatureFlagProbe.requestBody)
-        // BLE callbacks + this timer both run on the main queue, so the guard-then-finish is race-free: a
-        // reply that already landed advanced `featureFlagStep`, and this stale closure no-ops.
-        DispatchQueue.main.asyncAfter(deadline: .now() + BLEManager.featureFlagProbeTimeout) { [weak self] in
-            guard let self, self.featureFlagReport != nil, self.featureFlagStep == step,
-                  self.featureFlagAwaiting != nil else { return }
-            self.featureFlagReport?.noteTimeout(command: Int(command.rawValue),
-                                                seconds: Int(BLEManager.featureFlagProbeTimeout))
-            self.finishFeatureFlagProbe()
-        }
-    }
-
-    /// Render + publish + log the report and end the probe (which also re-closes the send() allowlist).
-    private func finishFeatureFlagProbe() {
-        guard let report = featureFlagReport else { return }
-        featureFlagReport = nil
-        featureFlagAwaiting = nil
-        let text = report.render()
-        log("Feature-flag probe (#761):\n\(text)")
-        state.featureFlagProbe = text
-    }
-
-    /// Clear the #761 probe result (Devices dialog dismissed). Twin of Android clearFeatureFlagProbe().
-    public func clearFeatureFlagProbe() { state.featureFlagProbe = nil }
-
-    // MARK: #103 device-config read probe (READ-ONLY)
-
-    /// Sentinel while the probe is walking its plan, so the dialog shows "waiting…".
-    public static let deviceConfigProbeWaiting = "__waiting__"
-    /// Per-step reply window. Each read is only sent after the previous reply lands (or times out), so
-    /// this bounds one round-trip, not the whole walk.
-    private static let deviceConfigProbeTimeout: TimeInterval = 8
-
-    /// The in-flight probe's accumulating report; nil when no probe is running. Doubles as the send()
-    /// allowlist's in-flight gate — 121/128 cannot leave the app unless this is non-nil.
-    private var deviceConfigReport: DeviceConfigReadProbeReport?
-    /// The step whose reply we are waiting for, nil between steps.
-    private var deviceConfigAwaiting: DeviceConfigReadProbeReport.Step?
-    /// Monotonic step counter so a late timeout from an earlier step can't cancel a live walk.
-    private var deviceConfigStep = 0
-
-    /// #103 read-only probe: ask the strap for config VALUES — `GET_DEVICE_CONFIG_VALUE(121)` and
-    /// `GET_FF_VALUE(128)`, one key per round-trip. The #761 probe asked the strap for key NAMES in the
-    /// feature-flag namespace; this asks for a named key's VALUE, and reaches the DEVICE-CONFIG namespace
-    /// (the one `SET_DEVICE_CONFIG_VALUE`/119 writes) that 117/118 never covered.
-    ///
-    /// NOTHING is written: no `SET_FF_VALUE(120)`, no `SET_DEVICE_CONFIG_VALUE(119)`, no value of any
-    /// kind — this writes command frames purely to read, exactly like the Oura `spo2_status` /
-    /// `realsteps_status` probes MOVA already ships (`Packages/OuraProtocol/…/Commands.swift`).
-    ///
-    /// **Both target opcodes may simply be unimplemented.** The probe spends one round-trip per verb
-    /// establishing that before it does anything else, and a clean "neither verb is served" is a useful
-    /// result. Only a verb that answers goes on to read the sixteen known flag values and the short list
-    /// of guessed oxygen key names. Result goes to `LiveState.deviceConfigProbe` (the Devices dialog) and
-    /// to the strap log — no new storage. User-initiated only, Test Centre → Connection gated. Twin of
-    /// Android `probeDeviceConfigValues()`.
-    public func probeDeviceConfigValues() {
-        guard state.connected else {
-            log("Device-config read probe (#103) ignored — not connected")
-            return
-        }
-        // Defence in depth: the menu entry is already Test-Centre gated, but the sender re-checks so no
-        // other path can start a probe on a default install.
-        guard TestCentre.active(.connection) else {
-            log("Device-config read probe (#103) ignored — Test Centre → Connection is off")
-            return
-        }
-        guard deviceConfigReport == nil else {
-            log("Device-config read probe (#103) ignored — a probe is already walking its plan")
-            return
-        }
-        // Platform exception: this hardware investigation is explicitly scoped to macOS.
-        // Keep iOS and Android's established plans until the additional reads are verified there.
-        #if os(macOS)
-        let flagKeys = DeviceConfigReadProbe.knownFlagKeys(for: selectedModel.deviceFamily)
-        #else
-        let flagKeys = Whoop5Config.enableR22Sequence.map(\.name)
-        #endif
-        deviceConfigReport = DeviceConfigReadProbeReport(
-            family: selectedModel.deviceFamily,
-            // Include names observed on the strap without changing the R22 write sequence.
-            knownFlagKeys: flagKeys,
-            candidateKeys: DeviceConfigReadProbe.oxygenCandidateKeys)
-        state.deviceConfigProbe = BLEManager.deviceConfigProbeWaiting
-        log("Device-config read probe (#103): asking for config VALUES via GET_DEVICE_CONFIG_VALUE(121) + GET_FF_VALUE(128) on family=\(selectedModel.deviceFamily); read-only (SET_FF_VALUE/120 and SET_DEVICE_CONFIG_VALUE/119 are never sent from this path)")
-        advanceDeviceConfigProbe()
-    }
-
-    /// Send the next planned read, or finish when the plan is done.
-    private func advanceDeviceConfigProbe() {
-        guard let step = deviceConfigReport?.nextStep() else {
-            finishDeviceConfigProbe()
-            return
-        }
-        guard let command = WhoopCommand(rawValue: step.opcode),
-              DeviceConfigReadProbe.isReadOnlyOpcode(step.opcode) else {
-            // Unreachable with the plan as written; failing closed here means a future edit that widened
-            // the plan cannot put a non-read opcode on the wire.
-            log("Device-config read probe (#103): refusing to send opcode \(step.opcode) — not a read verb")
-            finishDeviceConfigProbe()
-            return
-        }
-        deviceConfigStep &+= 1
-        deviceConfigAwaiting = step
-        let armed = deviceConfigStep
-        send(command, payload: DeviceConfigReadProbe.requestBody(key: step.key))
-        // BLE callbacks + this timer both run on the main queue, so the guard-then-advance is race-free:
-        // a reply that already landed advanced `deviceConfigStep`, and this stale closure no-ops.
-        DispatchQueue.main.asyncAfter(deadline: .now() + BLEManager.deviceConfigProbeTimeout) { [weak self] in
-            guard let self, self.deviceConfigReport != nil, self.deviceConfigStep == armed,
-                  self.deviceConfigAwaiting != nil else { return }
-            self.deviceConfigAwaiting = nil
-            self.deviceConfigReport?.noteTimeout(for: step,
-                                                 seconds: Int(BLEManager.deviceConfigProbeTimeout))
-            // A silent verb is retired by the report, so the plan skips its remaining steps rather than
-            // spending another eight seconds on each of them.
-            self.advanceDeviceConfigProbe()
-        }
-    }
-
-    /// Render + publish + log the report and end the probe (which also re-closes the send() allowlist).
-    private func finishDeviceConfigProbe() {
-        guard let report = deviceConfigReport else { return }
-        deviceConfigReport = nil
-        deviceConfigAwaiting = nil
-        let text = report.render()
-        log("Device-config read probe (#103):\n\(text)")
-        state.deviceConfigProbe = text
-    }
-
-    /// Clear the #103 probe result (Devices dialog dismissed). Twin of Android clearDeviceConfigProbe().
-    public func clearDeviceConfigProbe() { state.deviceConfigProbe = nil }
-
-    /// #103: one COMMAND_RESPONSE for 121/128. Guarded on a probe being IN-FLIGHT (like #690/#761) so a
-    /// stray byte match can never surface a result. Parsing — including the CRC gate — lives in the pure
-    /// `DeviceConfigReadProbe`; a frame that fails any check retires that verb with a named reason
-    /// instead of being decoded.
-    private func handleDeviceConfigProbeResponse(_ frame: [UInt8], isWhoop5: Bool) {
-        guard deviceConfigReport != nil, let step = deviceConfigAwaiting else { return }
-        deviceConfigAwaiting = nil
-        let family: DeviceFamily = isWhoop5 ? .whoop5 : .whoop4
-        switch DeviceConfigReadProbe.parse(frame: frame, family: family, expecting: step.opcode) {
-        case .success(let r): deviceConfigReport?.noteReply(r, for: step)
-        case .failure(let f): deviceConfigReport?.noteFailure(f, for: step)
-        }
-        advanceDeviceConfigProbe()
-    }
-
-    /// #761: one COMMAND_RESPONSE for 117/118. Guarded on a probe being IN-FLIGHT (like #690) so a stray
-    /// byte match can never surface a result. Parsing — including the CRC gate — lives in the pure
-    /// `FeatureFlagProbe`; a frame that fails any check ends the walk with a named reason instead of
-    /// being decoded.
-    private func handleFeatureFlagProbeResponse(_ frame: [UInt8], isWhoop5: Bool) {
-        guard featureFlagReport != nil, let awaiting = featureFlagAwaiting else { return }
-        let family: DeviceFamily = isWhoop5 ? .whoop5 : .whoop4
-        featureFlagAwaiting = nil
-        if awaiting == WhoopCommand.startFeatureFlagKeyExchange.rawValue {
-            switch FeatureFlagProbe.parseStart(frame: frame, family: family) {
-            case .success(let r):
-                featureFlagReport?.noteStart(r)
-                // A firmware that REFUSED 117 has nothing to enumerate; sending 118 anyway would spend a
-                // round-trip to learn what the refusal already said. `hasStopped` is the report's own
-                // named reason, so the driver never has to re-derive one.
-                if featureFlagReport?.hasStopped == true {
-                    finishFeatureFlagProbe()
-                } else {
-                    sendFeatureFlagStep(.sendNextFeatureFlag)
-                }
-            case .failure(let f):
-                // Pass the frame: a reply that failed to decode is the one whose RAW bytes matter most,
-                // and a report that kept only the parsed fields cannot be re-examined later.
-                featureFlagReport?.noteFailure(f, command: Int(awaiting), frame: frame)
-                finishFeatureFlagProbe()
-            }
-            return
-        }
-        switch FeatureFlagProbe.parseNext(frame: frame, family: family) {
-        case .success(let r):
-            if featureFlagReport?.noteNext(r) == true {
-                sendFeatureFlagStep(.sendNextFeatureFlag)
-            } else {
-                finishFeatureFlagProbe()
-            }
-        case .failure(let f):
-            // Log the whole frame on a 118 decode failure too — the START (117) arm above already does,
-            // and a reply that failed to decode is the only evidence of what the strap put on the wire.
-            featureFlagReport?.noteFailure(f, command: Int(awaiting), frame: frame)
-            finishFeatureFlagProbe()
-        }
-    }
-
-    /// #690: format a GET_BODY_LOCATION_AND_STATUS COMMAND_RESPONSE and publish it, diffing against the
-    /// persisted previous payload. Called from the inbound frame handler for both families. Guarded on a
-    /// probe being IN-FLIGHT (parity with Android): 0x54 could coincide with a data frame's cmd-offset byte,
-    /// and this is a strictly user-triggered diagnostic, so a stray match must never surface a result.
-    private func handleBodyLocationProbeResponse(_ frame: [UInt8], isWhoop5: Bool) {
-        guard state.bodyLocationProbe == BLEManager.bodyLocationProbeWaiting else { return }
-        let prev = UserDefaults.standard.string(forKey: BLEManager.bodyLocationPrevPayloadKey)
-        let (text, payHex) = BodyLocationProbe.format(
-            frame: frame, cmdOff: isWhoop5 ? 10 : 6, isWhoop5: isWhoop5, prevPayloadHex: prev)
-        log("Body-location probe (#690):\n\(text)")
-        state.bodyLocationProbe = text
-        if let payHex { UserDefaults.standard.set(payHex, forKey: BLEManager.bodyLocationPrevPayloadKey) }
-    }
-
-    // MARK: - WHOOP MG ECG ("Labrador") experimental probe
-    //
-    // A gated, user-initiated attempt to switch on an MG strap's ECG subsystem, plus the instrumentation
-    // that answers the one gating question the client cannot: whether the strap's firmware refuses the
-    // feature. NOTHING here runs automatically, and every send passes the double gate in `send()`
-    // (Experimental opt-in AND an attested MG). See `Whoop5Ecg` / `Whoop5EcgProbe`.
-    //
-    // This is NOT a medical feature. The strap's on-board classifier byte is logged RAW (a number, not
-    // the token name) precisely so no log line reads like a diagnosis, and the user-facing report says so
-    // in words. See README.md.
-
-    /// Sentinel shown while a probe run is in flight (twin of the #592/#690 constants).
-    public static let ecgProbeWaiting = "__waiting__"
-    /// How long a run that is waiting on a COMMAND_RESPONSE listens before rendering its verdict.
-    /// Derived from `Whoop5EcgProbe.Window` so the two platforms cannot hold different numbers: that
-    /// they both held 30 independently is how the window outlived the evidence against it (#891).
-    private static let ecgProbeWindow = TimeInterval(Whoop5EcgProbe.Window.selectOrStop)
-    /// The CAPTURE run's window. Longer, because a reading's terminal frame lands at 38 to 39 s.
-    private static let ecgProbeCaptureWindow = TimeInterval(Whoop5EcgProbe.Window.capture)
-    /// Cap on recorded steps. A run sends at most three, so the headroom is for UNSOLICITED replies —
-    /// which are inbound-driven and therefore need the same bound as the candidate list.
-    private static let ecgProbeMaxSteps = 12
-    /// How many candidate frames get their full raw hex dumped to the strap log (they are large).
-    private static let ecgProbeRawDumpLimit = 2
-
-    /// The four ECG opcodes, in ONE place — the allowlist clause and the response matcher must never
-    /// disagree about which commands belong to this family.
-    func isEcgCommand(_ command: WhoopCommand) -> Bool {
-        command == .selectWrist || command == .toggleLabradorDataGeneration
-            || command == .toggleLabradorRawSave || command == .toggleLabradorFiltered
-    }
-
-    /// True while a probe run is listening. Guards the per-frame triage so it costs nothing otherwise.
-    private var ecgProbeArmed: Bool { ecgProbeDeadline != nil }
-
-    /// Set for the length of `ecgSendAbortHistorical()`'s one synchronous send, so the START list's
-    /// opcode 20 reaches the wire when no offload is draining.
-    ///
-    /// The allowlist clause for 20 is `backfilling`, which is the right gate for the abort-a-sync button
-    /// and the wrong one for a member of the ECG start sequence: that member is sent on every run, and
-    /// most runs have nothing draining. Scoped exactly like `ecgStopOverride` — one call, one opcode,
-    /// one body — so a default install still cannot form these bytes.
-    private var ecgAbortOverride = false
-
-    /// Set for the duration of `ecgStopCapture()` only, so the OFF path is reachable even after the
-    /// Experimental opt-in has been switched back off.
-    ///
-    /// Turning a feature off must never be gated behind the switch that turned it on: without this, a
-    /// user who flipped the toggle off while the strap was streaming would have no way to tell the strap
-    /// to stop. The override widens the allowlist for exactly three commands carrying exactly the OFF
-    /// values (`stop`/0), for the length of one synchronous call — it can never send an ON value.
-    private var ecgStopOverride = false
-
-    /// True when the ECG opcodes are allowed through the 5/MG allowlist right now.
-    var ecgCommandsAllowed: Bool { PuffinExperiment.ecgEnabled || ecgStopOverride }
-
-    /// Latched by `ecgStartCapture()`, cleared by a completed `ecgStopCapture()`.
-    ///
-    /// PERSISTED, because the strap's state is. A capture keeps generating across an app kill, and iOS
-    /// kills this app in the background routinely, so an in-memory latch that resets to `false` on
-    /// launch hides a running capture: the Devices card stops offering Stop and nothing tells the
-    /// wearer their strap is still streaming. The opt-in flag alone does not cover it, because a wearer
-    /// who switches the experiment off after starting loses the control entirely.
-    ///
-    /// Keyed on `deviceId` rather than one global flag: a per-install key lies on a two-strap install,
-    /// claiming the SECOND strap may be generating after a capture that ran on the first.
-    ///
-    /// A switch of active WHOOP mid-capture therefore clears the NEW device's key and leaves the old
-    /// one latched. That reads like a leak and is not: the first strap genuinely never received a stop,
-    /// so it may well still be generating, and the next launch that selects it should say so.
-    ///
-    /// `@Published` because the launch restore below has nothing else to ride on. Setting this from
-    /// `ecgStartCapture` happened to reach the Devices card only because published state changed in the
-    /// same breath (probe steps, log lines); a restore during bootstrap publishes nothing on its own, so
-    /// the card would keep Stop hidden while the strap was still generating.
-    @Published private(set) var ecgMayBeRunning = false {
-        didSet {
-            guard ecgMayBeRunning != oldValue else { return }
-            UserDefaults.standard.set(ecgMayBeRunning, forKey: BLEManager.ecgRunningKey(deviceId))
-        }
-    }
-
-    /// Per-device key for the latch above. Never a shared key: see the note there.
-    ///
-    /// `nonisolated` because it is a pure function of its argument and touches no actor state. Without
-    /// it the key derivation inherits the type's main-actor isolation, which makes it uncallable from a
-    /// synchronous test and says something untrue about what it needs.
-    nonisolated static func ecgRunningKey(_ deviceId: String) -> String { "movaEcgMayBeRunning.\(deviceId)" }
-
-    /// The conditions an ECG action needs, checked BEFORE a run is opened so a rejected action leaves no
-    /// "waiting…" sheet sitting for the length of the listen window. `send()` re-checks independently —
-    /// this is the friendly early-out, not the safety gate.
-    ///
-    /// `requiresOptIn: false` is the OFF path, which stays available once the toggle is off.
-    private func ecgGatesAllow(requiresOptIn: Bool = true) -> Bool {
-        guard !requiresOptIn || PuffinExperiment.ecgEnabled else {
-            log("ECG probe: ignored — the Experimental ECG opt-in is off")
-            return false
-        }
-        guard isWhoop5MG else {
-            log("ECG probe: ignored — strap is not a positively identified WHOOP MG (variant=\(whoop5Variant.label))")
-            return false
-        }
-        guard state.connected else {
-            log("ECG probe: ignored — not connected")
-            return false
-        }
-        // #1635: the MG check above used to block this incidentally on a suppressed strap, because the
-        // variant could only resolve from a POST-BOND DIS read and so stayed `.unknown` forever. Now that
-        // DIS is read on an unbonded link too, a suppressed MG can attest itself — and this gate would
-        // have let the probe write puffin frames to fd4b0002, the very characteristic whose write tears
-        // the link down. That would spend the stable link the suppression exists to buy, on commands the
-        // strap cannot answer unbonded anyway.
-        //
-        // The ECG GATE-WRITE path already required this and says why (#269: a config write over the
-        // live-HR-only link silently fails). The probe needs it for the same reason, and now also to stay
-        // out of the way of #1635.
-        guard state.encryptedBond else {
-            log("ECG probe: ignored — needs the full encrypted bond, not the live-HR-only link (#1635/#269)")
-            return false
-        }
-        return true
-    }
-
-    /// Send one ECG command and register it as a step whose outcome starts at `.noReply`; a matching
-    /// COMMAND_RESPONSE overwrites it.
-    private func sendEcgCommand(_ command: WhoopCommand, arg: UInt8) {
-        let label = "\(command.label)(\(command.rawValue))"
-        // Recorded AT SEND TIME, from the opcode AND the argument: the reply carries neither, so this is
-        // the only point where "could this command have produced data" is knowable. Every verdict that
-        // reads silence as evidence depends on it.
-        let requestsData = Whoop5Ecg.requestsRealtimeData(cmd: command.rawValue, arg: arg)
-        ecgProbeSteps.append(Whoop5EcgProbe.Step(label: label,
-                                                 outcome: .noReply,
-                                                 requestsRealtimeData: requestsData))
-        log("ECG probe: → \(label) payload=\(hex(Whoop5Ecg.commandPayload(arg: arg)))")
-        send(command, payload: Whoop5Ecg.commandPayload(arg: arg))
-    }
-
-    /// Write the PERSISTENT wrist selection. Deliberately its own entry point, never folded into
-    /// `ecgStartCapture()`: it is the only command in this family that changes strap state which outlives
-    /// the session, so the user chooses the wrist explicitly and confirms it on its own.
-    ///
-    /// The raw values are right=1/left=2, corrected against the official parser and firmware constructor.
-    /// Re-sending with the other wrist remains the whole remedy if a strap disagrees.
-    public func ecgSelectWrist(_ wrist: Whoop5Ecg.WristSelection) {
-        guard ecgGatesAllow() else { return }
-        beginEcgProbeRun(clearingSteps: true)
-        log("ECG probe: SELECT_WRIST=\(wrist.token) (raw \(wrist.rawValue)) — PERSISTENT strap write")
-        sendEcgCommand(.selectWrist, arg: wrist.rawValue)
-        scheduleEcgProbeVerdict()
-    }
-
-    /// The documented turn-on sequence MINUS `selectWrist` (which the user runs separately, above).
-    ///
-    /// Two lists, in the official order. PREPARE is `139 ON` then `125 ON` (`123` having been sent on its
-    /// own). START is `20` then `124 = start` — opcode 20 belongs to START, immediately ahead of the
-    /// generation command, and it is sent on EVERY run rather than only when an offload happens to be
-    /// draining.
-    public func ecgStartCapture() {
-        guard ecgGatesAllow() else { return }
-        ecgMayBeRunning = true      // latched BEFORE the sends, so a mid-sequence drop still leaves Stop offered
-        beginEcgProbeRun(clearingSteps: true)
-        log("ECG probe: starting the ECG turn-on sequence on an MG (experimental, unvalidated instrumentation)")
-        sendEcgCommand(.toggleLabradorFiltered, arg: 1)
-        sendEcgCommand(.toggleLabradorRawSave, arg: 1)
-        ecgSendAbortHistorical()
-        sendEcgCommand(.toggleLabradorDataGeneration, arg: Whoop5Ecg.ControlSignal.start.rawValue)
-        scheduleEcgProbeVerdict(after: BLEManager.ecgProbeCaptureWindow)
-    }
-
-    /// The START list's first member: ABORT_HISTORICAL_TRANSMITS (20), immediately ahead of `124`.
-    ///
-    /// Unconditional, because that is where it sits in the sequence — not a conditional tidy-up. An
-    /// offload in flight competes for the same link, so a filtered trace requested underneath one can be
-    /// acked and still never arrive, which from this side is indistinguishable from `acceptedButSilent`
-    /// — the verdict this probe has been returning. Sending it only when `backfilling` happened to be
-    /// true left the common case (no drain running, the strap still holding whatever a previous run left
-    /// behind) without the clear the sequence calls for.
-    ///
-    /// Two routes, because the local bookkeeping differs and only one of them is safe to skip:
-    ///
-    ///   • Draining: through `abortBackfill()`, which sends the same `[0x00]` body AND calls
-    ///     `exitBackfilling`. The raw send alone would stop the strap while leaving `backfilling` true on
-    ///     this side, so the session would sit waiting for records that are never coming — the stuck sync
-    ///     the opcode exists to prevent.
-    ///   • Not draining: the bare send. There is no session to tear down, and `abortBackfill()` would
-    ///     refuse it outright (`guard backfilling`).
-    ///
-    /// Deliberately NOT recorded as a probe Step. Steps feed the verdict, and a FAILURE here (an abort
-    /// the firmware declines) would classify the run as `commandRefused` and mask the ECG outcome the run
-    /// exists to establish. Its own log line carries the diagnostic instead.
-    private func ecgSendAbortHistorical() {
-        if backfilling {
-            log("ECG probe: → ABORT_HISTORICAL_TRANSMITS (20) — an offload is in flight and would compete "
-                + "with the realtime trace, so the local session is torn down with it")
-            abortBackfill()
-            return
-        }
-        // The allowlist admits opcode 20 while `backfilling` OR while this override is set, exactly as
-        // `ecgStopOverride` widens it for the OFF path. Set for the length of one synchronous call, so
-        // nothing outside this line can form these bytes.
-        ecgAbortOverride = true
-        defer { ecgAbortOverride = false }
-        log("ECG probe: → ABORT_HISTORICAL_TRANSMITS (20) — no offload in flight; sent because it is the "
-            + "START list's first member, not as a tidy-up")
-        send(.abortHistoricalTransmits, payload: [0x00], writeType: .withResponse)
-    }
-
-    /// The explicit OFF path: stop generation first, then drop both streams.
-    ///
-    /// `reportsResult: false` is the Settings-toggle path — it must not pop the Devices result sheet from
-    /// a different screen, and it must not queue a verdict 30 s after the user simply switched something
-    /// off. The bytes sent are identical either way.
-    public func ecgStopCapture(reportsResult: Bool = true) {
-        // requiresOptIn: false — see `ecgStopOverride`. The OFF path outlives the opt-in.
-        guard ecgGatesAllow(requiresOptIn: false) else {
-            // Do NOT clear `ecgMayBeRunning` here: the stop did not reach the strap, so whatever state it
-            // is in is unchanged and the Stop control has to stay offered.
-            if ecgMayBeRunning {
-                log("ECG probe: stop could not be sent (needs a connected MG) — the strap may still be "
-                    + "streaming, so Stop stays available on the Devices card")
-            }
-            return
-        }
-        ecgStopOverride = true
-        defer { ecgStopOverride = false }
-        // Read BEFORE the run is re-armed: an open window means the capture's verdict has not rendered
-        // yet, so its evidence has never been reported and must survive into this run. Once the verdict
-        // has rendered the lines are already out, and a later stop is a genuinely separate run.
-        let captureStillListening = ecgProbeArmed
-        if reportsResult {
-            beginEcgProbeRun(clearingSteps: true, keepingEvidence: captureStillListening)
-        } else {
-            ecgProbeSteps = []
-        }
-        log("ECG probe: stopping ECG data generation and both streams")
-        sendEcgCommand(.toggleLabradorDataGeneration, arg: Whoop5Ecg.ControlSignal.stop.rawValue)
-        sendEcgCommand(.toggleLabradorRawSave, arg: 0)
-        sendEcgCommand(.toggleLabradorFiltered, arg: 0)
-        ecgMayBeRunning = false
-        if reportsResult { scheduleEcgProbeVerdict() }
-    }
-
-    /// Clear the probe result (dialog dismissed).
-    public func clearEcgProbe() { state.ecgProbe = nil }
-
-    /// `keepingEvidence` carries a capture's collected R17 lines, packet count and start time into the
-    /// STOP run that follows it, instead of clearing them with the steps.
-    ///
-    /// Without it the stop discards exactly what this probe exists to retain. The reading completes at
-    /// 38 to 39 s (#891) while the sheet still reads "waiting", so the natural next action is to stop a
-    /// session the user can tell has finished — and that wiped every candidate line, the terminal frame
-    /// among them. The 30 s window hid this by rendering the verdict before most people got there.
-    ///
-    /// The START TIME travels with the packets on purpose. The report states "packets seen in Ns", so
-    /// keeping a count from a 47 s capture under a 30 s stop window would attribute those packets to a
-    /// span that did not collect them.
-    private func beginEcgProbeRun(clearingSteps: Bool, keepingEvidence: Bool = false) {
-        if clearingSteps {
-            ecgProbeSteps = []
-            if !keepingEvidence {
-                ecgProbeCandidates = []
-                ecgProbePacketsSeen = 0
-            }
-        }
-        ecgProbeRunToken &+= 1
-        if !keepingEvidence { ecgProbeStartedAt = Date() }
-        ecgProbeTerminalExtended = false
-        ecgProbeTerminalLinesKept = 0
-        // Armed from HERE rather than from `scheduleEcgProbeVerdict`, because the sends in between can
-        // draw a COMMAND_RESPONSE and the triage is gated on this. The VALUE is a marker only: nothing
-        // compares it to the clock, and the length of the window lives in the verdict timer alone, so
-        // there is one number to get right instead of two that can disagree.
-        ecgProbeDeadline = Date()
-        state.ecgProbe = BLEManager.ecgProbeWaiting
-    }
-
-    /// Render the verdict once the listen window closes. BLE callbacks and this timer both run on the
-    /// main queue, so the token check is race-free without a lock.
-    private func scheduleEcgProbeVerdict(after window: TimeInterval = BLEManager.ecgProbeWindow) {
-        // Renews the armed marker as well as the timer: a terminal frame re-arms through here, and the
-        // two must not be able to drift apart.
-        ecgProbeDeadline = Date()
-        let token = ecgProbeRunToken
-        DispatchQueue.main.asyncAfter(deadline: .now() + window) { [weak self] in
-            guard let self, self.ecgProbeRunToken == token else { return }
-            self.ecgProbeDeadline = nil
-            // The time LISTENED, not the window asked for. A terminal frame cuts a run short, and the
-            // verdict text quotes this number ("no ECG packet arrived in Ns"), so quoting the request
-            // would have the report claim a window it did not run.
-            let listened = Int((Date().timeIntervalSince(self.ecgProbeStartedAt ?? Date())).rounded())
-            let text = Whoop5EcgProbe.report(steps: self.ecgProbeSteps,
-                                             ecgPacketsSeen: self.ecgProbePacketsSeen,
-                                             candidateFrames: self.ecgProbeCandidates,
-                                             windowSeconds: listened)
-            self.log("ECG probe:\n\(text)")
-            self.state.ecgProbe = text
-        }
-    }
-
-    /// Fold one inbound 5/MG frame into the running probe: either it is a COMMAND_RESPONSE for one of
-    /// our four opcodes (which settles that step's outcome), or it is a candidate ECG data packet.
-    ///
-    /// Called only while a run is armed, and only for non-offload live frames.
-    private func noteEcgProbeFrame(_ frame: [UInt8]) {
-        // INTEGRITY GATE FIRST (safety contract §2: "New inbound paths must do the same"). The verdict
-        // this probe produces is its entire output, and a single flipped bit at byte 12 would turn a
-        // healthy SUCCESS into "DATA REQUEST REFUSED" — the strongest claim the report can make. So no
-        // byte of an unverified frame is read here, on either branch.
-        //
-        // This is the app's only DIRECT call into the verifier rather than into a parser, so the
-        // widened verdict lands here first, and it CHANGES WHAT COUNTS AS EVIDENCE. The gate used to
-        // mean "the payload CRC32 is not demonstrably wrong"; it now also requires the CRC16 header
-        // checksum and the exact declared length. A frame with a damaged envelope therefore no longer
-        // settles a step's outcome AND no longer counts as a candidate ECG data packet — so it can
-        // neither produce a refusal the strap never uttered, nor pad the packet count that the report's
-        // silence-based signals are weighed against. Both directions are intended: silence attributed
-        // to nothing is a weaker claim than a verdict attributed to a corrupted frame.
-        guard verifyFrame(frame, family: .whoop5).ok else { return }
-        // Both COMMAND_RESPONSE spellings: 0x24 (36, what the #592/#690 handlers key on) and the puffin
-        // alias 38, which `canonicalTypeName` folds onto the same name. Accepting both means a strap that
-        // answers on the alias still settles its step instead of being silently triaged as a data packet.
-        let isCommandResponse = frame.count > 8
-            && (frame[8] == 0x24 || Int(frame[8]) == PuffinPacketType.puffinCommandResponse)
-        guard frame.count > 10, isCommandResponse else {
-            noteEcgProbeCandidate(frame)
-            return
-        }
-        let respCmd = frame[10]
-        guard let command = WhoopCommand(rawValue: respCmd), isEcgCommand(command) else {
-            noteEcgProbeCandidate(frame)
-            return
-        }
-        let label = "\(command.label)(\(respCmd))"
-        let outcome = Whoop5EcgProbe.outcome(frame: frame) ?? .noReply
-        let replyHex = frame.map { String(format: "%02x", $0) }.joined()
-        // Settle the FIRST step still awaiting a reply for this command, so a start-then-stop pair keeps
-        // its two outcomes distinct instead of both collapsing onto the last one.
-        if let idx = ecgProbeSteps.firstIndex(where: { $0.label == label && $0.outcome == .noReply }) {
-            // Carry the send-time flag across: the reply does not echo the argument, so re-deriving it
-            // here is impossible and dropping it would silently weaken (or, worse, strengthen) the verdict.
-            ecgProbeSteps[idx] = Whoop5EcgProbe.Step(
-                label: label,
-                outcome: outcome,
-                requestsRealtimeData: ecgProbeSteps[idx].requestsRealtimeData,
-                replyHex: replyHex)
-            log("ECG probe: ← \(label) \(outcome.token)")
-        } else if ecgProbeSteps.count < BLEManager.ecgProbeMaxSteps {
-            // An UNSOLICITED reply for one of our opcodes. Recorded, but capped for the same reason the
-            // candidate list is: each Step carries a full-frame hex string that is rendered into both the
-            // report and the strap log, and a chatty stream must not be able to grow either without bound.
-            //
-            // `requestsRealtimeData: false` — nothing here sent it, so the argument behind it is unknown,
-            // and an unknown must never be able to unlock a verdict that claims the feature is blocked.
-            ecgProbeSteps.append(Whoop5EcgProbe.Step(label: label,
-                                                     outcome: outcome,
-                                                     requestsRealtimeData: false,
-                                                     replyHex: replyHex))
-            log("ECG probe: ← \(label) \(outcome.token) (unsolicited)")
-        }
-    }
-
-    /// Structural triage for the packet TYPE the ECG records arrive under, which no table in this repo
-    /// holds. A hit is a CANDIDATE, never a confirmed mapping.
-    private func noteEcgProbeCandidate(_ frame: [UInt8]) {
-        guard frame.count >= 12, let packet = Whoop5Ecg.r17FromFrame(frame) else { return }
-        ecgProbePacketsSeen += 1
-        // A TERMINAL frame is kept even past the cap, and ends the run on a grace period rather than on
-        // the frame itself. Both halves come from #891: the result, average HR and reason mask populate
-        // only on that frame, so the old flat cap kept seconds 1 to 12 and discarded the one frame that
-        // carried the answer; and the variability field reads 0xffff for several seconds after it, so
-        // stopping on the frame would pin the unset value as the reading's own.
-        if let grace = Whoop5EcgProbe.terminalGraceSeconds(isTerminal: packet.isTerminal,
-                                                           alreadyExtended: ecgProbeTerminalExtended) {
-            ecgProbeTerminalExtended = true
-            // Re-arm rather than cancel: bumping the token strands the pending verdict timer, which is
-            // the same mechanism a second user tap already uses.
-            ecgProbeRunToken &+= 1
-            log("ECG probe: terminal frame (state=\(packet.classifierState) progress="
-                + "\(packet.progress.raw)) — listening \(grace)s more before the verdict")
-            scheduleEcgProbeVerdict(after: TimeInterval(grace))
-        }
-        guard Whoop5EcgProbe.retainsCandidate(linesKept: ecgProbeCandidates.count,
-                                              terminalLinesKept: ecgProbeTerminalLinesKept,
-                                              isTerminal: packet.isTerminal) else { return }
-        if packet.isTerminal { ecgProbeTerminalLinesKept += 1 }
-        // The classifier byte is logged as a NUMBER, never as its token name: a strap log is a shareable
-        // artefact, and no line in it should read like a clinical finding. The decoder maps the value
-        // offline; the raw byte is lossless.
-        //
-        // `seq` and `progress` are here because the reading is a SEQUENCE, not a set of packets: a gap in
-        // one or a regression in the other is what tells a contact loss apart from a clean run, and
-        // neither was visible in the old line.
-        // The disclaimer is NOT repeated per line. `Whoop5EcgProbe.report` already ends with it and the
-        // result sheet pins it above the text, so a third copy here was noise — and it forced the notes
-        // below to land after a closing parenthesis. It also made this string differ from the Kotlin
-        // twin's, which never carried it, so the two platforms' reports quoted different text.
-        let line = String(format: "type=0x%02x len=%d seq=%d samples=%d quality=%d presence=%d "
-                          + "progress=%d state=%d hr=%d avgHr=%d var=%d classifierRaw=%d unreadable=0x%02x",
-                          Int(packet.packetType), frame.count, Int(packet.sequence),
-                          Int(packet.sampleCount), Int(packet.signalQualityRaw),
-                          packet.presence ? 1 : 0, Int(packet.progress.raw), Int(packet.classifierState),
-                          Int(packet.liveHR), Int(packet.averageHR),
-                          Int(packet.variabilityRaw ?? 0), Int(packet.arrhythmiaCheckResultRaw),
-                          Int(packet.unreadable.raw))
-        // Rendered from the record rather than left to whoever reads the hex: the flag byte and the
-        // unreadable mask are the two fields that say WHY a run went the way it did, and a strap log is
-        // usually all there is to go on. `terminal`/`invalid` are the strap's own end conditions.
-        let state = [packet.isTerminal ? "terminal" : nil,
-                     packet.isInvalid ? "invalid" : nil].compactMap { $0 }
-        let notes = (packet.flags.tokens + packet.unreadable.reasons + state).joined(separator: ",")
-        let reported = notes.isEmpty ? line : line + " [\(notes)]"
-        ecgProbeCandidates.append(reported)
-        log("ECG probe: ← candidate \(reported) (unvalidated instrumentation, not a diagnosis)")
-        // Dump the raw bytes of the FIRST few candidates so a plain strap-log export is enough to redo
-        // the decode offline — the durable frame recorder is a separate opt-in the user may not have on.
-        // Capped hard: these frames are hundreds of bytes and the log is a scrolling UI list.
-        if ecgProbeCandidates.count <= BLEManager.ecgProbeRawDumpLimit {
-            log("ECG probe: candidate raw (\(frame.count) B): \(hex(frame))")
-        }
-    }
-
-    /// Shared reboot send + debug trail + watchdog, used by both the production `rebootStrap()` and the
-    /// 4.0 `rebootProbe(_:)`. `probe == nil` is the normal restart; a non-nil variant is a probe attempt
-    /// (its `logTag` is stamped first so the strap log correlates the attempt with what the strap did).
-    private func sendRebootFrame(command: WhoopCommand, payload: [UInt8], probe: RebootProbeVariant?) {
+    private func sendRebootFrame(command: WhoopCommand, payload: [UInt8]) {
         let family = selectedModel.deviceFamily
         guard state.connected, state.bonded, let p = peripheral, p.state == .connected else {
             log("reboot: connect + bond first — ignored (connected=\(state.connected) bonded=\(state.bonded))")
@@ -4881,7 +3332,6 @@ public final class BLEManager: NSObject, ObservableObject {
         let framing = family == .whoop5 ? "puffin-crc16 (verified on 5.0 fw 50.40.1.0)" : "harvard-crc8 (UNVERIFIED on 4.0)"
         let fw = state.strapFirmware ?? "unknown"
         let payloadDesc = payload.isEmpty ? "empty" : payload.map { String(format: "%02x", $0) }.joined()
-        if let probe { log("reboot: PROBE \(probe.logTag) — trying an unconfirmed WHOOP 4.0 reboot frame (#235)") }
         log("reboot: request family=\(family) fw=\(fw) connected=true bonded=true")
         log("reboot: sent opcode=\(opcode) framing=\(framing) payload=\(payloadDesc) writeType=withResponse")
         // .withResponse so the write itself is acknowledged at the ATT layer before the strap drops the link.
@@ -5025,7 +3475,7 @@ public final class BLEManager: NSObject, ObservableObject {
         }
         reconcileRealtime()   // recomputes wantsRealtime from the fresh predicate; toggles only on an edge
         // The command pings below are WHOOP4-framed; a 5/MG link drops them at the send() guard, so
-        // skip them for 5/MG (it keeps the experimental strap log clean — re-subscribe + the 120s
+        // skip them for 5/MG (it keeps the 5/MG strap log clean — re-subscribe + the 120s
         // bounce above are what keep a 5/MG link healthy).
         guard selectedModel.deviceFamily == .whoop4 else { return }
         // Never re-arm the heavy R10/R11 burst once the marginal-radio fallback has tripped (#80) — that
@@ -5187,13 +3637,6 @@ public final class BLEManager: NSObject, ObservableObject {
         BLEManager.logTimeFormatter.string(from: Date())
     }
 
-    /// Emit one Connection & Sync test-mode bond-state line, gated zero-cost behind TestCentre.active(.connection).
-    /// The gate (one UserDefaults bool) is read BEFORE the tagged string is appended, so this is a no-op when
-    /// the mode is off. Diagnostic only - it never changes the bond path; it just records the transition.
-    private func emitConnectionBondState(_ detail: String) {
-        guard TestCentre.active(.connection) else { return }
-        state.append(log: "bondState \(detail)", domain: .connection)
-    }
     private func hex(_ bytes: [UInt8]) -> String {
         bytes.map { String(format: "%02x", $0) }.joined()
     }
@@ -5237,7 +3680,6 @@ public final class BLEManager: NSObject, ObservableObject {
     /// from the already-gated `connectFromSystem` — and this method's own family-rotation timer, which
     /// cannot start a scan that one of those did not. Gating here as well would block the user's Connect.
     private func startScan(for model: WhoopModel, allowFallback: Bool) {
-        advertisementLogged = false
         cancelScanFallback()
         selectedModel = model
         reassembler = Reassembler(family: model.deviceFamily)
@@ -5588,9 +4030,9 @@ public final class BLEManager: NSObject, ObservableObject {
     /// path doesn't re-set it (wire observation; mirrors Android WhoopBleClient.armStrapAlarm).
     /// The WHOOP 4.0 strap buzzes at `date` even if the app is backgrounded or force-quit
     /// (event STRAP_DRIVEN_ALARM_EXECUTED=57). The 5/MG path intends the same behavior but remains
-    /// experimental. This is the only strap-alarm path; MOVA has no light-sleep early-wake layer.
+    /// best-effort. This is the only strap-alarm path; MOVA has no light-sleep early-wake layer.
     ///
-    /// EXPERIMENTAL on 5/MG (same posture as the Android client): the rev-4 frame has been ACKed, and
+    /// Best-effort on 5/MG (same posture as the Android client): the rev-4 frame has been ACKed, and
     /// one full wake chain HAS been captured on an MG, STRAP_DRIVEN_ALARM_EXECUTED (57) then
     /// HAPTICS_FIRED (60), dismissed by DOUBLE_TAP (#864, 2026-08-25, WS50_r00 FW 50.41.1.0). A second
     /// wake was reported on a 5.0 with no log and no firmware recorded (#2464). Neither has been shown
@@ -5603,14 +4045,8 @@ public final class BLEManager: NSObject, ObservableObject {
         let localFmt = DateFormatter()
         localFmt.dateFormat = "EEE HH:mm zzz"
         if selectedModel.deviceFamily == .whoop5 {
-            // The 5/MG firmware alarm remains experimental despite reported wakes, so only arm it when
-            // the user has opted into Protocol probes — matching the Android
-            // client, which refuses to arm it otherwise. Without this a normal 5/MG user is silently
-            // armed onto an alarm that may never fire.
-            guard PuffinExperiment.isEnabled else {
-                log("Alarm: 5/MG firmware alarm needs Protocol probes (Test Centre) — not armed")
-                return
-            }
+            // The 5/MG firmware alarm remains unverified despite reported wakes (#864/#2464) — it
+            // arms the same as a 4.0 now, and SmartAlarmView's copy carries the "not guaranteed" caveat.
             // 5/MG SET_ALARM_TIME is REVISION_4: [04][id][u32 sec][u16 subsec][12-byte 47/152
             // pattern, overallLoop 7, 30 s]. No SET_CLOCK preamble (see doc comment above).
             let wakeMs = Int64((date.timeIntervalSince1970 * 1000).rounded())
@@ -5795,9 +4231,6 @@ public final class BLEManager: NSObject, ObservableObject {
             let from = nowSec - BLEManager.inactivityLookbackSeconds
             let gravity = await collector?.recentGravity(from: from, to: nowSec) ?? []
             guard !gravity.isEmpty else { return }
-            // Sleep & Rest test mode (Group E): bank the live gravity window for the readout's coverage
-            // figure. Gated on the zero-cost active() Bool, so this is a no-op when the mode is off.
-            if TestCentre.active(.sleep) { state.recordSleepLiveGravity(gravity) }
 
             let decision = SedentaryDetector.evaluate(
                 gravity, state: InactivityPrefs.loadState(),
@@ -6008,33 +4441,6 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         // The raw name goes to the DEVICE LIST (the user's own screen, where they need to recognise
         // their strap); only the log gets the model-only form. See LiveState.logSafeDeviceName.
         let safeName = LiveState.logSafeDeviceName(name)
-        // #1635: what the strap ADVERTISED, once per scan. The open question there is whether a
-        // refusing strap was in pairing mode, and a strap that accepts pairing should advertise
-        // differently — but nothing recorded the advertisement, so no log could say. Structure only,
-        // never payload: see `ScanAdvertisementSummary`. Test Centre gated. CoreBluetooth exposes no AD
-        // flags byte, so that field reads `none` here and carries on the Kotlin side.
-        if !advertisementLogged, TestCentre.active(.connection) {
-            advertisementLogged = true
-            let svc = (advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID])?
-                .map { $0.uuidString.lowercased() } ?? []
-            var svcLens: [String: Int] = [:]
-            if let sd = advertisementData[CBAdvertisementDataServiceDataKey] as? [CBUUID: Data] {
-                for (k, v) in sd { svcLens[k.uuidString.lowercased()] = v.count }
-            }
-            var mfgLens: [Int: Int] = [:]
-            if let md = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data, md.count >= 2 {
-                mfgLens[Int(md[0]) | (Int(md[1]) << 8)] = md.count - 2
-            }
-            state.append(log: ScanAdvertisementSummary.line(
-                flags: nil,
-                serviceUuids: svc,
-                serviceDataLengths: svcLens,
-                manufacturerDataLengths: mfgLens,
-                txPower: (advertisementData[CBAdvertisementDataTxPowerLevelKey] as? NSNumber)?.intValue,
-                localNameLength: ScanAdvertisementSummary.localNameLength(
-                    advertisementData[CBAdvertisementDataLocalNameKey] as? String),
-                connectable: (advertisementData[CBAdvertisementDataIsConnectable] as? NSNumber)?.boolValue ?? true))
-        }
         // #716: the seeded "my-whoop" device has model "WHOOP" (no generation). Once a live scan
         // confirms which service family the strap advertises, stamp the correct model so
         // forRegistryModel returns the right DeviceFamily (fixes skin-temp ADC scale + display).
@@ -6149,29 +4555,9 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         }
         lastDataAt = Date()
         log("Connected — discovering services")
-        // #1020: stamped OUTSIDE the gate below. Test Centre is usually switched on AFTER something looks
-        // wrong, so a stamp taken only when the mode happened to be on at connect time would either be
-        // missing or, worse, still hold a PREVIOUS session's start - reporting a duration that spans the
-        // gap between them. A field assignment, not a log line, so it costs nothing when the mode is off.
-        connSessionStartedAt = Date()
-        // Connection test mode: report the connect latency + the uptime-start marker the readout reads.
-        // Gated zero-cost: the .connection bool is read before any string is built, so this is a no-op
-        // when the mode is off. Behaviour-neutral diagnostics only - the connect flow above is unchanged.
-        if TestCentre.active(.connection) {
-            let nowUnix = Int(Date().timeIntervalSince1970)
-            let latencyMs = connectAttemptStartedAt.map { Int(Date().timeIntervalSince($0) * 1000) }
-            state.append(log: "connect up gen=\(connectGeneration) "
-                + "latencyMs=\(latencyMs.map(String.init) ?? "?") uptimeStart=\(nowUnix)", domain: .connection)
-        }
         discoverPrimaryServices(on: peripheral)
     }
 
-    /// Connection test mode: a STABLE, integer-token reason for a BLE error, for parity with Android's
-    /// integer GATT status (which emits `status<N>`) and a tighter export surface than a localized,
-    /// locale-dependent free-text string. We emit the `CBError`/`CBATTError` raw enum value (an Int), so
-    /// the token is locale-independent and carries no free text. A nil error reads "unknown"; an error
-    /// from neither CoreBluetooth domain reads "code?" (no localizedDescription, which could carry text).
-    private func connErrorToken(_ error: Error?) -> String { BLEManager.bleErrorToken(error) }
 
     /// The stable token itself. `nonisolated static` for the same reason `isInsufficientAuthError` is:
     /// so a unit test pins it without a CoreBluetooth seam.
@@ -6182,7 +4568,7 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         return "code?"
     }
 
-    /// The same token as a log SUFFIX, for the ordinary strap log rather than Connection test mode.
+    /// The same token as a log SUFFIX, for the ordinary strap log rather than the Connection diagnostics trace.
     ///
     /// Foundation LOCALIZES CoreBluetooth error strings, so a failure line built from
     /// `localizedDescription` alone is unmatchable in a shared log from a non-English phone. That is not
@@ -6239,11 +4625,6 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
             state.pairingHint = BondRefusalGiveUp.pausedHint()
         } else {
             state.pairingHint = BondRefusalGiveUp.pausedHintHandshakeUnanswered()
-        }
-        if TestCentre.active(.connection) {
-            state.append(log: "bond gaveUp refusals=\(bondGiveUp.refusals) id=\(opaque) " +
-                (suppress ? "(hello suppressed, staying connected)" : "(auto-reconnect paused)"),
-                domain: .connection)
         }
     }
 
@@ -6320,14 +4701,6 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
                 offloadResp: offloadResp, offloadSkinTemp: offloadSkinTemp, offloadSpo2: offloadSpo2,
                 // nil, not 0: this store does not return a step count, and a zero would read as a fault.
                 offloadSteps: nil))
-            // Frames this link REJECTED, per reason. A per-connection readout, so it sits behind the
-            // Test Centre's Connection domain (D3) — a resync after a lost notification rejects frames
-            // routinely and always did, and that number is explicitly NOT the signal to act on. The one
-            // that is (payload CRC32 verified, envelope not) announces itself when it happens, whether
-            // or not any test mode is on. Silent when the link rejected nothing.
-            if TestCentre.active(.connection), let rejects = router.rejectTally.summaryLine() {
-                state.append(log: rejects, domain: .connection)
-            }
         }
         // Clear the tally with the link, so a second teardown for the same drop cannot re-report it.
         inboundFrames = 0; inboundBytes = 0; cmdChannelFrames = 0
@@ -6372,9 +4745,6 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
             // app-foreground, so without this a pause tripped with the phone in a pocket strands the strap
             // until someone opens the app.
             standingConnectWhilePausedIfDue(justTripped: true)
-            if TestCentre.active(.connection) {
-                state.append(log: "reconnect paused=bondLoop (#617: \(postBondLoop.consecutiveBondTimeouts) bond-then-timeout cycles)", domain: .connection)
-            }
             if state.reconnectGuide == nil {
                 state.reconnectGuide = """
                 Your strap keeps connecting and then dropping a second later. This is almost always a stale Bluetooth pairing - usually after a WHOOP firmware update, or the official WHOOP app holding the strap. MOVA works fine once it's re-paired:
@@ -6392,48 +4762,9 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         state.charging = nil          // a stale charging flag must not outlive the link
         state.batteryMv = nil         // #592: a stale pack voltage must not outlive the link
         state.strapFirmware = nil     // a stale firmware version must not outlive the link
-        state.extendedBatteryProbe = nil  // #592: drop a stale probe result on disconnect
-        state.bodyLocationProbe = nil     // #690: drop a stale probe result on disconnect
-        state.featureFlagProbe = nil      // #761: drop a stale probe result on disconnect
-        // …and abandon a walk the link interrupted, which also re-closes the 117/118 send() allowlist.
-        featureFlagReport = nil
-        featureFlagAwaiting = nil
-        state.ecgProbe = nil          // MG ECG: drop a stale probe result on disconnect
-        // Close any open ECG listen window. The strap forgets the ECG toggles across a disconnect, and a
-        // half-finished run must not fold its steps into the next one or render a verdict for a link that
-        // is already gone.
-        ecgProbeDeadline = nil
-        ecgProbeRunToken &+= 1
-        ecgProbeSteps = []
-        ecgProbeCandidates = []
-        ecgProbePacketsSeen = 0
-        ecgProbeStartedAt = nil
-        ecgProbeTerminalExtended = false
-        ecgProbeTerminalLinesKept = 0
         // The DIS strings belong to the link that just dropped; a stale variant must not keep an MG-only
         // capability unlocked for whatever connects next.
         state.whoop5Variant = nil
-        state.deviceConfigProbe = nil     // #103: drop a stale probe result on disconnect
-        // …and abandon a plan the link interrupted, re-closing the 121/128 send() allowlist.
-        deviceConfigReport = nil
-        deviceConfigAwaiting = nil
-        // #174: a disable run interrupted mid-plan is RENDERED rather than dropped — unlike the read-only
-        // probes above it has already written to the strap, so the user must be told exactly how far it got
-        // and which keys are still set. This publishes the partial report and re-closes the 128 allowlist.
-        abandonR22DisableRun("the strap disconnected mid-run")
-        // #891: an ECG-gate write interrupted mid-verification is RENDERED, not dropped — it has already
-        // written to the strap, so the user is told the read-back never landed (verdict silent). Clearing
-        // the in-flight tracker re-closes the 121 read-back allowlist and makes any pending timer no-op.
-        if ecgGateReport != nil {
-            ecgGateReport?.noteReadBackTimeout(seconds: Int(BLEManager.ecgGateReadBackTimeout))
-            finishEcgGateWrite()
-        }
-        // #1061: a Broadcast-HR write interrupted mid-verification is likewise RENDERED, not dropped —
-        // it has already written, so the user is told the read-back never landed (verdict silent).
-        if broadcastHrGateReport != nil {
-            broadcastHrGateReport?.noteReadBackTimeout(seconds: Int(BLEManager.ecgGateReadBackTimeout))
-            finishBroadcastHrWrite()
-        }
         state.clearBiometrics()       // and a stale HR / R-R must not outlive the link either
         state.liveFeedActive = false  // a drop while Live is open must not leave a stale "Stop live feed"
         // #1635: an unanswered CLIENT_HELLO produces no write error at all - the link simply drops a few
@@ -6451,9 +4782,6 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         didBond = false
         clientHelloWriteAt = nil   // #1635: no hello survives the link that carried it
         whoop5RealtimeArmed = false
-        // A user capture remains represented by RawDataSessionStore, but its transport must be re-armed
-        // on the next connection. Keeping this true would make that reconnect attempt a silent no-op.
-        rawCaptureInFlight = false
         // The strap forgets the realtime-HR toggle across a disconnect; the post-bond branch re-arms it
         // from `wantsRealtime`. Clear only the "what we last sent" flag — `screenWantsRealtime` /
         // `keepRealtimeForData` (and thus `wantsRealtime`) are intent and must survive a reconnect so the
@@ -6497,14 +4825,11 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         state.rejectedFramesUnarchived = 0
         state.decodedChunksThisSession = 0
         state.consoleChunksThisSession = 0
-        state.r22FlagsAccepted = 0
-        state.deepPacketsThisSession = 0
-        lastOffloadFrameAt = nil   // #174: don't carry a stale cooldown reference into the next session
         // #580: a fresh connection earns a fresh empty-offload streak — a strap that was history-empty last
-        // session might bank this time (or vice-versa). Clear the experimental note too; the next offload
+        // session might bank this time (or vice-versa). Clear the limited-sync note too; the next offload
         // re-derives it. (The honest flag is per-link, like the syncing pill / reject counters above.)
         whoop5EmptyOffload.reset()
-        state.historySyncExperimental = false
+        state.historySyncLimited = false
         // #689/#815: the backlog sample is "at connect" by definition, so it must not survive the link it
         // was taken on — a stale figure under a fresh connection would be a plain lie.
         state.pagesBehindAtConnect = nil
@@ -6524,9 +4849,6 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         resetCharacteristics()
         // Best-effort, fire-and-forget: nothing below depends on this write completing, and the
         // recorder keeps writing the same session file after reconnect (#652: encode+write off-main).
-        Task { @MainActor in await puffinRecorder.flush() }   // persist any buffered puffin capture frames
-        puffinEventLog.close()   // release the event-log handle so the file is safe to export
-        puffinDeepBufferLog.close()   // same for the high-rate deep-buffer log (#423)
         Task { @MainActor in await collector?.flushStandardHR(reason: .disconnect) }   // persist any buffered 0x2A37 HR
         if autoReconnectPausedForBondLoop {
             // #747: the bond keeps being refused, so auto-reconnect is paused: we stop hammering a strap that
@@ -6536,39 +4858,14 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
             // #1539: a connect attempt CONSUMES the parked request, so re-park it — floored, so a reachable
             // strap that keeps refusing gets one attempt per window instead of a connect/refuse spin.
             standingConnectWhilePausedIfDue()
-            if TestCentre.active(.connection) {
-                state.append(log: "connect down (uptime ends)", domain: .connection)
-                state.append(log: "reconnect paused=bondLoop (strap refusing bond)", domain: .connection)
-            }
         } else if !intentionalDisconnect {
             log("Disconnected\(error.map { " — \($0.localizedDescription)" } ?? "")\(BLEManager.bleErrorSuffix(error))")
-            // Connection test mode: count + describe the involuntary reconnect churn, and mark the link
-            // down for the uptime readout. Gated zero-cost (the .connection bool is read before any string
-            // is built). Diagnostic only - the rescan above is unchanged. The count increments only on an
-            // INVOLUNTARY drop, mirroring an actual reconnect cycle.
-            connReconnectCount += 1
-            if TestCentre.active(.connection) {
-                let reason = (error as? CBError)?.code == .connectionTimeout
-                    ? "connectionTimeout" : connErrorToken(error)
-                // #1020: the session's length separates the causes of a drop at a glance. Same suffix the
-                // Android twin emits, so the shared ConnectionReadout parser sees one format.
-                let held = ConnectionTrace.sessionHeldSuffix(
-                    millis: connSessionStartedAt.map { Int(Date().timeIntervalSince($0) * 1000) } ?? -1)
-                state.append(log: "connect down (uptime ends\(held))", domain: .connection)
-                state.append(log: "reconnect n=\(connReconnectCount) reason=\(reason)", domain: .connection)
-            }
             // #1413: route through the standing-connect regime, not a bare timer, so a suspension in the
             // reconnect window can't leave the link dead until the phone is next picked up. The regime keeps
             // the same guards (#78 hole-3): the give-up pause and an intentional teardown both stop it.
             scheduleReconnect()
         } else {
             log("Disconnected (intentional)")
-            // A user-initiated teardown ends the churn count for the run and marks the link down so the
-            // uptime readout reads "not connected" rather than a stale uptime. Gated zero-cost.
-            connReconnectCount = 0
-            if TestCentre.active(.connection) {
-                state.append(log: "connect down (intentional)", domain: .connection)
-            }
         }
     }
 
@@ -6581,20 +4878,8 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         // re-presenting the now-stale pairing key, so every reconnect loops on this same error with no
         // recovery and no user guidance. Surface an actionable re-pair guide instead of failing silently —
         // MOVA itself works fine on the new firmware once the stale bond is cleared. (5/MG firmware reset, 2026-06)
-        // Connection test mode: a failed connect is part of the reconnect churn the tester is chasing.
-        // Gated zero-cost; diagnostic only - the backoff/guide logic below is unchanged.
-        if TestCentre.active(.connection) {
-            let reason: String
-            if let cbErr = error as? CBError, cbErr.code == .peerRemovedPairingInformation {
-                reason = "peerRemovedPairing"   // stable token (strap re-bonded elsewhere or firmware reset)
-            } else {
-                reason = connErrorToken(error)
-            }
-            state.append(log: "reconnect n=\(connReconnectCount) failedConnect reason=\(reason)", domain: .connection)
-        }
-        // PARITY (#1790): Android can now CLEAR this pairing itself, behind a default-off Test Centre
-        // switch, once, after five of these failures — the step guide-line 2 asks the user to take. This
-        // side deliberately cannot, and the blocker is identity rather than a missing call:
+        // PARITY (#1790): both platforms detect this and give the same advice; neither can act on it —
+        // the blocker is identity rather than a missing call:
         //
         //  - iOS: the same identity problem, with nothing else to reach for. The guide below already
         //    tells the user to do it themselves, which is the honest answer rather than a claim about
@@ -6606,8 +4891,7 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         //    `IOBluetoothDevice.pairedDevices()` by NAME, and deleting a pairing on a name match removes
         //    the wrong device the moment there are two straps or one has been renamed.
         //
-        // So both platforms detect this and both give the same advice; only Android can act on it. Do not
-        // close the gap with a name match. Kotlin twin: `StaleBondRemoval.kt`.
+        // Do not close the gap with a name match.
         if let cbErr = error as? CBError, cbErr.code == .peerRemovedPairingInformation {
             state.reconnectGuide = """
             Your strap's Bluetooth pairing was reset - usually by a WHOOP firmware update, or the official WHOOP app reconnecting. MOVA works fine on the new firmware; you just need to re-pair:
@@ -6743,8 +5027,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
         guard let previous,
               let previousModel = WhoopModel(rawValue: previous),
               previousModel.deviceFamily != model.deviceFamily else { return }
-        PuffinExperiment.resetFiveMGGatedProbes()
-        log("Strap family switched (\(previous) → \(model.rawValue)) — reset 5/MG-only experimental toggles to off.")
+        log("Strap family switched (\(previous) → \(model.rawValue)) — reset 5/MG-only opt-in toggles to off.")
     }
 
     /// #2332: the answer to `readRSSI()`. Stashed for the link epitaph, which is the line that has to
@@ -6811,11 +5094,11 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                 peripheral.discoverCharacteristics(
                     BLEManager.disChars.map { $0 }, for: s)
             case BLEManager.whoop5Service:
-                // EXPERIMENTAL WHOOP 5.0/MG path: discover the puffin command + notify characteristics
+                // WHOOP 5.0/MG path: discover the puffin command + notify characteristics
                 // so we can send CLIENT_HELLO and receive frames. Live HR/battery still arrive over the
                 // standard 0x2A37/0x2A19 profiles (discovered alongside this); this custom path is
                 // unverified on MG hardware.
-                log("WHOOP 5/MG detected — discovering puffin characteristics (experimental).")
+                log("WHOOP 5/MG detected — discovering puffin characteristics (best-effort).")
                 peripheral.discoverCharacteristics(
                     [BLEManager.whoop5CmdWriteChar] + BLEManager.whoop5NotifyChars, for: s)
             default: break
@@ -6831,28 +5114,6 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
             return
         }
         guard let chars = service.characteristics else { return }
-        // #1635: dump what the strap actually OFFERS, once per peripheral. Every characteristic below is
-        // matched against a UUID someone hardcoded, so anything a 5/MG exposes that nobody guessed has
-        // never been visible. Sends nothing — the tree has already been discovered, so this reads a local
-        // cache and cannot provoke the teardown that writing to an encrypted characteristic can.
-        //
-        // Emitted only once EVERY service has reported its characteristics, because this callback fires
-        // per service: dumping on each would print a partial tree N times. Once per peripheral rather than
-        // per connect — the tree is static and the dump is ~30 lines, which would otherwise evict the
-        // connect/drop/bond evidence from a rolling buffer on a strap that reconnects every few seconds.
-        if TestCentre.active(.connection),
-           gattTreeDumpedFor != peripheral.identifier,
-           let all = peripheral.services,
-           all.allSatisfy({ $0.characteristics != nil }) {
-            gattTreeDumpedFor = peripheral.identifier
-            let tree: [(String, [(String, UInt)])] = all.map { svc in
-                (svc.uuid.uuidString,
-                 (svc.characteristics ?? []).map { ($0.uuid.uuidString, $0.properties.rawValue) })
-            }
-            for line in GattCapability.treeLines(tree) {
-                state.append(log: line, domain: .connection)
-            }
-        }
         for c in chars {
             switch c.uuid {
             case BLEManager.cmdWriteChar:
@@ -6864,7 +5125,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                 log("Bonding: confirmed write GET_BATTERY_LEVEL to 61080002")
                 peripheral.writeValue(Data(bondFrame), for: c, type: .withResponse)
             case BLEManager.whoop5CmdWriteChar:
-                // EXPERIMENTAL WHOOP 5.0/MG: a 5/MG strap starts a session with the static CLIENT_HELLO
+                // WHOOP 5.0/MG: a 5/MG strap starts a session with the static CLIENT_HELLO
                 // frame, not the WHOOP4 confirmed-write bond. We write it UNacknowledged (it is a
                 // complete framed command), so the WHOOP4 didWriteValueFor bond+handshake path never
                 // fires for a 5/MG strap. Live HR/battery come from the standard profiles; this just
@@ -6896,7 +5157,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                     // rejects them with "Authentication is insufficient" until the connection is encrypted,
                     // and the old .withoutResponse write never triggered bonding, so it hung forever at
                     // "Finishing the secure pairing handshake…".
-                    log("WHOOP 5/MG: writing CLIENT_HELLO to fd4b0002 with response (to trigger bonding, experimental).")
+                    log("WHOOP 5/MG: writing CLIENT_HELLO to fd4b0002 with response (to trigger bonding).")
                     state.pairingHint = nil   // fresh attempt; clear any stale pairing-mode guidance
                     clientHelloWriteAt = Date()   // #1635: a hello is now outstanding
                     peripheral.writeValue(Data(hello), for: c, type: .withResponse)
@@ -6971,14 +5232,6 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
             // This one change repairs the pairing hint (streak>=2), the #747 give-up (5) AND the #52
             // stale-pin handoff below for non-English devices, which all key off this same flag.
             let insufficient = BLEManager.isInsufficientAuthError(error)
-            // Connection test mode: surface the failed-encrypt / "held by another central" hint as an
-            // upfront tagged line (the strap is still bonded to the official WHOOP app or a stale OS
-            // pairing, so the just-works bond is refused). Gated zero-cost; diagnostic only.
-            if TestCentre.active(.connection) {
-                state.append(log: insufficient
-                    ? "otherCentral bondWrite refused=insufficient (strap likely held by the WHOOP app or a stale pairing; cannot start a fresh encrypted bond)"
-                    : "otherCentral bondWrite failed=\(connErrorToken(error))", domain: .connection)
-            }
             // WHOOP 5/MG first connect: CoreBluetooth won't start a fresh just-works bond against a strap
             // still bonded to the official WHOOP app, so the CLIENT_HELLO .withResponse write fails with
             // "Encryption/Authentication is insufficient" and the link never authenticates. Surface
@@ -7031,7 +5284,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
             return
         }
 
-        // EXPERIMENTAL WHOOP 5.0/MG (issue #17): the CLIENT_HELLO is now a .withResponse write, so this
+        // WHOOP 5.0/MG (issue #17): the CLIENT_HELLO is now a .withResponse write, so this
         // fires once the strap acks it — after just-works bonding if the link needed authenticating.
         // Treat that as the link being established: mark bonded (which clears the "Finishing the secure
         // pairing handshake…" status) and re-subscribe the puffin notify chars + standard HR/battery,
@@ -7083,8 +5336,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                 autoReconnectPausedForBondLoop = false
                 bondLoopPausedAt = nil
                 noteGenuineBond(of: peripheral)   // #52: this strap bonds fine; clears any pin-refusal streak
-                emitConnectionBondState("encryptedBond family=whoop5 (CLIENT_HELLO acked)")
-                log("WHOOP 5/MG: CLIENT_HELLO acked — link established; subscribing notify chars (experimental).")
+                log("WHOOP 5/MG: CLIENT_HELLO acked — link established; subscribing notify chars (best-effort).")
                 // #1883: Apple has no link-encryption state to verify the bond against. A completion
                 // faster than one connection interval did not come from the strap — that is the
                 // signature of #1635's false bond. Log it as UNVERIFIED without changing behavior,
@@ -7102,7 +5354,6 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                 // never-bonded detector on a bond that never lapsed. See `ClientHelloOutcome.HelloAck`.
                 state.encryptedBond = true
                 noteGenuineBond(of: peripheral)
-                emitConnectionBondState("encryptedBond family=whoop5 (CLIENT_HELLO acked, re-entered link)")
                 log("WHOOP 5/MG: CLIENT_HELLO acked again on a re-entered link — encrypted bond restored.")
                 // The #1883 timing tell still applies: a re-entered link is no more able to verify the
                 // completion came from the strap than the first one was, and dropping the line here would
@@ -7144,8 +5395,6 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                 state.historyReady = true       // and the sync controls, which must not offer what it declines
                 log("WHOOP 5/MG: connect handshake done — backfill unblocked")
                 noteRebootReconnectIfNeeded()
-                // Re-apply the Broadcast-HR device-config flag if the user opted in (#181).
-                if PuffinExperiment.broadcastHrEnabled { setBroadcastHr(true) }
                 // Clock the strap BEFORE history: an un-clocked WHOOP 5 discards sensor data ("RTC
                 // timestamp … is invalid; not saving data to flash") and history offloads "succeed"
                 // with metadata only. Same 8-byte payload as the WHOOP4 handshake, puffin-framed;
@@ -7188,14 +5437,12 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
             state.encryptedBond = true   // WHOOP 4 confirmed-write bond is always genuine — #69
             bondedAt = Date()            // #617: start the bond→drop stopwatch for the bond-loop detector
             noteGenuineBond(of: peripheral)   // #52: this strap bonds fine; clears any pin-refusal streak
-            emitConnectionBondState("encryptedBond family=whoop4 (confirmed write acked)")
             log("BONDED (confirmed write acknowledged) — custom channels should now flow")
         case .reprove:
             // didConnect re-entered with no disconnect before it (a Bluetooth power cycle) and cleared the
             // flag; this ack is the same proof the first bond recorded. See `Whoop4BondAck`.
             state.encryptedBond = true
             noteGenuineBond(of: peripheral)
-            emitConnectionBondState("encryptedBond family=whoop4 (confirmed write acked, re-entered link)")
             log("BONDED again (confirmed write acknowledged on a re-entered link)")
         case .alreadyProven:
             break
@@ -7232,8 +5479,6 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
         tail.append { m in m.requestConnectSyncAfterClockExchange() }
         startBackfillTimer()   // re-offload the type-47 store every backfillIntervalSeconds
         startKeepAlive()       // always-ping: re-arm realtime, poll battery, watchdog the link
-        // WHOOP 4's broadcast mode is link/runtime state, so restore an opted-in mode after reconnect.
-        if PuffinExperiment.broadcastHrEnabled { setBroadcastHr(true) }
         enableLiveNotifications(reason: "post-bond")   // includes 0x2A37 standard HR — the fallback path
         // #927: RE-DERIVE the want at arm time (same reasoning as the 5/MG branch above): a reconnect
         // outside the overnight window must not arm the flood from a stale precomputed `wantsRealtime`
@@ -7542,7 +5787,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
             // on hardware, so 5/MG behaviour is byte-identical to before + the new diagnostic lines.
             if feedsSync { strapNewestTs = newest }   // feeds the liveness watchdog
             // #928: flag an implausibly FUTURE "newest" (strap clock set ahead) right where it lands, so a
-            // Test Centre export shows WHY auto-continue refused to trust the range.
+            // the strap-log export shows WHY auto-continue refused to trust the range.
             let wallNowForSkew = Int(Date().timeIntervalSince1970)
             if newest > wallNowForSkew + BackfillContinuation.defaultFutureSkewSeconds {
                 log("Strap newest banked record reads \((newest - wallNowForSkew) / 3600)h AHEAD of the wall clock (implausible; strap clock set in the future, #928). Auto-continue will not trust this range.")
@@ -7612,14 +5857,6 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                     }
                 }
             }
-            // Connection test mode: promote the CLOCK-DRIFT picture to one upfront tagged line (#767/#754).
-            if TestCentre.active(.connection) {
-                let line = ConnectionTrace.clockDriftLine(
-                    oldestUnix: (oldest.map { $0 < newest } ?? false) ? oldest : nil,
-                    newestUnix: newest,
-                    wallNowUnix: Int(Date().timeIntervalSince1970))
-                state.append(log: line, domain: .connection)
-            }
         }
     }
 
@@ -7645,12 +5882,12 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
         switch characteristic.uuid {
         case BLEManager.heartRateChar:
             parseStandardHR(bytes)
-            // EXPERIMENTAL WHOOP 5.0/MG: there is no confirmed-write bond for a 5/MG strap, so once
+            // WHOOP 5.0/MG: there is no confirmed-write bond for a 5/MG strap, so once
             // live HR actually streams over the standard profile we treat the link as established —
             // otherwise the UI sits on "Connecting…" forever even though data is flowing (issue #8).
             if selectedModel.deviceFamily == .whoop5, !state.bonded {
                 state.bonded = true
-                log("WHOOP 5/MG: live HR streaming — marking the link established (experimental).")
+                log("WHOOP 5/MG: live HR streaming — marking the link established (best-effort).")
                 // #1635: a 5/MG has no confirmed-write handshake, so the keep-alive (and with it the
                 // liveness watchdog) is started HERE, on the bonded transition, exactly as the Kotlin twin
                 // does. The other two start sites are post-bond, which a suppressed strap never reaches —
@@ -7768,49 +6005,11 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                 // extractors, clock correlation, and the data-range reply below), and this change does
                 // not claim "every frame consumer".
                 //
-                // Of the probe replies dispatched here, these verify before reading a field, inside
-                // their own decoder: the feature-flag probe and the device-config READ probe (both
-                // through `verifyFrame` in WhoopProtocol), the R22 read-back and the ECG/Broadcast-HR
-                // gate READ-BACKS (through the same probe parser), and the 5/MG ECG probe.
-                //
-                // These do NOT, and stay that way for now — none drives live state or the offload:
-                //   • the extended-battery probe (#592) and the body-location probe (#690): each reads
-                //     the reply's bytes, states a finding about the strap in the Devices dialog, and
-                //     persists its payload hex to UserDefaults for the next capture diff;
-                //   • the WRITE-ACK branches (R22 disable, ECG gate, Broadcast-HR gate), which read a
-                //     result code straight out of the frame for their transcripts.
-                // The exposure is a diagnostic that asserts something the strap never said — a real
-                // violation of "a diagnostic may only assert what it can attribute", but a reading, not
-                // a data path. Hardening them is a scope decision, not this change's.
-                //
-                // #592: the read-only extended-battery probe's COMMAND_RESPONSE — format + publish it for the
-                // Devices dialog (raw hex + payload triage + capture diff). Sibling of the #451 dump below.
-                if frame.count > 6, frame[6] == WhoopCommand.getExtendedBatteryInfo.rawValue {
-                    handleExtendedBatteryProbeResponse(frame, isWhoop5: false)
-                }
-                // #690: the read-only body-location probe's COMMAND_RESPONSE (in-flight-guarded inside).
-                if frame.count > 6, frame[6] == WhoopCommand.getBodyLocationAndStatus.rawValue {
-                    handleBodyLocationProbeResponse(frame, isWhoop5: false)
-                }
-                // #761: a reply to the read-only feature-flag enumeration (117/118) — in-flight-guarded
-                // inside, so this is a byte compare on every other frame.
-                if frame.count > 6, frame[6] == WhoopCommand.startFeatureFlagKeyExchange.rawValue
-                    || frame[6] == WhoopCommand.sendNextFeatureFlag.rawValue {
-                    handleFeatureFlagProbeResponse(frame, isWhoop5: false)
-                }
-                // #103: a reply to the read-only device-config READ probe (121/128) — in-flight-guarded
-                // inside, so this is a byte compare on every other frame. The COMMAND_RESPONSE type gate
-                // (@4 on 4.0) is checked HERE as well as in the parser: a data frame that happens to
-                // carry 121/128 at the cmd offset would otherwise abort a live walk with an envelope
-                // failure instead of being ignored.
-                if frame.count > 6, frame[4] == 0x24, DeviceConfigReadProbe.isReadOnlyOpcode(frame[6]) {
-                    handleDeviceConfigProbeResponse(frame, isWhoop5: false)
-                }
                 // #695: WHOOP4 data-range reply — cmd byte @6. The 5/MG reply (puffin envelope, cmd @10) is
                 // handled in the 5/MG case below; both call handleDataRangeResponse so 5/MG now gets the same
                 // newest/oldest window (strapNewestTs / #547 backfill gate) + diagnostics it previously missed.
                 //
-                // GATED ON THE FULL VERDICT, unlike the probe replies above, because this one has OFFLOAD
+                // GATED ON THE FULL VERDICT because this one has OFFLOAD
                 // effect: the newest/oldest words it yields become the plausibility window every drained
                 // record is checked against (#547). A damaged reply that narrows that window makes the
                 // real records of the same sync fall through it — the section then persists nothing, and
@@ -7883,7 +6082,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                 }
             }
         default:
-            // EXPERIMENTAL WHOOP 5.0/MG puffin notify chars (fd4b0003/0004/0005/0007): reassemble with
+            // WHOOP 5.0/MG puffin notify chars (fd4b0003/0004/0005/0007): reassemble with
             // the family-aware reassembler and route through the family-aware FrameRouter so the UI
             // reflects arriving frames. The historical offload uses the WHOOP4 backfill machinery
             // (family-aware), and live puffin frames are now persisted too — see below. (Clock: the
@@ -7897,17 +6096,6 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                 router.noteReassemblerHeaderDrops(reassembler.headerChecksumDrops)
                 for frame in completedFrames {
                     let isOffload = backfilling && BLEManager.isOffloadFrame(frame, family: .whoop5)
-                    noteWhoop5R22Telemetry(frame, duringOffload: isOffload)   // #174 deep-data telemetry
-                    // Durable EVENT-frame log for deep-data research (#103) — BEFORE the offload
-                    // branch, so it sees both live events and their history replays (either path
-                    // may be the only one that delivers a given record). Single byte compare when
-                    // the frame is not an EVENT; no-op unless the capture toggle is on.
-                    puffinEventLog.appendIfEvent(frame: frame, char: characteristic.uuid)
-                    // Durable log of the big high-rate R22 deep buffers (type-0x2F ≥ 1 KB) for #423
-                    // reverse-engineering — its own file the bulk-capture eviction never churns.
-                    // BEFORE the offload branch so it catches the burst; no-op unless capture is on.
-                    puffinDeepBufferLog.appendIfDeepBuffer(frame: frame, char: characteristic.uuid, isOffload: isOffload)
-                    stopUnexpectedRealtimeImu(frame, isOffload: isOffload)
                     // #423: the queryable twin of that diagnostics line — persist the decoded 100 Hz 6-axis
                     if isOffload {
                         // Same policy as WHOOP4: historical offload frames are bulk sync traffic.
@@ -7927,63 +6115,9 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                         continue
                     }
                     router.handle(frame: frame)
-                    // The same split as the WHOOP 4.0 loop above, and for the same reasons: the probe
-                    // dispatches below branch on a raw opcode compare; the ones that verify do it inside
-                    // their own decoder, the extended-battery / body-location probes and the write-ack
-                    // branches do not, and are recorded there as a standing risk rather than hardened.
-                    // #592: a 5/MG extended-battery probe COMMAND_RESPONSE (puffin envelope: type @8, cmd
-                    // @10). Format + publish it for the Devices dialog, exactly like the 4.0 path above.
-                    if frame.count > 10, frame[8] == 0x24, frame[10] == WhoopCommand.getExtendedBatteryInfo.rawValue {
-                        handleExtendedBatteryProbeResponse(frame, isWhoop5: true)
-                    }
-                    // #690: a 5/MG body-location probe COMMAND_RESPONSE (puffin envelope: type @8, cmd @10).
-                    if frame.count > 10, frame[8] == 0x24, frame[10] == WhoopCommand.getBodyLocationAndStatus.rawValue {
-                        handleBodyLocationProbeResponse(frame, isWhoop5: true)
-                    }
-                    // #761: a 5/MG reply to the read-only feature-flag enumeration (117/118), same puffin
-                    // envelope offsets. In-flight-guarded inside.
-                    if frame.count > 10, frame[8] == 0x24,
-                       frame[10] == WhoopCommand.startFeatureFlagKeyExchange.rawValue
-                        || frame[10] == WhoopCommand.sendNextFeatureFlag.rawValue {
-                        handleFeatureFlagProbeResponse(frame, isWhoop5: true)
-                    }
-                    // #103: a 5/MG reply to the read-only device-config READ probe (121/128), same puffin
-                    // envelope offsets. In-flight-guarded inside.
-                    if frame.count > 10, frame[8] == 0x24,
-                       DeviceConfigReadProbe.isReadOnlyOpcode(frame[10]) {
-                        handleDeviceConfigProbeResponse(frame, isWhoop5: true)
-                    }
-                    // #174: a reply belonging to an R22 DISABLE run — either the SET_FF_VALUE(120) write ack
-                    // or the GET_FF_VALUE(128) read-back that verifies it. In-flight-guarded inside, so this
-                    // is a byte compare on every other frame. Note 128 is also matched by the read-probe
-                    // clause above; both handlers guard on their OWN run being live, so exactly one acts.
-                    if frame.count > 10, frame[8] == 0x24,
-                       frame[10] == WhoopCommand.setConfig.rawValue
-                        || frame[10] == WhoopCommand.getFeatureFlagValue.rawValue {
-                        handleR22DisableResponse(frame, isWhoop5: true)
-                    }
-                    // #891: a reply belonging to an ECG raw-data gate write — either the SET_DEVICE_CONFIG(119)
-                    // write ack (recorded, never the proof) or the GET_DEVICE_CONFIG_VALUE(121) read-back that
-                    // decides the verdict. Both handlers guard on ecgGateReport being live, so they no-op
-                    // outside a verification (and the 121 read-probe clause above no-ops too, its run not live).
-                    // #1061 shares the SAME opcodes for its Broadcast-HR write read-back; only one gate is ever
-                    // in flight (both are single-flight), and each handler no-ops unless its own report is live.
-                    if frame.count > 10, frame[8] == 0x24 {
-                        if frame[10] == WhoopCommand.setDeviceConfig.rawValue {
-                            handleEcgGateWriteAck(frame, cmdOff: 10)
-                            handleBroadcastHrGateWriteAck(frame, cmdOff: 10)
-                        } else if frame[10] == WhoopCommand.getDeviceConfigValue.rawValue {
-                            handleEcgGateReadBack(frame, isWhoop5: true)
-                            handleBroadcastHrGateReadBack(frame, isWhoop5: true)
-                        }
-                    }
                     // #695: a 5/MG GET_DATA_RANGE COMMAND_RESPONSE (puffin envelope: type @8, cmd @10). Feeds
                     // the SAME newest/oldest window + backfill gate + diagnostics as the 4.0 path above — this
                     // reply was previously ignored on 5/MG (the 4.0 handler keyed on frame[6]). cmdOff = 10.
-                    // MG ECG (Labrador) probe: settle each command's outcome and hunt for the packet type
-                    // the ECG records arrive under. `ecgProbeArmed` is false outside a user-initiated
-                    // run, so this costs one Bool read on every other frame.
-                    if ecgProbeArmed { noteEcgProbeFrame(frame) }
                     // Gated on the FULL verdict for the same reason as the 4.0 path: this reply sets the
                     // window the offload judges its records against. The verdict is taken here rather
                     // than threaded from the seam because the 5/MG loop hands the router raw bytes; a
@@ -8003,8 +6137,6 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                     // decoding HR a second time off the puffin stream stored a duplicate row per heartbeat
                     // at a slightly different second (strap-unix vs Mac-receive), inflating the sample
                     // store. 0x2A37 stays the single authoritative live HR/RR source for 5/MG.
-                    // Capture for protocol mapping (no-op unless the Settings toggle is on). PR #20.
-                    puffinRecorder.capture(frame: frame, char: characteristic.uuid)
                 }
             }
         }

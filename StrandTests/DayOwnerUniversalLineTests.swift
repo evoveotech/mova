@@ -3,7 +3,7 @@ import WhoopProtocol
 import WhoopStore
 @testable import Strand
 
-/// CAPTURE-B (#814/#799): the universal `dayOwner …` self-diagnostic line that rides EVERY Test Centre
+/// CAPTURE-B (#814/#799): the universal `dayOwner …` self-diagnostic line that rides EVERY strap-log
 /// export. The export parser depends on the EXACT shape, so these tests pin the verbatim format and the
 /// provenance resolution (imported:whoop > imported:apple > measured > none).
 final class DayOwnerUniversalLineTests: XCTestCase {

@@ -5,11 +5,11 @@ import XCTest
 /// type-0x2F offload frames. Live HR streams fine over 0x2A37, but every offload times out — and the old
 /// code surfaced the WHOOP-4 "strap went quiet" sync error and let the 120s liveness watchdog bounce the
 /// (healthy) link every ~2 min. Whoop5EmptyOffloadTracker counts CONSECUTIVE empty offloads so a sustained
-/// empty streak reads as "history sync experimental on 5.0" (not a sync error) and the bounce loop backs
+/// empty streak reads as "history sync limited on 5.0" (not a sync error) and the bounce loop backs
 /// off; any offload that banks real records clears the streak. Pure value type → no CoreBluetooth seam.
 final class Whoop5EmptyOffloadTrackerTests: XCTestCase {
 
-    // One empty offload must NOT flip to experimental — the first offload after connect can race the
+    // One empty offload must NOT flip to limited — the first offload after connect can race the
     // strap waking its flash, so a single empty cycle is noise.
     func testSingleEmptyOffloadStaysQuiet() {
         var t = Whoop5EmptyOffloadTracker()        // default threshold 2
@@ -18,9 +18,9 @@ final class Whoop5EmptyOffloadTrackerTests: XCTestCase {
         XCTAssertEqual(t.consecutiveEmpty, 1)
     }
 
-    // Two CONSECUTIVE empty offloads = the firmware genuinely isn't serving history ⇒ go experimental.
+    // Two CONSECUTIVE empty offloads = the firmware genuinely isn't serving history ⇒ go limited.
     // The return is true exactly on the crossing call so the caller logs/surfaces once.
-    func testTwoConsecutiveEmptyOffloadsGoExperimental() {
+    func testTwoConsecutiveEmptyOffloadsGoLimited() {
         var t = Whoop5EmptyOffloadTracker()
         XCTAssertFalse(t.recordOffload(bankedRecords: false))
         XCTAssertTrue(t.recordOffload(bankedRecords: false), "the crossing call reports true once")
@@ -28,20 +28,20 @@ final class Whoop5EmptyOffloadTrackerTests: XCTestCase {
         XCTAssertEqual(t.consecutiveEmpty, 2)
     }
 
-    // Once experimental, further empty offloads stay experimental but DON'T re-report the crossing (so the
+    // Once limited, further empty offloads stay limited but DON'T re-report the crossing (so the
     // honest note + bounce backoff don't re-log on every 60s timeout).
-    func testStaysExperimentalWithoutRecrossing() {
+    func testStaysLimitedWithoutRecrossing() {
         var t = Whoop5EmptyOffloadTracker()
         _ = t.recordOffload(bankedRecords: false)
         XCTAssertTrue(t.recordOffload(bankedRecords: false))
-        XCTAssertFalse(t.recordOffload(bankedRecords: false), "already experimental — don't re-cross")
+        XCTAssertFalse(t.recordOffload(bankedRecords: false), "already limited — don't re-cross")
         XCTAssertTrue(t.historyEmpty)
         XCTAssertEqual(t.consecutiveEmpty, 3)
     }
 
-    // A banking offload (real records handed over) clears the streak AND the experimental flag — the strap
+    // A banking offload (real records handed over) clears the streak AND the limited flag — the strap
     // started banking, so the home state must drop back to a normal sync immediately.
-    func testBankingOffloadClearsExperimental() {
+    func testBankingOffloadClearsLimited() {
         var t = Whoop5EmptyOffloadTracker()
         _ = t.recordOffload(bankedRecords: false)
         XCTAssertTrue(t.recordOffload(bankedRecords: false))
@@ -51,12 +51,12 @@ final class Whoop5EmptyOffloadTrackerTests: XCTestCase {
         XCTAssertEqual(t.consecutiveEmpty, 0)
     }
 
-    // After a banking offload clears the streak it takes the full threshold again to go experimental — a
-    // strap that banks intermittently never sticks on the experimental note.
+    // After a banking offload clears the streak it takes the full threshold again to go limited — a
+    // strap that banks intermittently never sticks on the limited note.
     func testRecoveryThenRequiresFullStreakAgain() {
         var t = Whoop5EmptyOffloadTracker()
         _ = t.recordOffload(bankedRecords: false)
-        _ = t.recordOffload(bankedRecords: false)        // now experimental
+        _ = t.recordOffload(bankedRecords: false)        // now limited
         _ = t.recordOffload(bankedRecords: true)         // recovered
         XCTAssertFalse(t.recordOffload(bankedRecords: false))
         XCTAssertFalse(t.historyEmpty, "one empty after recovery isn't enough")

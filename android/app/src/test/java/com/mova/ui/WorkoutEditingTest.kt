@@ -153,33 +153,6 @@ class WorkoutEditingTest {
     }
 
     @Test
-    fun dedupCrossSourceTrace_keptIsByteIdenticalAndNamesThePair() {
-        // The Workouts test-mode dedup twin must return the SAME kept list dedupCrossSource does, plus a
-        // decision line naming the kept vs dropped source. Mirrors the Swift dedup-trace parity test.
-        val live = richRow(1000, 4600, "Running", "whoop")
-        val hc = thinImport(1030, 4580, "Running", "health-connect")
-        val plain = WorkoutEditing.dedupCrossSource(listOf(live, hc))
-        val (kept, trace) = WorkoutEditing.dedupCrossSourceTrace(listOf(live, hc))
-        assertEquals(plain.map { it.source }, kept.map { it.source })
-        assertEquals(1, kept.size)
-        assertEquals("whoop", kept.first().source)
-        assertEquals(1, trace.size)
-        assertTrue(trace[0].contains("dedup sport=running"))
-        assertTrue(trace[0].contains("kept=strap"))
-        assertTrue(trace[0].contains("dropped=apple"))
-        assertFalse(trace.any { it.contains("\u2014") })
-    }
-
-    @Test
-    fun dedupCrossSourceTrace_emitsNothingForDistinctSessions() {
-        val run = richRow(1000, 4600, "Running", "whoop")
-        val lift = richRow(5000, 8600, "Strength Training", "whoop")
-        val (kept, trace) = WorkoutEditing.dedupCrossSourceTrace(listOf(run, lift))
-        assertEquals(2, kept.size)
-        assertTrue(trace.isEmpty())
-    }
-
-    @Test
     fun dedupCrossSource_keepsNonImportOnRichnessTie() {
         // Two equally-thin rows: a strap "manual" live row and a Health Connect import. Keep the strap one.
         val manual = thinImport(1000, 4600, "Walking", "manual")
@@ -232,22 +205,6 @@ class WorkoutEditingTest {
         assertEquals(2, out.size)
     }
 
-    @Test
-    fun dedupTrace_emitsDroppedShadowLineAndStaysByteIdentical() {
-        val manual = richRow(1000, 4600, "Strength Training", "manual")
-        val detected = row("my-whoop-mova", 900, 4800, "detected", "my-whoop-mova",
-            avgHr = 175, strain = 19.0)
-        val plain = WorkoutEditing.dedupCrossSource(listOf(detected, manual))
-        val (kept, trace) = WorkoutEditing.dedupCrossSourceTrace(listOf(detected, manual))
-        assertEquals(plain.map { it.source }, kept.map { it.source })
-        assertEquals(1, kept.size)
-        assertEquals("manual", kept.first().source)
-        assertTrue(trace.any { it.contains("detectedBout verdict=droppedShadow") })
-        assertTrue(trace.any { it.contains("overlapSource=manual") })
-        assertFalse(trace.any { it.contains("—") })
-    }
-
-    // MARK: - trace privacy (L5) + dedup label (L8)
 
     @Test
     fun traceSportKey_whitelistsCatalogAndFoldsFreeTextToCustom() {
@@ -261,25 +218,6 @@ class WorkoutEditingTest {
         assertNotEquals(WorkoutEditing.sportKey("Johns Birthday 5k"), WorkoutEditing.traceSportKey("Johns Birthday 5k"))
         // An off-catalogue WHOOP token also folds to custom (privacy-conservative).
         assertEquals("custom", WorkoutEditing.traceSportKey("TraditionalStrengthTraining"))
-    }
-
-    @Test
-    fun dedupTrace_labelsKeptDroppedOnSameStartSameSourcePair() {
-        // L8: two rows sharing startTs AND source but differing in richness. The OLD (startTs, source) tuple
-        // check could not tell which won; the label must follow the REAL keep rule (richer kept).
-        val rich = richRow(1000, 4600, "Running", "whoop") // richness high
-        // Same start AND source as `rich`, but poorer (energy only) - forces the tuple-collision case.
-        val thin = WorkoutRow(
-            deviceId = "my-whoop", startTs = 1000, endTs = 4600, sport = "Running", source = "whoop",
-            durationS = 3600.0, energyKcal = 590.0,
-        )
-        val (_, trace) = WorkoutEditing.dedupCrossSourceTrace(listOf(thin, rich))
-        assertEquals(1, trace.size)
-        val keptRich = WorkoutEditing.richness(rich)
-        val droppedRich = WorkoutEditing.richness(thin)
-        assertTrue(keptRich > droppedRich)
-        assertTrue(trace[0], trace[0].contains("kept=strap(richness=$keptRich)"))
-        assertTrue(trace[0], trace[0].contains("dropped=strap(richness=$droppedRich)"))
     }
 
     // MARK: - buildManualRow validation
@@ -652,8 +590,6 @@ class WorkoutEditingTest {
             val expected = naiveDedupCrossSource(rows)
             val actual = WorkoutEditing.dedupCrossSource(rows)
             assertEquals("bucketed dedup diverged from naive for input: $rows", expected, actual)
-            // The trace twin must return the exact same kept list the plain path does.
-            assertEquals(actual, WorkoutEditing.dedupCrossSourceTrace(rows).first)
         }
     }
 }

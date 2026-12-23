@@ -22,11 +22,11 @@ import WhoopStore
 //   • A cue that can't be delivered cleanly is DROPPED, never queued: a late buzz is a wrong buzz.
 //   • Ten minutes of continuous stale ends the session on its own — guarding a dead stream is a lie.
 
-/// UserDefaults keys for the Live Sessions beta gate (the Settings toggle + the Today entry point).
+/// UserDefaults keys for the Live Sessions gate (the Settings toggle + the Today entry point).
 enum LiveSessionPrefs {
-    /// Master switch for the whole entry. Default ON — the feature is BETA-labelled in-UI instead of
-    /// hidden; turning it off removes the Start-session control from the Liquid Today entirely.
-    static let betaKey = "mova.liveSessionsBeta"
+    /// Master switch for the whole entry. Default ON; turning it off removes the Start-session control
+    /// from the Liquid Today entirely. The stored key literal is pinned for existing installs.
+    static let enabledKey = "mova.liveSessionsBeta"
 }
 
 @MainActor

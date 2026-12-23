@@ -43,7 +43,7 @@ struct FusedRecordHost: View {
     }
 }
 
-// MARK: - Rhythm host (experimental beat-to-beat visualization)
+// MARK: - Rhythm host (opt-in beat-to-beat visualization)
 
 /// Loads the most recent banked night's R-R windows, runs the pure `RhythmScreener` over each
 /// still, resting window, and feeds `RhythmView` (which self-gates on its own consent before it

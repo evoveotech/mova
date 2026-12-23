@@ -36,7 +36,7 @@ public final class ProfileMerger {
     /** The eight syncable profile fields, in canonical document order. */
     public static final List<String> KNOWN_FIELDS = List.of(
             "dateOfBirth", "sex", "weightKg", "heightCm", "waistCm",
-            "hrMaxOverride", "hrZoneThresholds", "stepsManualCoefficient");
+            "hrMaxOverride", "hrZoneThresholds", "stepsManualCoefficient", "dayCycleMode");
 
     private ProfileMerger() {}
 

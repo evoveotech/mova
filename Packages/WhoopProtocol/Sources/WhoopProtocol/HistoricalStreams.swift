@@ -205,10 +205,10 @@ public func extractHistoricalStreams(_ parsed: [ParsedFrame],
                                      // paths — the gate then falls back to the absolute-only floor (unchanged).
                                      sessionOldestUnix: Int? = nil,
                                      sessionNewestUnix: Int? = nil,
-                                     // Opt-in "HR-from-PPG sub-lag interpolation" (Test Centre → Experimental
+                                     // Opt-in "HR-from-PPG sub-lag interpolation" (Research
                                      // algorithms, default false): threaded into the v26 PPG-HR estimator below.
                                      // The pure package can't read prefs, so the app-layer caller (Backfiller /
-                                     // archive replay) reads PuffinExperiment.ppgHrSubLagInterpEnabled and passes
+                                     // archive replay) reads PuffinFlags.ppgHrSubLagInterpEnabled and passes
                                      // it. Default false = byte-identical to today. Mirrors the Android arg.
                                      subLagInterp: Bool = false,
                                      // TEST SEAM (#547 gate's "now"): overrides the live-clock upper bound

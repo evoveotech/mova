@@ -326,7 +326,7 @@ enum DebugDataDiagnostics {
             // On a 5/MG the gap is maximal: V1's primary REM gate needs the raw resp channel that
             // hardware never emits, while V2 recovers respiration from R-R, so the funnel can report
             // ~46min REM against a 231min screen for the same night.
-            let screenStager = PuffinExperiment.experimentalSleepV2Enabled ? "V2" : "V1"
+            let screenStager = PuffinFlags.sleepStagerV2Enabled ? "V2" : "V1"
             var summary = rem.summary + " · funnel replays V1; screen staged by \(screenStager)"
             if screenStager != "V1" {
                 summary += " — totals can differ"
@@ -492,7 +492,7 @@ enum DebugDataDiagnostics {
         let on = d.bool(forKey: "behavior.smartAlarmEnabled")
         let mins = (d.object(forKey: "behavior.smartAlarmMinutes") as? Int) ?? 7 * 60
         lines.append("Enabled: \(on ? "yes" : "no") · set \(String(format: "%02d:%02d", mins / 60, mins % 60))")
-        // #3: model + the 5/MG experimental gate — a 5/MG firmware alarm is NOT armed unless Experimental is on.
+        // #3: model + the 5/MG opt-in gate — a 5/MG firmware alarm is NOT armed unless the flag is on.
         // (selectedWhoopModel stores the WhoopModel rawValue — "WHOOP 5.0 / MG" / "WHOOP 4.0" — not "whoop5".)
         // Same rule as the header above: parse through the enum, and ABSTAIN when nothing is known. This
         // defaulted to `whoop4.rawValue`, so an unknown family was reported as a WHOOP 4.0 — the very
@@ -500,12 +500,7 @@ enum DebugDataDiagnostics {
         // about the one case that matters. Three arms, mirroring the Kotlin `when`.
         switch WhoopModel(rawValue: d.string(forKey: "selectedWhoopModel") ?? "") {
         case .whoop5mg:
-            // Name the switch a reader can actually find. #2464 was filed because the Alarms copy sent a
-            // wearer to "Experimental" in Settings, which is neither where nor what the gate is; the copy
-            // and the refusal logs were corrected in #2484 / #2488 and this line was missed, so a wearer
-            // reading their own strap log was still sent hunting for the old name.
-            lines.append("Model: \(WhoopModel.whoop5mg.displayName) · Protocol probes (Test Centre): "
-                         + (PuffinExperiment.isEnabled ? "on" : "off → firmware alarm NOT armed"))
+            lines.append("Model: \(WhoopModel.whoop5mg.displayName) · firmware alarm: opt-in rev-4")
         case .whoop4:
             lines.append("Model: \(WhoopModel.whoop4.displayName)")
         case nil:
@@ -665,7 +660,7 @@ enum DebugDataDiagnostics {
     /// right; non-empty names the id that has them so the split is visible rather than inferred.
     ///
     /// Pure so the wording is unit-tested without a database, a strap, or a registry. Kotlin twin:
-    /// `com.mova.testcentre.orphanedSamplesLine`.
+    /// `com.mova.data.orphanedSamplesLine`.
     /// `otherLiveStrapIds` is the registered, non-archived device ids OTHER than the active one. It exists
     /// because the "not being read" wording was itself an over-assertion — the mirror image of the one it
     /// replaced. A wearer with TWO straps has nights owned by the other one, and `DayOwnerResolver` hands

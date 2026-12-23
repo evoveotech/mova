@@ -6,7 +6,7 @@ import java.util.Locale
 import java.util.TimeZone
 
 // ConnectionReadout.kt - Kotlin twin of ConnectionReadout.swift. Pure values + line formatters for the
-// Connection & Sync test mode: the clock-drift summary line (strap-reported banked-record range vs wall
+// Connection & Sync diagnostics: the clock-drift summary line (strap-reported banked-record range vs wall
 // clock with a future-date flag), the firmware-layout line, the no-cursor / trim sentinel line, and the
 // tagged-tail parsers for the three liveReadout ids. No state, no IO, no em-dashes. Byte-aligned with the
 // Swift line shapes so a shared report reads identically on either platform.
@@ -217,7 +217,7 @@ object ConnectionReadout {
      *  night(s).") back into its row count so the log sink can fold each session into the persisted
      *  ALL-TIME drained-rows tally. That summary is emitted UNCONDITIONALLY whenever rows landed (the
      *  #150 win-rate line), so the cumulative counter accrues on every session, not only while the
-     *  Connection test mode is on. null for any other line. Twin of the Swift parser. */
+     *  the Connection diagnostics gate is on. null for any other line. Twin of the Swift parser. */
     fun drainedRowsFromSummary(line: String): Int? {
         val marker = "session persisted "
         val i = line.indexOf(marker)
@@ -230,7 +230,7 @@ object ConnectionReadout {
 
     /** #987: the device-side clock value from the newest "Clock correlated: device=<d> wall=<w>" line, or
      *  null when no correlation happened this session. Parsed from the UNTAGGED log tail (correlation is
-     *  not a test-mode emitter). Twin of the Swift parser. */
+     *  not a domain-tagged emitter). Twin of the Swift parser. */
     fun clockCorrelatedDevice(logLines: List<String>): Long? {
         for (line in logLines.asReversed()) {
             if (line.contains("Clock correlated:")) return longField(line, "device=")
@@ -299,7 +299,7 @@ object ConnectionReadout {
         if (batteryPct != null && batteryPct >= RTC_ALREADY_CHARGED_PCT) {
             return lead +
                 "The strap is already charged, so charging again will not change this. Export a strap " +
-                "log from Test Centre so the clock exchange can be read."
+                "log from Settings so the clock exchange can be read."
         }
         return lead + "Charge the strap to 100% and reconnect so the clock latches."
     }

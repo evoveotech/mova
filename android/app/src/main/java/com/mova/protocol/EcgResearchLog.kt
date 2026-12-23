@@ -46,7 +46,7 @@ class EcgResearchLog(
 
     // ---- Row types ---------------------------------------------------------------------------------
 
-    /** An experimental command written to the strap (Phase 4 TX fields). */
+    /** An opt-in command written to the strap (Phase 4 TX fields). */
     data class TxRow(
         val monotonicMs: Long,
         val wallMs: Long,
@@ -76,7 +76,7 @@ class EcgResearchLog(
         val crcOk: Boolean? = null,
     )
 
-    /** The result of one allow-listed experimental command: outcome + timing + raw ack. */
+    /** The result of one allow-listed opt-in command: outcome + timing + raw ack. */
     data class CommandRow(
         val monotonicMs: Long,
         val wallMs: Long,

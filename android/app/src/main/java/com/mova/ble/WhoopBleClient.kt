@@ -34,35 +34,20 @@ import com.mova.data.StreamBatch
 import com.mova.data.StreamPersistence
 import com.mova.protocol.CommandNames
 import com.mova.protocol.Whoop5Ecg
-import com.mova.protocol.Whoop5EcgProbe
 import com.mova.protocol.Whoop5RawImu
-import com.mova.testcentre.ImuSessionFileStore
 import com.mova.data.WhoopRepository
 import com.mova.protocol.AlarmPayload
 import com.mova.protocol.DYN_ACCEL_STILL_THRESHOLD_G
-import com.mova.protocol.BackfillCaptureJsonl
 import com.mova.protocol.BackfillCaptureRecord
-import com.mova.protocol.BackfillCaptureSummary
 import com.mova.protocol.wireName
 import com.mova.protocol.CommandNumber
-import com.mova.protocol.FeatureFlagWriteGate
-import com.mova.protocol.R22DisableReport
 import com.mova.protocol.DeviceFamily
-import com.mova.protocol.DeviceConfigReadProbe
-import com.mova.protocol.DeviceConfigReadProbeReport
-import com.mova.protocol.DeviceConfigWriteGate
-import com.mova.protocol.BroadcastHrGateReport
-import com.mova.protocol.EcgRawDataGateReport
-import com.mova.protocol.FeatureFlagProbe
-import com.mova.protocol.FeatureFlagProbeReport
 import com.mova.protocol.Framing
 import com.mova.protocol.HapticClock
 import com.mova.protocol.Reassembler
 import com.mova.protocol.Whoop5Variant
-import com.mova.protocol.RebootProbeVariant
 import com.mova.protocol.Streams
 import com.mova.protocol.StandardHrContact
-import com.mova.protocol.Whoop5Config
 import com.mova.protocol.extractStreams
 import com.mova.protocol.WhoopGattServiceFamily
 import com.mova.protocol.whoopGattScanDecision
@@ -276,23 +261,18 @@ data class LiveState(
      *  bond or a fresh user-initiated connect. Parity with macOS LiveState.pairingHint (#78). The same
      *  text is mirrored into [statusNote] so the existing Live status surface shows it with no UI change. */
     val pairingHint: String? = null,
-    /** EXPERIMENTAL R22 telemetry (#174): how many of the 15 enable_r22 SET_CONFIG flags the strap has
+    /** Opt-in R22 telemetry (#174): how many of the 15 enable_r22 SET_CONFIG flags the strap has
      *  ACKed since the last "Send enable sequence" tap. 15 = the strap accepted the whole sequence (it
      *  returns a COMMAND_RESPONSE per flag — hardware-confirmed). Reset per attempt + per session.
      *  Twin of macOS LiveState.r22FlagsAccepted. */
     val r22FlagsAccepted: Int = 0,
-    /** Count of type-0x2F records seen this session OUTSIDE our own history offload. #494 showed these are
-     *  historical-offload data (e.g. another BLE client pulling the strap's backlog over the shared notify
-     *  channel), NOT a separate live R22 stream — type-0x2F is only ever the historical offload. Kept as a
-     *  diagnostic counter, not a "deep stream unlocked" signal. Twin of macOS LiveState.deepPacketsThisSession. (#174) */
-    val deepPacketsThisSession: Int = 0,
     /** #580: TRUE when a connected WHOOP 5/MG is streaming live HR fine but its firmware hands over NO
      *  history offload (it acks SEND_HISTORICAL_DATA but emits zero type-0x2F frames). The home/Settings
-     *  surface then reads "connected, history sync experimental on 5.0" instead of a sync error, and the
+     *  surface then reads "connected, history sync limited on 5.0" instead of a sync error, and the
      *  120s liveness bounce backs off so a healthy link isn't disconnected/rescanned every ~2 min. Set
      *  once empty offloads are SUSTAINED; cleared on connect or once the strap banks real records. Twin of
-     *  macOS LiveState.historySyncExperimental. */
-    val historySyncExperimental: Boolean = false,
+     *  macOS LiveState.historySyncLimited. */
+    val historySyncLimited: Boolean = false,
     /** #689/#815: the strap's ring-buffer page backlog, sampled ONCE from the connect-time
      *  GET_DATA_RANGE reply and never re-polled mid-offload — the link is already firmware-paced, and
      *  #377 rules out re-polling for a readout. So this is a figure AT CONNECT, not a live one, and the
@@ -474,16 +454,6 @@ class RealGattOps(private val gatt: BluetoothGatt) : GattOps {
         gatt.setPreferredPhy(txPhy, rxPhy, phyOptions)
 }
 
-/** Foreground ground-truth diagnostics. Kept separate from [LiveState] so production UI/state stays clean. */
-data class GroundTruthImuStatus(
-    val sessionId: String? = null,
-    val requested: Boolean = false,
-    val packets: Long = 0,
-    val bytes: Long = 0,
-    val lastPacketAtMs: Long? = null,
-    val note: String = "Not started",
-)
-
 internal fun standardHrBufferReachedFlushThreshold(
     hrCount: Int,
     rrCount: Int,
@@ -522,11 +492,11 @@ class WhoopBleClient(
     /** Durable trim-cursor store for the offload safe-trim watermark (see [Backfiller]). */
     private val cursorStore: TrimCursorStore = PrefsTrimCursorStore(context),
     /**
-     * Opt-in switch for the EXPERIMENTAL WHOOP 5.0/MG ("puffin") protocol probes (default OFF).
+     * Opt-in switch for the WHOOP 5.0/MG ("puffin") protocol probes (default OFF).
      * Read fresh from SharedPreferences each connect so a Settings toggle takes effect on the next
-     * scan. Port of the macOS `PuffinExperiment` gate. NEVER consulted for WHOOP 4.0.
+     * scan. Port of the macOS `PuffinFlags` gate. NEVER consulted for WHOOP 4.0.
      */
-    private val puffinExperiment: PuffinExperiment = PuffinExperiment.from(context),
+    private val puffinExperiment: PuffinFlags = PuffinFlags.from(context),
     /**
      * Builds the [GattOps] indirection from a live [BluetoothGatt]. Production uses [RealGattOps];
      * unit tests inject a factory that returns a stub whose calls throw `DeadObjectException` to
@@ -666,7 +636,7 @@ class WhoopBleClient(
         private val DATA_NOTIFY_CHAR: UUID = UUID.fromString("61080005-8d6d-82b8-614a-1c8cb0f8dcc6")  // data (fragmented)
 
         val WHOOP5_SERVICE: UUID = UUID.fromString("fd4b0001-cce1-4033-93ce-002d5875f58a")
-        // WHOOP 5.0/MG command-write char — takes the static CLIENT_HELLO (EXPERIMENTAL).
+        // WHOOP 5.0/MG command-write char — takes the static CLIENT_HELLO (opt-in).
         val WHOOP5_CMD_WRITE_CHAR: UUID = UUID.fromString("fd4b0002-cce1-4033-93ce-002d5875f58a")
         // WHOOP 5.0/MG ("puffin") notify chars — realtime HR rides these as REALTIME_DATA frames, NOT
         // the standard 0x2A37 profile. They require an encrypted/bonded link, so they're subscribed
@@ -776,11 +746,6 @@ class WhoopBleClient(
             else -> BluetoothGatt.CONNECTION_PRIORITY_BALANCED
         }
 
-        /** Bounded 100 Hz work gets HIGH independently of the global experiment. A completed capture
-         * only holds it while an offload is actively repairing missing seconds. */
-        fun rawCaptureHighPriority(captureActive: Boolean, backfilling: Boolean, needsRepair: Boolean): Boolean =
-            captureActive || (backfilling && needsRepair)
-
         /**
          * The throughput summary for one offload burst (#1007), pure so it is testable without a BLE stack.
          *
@@ -861,7 +826,7 @@ class WhoopBleClient(
         fun idleThrottleActive(batteryPct: Int, charging: Boolean, thresholdPct: Int): Boolean =
             thresholdPct > 0 && !charging && batteryPct <= thresholdPct
 
-        /** #533: whether flipping an experimental link lever from [wasEnabled] to [nowEnabled] must RELEASE
+        /** #533: whether flipping an opt-in link lever from [wasEnabled] to [nowEnabled] must RELEASE
          *  what it changed. Shared by BOTH levers — the connection-priority escalation and the 2M PHY
          *  preference — hence the neutral name; each applies its own release.
          *
@@ -915,7 +880,7 @@ class WhoopBleClient(
 
         /** #battery: pure periodic-offload interval for a 5/MG whose history is known-empty, unit-testable
          *  without a BLE stack. Stretches to the low-battery floor (45 min) regardless of battery %, because
-         *  an experimental-history 5/MG banks nothing per pass. Stacks with the BackfillPolicy empty-backoff
+         *  a limited-history 5/MG banks nothing per pass. Stacks with the BackfillPolicy empty-backoff
          *  (which engages one cycle later, at 3 empties). Twin of iOS `BLEManager.whoop5EmptyHistoryBackfillInterval`. */
         fun whoop5EmptyHistoryBackfillIntervalMs(baseMs: Long, lowBatteryMs: Long, historyEmpty: Boolean): Long =
             if (historyEmpty) maxOf(baseMs, lowBatteryMs) else baseMs
@@ -1021,18 +986,6 @@ class WhoopBleClient(
          *  history anyway (real hardware sometimes swallows the first range query, #78 fork). */
         private const val DATA_RANGE_GATE_MS = 2_000L
 
-        /** #1635: how long the unbonded probe listens for a COMMAND_RESPONSE to its GET_CLOCK.
-         *  Generous next to [DATA_RANGE_GATE_MS] on purpose — a strap that has never held a session may be
-         *  slower than one mid-sync, and the cost of waiting is a few seconds on a link that is already
-         *  stable, while the cost of asking too early is a false "does not answer" that closes #1635 the
-         *  wrong way. */
-        private const val UNBONDED_PROBE_REPLY_WAIT_MS = 8_000L
-
-        /** #1635: how long the probe waits between checks while the unbonded DIS chain is still running. */
-        private const val UNBONDED_PROBE_DEFER_MS = 1_000L
-
-        /** 5/MG zero-frame retry: pause before re-requesting history when a session timed out having
-         *  produced nothing (the first request after connect can go entirely unanswered). */
         private const val WHOOP5_HISTORY_RETRY_DELAY_MS = 700L
         /** Debounce between a committed backfill chunk and the on-device scoring pass it schedules. */
         private const val POST_BACKFILL_ANALYZE_DELAY_MS = 1_500L
@@ -1174,48 +1127,8 @@ class WhoopBleClient(
                 "3. Open Settings > Bluetooth, find your WHOOP, and choose Forget This Device. " +
                 "Then come back and tap Connect."
 
-        /** 5/MG raw-capture file (app filesDir; shared via Settings → "Share 5/MG capture"). */
-        const val WHOOP5_CAPTURE_FILE = "whoop5-backfill-capture.jsonl"
-        const val WHOOP5_EVENT_LOG_FILE = "whoop5-events.jsonl"
-        // EVENT frames are ~40–120 B of hex each, a few KB per day of wear — 5 MB is years.
-        private const val WHOOP5_EVENT_LOG_MAX_BYTES = 5L * 1024 * 1024
-
-        /** #1121 detailed-capture: opt-in rolling mirror of the strap log to an on-device file (adb-like,
-         *  but no computer). Shared via Test Centre → "Share captured log". */
-        const val CAPTURE_LOG_FILE = "mova-capture-log.txt"
-        // ~8 MB current + one rolled generation (.1) ≈ a full day even through heavy offload bursts.
-        private const val CAPTURE_LOG_MAX_BYTES = 8L * 1024 * 1024
-
-        /** High-rate R22 deep-buffer research log (#423) — the big type-0x2F buffers (1244/2140 B) that
-         *  carry tens-of-Hz motion/optical, kept raw in their own file so they survive long enough to
-         *  reverse. The 2140-B buffers are ~4.3 KB of hex and arrive in bursts, so a bigger cap than the
-         *  EVENT log: 60 MB live (~a few hours of accumulated bursts), rotation bounds disk at ~120 MB. */
-        const val WHOOP5_DEEPBUFFER_FILE = "whoop5-deepbuffers.jsonl"
-        private const val WHOOP5_DEEPBUFFER_MAX_BYTES = 60L * 1024 * 1024
-
-        /** WHOOP 5/MG inner-record type byte for EVENT frames (type 48). The inner record starts at
-         *  offset 8 ([type][seq][cmd][data…]) — the SAME position [isOffloadFrame]/R22-telemetry index
-         *  and the Interpreter reads the canonical type name from. */
-        const val WHOOP5_EVENT_TYPE = 0x30
         private const val WHOOP5_INNER_RECORD_OFFSET = 8
 
-        /**
-         * Pure predicate: is [frame] a WHOOP 5/MG EVENT (type 48 / 0x30) frame? A reassembled frame's
-         * inner-record type byte sits at offset 8, so this needs `size > 8` before indexing. Extracted
-         * from [writeWhoop5EventLogIfEvent] so the offset-8 magic number is unit-testable without a strap
-         * (BLE paths otherwise have no test). Byte-identical to the Swift twin `PuffinEventLog.isEventFrame`.
-         */
-        fun isWhoop5EventFrame(frame: ByteArray): Boolean =
-            frame.size > WHOOP5_INNER_RECORD_OFFSET &&
-                (frame[WHOOP5_INNER_RECORD_OFFSET].toInt() and 0xFF) == WHOOP5_EVENT_TYPE
-        /** Rotation threshold (~10 MB) and absolute per-file line cap (a full overnight offload is
-         *  ~28k frames; 40k leaves headroom — his fork's 20k truncated real sessions, #78 fork). */
-        private const val WHOOP5_CAPTURE_MAX_BYTES = 10L * 1024 * 1024
-        private const val WHOOP5_CAPTURE_MAX_LINES = 40_000
-
-        /** Live-gesture freshness window (seconds). A DOUBLE_TAP / WRIST_* event only updates live state
-         *  if its event_timestamp is within this of wall-now, so a *replayed historical* gesture during a
-         *  backfill offload is ignored. Port of Swift FrameRouter.liveGestureWindowSeconds (#69). */
         private const val LIVE_GESTURE_WINDOW_SECONDS = 45L
 
         // MARK: Live-stream keep-alive (port of BLEManager.keepAlive*). The WHOOP firmware lets the
@@ -1443,9 +1356,9 @@ class WhoopBleClient(
                 backfilling = false, syncChunksThisSession = 0, charging = null,
                 // Stale firmware/layout readouts must not outlive the dropped link.
                 strapFirmware = null, historyLayoutVersion = null,
-                // #580: the 5/MG "history experimental" note is per-link — a fresh connect re-derives it
+                // #580: the 5/MG "history limited" note is per-link — a fresh connect re-derives it
                 // from the next offload, so it must not outlive the dropped link.
-                historySyncExperimental = false,
+                historySyncLimited = false,
                 // #689/#815: the backlog sample is "at connect" by definition, so it must not survive the
                 // link it was taken on — a stale figure under a fresh connection would be a plain lie.
                 pagesBehindAtConnect = null,
@@ -1504,7 +1417,7 @@ class WhoopBleClient(
                 packSocPct = null,
             )
 
-        /** #1466: did this offload hand over anything at all? Acked chunks, persisted rows, or deep packets.
+        /** #1466: did this offload hand over anything at all? Acked chunks or persisted rows.
          *
          *  Deliberately NOT a frame count, and deliberately NOT the neighbouring [bankedThisOffload] used by
          *  the 5/MG empty-offload tracker — that one counts offload FRAMES, and a stalled session still
@@ -1512,8 +1425,8 @@ class WhoopBleClient(
          *  ZERO rows. Reusing it here would silence the "strap went quiet" banner on exactly the sessions it
          *  exists for. Twin of the Swift `offloadBankedAnything`; both platforms must answer this the same
          *  way or one of them goes quiet on a real stall. */
-        fun offloadBankedAnything(chunks: Int, rows: Int, deepPackets: Int): Boolean =
-            chunks > 0 || rows > 0 || deepPackets > 0
+        fun offloadBankedAnything(chunks: Int, rows: Int): Boolean =
+            chunks > 0 || rows > 0
 
         /** #1466: the banner (if any) for an offload that ended on the idle TIMEOUT rather than
          *  HISTORY_COMPLETE, for a non-5/MG strap. Pure so the decision is unit-testable — the surrounding
@@ -1575,182 +1488,9 @@ class WhoopBleClient(
         // #286 follow-up: delegate to the pure, twin-tested com.mova.protocol.DataRange (byte-identical Swift).
         fun dataRangeOldestUnix(frame: ByteArray): Long? = com.mova.protocol.DataRange.oldestUnix(frame)
 
-        /** #364 auto-continue cap: consecutive immediate re-kicks per connection before falling back to
-         *  the 900s periodic timer. Guards 1-3 in [shouldAutoContinue] (healthy link, genuine backlog,
-         *  advancing trim, plus the #928/#1012 future-clock exclusion) already stop the pathological cases;
-         *  this cap is only the backstop against a strap that advances its trim but never advances OUR
-         *  frontier (a data-shape spin). #533: at 6, a WELL-BEHAVED deep backlog hit the cap and got
-         *  throttled to the 15-min floor mid-drain (~9s bursts, 15-20 min apart, 95% waiting), so recent
-         *  nights landed hours after waking (which surfaced as a false sleep-detection bug in #515). Raised
-         *  so a typical deep backlog drains in ONE connection: 24 productive passes (~10-15s each) ≈ a few
-         *  minutes of back-to-back draining; the ~24-min backstop only ever bites the rare data-shape spin.
-         *  Mirrors Swift BackfillContinuation.defaultMaxAutoContinues. TUNABLE — needs on-strap validation. */
-        /** #592: sentinel value of [extendedBatteryProbe] between sending the probe and its reply landing. */
-        const val WAITING_EXTENDED_BATTERY_PROBE = "__waiting__"
-
-        /** #592: how long to wait for a probe COMMAND_RESPONSE before treating silence as "no reply". */
-        const val EXTENDED_BATTERY_PROBE_TIMEOUT_MS = 8_000L
-
-        /** #592: persisted previous extended-battery payload hex, so a new capture can diff against it. */
-        private const val KEY_592_PREV_PAYLOAD = "mova.592.prevPayload"
-
-        /**
-         * #592: format a GET_EXTENDED_BATTERY_INFO COMMAND_RESPONSE into a clean, readable, copyable report
-         * (verdict, full raw hex, an offset-labelled payload hex grid, the decoded voltage, and a per-byte
-         * diff vs [prevPayloadHex]). Pure + deterministic so it's unit-tested without a strap. Returns the
-         * display text and the payload hex to persist for the next capture's diff (null when there's no
-         * decodable payload). [cmdOff] is the response-command byte offset (6 on WHOOP4, 10 on 5/MG); the
-         * 4-byte CRC32 trailer both families carry is excluded from the payload.
-         */
-        internal fun formatExtendedBatteryProbe(
-            frame: ByteArray,
-            cmdOff: Int,
-            isWhoop5: Boolean,
-            prevPayloadHex: String?,
-        ): Pair<String, String?> {
-            val fam = if (isWhoop5) "WHOOP 5/MG" else "WHOOP 4.0"
-            val payStart = cmdOff + 1
-            val payEnd = frame.size - 4
-            val hasPayload = payEnd > payStart
-            val pay = if (hasPayload) frame.copyOfRange(payStart, payEnd) else ByteArray(0)
-
-            // 5/MG replies carry an explicit result code @12 (0 FAILURE / 1 SUCCESS / 2 PENDING /
-            // 3 UNSUPPORTED — 3 is the MG's hardware-confirmed rejection code, #48).
-            val resultCode = if (isWhoop5 && frame.size > 12) frame[12].toInt() and 0xFF else null
-            val resultLabel = when (resultCode) {
-                0 -> "FAILURE"; 1 -> "SUCCESS"; 2 -> "PENDING"; 3 -> "UNSUPPORTED"
-                null -> null; else -> "result$resultCode"
-            }
-            val verdict = when {
-                resultCode == 3 -> "opcode 98 REJECTED by firmware (UNSUPPORTED) — evidence for the decompile's 87"
-                hasPayload -> "opcode 98 ACCEPTED — ${pay.size}-byte payload"
-                else -> "opcode 98 answered with a bare stub — ambiguous"
-            }
-
-            val sb = StringBuilder()
-            sb.append("#592 EXTENDED-BATTERY PROBE — ").append(fam).append('\n')
-            sb.append("Verdict: ").append(verdict).append('\n')
-            if (resultLabel != null) sb.append("Result code @12: ").append(resultLabel).append('(').append(resultCode).append(")\n")
-            // Full raw hex on ONE line so it copies cleanly for sharing.
-            sb.append("\nRaw frame (").append(frame.size).append(" B):\n")
-            sb.append(frame.joinToString("") { "%02x".format(it) }).append('\n')
-
-            var payloadHex: String? = null
-            if (hasPayload) {
-                payloadHex = pay.joinToString("") { "%02x".format(it) }
-                sb.append("\nPayload (").append(pay.size).append(" B, CRC excluded):\n")
-                sb.append(hexGrid(pay))
-                // MOVA's decoder reads the pack voltage at payload bytes 7..8 (LE) — but that offset is only
-                // confirmed on WHOOP 4.0 (the 5/MG response to 98 is an undecoded stub, #592), so DON'T print
-                // a decoded voltage for 5/MG where it'd be a guess presented as fact; the raw grid stands.
-                if (!isWhoop5 && pay.size >= 9) {
-                    val mv = (pay[7].toInt() and 0xFF) or ((pay[8].toInt() and 0xFF) shl 8)
-                    sb.append("\nVoltage: ").append("%.2f V".format(java.util.Locale.US, mv / 1000.0))
-                        .append("  (mV=").append(mv).append(" @07) — the field MOVA already reads\n")
-                }
-                // Per-byte diff vs the previous capture — the field-mapping signal.
-                sb.append('\n')
-                if (prevPayloadHex != null && prevPayloadHex.length == payloadHex.length) {
-                    val prev = prevPayloadHex.chunked(2).map { it.toInt(16) }
-                    val deltas = StringBuilder()
-                    for (i in pay.indices) {
-                        val a = prev[i]
-                        val b = pay[i].toInt() and 0xFF
-                        if (a != b) deltas.append(" @%02d:%02x→%02x".format(i, a, b))
-                    }
-                    if (deltas.isEmpty()) {
-                        sb.append("Δ vs previous capture: identical — re-probe at a different % / after wear to expose the fields")
-                    } else {
-                        sb.append("Δ vs previous capture:").append(deltas).append('\n')
-                        sb.append("(a byte tracking battery % = SoC/capacity; drifting with wear = temperature; only ever climbing = cycle count)")
-                    }
-                } else {
-                    sb.append("Δ vs previous capture: first capture — probe again at another battery % to diff")
-                }
-            } else {
-                sb.append("\nNo payload beyond the command byte (bare stub) — no data over the battery event; ")
-                sb.append("opcode 98 may be an unknown-command ack on this firmware")
-            }
-            return sb.toString() to payloadHex
-        }
-
-        /** Offset-labelled hex grid, 8 bytes per row ("  @00  0d 01 …"), for the #592 payload dump. */
-        private fun hexGrid(bytes: ByteArray): String {
-            val sb = StringBuilder()
-            var i = 0
-            while (i < bytes.size) {
-                sb.append("  @%02d ".format(i))
-                var j = i
-                while (j < minOf(i + 8, bytes.size)) {
-                    sb.append(" %02x".format(bytes[j]))
-                    j++
-                }
-                sb.append('\n')
-                i += 8
-            }
-            return sb.toString()
-        }
-
-        /** #690: sentinel value of [bodyLocationProbe] between sending the probe and its reply landing. */
-        const val WAITING_BODY_LOCATION_PROBE = "__waiting__"
-
-        /** #690: how long to wait for a body-location COMMAND_RESPONSE before treating silence as "no reply". */
-        const val BODY_LOCATION_PROBE_TIMEOUT_MS = 8_000L
-
-        /** #690: persisted previous body-location payload hex, so a new capture can diff against it. */
-        private const val KEY_690_PREV_PAYLOAD = "mova.690.prevPayload"
-
-        /** Sentinel value of [batteryPackProbe] between sending the cmd-151 probe and its reply landing. */
-        const val WAITING_BATTERY_PACK_PROBE = "__waiting__"
-
-        /** How long to wait for a cmd-151 COMMAND_RESPONSE before treating the silence as "no reply".
-         *  Same window as the #690 probe — long enough to ride out a mid-flight sync, short enough that
-         *  the dialog does not hang. */
-        const val BATTERY_PACK_PROBE_TIMEOUT_MS = 8_000L
-
-        /** #2338: how long the read-only advertising-name probe waits before calling silence a result. */
-        const val ADVERTISING_NAME_PROBE_TIMEOUT_MS = 8_000L
-
-        /** #2338: how long opcode 140 stays admitted after a confirmed rename write. Short on purpose:
-         *  the frame is queued immediately, so this only has to cover the write queue's drain, and a
-         *  window that outlived the send would widen what a default install can form. */
         const val ADVERTISING_NAME_WRITE_WINDOW_MS = 3_000L
 
-        /** In-flight sentinel for the #2338 probe. The 5/MG allow-list admits opcode 141 ONLY while this
-         *  is in place, so a default install can never form those bytes. */
-        const val WAITING_ADVERTISING_NAME_PROBE = "__waiting__"
 
-        /**
-         * Blank the pack's six address bytes inside the raw frame dump, leaving every other byte
-         * readable. [cmdOff] + 5 is the address offset the decoder uses; [decoded] gates the edit so a
-         * frame that did NOT decode keeps all of its bytes, offsets being the open question there.
-         */
-        internal fun maskPackAddrInDump(rawHex: String, cmdOff: Int, decoded: Boolean): String {
-            if (!decoded) return rawHex
-            val from = (cmdOff + 5) * 2
-            val to = from + 12
-            if (from < 0 || to > rawHex.length) return rawHex
-            return rawHex.substring(0, from) + "••••••••••••" + rawHex.substring(to)
-        }
-
-        /**
-         * Mask the pack's six address bytes inside the event-census `payload=` hex, and nothing else.
-         * Event 109 (the pushed pack record, see BatteryPackInfo) carries the pack's BT address at
-         * payload offset 5..10. `redactStrapLogPii` lifts an ASCII serial out of a hex run but has no
-         * rule that reaches a colon-less address, so without this the census publishes the address in
-         * every shared strap log. Same rule as [maskPackAddrInDump]: blanked only once `decodeEventFrame`
-         * has confirmed a present pack at the expected layout — for any other event, or an undecodable
-         * 109, the payload stays whole, because there the bytes ARE the evidence the census exists for.
-         */
-        internal fun maskPackAddrInEventPayload(payloadHex: String, frame: ByteArray): String {
-            if (frame.size <= 10 || (frame[10].toInt() and 0xFF) != com.mova.protocol.BatteryPackInfo.PACK_INFO_EVENT) return payloadHex
-            val info = com.mova.protocol.BatteryPackInfo.decodeEventFrame(frame)
-            if (info == null || !info.present) return payloadHex
-            val from = 5 * 2
-            val to = from + 12
-            if (to > payloadHex.length) return payloadHex
-            return payloadHex.substring(0, from) + "••••••••••••" + payloadHex.substring(to)
-        }
 
         /**
          * First and last octet of a pack's BT address, the rest masked — the same shape
@@ -1763,169 +1503,7 @@ class WhoopBleClient(
             return "${btAddr.take(2)}:••:••:••:••:${btAddr.takeLast(2)}"
         }
 
-        /**
-         * Format a cmd-151 COMMAND_RESPONSE into a readable report for the Devices dialog + strap log.
-         * Pure, so it is unit-testable without a strap. [cmdOff] is the response-command byte offset
-         * (10 on 5/MG; a WHOOP 4.0 has no pack command at all and is not expected to answer).
-         *
-         * Reports BOTH readings of the SoC word deliberately. The tenths-of-a-percent interpretation is
-         * an UNVALIDATED CANDIDATE re-derived from two captured frames, and the same raw value is
-         * equally consistent with mAh remaining; the committed "absent" vector is all zeros, so the pair
-         * confirms the present-flag discriminator and says nothing about the unit. Asserting one reading
-         * here would be a diagnostic claiming more than it can attribute, so the raw word is shown beside
-         * both and the operator settles it with a second capture at a different pack level.
-         */
-        internal fun formatBatteryPackProbe(frame: ByteArray, cmdOff: Int): String {
-            val sb = StringBuilder()
-            val info = com.mova.protocol.BatteryPackInfo.decode(frame, cmdOff)
-            sb.append("GET_BATTERY_PACK_INFO (151) response, ${frame.size} bytes, cmdOff=$cmdOff\n")
-            // The dump is the evidence, so it stays whole EXCEPT the six address bytes, and only once
-            // `decode` has confirmed the layout. `redactStrapLogPii` lifts the serial out of a hex run
-            // but has no rule that can reach a colon-less address, so without this the pack's MAC ships
-            // in both sinks even after scrubbing. Masked at a KNOWN offset only: when decode returned
-            // null the offsets are precisely what is in question, and blanking a guessed range there
-            // would destroy the evidence the operator opened this probe to read.
-            val rawHex = frame.joinToString("") { "%02x".format(it) }
-            sb.append("raw: ${maskPackAddrInDump(rawHex, cmdOff, info != null && info.present)}\n\n")
-            if (info == null) {
-                sb.append("DID NOT DECODE as a 151 SUCCESS response at this offset.\n")
-                sb.append("Either the reply is not a 151 response, or its result byte is not SUCCESS, or\n")
-                sb.append("the frame is shorter than the candidate layout needs. The raw hex above is the\n")
-                sb.append("evidence — the opcode may be right and the OFFSETS wrong.")
-                return sb.toString()
-            }
-            if (!info.present) {
-                sb.append("present = FALSE — the strap reports NO pack attached.\n")
-                sb.append("If a pack IS physically attached right now, the present-flag offset is wrong.")
-                return sb.toString()
-            }
-            sb.append("present = TRUE\n")
-            // logSafe + a masked address, NOT the raw pair. This report goes to the SHAREABLE strap log
-            // AND to a dialog with a copy button, and neither identifier survives contact with the
-            // scrubber: `redactStrapLogPii` keys the serial rule on a literal "WHOOP " prefix (a bare
-            // `serial  = BB5AP…` matches nothing) and keys the MAC rule on COLONS, which `btAddr`'s
-            // colon-less `joinToString("")` never produces. The pack-log line in
-            // `handleCommandResponse` already learned this and says so; a probe that prints them raw
-            // would walk both straight back out. Three characters tell two packs apart, and the first
-            // and last octet tell two addresses apart, which is all a diagnostic needs.
-            sb.append("serial  = ${com.mova.data.WhoopSerialIdentity.logSafe(info.serial)}\n")
-            sb.append("bt addr = ${maskPackBtAddr(info.btAddr)}\n")
-            // Read the SoC word straight from the frame rather than reconstructing it from the decoded
-            // Double — decode() already bounds-checked this offset when it returned present=true, and a
-            // float round-trip could land the raw value one off.
-            val rawWord = (frame[cmdOff + 27].toInt() and 0xFF) or ((frame[cmdOff + 28].toInt() and 0xFF) shl 8)
-            sb.append("SoC raw word = $rawWord\n")
-            sb.append("  read as tenths-of-a-percent: ${rawWord / 10.0}%\n")
-            sb.append("  read as-is (e.g. mAh):       $rawWord\n")
-            if (rawWord > 1000) {
-                sb.append("  NOTE raw > 1000, so it CANNOT be tenths of a percent — this is not SoC%.\n")
-            }
-            sb.append("\nCompare against the pack's actual level, then capture again at a clearly\n")
-            sb.append("different level: a reading that tracks the gauge and stays <= 1000 is SoC%.")
-            return sb.toString()
-        }
 
-        /** #761: sentinel value of [featureFlagProbe] while the read-only enumeration walk is running. */
-        const val WAITING_FEATURE_FLAG_PROBE = "__waiting__"
-
-        /** #761: per-step reply window. Each 118 is only sent after the previous reply lands, so this
-         *  bounds one round-trip, not the whole walk. */
-        const val FEATURE_FLAG_PROBE_TIMEOUT_MS = 8_000L
-
-        /** #103: sentinel value of [deviceConfigProbe] while the read-only VALUE probe is walking. */
-        const val WAITING_DEVICE_CONFIG_PROBE = "__waiting__"
-
-        /** #103: per-step reply window. Each read is only sent after the previous reply lands (or times
-         *  out), so this bounds one round-trip, not the whole plan. */
-        const val DEVICE_CONFIG_PROBE_TIMEOUT_MS = 8_000L
-
-        /**
-         * #690: format a GET_BODY_LOCATION_AND_STATUS (0x54) COMMAND_RESPONSE into a clean, readable,
-         * copyable report — verdict, full raw hex, an offset-labelled payload grid, the four decoded fields
-         * (revision / location + enum label / confidence / status), and a per-byte diff vs [prevPayloadHex].
-         * READ-ONLY: never changes wear detection, sleep gating, or scoring. Pure + deterministic so it's
-         * unit-tested without a strap. Byte-identical to the Swift [BodyLocationProbe.format]. [cmdOff] is the
-         * response-command byte offset (6 on WHOOP4, 10 on 5/MG); the 4-byte CRC32 trailer is excluded.
-         *
-         * Protocol facts (0x54, the 4-byte layout, the location enum) are RE'd from the WHOOP app and
-         * reimplemented here in MOVA's own code — facts, not copied expression (see README.md).
-         */
-        internal fun formatBodyLocationProbe(
-            frame: ByteArray,
-            cmdOff: Int,
-            isWhoop5: Boolean,
-            prevPayloadHex: String?,
-        ): Pair<String, String?> {
-            val fam = if (isWhoop5) "WHOOP 5/MG" else "WHOOP 4.0"
-            val payStart = cmdOff + 1
-            val payEnd = frame.size - 4
-            val hasPayload = payEnd > payStart
-            val pay = if (hasPayload) frame.copyOfRange(payStart, payEnd) else ByteArray(0)
-
-            val resultCode = if (isWhoop5 && frame.size > 12) frame[12].toInt() and 0xFF else null
-            val resultLabel = when (resultCode) {
-                0 -> "FAILURE"; 1 -> "SUCCESS"; 2 -> "PENDING"; 3 -> "UNSUPPORTED"
-                null -> null; else -> "result$resultCode"
-            }
-            val verdict = when {
-                resultCode == 3 -> "opcode 84 REJECTED by firmware (UNSUPPORTED)"
-                hasPayload -> "opcode 84 ACCEPTED — ${pay.size}-byte payload"
-                else -> "opcode 84 answered with a bare stub — ambiguous"
-            }
-
-            val sb = StringBuilder()
-            sb.append("#690 BODY-LOCATION PROBE — ").append(fam).append('\n')
-            sb.append("Verdict: ").append(verdict).append('\n')
-            if (resultLabel != null) sb.append("Result code @12: ").append(resultLabel).append('(').append(resultCode).append(")\n")
-            sb.append("\nRaw frame (").append(frame.size).append(" B):\n")
-            sb.append(frame.joinToString("") { "%02x".format(it) }).append('\n')
-
-            var payloadHex: String? = null
-            if (hasPayload) {
-                payloadHex = pay.joinToString("") { "%02x".format(it) }
-                sb.append("\nPayload (").append(pay.size).append(" B, CRC excluded):\n")
-                sb.append(hexGrid(pay))
-                // 4-byte revision/location/confidence/status record — decoded only on WHOOP4, where the
-                // inner payload starts at cmdOff+1. On 5/MG the puffin envelope inserts a result code @12
-                // (= pay[1]), so decoding here would mislabel the RESULT CODE as the location; until a real
-                // 5/MG capture maps the offset, 5/MG shows the raw grid only. Twin of Swift BodyLocationProbe.
-                if (!isWhoop5 && pay.size >= 4) {
-                    val revision = pay[0].toInt() and 0xFF
-                    val location = pay[1].toInt() and 0xFF
-                    val confidence = pay[2].toInt() and 0xFF
-                    val status = pay[3].toInt() and 0xFF
-                    sb.append("\nDecoded:\n")
-                    sb.append("  revision:   ").append(revision).append('\n')
-                    sb.append("  location:   ").append(location).append("  (").append(bodyLocationLabel(location)).append(")\n")
-                    sb.append("  confidence: ").append(confidence).append("  (raw)\n")
-                    sb.append("  status:     ").append(status).append("  (raw)\n")
-                } else if (!isWhoop5) {
-                    sb.append("\nPayload shorter than the 4-byte body-location record — fields kept raw only\n")
-                } else {
-                    sb.append("\n5/MG: the record's offset inside the puffin envelope is unconfirmed — NOT decoded (the raw grid above stands); a real capture is needed to map the fields\n")
-                }
-                sb.append('\n')
-                if (prevPayloadHex != null && prevPayloadHex.length == payloadHex.length) {
-                    val prev = prevPayloadHex.chunked(2).map { it.toInt(16) }
-                    val deltas = StringBuilder()
-                    for (i in pay.indices) {
-                        val a = prev[i]
-                        val b = pay[i].toInt() and 0xFF
-                        if (a != b) deltas.append(" @%02d:%02x→%02x".format(i, a, b))
-                    }
-                    if (deltas.isEmpty()) {
-                        sb.append("Δ vs previous capture: identical — re-probe after moving/re-seating the strap to expose the fields")
-                    } else {
-                        sb.append("Δ vs previous capture:").append(deltas)
-                    }
-                } else {
-                    sb.append("Δ vs previous capture: first capture — probe again in another position to diff")
-                }
-            } else {
-                sb.append("\nNo payload beyond the command byte (bare stub) — this reply carried no body-location data, which is not the same as the firmware having none (see the Verdict above)")
-            }
-            return sb.toString() to payloadHex
-        }
 
         /** #690: 0x54 location enum. Unknown/gap values (e.g. 6) fall through to a raw label so a reading is
          *  preserved, never crashes, and is never coerced to a known position. Twin of Swift's locationLabel. */
@@ -2149,11 +1727,6 @@ class WhoopBleClient(
     private val _state = MutableStateFlow(LiveState())
     val state: StateFlow<LiveState> = _state.asStateFlow()
 
-    private val _groundTruthImuStatus = MutableStateFlow(GroundTruthImuStatus())
-    val groundTruthImuStatus: StateFlow<GroundTruthImuStatus> = _groundTruthImuStatus.asStateFlow()
-
-    /** Monotonic event for the in-memory/exportable strap log. Test Centre panels collect it only while
-     * active and coalesce bursts, so a new tagged line refreshes its readout without mutating LiveState. */
     private val _logRevision = MutableStateFlow(0L)
     val logRevision: StateFlow<Long> = _logRevision.asStateFlow()
 
@@ -2200,71 +1773,8 @@ class WhoopBleClient(
      *  auto-connecting. Cleared at the start of each [scanForWhoops]. Empty/unused on the default path. */
     val discoveredWhoops: StateFlow<List<DiscoveredWhoop>> = _discoveredWhoops.asStateFlow()
 
-    // #592 extended-battery probe result text (raw hex + payload triage), null until a probe reply lands.
-    // Drives the Devices result dialog so a capture is readable/copyable without a full log export.
-    private val _extendedBatteryProbe = MutableStateFlow<String?>(null)
-    val extendedBatteryProbe: StateFlow<String?> = _extendedBatteryProbe.asStateFlow()
-
-    // #690: the body-location probe result (or the waiting sentinel), shown + copied in the Devices dialog.
-    private val _bodyLocationProbe = MutableStateFlow<String?>(null)
-    val bodyLocationProbe: StateFlow<String?> = _bodyLocationProbe.asStateFlow()
-
-    // The cmd-151 battery-pack probe result (or the waiting sentinel), shown + copied in the Devices
-    // dialog. Read-only diagnostic: it decodes nothing into live state and gates nothing.
-    private val _batteryPackProbe = MutableStateFlow<String?>(null)
-    val batteryPackProbe: StateFlow<String?> = _batteryPackProbe.asStateFlow()
-
-    /** #2338: the read-only GET_ADVERTISING_NAME(141) probe result, or the in-flight sentinel. Drives the
-     *  Devices dialog copy; null when no probe has run. */
-    private val _advertisingNameProbe = MutableStateFlow<String?>(null)
-    val advertisingNameProbe: StateFlow<String?> = _advertisingNameProbe.asStateFlow()
-
-    /** #2338: true only while a user-confirmed 5/MG rename write is actually in flight. The allow-list
-     *  admits opcode 140 on this alone, so a default install can never form those bytes, and the window
-     *  is closed again a few seconds later whatever the strap does. */
     @Volatile
     private var advertisingNameWriteArmed = false
-
-    // #761: the READ-ONLY feature-flag ENUMERATION report — the flag NAMES the strap's own firmware lists
-    // — or the waiting sentinel while the walk runs. Nothing is written to the strap to produce it.
-    private val _featureFlagProbe = MutableStateFlow<String?>(null)
-    val featureFlagProbe: StateFlow<String?> = _featureFlagProbe.asStateFlow()
-
-    /** The in-flight #761 report; null when no probe is running. Doubles as the [send] allowlist's
-     *  in-flight gate — 117/118 cannot leave the app unless this is non-null. */
-    private var featureFlagReport: FeatureFlagProbeReport? = null
-    /** Monotonic step counter so a late timeout from an earlier step can't cancel a live walk. */
-    private var featureFlagStep = 0
-    /** The opcode whose reply we are waiting for (117 or 118), null between steps. */
-    private var featureFlagAwaiting: Int? = null
-
-    // #103: the READ-ONLY device-config READ report — what 121/128 answer when asked for a key's VALUE —
-    // or the waiting sentinel while the plan runs. Nothing is written to the strap to produce it.
-    private val _deviceConfigProbe = MutableStateFlow<String?>(null)
-    val deviceConfigProbe: StateFlow<String?> = _deviceConfigProbe.asStateFlow()
-
-    /** The in-flight #103 report; null when no probe is running. Doubles as the [send] allowlist's
-     *  in-flight gate — 121/128 cannot leave the app unless this is non-null. */
-    private var deviceConfigReport: DeviceConfigReadProbeReport? = null
-    /** The step whose reply we are waiting for, null between steps. */
-    private var deviceConfigAwaiting: DeviceConfigReadProbeReport.Step? = null
-    /** Monotonic step counter so a late timeout from an earlier step can't cancel a live walk. */
-    private var deviceConfigStep = 0
-
-    // #174: the R22 DISABLE report — the per-key result of writing '0' to the sixteen feature flags and
-    // reading every one back with GET_FF_VALUE(128), or the waiting sentinel while the run walks. Unlike
-    // the two probes above this one DOES write, which is exactly why it reports the value the strap stores
-    // rather than the write's own ack.
-    private val _r22DisableReport = MutableStateFlow<String?>(null)
-    val r22DisableReport: StateFlow<String?> = _r22DisableReport.asStateFlow()
-
-    /** The in-flight #174 disable run; null when none is running. Doubles as the [send] allowlist's
-     *  in-flight gate for the 128 read-back. */
-    private var r22DisableRun: R22DisableReport? = null
-    /** The step whose reply we are waiting for, null between steps. */
-    private var r22DisableAwaiting: R22DisableReport.Step? = null
-    /** Monotonic step counter so a late timeout from an earlier step can't cancel a live run. */
-    private var r22DisableStep = 0
 
     private val _connectedPeripheralAddress = MutableStateFlow<String?>(null)
     /** The BLE address of the strap currently connected, or null when disconnected. Twin of macOS
@@ -2344,7 +1854,6 @@ class WhoopBleClient(
     @Volatile private var connectionPriorityEnabled: Boolean = false
     /** Android-only transport lease for bounded 100 Hz capture and delayed history repair. CoreBluetooth
      * chooses connection parameters itself and exposes no equivalent app-side request. */
-    @Volatile private var rawCapturePriorityApplied: Boolean = false
     /** Battery-% at/below which the LOW_POWER idle throttle engages while the STRAP is discharging;
      *  0 = never (safe half only).
      *
@@ -2409,14 +1918,14 @@ class WhoopBleClient(
         }
     }
 
-    /** #533 (EXPERIMENTAL, default off): ask for the LE 2M PHY around the historical offload. See
+    /** #533 (opt-in, default off): ask for the LE 2M PHY around the historical offload. See
      *  [preferredPhyMask]. Requested at offload START rather than on connect ON PURPOSE: the connect
      *  handshake is fragile — an extra GATT op before `requestMtu` can make it return false, which skips
      *  the MTU bump and caps the very offload this is trying to speed up (#85/#50). The offload burst is
      *  where the throughput matters anyway, and PHY is a link-level setting that persists once negotiated. */
     @Volatile private var fastLinkPhyEnabled: Boolean = false
 
-    /** Opt into the experimental LE 2M PHY preference (#533). No-op by default; applied at the next offload.
+    /** Opt into the LE 2M PHY preference (#533). No-op by default; applied at the next offload.
      *
      *  Turning it OFF hands the link back to 1M rather than merely stopping future offloads from asking for
      *  2M. A PHY PERSISTS once negotiated, so without this an already-2M link would stay 2M until the next
@@ -2500,7 +2009,7 @@ class WhoopBleClient(
      *  battery (#477). Reads the battery snapshot at re-arm time.
      *  #battery: a 5/MG whose history offload is known-empty ([whoop5EmptyOffload.historyEmpty], crossed
      *  after 2 consecutive empty offloads) is stretched to [LOW_BATTERY_BACKFILL_INTERVAL_MS] (45 min)
-     *  regardless of battery % — history sync is experimental on 5.0 and such a strap banks nothing per
+     *  regardless of battery % — history sync is limited on 5.0 and such a strap banks nothing per
      *  pass, so a 15-min periodic kick just holds the link ~60 s for zero data. The BackfillPolicy
      *  empty-backoff also stretches (after 3 empties), but this engages one cycle earlier (tracker
      *  quietThreshold = 2) at a fixed 45-min floor that stacks with it. Twin of iOS
@@ -2542,13 +2051,8 @@ class WhoopBleClient(
     /** (Re)apply the GATT connection priority for the current link state (#477). Idempotent + cheap: OFF
      *  or disconnected -> no BLE op. Called on connect-established and whenever offload / live-HR toggles. */
     private fun refreshConnectionPriority() {
-        val rawCaptureHigh = connectedFamily == DeviceFamily.WHOOP5 && rawCaptureHighPriority(
-            captureActive = groundTruthImuSessionId != null,
-            backfilling = backfilling,
-            needsRepair = ImuSessionFileStore(context).needsHighThroughput(deviceId),
-        )
-        // Preserve the zero-op default path, but release a completed capture's HIGH lease once.
-        if (!connectionPriorityEnabled && !rawCaptureHigh && !rawCapturePriorityApplied) return
+        // Preserve the zero-op default path.
+        if (!connectionPriorityEnabled) return
         val ops = gattOps ?: return
         // Only read the battery when the RISKY idle throttle is actually armed (threshold > 0); the SAFE
         // HIGH-escalation half doesn't need it, so safe-half-only mode issues no battery read.
@@ -2559,7 +2063,7 @@ class WhoopBleClient(
         // Read the authoritative INTERNAL flags (both set synchronously on this looper), not the
         // published LiveState mirror, which `exitBackfilling` may update a beat later.
         val priority = connectionPriorityFor(
-            offloadActive = rawCaptureHigh || (connectionPriorityEnabled && backfilling),
+            offloadActive = backfilling,
             // #533: gated — the live stream does NOT escalate by default. See [escalateForLiveHr]: the
             // overnight continuous-HRV window keeps this armed for hours, and a 1 Hz stream gains nothing
             // from HIGH. The offload burst below is the case that actually wants the shorter interval.
@@ -2571,7 +2075,6 @@ class WhoopBleClient(
         // binder is handled by the next real op, and skipping a priority request costs nothing. Swallow.
         try {
             ops.requestConnectionPriorityCompat(priority)
-            rawCapturePriorityApplied = rawCaptureHigh
         } catch (t: Throwable) {
             log("connection-priority request failed (${t.javaClass.simpleName}); skipped")
         }
@@ -2580,140 +2083,10 @@ class WhoopBleClient(
      *  thread (user actions) - the barrier makes a main-thread send see the current characteristic. */
     @Volatile private var cmdCharacteristic: BluetoothGattCharacteristic? = null
 
-    @Volatile private var groundTruthImuCommandAllowed = false
-    private var groundTruthImuSessionId: String? = null
-    private var groundTruthImuStoppedAtMs = 0L
-    private var unexpectedImuStopAtMs = 0L
 
-    /** Start the hardware-confirmed WHOOP 5 realtime IMU mode for an explicit ground-truth session. */
-    @Synchronized
-    fun startGroundTruthImuCapture(sessionId: String): Boolean {
-        if (gatt == null || cmdCharacteristic == null) {
-            _groundTruthImuStatus.value = GroundTruthImuStatus(
-                sessionId = sessionId,
-                note = "Band not connected / command channel not ready",
-            )
-            return false
-        }
-        if (connectedFamily != DeviceFamily.WHOOP5) {
-            _groundTruthImuStatus.value = GroundTruthImuStatus(
-                sessionId = sessionId,
-                note = "Realtime IMU unsupported for connected family: $connectedFamily",
-            )
-            return false
-        }
-        groundTruthImuSessionId = sessionId
-        groundTruthImuStoppedAtMs = 0L
-        groundTruthImuCommandAllowed = true
-        refreshConnectionPriority()
-        try {
-            // The verified bounded raw-capture sequence is START_RAW_DATA followed by the
-            // realtime IMU selector. Opcode 106 alone ACKs but does not start the producer.
-            send(CommandNumber.START_RAW_DATA, byteArrayOf(1), withResponse = true)
-            send(CommandNumber.TOGGLE_IMU_MODE, byteArrayOf(1, 1), withResponse = true)
-        } finally {
-            groundTruthImuCommandAllowed = false
-        }
-        log("Ground-truth realtime IMU requested ON (session=$sessionId)")
-        _groundTruthImuStatus.update { it.copy(requested = true, note = "IMU requested; waiting for packets") }
-        return true
-    }
 
-    /** Stop the realtime IMU before closing its lossless length-prefixed frame file. */
-    @Synchronized
-    fun stopGroundTruthImuCapture() {
-        if (connectedFamily == DeviceFamily.WHOOP5 && gatt != null && cmdCharacteristic != null) {
-            groundTruthImuCommandAllowed = true
-            try {
-                send(CommandNumber.STOP_RAW_DATA, byteArrayOf(1), withResponse = true)
-                send(CommandNumber.TOGGLE_IMU_MODE, byteArrayOf(1, 0), withResponse = true)
-            } finally {
-                groundTruthImuCommandAllowed = false
-            }
-        }
-        log("Ground-truth realtime IMU requested OFF (session=${groundTruthImuSessionId ?: "none"})")
-        groundTruthImuSessionId = null
-        groundTruthImuStoppedAtMs = System.currentTimeMillis()
-        _groundTruthImuStatus.update { it.copy(requested = false, note = "Stopped; accepting history repair") }
-        // The collector closes its window before this call. A running history repair keeps HIGH;
-        // otherwise release now and let the next offload acquire a fresh bounded lease.
-        refreshConnectionPriority()
-    }
 
-    @Synchronized
-    fun finishGroundTruthImuCapture(sessionId: String) {
-        if (groundTruthImuSessionId == sessionId) groundTruthImuSessionId = null
-    }
 
-    @Synchronized
-    private fun recordGroundTruthImuFrame(frame: ByteArray) {
-        if (frame.size <= 8) return
-        val packetType = frame[8].toInt() and 0xFF
-        // Decode, not the transport packet type, is authoritative: history replay can wrap the same
-        // 100 Hz payload differently from realtime delivery.
-        runCatching {
-            val routed = ImuSessionFileStore(context).append(deviceId, frame)
-            if (routed > 0) {
-                val now = System.currentTimeMillis()
-                _groundTruthImuStatus.update {
-                    it.copy(
-                        packets = it.packets + 1,
-                        bytes = it.bytes + frame.size,
-                        lastPacketAtMs = now,
-                        note = "Receiving IMU packet type $packetType",
-                    )
-                }
-            }
-        }.onFailure {
-            log("Ground-truth IMU append failed (${it.javaClass.simpleName})")
-            _groundTruthImuStatus.update { status -> status.copy(note = "Write failed: ${it.javaClass.simpleName}") }
-        }
-    }
-
-    /**
-     * Fail-safe for a producer left armed by a crash, another client, or a lost stop write.
-     *
-     * A live MG ECG record is EXEMPT (#2846). Type 43 is `REALTIME_RAW_DATA`, which is also the type an
-     * MG emits during an ECG capture: an R17 record is type 43, revision 17. Nothing else in this guard
-     * knows a capture exists, so before the exemption the fail-safe fired every 30 s for as long as
-     * generation ran, which was measured as 49 unrequested `STOP_RAW_DATA` + `TOGGLE_IMU_MODE` pairs in
-     * one 25-minute session (#891). The recording survived it; the app was still telling the strap to
-     * stop a producer it had started itself.
-     *
-     * The exemption keys on the FRAME, not on probe state, and that is the load-bearing choice. Neither
-     * flag describes generation's lifetime: [ecgProbeListening] covers the 60 s listen window and
-     * [ecgProbeArmed] only a send burst, while generation runs to the strap's own 10-minute limit, so a
-     * state-keyed carve-out would go quiet for a minute and then resume writing into the rest of the
-     * recording. [ecgMayBeRunning] does outlive the window, and is the worse choice for the opposite
-     * reason: it stays latched until a completed stop, so keying on it would disarm the fail-safe for
-     * exactly the abandoned sessions it exists to recover. Per-frame keeps that recovery intact, because
-     * an orphaned IMU producer streaming alongside a capture emits frames that do not decode as R17.
-     *
-     * [Whoop5Ecg.r17FromFrame] is the same predicate [noteEcgProbeCandidate] counts a packet with, so the
-     * probe and this guard cannot disagree about whether a frame is ECG. It is checked last because it is
-     * the only test that walks the body: the state and rate-limit checks short-circuit ahead of it.
-     * Swift twin: `BLEManager.stopUnexpectedRealtimeImu`.
-     */
-    @Synchronized
-    private fun stopUnexpectedRealtimeImu(frame: ByteArray, replayedOffload: Boolean) {
-        if (connectedFamily != DeviceFamily.WHOOP5 || replayedOffload || frame.size <= 8) return
-        val type = frame[8].toInt() and 0xFF
-        if (type != 43 && type != 51) return
-        if (groundTruthImuSessionId != null || PuffinExperiment.from(context).isCaptureEnabled) return
-        val now = System.currentTimeMillis()
-        if (now - groundTruthImuStoppedAtMs < 3_000L || now - unexpectedImuStopAtMs < 30_000L) return
-        if (gatt == null || cmdCharacteristic == null) return
-        if (Whoop5Ecg.r17FromFrame(frame) != null) return
-        unexpectedImuStopAtMs = now
-        groundTruthImuCommandAllowed = true
-        try {
-            send(CommandNumber.STOP_RAW_DATA, byteArrayOf(1), withResponse = true)
-            send(CommandNumber.TOGGLE_IMU_MODE, byteArrayOf(1, 0), withResponse = true)
-        } finally {
-            groundTruthImuCommandAllowed = false
-        }
-        log("Raw IMU fail-safe: unexpected realtime packet type $type while capture was off; stop requested")
-    }
 
     /** Frame reassembler for the fragmented custom notify chars (port of Reassembler). Reassigned per
      *  connection with the detected family — WHOOP5/MG frames use a different length encoding. */
@@ -2736,58 +2109,7 @@ class WhoopBleClient(
     @Volatile
     private var connectHandshakeDone = false
 
-    /** #1635 unbonded offload probe: stage 1 (the puffin CCCD writes) is in flight. @Volatile — set on the
-     *  main looper, read in onDescriptorWrite on the binder thread. */
-    @Volatile
-    private var unbondedProbeSubscribing = false
 
-    /** #1635: stage 2 is in flight — GET_CLOCK is out and we are listening for a COMMAND_RESPONSE.
-     *  @Volatile: cleared on the main looper, read in the notify handler on the binder thread. */
-    @Volatile
-    private var unbondedProbeAwaitingReply = false
-
-    /** True once the probe's skip reason has been logged on this link (#1949), so a retried start does
-     *  not repeat it. Cleared with the rest of the per-link probe state. */
-    @Volatile
-    private var unbondedProbeSkipLogged = false
-
-    /** #1635: the probe has run on THIS link. Separate from [unbondedProbeAwaitingReply] because the
-     *  keep-alive drains the same CCCD queue every 30s and would otherwise re-enter the probe's own
-     *  completion branch for the life of the connection. */
-    private var unbondedProbeStartedThisLink = false
-
-    /** #1635: the strongest evidence seen this link, never the most recent — REALTIME_DATA follows a
-     *  COMMAND_RESPONSE continuously once realtime is armed, and last-one-wins would report "not
-     *  answering" about a strap that had just answered. @Volatile: written in the notify handler. */
-    @Volatile
-    private var unbondedProbeEvidence = UnbondedProbeEvidence.NONE
-
-    /** #1635: when stage 2's GET_CLOCK went out, so the verdict line can state the wait it actually
-     *  waited rather than the one it intended to. */
-    private var unbondedProbeAskedAtMs = 0L
-
-    /** #1635: puffin CCCD writes the stack CONFIRMED this link. A subscribe can also end by being
-     *  abandoned after its busy retries, which reaches the same drain-empty branch as a clean one — so the
-     *  count, not the branch, is what says the transport is open. @Volatile: incremented in
-     *  onDescriptorWrite on the binder thread, read on the main looper. */
-    @Volatile
-    private var unbondedProbeSubscribed = 0
-
-    /**
-     * #1635: the probe's two scheduled steps as NAMED runnables, so [reset] can cancel them.
-     *
-     * Anonymous lambdas here were a real race, not a style point. The verdict is posted 8s out and a
-     * bouncing link reconnects in about 3 — so an OLD link's timer could fire while a NEW link's probe was
-     * mid-question, concluding it early with a "no reply" verdict it never waited for and charging the
-     * silence budget for a link that had answered nothing yet. Same instance for the early-success post, so
-     * one removeCallbacks cancels every path.
-     */
-    private val unbondedProbeVerdictRunnable = Runnable { concludeUnbondedProbe() }
-
-    /** #1635: the deferred probe start. Cancellable for the same reason — a stale start would arrive on a
-     *  link that never scheduled it. Its own gates would still hold, but a timer that outlives its link is
-     *  how surprises get in. */
-    private val unbondedProbeStartRunnable = Runnable { gatt?.let { beginUnbondedOffloadProbe(it) } }
 
     /**
      * #1635: the unbonded DIS read chain is mid-flight.
@@ -2805,50 +2127,10 @@ class WhoopBleClient(
      *  give-up it reports is persisted, so repeating it every connect would be noise. */
     private var explicitBondGiveUpLogged = false
 
-    /** #1635: how many times the probe has stood aside for the DIS chain on this link. */
-    private var unbondedProbeDeferrals = 0
 
-    /** #1635: links that subscribed the puffin chars and drew no reply — the silence budget for the
-     *  connected strap, read through prefs on every use.
-     *
-     *  Was a field, and the field was the bug: the foreground service restarts, the count went back to
-     *  zero, and the probe bought three more link-killing attempts on a strap that had already answered
-     *  the same way three times (18 starts across 24 connects, 31 Aug). Reading it through prefs is a
-     *  handful of cheap lookups per link and leaves exactly one source of truth.
-     *
-     *  Held by [PuffinExperiment] rather than `MovaPrefs`, unlike the refusal latch beside it: the switch's
-     *  setter clears these budgets by prefix and can only sweep its own prefs file. */
-    private val unbondedProbeSilentLinks: Int
-        get() = runCatching {
-            PuffinExperiment.from(context).unbondedProbeSilentLinks(lastDeviceAddress)
-        }.getOrDefault(0)
 
-    private fun setUnbondedProbeSilentLinks(value: Int) {
-        runCatching { PuffinExperiment.from(context).setUnbondedProbeSilentLinks(lastDeviceAddress, value) }
-    }
 
-    /** #1804: consecutive local-teardown (status=22) probe links, persisted per device. A local
-     *  teardown is inconclusive about the strap, so it charges THIS budget (with its own larger cap)
-     *  rather than the silence budget. Bounded so a strap whose every link is torn down locally does
-     *  not retry forever. */
-    private val unbondedProbeInconclusiveLinks: Int
-        get() = runCatching {
-            PuffinExperiment.from(context).unbondedProbeInconclusiveLinks(lastDeviceAddress)
-        }.getOrDefault(0)
 
-    private fun setUnbondedProbeInconclusiveLinks(value: Int) {
-        runCatching { PuffinExperiment.from(context).setUnbondedProbeInconclusiveLinks(lastDeviceAddress, value) }
-    }
-
-    /** #1804: charge the inconclusive budget for a local teardown. A genuine answer clears it
-     *  (alongside the silence budget), because whatever the quiet links were, they were not this
-     *  strap declining to talk. */
-    private fun chargeUnbondedProbeInconclusive() {
-        val spent = unbondedProbeInconclusiveLinks + 1
-        setUnbondedProbeInconclusiveLinks(spent)
-        log("Unbonded offload probe: inconclusive link budget now $spent/$UNBONDED_PROBE_MAX_INCONCLUSIVE_LINKS" +
-            " (local teardowns are not strap verdicts, but the probe must still terminate (#1804)).")
-    }
 
     /** True when the user asked to disconnect; suppresses the auto-rescan (Swift `intentionalDisconnect`).
      *  Written on the main looper (connect/disconnect/keep-alive bounce) and read on the GATT binder
@@ -2858,8 +2140,6 @@ class WhoopBleClient(
     /// The strap family the user chose to pair, remembered so an auto-reconnect after a
     /// dropout re-scans for the same model instead of falling back to WHOOP 4.0.
     private var selectedModel = WhoopModel.WHOOP4
-    /** #1635: one [ScanAdvertisementSummary] line per scan session, not one per discovery burst. */
-    private var advertisementLogged = false
 
     /** #716: true once the seeded "WHOOP" model has been stamped to the correct family. */
     private var modelStamped = false
@@ -3157,13 +2437,12 @@ class WhoopBleClient(
             }
         },
         log = { s -> log(s) },
-        // Connection & Sync test mode (Test Centre): the cheap gate + tagged sink the Backfiller checks
-        // before building any .connection diagnostic line. The gate is one SharedPreferences bool; nothing
-        // is emitted (or built) when the mode is off. Twin of the macOS Backfiller wiring.
-        connectionActive = { testCentre.active(com.mova.testcentre.TestDomain.CONNECTION) },
-        connectionLog = { s -> log(s, com.mova.testcentre.TestDomain.CONNECTION) },
-        // Test Centre → Experimental algorithms: the opt-in v26 PPG-HR sub-lag interpolation variant, read
-        // live each chunk so a mid-session toggle takes effect. Default OFF (byte-identical to today).
+        // Permanently off: the Backfiller's connection-diagnostic gate is unwired on both platforms
+        // (the opt-in that fed it was retired). Twin of the macOS Backfiller wiring.
+        connectionActive = { false },
+        connectionLog = { s -> log(s) },
+        // The opt-in v26 PPG-HR sub-lag interpolation variant, read live each chunk so a mid-session
+        // toggle takes effect. Default OFF (byte-identical to today).
         ppgHrSubLagInterp = { puffinExperiment.ppgHrSubLagInterp },
         firmwareLayout = { v -> _state.update { it.copy(historyLayoutVersion = v) } },
     )
@@ -3285,41 +2564,14 @@ class WhoopBleClient(
                         // the night MEAN (the other app's number) — from the post-backfill scoring pass, not
                         // only the UI's 15-min loop. log() PII-scrubs at the sink. Best-effort + logging only.
                         diag = { s -> log(s) },
-                        // Experimental sleep staging (V2): stage this post-backfill pass with the same
+                        // Sleep staging (V2): stage this post-backfill pass with the same
                         // engine the user chose in Settings, read off SharedPreferences here (the analytics
                         // layer is Context-free). The stored preference is default TRUE
                         // (getBoolean(KEY, true)), so this normally passes V2 — turning the Settings toggle
                         // off is what falls back to V1. (V7 Pillar 3b)
-                        useExperimentalSleepV2 = PuffinExperiment.from(context).experimentalSleepV2,
+                        useSleepStagerV2 = PuffinFlags.from(context).sleepStagerV2,
                         // Opt-in motion-aware wake refinement (#364 follow-up) — same Context-free threading.
-                        useMotionAwareWake = PuffinExperiment.from(context).motionAwareWake,
-                        // Sleep & Rest test mode (Test Centre E5): when the SLEEP domain is on, route this
-                        // post-backfill pass's per-day sleep gate trace into the .sleep-tagged strap log, so a
-                        // shared report carries the staging proof from THIS scoring pass too, not only the UI
-                        // 15-min loop. Zero-cost when off (the gate is one SharedPreferences bool read and the
-                        // sink stays null → analyzeDay's byte-identical untraced path). log() PII-scrubs.
-                        sleepTraceSink =
-                            if (testCentre.active(com.mova.testcentre.TestDomain.SLEEP))
-                                { s -> log(s, com.mova.testcentre.TestDomain.SLEEP) }
-                            else null,
-                        // Recovery (Charge) test mode (Test Centre Group G): when the RECOVERY domain is on,
-                        // route this post-backfill pass's per-night Charge term-breakdown into the
-                        // .recovery-tagged strap log too, not only the UI 15-min loop. Zero-cost when off
-                        // (the gate is one SharedPreferences bool read and the sink stays null → the Charge
-                        // score path is byte-identical). log() PII-scrubs.
-                        recoveryTraceSink =
-                            if (testCentre.active(com.mova.testcentre.TestDomain.RECOVERY))
-                                { s -> log(s, com.mova.testcentre.TestDomain.RECOVERY) }
-                            else null,
-                        // Steps test mode (Test Centre): when the STEPS domain is on, route this post-backfill
-                        // pass's per-day 5/MG raw-counter trace + WHOOP-4 calibration trace into the
-                        // .steps-tagged strap log too, not only the UI 15-min loop. Zero-cost when off (the
-                        // gate is one SharedPreferences bool read and the sink stays null, so the steps total
-                        // path is byte-identical). log() PII-scrubs.
-                        stepsTraceSink =
-                            if (testCentre.active(com.mova.testcentre.TestDomain.STEPS))
-                                { s -> log(s, com.mova.testcentre.TestDomain.STEPS) }
-                            else null,
+                        useMotionAwareWake = PuffinFlags.from(context).motionAwareWake,
                         // #103: SpO₂ candidate @82 display toggle — when ON, the engine computes and
                         // persists the nightly @82 mean as "spo2_candidate" in metricSeries.
                         spo2CandidateDisplay = MovaPrefs.spo2CandidateDisplay(context),
@@ -3413,9 +2665,8 @@ class WhoopBleClient(
      *  measure how soon a drop follows the bond (the #617 bond-loop tell). null until bonded; cleared on
      *  disconnect after the detector reads it. Twin of macOS BLEManager.bondedAt. */
     private var bondedAtMs: Long? = null
-    // Connection & Sync test mode (Test Centre) - diagnostic-only counters, twins of the macOS
-    // BLEManager fields. They change NO connect / bond / offload behaviour; every emit site that reads
-    // them is gated behind testCentre.active(CONNECTION) BEFORE any string is built.
+    // Diagnostic-only counters, twins of the macOS BLEManager fields. They change NO connect / bond /
+    // offload behaviour.
     /** Wall time (ms) the current connect attempt began, to measure connect latency at onConnectionStateChange
      *  CONNECTED. null between attempts; set when connect() kicks the radio. */
     private var connectAttemptStartedAtMs: Long? = null
@@ -3484,7 +2735,7 @@ class WhoopBleClient(
     /** Count of INVOLUNTARY reconnects this run, surfaced as the reconnect-churn count. Reset by an
      *  intentional disconnect. */
     private var connReconnectCount = 0
-    /** The last live frame TYPE name seen while the Connection test mode is ON, so it emits one frame-timing
+    /** The last live frame TYPE name seen while the Connection diagnostics gate is ON, so it emits one frame-timing
      *  line per genuine type transition (never per frame - the raw flood repeats one type). Test-only: it is
      *  read AND written exclusively inside the mode gate, so the live hot path is untouched when the mode is
      *  off. The Swift side instead reuses LiveState.lastFrameType (a production field the Live console readout
@@ -3504,12 +2755,12 @@ class WhoopBleClient(
     private fun flushFrameTimingSummary() {
         if (connFrameCounts.isEmpty()) return
         val elapsedSec = ((System.currentTimeMillis() - connFrameWindowStartMs).coerceAtLeast(0L)) / 1000L
-        log(formatFrameTimingSummary(connFrameCounts, elapsedSec), com.mova.testcentre.TestDomain.CONNECTION)
+        log(formatFrameTimingSummary(connFrameCounts, elapsedSec))
         connFrameCounts.clear()
         connFrameWindowStartMs = 0L
     }
     /** #580: tracks CONSECUTIVE empty 5/MG offloads so a 5/MG whose firmware serves no history (but streams
-     *  live HR fine) reads as "history sync experimental on 5.0" instead of a sync error, and the 120s
+     *  live HR fine) reads as "history sync limited on 5.0" instead of a sync error, and the 120s
      *  bounce loop backs off while live HR is flowing. Reset on connect / a banking offload. Twin of macOS. */
     private val whoop5EmptyOffload = Whoop5EmptyOffloadTracker()
     /** Genuine offload frames seen this session — zero at timeout means the strap never answered
@@ -3928,7 +3179,6 @@ class WhoopBleClient(
         // #1635: one advertisement line per SCAN, not per process. The question this answers is whether
         // a strap advertises differently in pairing mode, which is only visible by comparing a scan
         // before it was put into pairing mode against one after — so the latch has to reopen here.
-        advertisementLogged = false
         handler.removeCallbacks(scanFallbackRunnable)
         // Defensive: the normal auto-connect scan is NEVER a present-scan. Clearing the flag here means a
         // leaked wizard present-scan (e.g. the wizard was dismissed without stopWhoopScan) can't divert
@@ -4142,7 +3392,7 @@ class WhoopBleClient(
         lastDevice = null   // don't auto-reconnect to the old strap; the next connect scans for the new model
         _state.update { it.copy(connected = false, bonded = false, encryptedBond = false,
                                 streamingLiveHR = false,   // #56: a device switch drops any external stream too
-                                r22FlagsAccepted = 0, deepPacketsThisSession = 0) }   // #174 reset per session
+                                r22FlagsAccepted = 0) }   // #174 reset per session
     }
 
     /**
@@ -4180,7 +3430,6 @@ class WhoopBleClient(
         noteLocalTeardown("releaseStrap")   // #1020
         // #1635: a forgotten strap re-added later deserves a fresh tree dump — its firmware may have
         // changed in between, and that is exactly when a new characteristic would appear.
-        gattTreeDumpedFor = null
         handler.post {
             // Captured before the clearing below nulls `lastDevice`, which `lastDeviceAddress` reads through.
             val releasedAddress = lastDeviceAddress
@@ -4466,45 +3715,20 @@ class WhoopBleClient(
         // WHOOP 5.0/MG uses puffin (CRC16) command framing, not the WHOOP4 frame. The realtime-HR toggle
         // is hardware-confirmed (issue #17 — a 5/MG owner saw live HR on v1.13), which proves the strap
         // acts on puffin-framed commands. We now also send haptics (buzz) on that same proven transport —
-        // experimental: the strap may or may not honor that specific command, but it's no longer a blind
+        // unverified: the strap may or may not honor that specific command, but it's no longer a blind
         // guess. Everything else stays dropped (offload commands need the held work). WHOOP 4.0 unaffected.
         if (connectedFamily == DeviceFamily.WHOOP5) {
             // 5/MG allow-list: live HR, buzz, and the historical-offload pair (trigger + ack). The
             // offload commands ride the SAME proven puffin COMMAND frame as the Swift path
             // (whoop5HistoricalAckFrame = puffinCommandFrame(23, [0x01]+endData)). (#78)
             if (cmd != CommandNumber.TOGGLE_REALTIME_HR &&
-                !(cmd in setOf(
-                    CommandNumber.START_RAW_DATA,
-                    CommandNumber.STOP_RAW_DATA,
-                    CommandNumber.TOGGLE_IMU_MODE,
-                ) && groundTruthImuCommandAllowed) &&
                 cmd != CommandNumber.RUN_HAPTICS_PATTERN &&
                 cmd != CommandNumber.SEND_HISTORICAL_DATA && cmd != CommandNumber.HISTORICAL_DATA_RESULT &&
-                // ABORT_HISTORICAL_TRANSMITS (20) over puffin: stop an offload already in flight, OR the
-                // first member of the ECG START list (see [ecgSendAbortHistorical]). Allowed while one of
-                // those two is true, so a default install can never form these bytes on a 5/MG — the
-                // first gate is the same state the command is about, and the second is the send burst
-                // itself. Non-destructive: the strap frees records on our HISTORY_END ack, not on this,
-                // so an aborted drain re-offloads intact.
-                //
-                // NOTE [ecgProbeArmed] here is the SEND-BURST flag, not Apple's listen-window property of
-                // the same name. Apple scopes its equivalent with a dedicated `ecgAbortOverride`; the two
-                // admit the same one opcode over the same one call, by different mechanisms.
-                !(cmd == CommandNumber.ABORT_HISTORICAL_TRANSMITS && (backfilling || ecgProbeArmed)) &&
-                // The three MG ECG ("Labrador") TOGGLES (124 / 125 / 139). Gated the HARD way, like
-                // GET_BATTERY_PACK_INFO and unlike the 98/84 read probes: allowed ONLY while an ECG probe
-                // run is actually in flight, so a default install cannot form these bytes at all. Unlike
-                // those read probes these are WRITES that change strap state, and a strap left generating
-                // is a battery cost the wearer did not ask for.
-                //
-                // `ecgProbeArmed` is set by ecgStartCapture/ecgStopCapture for the duration of the send
-                // burst only. The opt-in and MG checks live in ecgGatesAllow at the call site, the same
-                // split Apple uses: this clause answers "is a run in flight", not "is it permitted".
-                !(cmd in setOf(
-                    CommandNumber.TOGGLE_LABRADOR_DATA_GENERATION,
-                    CommandNumber.TOGGLE_LABRADOR_RAW_SAVE,
-                    CommandNumber.TOGGLE_LABRADOR_FILTERED,
-                ) && ecgProbeArmed) &&
+                // ABORT_HISTORICAL_TRANSMITS (20) over puffin: stop an offload already in flight.
+                // Allowed only while the offload it stops is actually running, so a default install can
+                // never form these bytes on a 5/MG. Non-destructive: the strap frees records on our
+                // HISTORY_END ack, not on this, so an aborted drain re-offloads intact.
+                !(cmd == CommandNumber.ABORT_HISTORICAL_TRANSMITS && backfilling) &&
                 cmd != CommandNumber.SET_CLOCK && cmd != CommandNumber.GET_CLOCK &&
                 cmd != CommandNumber.GET_DATA_RANGE &&
                 cmd != CommandNumber.SET_ALARM_TIME && cmd != CommandNumber.DISABLE_ALARM &&
@@ -4512,95 +3736,12 @@ class WhoopBleClient(
                 // below. NOT hardware-confirmed on 5/MG — rebootStrap() logs the COMMAND_RESPONSE so a strap
                 // log confirms whether the frame is accepted. User-initiated + confirmation-gated only.
                 cmd != CommandNumber.REBOOT_STRAP &&
-                // GET_EXTENDED_BATTERY_INFO (98) over puffin: read-only opcode probe (#592) — a real
-                // WHOOP 5 (fw 50.38.1.0) already answered this number, proving the frame is at least
-                // accepted. Driven only by probeExtendedBatteryInfo() (user-initiated, Test Centre gated).
-                cmd != CommandNumber.GET_EXTENDED_BATTERY_INFO &&
-                // GET_BODY_LOCATION_AND_STATUS (84) over puffin: read-only opcode probe (#690). Driven only by
-                // probeBodyLocationAndStatus() (user-initiated, Test Centre gated); response decoded to a
-                // diagnostic report only, never gates wear/scoring. Whether 5/MG answers is a hardware check.
-                cmd != CommandNumber.GET_BODY_LOCATION_AND_STATUS &&
-                // GET_BATTERY_PACK_INFO (151) over puffin: read-only read of the pack's charge/serial.
-                // Gated HARDER than the 98/84 probes above — allowed ONLY while a probe is actually in
-                // flight, the 117/118 treatment — because unlike those two this opcode has never been
-                // sent to any strap by this app, so a default install must not be able to form these
-                // bytes at all. Driven only by probeBatteryPackInfo() (user-initiated, Test Centre
-                // gated). Whether a 5/MG answers at all is exactly the hardware question being asked.
-                !(cmd == CommandNumber.GET_BATTERY_PACK_INFO &&
-                    _batteryPackProbe.value == WAITING_BATTERY_PACK_PROBE) &&
                 // SET_ADVERTISING_NAME (140) over puffin: the #2338 rename WRITE. Reversible (rename
                 // again), but NOT hardware-confirmed on a 5/MG and carrying a payload shape mirrored from
                 // the 4.0 Harvard form rather than observed. Admitted ONLY while a user-confirmed write is
                 // in flight, the 151 tier, so a default install can never form these bytes. Same standing
                 // as REBOOT_STRAP(29) above; that one has no body, this one does.
-                !(cmd == CommandNumber.SET_ADVERTISING_NAME_5MG && advertisingNameWriteArmed) &&
-                // GET_ADVERTISING_NAME (141) over puffin: the #2338 read-only name probe. Gated like 151
-                // above, the hardest of the three tiers, because this opcode has never been sent to any
-                // strap by this app: allowed ONLY while a probe is actually in flight, so a default
-                // install cannot form these bytes at all. The SET side (140) is not in CommandNumber, so
-                // no code path can express a write no matter what this gate says.
-                !(cmd == CommandNumber.GET_ADVERTISING_NAME &&
-                    _advertisingNameProbe.value == WAITING_ADVERTISING_NAME_PROBE) &&
-                // START_FF_KEY_EXCHANGE (117) / SEND_NEXT_FF (118) over puffin: the READ-ONLY feature-flag
-                // ENUMERATION probe (#761) — it reads the strap's own flag NAMES and writes no value. Gated
-                // harder than the probes above: allowed ONLY while a probe is actually in flight, so on a
-                // 5/MG a default install can never form these bytes. NOTE this whole allowlist is the 5/MG
-                // path — WHOOP 4.0 has no send allowlist at all, so on a 4.0 the only thing keeping 117/118
-                // off the wire is probeFeatureFlags()'s own Test Centre gate. Same practical result,
-                // different mechanism, and worth knowing because the 4.0 is the family with a published key
-                // dump to reproduce and so the likely first runner. The SET verbs (120 / 119) keep their own
-                // separate opt-in clauses below and are never sent from this path. Driven only by
-                // probeFeatureFlags() (user-initiated, Test Centre gated).
-                !((cmd == CommandNumber.START_FF_KEY_EXCHANGE || cmd == CommandNumber.SEND_NEXT_FF) &&
-                    featureFlagReport != null) &&
-                // GET_DEVICE_CONFIG_VALUE (121) / GET_FF_VALUE (128) over puffin: the READ-ONLY
-                // device-config READ probe (#103) — it asks for a key's VALUE and writes none. Gated the
-                // same way as 117/118: allowed ONLY while a probe is actually in flight, and the opcode
-                // must additionally satisfy DeviceConfigReadProbe.isReadOnlyOpcode, the same predicate a
-                // unit test proves rejects SET_FF_VALUE(120) and SET_DEVICE_CONFIG_VALUE(119). Those two
-                // keep their own separate opt-in clauses below and are never sent from this path. Driven
-                // only by probeDeviceConfigValues() (user-initiated, Test Centre gated).
-                !(DeviceConfigReadProbe.isReadOnlyOpcode(cmd.rawValue) && deviceConfigReport != null) &&
-                // SET_CONFIG / SET_FF_VALUE (120), ENABLE direction — the R22 deep-stream unlock. Allowed
-                // only while the deep-data experiment is opted in, and only for a KEY and a VALUE the gate
-                // recognises: one of the sixteen R22 flags carrying that key's own enable value. The clause
-                // this replaces was opcode-only, so it admitted ANY feature-flag key with ANY value for as
-                // long as the opt-in happened to be on — the same weakness #907 closed on opcode 119.
-                // Driven only by enableWhoop5DeepData(). (#174)
-                !FeatureFlagWriteGate.admitsEnableWrite(
-                    cmd.rawValue, payload, puffinExperiment.isDeepDataEnabled,
-                ) &&
-                // SET_FF_VALUE (120), DISABLE direction — the undo. Gated on a disable run being in flight
-                // rather than on the opt-in, exactly like the 128 read-back clause below, and restricted to
-                // FEATURE_FLAG_OFF_VALUE. The opt-in CANNOT gate this: the Settings switch writes the pref
-                // false before it raises the confirmation dialog, so it is already false by the time the
-                // user confirms the undo the switch itself offered — gating on it made the whole toggle-off
-                // path dead. Driven only by disableWhoop5DeepData(). (#174)
-                !FeatureFlagWriteGate.admitsDisableWrite(
-                    cmd.rawValue, payload, r22DisableRun != null,
-                ) &&
-                // GET_FF_VALUE (128) as the disable run's mandatory READ-BACK. Gated on a disable run being
-                // in flight, exactly like the read probes' 121/128 clause above, so a default install can
-                // never form these bytes. The write ack is not trusted; this is what proves the clear.
-                !(FeatureFlagWriteGate.isReadBackOpcode(cmd.rawValue) && r22DisableRun != null) &&
-                // SET_DEVICE_CONFIG (119) is KEY-AWARE now (#891): the opcode is shared between the
-                // Broadcast-HR flag (#181) and the ECG raw-data gate, so an opcode-only clause would admit
-                // ANY device-config key whenever EITHER opt-in was on. admitsSend parses the key out of the
-                // body and admits exactly the two named keys, each only under its own opt-in — the ECG key
-                // additionally only on an attested MG. Every other enumerated key and SET_FF_VALUE(120) is
-                // refused; a tightening of the old broadcast-HR-only clause.
-                !DeviceConfigWriteGate.admitsSend(
-                    opcode = cmd.rawValue,
-                    payload = payload,
-                    ecgGateOptIn = puffinExperiment.ecgRawData,
-                    isMG = whoop5Variant().isMG,
-                    broadcastHrOptIn = puffinExperiment.broadcastHr,
-                ) &&
-                // GET_DEVICE_CONFIG_VALUE(121) as a gate's mandatory READ-BACK, gated on a write being
-                // verified — same discipline as the R22 read-back above. The write ack is never the proof.
-                // Both the ECG gate (#891) and the Broadcast-HR gate (#1061) read themselves back over this.
-                !(DeviceConfigWriteGate.isReadBackOpcode(cmd.rawValue) &&
-                    (ecgGateReport != null || broadcastHrGateReport != null))) {
+                !(cmd == CommandNumber.SET_ADVERTISING_NAME_5MG && advertisingNameWriteArmed)) {
                 log("send(${cmd.name}) skipped — no WHOOP 5/MG framing for this command yet")
                 return
             }
@@ -4903,16 +4044,10 @@ class WhoopBleClient(
         val name = rawName.trim()
         // #2338: a 5/MG takes the non-Harvard opcode 140 over puffin framing. Reversible, so the BLE
         // contract admits it, but NOT hardware-confirmed: no strap has been sent this, and the payload
-        // below mirrors the 4.0 Harvard shape rather than anything observed on this family. Test Centre
-        // Connection gated in the CLIENT as well as at the call site, because a gate that lives only in
-        // the UI is one refactor away from being gone. The COMMAND_RESPONSE is logged, so a strap log is
+        // below mirrors the 4.0 Harvard shape rather than anything observed on this family. The
+        // COMMAND_RESPONSE is logged, so a strap log is
         // what settles whether the frame was accepted.
         if (connectedFamily == DeviceFamily.WHOOP5) {
-            if (!testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
-                _state.update { it.copy(renameStatus = "5/MG renaming is experimental. Turn on Test Centre, Connection first.") }
-                log("Strap rename: 5/MG write refused, Test Centre Connection is off (#2338)")
-                return
-            }
             if (!_state.value.connected || !_state.value.bonded) {
                 _state.update { it.copy(renameStatus = "Connect and pair your strap first.") }
                 return
@@ -4999,768 +4134,41 @@ class WhoopBleClient(
     fun rebootStrap() {
         // Production Restart: opcode 29 REBOOT_STRAP, empty body per the official app's builder.
         // Confirmed on WHOOP 5.0 (#227); ignored on 4.0 (#235 — see rebootProbe).
-        sendRebootFrame(CommandNumber.REBOOT_STRAP, byteArrayOf(), null)
+        sendRebootFrame(CommandNumber.REBOOT_STRAP, byteArrayOf())
     }
 
-    /** Send one candidate reboot frame from the WHOOP 4.0 reboot probe (Test Centre → Connection).
-     *  WHOOP 4.0 only — a 5.0 already reboots on the production frame (#227), so there is nothing to
-     *  probe there. Reuses the full reboot watchdog/trail so the strap log shows whether THIS candidate
-     *  dropped the link (`reboot: link dropped …`) or was ignored (`reboot: no disconnect within 12s …`).
-     *  Confirmation-gated at the call site (DevicesScreen). Twin of macOS BLEManager.rebootProbe. */
-    fun rebootProbe(variant: RebootProbeVariant) {
-        if (connectedFamily != DeviceFamily.WHOOP4) {
-            log("reboot: probe is WHOOP 4.0 only — ignored (family=$connectedFamily)")
-            return
-        }
-        sendRebootFrame(variant.command, variant.payload, variant)
-    }
 
-    /** #592 opcode probe: send the read-only GET_EXTENDED_BATTERY_INFO(98) and let the COMMAND_RESPONSE
-     *  hook dump the full raw reply to the strap log. The number is disputed (an APK decompile reads 87);
-     *  a battery-shaped payload in the reply confirms 98 on this firmware, a short generic stub keeps it
-     *  ambiguous. Works on both families (the 4.0 is the discriminating device — its firmware banks real
-     *  EXTENDED_BATTERY_INFORMATION event payloads; the 5.0 answered 98 with a stub on fw 50.38.1.0).
-     *  User-initiated only (Devices → strap menu, Test Centre → Connection gated); never automatic. */
-    fun probeExtendedBatteryInfo() {
-        if (!_state.value.connected) {
-            log("Extended-battery probe (#592) ignored — not connected")
-            return
-        }
-        // Sentinel so the Devices dialog can show "waiting for the strap's reply…" until the response lands
-        // (or the user closes it). The COMMAND_RESPONSE hook overwrites this with the decoded result text.
-        _extendedBatteryProbe.value = WAITING_EXTENDED_BATTERY_PROBE
-        log("Extended-battery probe (#592): sending GET_EXTENDED_BATTERY_INFO(98, read-only) on family=$connectedFamily; the raw COMMAND_RESPONSE is dumped below when it lands")
-        send(CommandNumber.GET_EXTENDED_BATTERY_INFO)
-        // #592: if NO COMMAND_RESPONSE for 98 arrives within the window, the silence is itself the verdict —
-        // the firmware served no reply, which is evidence AGAINST 98 (toward the decompile's 87). Surface +
-        // log that instead of a dialog stuck on "waiting" forever. Guarded on the value still being the
-        // sentinel, so a real reply (which overwrites it) is never clobbered by this late timeout.
-        handler.postDelayed({
-            val msg = "Extended-battery probe (#592): no COMMAND_RESPONSE for opcode 98 within " +
-                "${EXTENDED_BATTERY_PROBE_TIMEOUT_MS / 1000}s — the strap served no reply. That silence " +
-                "is evidence AGAINST 98 on this firmware (toward the decompile's 87); a gated 87 probe is " +
-                "the follow-up. (If a sync/offload was mid-flight the response can be delayed — retry idle.)"
-            // ATOMIC compare-and-set: only replace the still-waiting sentinel. If a real reply landed on the
-            // binder thread in the meantime (even microseconds before this fires at the timeout boundary),
-            // it already overwrote the value and the CAS fails — so a genuine capture is never clobbered by
-            // a late "no reply". Log only when the CAS actually wins.
-            if (_extendedBatteryProbe.compareAndSet(WAITING_EXTENDED_BATTERY_PROBE, msg)) log(msg)
-        }, EXTENDED_BATTERY_PROBE_TIMEOUT_MS)
-    }
 
-    /** Clear the #592 probe result (Devices dialog dismissed). */
-    fun clearExtendedBatteryProbe() { _extendedBatteryProbe.value = null }
 
-    /** #690 opcode probe: send the read-only GET_BODY_LOCATION_AND_STATUS(84) and let the COMMAND_RESPONSE
-     *  hook decode + surface it. User-initiated (Test Centre gated). Never changes wear/scoring. */
-    fun probeBodyLocationAndStatus() {
-        if (!_state.value.connected) {
-            log("Body-location probe (#690) ignored — not connected")
-            return
-        }
-        _bodyLocationProbe.value = WAITING_BODY_LOCATION_PROBE
-        log("Body-location probe (#690): sending GET_BODY_LOCATION_AND_STATUS(84, read-only) on family=$connectedFamily; the raw COMMAND_RESPONSE is dumped below when it lands")
-        send(CommandNumber.GET_BODY_LOCATION_AND_STATUS)
-        // If NO COMMAND_RESPONSE for 84 arrives in the window, the silence is itself the verdict (the strap
-        // served no reply / doesn't implement it on this firmware). ATOMIC compare-and-set so a real reply
-        // landing microseconds before the timeout is never clobbered.
-        handler.postDelayed({
-            val msg = "Body-location probe (#690): no COMMAND_RESPONSE for opcode 84 within " +
-                "${BODY_LOCATION_PROBE_TIMEOUT_MS / 1000}s — the strap served no reply (it may not implement " +
-                "0x54 on this firmware). Retry idle if a sync/offload was mid-flight."
-            if (_bodyLocationProbe.compareAndSet(WAITING_BODY_LOCATION_PROBE, msg)) log(msg)
-        }, BODY_LOCATION_PROBE_TIMEOUT_MS)
-    }
 
-    /** Clear the #690 probe result (Devices dialog dismissed). */
-    fun clearBodyLocationProbe() { _bodyLocationProbe.value = null }
 
-    /** Read-only cmd-151 probe: ask the strap for its battery pack's charge/serial/address and let the
-     *  COMMAND_RESPONSE hook decode + surface it. User-initiated (Test Centre gated). Decodes into the
-     *  dialog and the strap log ONLY — it feeds no live state and gates nothing.
-     *
-     *  KNOWN RESULT, so nobody re-runs this expecting data: on WHOOP MG fw 50.39.1.0 opcode 151 answers
-     *  FAILURE(0) whether or not a pack is attached and charging, across five argument forms. The pack
-     *  READOUT does not use this command at all — the strap volunteers the same record, unprompted, in
-     *  an uncatalogued pushed event, 0x6D (109). This probe is kept only as RE
-     *  instrumentation: the golden vectors behind `BatteryPackInfo` came from a WHOOP 5 rather than an
-     *  MG, so a non-MG owner running this is exactly the capture that would show whether the FAILURE is
-     *  MG-specific. Same read-only, Test-Centre-gated shape as the #592 and #690 probes. */
-    fun probeBatteryPackInfo() {
-        if (!_state.value.connected) {
-            log("Battery-pack probe (151) ignored — not connected")
-            return
-        }
-        // MUST be set before send(): the 5/MG allow-list admits opcode 151 only while this sentinel is
-        // in place, so setting it afterwards would have the strap's own gate drop our own probe.
-        _batteryPackProbe.value = WAITING_BATTERY_PACK_PROBE
-        log("Battery-pack probe: sending GET_BATTERY_PACK_INFO(151, read-only) on family=$connectedFamily; the decoded reply is dumped below when it lands")
-        send(CommandNumber.GET_BATTERY_PACK_INFO)
-        // Silence is itself a verdict. ATOMIC compare-and-set so a real reply landing microseconds
-        // before the timeout is never clobbered by this late "no reply".
-        handler.postDelayed({
-            val msg = "Battery-pack probe: no COMMAND_RESPONSE for opcode 151 within " +
-                "${BATTERY_PACK_PROBE_TIMEOUT_MS / 1000}s — the strap served no reply. On a WHOOP 4.0 that " +
-                "is EXPECTED (a 4.0 has no pack command; its pack reads as a VOLTAGE via opcode 98)."
-            if (_batteryPackProbe.compareAndSet(WAITING_BATTERY_PACK_PROBE, msg)) log(msg)
-        }, BATTERY_PACK_PROBE_TIMEOUT_MS)
-    }
 
-    /**
-     * #2338 READ-ONLY probe: ask the strap for its BLE advertising name over `GET_ADVERTISING_NAME(141)`.
-     *
-     * Renaming a strap is WHOOP 4.0 only today, over the Harvard pair 76/77. A second-hand 5/MG keeps the
-     * previous owner's name with no way to change it. The schema names a non-Harvard pair, 140 set and 141
-     * get, but nothing in this app has ever sent either, so the opcode numbers rest on the schema alone.
-     *
-     * This asks, and writes nothing. Whether a 5/MG answers 141 at all is the hardware question, and
-     * SILENCE IS A RESULT: it says the number is wrong, or the command is unsupported, either of which
-     * settles whether a rename is reachable before anyone writes 140 at firmware. The set side is not in
-     * [CommandNumber], so no code path can express the write until this returns something.
-     *
-     * User-initiated, Test Centre gated at the call site, and admitted by the 5/MG allow-list only while
-     * the sentinel below is in place. Same shape as `probeBatteryPackInfo` (151) and the #690 / #592
-     * probes. The reply is redacted before it is shown: an advertising name routinely carries a person's
-     * name, which is the whole reason #2338 exists.
-     */
-    fun probeAdvertisingName() {
-        if (!_state.value.connected) {
-            log("Advertising-name probe (141) ignored — not connected")
-            return
-        }
-        // 5/MG only, checked HERE and not just at the call site, for the reason [renameStrap] states: a
-        // gate living only in the UI is one refactor from gone. This matters more than it looks. A 4.0
-        // has NO send allow-list, so on that family the frame would actually reach the wire, and 141 is
-        // the wrong opcode for it anyway — a 4.0 reads its name on 76. Deliberately unlike
-        // [probeBatteryPackInfo], which is offered on both families because a 4.0's silence there is
-        // itself the evidence; here the 4.0 answer is already known.
-        if (connectedFamily != DeviceFamily.WHOOP5) {
-            _advertisingNameProbe.value = "The name probe is WHOOP 5.0/MG only. A 4.0 reads its name on opcode 76."
-            log("Advertising-name probe: 5/MG only — ignored (family=$connectedFamily, #2338)")
-            return
-        }
-        // #2338: drop any standing rename status first. The two share one line in the UI, which prefers
-        // renameStatus, and a rename leaves behind "use Check current name to see whether it took" — so
-        // without this the status would sit there hiding the answer to the very question it asked. The
-        // probe is the newer action, so it owns the line.
-        _state.update { it.copy(renameStatus = null) }
-        // MUST be set before send(): the allow-list admits 141 only while this sentinel is in place, so
-        // setting it afterwards would have our own gate drop our own probe.
-        _advertisingNameProbe.value = WAITING_ADVERTISING_NAME_PROBE
-        log("Advertising-name probe: sending GET_ADVERTISING_NAME(141, read-only) on family=$connectedFamily")
-        send(CommandNumber.GET_ADVERTISING_NAME)
-        // Silence is itself a verdict. ATOMIC compare-and-set so a real reply landing microseconds before
-        // the timeout is never clobbered by this late "no reply".
-        handler.postDelayed({
-            val msg = "Advertising-name probe: no COMMAND_RESPONSE for opcode 141 within " +
-                "${ADVERTISING_NAME_PROBE_TIMEOUT_MS / 1000}s — the strap served no reply. That is the " +
-                "answer for now: renaming stays WHOOP 4.0 only (#2338)."
-            if (_advertisingNameProbe.compareAndSet(WAITING_ADVERTISING_NAME_PROBE, msg)) log(msg)
-        }, ADVERTISING_NAME_PROBE_TIMEOUT_MS)
-    }
 
-    // No clearAdvertisingNameProbe(): unlike the 151 and #690 probes, this result renders INLINE in the
-    // Settings strap-name section rather than in a dialog, so there is no dismiss to hang a clear on. The
-    // next probe replaces it, and a rename masks it (the UI prefers renameStatus). Adding the symmetric
-    // clearer would only add an entry point nothing reaches.
 
-    /** Clear the cmd-151 probe result (Devices dialog dismissed). */
-    fun clearBatteryPackProbe() { _batteryPackProbe.value = null }
 
-    /**
-     * #761 read-only probe: ask the strap to ENUMERATE the feature-flag key names its firmware knows —
-     * `START_FF_KEY_EXCHANGE(117)` for the count, then `SEND_NEXT_FF(118)` repeatedly (its body is a
-     * cursor, not an index) until the strap's own end marker. NOTHING is written: no `SET_FF_VALUE(120)`,
-     * no `SET_DEVICE_CONFIG_VALUE(119)`, no value of any kind — this writes command frames purely to read,
-     * exactly like the Oura feature-status probes MOVA already ships. `GET_FF_VALUE(128)` is deliberately
-     * NOT sent (its reply's value field is reported unreliable — see [FeatureFlagProbe]).
-     *
-     * The strap's own key list is the direct evidence #103 lacks: if a 5/MG names no oxygen-related flag,
-     * Blood Oxygen is not client-writable; if it names one, that is the answer outright. The report goes
-     * to the Devices dialog and the strap log — no new storage. User-initiated only, Test Centre →
-     * Connection gated at the call site. Twin of macOS BLEManager.probeFeatureFlags().
-     */
-    // ---- WHOOP MG ECG ("Labrador") turn-on probe — twin of macOS BLEManager.ecg* ----------------
 
-    /** Listen window for a run waiting on a COMMAND_RESPONSE, matching macOS `ecgProbeWindow`.
-     *  Derived from [Whoop5EcgProbe.Window] so the two platforms cannot hold different numbers: that
-     *  they both held 30 independently is how the window outlived the evidence against it (#891). */
-    private val ECG_PROBE_WINDOW_SECONDS = Whoop5EcgProbe.Window.SELECT_OR_STOP
 
-    /** The CAPTURE run's window. Longer, because a reading's terminal frame lands at 38 to 39 s. */
-    private val ECG_PROBE_CAPTURE_WINDOW_SECONDS = Whoop5EcgProbe.Window.CAPTURE
 
-    /**
-     * Guards every probe accumulator below. [noteEcgProbeCandidate] runs on the BINDER thread (the
-     * notify handler), while the verdict reads on the main looper, so `toList()` against a concurrent
-     * `add()` is a real ConcurrentModificationException and `+= 1` is not atomic. The established
-     * unbonded probe solves the same split by hopping to main; this one holds a lock instead, because
-     * the triage must not add a main-thread hop per frame.
-     */
-    private val ecgProbeLock = Any()
 
-    /** Steps of the run in flight; feeds [Whoop5EcgProbe.verdict]. Guarded by [ecgProbeLock]. */
-    private val ecgProbeSteps = mutableListOf<Whoop5EcgProbe.Step>()
 
-    /** Structural-triage hits: the empirical search for the packet TYPE these records arrive under. */
-    private val ecgProbeCandidates = mutableListOf<String>()
 
-    private var ecgProbePacketsSeen = 0
 
-    /** Supersedes a previous run's pending verdict post when a run is re-armed. Guarded by
-     *  [ecgProbeLock], because a terminal frame re-arms from the binder thread. */
-    private var ecgProbeRunToken = 0
 
-    /** When the run in flight began, so the report states the time actually listened rather than the
-     *  window asked for: a terminal frame ends a run early, so those stopped being the same number. */
-    private var ecgProbeStartedAtMs = 0L
 
-    /** Whether this run already pushed its deadline out on a terminal frame. Once only, or a terminal
-     *  stream would postpone the verdict forever. */
-    private var ecgProbeTerminalExtended = false
 
-    /** How many TERMINAL candidate lines this run has kept, against the reserve the cap holds back. */
-    private var ecgProbeTerminalLinesKept = 0
 
-    /**
-     * True only while a probe run is sending. The send() allowlist reads this, so the three toggles are
-     * unformable on a default install even with the opt-in on: permission and in-flight are separate
-     * questions, the same split Apple uses.
-     */
-    @Volatile private var ecgProbeArmed = false
 
-    /**
-     * True for the listen window, which is a LONGER span than [ecgProbeArmed]. The triage in
-     * [noteEcgProbeCandidate] runs only while this is set, so a frame on the ordinary path pays nothing
-     * for a probe nobody started.
-     */
-    @Volatile private var ecgProbeListening = false
 
-    /**
-     * Latched by [ecgStartCapture], cleared by a completed [ecgStopCapture].
-     *
-     * Persisted, because the strap's state is: a capture keeps generating across an app kill, so an
-     * in-memory latch hides a running capture from the wearer. Keyed per device, since a per-install key
-     * would claim a SECOND strap may be generating after a capture that ran on the first.
-     */
-    var ecgMayBeRunning: Boolean
-        get() = ecgPrefs().getBoolean(ecgRunningKey(deviceId), false)
-        private set(v) = ecgPrefs().edit().putBoolean(ecgRunningKey(deviceId), v).apply()
 
-    private fun ecgPrefs() =
-        context.getSharedPreferences(PuffinExperiment.KEY, android.content.Context.MODE_PRIVATE)
 
-    private fun ecgRunningKey(deviceId: String) = "movaEcgMayBeRunning.$deviceId"
 
-    /**
-     * Every gate the probe must clear. Twin of macOS `ecgGatesAllow`, including the #1635/#269 bond
-     * requirement: a puffin write over the live-HR-only link silently fails, and on a suppressed MG it
-     * would spend the stable link the suppression exists to buy.
-     */
-    private fun ecgGatesAllow(requiresOptIn: Boolean = true): Boolean {
-        if (requiresOptIn && !puffinExperiment.ecgEnabled) {
-            log("ECG probe: ignored — the Experimental ECG opt-in is off")
-            return false
-        }
-        if (!whoop5Variant().isMG) {
-            log("ECG probe: ignored — strap is not a positively identified WHOOP MG")
-            return false
-        }
-        if (!_state.value.connected) {
-            log("ECG probe: ignored — not connected")
-            return false
-        }
-        if (!_state.value.encryptedBond) {
-            log("ECG probe: ignored — needs the full encrypted bond, not the live-HR-only link (#1635/#269)")
-            return false
-        }
-        return true
-    }
 
-    /** One command, recorded at send time. `requestsRealtimeData` is knowable ONLY here: the reply
-     *  carries neither opcode nor argument, and every verdict that reads silence as evidence needs it. */
-    private fun sendEcgCommand(cmd: CommandNumber, arg: Int) {
-        val label = "${CommandNames.label(cmd.rawValue)}(${cmd.rawValue})"
-        synchronized(ecgProbeLock) {
-            ecgProbeSteps.add(
-                Whoop5EcgProbe.Step(
-                    label = label,
-                    outcome = Whoop5EcgProbe.CommandOutcome.NoReply,
-                    requestsRealtimeData = Whoop5Ecg.requestsRealtimeData(cmd.rawValue, arg),
-                ),
-            )
-        }
-        log("ECG probe: → $label payload=${Whoop5Ecg.commandPayload(arg).joinToString("") { "%02x".format(it) }}")
-        send(cmd, Whoop5Ecg.commandPayload(arg).map { it.toByte() }.toByteArray())
-    }
-
-    /**
-     * [keepingEvidence] carries a capture's collected R17 lines, packet count and start time into the
-     * STOP run that follows it, instead of clearing them with the steps.
-     *
-     * Without it the stop discards exactly what this probe exists to retain. The reading completes at 38
-     * to 39 s (#891) while the sheet still reads "waiting", so the natural next action is to stop a
-     * session the user can tell has finished, and that wiped every candidate line, the terminal frame
-     * among them. The 30 s window hid this by rendering the verdict before most people got there.
-     *
-     * The START TIME travels with the packets on purpose. The report states "packets seen in Ns", so
-     * keeping a count from a 47 s capture under a 30 s stop window would attribute those packets to a
-     * span that did not collect them.
-     */
-    private fun beginEcgProbeRun(keepingEvidence: Boolean = false) {
-        synchronized(ecgProbeLock) {
-            ecgProbeSteps.clear()
-            if (!keepingEvidence) {
-                ecgProbeCandidates.clear()
-                ecgProbePacketsSeen = 0
-                ecgProbeStartedAtMs = System.currentTimeMillis()
-            }
-            ecgProbeRunToken += 1
-            ecgProbeTerminalExtended = false
-            ecgProbeTerminalLinesKept = 0
-        }
-        ecgProbeListening = true
-    }
-
-    private fun scheduleEcgProbeVerdict(windowSeconds: Int = ECG_PROBE_WINDOW_SECONDS) {
-        val token = synchronized(ecgProbeLock) { ecgProbeRunToken }
-        handler.postDelayed({
-            // Token check, not removeCallbacks: a terminal frame re-arms the run from the binder thread
-            // and a second user tap re-arms from main, so a stale post must simply do nothing. Twin of
-            // the macOS run-token guard.
-            val (stale, steps, packets, candidates, listened) = synchronized(ecgProbeLock) {
-                EcgVerdictSnapshot(
-                    ecgProbeRunToken != token,
-                    ecgProbeSteps.toList(),
-                    ecgProbePacketsSeen,
-                    ecgProbeCandidates.toList(),
-                    // Integer rounding rather than a Double hop: this is a whole number of seconds in
-                    // a report line, and it matches the Swift side's `.rounded()` for a positive span.
-                    ((System.currentTimeMillis() - ecgProbeStartedAtMs + 500L) / 1000L).toInt(),
-                )
-            }
-            if (stale) return@postDelayed
-            ecgProbeListening = false
-            // The time LISTENED, not the window asked for. The verdict text quotes this number ("no ECG
-            // packet arrived in Ns"), so quoting the request would have the report claim a window it
-            // did not run.
-            log(Whoop5EcgProbe.report(steps, packets, candidates, listened))
-        }, windowSeconds * 1000L)
-    }
-
-    /** The verdict's inputs, read under [ecgProbeLock] in one go so the report cannot mix two runs. */
-    private data class EcgVerdictSnapshot(
-        val stale: Boolean,
-        val steps: List<Whoop5EcgProbe.Step>,
-        val packets: Int,
-        val candidates: List<String>,
-        val listenedSeconds: Int,
-    )
-
-    /**
-     * The START list's first member: ABORT_HISTORICAL_TRANSMITS (20), immediately ahead of `124`.
-     * Twin of macOS `ecgSendAbortHistorical`.
-     *
-     * Unconditional, because that is where it sits in the sequence — not a conditional tidy-up. An
-     * offload in flight competes for the same link, so a filtered trace requested underneath one can be
-     * acked and still never arrive, which from this side is indistinguishable from `acceptedButSilent` —
-     * the verdict this probe has been returning. Sending it only when [backfilling] happened to be true
-     * left the common case (no drain running) without the clear the sequence calls for.
-     *
-     * Two routes, because the local bookkeeping differs and only one of them is safe to skip:
-     *
-     *  - Draining: through [abortBackfill], which sends the same `[0x00]` body AND ends the session. The
-     *    raw send alone would stop the strap while leaving [backfilling] true on this side, so the
-     *    session would sit waiting for records that are never coming.
-     *  - Not draining: the bare send. There is no session to tear down, and [abortBackfill] would refuse
-     *    it outright.
-     *
-     * Deliberately NOT recorded as a probe step. Steps feed the verdict, and a FAILURE here (an abort the
-     * firmware declines) would classify the run as `commandRefused` and mask the ECG outcome the run
-     * exists to establish. Its own log line carries the diagnostic instead.
-     *
-     * PARITY NOTE: opcode 123 SELECT_WRIST is the one member of the official PREPARE list Android does
-     * not send, because Android has no wrist-selection surface. It writes PERSISTENT strap state and so
-     * needs its own confirmation UI, which macOS has and this platform does not yet.
-     */
-    private fun ecgSendAbortHistorical() {
-        if (backfilling) {
-            log(
-                "ECG probe: → ABORT_HISTORICAL_TRANSMITS (20) — an offload is in flight and would " +
-                    "compete with the realtime trace, so the local session is torn down with it",
-            )
-            abortBackfill()
-            return
-        }
-        log(
-            "ECG probe: → ABORT_HISTORICAL_TRANSMITS (20) — no offload in flight; sent because it " +
-                "is the START list's first member, not as a tidy-up",
-        )
-        send(CommandNumber.ABORT_HISTORICAL_TRANSMITS, byteArrayOf(0), withResponse = true)
-    }
-
-    /**
-     * Turn ECG generation ON. Twin of macOS `ecgStartCapture`.
-     *
-     * Order is load-bearing: 139 (filtered) is the master gate, 125 enables the raw save, and 124 takes
-     * an OPERATION byte where `start` is 2. A caller sending 1 here would STOP a session it just armed,
-     * which is the shape of every SUCCESS-and-silence report in #891.
-     *
-     * Two lists, in the official order. PREPARE is `139 ON` then `125 ON` (`123` is not on Android's
-     * surface at all — see the parity note on [ecgSendAbortHistorical]). START is `20` then
-     * `124 = start`: opcode 20 belongs to START, immediately ahead of the generation command, and it is
-     * sent on EVERY run rather than only when an offload happens to be draining.
-     */
-    fun ecgStartCapture() {
-        if (!ecgGatesAllow()) return
-        ecgMayBeRunning = true   // latched BEFORE the sends, so a mid-sequence drop still offers Stop
-        beginEcgProbeRun()
-        log("ECG probe: starting the ECG turn-on sequence on an MG (experimental, unvalidated instrumentation)")
-        ecgProbeArmed = true
-        try {
-            sendEcgCommand(CommandNumber.TOGGLE_LABRADOR_FILTERED, 1)
-            sendEcgCommand(CommandNumber.TOGGLE_LABRADOR_RAW_SAVE, 1)
-            ecgSendAbortHistorical()
-            sendEcgCommand(CommandNumber.TOGGLE_LABRADOR_DATA_GENERATION, Whoop5Ecg.ControlSignal.START.raw)
-        } finally {
-            ecgProbeArmed = false
-            // Scheduled in the finally, because it is what CLOSES the listen window. If a send threw,
-            // an early return would leave `ecgProbeListening` true forever and the triage running on
-            // every frame for the life of the process.
-            scheduleEcgProbeVerdict(ECG_PROBE_CAPTURE_WINDOW_SECONDS)
-        }
-    }
-
-    /**
-     * The explicit OFF path. Twin of macOS `ecgStopCapture`.
-     *
-     * `requiresOptIn = false`: the OFF path outlives the opt-in, or a wearer who switches the experiment
-     * off mid-capture could never stop the strap. All three OFFs are attempted unconditionally, because
-     * a partial startup leaves components enabled and there is no auto-rollback on the strap.
-     */
-    fun ecgStopCapture(reportsResult: Boolean = true) {
-        if (!ecgGatesAllow(requiresOptIn = false)) {
-            if (ecgMayBeRunning) {
-                log("ECG probe: stop could not be sent (needs a connected MG) — the strap may still be " +
-                    "streaming, so Stop stays available")
-            }
-            return
-        }
-        // Read BEFORE the run is re-armed: an open window means the capture's verdict has not rendered
-        // yet, so its evidence has never been reported and must survive into this run. Once the verdict
-        // has rendered the lines are already out, and a later stop is a genuinely separate run.
-        val captureStillListening = ecgProbeListening
-        if (reportsResult) {
-            beginEcgProbeRun(keepingEvidence = captureStillListening)
-        } else {
-            synchronized(ecgProbeLock) { ecgProbeSteps.clear() }
-        }
-        log("ECG probe: stopping ECG data generation and both streams")
-        ecgProbeArmed = true
-        try {
-            sendEcgCommand(CommandNumber.TOGGLE_LABRADOR_DATA_GENERATION, Whoop5Ecg.ControlSignal.STOP.raw)
-            sendEcgCommand(CommandNumber.TOGGLE_LABRADOR_RAW_SAVE, 0)
-            sendEcgCommand(CommandNumber.TOGGLE_LABRADOR_FILTERED, 0)
-            // Cleared only once all three OFFs have gone out. If a send threw, the strap may still be
-            // generating and the latch must stay true so Stop keeps being offered.
-            ecgMayBeRunning = false
-        } finally {
-            ecgProbeArmed = false
-            // In the finally for the same reason as the start path: with `reportsResult` this already
-            // opened the listen window, so a throwing send would otherwise leave it open for the life
-            // of the process.
-            if (reportsResult) scheduleEcgProbeVerdict()
-        }
-    }
-
-    /**
-     * Structural triage for the packet TYPE the ECG records arrive under, which no table in this repo
-     * holds. A hit is a CANDIDATE, never a confirmed mapping. Twin of macOS `noteEcgProbeCandidate`.
-     *
-     * The classifier byte is logged as a NUMBER, never its token name: a strap log is a shareable
-     * artefact and no line in it should read like a clinical finding.
-     */
-    private fun noteEcgProbeCandidate(frame: ByteArray) {
-        if (frame.size < 12) return
-        val packet = Whoop5Ecg.r17FromFrame(frame) ?: return
-        // A TERMINAL frame is kept even past the cap, and ends the run on a grace period rather than on
-        // the frame itself. Both halves come from #891: the result, average HR and reason mask populate
-        // only on that frame, so the old flat cap kept seconds 1 to 12 and discarded the one frame that
-        // carried the answer; and the variability field reads 0xffff for several seconds after it, so
-        // stopping on the frame would pin the unset value as the reading's own.
-        var grace: Int? = null
-        val keep = synchronized(ecgProbeLock) {
-            ecgProbePacketsSeen += 1
-            grace = Whoop5EcgProbe.terminalGraceSeconds(packet.isTerminal, ecgProbeTerminalExtended)
-            if (grace != null) ecgProbeTerminalExtended = true
-            val retain = Whoop5EcgProbe.retainsCandidate(
-                linesKept = ecgProbeCandidates.size,
-                terminalLinesKept = ecgProbeTerminalLinesKept,
-                isTerminal = packet.isTerminal,
-            )
-            if (retain && packet.isTerminal) ecgProbeTerminalLinesKept += 1
-            retain
-        }
-        grace?.let { seconds ->
-            log(
-                "ECG probe: terminal frame (state=${packet.classifierState} " +
-                    "progress=${packet.progress.raw}) — listening ${seconds}s more before the verdict",
-            )
-            // Re-arms the run: beginEcgProbeRun bumped the token at the start, and scheduling against a
-            // fresh token strands the pending verdict post. Same mechanism a second user tap uses.
-            synchronized(ecgProbeLock) { ecgProbeRunToken += 1 }
-            scheduleEcgProbeVerdict(seconds)
-        }
-        if (!keep) return
-        // The classifier byte is logged as a NUMBER, never as its token name: a strap log is a shareable
-        // artefact, and no line in it should read like a clinical finding.
-        //
-        // `seq` and `progress` are here because the reading is a SEQUENCE, not a set of packets: a gap in
-        // one or a regression in the other is what tells a contact loss apart from a clean run, and
-        // neither was visible in the old line.
-        val line = (
-            "type=0x%02x len=%d seq=%d samples=%d quality=%d presence=%d progress=%d state=%d " +
-                "hr=%d avgHr=%d var=%d classifierRaw=%d unreadable=0x%02x"
-            ).format(
-            packet.packetType, frame.size, packet.sequence, packet.sampleCount, packet.signalQualityRaw,
-            if (packet.presence) 1 else 0, packet.progress.raw, packet.classifierState,
-            packet.liveHR, packet.averageHR, packet.variabilityRaw ?: 0,
-            packet.arrhythmiaCheckResultRaw, packet.unreadable.raw,
-        )
-        // Rendered from the record rather than left to whoever reads the hex: the flag byte and the
-        // unreadable mask are the two fields that say WHY a run went the way it did, and a strap log is
-        // usually all there is to go on. `terminal`/`invalid` are the strap's own end conditions.
-        val state = buildList {
-            if (packet.isTerminal) add("terminal")
-            if (packet.isInvalid) add("invalid")
-        }
-        val notes = (packet.flags.tokens + packet.unreadable.reasons + state).joinToString(",")
-        val reported = if (notes.isEmpty()) line else "$line [$notes]"
-        synchronized(ecgProbeLock) { ecgProbeCandidates.add(reported) }
-        log("ECG probe: ← candidate $reported (unvalidated instrumentation, not a diagnosis)")
-    }
-
-    fun probeFeatureFlags() {
-        if (!_state.value.connected) {
-            log("Feature-flag probe (#761) ignored — not connected")
-            return
-        }
-        // Defence in depth: the menu entry is already Test-Centre gated, but the sender re-checks so no
-        // other path can start a probe on a default install (twin of the macOS guard).
-        //
-        // On WHOOP 4.0 this check is the ONLY thing standing between a default install and 117/118 on the
-        // wire: the send() allowlist that also gates them is the 5/MG path, and 4.0 has no allowlist. So
-        // this guard is not merely belt-and-braces on every family — for the family most likely to run
-        // this first, it is the belt.
-        if (!testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
-            log("Feature-flag probe (#761) ignored — Test Centre → Connection is off")
-            return
-        }
-        if (featureFlagReport != null) {
-            log("Feature-flag probe (#761) ignored — a probe is already walking the list")
-            return
-        }
-        featureFlagReport = FeatureFlagProbeReport(connectedFamily)
-        _featureFlagProbe.value = WAITING_FEATURE_FLAG_PROBE
-        log(
-            "Feature-flag probe (#761): sending START_FF_KEY_EXCHANGE(117, read-only) on " +
-                "family=$connectedFamily; no value is written (SET_FF_VALUE/120 is never sent from this path)",
-        )
-        sendFeatureFlagStep(CommandNumber.START_FF_KEY_EXCHANGE)
-    }
-
-    /** Send one read-only enumeration command and arm the per-step reply window. */
-    private fun sendFeatureFlagStep(cmd: CommandNumber) {
-        featureFlagStep += 1
-        featureFlagAwaiting = cmd.rawValue
-        val step = featureFlagStep
-        send(cmd, FeatureFlagProbe.REQUEST_BODY)
-        // A reply that already landed advanced featureFlagStep, so this stale closure no-ops (the same
-        // guard the #592/#690 timeouts use, expressed as a step check because the walk has many hops).
-        handler.postDelayed({
-            if (featureFlagReport != null && featureFlagStep == step && featureFlagAwaiting != null) {
-                featureFlagReport?.noteTimeout(cmd.rawValue, (FEATURE_FLAG_PROBE_TIMEOUT_MS / 1000).toInt())
-                finishFeatureFlagProbe()
-            }
-        }, FEATURE_FLAG_PROBE_TIMEOUT_MS)
-    }
-
-    /** Render + publish + log the report and end the probe (which also re-closes the send() allowlist). */
-    private fun finishFeatureFlagProbe() {
-        val report = featureFlagReport ?: return
-        featureFlagReport = null
-        featureFlagAwaiting = null
-        val text = report.render()
-        log("Feature-flag probe (#761):\n$text")
-        _featureFlagProbe.value = text
-    }
-
-    /** Clear the #761 probe result (Devices dialog dismissed). */
-    fun clearFeatureFlagProbe() { _featureFlagProbe.value = null }
-
-    /**
-     * #103 read-only probe: ask the strap for config VALUES — `GET_DEVICE_CONFIG_VALUE(121)` and
-     * `GET_FF_VALUE(128)`, one key per round-trip. The #761 probe asked the strap for key NAMES in the
-     * feature-flag namespace; this asks for a named key's VALUE, and reaches the DEVICE-CONFIG namespace
-     * (the one `SET_DEVICE_CONFIG_VALUE`/119 writes) that 117/118 never covered.
-     *
-     * NOTHING is written: no `SET_FF_VALUE(120)`, no `SET_DEVICE_CONFIG_VALUE(119)`, no value of any kind
-     * — this writes command frames purely to read, exactly like the Oura feature-status probes MOVA
-     * already ships.
-     *
-     * **Both target opcodes may simply be unimplemented.** The probe spends one round-trip per verb
-     * establishing that before it does anything else, and a clean "neither verb is served" is a useful
-     * result. Only a verb that answers goes on to read the sixteen known flag values and the short list
-     * of guessed oxygen key names. The report goes to the Devices dialog and the strap log — no new
-     * storage. User-initiated only, Test Centre → Connection gated at the call site. Twin of macOS
-     * BLEManager.probeDeviceConfigValues().
-     */
-    fun probeDeviceConfigValues() {
-        if (!_state.value.connected) {
-            log("Device-config read probe (#103) ignored — not connected")
-            return
-        }
-        // Defence in depth: the menu entry is already Test-Centre gated, but the sender re-checks so no
-        // other path can start a probe on a default install (twin of the macOS guard).
-        if (!testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
-            log("Device-config read probe (#103) ignored — Test Centre → Connection is off")
-            return
-        }
-        if (deviceConfigReport != null) {
-            log("Device-config read probe (#103) ignored — a probe is already walking its plan")
-            return
-        }
-        deviceConfigReport = DeviceConfigReadProbeReport(
-            connectedFamily,
-            // The flag names come from MOVA's own R22 sequence — never restated here.
-            Whoop5Config.enableR22Sequence.map { it.name },
-            DeviceConfigReadProbe.OXYGEN_CANDIDATE_KEYS,
-        )
-        _deviceConfigProbe.value = WAITING_DEVICE_CONFIG_PROBE
-        log(
-            "Device-config read probe (#103): asking for config VALUES via GET_DEVICE_CONFIG_VALUE(121) + " +
-                "GET_FF_VALUE(128) on family=$connectedFamily; read-only (SET_FF_VALUE/120 and " +
-                "SET_DEVICE_CONFIG_VALUE/119 are never sent from this path)",
-        )
-        advanceDeviceConfigProbe()
-    }
-
-    /** Send the next planned read, or finish when the plan is done. */
-    private fun advanceDeviceConfigProbe() {
-        val step = deviceConfigReport?.nextStep()
-        if (step == null) {
-            finishDeviceConfigProbe()
-            return
-        }
-        val cmd = CommandNumber.fromRaw(step.opcode)
-        if (cmd == null || !DeviceConfigReadProbe.isReadOnlyOpcode(step.opcode)) {
-            // Unreachable with the plan as written; failing closed here means a future edit that widened
-            // the plan cannot put a non-read opcode on the wire.
-            log("Device-config read probe (#103): refusing to send opcode ${step.opcode} — not a read verb")
-            finishDeviceConfigProbe()
-            return
-        }
-        deviceConfigStep += 1
-        deviceConfigAwaiting = step
-        val armed = deviceConfigStep
-        send(cmd, DeviceConfigReadProbe.requestBody(step.key))
-        // A reply that already landed advanced deviceConfigStep, so this stale closure no-ops.
-        handler.postDelayed({
-            if (deviceConfigReport != null && deviceConfigStep == armed && deviceConfigAwaiting != null) {
-                deviceConfigAwaiting = null
-                deviceConfigReport?.noteTimeout(step, (DEVICE_CONFIG_PROBE_TIMEOUT_MS / 1000).toInt())
-                // A silent verb is retired by the report, so the plan skips its remaining steps rather
-                // than spending another eight seconds on each of them.
-                advanceDeviceConfigProbe()
-            }
-        }, DEVICE_CONFIG_PROBE_TIMEOUT_MS)
-    }
-
-    /** Render + publish + log the report and end the probe (which also re-closes the send() allowlist). */
-    private fun finishDeviceConfigProbe() {
-        val report = deviceConfigReport ?: return
-        deviceConfigReport = null
-        deviceConfigAwaiting = null
-        val text = report.render()
-        log("Device-config read probe (#103):\n$text")
-        _deviceConfigProbe.value = text
-    }
-
-    /** Clear the #103 probe result (Devices dialog dismissed). */
-    fun clearDeviceConfigProbe() { _deviceConfigProbe.value = null }
-
-    /**
-     * #103: one COMMAND_RESPONSE for 121/128. Guarded on a probe being IN-FLIGHT (like #690/#761) so a
-     * stray byte match can never surface a result. Parsing — including the CRC gate — lives in the pure
-     * [DeviceConfigReadProbe]; a frame that fails any check retires that verb with a named reason instead
-     * of being decoded. Twin of macOS BLEManager.handleDeviceConfigProbeResponse.
-     */
-    private fun handleDeviceConfigProbeResponse(frame: ByteArray) {
-        if (deviceConfigReport == null) return
-        val step = deviceConfigAwaiting ?: return
-        deviceConfigAwaiting = null
-        val parsed = DeviceConfigReadProbe.parse(frame, connectedFamily, step.opcode)
-        val value = parsed.value
-        if (value != null) {
-            deviceConfigReport?.noteReply(value, step)
-        } else {
-            deviceConfigReport?.noteFailure(parsed.failure!!, step)
-        }
-        advanceDeviceConfigProbe()
-    }
-
-    /**
-     * #761: one COMMAND_RESPONSE for 117/118. Guarded on a probe being IN-FLIGHT (like #690) so a stray
-     * byte match can never surface a result. Parsing — including the CRC gate — lives in the pure
-     * [FeatureFlagProbe]; a frame that fails any check ends the walk with a named reason instead of being
-     * decoded. Twin of macOS BLEManager.handleFeatureFlagProbeResponse.
-     */
-    private fun handleFeatureFlagProbeResponse(frame: ByteArray) {
-        if (featureFlagReport == null) return
-        val awaiting = featureFlagAwaiting ?: return
-        featureFlagAwaiting = null
-        if (awaiting == CommandNumber.START_FF_KEY_EXCHANGE.rawValue) {
-            val parsed = FeatureFlagProbe.parseStart(frame, connectedFamily)
-            val start = parsed.value
-            if (start != null) {
-                featureFlagReport?.noteStart(start)
-                // A firmware that REFUSED 117 has nothing to enumerate; sending 118 anyway would spend a
-                // round-trip to learn what the refusal already said. hasStopped is the report's own named
-                // reason, so the driver never has to re-derive one.
-                if (featureFlagReport?.hasStopped == true) {
-                    finishFeatureFlagProbe()
-                } else {
-                    sendFeatureFlagStep(CommandNumber.SEND_NEXT_FF)
-                }
-            } else {
-                // Pass the frame: a reply that failed to decode is the one whose RAW bytes matter most,
-                // and a report that kept only the parsed fields cannot be re-examined later.
-                featureFlagReport?.noteFailure(parsed.failure!!, awaiting, frame)
-                finishFeatureFlagProbe()
-            }
-            return
-        }
-        val parsed = FeatureFlagProbe.parseNext(frame, connectedFamily)
-        val next = parsed.value
-        if (next == null) {
-            // Log the whole frame on a 118 decode failure too — the START (117) arm above already does,
-            // and a reply that failed to decode is the only evidence of what the strap put on the wire.
-            featureFlagReport?.noteFailure(parsed.failure!!, awaiting, frame)
-            finishFeatureFlagProbe()
-            return
-        }
-        if (featureFlagReport?.noteNext(next) == true) {
-            sendFeatureFlagStep(CommandNumber.SEND_NEXT_FF)
-        } else {
-            finishFeatureFlagProbe()
-        }
-    }
 
     /** Shared reboot send + debug trail + watchdog, used by both the production [rebootStrap] and the
      *  4.0 [rebootProbe]. `probe == null` is the normal restart; a non-null variant is a probe attempt
      *  (its `logTag` is stamped first so the strap log correlates the attempt with what the strap did).
      *  Twin of macOS BLEManager.sendRebootFrame. */
-    private fun sendRebootFrame(command: CommandNumber, payload: ByteArray, probe: RebootProbeVariant?) {
+    private fun sendRebootFrame(command: CommandNumber, payload: ByteArray) {
         val family = connectedFamily
         if (!_state.value.connected || !_state.value.bonded || gatt == null) {
             log("reboot: connect + bond first — ignored (connected=${_state.value.connected} bonded=${_state.value.bonded})")
@@ -5775,7 +4183,6 @@ class WhoopBleClient(
         val framing = if (family == DeviceFamily.WHOOP5) "puffin-crc16 (verified on 5.0 fw 50.40.1.0)" else "harvard-crc8 (UNVERIFIED on 4.0)"
         val fw = _state.value.strapFirmware ?: "unknown"
         val payloadDesc = if (payload.isEmpty()) "empty" else payload.joinToString("") { "%02x".format(it.toInt() and 0xFF) }
-        if (probe != null) log("reboot: PROBE ${probe.logTag} — trying an unconfirmed WHOOP 4.0 reboot frame (#235)")
         log("reboot: request family=$family fw=$fw connected=true bonded=true")
         log("reboot: sent opcode=$opcode framing=$framing payload=$payloadDesc writeType=withResponse")
         // withResponse so the ATT write is acked before the strap drops the link.
@@ -5935,276 +4342,13 @@ class WhoopBleClient(
         disChainInFlight = readDisIdentity()
     }
 
-    /**
-     * Schedule the unbonded offload probe on a link that will carry NO CLIENT_HELLO (#1635).
-     *
-     * Called from BOTH no-hello paths for the same reason [scheduleUnbondedDisRead] is: the deferral path
-     * returns early, so scheduling it in the suppression path alone would skip exactly the people testing.
-     *
-     * Staggered AFTER the DIS chain rather than beside it. Both ride one serialized GATT queue, and the DIS
-     * reads are the cheaper, already-proven operation — letting four CCCD writes contend with them would
-     * make a failure in either unattributable to the one that caused it.
-     */
-    private fun scheduleUnbondedOffloadProbe() {
-        handler.removeCallbacks(unbondedProbeStartRunnable)
-        handler.postDelayed(unbondedProbeStartRunnable, BATTERY_ON_CONNECT_DELAY_MS * 4)
-    }
 
-    /**
-     * Stage 1: subscribe the puffin notify characteristics on an unbonded link.
-     *
-     * This is the operation nothing on record has ever completed. The offload arrives on fd4b0003/4/5/7,
-     * and those are subscribed in exactly one place — the post-CLIENT_HELLO branch — so a strap that never
-     * bonds never has them enabled and could not receive history even if it offered it. See
-     * [shouldProbeUnbondedOffload] for why the assumption that they need encryption has never been tested
-     * here.
-     */
-    @SuppressLint("MissingPermission")
-    /** #1867: the latched per-device refusal, read the same way by the probe and by the handshake skip
-     *  that serves it — two readers of one fact, so neither can drift from the other. */
-    private fun unbondedOffloadPreviouslyRefused(address: String?): Boolean = runCatching {
-        unbondedOffloadRefusedPrefKey(address)?.let {
-            context.getSharedPreferences(com.mova.ui.MovaPrefs.NAME, android.content.Context.MODE_PRIVATE)
-                .getBoolean(it, false)
-        } ?: false
-    }.getOrDefault(false)
 
-    private fun beginUnbondedOffloadProbe(g: BluetoothGatt) {
-        val refused = unbondedOffloadPreviouslyRefused(g.device.address)
-        // Read each input ONCE: the gate's verdict and the line that explains it must be about the same
-        // state, or the log will name a reason that was not the one that decided.
-        val isWhoop5Now = connectedFamily == DeviceFamily.WHOOP5
-        val optedInNow = PuffinExperiment.from(context).unbondedOffload
-        val bondedNow = didBond
-        val helloWrittenNow = helloWrittenThisLink
-        val alreadyProbedNow = unbondedProbeStartedThisLink
-        val silentLinksNow = unbondedProbeSilentLinks
-        val inconclusiveLinksNow = unbondedProbeInconclusiveLinks
-        if (!shouldProbeUnbondedOffload(
-                isWhoop5 = isWhoop5Now,
-                optedIn = optedInNow,
-                bonded = bondedNow,
-                helloWrittenThisLink = helloWrittenNow,
-                alreadyProbedThisLink = alreadyProbedNow,
-                previouslyRefused = refused,
-                silentLinksSoFar = silentLinksNow,
-                inconclusiveLinksSoFar = inconclusiveLinksNow,
-            )
-        ) {
-            // #1949: say WHY, once per link. UNGATED, unlike the pairing dump, and deliberately so: the
-            // domain argument to log() is a TAG rather than a gate, so this lands in an ordinary strap
-            // log. That is the point — it explains a silence to whoever reads the log they already have,
-            // and it costs one line, only on a no-hello 5/MG link, which is the only place the probe is
-            // scheduled. The dump is eight lines of readout and stays behind the Test Centre domain.
-            //
-            // A silent return here is what made an MG capture unreadable:
-            // the puffin chars discovered, never subscribed, and no way to tell the app declined from the
-            // strap refusing — opposite meanings for #1635. Once per link, because this path is retried.
-            if (!unbondedProbeSkipLogged) {
-                unbondedProbeSkipLogged = true
-                // The SAME values the gate just refused on, not a second read of each. `didBond` and the
-                // rest are @Volatile and the pref is a live file read, so re-reading them here could
-                // explain the skip with a state that is no longer the one that caused it.
-                unbondedProbeSkippedLine(
-                    isWhoop5 = isWhoop5Now,
-                    optedIn = optedInNow,
-                    bonded = bondedNow,
-                    helloWrittenThisLink = helloWrittenNow,
-                    alreadyProbedThisLink = alreadyProbedNow,
-                    previouslyRefused = refused,
-                    silentLinksSoFar = silentLinksNow,
-                    inconclusiveLinksSoFar = inconclusiveLinksNow,
-                )?.let { log(it, com.mova.testcentre.TestDomain.CONNECTION) }
-            }
-            return
-        }
-        // Stand aside while the DIS chain still holds the one serialized GATT queue. The fixed 6s delay
-        // this used to rely on was chosen by reasoning and was wrong: a capture caught the chain still
-        // running at 7s, every CCCD write returning busy, all four abandoned after the shared retry
-        // budget, and the link yielding no answer. Waiting on the actual signal costs a second and
-        // removes the guess.
-        if (unbondedProbeShouldWaitForDis(disChainInFlight, unbondedProbeDeferrals)) {
-            unbondedProbeDeferrals++
-            if (unbondedProbeDeferrals == 1) log(unbondedProbeWaitingForDisLine())
-            handler.removeCallbacks(unbondedProbeStartRunnable)
-            handler.postDelayed(unbondedProbeStartRunnable, UNBONDED_PROBE_DEFER_MS)
-            return
-        }
-        if (disChainInFlight) log(unbondedProbeStoppedWaitingLine(unbondedProbeDeferrals))
-        val svc = g.getService(WHOOP5_SERVICE) ?: return
-        // Claim the link BEFORE queueing, so a keep-alive drain landing between the two cannot start a
-        // second probe against the same four characteristics.
-        unbondedProbeStartedThisLink = true
-        var queued = 0
-        for (u in WHOOP5_NOTIFY_CHARS) svc.getCharacteristic(u)?.let { cccdQueue.add(it); queued++ }
-        // An empty queue drains INSTANTLY to the probe's own completion branch, which would announce
-        // "puffin chars subscribed — the strap serves them on an unencrypted link" having subscribed
-        // nothing at all. That is a fabricated finding in the one log this experiment exists to produce,
-        // so the claim is made only once there is something behind it.
-        if (queued == 0) {
-            log("Unbonded offload probe: the strap exposes none of the puffin notify chars on this link" +
-                " — nothing to subscribe, so there is no question to ask (#1635)")
-            return
-        }
-        unbondedProbeSubscribing = true
-        unbondedProbeSubscribed = 0
-        unbondedProbeEvidence = UnbondedProbeEvidence.NONE
-        log(unbondedProbeStartLine())
-        drainCccdQueue(g)
-    }
 
-    /**
-     * Stage 1 came back refused — the answer the probe exists to obtain.
-     *
-     * Latched per device so the strap declines once rather than on every reconnect, with the same carve-out
-     * [noteReadFailure] makes: a link with an OS pairing in flight can fail a descriptor write for reasons
-     * that are ours, not the strap's, and latching that would blame the strap for our own timing forever.
-     */
-    private fun noteUnbondedProbeRefused(uuid: java.util.UUID, status: Int) {
-        unbondedProbeSubscribing = false
-        unbondedProbeAwaitingReply = false
-        log(puffinSubscribeRefusedLine(uuid.toString(), gattStatusLabel(status)))
-        if (explicitBondRequestedThisLink) {
-            log("Unbonded offload probe: not latching that refusal — a pairing was requested on this link," +
-                " so the failure is not attributable to the strap (#1635)")
-            return
-        }
-        runCatching {
-            unbondedOffloadRefusedPrefKey(lastDeviceAddress)?.let {
-                context.getSharedPreferences(com.mova.ui.MovaPrefs.NAME, android.content.Context.MODE_PRIVATE)
-                    .edit().putBoolean(it, true).apply()
-            }
-        }
-    }
 
-    /**
-     * Charge one link that subscribed the puffin characteristics and produced no answer, retiring the
-     * probe for this strap when the budget runs out.
-     *
-     * Both the "asked and heard nothing" path and the "link died mid-probe" path end here, and they must:
-     * a quiet link and a link torn down by the very subscriptions we wrote are the same evidence about
-     * this strap. Counting only the first is how the probe kept re-running across 24 connects.
-     */
-    private fun chargeUnbondedProbeSilence() {
-        val spent = unbondedProbeSilentLinks + 1
-        setUnbondedProbeSilentLinks(spent)
-        if (unbondedProbeStillWorthAsking(spent)) return
-        log(unbondedProbeGaveUpLine(spent))
-    }
 
-    /**
-     * Stage 2: the subscriptions landed, so ask the strap a read-only question.
-     *
-     * GET_CLOCK and not GET_DATA_RANGE, and certainly not SET_CLOCK. It changes nothing on the strap, so a
-     * strap that turns out not to be listening has had nothing done to it — and a COMMAND_RESPONSE to it is
-     * the first evidence in this whole thread that a puffin command written over an unencrypted link is
-     * parsed and answered rather than merely handed to the controller.
-     */
-    private fun askUnbondedProbeQuestion() {
-        unbondedProbeAwaitingReply = true
-        unbondedProbeAskedAtMs = System.currentTimeMillis()
-        log(unbondedProbeAskingLine(
-            subscribed = unbondedProbeSubscribed,
-            total = WHOOP5_NOTIFY_CHARS.size,
-            waitMs = UNBONDED_PROBE_REPLY_WAIT_MS,
-        ))
-        // WITHOUT response, and that is not a detail. A with-response write to fd4b0002 is precisely what
-        // the CLIENT_HELLO does, and on this strap it never completes - leaving writeInFlight set and the
-        // whole write queue starved behind a callback that is never coming. Using it here would risk the
-        // working live-HR state to ask a question that does not need it: the evidence this probe wants is
-        // the strap's own COMMAND_RESPONSE arriving on the notify chars, not an ATT acknowledgement of the
-        // write. DISABLE_ALARM and TOGGLE_REALTIME_HR already go out this way on exactly these links.
-        send(CommandNumber.GET_CLOCK, byteArrayOf())
-        handler.removeCallbacks(unbondedProbeVerdictRunnable)
-        handler.postDelayed(unbondedProbeVerdictRunnable, UNBONDED_PROBE_REPLY_WAIT_MS)
-    }
 
-    /**
-     * Stage 2's verdict, and the handover to the ordinary offload if it passed.
-     *
-     * Runs on the timeout OR early on the first COMMAND_RESPONSE; [unbondedProbeAwaitingReply] makes it
-     * once-only, so the timer firing after an early success is a no-op rather than a second verdict.
-     *
-     * On success this sets [connectHandshakeDone] and NOTHING else about the bond state. `didBond` stays
-     * false deliberately: it is the record of an acked CLIENT_HELLO, which did not happen, and every one of
-     * its readers — the bond watchdog, the never-bonded self-drop counter, the stale-pairing guide — is
-     * reasoning about a handshake, not about whether history can flow. Setting it to unlock the offload is
-     * exactly the false-bond bug of 28 Aug, arrived at deliberately instead of by accident.
-     */
-    private fun concludeUnbondedProbe() {
-        if (!unbondedProbeAwaitingReply) return
-        unbondedProbeAwaitingReply = false
-        val waited = System.currentTimeMillis() - unbondedProbeAskedAtMs
-        if (unbondedProbeEvidence != UnbondedProbeEvidence.ANSWERS_COMMANDS) {
-            log(unbondedProbeSilentLine(
-                waitedMs = waited,
-                sawNotifications = unbondedProbeEvidence == UnbondedProbeEvidence.SERVES_NOTIFICATIONS,
-            ))
-            // Not the refusal latch: the subscriptions were accepted, so this says the strap did not
-            // answer THIS time, and the carve-out the refusal path makes for a pairing in flight would
-            // apply here with less certainty, not more. Once-per-LINK does not bound it either — the probe
-            // re-runs on every reconnect — so silence spends a budget rather than writing a verdict from
-            // an ambiguous result. The budget is persisted, because the process is not a bound.
-            chargeUnbondedProbeSilence()
-            return
-        }
-        log(unbondedProbeAnsweredLine())
-        log(unbondedProbeBacklogCaveatLine())
-        // A genuine answer clears the silence budget: whatever the quiet links were, they were not this
-        // strap declining to talk, and a later reconnect — or a later app launch — must not inherit
-        // their count.
-        setUnbondedProbeSilentLinks(0)
-        // #1804: a genuine answer also clears the inconclusive budget — the local teardowns were not
-        // this strap refusing either, and the probe has now reached a conclusion.
-        setUnbondedProbeInconclusiveLinks(0)
-        // The proven 5/MG handshake tail, minus the hello that cannot happen: clock the strap, then offload.
-        // Clock-before-history is mandatory — an un-clocked 5/MG discards sensor data rather than banking it
-        // — and it is only reached here because the strap has just demonstrated it answers commands.
-        connectHandshakeDone = true
-        _state.update { it.copy(historyReady = true) }
-        // requestSync ALSO gates on state.bonded, and for a 5/MG that flag is set by the live-HR path -
-        // the first plausible reading over the standard profile. A strap sitting on a charger streams no
-        // HR, so without this the probe would succeed, announce it, and then be refused by a second gate
-        // in silence - on exactly the strap you would reach for history sync on. Same flag and same
-        // meaning the live-HR path sets ("the link is established"), NOT encryptedBond, which remains the
-        // record of a genuine handshake and stays false because none happened.
-        _state.update { it.copy(bonded = true) }
-        // Deliberately NOT startKeepAlive(), which the live-HR path pairs with this same flag. The
-        // keep-alive bounces a link that has been quiet for 120s, and a strap on a charger with no offload
-        // yet running is exactly that - so arming it here would tear down the stable link this probe spent
-        // three stages establishing. The link needs no keep-alive to be probed; it needs to be left alone.
-        noteRebootReconnectIfNeeded()
-        // Also without response, for the reason above. The bonded tail uses with-response here, but it
-        // runs on a link that completed a handshake; this one has proved only that the strap ANSWERS, not
-        // that it acknowledges. The offload that follows still writes GET_DATA_RANGE and
-        // SEND_HISTORICAL_DATA with response through the ordinary path, so if with-response is the thing
-        // this strap will not do, the log separates that cleanly from the stages above rather than
-        // wedging the queue before any of them can be read.
-        send(CommandNumber.SET_CLOCK, setClockPayload())
-        send(CommandNumber.GET_CLOCK, byteArrayOf())
-        if (!backfillStarted) {
-            backfillStarted = true
-            handler.postDelayed({ requestSync(BackfillTrigger.CONNECT) }, INITIAL_BACKFILL_DELAY_MS)
-            startBackfillTimer()
-        }
-    }
 
-    /**
-     * Record what a puffin frame proves while the probe is listening.
-     *
-     * Called from the notify handler on the binder thread, which is why the conclusion hops to the main
-     * looper: [concludeUnbondedProbe] queues GATT writes and touches handler-scoped timers.
-     */
-    private fun noteUnbondedProbeFrame(parsed: com.mova.protocol.ParsedFrame) {
-        if (!unbondedProbeAwaitingReply) return
-        unbondedProbeEvidence = strongerProbeEvidence(
-            unbondedProbeEvidence,
-            unbondedProbeEvidenceOf(ok = parsed.ok, crcOk = parsed.crcOk, typeName = parsed.typeName),
-        )
-        if (unbondedProbeEvidence == UnbondedProbeEvidence.ANSWERS_COMMANDS) {
-            handler.post(unbondedProbeVerdictRunnable)
-        }
-    }
 
     /** Chained second half of [readDisIdentity] — issued only after the serial read has landed. */
     private fun readDisHardwareRevision() {
@@ -6401,18 +4545,12 @@ class WhoopBleClient(
         if (connectedFamily == DeviceFamily.WHOOP5) {
             // 5/MG SET_ALARM_TIME is REVISION_4 (the strap arms its own RTC alarm + fires the wake
             // haptic itself). One full wake chain was captured on an MG (#864, 2026-08-25) and a second
-            // wake reported on a 5.0 without a log (#2464); neither has been shown to repeat, so this
-            // stays gated behind Protocol probes and no one relies on it by default.
-            // The strap maintains its RTC from the connect handshake / history sync, so no SET_CLOCK
-            // here. (PR #85, AlarmPayload)
-            if (!PuffinExperiment.from(context).isEnabled) {
-                log("Alarm: 5/MG firmware alarm needs Protocol probes (Test Centre) — not armed")
-                return
-            }
+            // wake reported on a 5.0 without a log (#2464). The strap maintains its RTC from the connect
+            // handshake / history sync, so no SET_CLOCK here. (PR #85, AlarmPayload)
             send(CommandNumber.SET_ALARM_TIME, AlarmPayload.build(epochSec * 1000L))
             recordAlarmArm(epochSec)
-            log(if (_state.value.connected) "Alarm: armed 5/MG rev4 EXPERIMENTAL (epoch $epochSec)"
-                else "Alarm: queued 5/MG rev4 EXPERIMENTAL (epoch $epochSec) — strap not connected")
+            log(if (_state.value.connected) "Alarm: armed 5/MG rev4 opt-in (epoch $epochSec)"
+                else "Alarm: queued 5/MG rev4 opt-in (epoch $epochSec) — strap not connected")
             return
         }
         sendSetClockBothForms()
@@ -6492,8 +4630,8 @@ class WhoopBleClient(
      *  `UserDefaults.set(rawValue, forKey: "selectedWhoopModel")`. Self-contained in the shared
      *  mova_prefs store; failures are non-fatal (the rotation still worked this session). (PR#195)
      *
-     *  On a genuine FAMILY switch (4.0 ↔ 5/MG) it also clears the 5/MG-only experimental toggles via
-     *  [PuffinExperiment.resetFiveMGGatedProbes], so a 5/MG-only probe (raw capture, R22 deep-data
+     *  On a genuine FAMILY switch (4.0 ↔ 5/MG) it also clears the 5/MG-only opt-in toggles via
+     *  [PuffinFlags.resetFiveMGGatedProbes], so a 5/MG-only probe (raw capture, R22 deep-data
      *  write, broadcast-HR write) can't stay enabled across a switch and get applied to the wrong,
      *  unsupported strap. Same-family reconnects don't reset (the previous == new guard). */
     private fun persistSelectedModel(model: WhoopModel) {
@@ -6501,28 +4639,6 @@ class WhoopBleClient(
             val prefs = context.getSharedPreferences("mova_prefs", Context.MODE_PRIVATE)
             val previous = prefs.getString("mova.selectedWhoopModel", null)
             prefs.edit().putString("mova.selectedWhoopModel", model.name).apply()
-            // Compare the GATT SERVICE, not the enum name — the service UUID is what actually
-            // distinguishes the two families. Identical today (WhoopModel is exactly WHOOP4 and
-            // WHOOP5_MG), but Whoop5Variant already tells MG from plain 5.0 at the hardware level; if
-            // that ever becomes a third WhoopModel it would share WHOOP5_SERVICE, and a name compare
-            // would then reset the probes on a 5.0 <-> MG switch — same family, must not reset.
-            // runCatching: an unrecognised persisted string is a stale pref, not a family change.
-            val previousService = previous?.let { runCatching { WhoopModel.valueOf(it).service }.getOrNull() }
-            if (previousService != null && previousService != model.service) {
-                // Family actually changed — untick the family-gated probes so nothing carries over.
-                // Its own runCatching: the persist above has ALREADY succeeded by this point, so letting
-                // a failure here fall into the outer catch would log "couldn't persist" about a write
-                // that worked, and hide which half actually broke.
-                runCatching { PuffinExperiment.from(context).resetFiveMGGatedProbes() }
-                    .onSuccess {
-                        log("Strap family switched ($previous → ${model.name}) — reset 5/MG-only " +
-                            "experimental toggles (protocol probes, raw capture, deep-data, broadcast HR) to off.")
-                    }
-                    .onFailure {
-                        log("Strap family switched ($previous → ${model.name}) but couldn't reset the " +
-                            "5/MG-only toggles: ${it.message} — they may still be on for the wrong family.")
-                    }
-            }
         } catch (t: Throwable) {
             log("Couldn't persist selected model: ${t.message}")
         }
@@ -6549,30 +4665,6 @@ class WhoopBleClient(
             // The raw name goes to the DEVICE LIST (the user's own screen, where they need to recognise
             // their strap); only the log gets the model-only form. See logSafeDeviceName.
             val safeName = logSafeDeviceName(name)
-            // #1635: what the strap ADVERTISED, once per scan session. The open question on that issue
-            // is whether a refusing strap was in pairing mode, and a strap that accepts pairing should
-            // advertise differently — but nothing recorded the advertisement, so no log could say.
-            // Structure only, never payload: see ScanAdvertisementSummary. Test Centre gated.
-            if (!advertisementLogged && testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
-                advertisementLogged = true
-                val rec = result.scanRecord
-                log(
-                    ScanAdvertisementSummary.line(
-                        flags = rec?.advertiseFlags?.takeIf { it >= 0 },
-                        serviceUuids = rec?.serviceUuids?.map { it.uuid.toString() } ?: emptyList(),
-                        serviceDataLengths = rec?.serviceData?.entries
-                            ?.associate { it.key.uuid.toString() to (it.value?.size ?: 0) } ?: emptyMap(),
-                        manufacturerDataLengths = (0 until (rec?.manufacturerSpecificData?.size() ?: 0))
-                            .associate { i ->
-                                val k = rec!!.manufacturerSpecificData.keyAt(i)
-                                k to (rec.manufacturerSpecificData.valueAt(i)?.size ?: 0)
-                            },
-                        txPower = rec?.txPowerLevel?.takeIf { it != Int.MIN_VALUE },
-                        localNameLength = ScanAdvertisementSummary.localNameLength(rec?.deviceName),
-                        connectable = result.isConnectable,
-                    ),
-                )
-            }
             // #716: the seeded "my-whoop" device has model "WHOOP" (no generation). Once a live
             // scan confirms which service family the strap advertises, stamp the correct model so
             // forRegistryModel returns the right DeviceFamily (fixes skin-temp ADC scale + display).
@@ -6702,10 +4794,6 @@ class WhoopBleClient(
      *  nag the user. Reset to 0 on any genuine bond. (5/MG firmware reset parity, 2026-06) */
     private var staleDirectFailures = 0
 
-    /** #1635: the stale-pairing clear is once per streak. Cleared by a genuine bond, the event that
-     *  proves the phone and the strap agree again. */
-    private var staleBondRemoved = false
-
     /**
      * Which of OUR OWN paths last tore the link down, and when the current session started (#1020).
      *
@@ -6723,7 +4811,7 @@ class WhoopBleClient(
     @Volatile private var lastLocalTeardown: String? = null
 
     /** Wall clock when the current session reached STATE_CONNECTED, for the session-duration readout.
-     *  0 until the first connect; set on EVERY connect (not gated on the test mode, which is usually
+     *  0 until the first connect; set on EVERY connect (not gated on the diagnostics flag, which is usually
      *  switched on only after something looks wrong) and never cleared on the way down, so read it only
      *  under a `wasConnected` guard. @Volatile for the same reason as [lastLocalTeardown]. */
     @Volatile private var connectedAtMs = 0L
@@ -6734,13 +4822,6 @@ class WhoopBleClient(
      *  interpolates the failing op, but that is an exception path where a String allocation is noise
      *  against the teardown it is about to perform. None of the five is on a per-record path. */
     private fun noteLocalTeardown(origin: String) { lastLocalTeardown = origin }
-
-    /** Address of the strap whose GATT tree has already been dumped, so the ~30-line enumeration is
-     *  emitted once per device rather than once per connect (#1635). Not persisted: a fresh process is
-     *  exactly when the tree is worth seeing again, and a strap that changed firmware between runs may
-     *  legitimately expose something new. */
-    @Volatile
-    private var gattTreeDumpedFor: String? = null
 
     /** True once `createBond()` has been asked for on THIS link (#1635 explicit-bond experiment). One
      *  attempt per connection: re-issuing while a pairing is in flight gives a system dialog per retry, and
@@ -7206,11 +5287,6 @@ class WhoopBleClient(
                     else -> BondRefusalGiveUp.pausedHintHandshakeUnanswered()
                 })
             }
-            if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
-                log("bond gaveUp refusals=${bondGiveUp.refusals} id=$opaque " +
-                    if (suppress) "(hello suppressed, staying connected)" else "(auto-reconnect paused)",
-                    com.mova.testcentre.TestDomain.CONNECTION)
-            }
         }
     }
 
@@ -7324,7 +5400,7 @@ class WhoopBleClient(
         // Close any prior/pending GATT so a direct-reconnect attempt doesn't leak the old client.
         // close() can throw on a dead binder (#314); swallow it — we're replacing the handle anyway.
         try { gatt?.close() } catch (t: Throwable) { log("prior gatt.close() threw ${t.javaClass.simpleName} (ignored)") }
-        // Connection test mode: stamp when THIS GATT attempt began, so onConnectionStateChange reports the
+        // Connection diagnostics: stamp when THIS GATT attempt began, so onConnectionStateChange reports the
         // latency of the attempt that just succeeded. Stamped here rather than in connect() (#1040): the
         // auto-reconnect path never calls connect(), so the mark went stale and `latencyMs` was measured
         // from the original user-initiated connect — #1040 reported latencyMs=7847081 (2.18 h) for a link
@@ -7410,9 +5486,11 @@ class WhoopBleClient(
                     inboundFrames = 0; inboundBytes = 0; cmdChannelFrames = 0
                     // #2397: and the per-link signal shape, for the same reason.
                     rssiReads = 0; rssiWorstDbm = null; rssiSumDbm = 0
+        rejectTally.reset(); loggedRejectReasons.clear()
+                    rejectTally.reset(); loggedRejectReasons.clear()
                     // Same guarantee for the rejection tally: a link that opens without a preceding clean
                     // teardown would otherwise report the previous link's rejections as its own.
-                    rejectTally.reset(); loggedRejectReasons.clear()
+
                     // #1635: same guarantee for the banked tally. Clearing only on teardown would be enough if
                     // every link ended in one; a link that begins without a preceding clean teardown would
                     // otherwise open holding the previous link's rows and report them as banked on this one.
@@ -7447,22 +5525,15 @@ class WhoopBleClient(
                     // of macOS BLEManager.connectedPeripheralUUID (set in didConnect). Decoupled from the
                     // registry — the coordinator observes this; the connect flow below is unchanged.
                     _connectedPeripheralAddress.value = g.device.address
-                    // Connection test mode: report the connect latency + the uptime-start marker the readout
+                    // Connection diagnostics: report the connect latency + the uptime-start marker the readout
                     // reads. Gated zero-cost (the CONNECTION bool is read before any string is built).
                     // Behaviour-neutral diagnostics only - the connect flow below is unchanged. Twin of macOS.
-                    // #1020: both stamped OUTSIDE the gate. Test Centre is usually switched on AFTER
-                    // something looks wrong, and noteLocalTeardown() writes are themselves ungated - so a
-                    // clear that only ran when the mode was already on would let a PREVIOUS session's origin
-                    // survive, printing a stale via=bondWatchdog where via=unknown is the honest answer.
+                    // #1020: both stamped unconditionally - noteLocalTeardown() writes are ungated, so a
+                    // conditional clear would let a PREVIOUS session's origin survive, printing a stale
+                    // via=bondWatchdog where via=unknown is the honest answer.
                     // Field assignments, not log lines: no cost when the mode is off.
                     connectedAtMs = System.currentTimeMillis()
                     lastLocalTeardown = null
-                    if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
-                        val nowUnix = System.currentTimeMillis() / 1000L
-                        val latencyMs = connectAttemptStartedAtMs?.let { System.currentTimeMillis() - it }
-                        log("connect up gen=$connectGeneration latencyMs=${latencyMs ?: "?"} uptimeStart=$nowUnix",
-                            com.mova.testcentre.TestDomain.CONNECTION)
-                    }
                     serviceDiscoveryKicked.set(false)
                     // Capture link signal strength (logged via onReadRemoteRssi) — the scan
                     // "Discovered … (rssi …)" line never fires on a direct/auto-reconnect, so a weak-link
@@ -7614,7 +5685,7 @@ class WhoopBleClient(
                 whoop4.getCharacteristic(EVENT_NOTIFY_CHAR)?.let { cccdQueue.add(it) }
                 whoop4.getCharacteristic(DATA_NOTIFY_CHAR)?.let { cccdQueue.add(it) }
             } else if (whoop5 != null) {
-                // EXPERIMENTAL WHOOP 5.0/MG: opens with CLIENT_HELLO (sent in startSession, after the
+                // WHOOP 5.0/MG: opens with CLIENT_HELLO (sent in startSession, after the
                 // standard HR/battery notifications are enabled), not the WHOOP4 confirmed-write bond.
                 connectedFamily = DeviceFamily.WHOOP5
                 familyEstablished = true
@@ -7623,162 +5694,14 @@ class WhoopBleClient(
                 // gated on mova.selectedWhoopModel stay hidden until the strap is live-detected that
                 // session — even when it is the active paired device. This makes the choice stick.
                 persistSelectedModel(WhoopModel.WHOOP5_MG)
-                log("WHOOP 5/MG detected — will send CLIENT_HELLO after subscribing (experimental).")
+                log("WHOOP 5/MG detected — will send CLIENT_HELLO after subscribing (opt-in).")
                 _state.update { it.copy(
                     whoop5Detected = true,
-                    statusNote = "WHOOP 5/MG connected - experimental. After bonding, MOVA brings up live " +
+                    statusNote = "WHOOP 5/MG connected - support still being mapped. After bonding, MOVA brings up live " +
                         "heart rate from the strap's realtime stream. Deeper metrics (recovery, strain, " +
                         "sleep) for 5/MG are still being figured out. WHOOP 4.0 is fully supported today.",
                 ) }
                 cmdCharacteristic = whoop5.getCharacteristic(WHOOP5_CMD_WRITE_CHAR)
-                // #1635: dump what the strap actually OFFERS, once per strap. Every characteristic in this
-                // file is looked up by a hardcoded UUID, so anything the 5/MG exposes that nobody guessed
-                // has never been visible. Reads the already-discovered tree — no GATT operation, no
-                // traffic, and nothing that can provoke the teardown a write to an encrypted
-                // characteristic provokes, which is why it works on a strap that never bonds.
-                //
-                // ONCE PER STRAP, not once per connect. The tree is static for a given device, and this is
-                // ~30 lines — on a strap in a reconnect loop, re-emitting it every few seconds would evict
-                // the connect/drop/bond evidence from a fixed-size rolling buffer with a verbatim repeat of
-                // something that has not changed. Keyed on the address so switching straps still dumps.
-                if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION) &&
-                    gattTreeDumpedFor != g.device.address
-                ) {
-                    gattTreeDumpedFor = g.device.address
-                    val tree = runCatching {
-                        g.services.map { svc ->
-                            svc.uuid.toString() to svc.characteristics.map { it.uuid.toString() to it.properties }
-                        }
-                    }.getOrDefault(emptyList())
-                    for (line in gattTreeLines(tree)) {
-                        log(line, com.mova.testcentre.TestDomain.CONNECTION)
-                    }
-                }
-                // #1635: print what fd4b0002 actually declares. Android exposes no link-encryption state,
-                // so the property bitmask and the OS bond state are the only proxies available — and the
-                // CLIENT_HELLO has been written WITH RESPONSE since June without anyone checking whether
-                // this characteristic supports that. One capture settles it.
-                // Descriptive only. Whether we will actually write with response is not known here — the
-                // #1635 suppression decision happens later in startSession — so asserting it would be a
-                // confidently wrong line on exactly the straps this is about. The verdict is emitted at
-                // the write itself, where the write type is a fact rather than an assumption.
-                if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
-                    cmdCharacteristic?.let {
-                        log(characteristicCapabilityLine(
-                            uuid = it.uuid.toString(),
-                            properties = it.properties,
-                            writingWithResponse = false,
-                        ), com.mova.testcentre.TestDomain.CONNECTION)
-                    }
-                }
-                // #1949: and what we HAVE with the strap, next to what it offers. The sibling dump above
-                // covers fd4b0002, the write char; this covers the four NOTIFY chars the offload and the
-                // realtime IMU producer both arrive on. A capture showed all four discovered, one
-                // standard-HR subscribe, and nothing more — which reads identically to the strap refusing
-                // them. Only HEART_RATE_CHAR and BATTERY_CHAR reach `cccdQueue` below on a 5/MG, so
-                // "subscribed=no" here is the app's own doing and the log should say so rather than
-                // leave it to be inferred. Local reads only, like its sibling: no GATT operation.
-                //
-                // Per CONNECT, unlike the tree above which is once per strap, and the difference is the
-                // point: the tree is static for a device while this is exactly the state that changes
-                // between links — a bond acquired, a hello written, the opt-in flipped. Seven lines
-                // against that sibling's thirty, so a reconnect loop costs a quarter as much as the
-                // enumeration that deliberately declined to repeat.
-                if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
-                    val notifyDump = runCatching {
-                        WHOOP5_NOTIFY_CHARS.mapNotNull { u ->
-                            whoop5.getCharacteristic(u)?.let { ch ->
-                                NotifyCharDump(
-                                    uuid = u.toString().take(8),
-                                    hasCccd = ch.getDescriptor(CCCD) != null,
-                                )
-                            }
-                        }
-                    }.getOrDefault(emptyList())
-                    for (line in whoop5PairingDumpLines(
-                        bondState = runCatching { g.device.bondState }.getOrDefault(-1),
-                        didBond = didBond,
-                        helloWrittenThisLink = helloWrittenThisLink,
-                        probeOptedIn = runCatching {
-                            PuffinExperiment.from(context).unbondedOffload
-                        }.getOrDefault(false),
-                        notifyChars = notifyDump,
-                    )) {
-                        log(line, com.mova.testcentre.TestDomain.CONNECTION)
-                    }
-                }
-                // #1949: and what we HAVE with the strap, next to what it offers. The sibling dump above
-                // covers fd4b0002, the write char; this covers the four NOTIFY chars the offload and the
-                // realtime IMU producer both arrive on. A capture showed all four discovered, one
-                // standard-HR subscribe, and nothing more — which reads identically to the strap refusing
-                // them. Only HEART_RATE_CHAR and BATTERY_CHAR reach `cccdQueue` below on a 5/MG, so
-                // "subscribed=no" here is the app's own doing and the log should say so rather than
-                // leave it to be inferred. Local reads only, like its sibling: no GATT operation.
-                //
-                // Per CONNECT, unlike the tree above which is once per strap, and the difference is the
-                // point: the tree is static for a device while this is exactly the state that changes
-                // between links — a bond acquired, a hello written, the opt-in flipped. Seven lines
-                // against that sibling's thirty, so a reconnect loop costs a quarter as much as the
-                // enumeration that deliberately declined to repeat.
-                if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
-                    val notifyDump = runCatching {
-                        WHOOP5_NOTIFY_CHARS.mapNotNull { u ->
-                            whoop5.getCharacteristic(u)?.let { ch ->
-                                NotifyCharDump(
-                                    uuid = u.toString().take(8),
-                                    hasCccd = ch.getDescriptor(CCCD) != null,
-                                )
-                            }
-                        }
-                    }.getOrDefault(emptyList())
-                    for (line in whoop5PairingDumpLines(
-                        bondState = runCatching { g.device.bondState }.getOrDefault(-1),
-                        didBond = didBond,
-                        helloWrittenThisLink = helloWrittenThisLink,
-                        probeOptedIn = runCatching {
-                            PuffinExperiment.from(context).unbondedOffload
-                        }.getOrDefault(false),
-                        notifyChars = notifyDump,
-                    )) {
-                        log(line, com.mova.testcentre.TestDomain.CONNECTION)
-                    }
-                }
-                // #1949: and what we HAVE with the strap, next to what it offers. The sibling dump above
-                // covers fd4b0002, the write char; this covers the four NOTIFY chars the offload and the
-                // realtime IMU producer both arrive on. A capture showed all four discovered, one
-                // standard-HR subscribe, and nothing more — which reads identically to the strap refusing
-                // them. Only HEART_RATE_CHAR and BATTERY_CHAR reach `cccdQueue` below on a 5/MG, so
-                // "subscribed=no" here is the app's own doing and the log should say so rather than
-                // leave it to be inferred. Local reads only, like its sibling: no GATT operation.
-                //
-                // Per CONNECT, unlike the tree above which is once per strap, and the difference is the
-                // point: the tree is static for a device while this is exactly the state that changes
-                // between links — a bond acquired, a hello written, the opt-in flipped. Seven lines
-                // against that sibling's thirty, so a reconnect loop costs a quarter as much as the
-                // enumeration that deliberately declined to repeat.
-                if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
-                    val notifyDump = runCatching {
-                        WHOOP5_NOTIFY_CHARS.mapNotNull { u ->
-                            whoop5.getCharacteristic(u)?.let { ch ->
-                                NotifyCharDump(
-                                    uuid = u.toString().take(8),
-                                    hasCccd = ch.getDescriptor(CCCD) != null,
-                                )
-                            }
-                        }
-                    }.getOrDefault(emptyList())
-                    for (line in whoop5PairingDumpLines(
-                        bondState = runCatching { g.device.bondState }.getOrDefault(-1),
-                        didBond = didBond,
-                        helloWrittenThisLink = helloWrittenThisLink,
-                        probeOptedIn = runCatching {
-                            PuffinExperiment.from(context).unbondedOffload
-                        }.getOrDefault(false),
-                        notifyChars = notifyDump,
-                    )) {
-                        log(line, com.mova.testcentre.TestDomain.CONNECTION)
-                    }
-                }
             } else {
                 log("Custom WHOOP service not found on this peripheral")
             }
@@ -7852,19 +5775,6 @@ class WhoopBleClient(
                 // bonded to the official WHOOP app keeps refusing the just-works bond; after two refusals
                 // we surface concrete pairing-mode guidance. Independent of the pin recovery above.
                 noteBondRefusalForPairingHint(status, g.device.address)
-                // Connection test mode: surface the failed-encrypt / "held by another central" hint as an
-                // upfront tagged line. INSUFFICIENT_AUTHENTICATION (5) / INSUFFICIENT_ENCRYPTION (15) ==
-                // the strap is still bonded to the official WHOOP app or a stale OS pairing. Gated
-                // zero-cost; diagnostic only. Twin of the macOS didWriteValueFor emit.
-                if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
-                    val insufficient = status == 5 || status == 15
-                    log(
-                        if (insufficient)
-                            "otherCentral bondWrite refused=insufficient (strap likely held by the WHOOP app or a stale pairing; cannot start a fresh encrypted bond)"
-                        else "otherCentral bondWrite failed=status$status",
-                        com.mova.testcentre.TestDomain.CONNECTION,
-                    )
-                }
             } else if (!didBond && connectedFamily == DeviceFamily.WHOOP5) {
                 // #1635: report WHICH characteristic completed, then gate the bond on it. This branch used
                 // to match on family alone, so ANY completion on a 5/MG link was taken as the CLIENT_HELLO
@@ -7906,7 +5816,7 @@ class WhoopBleClient(
                         isWhoop5 = true,
                     )
                 ) {
-                    // EXPERIMENTAL (issue #17): the CLIENT_HELLO is now a confirmed write, so this ACK means
+                    // Opt-in (issue #17): the CLIENT_HELLO is now a confirmed write, so this ACK means
                     // just-works bonding completed. Now subscribe the puffin notify chars (realtime HR rides
                     // these as REALTIME_DATA — the strap rejected them on the unauthenticated link), then arm
                     // realtime HR with puffin framing. Mirrors the macOS post-bond flow.
@@ -7933,13 +5843,11 @@ class WhoopBleClient(
                         noteGenuineBond(g.device.address)   // #52: this strap bonds fine; clears any pin-refusal streak
                         clearPairingHint()            // #78: a genuine bond means the pairing guidance no longer applies
                         staleDirectFailures = 0       // genuine bond — clear the wiped-bond counter (#84 parity)
-                        staleBondRemoved = false      // ...and re-arm the one-shot stale-pairing clear
                     }
                     _state.update { it.copy(bonded = true, encryptedBond = encrypted) }
                     bondedAtMs = System.currentTimeMillis()   // #617: stamp the bond so handleDisconnect can spot a bond-then-quick-timeout loop
                     if (encrypted) {
-                        emitConnectionBondState("encryptedBond family=whoop5 (CLIENT_HELLO acked)")
-                        log("WHOOP 5/MG: CLIENT_HELLO acked — link established; subscribing notify chars (experimental).")
+                        log("WHOOP 5/MG: CLIENT_HELLO acked — link established; subscribing notify chars (opt-in).")
                     } else {
                         log(helloAckedWithoutEncryptionLine(
                             elapsedMs = if (clientHelloWriteAtMs > 0L)
@@ -7990,7 +5898,6 @@ class WhoopBleClient(
                 clearPairingHint()            // #78: a genuine bond means the pairing guidance no longer applies
                 _state.update { it.copy(bonded = true, encryptedBond = true) }   // WHOOP4 bond is genuine (#69)
                 bondedAtMs = System.currentTimeMillis()   // #617: stamp the bond so handleDisconnect can spot a bond-then-quick-timeout loop
-                emitConnectionBondState("encryptedBond family=whoop4 (confirmed write acked)")
                 log("BONDED (confirmed write acknowledged) — custom channels should now flow")
             }
 
@@ -8035,19 +5942,8 @@ class WhoopBleClient(
         ) {
             if (status != BluetoothGatt.GATT_SUCCESS) {
                 log("Notify enable failed for ${descriptor.characteristic?.uuid}: ${gattStatusLabel(status)}")
-                // #1635: on the puffin notify chars during the unbonded probe, this IS the result — the
-                // generic line above cannot say so, because it is written for a transient stack failure
-                // and this is a verdict about whether the offload needs an encrypted link at all.
-                descriptor.characteristic?.uuid?.let { u ->
-                    if (unbondedProbeSubscribing && u in WHOOP5_NOTIFY_CHARS) noteUnbondedProbeRefused(u, status)
-                }
             } else {
                 log("Subscribed ${descriptor.characteristic?.uuid}")
-                // #1635: only a CONFIRMED puffin subscribe counts toward the probe's claim that the strap
-                // serves these chars unbonded.
-                descriptor.characteristic?.uuid?.let { u ->
-                    if (unbondedProbeSubscribing && u in WHOOP5_NOTIFY_CHARS) unbondedProbeSubscribed++
-                }
                 // A subscribe landed — replenish the shared BUSY-retry budget so a transient stall on
                 // one characteristic can't starve the others' retries (the counter is global).
                 cccdRetries = 0
@@ -8110,20 +6006,6 @@ class WhoopBleClient(
     private var inboundBytes = 0
     private var cmdChannelFrames = 0
 
-    /**
-     * Frames this link REJECTED, per reason, plus the one named counter for the class that used to pass
-     * the gates (payload CRC32 verified, envelope not). Per CONNECTION, because that is the unit the
-     * readout is about; cleared with the inbound tally at connect and at teardown. Twin of the Swift
-     * `FrameRouter.rejectTally`.
-     */
-    private val rejectTally = FrameRejectTally()
-
-    /**
-     * Reasons already reported on this connection, so the Test Centre line is one per REASON rather than
-     * one per frame: a noisy link rejects continuously, and a per-frame line would bury the transition
-     * that carries the information.
-     */
-    private val loggedRejectReasons = HashSet<com.mova.protocol.FrameRejectReason>()
 
     // #1635: rows ACCEPTED on this link, split by PATH. The realtime decoder (`extractStreams`) only
     // ever produces hr/rr/events/battery; gravity, resp, skinTemp, spo2 and steps arrive solely through
@@ -8256,21 +6138,10 @@ class WhoopBleClient(
                   // the whole app — the exact chain the redactPii bug escaped through. Wrap the whole
                   // body so a bad frame drops ONE frame and the link stays up. (log() is itself total.)
                   try {
-                    // Compute the offload-frame flag ONCE — it feeds both the R22 telemetry note and
-                    // handleFrame's replayedOffload gate, so evaluating it twice bounds-checked + indexed
-                    // every offloaded frame for nothing. (The Swift 5/MG inbound loop already hoists this.)
-                    val offloadFrame = backfilling && isOffloadFrame(frame, connectedFamily)
-                    stopUnexpectedRealtimeImu(frame, offloadFrame)
-                    noteWhoop5R22Telemetry(frame, offloadFrame)  // #174
                     // #47: decode this frame ONCE and thread it to both consumers (the router below and the
                     // live collector) instead of each re-parsing it — steady-state drops 2→1 parse per live
                     // frame. Family-aware, so it's correct for WHOOP4 and 5/MG alike.
                     val parsed = Framing.parseFrame(frame, connectedFamily)
-                    // #1635: while the unbonded probe is listening, this frame is the measurement. Gated
-                    // inside the call so a normal link pays one boolean read per frame.
-                    noteUnbondedProbeFrame(parsed)
-                    // A frame replayed as part of the historical offload (type 47/48/… during a backfill)
-                    recordGroundTruthImuFrame(frame)
                     // must not drive LIVE-only state (the charging pill). (PR #568 reimpl)
                     //
                     // NOT the same shape as iOS, despite what this said before. THIS side calls the handler
@@ -8280,7 +6151,7 @@ class WhoopBleClient(
                     // opposite structure — so a reader porting behaviour either way has to check which
                     // frames reach the handler at all, not assume it matches. That assumption is exactly
                     // how the console mirror shipped dead on iOS: decoded, keyed correctly, never called.
-                    handleFrame(frame, parsed, replayedOffload = offloadFrame)
+                    handleFrame(frame, parsed, replayedOffload = backfilling && isOffloadFrame(frame, connectedFamily))
 
                     // Capture the strap's newest stored record from a GET_DATA_RANGE reply, feeding
                     // the liveness watchdog. The response command byte is family-dependent: @6 on
@@ -8289,161 +6160,6 @@ class WhoopBleClient(
                     // stays: on 5/MG it lands word-aligned with the body at 11, and a straddling word
                     // can't fall in the unix-range window. (#78 fork)
                     val cmdOff = if (connectedFamily == DeviceFamily.WHOOP5) 10 else 6
-                    // #592 opcode probe: dump the raw GET_EXTENDED_BATTERY_INFO(98) response in FULL (no
-                    // prefix cap — the tail fields are the evidence) so a normal strap-log export settles
-                    // the disputed number: a battery-shaped payload (mV etc.) confirms 98 on this firmware;
-                    // a short generic stub keeps it ambiguous (see the probe note on the enum case).
-                    if (frame.size > cmdOff && (frame[cmdOff].toInt() and 0xFF) == CommandNumber.GET_EXTENDED_BATTERY_INFO.rawValue) {
-                        // Format the #592 result (pure + testable), then BOTH log it (so it rides the strap-log
-                        // bundle) AND publish it to the StateFlow the Devices dialog shows + copies — so a
-                        // capture doesn't require a full log export. Diffs against the persisted previous
-                        // payload to help map the fields across captures.
-                        val prevHex = MovaPrefs.of(context).getString(KEY_592_PREV_PAYLOAD, null)
-                        val (text, payHex) = formatExtendedBatteryProbe(
-                            frame, cmdOff, connectedFamily == DeviceFamily.WHOOP5, prevHex,
-                        )
-                        log("Extended-battery probe (#592):\n$text")
-                        _extendedBatteryProbe.value = text
-                        if (payHex != null) MovaPrefs.of(context).edit().putString(KEY_592_PREV_PAYLOAD, payHex).apply()
-                    }
-                    // #690 opcode probe: dump the raw GET_BODY_LOCATION_AND_STATUS(84) response in FULL,
-                    // decode the 4-byte revision/location/confidence/status record, log it (rides the
-                    // strap-log bundle) AND publish to the StateFlow the Devices dialog shows + copies.
-                    // Gated on a probe being IN-FLIGHT (the waiting sentinel) — stricter than the #592
-                    // probe on purpose: 0x54 could coincidentally be a data/event frame's cmd-offset byte,
-                    // and this is a strictly user-triggered diagnostic, so a stray match must never pop the
-                    // result dialog. (A reply arriving after the 8s timeout is dropped — acceptable.)
-                    if (frame.size > cmdOff && (frame[cmdOff].toInt() and 0xFF) == CommandNumber.GET_BODY_LOCATION_AND_STATUS.rawValue &&
-                        _bodyLocationProbe.value == WAITING_BODY_LOCATION_PROBE) {
-                        val prevHex = MovaPrefs.of(context).getString(KEY_690_PREV_PAYLOAD, null)
-                        val (text, payHex) = formatBodyLocationProbe(
-                            frame, cmdOff, connectedFamily == DeviceFamily.WHOOP5, prevHex,
-                        )
-                        log("Body-location probe (#690):\n$text")
-                        _bodyLocationProbe.value = text
-                        if (payHex != null) MovaPrefs.of(context).edit().putString(KEY_690_PREV_PAYLOAD, payHex).apply()
-                    }
-                    // cmd-151 battery-pack probe: decode the pack's charge/serial/address into the Devices
-                    // dialog and the strap log. In-flight-guarded like #690 above — 0x97 could
-                    // coincidentally be some data frame's cmd-offset byte, and this is strictly a
-                    // user-triggered diagnostic, so a stray match must never pop the result dialog.
-                    if (frame.size > cmdOff && (frame[cmdOff].toInt() and 0xFF) == CommandNumber.GET_BATTERY_PACK_INFO.rawValue &&
-                        _batteryPackProbe.value == WAITING_BATTERY_PACK_PROBE) {
-                        val text = formatBatteryPackProbe(frame, cmdOff)
-                        log("Battery-pack probe (151):\n$text")
-                        // Scrub the DIALOG copy too. log() already redacts on the way to the strap log,
-                        // but this value is rendered behind a copy-to-clipboard button, so it is a second
-                        // sink the scrubber otherwise never sees — and the `raw:` frame dump carries the
-                        // serial as ASCII inside the hex, which is exactly what redactStrapLogPii masks.
-                        _batteryPackProbe.value = redactStrapLogPii(text)
-                    }
-                    // cmd-151 battery-pack probe: decode the pack's charge/serial/address into the Devices
-                    // dialog and the strap log. In-flight-guarded like #690 above — 0x97 could
-                    // coincidentally be some data frame's cmd-offset byte, and this is strictly a
-                    // user-triggered diagnostic, so a stray match must never pop the result dialog.
-                    if (frame.size > cmdOff && (frame[cmdOff].toInt() and 0xFF) == CommandNumber.GET_BATTERY_PACK_INFO.rawValue &&
-                        _batteryPackProbe.value == WAITING_BATTERY_PACK_PROBE) {
-                        val text = formatBatteryPackProbe(frame, cmdOff)
-                        log("Battery-pack probe (151):\n$text")
-                        // Scrub the DIALOG copy too. log() already redacts on the way to the strap log,
-                        // but this value is rendered behind a copy-to-clipboard button, so it is a second
-                        // sink the scrubber otherwise never sees — and the `raw:` frame dump carries the
-                        // serial as ASCII inside the hex, which is exactly what redactStrapLogPii masks.
-                        _batteryPackProbe.value = redactStrapLogPii(text)
-                    }
-                    // #2338: a reply to the read-only advertising-name probe (141). In-flight-guarded like
-                    // 151 above, for the same reason: 0x8D could coincidentally be some data frame's
-                    // cmd-offset byte, and a stray match must never pop a user-triggered dialog.
-                    if (frame.size > cmdOff && (frame[cmdOff].toInt() and 0xFF) == CommandNumber.GET_ADVERTISING_NAME.rawValue &&
-                        _advertisingNameProbe.value == WAITING_ADVERTISING_NAME_PROBE) {
-                        val decoded = advertisingNameFromWhoop5Response(frame)
-                        // Redact BEFORE anything is stored or logged. An advertising name carries a
-                        // person's name (#2337), and this value also renders behind a copy button, a sink
-                        // the log scrubber never sees.
-                        val text = if (decoded != null) {
-                            "the strap answered 141 with a name: ${logSafeDeviceName(decoded)}"
-                        } else {
-                            "the strap answered 141, but the payload held no printable name"
-                        }
-                        log("Advertising-name probe (141): $text")
-                        _advertisingNameProbe.value = redactStrapLogPii(text)
-                    }
-                    // cmd-151 battery-pack probe: decode the pack's charge/serial/address into the Devices
-                    // dialog and the strap log. In-flight-guarded like #690 above — 0x97 could
-                    // coincidentally be some data frame's cmd-offset byte, and this is strictly a
-                    // user-triggered diagnostic, so a stray match must never pop the result dialog.
-                    if (frame.size > cmdOff && (frame[cmdOff].toInt() and 0xFF) == CommandNumber.GET_BATTERY_PACK_INFO.rawValue &&
-                        _batteryPackProbe.value == WAITING_BATTERY_PACK_PROBE) {
-                        val text = formatBatteryPackProbe(frame, cmdOff)
-                        log("Battery-pack probe (151):\n$text")
-                        // Scrub the DIALOG copy too. log() already redacts on the way to the strap log,
-                        // but this value is rendered behind a copy-to-clipboard button, so it is a second
-                        // sink the scrubber otherwise never sees — and the `raw:` frame dump carries the
-                        // serial as ASCII inside the hex, which is exactly what redactStrapLogPii masks.
-                        _batteryPackProbe.value = redactStrapLogPii(text)
-                    }
-                    // #2338: a reply to the read-only advertising-name probe (141). In-flight-guarded like
-                    // 151 above, for the same reason: 0x8D could coincidentally be some data frame's
-                    // cmd-offset byte, and a stray match must never pop a user-triggered dialog.
-                    if (frame.size > cmdOff && (frame[cmdOff].toInt() and 0xFF) == CommandNumber.GET_ADVERTISING_NAME.rawValue &&
-                        _advertisingNameProbe.value == WAITING_ADVERTISING_NAME_PROBE) {
-                        val decoded = advertisingNameFromWhoop5Response(frame)
-                        // Redact BEFORE anything is stored or logged. An advertising name carries a
-                        // person's name (#2337), and this value also renders behind a copy button, a sink
-                        // the log scrubber never sees.
-                        val text = if (decoded != null) {
-                            "the strap answered 141 with a name: ${logSafeDeviceName(decoded)}"
-                        } else {
-                            "the strap answered 141, but the payload held no printable name"
-                        }
-                        log("Advertising-name probe (141): $text")
-                        _advertisingNameProbe.value = redactStrapLogPii(text)
-                    }
-                    // #761: a reply to the read-only feature-flag enumeration (117/118). In-flight-guarded
-                    // inside handleFeatureFlagProbeResponse, so this is a byte compare on every other frame.
-                    if (frame.size > cmdOff &&
-                        ((frame[cmdOff].toInt() and 0xFF) == CommandNumber.START_FF_KEY_EXCHANGE.rawValue ||
-                            (frame[cmdOff].toInt() and 0xFF) == CommandNumber.SEND_NEXT_FF.rawValue)
-                    ) {
-                        handleFeatureFlagProbeResponse(frame)
-                    }
-                    // #103: a reply to the read-only device-config READ probe (121/128). In-flight-guarded
-                    // inside handleDeviceConfigProbeResponse, so this is a byte compare on other frames.
-                    // The COMMAND_RESPONSE type gate (cmdOff - 2 on both families) is checked HERE as well
-                    // as in the parser: a data frame that happens to carry 121/128 at the cmd offset would
-                    // otherwise abort a live walk with an envelope failure instead of being ignored.
-                    if (frame.size > cmdOff && (frame[cmdOff - 2].toInt() and 0xFF) == 0x24 &&
-                        DeviceConfigReadProbe.isReadOnlyOpcode(frame[cmdOff].toInt() and 0xFF)
-                    ) {
-                        handleDeviceConfigProbeResponse(frame)
-                    }
-                    // #174: a reply belonging to an R22 DISABLE run — either the SET_FF_VALUE(120) write
-                    // ack or the GET_FF_VALUE(128) read-back that verifies it. In-flight-guarded inside.
-                    // 128 is also matched by the read-probe clause above; both handlers guard on their OWN
-                    // run being live, so exactly one acts.
-                    if (frame.size > cmdOff && (frame[cmdOff - 2].toInt() and 0xFF) == 0x24 &&
-                        ((frame[cmdOff].toInt() and 0xFF) == CommandNumber.SET_CONFIG.rawValue ||
-                            (frame[cmdOff].toInt() and 0xFF) == CommandNumber.GET_FF_VALUE.rawValue)
-                    ) {
-                        handleR22DisableResponse(frame)
-                    }
-                    // #891: the ECG gate's own two replies — the SET_DEVICE_CONFIG(119) write ack (recorded,
-                    // never the proof) and the GET_DEVICE_CONFIG_VALUE(121) read-back that decides the
-                    // verdict. Both handlers guard on ecgGateReport being live, so these are byte compares on
-                    // every other frame; 121 is also matched by the read-probe clause above, but the two
-                    // paths guard on DIFFERENT in-flight sentinels, so exactly one acts.
-                    // #1061 shares the SAME opcodes for its Broadcast-HR write read-back; only one gate is
-                    // ever in flight (both single-flight), and each handler no-ops unless its report is live.
-                    if (frame.size > cmdOff && (frame[cmdOff - 2].toInt() and 0xFF) == 0x24) {
-                        val op = frame[cmdOff].toInt() and 0xFF
-                        if (op == CommandNumber.SET_DEVICE_CONFIG.rawValue) {
-                            handleEcgGateWriteAck(frame, cmdOff)
-                            handleBroadcastHrGateWriteAck(frame, cmdOff)
-                        } else if (op == CommandNumber.GET_DEVICE_CONFIG_VALUE.rawValue) {
-                            handleEcgGateReadBack(frame, connectedFamily == DeviceFamily.WHOOP5)
-                            handleBroadcastHrGateReadBack(frame, connectedFamily == DeviceFamily.WHOOP5)
-                        }
-                    }
                     // WHAT IS AND IS NOT GATED HERE (standing risk, recorded rather than fixed).
                     // Every other branch in this dispatch block keys on a RAW BYTE COMPARE of the command
                     // opcode, before any integrity verdict, and that is unchanged: the state-driving
@@ -8527,7 +6243,7 @@ class WhoopBleClient(
                             runCatching { MovaPrefs.of(context).edit().putLong("strap.newestRecordTs", it).apply() }
                             runCatching { MovaPrefs.setStrapNewestRecordTsFor(context, lastDeviceAddress, it) }
                             // #928: flag an implausibly FUTURE "newest" (strap clock set ahead) right where
-                            // it lands, so a Test Centre export shows WHY auto-continue refused the range.
+                            // it lands, so an exported strap log shows WHY auto-continue refused the range.
                             val wallNowForSkew = System.currentTimeMillis() / 1000L
                             if (it > wallNowForSkew + AUTO_CONTINUE_FUTURE_SKEW_SECONDS) {
                                 log("Strap newest banked record reads ${(it - wallNowForSkew) / 3600L}h AHEAD of the wall clock (implausible; strap clock set in the future, #928). Auto-continue will not trust this range.")
@@ -8552,60 +6268,6 @@ class WhoopBleClient(
                                 val spanDays = (it - oldestUnix) / 86_400L
                                 log("Strap banked history span: ${fmt.format(java.util.Date(oldestUnix * 1000L))} → newest " +
                                     "(~$spanDays day${if (spanDays == 1L) "" else "s"} of backlog, drained oldest-first)")
-                            }
-                            // CAPTURE-B parity: promote the CLOCK-DRIFT picture from the buried raw frames to
-                            // one upfront line in the UNIVERSAL block - the strap-reported [oldest, newest]
-                            // window vs wall clock with a FUTURE-DATE flag (#767 / #754 / #72 cluster). A
-                            // wandering / un-clocked strap is the single most common root cause (live HR works
-                            // but offloaded history lands months off), so this rides EVERY Test Centre export
-                            // (gate = active(UNIVERSAL) == any mode on), tagged .universal, not just the
-                            // Connection mode. Matches the universal dayOwner line. Gated zero-cost; pure
-                            // formatter, no behaviour change. Twin of the macOS data-range emit.
-                            if (testCentre.active(com.mova.testcentre.TestDomain.UNIVERSAL)) {
-                                val line = com.mova.analytics.ConnectionTrace.clockDriftLine(
-                                    oldestUnix = if (oldestUnix != null && oldestUnix < it) oldestUnix else null,
-                                    newestUnix = it,
-                                    wallNowUnix = System.currentTimeMillis() / 1000L,
-                                )
-                                log(line, com.mova.testcentre.TestDomain.UNIVERSAL)
-                            }
-                            // #2117: the R-R TRANSPORT picture, beside the clock-drift line and for the
-                            // same reason. A WHOOP 5 window is pinned to one transport, so a window with
-                            // no beat on a scorable channel reads back empty and everything beat-derived
-                            // (HRV, respiratory rate) blanks while heart-rate values carry on. The HRV
-                            // analyzer cannot explain that: handed nothing it honestly says nInput=0, with
-                            // no way to tell "banked nothing" from "banked beats the policy refused".
-                            // These two facts separate those, and the store already has both. Rides EVERY
-                            // export, because the wearer who needs it is the one who did not know to turn
-                            // a mode on. Pure formatter, no behaviour change. Twin of the Apple emit.
-                            if (testCentre.active(com.mova.testcentre.TestDomain.UNIVERSAL)) {
-                                // Three indexed reads, so OFF the BLE callback thread: this is
-                                // observability and must never sit in front of the connection path.
-                                ioScope.launch {
-                                    val rrLine = runCatching {
-                                        // The two MINs only feed a line the formatter suppresses unless
-                                        // this is strict, so a device the policy does not govern stops
-                                        // after the one registry read. Not hypothetical: a 4.0 in a
-                                        // reconnect burst (#1120) runs this repeatedly, and would other-
-                                        // wise fetch them from the store the backfill is writing through,
-                                        // to discard them every time. Twin of the Apple early-out.
-                                        if (!repository.isWhoop5RrSource(deviceId)) {
-                                            null
-                                        } else {
-                                            com.mova.analytics.ConnectionTrace.rrTransportLine(
-                                                strictWhoop5 = true,
-                                                firstRecordedUnix = repository.firstRecordedRrTs(deviceId),
-                                                firstScorableUnix =
-                                                    repository.firstScorableWhoop5RrTs(deviceId),
-                                            )
-                                        }
-                                    }.getOrNull()
-                                    // Silent when it cannot read its inputs: a diagnostic that cannot
-                                    // measure says nothing rather than guessing, so the line is absent.
-                                    if (rrLine != null) {
-                                        log(rrLine, com.mova.testcentre.TestDomain.UNIVERSAL)
-                                    }
-                                }
                             }
                             // #1164: recompute the "strap has banked records newer than our frontier" flag
                             // so the Today Rest card can show "Pending sync" right after connect (before the
@@ -8649,33 +6311,6 @@ class WhoopBleClient(
                     // branch, so it sees both live events and their history replays (either path
                     // may be the only one that delivers a given record). Single byte compare when
                     // the frame is not an EVENT; no-op unless the capture toggle is on.
-                    if (connectedFamily == DeviceFamily.WHOOP5) {
-                        writeWhoop5EventLogIfEvent(uuid.toString(), frame)
-                        // Durable log of the big high-rate R22 deep buffers (type-0x2F ≥ 1 KB) for #423
-                        // reverse-engineering — its own file the bulk-capture eviction never churns.
-                        // BEFORE the offload branch so it catches the burst; no-op unless capture is on.
-                        writeWhoop5DeepBufferIfBig(uuid.toString(), frame, isOffloadFrame(frame, connectedFamily))
-                        // #423: the queryable twin of that diagnostics line — persist the decoded IMU
-                        storeWhoop5RawImuIfBuffer(frame)
-                    }
-                    // Opt-in raw capture: record EVERY frame of the session (offload AND live flood —
-                    // the offload flag lets analysis filter), BEFORE routing so frames are retained
-                    // before the trim ack deletes the strap's copy. No-op (single null check) when the
-                    // toggle is off. (#78 fork)
-                    //
-                    // Deliberately OUTSIDE the `backfilling` gate, where it used to sit. The comment
-                    // already claimed "every frame of the session" and the gate made that false: live and
-                    // event frames arriving between syncs were never recorded at all.
-                    //
-                    // This does NOT rescue a strap that never bonds, and it is worth saying so here so the
-                    // next reader does not assume it did. The frames that reach this path are the puffin
-                    // notify characteristics, and those are subscribed only in the CLIENT_HELLO-ack
-                    // branch — so an unbonded 5/MG still produces an empty capture. Making that case
-                    // yield anything means capturing the standard-profile notifications instead, which is
-                    // a different feature and mostly already-decoded data (#1635).
-                    if (connectedFamily == DeviceFamily.WHOOP5 && captureWriter != null) {
-                        writeWhoop5BackfillCapture(uuid.toString(), frame)
-                    }
                     if (backfilling) {
                         // Historical offload: route ONLY genuine offload frames (47/48/49/50) through
                         // the serial drain (preserves chunk order) + re-arm the idle watchdog on them.
@@ -8700,63 +6335,6 @@ class WhoopBleClient(
         }
     }
 
-    /**
-     * EXPERIMENTAL R22 telemetry (#174) — port of macOS BLEManager.noteWhoop5R22Telemetry.
-     * (1) A COMMAND_RESPONSE (type 0x24) to a SET_CONFIG (0x78) = the strap ACKing one enable_r22 flag.
-     * (2) A type-0x2F record OUTSIDE our own history offload is NOT a separate live stream. #494 showed
-     *     these are historical-offload data: they appear when a SECOND BLE client pulls the strap's
-     *     history (SendHistoricalData) — the burst scales with the disconnect/backlog time, not
-     *     wall-clock — and the SET_CONFIG enable_r22_* sequence (accepted 15/15) starts no separate
-     *     stream. type-0x2F is only ever the historical offload (confirmed across #344's v20/v21 captures
-     *     too). We still surface these as a diagnostic, but as what they are — another client's backlog
-     *     reaching us over the shared notify channel — not a live R22 "unlock".
-     * 5/MG puffin layout: packet_type @ byte 8, the responded-to cmd @ byte 10.
-     *
-     * #174 cooldown: when our own offload ENDS, the strap can keep flushing a few trailing type-0x2F
-     * records AFTER `backfilling` has already flipped false. So we stamp [lastOffloadFrameAtMs] on every
-     * offload frame (and at HISTORY_COMPLETE) and skip a non-offload 0x2F within
-     * [DEEP_PACKET_LIVE_COOLDOWN_MS] of it. The flag-ACK counting (1) is unchanged.
-     */
-    private fun noteWhoop5R22Telemetry(frame: ByteArray, duringOffload: Boolean) {
-        // R22 deep-data is a WHOOP 5/MG concept only. On a WHOOP 4 a type-0x2F frame is something else
-        // entirely, so counting it as a "deep packet" gave 4.0 owners a bogus deep-data counter (#346).
-        if (connectedFamily != DeviceFamily.WHOOP5) return
-        if (frame.size <= 10) return
-        val type = frame[8].toInt() and 0xFF
-        // #174: a SET_CONFIG ack means "one enable_r22_* flag accepted" ONLY when we are enabling. A
-        // disable run writes through the same opcode, so without this guard turning R22 OFF would tick the
-        // "Strap accepted N/16 R22 flags" counter upwards — the exact opposite of what happened. The
-        // disable run scores its own acks (and does not trust them; the 128 read-back is its proof).
-        if (type == 0x24 && (frame[10].toInt() and 0xFF) == CommandNumber.SET_CONFIG.rawValue &&
-            r22DisableRun == null) {
-            val n = _state.value.r22FlagsAccepted + 1
-            _state.update { it.copy(r22FlagsAccepted = n) }
-            val total = Whoop5Config.enableR22Sequence.size
-            if (n == total) log("Deep-data: strap ACCEPTED all $n/$total R22 flags ✓ — keep it on; watching for deep packets.")
-        }
-        if (type == 0x2F) {
-            if (duringOffload) {
-                // Trailing-history reference point: a 0x2F during the offload is banked history. Remember
-                // when it landed so the cooldown below can discount the few that dribble in after the end.
-                lastOffloadFrameAtMs = System.currentTimeMillis()
-                return
-            }
-            // Cooldown guard: a 0x2F within DEEP_PACKET_LIVE_COOLDOWN_MS of our own last offload
-            // frame/HISTORY_COMPLETE is a trailing historical record from that session.
-            if (lastOffloadFrameAtMs != 0L &&
-                System.currentTimeMillis() - lastOffloadFrameAtMs < DEEP_PACKET_LIVE_COOLDOWN_MS
-            ) {
-                return
-            }
-            // A 0x2F outside our offload is historical-offload data, not a live R22 stream (#494) —
-            // typically another BLE client pulling the strap's backlog over the shared notify channel.
-            // Surface it as a diagnostic, but don't claim a live-stream "unlock".
-            val n = _state.value.deepPacketsThisSession + 1
-            _state.update { it.copy(deepPacketsThisSession = n) }
-            if (n == 1) log("Deep-data: type-0x2F received outside our offload — this is historical-offload data (another BLE client pulling the strap's history, or a trailing flush), not a live R22 stream (#494).")
-            else if (n % 50 == 0) log("Deep-data: $n type-0x2F historical-offload frames seen outside our session.")
-        }
-    }
 
     /**
      * Count one rejected frame and say something about it exactly once (D3).
@@ -8767,8 +6345,7 @@ class WhoopBleClient(
      *    at its first sighting. It is the class that passed every gate before this change, it is what
      *    the hardware run's abort criterion reads, and it costs nothing on a link where it never
      *    happens — which is the whole point of leaving rare-event evidence unconditional.
-     *  - The ordinary per-connection detail sits behind the Test Centre's Connection domain, one line
-     *    per REASON. A resync after a lost notification rejects frames routinely and always has; a line
+     *  - The ordinary per-connection detail is summarized one line per REASON. A resync after a lost notification rejects frames routinely and always has; a line
      *    per frame would be noise, and the general per-reason counter is explicitly NOT the abort signal.
      *
      * Each line reports only what the parse result observed: the reason the verifier gave, and the
@@ -8785,15 +6362,10 @@ class WhoopBleClient(
                     "reached live state before the integrity gate.",
             )
         }
-        if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION) &&
-            loggedRejectReasons.add(reason)
-        ) {
-            log(
-                "frameReject reason=${reason.wireName} type=${parsed.typeName}",
-                com.mova.testcentre.TestDomain.CONNECTION,
-            )
-        }
     }
+
+    private val rejectTally = FrameRejectTally()
+    private val loggedRejectReasons = HashSet<com.mova.protocol.FrameRejectReason>()
 
     /**
      * Pure decode→state router for one COMPLETE frame.
@@ -8816,25 +6388,6 @@ class WhoopBleClient(
         if (!parsed.ok) {
             noteRejectedFrame(parsed)
             return
-        }
-
-        // MG ECG probe: offer every VERIFIED frame to the R17 decode while a run is listening.
-        // Placed after the verifier so bad bytes can never be counted as a candidate, and gated on the
-        // window so an ordinary frame pays one boolean. Without this the probe reports zero packets
-        // forever and every run reads as "accepted but silent" even while a trace is streaming.
-        if (ecgProbeListening) noteEcgProbeCandidate(frame)
-
-        // Connection test mode: accumulate frames by type and flush ONE `frameTiming` SUMMARY line per
-        // rolling window (#1151), instead of a line per frame-TYPE transition — during offloads/command
-        // bursts the type flips constantly, so the old per-transition log was ~a third of a real capture and
-        // aged actionable history out of the 8MB rolling buffer. Gated FIRST so a frame on the non-test path
-        // touches no extra state at all. (Android-only diagnostic; macOS uses FrameRouter's own lastFrameType
-        // for the Live console — a different surface, untouched here.)
-        if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
-            val nowMs = System.currentTimeMillis()
-            if (connFrameWindowStartMs == 0L) connFrameWindowStartMs = nowMs
-            connFrameCounts[parsed.typeName] = (connFrameCounts[parsed.typeName] ?: 0) + 1
-            if (nowMs - connFrameWindowStartMs >= FRAME_TIMING_SUMMARY_WINDOW_MS) flushFrameTimingSummary()
         }
 
         when (parsed.typeName) {
@@ -8895,8 +6448,7 @@ class WhoopBleClient(
                 // GET_HELLO_HARVARD (cmd 35) response. This used to dump the payload RAW, which answered the
                 // question — the serial is the 9-char alnum run at offset 14 — but a captured 4.0 response is
                 // 131 bytes carrying TWO alnum runs, and the second (offset 24, 54 chars) is the device key.
-                // Reporters attach strap logs to public issues, and Test Centre is normally enabled BECAUSE
-                // they were asked for one, so the gate selects for the logs most likely to be shared.
+                // Reporters attach strap logs to public issues.
                 //
                 // The structural probe answers the same question without that: every printable run by offset
                 // and length, quoting only alnum runs 6..20 chars. The serial (9) still shows; the key (54)
@@ -8905,82 +6457,17 @@ class WhoopBleClient(
                 // cmd-35 payload. Log-only; decodes/persists nothing. Twin of the Swift FrameRouter probe.
                 if (connectedFamily == DeviceFamily.WHOOP4 && respCmd?.startsWith("GET_HELLO_HARVARD") == true) {
                     val helloPay = whoop4CommandResponsePayload(frame) ?: ByteArray(0)
-                    // #1193: the identity read is UNGATED, unlike the probe below it. Adoption has to work
-                    // for every 4.0 user, and Test Centre is off for almost all of them — gating it would
-                    // ship a stable id only to the people already debugging. The decoder reads a fixed
+                    // #1193: the identity read is UNGATED. Adoption has to work for every 4.0 user —
+                    // gating it would ship a stable id only to the people already debugging. The decoder reads a fixed
                     // 9-byte window and can never reach the device key beside it.
                     com.mova.protocol.Whoop4HelloSerial.decode(helloPay)?.let { noteHarvardSerial(it) }
-                    if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
-                    log(
-                        com.mova.protocol.HelloIdentityProbe.report(
-                            helloPay,
-                            block = "HELLO_HARVARD(35)",
-                            knownNameOffset = -1,
-                        ) + " — locate the strap serial offset (#1303)",
-                    )
-                    }
-                }
-                // #1303: the 5/MG half of the same hunt. The 4.0 aid above is 4.0-only — correctly, since
-                // a 5/MG never answers cmd 35 — so this family had no capture at all, and it needs one
-                // just as much: a stable per-strap id is what multi-strap identity waits on, and the pack
-                // serial from cmd 151 identifies a REMOVABLE PART rather than the strap wearing it.
-                //
-                // No new traffic is sent. GET_HELLO already arrives on every connect and is already
-                // decoded — for the device name and the firmware version — and the rest of the block is
-                // discarded. If the serial is in there, it has been arriving all along.
-                //
-                // Reports STRUCTURE, not the block: the same response carries a session token the decoder
-                // deliberately never reads, so HelloIdentityProbe prints only serial-shaped runs and
-                // withholds the rest. Test Centre → Connection gated on top of that. Log-only. Twin of
-                // the Swift FrameRouter branch.
-                if (connectedFamily == DeviceFamily.WHOOP5 &&
-                    respCmd?.startsWith("GET_HELLO(") == true &&   // not GET_HELLO_HARVARD
-                    testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)
-                ) {
-                    val pay = whoop5CommandResponsePayload(frame)
-                    if (pay != null) {
-                        log(
-                            com.mova.protocol.HelloIdentityProbe.report(pay) +
-                                " — locate the strap serial (#1303)",
-                        )
-                    }
-                }
-                // The 5/MG battery pack (cmd 151). `BatteryPackInfo` has decoded this reply since its
-                // offsets were captured, and until now nothing sent the command — so the decoder had no
-                // caller and the offsets have never been seen against a live strap.
-                //
-                // LOG-ONLY, deliberately. Those offsets are an unvalidated candidate re-derived from two
-                // frames, and a wrong one does not fail: it renders a confident wrong number. So this
-                // reports what it read AND whether it passes the `displayable` sanity check, which is the
-                // evidence a card needs before it can honestly show anything. Twin of the Swift
-                // FrameRouter branch. Test Centre gated; persists nothing.
-                if (connectedFamily == DeviceFamily.WHOOP5 &&
-                    respCmd?.startsWith("GET_BATTERY_PACK_INFO(") == true &&
-                    testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)
-                ) {
-                    val info = com.mova.protocol.BatteryPackInfo.decode(frame)
-                    if (info != null) {
-                        val soc = info.socPct?.let { String.format("%.1f%%", it) } ?: "—"
-                        // logSafe, NOT the raw serial. The log redaction keys on a literal "WHOOP " prefix
-                        // or a `whoop-` id, and a bare `serial=BB5AP…` matches neither — so the rule that
-                        // protects the strap's serial would have let the pack's through to an exportable
-                        // log. Three characters is enough to tell two packs apart.
-                        val safeSerial = com.mova.data.WhoopSerialIdentity.logSafe(info.serial)
-                        log(
-                            "[pack] present=${info.present} soc=$soc serial=$safeSerial " +
-                                "displayable=${info.displayable} (#1303)",
-                        )
-                    } else {
-                        log("[pack] cmd 151 replied but did not decode — offsets may have moved")
-                    }
                 }
                 // Reboot ack (#166): log the COMMAND_RESPONSE result for a user reboot on BOTH families —
                 // the accept/reject signal (the same one that exposed 5/MG haptics rejection). So a 5/MG
                 // owner's strap log confirms whether the (unverified) puffin reboot frame is accepted. The
                 // decoded result name is Android's richer twin of the macOS raw result byte. Log-only.
-                // POWER_CYCLE_STRAP is matched too: it's the 4.0 reboot probe's candidate B (#235), and its
                 // result byte is exactly what tells "opcode rejected (recognized, wrong args)" from "ignored".
-                if (respCmd?.startsWith("REBOOT_STRAP") == true || respCmd?.startsWith("POWER_CYCLE_STRAP") == true) {
+                if (respCmd?.startsWith("REBOOT_STRAP") == true) {
                     val verdict = when {
                         result == null -> "no result"
                         result.startsWith("SUCCESS") -> "accepted"
@@ -9133,7 +6620,7 @@ class WhoopBleClient(
                 // 2=PENDING 3=UNSUPPORTED, but the 4.0 reboot probe assumed 0=accepted), so no verdict is
                 // claimed — it surfaces the byte, nothing more. Twin of Swift FrameRouter. WHOOP4-only: the
                 // 4.0 result byte sits at frame[8]; the 5/MG result lives at a different offset (decoded as
-                // the `result` string above) and its alarm path is the Experimental one.
+                // the `result` string above) and its alarm path is the opt-in one.
                 if (connectedFamily == DeviceFamily.WHOOP4 && respCmd?.startsWith("SET_ALARM_TIME") == true) {
                     val r = frame.getOrNull(8)?.toInt()?.and(0xFF)
                     val rhex = if (r != null) "0x%02x".format(r) else "none"
@@ -9152,20 +6639,6 @@ class WhoopBleClient(
 
             "EVENT" -> {
                 (parsed.parsed["event"] as? String)?.let { ev ->
-                    // Test-Centre-gated census of EVERY event the strap pushes. Nothing logs event names
-                    // today, so a strap log cannot answer "does this strap emit CHARGING_ON?" or
-                    // "does it emit BATTERY_PACK_CONNECTED?" — the absence of a line proves nothing,
-                    // because no line was ever written. That blind spot is what made the charging-pill
-                    // bug and the cmd-151 dead end hard to reason about. Logs the name, whether the frame
-                    // is a replayed offload record (so a historical event is never mistaken for a live
-                    // one), and the 5/MG opaque payload hex — which is where a pack charge would live if
-                    // any event carries one. Read-only; sends nothing and decodes nothing into state.
-                    if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
-                        val payHex = (parsed.parsed["event_payload_hex"] as? String)
-                            ?.let { maskPackAddrInEventPayload(it, frame) }
-                        log("[event] $ev${if (replayedOffload) " (replayed offload)" else ""}" +
-                            (payHex?.let { " payload=$it" } ?: ""))
-                    }
                     // Event strings are "NAME(rawValue)", e.g. "WRIST_ON(9)" (see Schema.enumName).
                     // Pure [isGestureEvent] so the gesture-vs-non-gesture routing is unit-testable (PR #577).
                     val isGesture = isGestureEvent(ev)
@@ -9400,13 +6873,13 @@ class WhoopBleClient(
             // transition below stays UNCONDITIONAL: it must still fire once even while HR sits steady.
             noteLiveHr()
             if (_state.value.heartRate != hr) _state.update { it.copy(heartRate = hr) }
-            // EXPERIMENTAL WHOOP 5.0/MG: there is no confirmed-write bond for a 5/MG strap, so once
+            // WHOOP 5.0/MG: there is no confirmed-write bond for a 5/MG strap, so once
             // live HR actually streams over the standard profile we treat the link as established —
             // otherwise the UI sits on "Connecting…" forever even though data is flowing (issue #8).
             if (connectedFamily != DeviceFamily.WHOOP4 && !_state.value.bonded) {
                 // atomic update: LiveState is written from multiple threads (binder/main/IO).
                 _state.update { it.copy(bonded = true) }
-                log("WHOOP 5/MG: live HR streaming — marking the link established (experimental).")
+                log("WHOOP 5/MG: live HR streaming — marking the link established (opt-in).")
                 // 5/MG has no WHOOP4 confirmed-write handshake, so the keep-alive (re-subscribe +
                 // 120s liveness bounce) is started here, on the bonded transition, instead of in
                 // runConnectHandshake. Handler.postDelayed is thread-safe to call from this callback.
@@ -9419,21 +6892,10 @@ class WhoopBleClient(
         ingestStandardHr(hr, rr, contact, (System.currentTimeMillis() / 1000L), connectedFamily)
     }
 
-    /** The Test Centre gate, bound once to the app's single "mova_testcentre" prefs file. Lazily built so
-     *  the zero-cost gate below is one SharedPreferences.getBoolean read, never a fresh prefs open per
-     *  reading (#713, Test Centre). */
-    private val testCentre by lazy { com.mova.testcentre.TestCentre.from(context) }
 
     /** Single funnel for battery readings (port of LiveState.setBattery). */
     private fun setBattery(pct: Double) {
         _state.update { it.copy(batteryPct = pct, batterySeenThisLink = true) }
-        // Battery test mode: one tagged (t, soc) line per reading, gated zero-cost when off (the gate is a
-        // single SharedPreferences bool read; the formatter below only runs when the mode is on). Rides the
-        // redacting log() sink; the Room battery series is the readout + trace source (#713, Test Centre).
-        if (testCentre.active(com.mova.testcentre.TestDomain.BATTERY)) {
-            log(BatterySocLine.format(pct, System.currentTimeMillis() / 1000L),
-                com.mova.testcentre.TestDomain.BATTERY)
-        }
     }
 
     // ====================================================================================
@@ -9478,8 +6940,6 @@ class WhoopBleClient(
         handler.postDelayed({ requestSync(BackfillTrigger.CONNECT) }, INITIAL_BACKFILL_DELAY_MS)
         startBackfillTimer()
         startKeepAlive()
-        // WHOOP 4's broadcast mode is link/runtime state, so restore an opted-in mode after reconnect.
-        if (PuffinExperiment.from(context).broadcastHr) setBroadcastHr(true)
         // Arm realtime HR now if a screen already wants it (Live/Health Monitor opened before the bond
         // completed) OR the continuous-capture preference wants it — otherwise the stream would only
         // start at the next keep-alive tick (issue #18). Mark it armed so reconcileRealtime() tracks the
@@ -9618,15 +7078,6 @@ class WhoopBleClient(
                 // must never be able to tear the link down.
                 if (keepAliveTick % 2 == 1) {
                     gattOps?.let { safeGatt("readRemoteRssi") { it.readRemoteRssiCompat() } }
-                }
-                // #1121: ONLY while a detailed capture is running (zero work otherwise — one volatile read):
-                // sample the PHONE battery on the same ~60s cadence as the strap poll, so the capture carries
-                // a phone-battery curve on the offload/connection timeline ("phone dropped N% across this
-                // offload"), and flush the rolling file this tick so a sparse idle tail survives an abrupt
-                // kill. The strap `[battery]` line is the strap's SoC; this is the phone's. PII-free.
-                if (captureLogWriter != null) {
-                    if (keepAliveTick % 2 == 0) phoneBatteryLine()?.let { log(it) }
-                    flushCaptureLog()
                 }
                 if (connectedFamily == DeviceFamily.WHOOP4) {
                     if (wantsRealtime) { realtimeArmed = true; realtimeArmedThisLink = true; send(CommandNumber.TOGGLE_REALTIME_HR, byteArrayOf(1)) }
@@ -9802,112 +7253,12 @@ class WhoopBleClient(
         refreshConnectionPriority()   // #477: live-HR on → HIGH, off → back to idle. No-op unless enabled.
     }
 
-    /** Make the strap advertise as a standard BLE HR sensor. WHOOP 4 uses its reversible
-     * TOGGLE_GENERIC_HR_PROFILE command; WHOOP 5/MG keeps the existing device-config path. */
-    fun setBroadcastHr(on: Boolean) {
-        val s = _state.value
-        if (!s.connected || !s.bonded) {
-            log("Broadcast HR: connect and bond the strap first — ignored."); return
-        }
-        if (connectedFamily == DeviceFamily.WHOOP4) {
-            send(CommandNumber.TOGGLE_GENERIC_HR_PROFILE, byteArrayOf(if (on) 1.toByte() else 0.toByte()))
-            log("Broadcast HR: WHOOP 4 ${if (on) "enable" else "disable"} command sent (14); effect not confirmed.")
-            return
-        }
-        if (connectedFamily != DeviceFamily.WHOOP5) {
-            log("Broadcast HR: strap family is not known yet — ignored."); return
-        }
-        // Mutually exclusive with the ECG gate: both verify over the SAME 121 read-back opcode, so if both
-        // were in flight one strap reply would be consumed by both handlers and cross-contaminate the other's
-        // verdict (its key isn't echoed → a spurious notClaimed). Only one device-config write verifies at once.
-        if (broadcastHrGateReport != null || ecgGateReport != null) {
-            log("Broadcast HR: a device-config write is already being verified — ignored."); return
-        }
-        val payload = byteArrayOf(0x01) +
-            Whoop5Config.deviceConfigBody(DeviceConfigWriteGate.BROADCAST_HR_KEY, DeviceConfigWriteGate.value(on))
-        // #1061: send() SILENTLY drops a command the 5/MG gate refuses, so consult the SAME gate and log
-        // honestly instead of a fire-and-forget "wrote". (The gate's OFF-write fix means the disable is now
-        // admitted; this keeps the log truthful if a write is ever refused.)
-        if (!DeviceConfigWriteGate.admitsSend(
-                opcode = CommandNumber.SET_DEVICE_CONFIG.rawValue,
-                payload = payload,
-                ecgGateOptIn = puffinExperiment.ecgRawData,
-                isMG = whoop5Variant().isMG,
-                broadcastHrOptIn = puffinExperiment.broadcastHr,
-            )
-        ) {
-            log("Broadcast HR: write whoop_live_hr_in_adv_ind_pkt=" + (if (on) "1" else "0") +
-                " REFUSED by the 5/MG send gate — strap unchanged.")
-            return
-        }
-        // #1061: write, then READ IT BACK — the ack is not the proof. A reporter on FW 50.36.2.0 saw the
-        // flag written yet the strap never advertised 0x180D, with no way to tell "accepted but not
-        // advertised" from "write ignored". The 121 read-back settles that, same discipline as the ECG gate.
-        val report = BroadcastHrGateReport(on)
-        broadcastHrGateReport = report
-        log(
-            "Broadcast HR: writing ${DeviceConfigWriteGate.BROADCAST_HR_KEY}=" +
-                "'${DeviceConfigWriteGate.valueString(on)}' via SET_DEVICE_CONFIG_VALUE(119); the ack is NOT " +
-                "the result — a GET_DEVICE_CONFIG_VALUE(121) read-back follows.",
-        )
-        send(CommandNumber.SET_DEVICE_CONFIG, payload, withResponse = true)
 
-        broadcastHrGateStep += 1
-        val armed = broadcastHrGateStep
-        handler.postDelayed({
-            if (broadcastHrGateReport == null || broadcastHrGateStep != armed) return@postDelayed
-            send(CommandNumber.GET_DEVICE_CONFIG_VALUE, DeviceConfigReadProbe.requestBody(DeviceConfigWriteGate.BROADCAST_HR_KEY))
-            handler.postDelayed(readBack@{
-                if (broadcastHrGateReport == null || broadcastHrGateStep != armed) return@readBack
-                broadcastHrGateReport?.noteReadBackTimeout((ecgGateReadBackTimeoutMs / 1000).toInt())
-                finishBroadcastHrWrite()
-            }, ecgGateReadBackTimeoutMs)
-        }, ecgGateSettleMs)
-    }
 
-    /** Non-null only while a Broadcast-HR write is being verified (#1061) — same single-flight discipline
-     *  as the ECG gate. The send allowlist consults it so the 121 read-back can go out; the frame router
-     *  routes the ack + read-back replies here. Log-surfaced only (no LiveState). */
-    private var broadcastHrGateReport: BroadcastHrGateReport? = null
-    private var broadcastHrGateStep = 0
 
-    private fun finishBroadcastHrWrite() {
-        val report = broadcastHrGateReport ?: return
-        broadcastHrGateReport = null
-        log("Broadcast HR (#1061):\n${report.render()}")
-    }
-
-    /** The write's own COMMAND_RESPONSE — recorded, never the proof. Routed here when a 119 reply lands
-     *  while a Broadcast-HR write is being verified. */
-    private fun handleBroadcastHrGateWriteAck(frame: ByteArray, cmdOff: Int) {
-        if (broadcastHrGateReport == null) return
-        val resultIndex = cmdOff + 2
-        val code = if (frame.size > resultIndex) frame[resultIndex].toInt() and 0xFF else null
-        broadcastHrGateReport?.noteWriteAck(code)
-    }
-
-    /** The 121 read-back — the ONLY thing that decides the verdict. */
-    private fun handleBroadcastHrGateReadBack(frame: ByteArray, isWhoop5: Boolean) {
-        if (broadcastHrGateReport == null) return
-        val family = if (isWhoop5) DeviceFamily.WHOOP5 else DeviceFamily.WHOOP4
-        val parsed = DeviceConfigReadProbe.parse(frame, family, CommandNumber.GET_DEVICE_CONFIG_VALUE.rawValue)
-        val value = parsed.value
-        if (value != null) broadcastHrGateReport?.noteReadBack(value)
-        else broadcastHrGateReport?.noteReadBackFailure(parsed.failure!!)
-        finishBroadcastHrWrite()
-    }
 
     // ---- ECG raw-data gate (#891) — an opt-in write with a MANDATORY read-back ----
 
-    /** Settle before the read-back (the spacing the R22 sequence uses) and the read-back reply window. */
-    private val ecgGateSettleMs = 200L
-    private val ecgGateReadBackTimeoutMs = 8_000L
-
-    /** The connected strap's attested 5-generation hardware variant, re-derived from the DIS strings this
-     *  connection read rather than cached — UNKNOWN before DIS lands and after a disconnect clears them, and
-     *  UNKNOWN is never MG. This is the gate an MG-only capability asks (#891); deliberately independent of
-     *  [DeviceFamily], which describes the WIRE PROTOCOL and treats MG and 5.0 as one family. Mirrors the
-     *  Swift `BLEManager.whoop5Variant`. */
     fun whoop5Variant(): Whoop5Variant = Whoop5Variant.from(disSerial, disHwRev, disModelNumber)
 
     private val _whoop5Variant = MutableStateFlow(Whoop5Variant.UNKNOWN)
@@ -9915,285 +7266,17 @@ class WhoopBleClient(
      *  DIS in [noteWhoop5VariantFromDis], reset to UNKNOWN on disconnect. */
     val whoop5VariantFlow: StateFlow<Whoop5Variant> = _whoop5Variant.asStateFlow()
 
-    private val _ecgRawDataGate = MutableStateFlow<EcgRawDataGateReport?>(null)
-    /** #891: the last `enable_raw_data_w_ecg` write result, AFTER its mandatory GET_DEVICE_CONFIG_VALUE(121)
-     *  read-back — the write ack is never reported as the outcome. Twin of Swift LiveState.ecgRawDataGate. */
-    val ecgRawDataGate: StateFlow<EcgRawDataGateReport?> = _ecgRawDataGate.asStateFlow()
 
-    /** Non-null only while a write is being verified: the send allowlist consults it so the 121 read-back
-     *  can go out, and the frame router routes the ack + read-back replies here. */
-    private var ecgGateReport: EcgRawDataGateReport? = null
-    private var ecgGateStep = 0
 
-    /** EXPERIMENTAL (#891): write `enable_raw_data_w_ecg`='1'/'0' on an attested MG, then read it back and
-     *  report what the strap actually stores — the ack is NOT the result. Gates: opt-in on, MG-attested,
-     *  connected + bonded. Not wear-gated (it stores a value, it does not start a stream). Reversible in one
-     *  call with on=false. Mirrors `BLEManager.setEcgRawDataGate`. */
-    fun setEcgRawDataGate(on: Boolean) {
-        if (connectedFamily != DeviceFamily.WHOOP5) {
-            log("ECG gate (#891): needs a WHOOP 5/MG strap — ignored."); return
-        }
-        if (!puffinExperiment.ecgRawData) {
-            log("ECG gate (#891): the experiment is off — enable it in Settings → Experimental first.")
-            return
-        }
-        val variant = whoop5Variant()
-        if (!variant.isMG) {
-            log(
-                "ECG gate (#891): the strap has not attested itself an MG over DIS " +
-                    "(variant=${variant.label}) — ignored. A plain WHOOP 5.0 has no ECG electrodes.",
-            )
-            return
-        }
-        val s = _state.value
-        if (!s.connected || !s.bonded) {
-            log("ECG gate (#891): connect and bond a 5/MG strap first — ignored."); return
-        }
-        // Mutually exclusive with the Broadcast-HR gate (#1061): both verify over the same 121 read-back.
-        if (ecgGateReport != null || broadcastHrGateReport != null) {
-            log("ECG gate (#891): a device-config write is already being verified — ignored."); return
-        }
 
-        val report = EcgRawDataGateReport(on)
-        ecgGateReport = report
-        _ecgRawDataGate.value = report
-        log(
-            "ECG gate (#891): writing ${DeviceConfigWriteGate.ECG_RAW_DATA_KEY}=" +
-                "'${DeviceConfigWriteGate.valueString(on)}' via SET_DEVICE_CONFIG_VALUE(119) on an attested " +
-                "MG; the write ack will NOT be reported as the result — a GET_DEVICE_CONFIG_VALUE(121) " +
-                "read-back follows.",
-        )
-        send(CommandNumber.SET_DEVICE_CONFIG, DeviceConfigWriteGate.writePayload(on), withResponse = true)
 
-        // Settle before the read-back, then bound the whole verification with a single read-back window.
-        // `ecgGateStep` fences a stale timer from a prior run.
-        ecgGateStep += 1
-        val armed = ecgGateStep
-        handler.postDelayed({
-            if (ecgGateReport == null || ecgGateStep != armed) return@postDelayed
-            send(CommandNumber.GET_DEVICE_CONFIG_VALUE, DeviceConfigWriteGate.readBackPayload())
-            handler.postDelayed(readBack@{
-                if (ecgGateReport == null || ecgGateStep != armed) return@readBack
-                ecgGateReport?.noteReadBackTimeout((ecgGateReadBackTimeoutMs / 1000).toInt())
-                finishEcgGateWrite()
-            }, ecgGateReadBackTimeoutMs)
-        }, ecgGateSettleMs)
-    }
 
-    private fun finishEcgGateWrite() {
-        val report = ecgGateReport ?: return
-        ecgGateReport = null
-        _ecgRawDataGate.value = report
-        log("ECG gate (#891):\n${report.render()}")
-    }
 
-    /** Clear the #891 result (Settings row dismissed / disconnect). Twin of Swift clearEcgRawDataGate(). */
-    fun clearEcgRawDataGate() { _ecgRawDataGate.value = null }
 
-    /** The write's own COMMAND_RESPONSE — recorded, never the proof (#891). The puffin envelope puts the
-     *  type at cmdOff-2 and the cmd at cmdOff, so the result byte is at cmdOff+2. */
-    private fun handleEcgGateWriteAck(frame: ByteArray, cmdOff: Int) {
-        if (ecgGateReport == null) return
-        val resultIndex = cmdOff + 2
-        val code = if (frame.size > resultIndex) frame[resultIndex].toInt() and 0xFF else null
-        ecgGateReport?.noteWriteAck(code)
-        _ecgRawDataGate.value = ecgGateReport
-    }
 
-    /** The 121 read-back — the ONLY thing that decides the verdict. */
-    private fun handleEcgGateReadBack(frame: ByteArray, isWhoop5: Boolean) {
-        if (ecgGateReport == null) return
-        val family = if (isWhoop5) DeviceFamily.WHOOP5 else DeviceFamily.WHOOP4
-        val parsed = DeviceConfigReadProbe.parse(frame, family, CommandNumber.GET_DEVICE_CONFIG_VALUE.rawValue)
-        val value = parsed.value
-        if (value != null) ecgGateReport?.noteReadBack(value)
-        else ecgGateReport?.noteReadBackFailure(parsed.failure!!)
-        finishEcgGateWrite()
-    }
 
-    /**
-     * EXPERIMENTAL (#174): write the official app's `enable_r22_*` SET_CONFIG sequence to a bonded
-     * WHOOP 5/MG to switch on the deep biometric (type-0x2F "R22") streams the strap withholds from a
-     * fresh third-party connection. Exact 15-flag sequence + values built byte-for-byte by
-     * [Whoop5Config] (documented by public protocol research + public protocol research). Port of `BLEManager.enableWhoop5DeepData`.
-     *
-     * Safety: only runs when the deep-data experiment is opted in AND the strap is a bonded, worn 5/MG.
-     * The R22 stream is on-wrist gated. Each flag is one SET_CONFIG write WITH RESPONSE, spaced ~80 ms.
-     * Reversible — it only changes which data the strap emits. After it runs, wear + sync and share the
-     * strap log so we can confirm the deeper records start flowing.
-     */
-    fun enableWhoop5DeepData() {
-        if (connectedFamily != DeviceFamily.WHOOP5) {
-            log("Deep-data: needs a WHOOP 5.0/MG strap — ignored."); return
-        }
-        if (!puffinExperiment.isDeepDataEnabled) {
-            log("Deep-data: the deep-data experiment is off — enable it in Settings first."); return
-        }
-        val s = _state.value
-        if (!s.connected || !s.encryptedBond) {
-            // The R22 SET_CONFIG writes go over the encrypted command channel, so the live-HR-only
-            // shortcut (bonded true, encryptedBond false on a 5/MG still owned by the official app,
-            // #69/#266) can't carry them. Require the genuine bond, or the writes silently fail (#269).
-            log("Deep-data: needs the full encrypted bond, not the live-HR-only link. Close the official WHOOP app, put the strap in pairing mode, and bond it to MOVA first — ignored."); return
-        }
-        if (!s.worn) {
-            log("Deep-data: the R22 stream is on-wrist only — put the strap ON, then try again."); return
-        }
-        _state.update { it.copy(r22FlagsAccepted = 0) }   // fresh attempt
-        val flags = Whoop5Config.enableR22Sequence
-        log("Deep-data: sending the ${flags.size}-flag enable_r22 sequence (experimental, reversible)…")
-        flags.forEachIndexed { i, flag ->
-            handler.postDelayed({
-                send(
-                    CommandNumber.SET_CONFIG,
-                    byteArrayOf(0x01) + Whoop5Config.payloadBody(flag.name, flag.value),
-                    withResponse = true,
-                )
-            }, 80L * i)
-        }
-        handler.postDelayed({
-            log("Deep-data: sequence sent. Keep the strap on, let it sync, then share your strap log — we're looking for new deep records (type-0x2F) to start arriving. To undo it later, use \"Turn deep data back off\" — disableWhoop5DeepData() writes '0' to the same sixteen keys and reads each one back. (#174)")
-        }, 80L * flags.size + 200L)
-    }
 
-    /**
-     * EXPERIMENTAL (#174): the undo of [enableWhoop5DeepData] — write '0' to the sixteen `enable_r22_*`
-     * feature flags and report, per key, the value the strap actually stores afterwards. Port of
-     * `BLEManager.disableWhoop5DeepData`.
-     *
-     * Why this exists: the Settings copy has promised since #174 that the R22 unlock is "reversible", and
-     * that was true about the hardware and false about the app — MOVA shipped an enable button and no way
-     * back, so the only routes out were the official WHOOP app or a factory reset.
-     *
-     * Why it is staged rather than sixteen writes: '0' is the confirmed off value in the device-config
-     * namespace (#181, hardware-validated) and that namespace shares this one's entire wire idiom — but no
-     * FEATURE flag has ever been observed holding '0', and the two namespaces are proven separate at the
-     * verb level. So the run writes ONE flag, reads it back, and only touches the other fifteen if the
-     * strap actually stopped reporting the old value.
-     *
-     * The ack is never the proof: SELECT_WRIST returns SUCCESS for a no-op and FAILURE for a real mutation
-     * on this firmware, so only the value a GET_FF_VALUE(128) read returns is reported as state (#907/#891).
-     *
-     * Same guards as the enable minus wear: the on-wrist gate exists because the R22 STREAM is on-wrist
-     * only, and turning a feature off should not require strapping the device back on.
-     */
-    fun disableWhoop5DeepData() {
-        if (connectedFamily != DeviceFamily.WHOOP5) {
-            log("Deep-data disable: needs a WHOOP 5.0/MG strap — ignored."); return
-        }
-        // NOTE there is deliberately NO isDeepDataEnabled guard here. There was one, and it made this whole
-        // function unreachable from the control users actually use: the Settings switch writes the pref
-        // false the moment it is flipped OFF, THEN raises the "Clear the R22 flags on your strap?" dialog.
-        // By the time the user taps "Clear flags on strap" the pref is already false, so the guard returned
-        // at the top and nothing happened — the same shape of defect this change exists to fix (UI
-        // promising an undo that never runs). The send allowlist now gates the off-value writes on
-        // r22DisableRun != null instead, which is the state that is actually about this operation. (#174)
-        val s = _state.value
-        if (!s.connected || !s.encryptedBond) {
-            log("Deep-data disable: needs the full encrypted bond, not the live-HR-only link. Close the official WHOOP app, put the strap in pairing mode, and bond it to MOVA first — ignored."); return
-        }
-        if (r22DisableRun != null) {
-            log("Deep-data disable: a disable run is already walking its plan — ignored."); return
-        }
-        r22DisableRun = R22DisableReport()
-        _r22DisableReport.value = WAITING_DEVICE_CONFIG_PROBE
-        log(
-            "Deep-data disable (#174): clearing the ${Whoop5Config.disableR22Sequence.size}-flag R22 " +
-                "sequence — writing '0' via SET_FF_VALUE(120), each verified with GET_FF_VALUE(128). " +
-                "Probing ${R22DisableReport.PROBE_KEY} first; the other flags are only written if that one moves."
-        )
-        advanceR22Disable()
-    }
 
-    /** Send the next planned step, or finish when the plan is done. */
-    private fun advanceR22Disable() {
-        val step = r22DisableRun?.nextStep()
-        if (step == null) { finishR22Disable(); return }
-        val cmd = CommandNumber.entries.firstOrNull { it.rawValue == step.opcode }
-        if (cmd == null) {
-            log("Deep-data disable: refusing to send unknown opcode ${step.opcode}")
-            finishR22Disable(); return
-        }
-        val payload: ByteArray
-        if (step.isWrite) {
-            payload = byteArrayOf(0x01) +
-                Whoop5Config.payloadBody(step.key, Whoop5Config.FEATURE_FLAG_OFF_VALUE)
-            // Fail closed: the same predicate the send path consults, asked here too, so a future edit that
-            // widened the plan cannot put an unrecognised key or value on the wire. `r22DisableRun != null`
-            // is true by construction here (this is only called from inside a run) — it is passed rather
-            // than hardcoded so this and the send path evaluate the identical predicate.
-            if (!FeatureFlagWriteGate.admitsDisableWrite(step.opcode, payload, r22DisableRun != null)) {
-                log("Deep-data disable: refusing to write ${step.key} — not admitted by the feature-flag gate")
-                finishR22Disable(); return
-            }
-        } else {
-            if (!FeatureFlagWriteGate.isReadBackOpcode(step.opcode)) {
-                log("Deep-data disable: refusing to read with opcode ${step.opcode}")
-                finishR22Disable(); return
-            }
-            payload = DeviceConfigReadProbe.requestBody(step.key)
-        }
-        r22DisableStep++
-        r22DisableAwaiting = step
-        val armed = r22DisableStep
-        send(cmd, payload, withResponse = true)
-        handler.postDelayed({
-            if (r22DisableRun != null && r22DisableStep == armed && r22DisableAwaiting != null) {
-                r22DisableAwaiting = null
-                r22DisableRun?.noteTimeout(step, (DEVICE_CONFIG_PROBE_TIMEOUT_MS / 1000).toInt())
-                advanceR22Disable()
-            }
-        }, DEVICE_CONFIG_PROBE_TIMEOUT_MS)
-    }
-
-    /** Render + publish + log the report and end the run (which also re-closes the 128 send allowlist). */
-    private fun finishR22Disable() {
-        val report = r22DisableRun ?: return
-        r22DisableRun = null
-        r22DisableAwaiting = null
-        // The "Strap accepted N/16 R22 flags" line reports the last ENABLE send. If this run cleared even
-        // one key that claim is stale, so retire it rather than leaving the card asserting the strap is
-        // unlocked while the report below says it was just cleared.
-        if (report.outcomes.values.any { it.isSuccess }) {
-            _state.update { it.copy(r22FlagsAccepted = 0) }
-        }
-        val text = report.render()
-        log("Deep-data disable (#174):\n$text")
-        _r22DisableReport.value = text
-    }
-
-    /** Clear the #174 disable result (Settings card dismissed). */
-    fun clearR22DisableReport() { _r22DisableReport.value = null }
-
-    /**
-     * #174: one COMMAND_RESPONSE belonging to a disable run — either a SET_FF_VALUE(120) write ack or a
-     * GET_FF_VALUE(128) read-back. Guarded on a run being IN-FLIGHT so a stray byte match can never
-     * surface a result. Parsing — including the CRC gate — lives in the pure [DeviceConfigReadProbe].
-     */
-    private fun handleR22DisableResponse(frame: ByteArray) {
-        if (r22DisableRun == null) return
-        val step = r22DisableAwaiting ?: return
-        r22DisableAwaiting = null
-        if (step.isWrite) {
-            // The ack is recorded for the transcript and decides nothing. The puffin envelope puts the type
-            // at 8 and the cmd at 10, so the payload starts at 11 and the result byte is at 12.
-            val resultCode = if (frame.size > 12) frame[12].toInt() and 0xFF else null
-            r22DisableRun?.noteWriteAck(resultCode, step)
-        } else {
-            val parsed = DeviceConfigReadProbe.parse(frame, connectedFamily, step.opcode)
-            val value = parsed.value
-            if (value != null) r22DisableRun?.noteReadBack(value, step)
-            else r22DisableRun?.noteReadFailure(parsed.failure!!, step)
-        }
-        advanceR22Disable()
-    }
-
-    /** Abandon a disable run the link interrupted, re-closing the 128 send allowlist. */
-    private fun abandonR22DisableRun(why: String) {
-        if (r22DisableRun == null) return
-        r22DisableRun?.noteAbandoned(why)
-        finishR22Disable()
-    }
 
     /**
      * SET_CLOCK(10) payload = the strap's 8-byte form: [seconds u32 LE][subseconds u32 LE].
@@ -10369,7 +7452,7 @@ class WhoopBleClient(
     }
 
     /**
-     * EXPERIMENTAL: WHOOP 5.0/MG opens a session with a static CLIENT_HELLO frame written to its
+     * WHOOP 5.0/MG opens a session with a static CLIENT_HELLO frame written to its
      * fd4b0002 command characteristic, instead of the WHOOP4 confirmed-write bond. Written WITHOUT a
      * response (it is a complete framed command), and we do NOT hold the in-flight slot or run the
      * WHOOP4 handshake for it. Mirrors the order the WHOOP4 bond uses (write first, then drain the
@@ -10386,12 +7469,11 @@ class WhoopBleClient(
         // unacknowledged write left it bond-less and silent — CLIENT_HELLO written, then nothing (#17).
         // Hold the slot until the ACK; the opt-in puffin probe now fires post-bond (onCharacteristicWrite).
         // UNgated, unlike the descriptive line at discovery: this fires only when the characteristic does
-        // not declare Write, which is a decisive, actionable, once-per-link finding — and the one most
-        // likely to be missing from a report by someone who never turned Test Centre on.
+        // not declare Write, which is a decisive, actionable, once-per-link finding.
         if (ch.properties and BluetoothGattCharacteristic.PROPERTY_WRITE == 0) {
             log(characteristicCapabilityLine(ch.uuid.toString(), ch.properties, writingWithResponse = true))
         }
-        log("WHOOP 5/MG: writing CLIENT_HELLO to fd4b0002 with response (to trigger bonding, experimental).")
+        log("WHOOP 5/MG: writing CLIENT_HELLO to fd4b0002 with response (to trigger bonding, opt-in).")
         writeInFlight = true
         clientHelloWriteAtMs = System.currentTimeMillis()
         val ok = safeGatt("writeClientHello") {
@@ -10445,61 +7527,11 @@ class WhoopBleClient(
         when (connectedFamily) {
             DeviceFamily.WHOOP4 -> writeBondFrame(g, cmd)
             DeviceFamily.WHOOP5 -> {
-                // #1635: open the raw capture HERE, not only on entering backfill, so frames arriving
-                // outside a sync window are recorded. Idempotent, so the existing call in
-                // enterBackfilling still covers a capture switched on mid-session. Opening appends (never
-                // truncates — see startWhoop5BackfillCapture), so doing it per connect cannot lose a
-                // previous session's material.
-                if (PuffinExperiment.from(context).isCaptureEnabled) startWhoop5BackfillCapture()
-
                 // #1635 experiment: ask Android to pair, instead of hoping the encrypted write provokes
                 // it — which the bond-state trace showed never happens. Runs BEFORE the hello decision
                 // because the two must not overlap: writing while a pairing is in flight is the behaviour
                 // that has been dropping the link, so doing both would test nothing.
                 val osBonded = g.device.bondState == BluetoothDevice.BOND_BONDED
-                // Once per link, before any decision: a hello that fails on an unencrypted link and one
-                // that fails on an ENCRYPTED link are completely different findings, and they have been
-                // printing identically (#1635).
-                //
-                // Gated, unlike the bond-state TRANSITION lines. This one fires on every connect, so on a
-                // strap in a reconnect loop it is a line every few seconds into a fixed-size rolling
-                // buffer for someone who is not debugging. A transition line fires only when the OS bond
-                // actually changes — zero times on the straps this is about — so it costs nothing to leave
-                // always-on and is the evidence most likely to be missing when someone reports a problem.
-                if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
-                    log(bondStateAtConnectLine(g.device.bondState, g.device.address),
-                        com.mova.testcentre.TestDomain.CONNECTION)
-                }
-                // #1635: the unbonded offload probe replaces the handshake on this connect, and it must
-                // run BEFORE the pairing request as well as before the hello — its question needs a link
-                // with neither on it. Placed here rather than beside the hello decision because the
-                // deferral branch below returns early, and a probe scheduled after that never runs.
-                if (unbondedProbeSupersedesHandshake(
-                        optedIn = puffinExperiment.unbondedOffload,
-                        isWhoop5 = true,
-                        appLevelBonded = didBond,
-                        userInitiated = helloRetryRequested,
-                        // Same retirement the probe applies to itself — read here rather than assumed, so
-                        // the skip stops the moment the thing it serves does. The two inputs address the
-                        // same strap: `lastDevice` is set at connect, long before this runs post-discovery,
-                        // and `beginUnbondedOffloadProbe` already pairs these two sources the same way.
-                        probeRetired = unbondedProbeRetired(
-                            previouslyRefused = unbondedOffloadPreviouslyRefused(g.device.address),
-                            silentLinksSoFar = unbondedProbeSilentLinks,
-                            inconclusiveLinksSoFar = unbondedProbeInconclusiveLinks,
-                        ),
-                    )
-                ) {
-                    log(unbondedProbeSupersedesLine(explicitBondOptedIn = puffinExperiment.explicitBond))
-                    // The watchdog was armed at discovery and bounces the link whenever didBond is false,
-                    // which skipping the handshake guarantees. Same reasoning as the suppression path: with
-                    // no handshake outstanding there is nothing left for it to time out, and leaving it
-                    // armed would tear down the stable link the probe needs.
-                    cancelBondWatchdog()
-                    scheduleUnbondedDisRead()
-                    scheduleUnbondedOffloadProbe()
-                    return
-                }
                 // Read ONCE, here, above both decisions that consult it. The pairing request is made
                 // before the hello is considered, so a latch read only at the hello would leave the
                 // request unable to see the verdict it is supposed to respect.
@@ -10512,7 +7544,7 @@ class WhoopBleClient(
                     com.mova.ui.MovaPrefs.helloSuppressed(context, g.device.address)
                 }.getOrDefault(false)
                 if (shouldRequestExplicitBond(
-                        optedIn = puffinExperiment.explicitBond,
+                        optedIn = false,
                         isWhoop5 = true,
                         alreadyBondedAtOsLevel = osBonded,
                         appLevelBonded = didBond,
@@ -10597,7 +7629,7 @@ class WhoopBleClient(
                         onFailure = { log(explicitBondThrewLine(it.javaClass.simpleName, where)) },
                     )
                 } else if (suppressed && !explicitBondGiveUpLogged && shouldRequestExplicitBond(
-                        optedIn = puffinExperiment.explicitBond,
+                        optedIn = false,
                         isWhoop5 = true,
                         alreadyBondedAtOsLevel = osBonded,
                         appLevelBonded = didBond,
@@ -10617,9 +7649,7 @@ class WhoopBleClient(
                 }
                 // #1635: read once, before the deferral gate — the override has to reach BOTH, or a
                 // deferred hello returns early and the switch below is never evaluated at all.
-                val overrideOptedIn = runCatching {
-                    PuffinExperiment.from(context).helloDespiteBondRefusal
-                }.getOrDefault(false)
+                val overrideOptedIn = false
                 // Flipping the switch off and back on is the user asking for another try. The counter
                 // outlives the toggle, so without this a re-enabled override does nothing at all — and
                 // says nothing, the give-up line having already latched.
@@ -10663,7 +7693,6 @@ class WhoopBleClient(
                     // path uses — and without this the DIS read never runs for anyone with the pairing
                     // experiment on, which is precisely who is testing.
                     scheduleUnbondedDisRead()
-                    scheduleUnbondedOffloadProbe()
                     return
                 }
 
@@ -10688,7 +7717,7 @@ class WhoopBleClient(
                         log("WHOOP 5/MG: CLIENT_HELLO sent DESPITE the suppression latch — \"send hello" +
                             " despite bond refusal\" is on. The strap refuses SMP pairing (Pairing Not" +
                             " Supported), so this is the only handshake left to try; expect the ~4.8s drop" +
-                            " loop to return if it still goes unanswered (#1635, experimental).")
+                            " loop to return if it still goes unanswered (#1635, opt-in).")
                     }
                     writeClientHello(g, cmd)
                 } else {
@@ -10728,7 +7757,6 @@ class WhoopBleClient(
                     // both harder to read. If the read is what tears a stable link down, that is
                     // unambiguous — and it latches, so it costs one link and not a loop.
                     scheduleUnbondedDisRead()
-                    scheduleUnbondedOffloadProbe()
                 }
             }
         }
@@ -10745,18 +7773,6 @@ class WhoopBleClient(
         if (cccdInFlight) return
         val ch = cccdQueue.poll()
         if (ch == null) {
-            // #1635: the unbonded probe's own drain. BEFORE the bonded branch because that one requires
-            // didBond, which the probe deliberately never sets — and this must not fall through to
-            // startSession, which would re-enter the hello decision on a link that already made it.
-            if (connectedFamily == DeviceFamily.WHOOP5 && unbondedProbeSubscribing) {
-                unbondedProbeSubscribing = false
-                if (unbondedProbeSubscribed == 0) {
-                    log(unbondedProbeNoSubscriptionsLine(WHOOP5_NOTIFY_CHARS.size))
-                    return
-                }
-                askUnbondedProbeQuestion()
-                return
-            }
             // 5/MG handshake tail: after the PUFFIN notify chars are subscribed (the post-CLIENT_HELLO
             // drain — didBond is true by then), clock the strap and only then kick the offload. An
             // un-clocked WHOOP 5 discards sensor data ("RTC timestamp … is invalid; not saving data to
@@ -11044,15 +8060,6 @@ class WhoopBleClient(
                 explicitBondRequestedThisLink = explicitBondRequestedThisLink,
                 deferralsThisLink = backfillDeferralsThisLink,
                 msSinceConnect = if (connectedAtMs > 0L) System.currentTimeMillis() - connectedAtMs else -1L,
-                // #1802: name the unbonded-offload probe when the structural-unreachable case applies.
-                // The probe is the one action that exists for this state, and without this hint the
-                // diagnostic reads as hopeless when it is not.
-                unbondedProbeOptedIn = puffinExperiment.unbondedOffload,
-                unbondedProbeRetired = unbondedProbeRetired(
-                    previouslyRefused = unbondedOffloadPreviouslyRefused(lastDeviceAddress),
-                    silentLinksSoFar = unbondedProbeSilentLinks,
-                    inconclusiveLinksSoFar = unbondedProbeInconclusiveLinks,
-                ),
             ))
             return
         }
@@ -11093,21 +8100,7 @@ class WhoopBleClient(
         _state.update { it.copy(backfilling = true, syncChunksThisSession = 0) }
         refreshConnectionPriority()   // #477: escalate to HIGH for the offload burst (faster sync). No-op unless enabled.
         applyPreferredPhy()           // #533: prefer LE 2M for the burst (halves air-time). No-op unless enabled.
-        // Opt-in raw capture (research aid): pref read fresh per session, like the probes gate.
-        // Normally already open from the connect hook; this covers a capture switched on mid-session.
-        if (connectedFamily == DeviceFamily.WHOOP5 && PuffinExperiment.from(context).isCaptureEnabled) {
-            startWhoop5BackfillCapture()
-            // Give the offload a FULL line budget. Since the capture was hoisted out of the `backfilling`
-            // gate it also records the live flood, and on a link that stays up overnight that flood can
-            // exhaust the 40k cap before the morning sync — pausing capture at exactly the moment the
-            // offload arrives, and losing the material this feature exists to collect. The line cap is a
-            // runaway guard, not a quota the live stream is entitled to spend, so the offload gets it
-            // back. The BYTE cap still bounds the file and is untouched.
-            captureLines = 0
-        }
         if (connectedFamily == DeviceFamily.WHOOP5) {
-            // Re-apply the Broadcast-HR device-config flag if the user opted in (#181).
-            if (PuffinExperiment.from(context).broadcastHr) setBroadcastHr(true)
             // Goose parity, hardware-validated (#78 fork): query the strap's stored range first and
             // fire the transfer on its SUCCESS response (PENDING precedes it). FAIL-OPEN: real
             // hardware sometimes swallows the first GET_DATA_RANGE entirely, so a 2s fallback fires
@@ -11342,8 +8335,8 @@ class WhoopBleClient(
         // issues ZERO BLE ops.
         if (fastLinkPhyEnabled) releasePreferredPhy()
         // #1007: what the burst actually achieved. Emitted unconditionally (one line per offload, not per
-        // frame) so an ordinary exported strap log carries it — behind the test-mode gate it would need a
-        // reporter to find Test Centre first, which is the friction that left #477/#533 unvalidated.
+        // frame) so an ordinary exported strap log carries it — gating it was the friction that left
+        // #477/#533 unvalidated.
         val offloadElapsedMs =
             if (backfillStartedAtMs > 0L) System.currentTimeMillis() - backfillStartedAtMs else -1L
         log("Backfill: ${offloadThroughputLine(offloadFramesThisSession, offloadElapsedMs)} ($reason)")
@@ -11457,25 +8450,25 @@ class WhoopBleClient(
         }
         // #580: a WHOOP 5/MG whose firmware serves no history offload (acks SEND_HISTORICAL_DATA but emits
         // zero type-0x2F frames) times out every session — but that's NOT a failure: live HR streams fine,
-        // the offload is just experimental on that firmware. "Banked" = this offload made ANY offload
-        // progress (frames routed, rows persisted, or deep packets). On a 5/MG, route the timeout through
-        // the empty-offload tracker so a sustained empty streak reads as "history experimental", not the
+        // the offload is just limited on that firmware. "Banked" = this offload made ANY offload
+        // progress (frames routed or rows persisted). On a 5/MG, route the timeout through
+        // the empty-offload tracker so a sustained empty streak reads as "history limited", not the
         // WHOOP-4 "strap went quiet" error, and the bounce loop backs off (see keepalive). A WHOOP 4 keeps
         // the honest "went quiet" error.
         val isWhoop5 = connectedFamily == DeviceFamily.WHOOP5
         val bankedThisOffload = offloadFramesThisSession > 0 ||
-            backfiller.sessionRowsPersisted > 0 || _state.value.deepPacketsThisSession > 0
-        var whoop5HistoryExperimental = _state.value.historySyncExperimental
+            backfiller.sessionRowsPersisted > 0
+        var whoop5HistoryLimited = _state.value.historySyncLimited
         if (reason == "timeout" && isWhoop5) {
             val crossed = whoop5EmptyOffload.recordOffload(bankedRecords = bankedThisOffload)
-            whoop5HistoryExperimental = whoop5EmptyOffload.historyEmpty
+            whoop5HistoryLimited = whoop5EmptyOffload.historyEmpty
             if (crossed) {
-                log("Backfill: WHOOP 5/MG offload empty ${whoop5EmptyOffload.consecutiveEmpty}× — history sync is experimental on 5.0; surfacing 'connected, history experimental' (not a sync error) and backing off the bounce loop.")
+                log("Backfill: WHOOP 5/MG offload empty ${whoop5EmptyOffload.consecutiveEmpty}× — history sync is limited on 5.0; surfacing 'connected, history limited' (not a sync error) and backing off the bounce loop.")
             }
         } else if (reason == "HISTORY_COMPLETE" && isWhoop5 && bankedSensorRecords) {
             // A real HISTORY_COMPLETE with banked records proves the 5/MG offload IS working — recover.
             whoop5EmptyOffload.reset()
-            whoop5HistoryExperimental = false
+            whoop5HistoryLimited = false
         }
         _state.update { when (reason) {
             "HISTORY_COMPLETE" -> it.copy(
@@ -11507,7 +8500,7 @@ class WhoopBleClient(
                     // would otherwise report a clean sync and leave the user with no data + no reason.
                     else -> futureClockBanner
                 },
-                historySyncExperimental = whoop5HistoryExperimental,
+                historySyncLimited = whoop5HistoryLimited,
                 // #612: set on EVERY HISTORY_COMPLETE (not just the empty branch) so a productive sync
                 // clears it immediately, exposing the streak previously reachable only via lastSyncError text.
                 sustainedEmptyOffload = sustainedEmpty,
@@ -11515,8 +8508,8 @@ class WhoopBleClient(
             "timeout" -> it.copy(
                 backfilling = false,
                 syncChunksThisSession = ackedChunksThisSession,
-                // #580: on a history-experimental 5/MG this isn't a sync failure — suppress the "went quiet"
-                // error (it's just the empty offload), and surface the experimental flag instead.
+                // #580: on a history-limited 5/MG this isn't a sync failure — suppress the "went quiet"
+                // error (it's just the empty offload), and surface the limited flag instead.
                 // #324/#928: a future-dated WHOOP-4 TIMES OUT on its deep future-dated backlog — prefer the
                 // honest future-clock banner over "strap went quiet" (the reporter's #324 case timed out).
                 // #1466: only claim the strap went quiet when this offload handed over NOTHING. A WHOOP 4.0
@@ -11535,20 +8528,18 @@ class WhoopBleClient(
                         offloadBankedAnything(
                             chunks = ackedChunksThisSession,
                             rows = rowsThisSession,
-                            deepPackets = it.deepPacketsThisSession,
                         ),
                     ),
-                historySyncExperimental = whoop5HistoryExperimental,
+                historySyncLimited = whoop5HistoryLimited,
             )
             else -> it.copy(
                 backfilling = false,
                 syncChunksThisSession = ackedChunksThisSession,
-                historySyncExperimental = whoop5HistoryExperimental,
+                historySyncLimited = whoop5HistoryLimited,
             )
         } }
         handler.removeCallbacks(backfillTimeoutRunnable)
         backfillDrain.clear()
-        closeWhoop5BackfillCapture(flushSummary = true)
         log("Backfill: session ended — reason=$reason" + sessionEndedOutcome(reason, persistedSensorRows))
         // Downstream export also treats a WHOOP 4 idle timeout with persisted rows as successful: that
         // firmware routinely finishes productive offloads without emitting HISTORY_COMPLETE.
@@ -11585,11 +8576,6 @@ class WhoopBleClient(
                 backfiller.sessionPpgSaturated, backfiller.sessionPpgBaseMin,
                 backfiller.sessionPpgBaseMax,
             )?.let { ppgLine -> log(ppgLine) }
-            // #990: fold this session's drained rows into the persisted ALL-TIME tally at the single
-            // summary emit point, so the Connection readout can show install-lifetime progress beside
-            // the per-session count (which resets on every reconnect). Unconditional, like the summary
-            // itself - not gated on the Connection test mode. Twin of the macOS LiveState sink hook.
-            testCentre.noteDrainedRows(backfiller.sessionRowsPersisted)
         }
 
         // #520: the motion-magnitude diagnostic for this session. Emitted independently of the summary
@@ -11597,23 +8583,6 @@ class WhoopBleClient(
         // nothing carried the field — a WHOOP 4.0 never does. Twin of the macOS exitBackfilling hook.
         backfiller.sessionDynAccel.logLine(DYN_ACCEL_STILL_THRESHOLD_G)?.let { log(it) }
 
-        // Connection test mode: the offload OUTCOME the readout's lastOffloadResult id binds. Gated
-        // zero-cost (the CONNECTION bool is read before any string is built). Diagnostic only - it reads
-        // the same per-session tallies the summary above does. A timeout/idle-cap exit is a STALL; a
-        // HISTORY_COMPLETE with rows is a clean complete; with none it is an empty cycle. Twin of macOS.
-        if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
-            val rows = backfiller.sessionRowsPersisted
-            val result = when {
-                // #1466: an idle timeout that banked rows is a productive end, not a stall. Only rows=0 is
-                // a genuine stall; calling both "stalled" made a healthy night read as a failure.
-                reason == "timeout" && rows > 0 -> "idle-timeout after rows=$rows"
-                reason == "timeout" -> "stalled (idle timeout, rows=0)"
-                reason == "HISTORY_COMPLETE" && rows > 0 -> "complete rows=$rows nights=${backfiller.sessionNights}"
-                reason == "HISTORY_COMPLETE" -> "empty (console only, no sensor records)"
-                else -> "$reason rows=$rows"
-            }
-            log("offload result=$result", com.mova.testcentre.TestDomain.CONNECTION)
-        }
 
         // #547 RE-POLLUTION: this session's ingest gate dropped bad-clock records, so the strap has a
         // wandering clock and may have banked similar garbage on an OLDER build whose gate was weaker. Arm a
@@ -11850,20 +8819,10 @@ class WhoopBleClient(
     // MARK: Disconnect / teardown  (port of didDisconnectPeripheral)
     // ====================================================================================
 
-    /**
-     * Ask Android to delete this device's pairing. Reflection because `removeBond()` is not public API;
-     * a throw or a `false` is a REFUSAL, not a crash, and the caller reports which happened.
-     */
-    @SuppressLint("MissingPermission")
-    private fun removeOsBond(device: BluetoothDevice): Boolean = runCatching {
-        device.javaClass.getMethod("removeBond").invoke(device) as? Boolean ?: false
-    }.getOrDefault(false)
-
     @SuppressLint("MissingPermission")
     private fun handleDisconnect(status: Int) {
         // ALWAYS-ON, and deliberately before every guard below. A link ending is rare-event evidence,
-        // which the house rule keeps out of the Test Centre gate precisely because it is what is missing
-        // when someone reports a problem without one enabled. It was missing anyway: the rich epitaph
+        // kept unconditional precisely because it is what is missing when someone reports a problem. It was missing anyway: the rich epitaph
         // below is wrapped in `linkUpSinceMs?.let`, and this method clears that field, so a second pass
         // for the same drop emits NOTHING. A field export with the Connection domain ON carried three
         // connects, three reconnects and not one line saying a link had ended or why. The question "what
@@ -11944,20 +8903,12 @@ class WhoopBleClient(
                 offloadGravity = offloadGravity.get(), offloadResp = offloadResp.get(),
                 offloadSkinTemp = offloadSkinTemp.get(), offloadSpo2 = offloadSpo2.get(),
                 offloadSteps = offloadSteps.get(),
-            ), com.mova.testcentre.TestDomain.CONNECTION)
-            // Frames this link REJECTED, per reason. A per-connection readout, so it sits behind the
-            // Test Centre's Connection domain (D3) — a resync after a lost notification rejects frames
-            // routinely and always did, and that number is explicitly NOT the signal to act on. The one
-            // that is (payload CRC32 verified, envelope not) announces itself when it happens, whether
-            // or not any test mode is on. Silent when the link rejected nothing.
-            if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
-                rejectTally.summaryLine()?.let { log(it, com.mova.testcentre.TestDomain.CONNECTION) }
-            }
+            ))
         }
         // Clear the tally with the link, so a second teardown for the same drop cannot re-report it.
         inboundFrames = 0; inboundBytes = 0; cmdChannelFrames = 0
         rssiReads = 0; rssiWorstDbm = null; rssiSumDbm = 0
-        rejectTally.reset(); loggedRejectReasons.clear()
+
         liveHr.set(0); liveRr.set(0); offloadHr.set(0); offloadRr.set(0)
         offloadGravity.set(0); offloadResp.set(0); offloadSkinTemp.set(0)
         offloadSpo2.set(0); offloadSteps.set(0); offloadChunks.set(0)
@@ -11984,7 +8935,7 @@ class WhoopBleClient(
             else
                 "reboot: link dropped ${ms}ms after send — but a WHOOP 4.0 reboot isn't confirmed; a dropped link alone isn't proof (a real reboot also switches the sensor light off). Awaiting reconnect")
         }
-        // Connection test mode: capture whether THIS attempt ever reached STATE_CONNECTED before the
+        // Connection diagnostics: capture whether THIS attempt ever reached STATE_CONNECTED before the
         // state copy below clears `connected`. Android delivers BOTH a post-connect involuntary drop AND a
         // connect attempt that never reached connected through this one onConnectionStateChange(DISCONNECTED)
         // seam, so `connected` here is the only signal that splits them. wasConnected == true => an
@@ -12065,10 +9016,7 @@ class WhoopBleClient(
                 // guide over a cause that never happened.
                 helloSuppressed = runCatching {
                     com.mova.ui.MovaPrefs.helloSuppressed(context, lastDeviceAddress) &&
-                        !helloOverrideActive(
-                            PuffinExperiment.from(context).helloDespiteBondRefusal,
-                            helloOverrideAttempts,
-                        )
+                        !helloOverrideActive(false, helloOverrideAttempts)
                 }.getOrDefault(false),
             // attributable: [shouldCountNeverBondedSelfDrop] fires only where the hello was actually
             // sent, so the command channel existed and this drop IS evidence about bonding.
@@ -12118,33 +9066,6 @@ class WhoopBleClient(
         // Multi-WHOOP: the link is down — clear the published connected address so SourceCoordinator's
         // adoption sink can't re-fire on a stale strap id (twin of macOS clearing connectedPeripheralUUID).
         _connectedPeripheralAddress.value = null
-        // #761: drop a stale probe result and abandon a walk the link interrupted, which also re-closes
-        // the 117/118 send() allowlist (twin of the macOS disconnect cleanup).
-        _featureFlagProbe.value = null
-        featureFlagReport = null
-        featureFlagAwaiting = null
-        // #103: same for the device-config READ probe — dropping the report re-closes the 121/128
-        // send() allowlist.
-        _deviceConfigProbe.value = null
-        // #174: a disable run interrupted mid-plan is RENDERED rather than dropped — unlike the read-only
-        // probes it has already written to the strap, so the user must be told how far it got and which
-        // keys are still set. This publishes the partial report and re-closes the 128 allowlist.
-        abandonR22DisableRun("the strap disconnected mid-run")
-        deviceConfigReport = null
-        deviceConfigAwaiting = null
-        // #891: an ECG-gate write interrupted mid-verification is RENDERED, not dropped — it has already
-        // written to the strap, so the user is told the read-back never landed. Clearing the tracker
-        // re-closes the 121 read-back allowlist and makes any pending timer no-op.
-        if (ecgGateReport != null) {
-            ecgGateReport?.noteReadBackTimeout((ecgGateReadBackTimeoutMs / 1000).toInt())
-            finishEcgGateWrite()
-        }
-        // #1061: a Broadcast-HR write interrupted mid-verification is likewise RENDERED, not dropped — it
-        // has already written, so the user is told the read-back never landed (verdict silent).
-        if (broadcastHrGateReport != null) {
-            broadcastHrGateReport?.noteReadBackTimeout((ecgGateReadBackTimeoutMs / 1000).toInt())
-            finishBroadcastHrWrite()
-        }
         // #520/#891: the DIS strings belong to the link that just dropped; a stale variant must not keep an
         // MG-only capability unlocked for whatever connects next.
         _whoop5Variant.value = Whoop5Variant.UNKNOWN
@@ -12158,36 +9079,6 @@ class WhoopBleClient(
         //
         // Cancel the probe runnables BEFORE emitting the verdict, so a runnable already dequeued and
         // waiting to run cannot fire on the stale state. reset() cancels them again idempotently.
-        handler.removeCallbacks(unbondedProbeStartRunnable)
-        handler.removeCallbacks(unbondedProbeVerdictRunnable)
-        if (unbondedProbeSubscribing || unbondedProbeAwaitingReply) {
-            val uptime = if (connectedAtMs > 0L) System.currentTimeMillis() - connectedAtMs else -1L
-            if (unbondedProbeLinkLostIsLocalTeardown(status)) {
-                val stage = if (unbondedProbeSubscribing) 1 else 2
-                log(unbondedProbeLinkLostLocalTeardownLine(
-                    uptimeMs = uptime,
-                    stage = stage,
-                    localTeardownOrigin = lastLocalTeardown,
-                ))
-                // #1804: a local teardown cannot be attributed to either side from the status alone, so
-                // it does NOT charge the silence budget. It DOES charge the inconclusive budget, so a
-                // strap whose every link ends this way does not retry forever.
-                chargeUnbondedProbeInconclusive()
-            } else {
-                log(
-                    if (unbondedProbeSubscribing) unbondedProbeLinkLostLine(
-                        uptimeMs = uptime,
-                        confirmedSubscribes = unbondedProbeSubscribed,
-                        total = WHOOP5_NOTIFY_CHARS.size,
-                    ) else unbondedProbeLinkLostAskingLine(
-                        uptimeMs = uptime,
-                        waitedMs = if (unbondedProbeAskedAtMs > 0L)
-                            System.currentTimeMillis() - unbondedProbeAskedAtMs else -1L,
-                    ),
-                )
-                chargeUnbondedProbeSilence()
-            }
-        }
         reset()
 
         // close() can itself throw DeadObjectException on a dead binder — teardown must NEVER throw,
@@ -12205,12 +9096,8 @@ class WhoopBleClient(
             // #1539: a connect attempt CONSUMES the parked request, so re-park it — floored, so a reachable
             // strap that keeps refusing gets one attempt per window instead of a connect/refuse spin.
             standingConnectWhilePausedIfDue()
-            if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
-                log("connect down (uptime ends)", com.mova.testcentre.TestDomain.CONNECTION)
-                log("reconnect paused=bondLoop (strap refusing bond)", com.mova.testcentre.TestDomain.CONNECTION)
-            }
         } else if (!intentionalDisconnect) {
-            // Connection test mode: count + describe the reconnect churn, and mark the link down for the
+            // Connection diagnostics: count + describe the reconnect churn, and mark the link down for the
             // uptime readout. Gated zero-cost (the CONNECTION bool is read before any string is built).
             // Diagnostic only - the reconnect logic below is unchanged. Twin of macOS, event-for-event:
             //  - a real drop AFTER a session (wasConnected) is the involuntary reconnect: increment the count
@@ -12219,42 +9106,8 @@ class WhoopBleClient(
             //    CURRENT count WITHOUT incrementing it (macOS didFailToConnect reports n but does not bump),
             //    so the reconnect-churn count means the same thing on both platforms.
             if (wasConnected) connReconnectCount += 1
-            if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
-                // #1020: `via=` names WHICH of our own paths dropped it — bondWatchdog, keepAliveStall,
-                // userDisconnect, releaseStrap or gattThrow:<op>. Five paths produced one string before,
-                // which made a thousands-of-reconnects report undiagnosable from the log alone.
-                val reason = connectionDownReason(status, lastLocalTeardown)
-                if (wasConnected) {
-                    val heldMs = if (connectedAtMs > 0L) System.currentTimeMillis() - connectedAtMs else -1L
-                    log("connect down (uptime ends${com.mova.analytics.ConnectionTrace.sessionHeldSuffix(heldMs)})",
-                        com.mova.testcentre.TestDomain.CONNECTION)
-                    log("reconnect n=$connReconnectCount reason=$reason", com.mova.testcentre.TestDomain.CONNECTION)
-                } else {
-                    log("reconnect n=$connReconnectCount failedConnect reason=$reason", com.mova.testcentre.TestDomain.CONNECTION)
-                }
-            }
             if (staleDirectBond) {
                 staleDirectFailures++
-                // Before `lastDevice = null` below: that handle is the only device left to act on here.
-                val staleDevice = lastDevice
-                if (staleDevice != null && shouldRemoveStaleBond(
-                        optedIn = puffinExperiment.clearStaleBond,
-                        // Belt and braces. `staleDirectBond` can only be set by the Easy-connect path,
-                        // whose helpers match a 5/MG and which pins selectedModel to it — so this is
-                        // already implied. Kept because `connectedFamily` fails CLOSED when it is stale
-                        // (it holds the previous link's value), and the direction that matters is never
-                        // removing a pairing we should not.
-                        isWhoop5 = connectedFamily == DeviceFamily.WHOOP5,
-                        osBonded = runCatching {
-                            staleDevice.bondState == BluetoothDevice.BOND_BONDED
-                        }.getOrDefault(false),
-                        consecutiveStaleFailures = staleDirectFailures,
-                        alreadyRemovedThisRun = staleBondRemoved,
-                    )
-                ) {
-                    staleBondRemoved = true
-                    log(staleBondRemovalLine(staleDirectFailures, removeOsBond(staleDevice)))
-                }
                 log("Disconnected ${disconnectStatusLabel(status)} before the bonded fast-path reached a session — stale OS bond (attempt $staleDirectFailures); falling back to a scan")
                 lastDevice = null
                 // Two consecutive wiped-bond failures = the strap really reset its pairing (firmware
@@ -12326,9 +9179,6 @@ class WhoopBleClient(
             // A user-initiated teardown ends the churn count for the run and marks the link down so the
             // uptime readout reads "not connected" rather than a stale uptime. Gated zero-cost. Twin of macOS.
             connReconnectCount = 0
-            if (testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) {
-                log("connect down (intentional)", com.mova.testcentre.TestDomain.CONNECTION)
-            }
         }
     }
 
@@ -12351,20 +9201,11 @@ class WhoopBleClient(
         // REFUSAL, by contrast, is persisted per device: that one is the strap's answer, not the link's.
         // Cancel BEFORE clearing the flags: a runnable already dequeued and waiting to run would otherwise
         // see the cleared state, which is harmless, but one still queued must not reach the next link.
-        handler.removeCallbacks(unbondedProbeStartRunnable)
-        handler.removeCallbacks(unbondedProbeVerdictRunnable)
         // The probe-link-lost verdict (stage 1 or 2) is emitted from handleDisconnect BEFORE reset(),
         // because it needs the disconnect `status` to classify a local teardown (#1804) and reset() is
         // status-agnostic. The flag clears below stay here so the next link starts clean regardless of
         // which path reached reset().
-        unbondedProbeStartedThisLink = false
-        unbondedProbeSkipLogged = false
-        unbondedProbeDeferrals = 0
         disChainInFlight = false
-        unbondedProbeSubscribed = 0
-        unbondedProbeSubscribing = false
-        unbondedProbeAwaitingReply = false
-        unbondedProbeEvidence = UnbondedProbeEvidence.NONE
         helloWrittenThisLink = false
         backfillDeferralsThisLink = 0
         // The deferral run is deliberately NOT cleared: it counts ACROSS connections AND across process
@@ -12438,9 +9279,6 @@ class WhoopBleClient(
         // fresh budget of back-to-back re-kicks and restarts its trim-advance comparison from scratch.
         consecutiveAutoContinues = 0
         lastSessionEndTrim = null
-        // A mid-offload link drop must still flush the capture file (summary already logged or not —
-        // don't double-log it here).
-        closeWhoop5BackfillCapture(flushSummary = false)
         handler.removeCallbacks(backfillTimeoutRunnable)
         stopBackfillTimer()
         stopKeepAlive()
@@ -12486,7 +9324,7 @@ class WhoopBleClient(
     //
     // Records every frame of a 5/MG backfill session as one JSONL line (parsed fields + raw hex) so
     // real users — not just adb-equipped developers — can contribute the ground-truth material the
-    // puffin biometric decode needs. Gated on PuffinExperiment.isCaptureEnabled (default OFF); APPENDS
+    // puffin biometric decode needs. Gated on PuffinFlags.isCaptureEnabled (default OFF); APPENDS
     // across sessions with per-session ids (his fork truncated per session, losing overnight data);
     // rotates at the cap; fail-soft — capture can never break the sync it observes.
 
@@ -12502,212 +9340,14 @@ class WhoopBleClient(
      *  then never fire, leaving the override inert with nothing in the log to say why. */
     @Volatile private var helloOverrideExhaustedLogged = false
 
-    @Volatile private var captureWriter: java.io.BufferedWriter? = null
-    @Volatile private var captureDisabled = false
-    @Volatile private var captureLines = 0
-    private var captureSessionId = ""
-    private val captureSummary = BackfillCaptureSummary()
-
-    private fun startWhoop5BackfillCapture() {
-        if (captureWriter != null || captureDisabled) return
-        runCatching {
-            val f = java.io.File(context.filesDir, WHOOP5_CAPTURE_FILE)
-            // Rotate at the cap: keep one previous generation, then start fresh.
-            if (f.exists() && f.length() > WHOOP5_CAPTURE_MAX_BYTES) {
-                val old = java.io.File(context.filesDir, "$WHOOP5_CAPTURE_FILE.1")
-                old.delete()
-                f.renameTo(old)
-            }
-            captureWriter = java.io.BufferedWriter(java.io.FileWriter(f, true))
-            captureLines = 0
-            captureSessionId = "whoop5-${System.currentTimeMillis()}"
-            captureSummary.reset()
-            log("Capture: 5/MG backfill capture started ($captureSessionId)")
-        }.onFailure {
-            captureDisabled = true
-            log("Capture: could not open capture file (${it.message}) — capture disabled")
-        }
-    }
-
-    private fun writeWhoop5BackfillCapture(characteristic: String, frame: ByteArray) {
-        val w = captureWriter ?: return
-        runCatching {
-            val parsed = Framing.parseFrame(frame, connectedFamily)
-            // PARSEABILITY, not integrity: the type the decoder read is kept whatever the verdict was,
-            // because a capture exists to map frames nothing else can read. The verdict travels beside
-            // it as the reject reason.
-            captureSummary.record(
-                parsed.typeName, parsed.crcOk, frame.size, characteristic, frame.toHex(),
-                parsed.rejectReason,
-            )
-            val line = BackfillCaptureJsonl.encode(
-                BackfillCaptureRecord(
-                    capturedAtMs = System.currentTimeMillis(),
-                    sessionId = captureSessionId,
-                    characteristic = characteristic,
-                    typeName = parsed.typeName,
-                    crcOk = parsed.crcOk,
-                    offload = isOffloadFrame(frame, connectedFamily),
-                    size = frame.size,
-                    parsed = parsed.parsed,
-                    hex = frame.toHex(),
-                    rejectReason = parsed.rejectReason,
-                ),
-            )
-            var checkBytes = false
-            synchronized(w) {
-                w.write(line)
-                w.newLine()
-                if (++captureLines % 100 == 0) { w.flush(); checkBytes = true }
-            }
-            if (captureLines >= WHOOP5_CAPTURE_MAX_LINES) {
-                log("Capture: line cap reached — capture paused until next session")
-                closeWhoop5BackfillCapture(flushSummary = false)
-                return@runCatching
-            }
-            // The byte cap used to be enforced only when the file was OPENED, which was sufficient while
-            // the line cap was a hard per-session bound. It no longer is: entering backfill hands the line
-            // budget back (so the live flood cannot starve the offload), and a session that auto-continues
-            // several offloads resets it several times. Without a check here the file could grow well past
-            // the cap inside one long-lived connection and never rotate. Only on the flush boundary, so
-            // this is one stat per 100 frames, not per frame.
-            if (checkBytes &&
-                java.io.File(context.filesDir, WHOOP5_CAPTURE_FILE).length() > WHOOP5_CAPTURE_MAX_BYTES
-            ) {
-                log("Capture: byte cap reached — capture paused until next session (it rotates on reopen)")
-                closeWhoop5BackfillCapture(flushSummary = false)
-            }
-        }.onFailure {
-            captureDisabled = true
-            closeWhoop5BackfillCapture(flushSummary = false)
-            log("Capture: write failed (${it.message}) — capture disabled")
-        }
-    }
-
-    @Volatile private var eventLogDisabled = false
-
     /**
-     * Durable append-only log of WHOOP 5.0/MG EVENT (type 48 / 0x30) frames, for deep-data protocol
-     * research (#103). EVENT frames are the strap's rare, still mostly uncatalogued records — e.g.
-     * the bi-hourly 56-byte record that tracks the nightly sleep-SpO2 measurement cycle. Decoding
-     * them needs (raw bytes, ground-truth value) pairs collected across weeks, which the
-     * session-scoped backfill capture cannot provide (its file churns under its own cap). This log
-     * keeps ONLY the ~150 tiny EVENT frames a day in its own file so they survive long enough to
-     * correlate. Gated on the same capture pref as the backfill capture; one JSONL line per frame
-     * (`{"ts_ms":…,"char":…,"hex":"…"}`, same keys as the Swift twin `PuffinEventLog`); rotates at
-     * the cap keeping one previous generation, the backfill capture's idiom.
+     * One strap-log line. Redacts, tags nothing, mirrors into the in-app ring buffer + on-disk archive.
+     * Twin of macOS BLEManager.log — see its comment for the never-crash contract.
      */
-    private fun writeWhoop5EventLogIfEvent(characteristic: String, frame: ByteArray) {
-        if (eventLogDisabled || !isWhoop5EventFrame(frame)) return
-        if (!PuffinExperiment.from(context).isCaptureEnabled) return
-        runCatching {
-            val f = java.io.File(context.filesDir, WHOOP5_EVENT_LOG_FILE)
-            if (f.exists() && f.length() > WHOOP5_EVENT_LOG_MAX_BYTES) {
-                val old = java.io.File(context.filesDir, "$WHOOP5_EVENT_LOG_FILE.1")
-                old.delete()
-                f.renameTo(old)
-            }
-            val hex = frame.toHex()
-            f.appendText("{\"ts_ms\":${System.currentTimeMillis()},\"char\":\"$characteristic\",\"hex\":\"$hex\"}\n")
-        }.onFailure {
-            // A diagnostics log must never affect the connection path: disable for this process.
-            eventLogDisabled = true
-            log("Capture: event log write failed (${it.message}) — event log disabled")
-        }
-    }
-
-    @Volatile private var deepBufferDisabled = false
-
-    /**
-     * Durable append-only log of WHOOP 5.0/MG **high-rate R22 deep buffers** (#423) — the big type-0x2F
-     * buffers (>= 1 KB: the 1244-B 6-axis IMU and 2140-B optical) that carry tens-of-Hz sensor data,
-     * kept RAW in their own file so a byte-perfect decoder can be reversed offline from many
-     * (raw buffer, wall-clock) pairs. MOVA's historical decoder pulls only the 1 Hz gravity vector out
-     * of these and discards the high-rate remainder. Gated on the same capture pref as the backfill
-     * capture; one JSONL line per buffer (`{"ts_ms":…,"strap_ts":…,"size":…,"offload":…,"char":…,
-     * "hex":"…"[,"imu":{…}]}`, same keys as the Swift twin `PuffinDeepBufferLog`). `strap_ts` is the unix
-     * second the strap stamped at frame offset 15 — the load-bearing key for aligning a buffer with what
-     * the wearer was doing. The optional `imu` object is the decoded activity summary present only on the
-     * 1244-B 6-axis buffer ([PuffinDeepBufferLog.decodedImuField], #455). Rotates at a soft cap keeping
-     * one previous generation. Cheap for every other frame: a length + single-byte compare BEFORE the
-     * pref read; no-op unless the capture toggle is on.
-     */
-    /** Debug heartbeat for valid WHOOP 5/MG raw-IMU buffers. Session persistence is file-only. */
-    private fun storeWhoop5RawImuIfBuffer(frame: ByteArray) {
-        // This compatibility cache keeps its original opt-in gate. Bounded sessions are file-backed.
-        if (!PuffinExperiment.from(context).isCaptureEnabled) return
-        val cols = Whoop5RawImu.rawColumns(frame) ?: return
-        val baseTs = PuffinDeepBufferLog.strapTs(frame)?.toLong() ?: return
-        // #423 debug heartbeat: confirm the offload IMU is arriving + decoding on-device without pulling the
-        // JSONL. Throttled (first buffer, then every 500) so a large offload can't flood the strap log; the
-        // count is a per-connection running total. Off unless raw capture is enabled (gated above).
-        rawImuDecodedCount++
-        if (rawImuDecodedCount == 1 || rawImuDecodedCount % 500 == 0) {
-            log("RAW IMU capture: $rawImuDecodedCount buffer(s) decoded, latest ts=$baseTs " +
-                "(${cols.size / 6} samples/axis) — routed to matching file sessions")
-        }
-    }
-
-    /** #423 debug: raw-IMU buffers decoded this connection (drives the throttled strap-log heartbeat). */
-    private var rawImuDecodedCount = 0
-
-    private fun writeWhoop5DeepBufferIfBig(characteristic: String, frame: ByteArray, isOffload: Boolean) {
-        if (deepBufferDisabled || !PuffinDeepBufferLog.isDeepBuffer(frame)) return
-        if (!PuffinExperiment.from(context).isCaptureEnabled) return
-        runCatching {
-            val f = java.io.File(context.filesDir, WHOOP5_DEEPBUFFER_FILE)
-            if (f.exists() && f.length() > WHOOP5_DEEPBUFFER_MAX_BYTES) {
-                val old = java.io.File(context.filesDir, "$WHOOP5_DEEPBUFFER_FILE.1")
-                old.delete()
-                f.renameTo(old)
-            }
-            val strapTs = PuffinDeepBufferLog.strapTs(frame)?.toString() ?: "null"
-            val hex = frame.toHex()
-            // #423/#455: decode the 1244-B IMU buffer inline so each captured line carries its activity
-            // summary (cadence/energy/jerk/gyro) beside the raw hex — self-checking (raw ↔ decode) with
-            // no stored table, migration, or downstream gate. Instrumentation only; the 2140-B optical
-            // buffer stays raw (its layout isn't decoded yet).
-            val imu = PuffinDeepBufferLog.decodedImuField(frame)
-            f.appendText(
-                "{\"ts_ms\":${System.currentTimeMillis()},\"strap_ts\":$strapTs,\"size\":${frame.size}," +
-                    "\"offload\":$isOffload,\"char\":\"$characteristic\",\"hex\":\"$hex\"$imu}\n",
-            )
-        }.onFailure {
-            // A diagnostics log must never affect the connection path: disable for this process.
-            deepBufferDisabled = true
-            log("Capture: deep-buffer log write failed (${it.message}) — deep-buffer log disabled")
-        }
-    }
-
-    private fun closeWhoop5BackfillCapture(flushSummary: Boolean) {
-        val w = captureWriter ?: return
-        captureWriter = null
-        runCatching { synchronized(w) { w.flush(); w.close() } }
-        if (flushSummary) {
-            log("Capture: session frame counts — ${captureSummary.countsText()}")
-            val unknown = captureSummary.unknownSamplesText()
-            if (unknown != "none") log("Capture: UNKNOWN type samples — $unknown")
-        }
-    }
-
-    /**
-     * #1303: let the identity owner write one line into the SAME strap log the connection uses, so an
-     * adoption is visible in the capture beside the DIS line that triggered it. Deliberately narrow —
-     * the general [log] stays private. Callers must pass a serial PREFIX, never a full serial.
-     */
-    fun logIdentity(line: String) = log(line)
-
-    private fun log(s: String, domain: com.mova.testcentre.TestDomain? = null) {
-        // A diagnostic log line must NEVER be able to crash the app. log() runs on the GATT binder
-        // thread and from the background reconnect service, so an uncaught throw here takes the WHOLE
-        // process down — which is exactly what happened in #453: a redaction-regex bug crashed the
-        // app on every Bluetooth-on reconnect, even when it was closed. Belt-and-suspenders: nothing
-        // in here may propagate. (The regex bug itself is also fixed; this guarantees the class can't
-        // recur.)
+    private fun log(s: String) {
         try {
-            // Scrub personal identifiers FIRST so a user can safely share the strap log (#445), THEN
-            // apply the optional Test Centre domain tag in front of the already-safe line.
-            val safe = taggedStrapLogLine(redactPii(s), domain)
+            // Scrub personal identifiers FIRST so a user can safely share the strap log (#445).
+            val safe = redactPii(s)
             // logcat is opt-in (Settings → Strap → "Debug logging"); default OFF so normal users don't
             // emit the strap log to the system log. The in-app ring buffer below always records.
             if (debugLogcat) Log.d(TAG, safe)
@@ -12722,11 +9362,6 @@ class WhoopBleClient(
                 line
             }
             _logRevision.update { it + 1 }
-            // #1121: when detailed capture is on, ALSO append the (already PII-scrubbed) line to the
-            // rolling on-device file, so a long-running issue is captured for hours rather than only the
-            // ~5000-line (~50 min) in-memory ring. No-op + near-zero cost when capture is off, and inside
-            // this same no-throw guard so a file error can never reach the connection path.
-            appendCaptureLog(stamped)
         } catch (t: Throwable) {
             // Last resort: note that a log line failed, without risking another throw. Never rethrow.
             runCatching {
@@ -12739,95 +9374,9 @@ class WhoopBleClient(
         }
     }
 
-    // ── #1121 Detailed capture: adb-like rolling strap-log file ────────────────────────────────────
-    // Opt-in mirror of every log() line into a rolling on-device file (filesDir/[CAPTURE_LOG_FILE], capped
-    // at [CAPTURE_LOG_MAX_BYTES] with one previous generation kept as ".1"), so a long-running diagnostic —
-    // battery, an overnight offload — survives well past the ~50 min the in-memory ring holds AND survives
-    // the process being killed (AppViewModel re-arms it from the persisted pref on launch). Lines are
-    // ALREADY PII-scrubbed by log() before they reach here (they are the same `safe` text the ring stores),
-    // so nothing extra is redacted on the way out. All file IO is under [captureLogLock]; a failure disables
-    // capture for the process rather than ever propagating to the connection path.
-    @Volatile private var captureLogWriter: java.io.BufferedWriter? = null
-    @Volatile private var captureLogDisabled = false
-    private var captureLogBytes = 0L
-    private val captureLogLock = Any()
 
-    /** Turn the rolling capture file on or off. Idempotent and safe to call from any thread. On enable it
-     *  opens (rotating first if the existing file is already at the cap); on disable it flushes + closes. */
-    fun setDetailedCapture(enabled: Boolean) {
-        synchronized(captureLogLock) {
-            if (enabled) {
-                if (captureLogWriter != null || captureLogDisabled) return
-                runCatching {
-                    val f = java.io.File(context.filesDir, CAPTURE_LOG_FILE)
-                    if (f.exists() && f.length() > CAPTURE_LOG_MAX_BYTES) rollCaptureFile(f)
-                    captureLogBytes = if (f.exists()) f.length() else 0L
-                    captureLogWriter = java.io.BufferedWriter(java.io.FileWriter(f, true))
-                }.onFailure { captureLogDisabled = true }
-            } else {
-                runCatching { captureLogWriter?.flush(); captureLogWriter?.close() }
-                captureLogWriter = null
-            }
-        }
-        // Emit the marker OUTSIDE the lock — log() → appendCaptureLog re-enters [captureLogLock].
-        when {
-            captureLogWriter != null ->
-                log("Detailed capture: rolling log ON (≤${CAPTURE_LOG_MAX_BYTES / (1024 * 1024)}MB ×2, filesDir/$CAPTURE_LOG_FILE)")
-            !enabled -> log("Detailed capture: OFF")
-        }
-    }
 
-    /** Append one already-scrubbed line to the rolling file, rotating at the cap. No-op when capture is
-     *  off. Called ONLY from [log], inside its no-throw guard. Does NOT flush per line — that would be a
-     *  syscall per line on the GATT binder thread during an offload burst; the BufferedWriter coalesces
-     *  writes (and auto-flushes when its buffer fills), and [flushCaptureLog] on the ~30s keep-alive tick
-     *  bounds how much of a sparse idle tail an abrupt kill could lose. Mirrors the 5/MG capture, which
-     *  likewise flushes on a cadence rather than per line. */
-    private fun appendCaptureLog(line: String) {
-        if (captureLogWriter == null) return
-        synchronized(captureLogLock) {
-            val w = captureLogWriter ?: return
-            runCatching {
-                w.write(line); w.write("\n")
-                captureLogBytes += line.length + 1
-                if (captureLogBytes > CAPTURE_LOG_MAX_BYTES) {
-                    w.flush(); w.close()
-                    val f = java.io.File(context.filesDir, CAPTURE_LOG_FILE)
-                    rollCaptureFile(f)
-                    captureLogWriter = java.io.BufferedWriter(java.io.FileWriter(f, true))
-                    captureLogBytes = 0L
-                }
-            }.onFailure {
-                // A write/rotate failure (disk full, revoked FD) disables capture for the process rather
-                // than failing every subsequent line — same self-quiescing contract as the 5/MG capture.
-                captureLogDisabled = true
-                runCatching { captureLogWriter?.close() }
-                captureLogWriter = null
-            }
-        }
-    }
 
-    /** Push the buffered capture writer to the OS. Called on the ~30s keep-alive tick so a sparse idle tail
-     *  (e.g. the 60s phone/strap battery lines) is durable within one tick of an abrupt kill, without
-     *  paying a per-line flush during bursts. No-op + one volatile read when capture is off. */
-    private fun flushCaptureLog() {
-        if (captureLogWriter == null) return
-        synchronized(captureLogLock) {
-            runCatching { captureLogWriter?.flush() }.onFailure {
-                captureLogDisabled = true
-                runCatching { captureLogWriter?.close() }
-                captureLogWriter = null
-            }
-        }
-    }
-
-    /** Rotate [f] → "f.1", dropping any prior generation. Caller holds [captureLogLock] and has already
-     *  closed the writer (if any). */
-    private fun rollCaptureFile(f: java.io.File) {
-        val old = java.io.File(context.filesDir, "$CAPTURE_LOG_FILE.1")
-        old.delete()
-        f.renameTo(old)
-    }
 
     /** #1121: a PHONE-battery snapshot line (`[phonebattery] level=NN% charging=y/n temp=..C t=..s`) for the
      *  strap log — the `[battery]` line is the STRAP's SoC; this is the phone's, so a capture can show the
@@ -12862,20 +9411,12 @@ class WhoopBleClient(
      * this client. The coordinator injects this as a closure so generic-HR lifecycle lines land in the
      * one log the user copies for a bug report. (Issue #421 — the generic-HR path used to be invisible.)
      */
-    fun externalLog(s: String, domain: com.mova.testcentre.TestDomain? = null) { log(s, domain) }
+    fun externalLog(s: String) { log(s) }
 
-    /** Emit one Connection & Sync test-mode bond-state line, gated zero-cost behind testCentre.active(CONNECTION).
-     *  The gate (one SharedPreferences bool) is read BEFORE the tagged string is built, so this is a no-op when
-     *  the mode is off. Diagnostic only - it never changes the bond path. Twin of macOS emitConnectionBondState. */
-    private fun emitConnectionBondState(detail: String) {
-        if (!testCentre.active(com.mova.testcentre.TestDomain.CONNECTION)) return
-        log("bondState $detail", com.mova.testcentre.TestDomain.CONNECTION)
-    }
 
     /** #1468 follow-up: the export as LINES, without ever building the joined string.
      *
-     *  Every in-app consumer of the log immediately splits it again — `TestCentreLiveReadouts.rows` filters
-     *  to a single domain tag, `CaptureAccumulator.capturedDayKeys` does `split("\n")` — so joining 5,000
+     *  Every in-app consumer of the log immediately splits it again, so joining 5,000
      *  buffered lines plus every past session into one string, only for the caller to tear it back apart, is
      *  pure overhead. It became a per-tick cost with the live readouts (#1468), which refresh every 250 ms
      *  while a panel is open.
@@ -13244,23 +9785,18 @@ internal fun redactStrapLogPii(s: String): String = try {
     "[redaction error - line withheld]"
 }
 
-/** Prefix a compact, parseable domain marker onto an already-redacted strap-log line, or return it
- *  unchanged when no domain is given (today's behaviour, byte-identical). The export filters on this
- *  "[<id>] " marker. Pure and file-scope so it unit-tests without constructing the BLE client. */
-internal fun taggedStrapLogLine(redacted: String, domain: com.mova.testcentre.TestDomain?): String =
-    if (domain == null) redacted else "[${domain.id}] $redacted"
 
 /**
  * #580: a connected WHOOP 5/MG whose firmware acks SEND_HISTORICAL_DATA but emits ZERO type-0x2F offload
  * frames. Live HR streams fine over the standard 0x2A37 profile, but the historical offload is empty, so
  * every session runs the 60s idle watchdog out to a "timeout" and surfaces the WHOOP-4 "strap went quiet"
- * sync error — even though nothing is wrong, the 5/MG history offload is simply experimental/unsupported
+ * sync error — even though nothing is wrong, the 5/MG history offload is simply limited/unsupported
  * on that firmware. Worse, the empty offload leaves the link idle, so the 120s liveness watchdog can
  * bounce-disconnect/rescan every ~2 min in a thrash loop.
  *
  * This pure tracker counts CONSECUTIVE empty 5/MG offloads (a timeout with no offload frames and no rows
  * persisted). Once [quietThreshold] is reached it reports the strap as "history-empty" so the caller can
- * (a) surface an honest "history sync experimental on 5.0" state instead of a sync error, and (b) back off
+ * (a) surface an honest "history sync limited on 5.0" state instead of a sync error, and (b) back off
  * the bounce loop. Any offload that DOES hand over real records clears the streak. Pure → JVM-unit-testable
  * without a BLE stack. Twin of macOS `Whoop5EmptyOffloadTracker`.
  */

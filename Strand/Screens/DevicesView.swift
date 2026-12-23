@@ -59,23 +59,6 @@ private struct DevicesContent: View {
     @State private var deleteDataTarget: PairedDevice?
     @State private var forgetTarget: PairedDevice?
     @State private var rebootTarget: PairedDevice?
-    /// WHOOP 4.0 reboot probe (Test Centre → Connection, 4.0 only) — the device whose probe sheet is open.
-    @State private var probeTarget: PairedDevice?
-    /// #592 extended-battery probe (Test Centre → Connection) — the device whose confirm dialog is open.
-    @State private var batteryProbeTarget: PairedDevice?
-    /// #690 body-location probe (Test Centre → Connection) — the device whose confirm dialog is open.
-    @State private var bodyLocationProbeTarget: PairedDevice?
-    /// #761 feature-flag enumeration probe (Test Centre → Connection) — the device whose dialog is open.
-    @State private var featureFlagProbeTarget: PairedDevice?
-    /// MG ECG (Labrador) probe — the device whose action dialog is open.
-    @State private var ecgProbeTarget: PairedDevice?
-    /// The SEPARATE wrist-selection confirm. Its own state (and its own dialog) because SELECT_WRIST is a
-    /// persistent strap write and must never ride along inside a start flow.
-    @State private var ecgWristTarget: PairedDevice?
-    /// The Experimental ECG opt-in. Read here so the menu entry appears only once the user has opted in.
-    @AppStorage(PuffinExperiment.ecgKey) private var ecgEnabled = false
-    /// #103 device-config READ probe (Test Centre → Connection) — the device whose dialog is open.
-    @State private var deviceConfigProbeTarget: PairedDevice?
     /// After removing the ACTIVE device with other devices still paired, prompt to pick a new active one.
     @State private var pickNewActive = false
 
@@ -87,7 +70,7 @@ private struct DevicesContent: View {
     private var activatableDevices: [PairedDevice] { activeDevices.filter { !$0.isImportSource } }
 
     /// #987: the active+connected strap's clock state, from the SAME pure ConnectionReadout parsers the
-    /// Test Centre Connection panel binds (one source of truth). nil (no row at all) until the WHOOP path
+    /// the Devices connection panel binds (one source of truth). nil (no row at all) until the WHOOP path
     /// has produced any clock signal - a routed frame, a clock correlation, or a data-range reply - so a
     /// generic HR strap or an idle card never shows a fabricated "waiting" state. One computation for
     /// both the line and the warning (the log scan is the cost worth paying once, not twice).
@@ -160,19 +143,6 @@ private struct DevicesContent: View {
             // auto-collapses when one is forgotten. Reuses the existing active-strap confirmation.
             if activeDevices.count > 1 { strapSwitcher }
             ForEach(Array(activeDevices.enumerated()), id: \.element.id) { idx, device in
-                // Shared read-only probe gate (Test Centre → Connection + a live WHOOP), hoisted so the two
-                // probe closures below don't each re-inline a 4-term && chain — which tips the iOS Swift
-                // type-checker over its budget ("unable to type-check this expression in reasonable time").
-                let probeGate = device.status == .active && live.connected
-                    && SourceCoordinator.isWhoop(device) && TestCentre.active(.connection)
-                // The ECG probe WRITES to the strap, so it carries two gates the read-only probes don't:
-                // the Experimental opt-in, and a strap that has positively attested itself a WHOOP MG
-                // (a plain 5.0 has no electrodes; `.unknown` is not MG).
-                //
-                // `|| model.ecgMayBeRunning` keeps the entry — and therefore Stop — reachable after the
-                // opt-in has been switched off mid-session. Turning a feature off must not remove the
-                // only control that turns the STRAP off; the MG gate still applies either way.
-                let ecgGate = probeGate && (ecgEnabled || model.ecgMayBeRunning) && model.isWhoop5MG
                 DeviceCard(
                     device: device,
                     isActive: device.status == .active,
@@ -241,35 +211,13 @@ private struct DevicesContent: View {
                     onReboot: (device.status == .active && live.connected
                                && SourceCoordinator.isWhoop(device)
                                && !model.ble.isWhoop4) ? { rebootTarget = device } : nil,
-                    // 4.0 reboot probe: only offered when Test Centre → Connection is on AND the live
-                    // strap is a WHOOP 4.0 (a 5.0 already reboots on the production frame). nil otherwise.
-                    onRebootProbe: (device.status == .active && live.connected
-                                    && SourceCoordinator.isWhoop(device)
-                                    && model.ble.isWhoop4
-                                    && TestCentre.active(.connection)) ? { probeTarget = device } : nil,
-                    // #592 extended-battery probe: read-only, BOTH families (the 4.0 is discriminating).
-                    // Same Test Centre → Connection gate as the reboot probe, minus the 4.0-only clause.
-                    onExtendedBatteryProbe: probeGate ? { batteryProbeTarget = device } : nil,
-                    // #690 body-location probe: read-only, both families. Same Test Centre → Connection gate.
-                    onBodyLocationProbe: probeGate ? { bodyLocationProbeTarget = device } : nil,
-                    // #761 feature-flag ENUMERATION probe: read-only (names only, nothing written), both
-                    // families. Same Test Centre → Connection gate.
-                    onFeatureFlagProbe: probeGate ? { featureFlagProbeTarget = device } : nil,
                     // Stop an offload already in flight. Offered ONLY while one is running on this
-                    // strap — not a Test Centre probe but an ordinary escape hatch, because until now
-                    // a long drain could only be ended by the 15-minute timeout or walking out of
-                    // range. Nothing is lost: unacked records stay on the strap.
+                    // strap — an ordinary escape hatch, because until now a long drain could only be
+                    // ended by the 15-minute timeout or walking out of range. Nothing is lost:
+                    // unacked records stay on the strap.
                     onAbortSync: (device.status == .active && live.connected && live.backfilling
                                   && SourceCoordinator.isWhoop(device))
-                        ? { model.ble.abortBackfill() } : nil,
-                    // MG ECG probe: the Test Centre gate PLUS the Experimental ECG opt-in PLUS a
-                    // positively-identified MG. `ecgGate` is hoisted for the same type-checker reason as
-                    // `probeGate`; BLEManager gates the sends again, so the UI gate is defence in depth,
-                    // never the only thing standing between a 5.0 and an ECG command.
-                    onEcgProbe: ecgGate ? { ecgProbeTarget = device } : nil,
-                    // #103 device-config READ probe: read-only (asks for VALUES, writes none), both
-                    // families. Same Test Centre → Connection gate.
-                    onDeviceConfigProbe: probeGate ? { deviceConfigProbeTarget = device } : nil)
+                        ? { model.ble.abortBackfill() } : nil)
                     .staggeredAppear(index: idx)
             }
 
@@ -339,51 +287,6 @@ private struct DevicesContent: View {
         } message: { device in
             Text("Restart \(device.displayName)? It disconnects for about 30 seconds while it reboots, then reconnects on its own. Your recorded data is kept.")
         }
-        // WHOOP 4.0 reboot probe (#235): only reachable with Test Centre → Connection on and a 4.0 connected.
-        // Tries each candidate frame one at a time so the strap log shows which one actually reboots.
-        .confirmationDialog("WHOOP 4.0 reboot probe",
-                            isPresented: Binding(get: { probeTarget != nil },
-                                                 set: { if !$0 { probeTarget = nil } }),
-                            titleVisibility: .visible,
-                            presenting: probeTarget) { _ in
-            ForEach(RebootProbeVariant.allCases, id: \.self) { variant in
-                Button(variant.menuLabel) { model.rebootProbe(variant); probeTarget = nil }
-            }
-            Button("Cancel", role: .cancel) { probeTarget = nil }
-        } message: { _ in
-            Text("The WHOOP 4.0 reboot frame isn't confirmed — a normal Restart is ignored (#235). Send each candidate and watch BOTH the strap log and the strap itself. “no disconnect within 12s” means the strap ignored the frame. A “link dropped” line means the frame reached the strap — but a dropped link alone isn't a reboot: a real reboot also switches the strap's sensor light off for a few seconds, so if the light stayed on it was just a dropped connection, not a reboot. Non-destructive — your data is kept. Please share the log so we can pin the real frame.")
-        }
-        // #592 extended-battery opcode probe: read-only, dumps the strap's full raw reply so a capture
-        // settles the disputed GET_EXTENDED_BATTERY_INFO number (98 vs an APK decompile's 87).
-        .confirmationDialog("Battery-info probe (#592 RE)",
-                            isPresented: Binding(get: { batteryProbeTarget != nil },
-                                                 set: { if !$0 { batteryProbeTarget = nil } }),
-                            titleVisibility: .visible,
-                            presenting: batteryProbeTarget) { _ in
-            Button("Send probe (read-only)") { model.probeExtendedBatteryInfo(); batteryProbeTarget = nil }
-            Button("Cancel", role: .cancel) { batteryProbeTarget = nil }
-        } message: { _ in
-            Text("Two independent protocol tables disagree on the extended-battery opcode (98 vs 87). This sends the curated read-only 98 and shows the strap's full raw reply. A battery-style payload confirms 98 on your firmware; a short stub means it stays ambiguous. Nothing is written to the strap.")
-        }
-        // #592 probe result: the strap's reply (or a "waiting…" state), readable + copyable in place.
-        .sheet(isPresented: Binding(get: { live.extendedBatteryProbe != nil },
-                                    set: { if !$0 { model.clearExtendedBatteryProbe() } })) {
-            ExtendedBatteryProbeResultView(
-                text: live.extendedBatteryProbe ?? "",
-                onClose: { model.clearExtendedBatteryProbe() })
-        }
-        // #690 body-location probe (confirm + result), isolated into a ViewModifier so its two heavy
-        // dialog modifiers type-check in their OWN scope — the DevicesView dialog chain is already near the
-        // iOS Swift type-checker's budget, and inlining a 6th/7th modifier here tips it over ("unable to
-        // type-check in reasonable time"). macOS tolerates the inline form; iOS's type-inference is stricter.
-        .modifier(BodyLocationProbeSheets(target: $bodyLocationProbeTarget))
-        // #761 feature-flag enumeration probe (confirm + result) — same ViewModifier isolation.
-        .modifier(FeatureFlagProbeSheets(target: $featureFlagProbeTarget))
-        // MG ECG probe (actions + the separate wrist confirm + result), isolated into its own
-        // ViewModifier for the same iOS type-checker reason as the #690 block above.
-        .modifier(EcgProbeSheets(target: $ecgProbeTarget, wristTarget: $ecgWristTarget))
-        // #103 device-config READ probe (confirm + result) — same ViewModifier isolation.
-        .modifier(DeviceConfigProbeSheets(target: $deviceConfigProbeTarget))
         // Second, strongly-worded delete-data confirm (reached from the Remove card's secondary control)
         .alert("Delete all of this device's data?",
                isPresented: Binding(get: { deleteDataTarget != nil },
@@ -662,12 +565,12 @@ private struct DeviceSyncStatusCard: View {
                 tint: StrandPalette.statusPositive,
                 accessibility: String(localized: "Strap history synced \(agoText) ago")
             )
-        case .experimentalLive:
+        case .limitedLive:
             statusCard(
                 systemImage: "checkmark.circle.fill",
-                detail: String(localized: "Connected; strap history sync is experimental on this strap"),
+                detail: String(localized: "Connected; strap history sync is limited on this strap"),
                 tint: StrandPalette.textSecondary,
-                accessibility: String(localized: "Connected; strap history sync is experimental on this strap")
+                accessibility: String(localized: "Connected; strap history sync is limited on this strap")
             )
         case .hidden:
             EmptyView()
@@ -763,7 +666,7 @@ private struct DeviceCard: View {
     var liveHistoryLayout: Int? = nil
     /// #987/#2091: the active+connected strap's clock-state line ("Clock: records dated normally · last frame 12s ago"),
     /// nil for every other card. Built by the parent off the same pure ConnectionReadout parsers the
-    /// Test Centre Connection panel binds, so the two readouts can never disagree.
+    /// the Devices connection panel binds, so the two readouts can never disagree.
     var liveClockLine: String? = nil
     /// #987: the plain-words warning when the strap RTC reads ~1970/71 (never set, so it banks no
     /// history) - the single most common "no history" root cause, surfaced where the user looks first.
@@ -775,21 +678,7 @@ private struct DeviceCard: View {
     /// Restart the strap (WHOOP-only, connected-only; confirmation-gated by the parent). nil for a
     /// non-WHOOP source or a device that isn't the live-connected one. (#166)
     var onReboot: (() -> Void)? = nil
-    /// WHOOP 4.0 reboot probe (Test Centre → Connection, 4.0 only). Non-nil only when the parent has
-    /// decided the probe applies (live-connected WHOOP 4.0 + Connection test mode on); nil otherwise. (#235)
-    var onRebootProbe: (() -> Void)? = nil
-    /// #592 extended-battery opcode probe (Test Centre → Connection, both WHOOP families). Read-only.
-    var onExtendedBatteryProbe: (() -> Void)? = nil
-    var onBodyLocationProbe: (() -> Void)? = nil
-    /// #761 feature-flag ENUMERATION probe (Test Centre → Connection, both WHOOP families). Read-only:
-    /// it reads the flag NAMES the strap's firmware knows and writes nothing.
-    var onFeatureFlagProbe: (() -> Void)? = nil
     var onAbortSync: (() -> Void)? = nil
-    /// WHOOP MG ECG (Labrador) probe. Non-nil only for an MG with the Experimental ECG opt-in on.
-    var onEcgProbe: (() -> Void)? = nil
-    /// #103 device-config READ probe (Test Centre → Connection, both WHOOP families). Read-only: it asks
-    /// the strap for a config key's VALUE and writes none.
-    var onDeviceConfigProbe: (() -> Void)? = nil
     /// Removed-section affordances (re-add as active / delete its data / forget it entirely).
     var onReAdd: (() -> Void)? = nil
     var onDeleteData: (() -> Void)? = nil
@@ -818,10 +707,6 @@ private struct DeviceCard: View {
                             .foregroundStyle(StrandPalette.textSecondary)
                     }
                     Spacer()
-                    // Locally-adopted Oura is Beta: a non-dot Beta chip sits beside the usual state pill.
-                    if device.sourceKind == .oura {
-                        StatePill("Beta", tone: .warning, showsDot: false)
-                    }
                     statePill
                 }
 
@@ -1051,35 +936,6 @@ private struct DeviceCard: View {
                 if let onAbortSync {
                     Button { onAbortSync() } label: { Label("Stop sync", systemImage: "stop.circle") }
                 }
-                // 4.0 reboot probe (RE): only present when the parent passed a closure (Test Centre →
-                // Connection on + a live WHOOP 4.0). Finds the real reboot frame the 4.0 accepts (#235).
-                if let onRebootProbe {
-                    Button { onRebootProbe() } label: { Label("Reboot probe (4.0 RE)…", systemImage: "ladybug") }
-                }
-                // #592 extended-battery opcode probe (RE): read-only, both families. Test Centre → Connection.
-                if let onExtendedBatteryProbe {
-                    Button { onExtendedBatteryProbe() } label: { Label("Battery-info probe (#592 RE)…", systemImage: "ladybug") }
-                }
-                // #690 body-location opcode probe (RE): read-only, both families. Test Centre → Connection.
-                if let onBodyLocationProbe {
-                    Button { onBodyLocationProbe() } label: { Label("Body-location probe (#690 RE)…", systemImage: "ladybug") }
-                }
-                // #761 feature-flag ENUMERATION probe (RE): read-only key-name listing, both families.
-                // Test Centre → Connection.
-                if let onFeatureFlagProbe {
-                    Button { onFeatureFlagProbe() } label: { Label("Feature-flag probe (#761 RE)…", systemImage: "ladybug") }
-                }
-                // WHOOP MG ECG (Labrador) probe: WRITES ECG control commands, so unlike the read-only
-                // probes above the parent only passes a closure when the Experimental ECG opt-in is on
-                // AND the strap has identified itself as an MG.
-                if let onEcgProbe {
-                    Button { onEcgProbe() } label: { Label("ECG capture (MG, experimental)…", systemImage: "waveform.path.ecg") }
-                }
-                // #103 device-config READ probe (RE): read-only VALUE reads, both families.
-                // Test Centre → Connection.
-                if let onDeviceConfigProbe {
-                    Button { onDeviceConfigProbe() } label: { Label("Device-config read probe (#103 RE)…", systemImage: "ladybug") }
-                }
                 if let onRemove {
                     Divider()
                     Button(role: .destructive) { onRemove() } label: {
@@ -1192,19 +1048,19 @@ struct DeviceCapabilityProfile {
                 powers: String(localized: "Records a live machine workout, Effort-scored from HR when the machine reports it"),
                 footnote: String(localized: "Live machine data over Bluetooth FTMS. No sleep, recovery, skin temp or SpO₂. Effort needs the machine's heart rate; without it the session logs the machine metrics only."))
         }
-        // EXPERIMENTAL Huami device (Amazfit / Zepp / Mi Band): best-effort live HR only, honest about it.
+        // Huami device (Amazfit / Zepp / Mi Band): best-effort live HR only, honest about it.
         if d.sourceKind == .huami {
             return DeviceCapabilityProfile(
-                displayModel: String(localized: "\(d.brand) (experimental)"),
+                displayModel: d.brand,
                 captures: String(localized: "Heart rate (live, best-effort)"),
                 powers: String(localized: "Powers the live console + Effort. No Charge, Rest or Sleep"),
-                footnote: String(localized: "Experimental: live heart rate where the band exposes it. Some bands need a pairing we can't do yet. MOVA will say so honestly and never show a made-up number. No sleep, recovery, skin temp, SpO₂ or steps."))
+                footnote: String(localized: "Live heart rate where the band exposes it. Some bands need a pairing we can't do yet. MOVA will say so honestly and never show a made-up number. No sleep, recovery, skin temp, SpO₂ or steps."))
         }
-        // EXPERIMENTAL locally-adopted Oura ring (gen 3/4/5). The gen is carried on `model` ("Oura Ring
+        // Locally-adopted Oura ring (gen 3/4/5). The gen is carried on `model` ("Oura Ring
         // 3/4/5") and recovered with OuraRingGen.from(model:). MOVA reads the ring's OWN raw signals + open
         // HRV/sleep-phase tags and computes its own Charge/Effort/Rest; it NEVER reads Oura's encrypted
         // Readiness/Sleep scores, and claims NO absolute SpO₂ %. Estimates carry "*"; a signal it can't read
-        // stays "-". Per-gen copy and the canonical Beta caveat (spec
+        // stays "-". Per-gen copy and the canonical estimate caveat (spec
         // docs/superpowers/specs/2026-06-29-oura-onboarding-ux.md s3/s4).
         if d.sourceKind == .oura {
             let gen = OuraRingGen.from(model: d.model)
@@ -1217,10 +1073,10 @@ struct DeviceCapabilityProfile {
                 ? String(localized: "Powers Effort now; Charge and Rest once enough nights and decode are confirmed")
                 : String(localized: "Powers Charge, Effort, Rest and Sleep")
             return DeviceCapabilityProfile(
-                displayModel: String(localized: "\(gen.displayName) (Beta)"),
+                displayModel: gen.displayName,
                 captures: captures,
                 powers: powers,
-                footnote: String(localized: "Beta. * is an on-device estimate. Skin temp is a trend versus your own baseline, and HRV needs you to be still. No Oura Readiness or SpO₂ percentage comes off the ring (import an Oura file for those)."))
+                footnote: String(localized: "* is an on-device estimate. Skin temp is a trend versus your own baseline, and HRV needs you to be still. No Oura Readiness or SpO₂ percentage comes off the ring (import an Oura file for those)."))
         }
         // Apple Watch (live HealthKit source). UNLIKE the WHOOP/strap branches, the watch's stored
         // capability `Set` is already the honest per-model trim (AppleWatchDevice only adds a metric
@@ -1308,51 +1164,6 @@ struct SignalBars: View {
     }
 }
 
-// MARK: - #592 extended-battery probe result
-
-/// The #592 probe reply (raw hex + payload triage + capture diff), or a "waiting…" state while in flight.
-/// Read-only; the text is selectable and a Copy button puts it on the clipboard so a capture pastes into
-/// the issue without a full strap-log export. Twin of the Android BatteryInfoProbeResultDialog.
-private struct ExtendedBatteryProbeResultView: View {
-    let text: String
-    let onClose: () -> Void
-    private var waiting: Bool { text == BLEManager.extendedBatteryProbeWaiting }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Battery-info probe result (#592)")
-                .font(StrandFont.title2)
-                .foregroundStyle(StrandPalette.textPrimary)
-            if waiting {
-                Text("Waiting for the strap's reply…")
-                    .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textSecondary)
-            } else {
-                ScrollView {
-                    Text(text)
-                        .font(StrandFont.mono)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                #if os(iOS)
-                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                #endif
-            }
-            HStack {
-                if !waiting {
-                    Button("Copy") { PlatformPasteboard.copy(text) }
-                }
-                Spacer()
-                Button("Close") { onClose() }
-            }
-        }
-        .padding(20)
-        .frame(minWidth: 340, minHeight: 260)
-        .background(MovaChromeSurface())
-    }
-}
-
 /// The hard-delete ("Forget device") confirm for an archived row (#1193). Isolated into its own
 /// ViewModifier — like the probe sheets below — so this extra dialog doesn't push the DevicesContent
 /// body over the iOS Swift type-checker budget. `registry` is threaded in (it's an `@ObservedObject`
@@ -1386,355 +1197,6 @@ private struct ForgetDeviceSheet: ViewModifier {
     }
 }
 
-/// #690: the body-location probe's confirm + result dialogs as one ViewModifier, so they're type-checked
-/// in isolation instead of extending the DevicesView `.confirmationDialog`/`.sheet` chain (which is already
-/// near the iOS Swift type-checker's budget). `model`/`live` auto-inject from the parent's environment.
-private struct BodyLocationProbeSheets: ViewModifier {
-    @EnvironmentObject var model: AppModel
-    @EnvironmentObject var live: LiveState
-    @Binding var target: PairedDevice?
-
-    func body(content: Content) -> some View {
-        content
-            .confirmationDialog("Body-location probe (#690 RE)",
-                                isPresented: Binding(get: { target != nil },
-                                                     set: { if !$0 { target = nil } }),
-                                titleVisibility: .visible,
-                                presenting: target) { _ in
-                Button("Send probe (read-only)") { model.probeBodyLocationAndStatus(); target = nil }
-                Button("Cancel", role: .cancel) { target = nil }
-            } message: { _ in
-                Text("Sends the read-only GET_BODY_LOCATION_AND_STATUS (0x54) and shows the strap's full raw reply, decoding the body-location record (revision / location / confidence / status) on WHOOP 4.0. Nothing is written to the strap, and it never changes wear detection or scoring.")
-            }
-            .sheet(isPresented: Binding(get: { live.bodyLocationProbe != nil },
-                                        set: { if !$0 { model.clearBodyLocationProbe() } })) {
-                BodyLocationProbeResultView(
-                    text: live.bodyLocationProbe ?? "",
-                    onClose: { model.clearBodyLocationProbe() })
-            }
-    }
-}
-
-/// The #690 body-location probe reply (raw hex + decoded record + capture diff), or a "waiting…" state
-/// while in flight. Read-only; selectable text + a Copy button. Twin of the Android BodyLocationProbe
-/// result dialog and structurally identical to ExtendedBatteryProbeResultView.
-private struct BodyLocationProbeResultView: View {
-    let text: String
-    let onClose: () -> Void
-    private var waiting: Bool { text == BLEManager.bodyLocationProbeWaiting }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Body-location probe result (#690)")
-                .font(StrandFont.title2)
-                .foregroundStyle(StrandPalette.textPrimary)
-            if waiting {
-                Text("Waiting for the strap's reply…")
-                    .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textSecondary)
-            } else {
-                ScrollView {
-                    Text(text)
-                        .font(StrandFont.mono)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                #if os(iOS)
-                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                #endif
-            }
-            HStack {
-                if !waiting {
-                    Button("Copy") { PlatformPasteboard.copy(text) }
-                }
-                Spacer()
-                Button("Close") { onClose() }
-            }
-        }
-        .padding(20)
-        .frame(minWidth: 340, minHeight: 260)
-        .background(MovaChromeSurface())
-    }
-}
-
-/// #761: the READ-ONLY feature-flag enumeration probe's confirm + result dialogs, isolated into a
-/// ViewModifier for the same reason `BodyLocationProbeSheets` is — keeping the DevicesView
-/// `.confirmationDialog`/`.sheet` chain inside the iOS Swift type-checker's budget.
-private struct FeatureFlagProbeSheets: ViewModifier {
-    @EnvironmentObject var model: AppModel
-    @EnvironmentObject var live: LiveState
-    @Binding var target: PairedDevice?
-
-    func body(content: Content) -> some View {
-        content
-            .confirmationDialog("Feature-flag probe (#761 RE)",
-                                isPresented: Binding(get: { target != nil },
-                                                     set: { if !$0 { target = nil } }),
-                                titleVisibility: .visible,
-                                presenting: target) { _ in
-                Button("Send probe (read-only)") { model.probeFeatureFlags(); target = nil }
-                Button("Cancel", role: .cancel) { target = nil }
-            } message: { _ in
-                Text("Asks the strap to list the feature-flag NAMES its own firmware knows: START_FF_KEY_EXCHANGE (0x75) then SEND_NEXT_FF (0x76) until the strap says it's done. Read-only — no flag value is written, and the SET commands are never sent from this probe. The list is shown here and written to the strap log.")
-            }
-            .sheet(isPresented: Binding(get: { live.featureFlagProbe != nil },
-                                        set: { if !$0 { model.clearFeatureFlagProbe() } })) {
-                FeatureFlagProbeResultView(
-                    text: live.featureFlagProbe ?? "",
-                    onClose: { model.clearFeatureFlagProbe() })
-            }
-    }
-}
-
-// MARK: - WHOOP MG ECG (Labrador) probe
-
-/// The MG ECG probe's dialogs as one ViewModifier — the action sheet, the SEPARATE wrist confirm, and
-/// the result sheet — isolated for the same iOS type-checker reason as `BodyLocationProbeSheets`.
-///
-/// The wrist selection is deliberately a second, independent confirmation rather than a button inside
-/// the start flow: `SELECT_WRIST` writes strap state that survives a disconnect. The right/left mapping
-/// is no longer a guess (right=1/left=2, from the official parser and the firmware constructor), but a
-/// persistent write MOVA has not verified on its own hardware still costs a deliberate extra tap.
-private struct EcgProbeSheets: ViewModifier {
-    @EnvironmentObject var model: AppModel
-    @EnvironmentObject var live: LiveState
-    @Binding var target: PairedDevice?
-    @Binding var wristTarget: PairedDevice?
-
-    func body(content: Content) -> some View {
-        content
-            .confirmationDialog("WHOOP MG ECG capture (experimental)",
-                                isPresented: Binding(get: { target != nil },
-                                                     set: { if !$0 { target = nil } }),
-                                titleVisibility: .visible,
-                                presenting: target) { device in
-                Button("Start ECG capture") { model.ecgStartCapture(); target = nil }
-                Button("Stop ECG capture") { model.ecgStopCapture(); target = nil }
-                Button("Set which wrist you wear it on…") { target = nil; wristTarget = device }
-                Button("Cancel", role: .cancel) { target = nil }
-            } message: { _ in
-                Text("MOVA is not a medical device and this is not an ECG test. It asks your MG to start its ECG subsystem and logs whatever comes back — unvalidated instrumentation for protocol research, never a measurement or a diagnosis, including any heart-rhythm classification the strap happens to send. Don't use it to make a health decision; see a doctor if you have symptoms.\n\nHold the two indents on the clasp with the fingers of your other hand for the whole capture. The MG measures across your wrist AND that clasp, so until you hold it the circuit is open, the strap has nothing to record, and you would see zero packets whatever the firmware did.\n\nNobody has confirmed a strap honours these commands, so the likely outcome is that nothing happens. Everything here is reversible: “Stop” turns the streams back off. Results land in the strap log.")
-            }
-            // Wrist selection: its own step, with its own confirmation and its own warning.
-            //
-            // A SHEET rather than a second confirmationDialog for two reasons: presenting one dialog from
-            // another in the same runloop tick races (the first is still dismissing, and the second can be
-            // dropped), and a dialog's message truncates on iOS — while the persistence warning here is
-            // the whole point of the step and has to be readable in full.
-            .sheet(isPresented: Binding(get: { wristTarget != nil },
-                                        set: { if !$0 { wristTarget = nil } })) {
-                EcgWristSheet(onPick: { wrist in model.ecgSelectWrist(wrist); wristTarget = nil },
-                              onCancel: { wristTarget = nil })
-            }
-            .sheet(isPresented: Binding(get: { live.ecgProbe != nil },
-                                        set: { if !$0 { model.clearEcgProbe() } })) {
-                EcgProbeResultView(text: live.ecgProbe ?? "",
-                                   onClose: { model.clearEcgProbe() })
-            }
-    }
-}
-
-/// The #761 enumeration report (the strap's own flag-name list + the exchange trace), or a "waiting…"
-/// state while the walk runs. Selectable text + a Copy button, structurally identical to the #592/#690
-/// result views. Twin of the Android feature-flag probe result dialog.
-private struct FeatureFlagProbeResultView: View {
-    let text: String
-    let onClose: () -> Void
-    private var waiting: Bool { text == BLEManager.featureFlagProbeWaiting }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Feature-flag probe result (#761)")
-                .font(StrandFont.title2)
-                .foregroundStyle(StrandPalette.textPrimary)
-            if waiting {
-                // Reuses the #592/#690 waiting copy — the walk sends one 118 per reply, so at any moment
-                // it is waiting on exactly one strap reply, and the catalog keeps a single translation.
-                Text("Waiting for the strap's reply…")
-                    .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textSecondary)
-            } else {
-                ScrollView {
-                    Text(text)
-                        .font(StrandFont.mono)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                #if os(iOS)
-                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                #endif
-            }
-            HStack {
-                if !waiting {
-                    Button("Copy") { PlatformPasteboard.copy(text) }
-                }
-                Spacer()
-                Button("Close") { onClose() }
-            }
-        }
-        .padding(20)
-        .frame(minWidth: 340, minHeight: 260)
-        .background(MovaChromeSurface())
-    }
-}
-
-/// The wrist-selection step: the one ECG command that writes strap state outliving the session, so it
-/// gets its own screen, its own warning, and its own confirmation rather than a button inside the start
-/// flow. The copy names both facts plainly — that the value persists on the strap, and where the
-/// left/right mapping comes from.
-private struct EcgWristSheet: View {
-    let onPick: (Whoop5Ecg.WristSelection) -> Void
-    let onCancel: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Which wrist do you wear it on?")
-                .font(StrandFont.title2)
-                .foregroundStyle(StrandPalette.textPrimary)
-            Text("This one is different from the other ECG controls: it is a setting written to the strap, and it stays there after you disconnect until you change it again.")
-                .font(StrandFont.subhead)
-                .foregroundStyle(StrandPalette.statusWarning)
-                .fixedSize(horizontal: false, vertical: true)
-            Text("Which value means “left” and which means “right” comes from WHOOP's own app and the strap firmware, not from a strap MOVA has tested. You can send it again with the other choice at any time, and it changes nothing about your recorded data.")
-                .font(StrandFont.caption)
-                .foregroundStyle(StrandPalette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: MovaMetrics.space3) {
-                Button("Left wrist") { onPick(.left) }
-                Button("Right wrist") { onPick(.right) }
-                Spacer()
-                Button("Cancel", role: .cancel) { onCancel() }
-            }
-        }
-        .padding(20)
-        .frame(minWidth: 340, minHeight: 220)
-        .background(MovaChromeSurface())
-    }
-}
-
-/// The MG ECG probe's report (verdict + per-command outcomes + candidate packet lines), or a "waiting…"
-/// state while the listen window is open. Read-only, selectable, copyable — structurally identical to
-/// `BodyLocationProbeResultView`, with the non-medical framing pinned above the text so it is read first.
-private struct EcgProbeResultView: View {
-    let text: String
-    let onClose: () -> Void
-    private var waiting: Bool { text == BLEManager.ecgProbeWaiting }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("ECG capture probe result")
-                .font(StrandFont.title2)
-                .foregroundStyle(StrandPalette.textPrimary)
-            Text("Unvalidated instrumentation, not a medical measurement and not a diagnosis.")
-                .font(StrandFont.caption)
-                .foregroundStyle(StrandPalette.statusWarning)
-                .fixedSize(horizontal: false, vertical: true)
-            if waiting {
-                Text("Listening for the strap's reply…")
-                    .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textSecondary)
-            } else {
-                ScrollView {
-                    Text(text)
-                        .font(StrandFont.mono)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                #if os(iOS)
-                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                #endif
-            }
-            HStack {
-                if !waiting {
-                    Button("Copy") { PlatformPasteboard.copy(text) }
-                }
-                Spacer()
-                Button("Close") { onClose() }
-            }
-        }
-        .padding(20)
-        .frame(minWidth: 340, minHeight: 260)
-        .background(MovaChromeSurface())
-    }
-}
-
-/// #103: the READ-ONLY device-config read probe's confirm + result dialogs, isolated into a
-/// ViewModifier for the same reason `FeatureFlagProbeSheets` is — keeping the DevicesView
-/// `.confirmationDialog`/`.sheet` chain inside the iOS Swift type-checker's budget.
-private struct DeviceConfigProbeSheets: ViewModifier {
-    @EnvironmentObject var model: AppModel
-    @EnvironmentObject var live: LiveState
-    @Binding var target: PairedDevice?
-
-    func body(content: Content) -> some View {
-        content
-            .confirmationDialog("Device-config read probe (#103 RE)",
-                                isPresented: Binding(get: { target != nil },
-                                                     set: { if !$0 { target = nil } }),
-                                titleVisibility: .visible,
-                                presenting: target) { _ in
-                Button("Send probe (read-only)") { model.probeDeviceConfigValues(); target = nil }
-                Button("Cancel", role: .cancel) { target = nil }
-            } message: { _ in
-                Text("Asks the strap for config VALUES: GET_DEVICE_CONFIG_VALUE (0x79) and GET_FF_VALUE (0x80), one key per round-trip. Both commands may simply not exist in this firmware — finding that out is the point. Read-only — no value is written, and the SET commands are never sent from this probe. The result is shown here and written to the strap log.")
-            }
-            .sheet(isPresented: Binding(get: { live.deviceConfigProbe != nil },
-                                        set: { if !$0 { model.clearDeviceConfigProbe() } })) {
-                DeviceConfigProbeResultView(
-                    text: live.deviceConfigProbe ?? "",
-                    onClose: { model.clearDeviceConfigProbe() })
-            }
-    }
-}
-
-/// The #103 read report (per-verb verdict, the values read, the exchange transcript), or a "waiting…"
-/// state while the plan runs. Selectable text + a Copy button, structurally identical to the #592/#690/
-/// #761 result views. Twin of the Android device-config probe result dialog.
-private struct DeviceConfigProbeResultView: View {
-    let text: String
-    let onClose: () -> Void
-    private var waiting: Bool { text == BLEManager.deviceConfigProbeWaiting }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Device-config read probe result (#103)")
-                .font(StrandFont.title2)
-                .foregroundStyle(StrandPalette.textPrimary)
-            if waiting {
-                // Reuses the #592/#690/#761 waiting copy — the plan sends one read per reply, so at any
-                // moment it is waiting on exactly one strap reply, and the catalog keeps one translation.
-                Text("Waiting for the strap's reply…")
-                    .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textSecondary)
-            } else {
-                ScrollView {
-                    Text(text)
-                        .font(StrandFont.mono)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                #if os(iOS)
-                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                #endif
-            }
-            HStack {
-                if !waiting {
-                    Button("Copy") { PlatformPasteboard.copy(text) }
-                }
-                Spacer()
-                Button("Close") { onClose() }
-            }
-        }
-        .padding(20)
-        .frame(minWidth: 340, minHeight: 260)
-        .background(MovaChromeSurface())
-    }
-}
-
 // MARK: - Capability catalog (DEBUG render harness)
 
 #if DEBUG
@@ -1757,7 +1219,7 @@ struct DeviceCardCatalog: View {
                      status: .paired, addedAt: 0, lastSeenAt: 0)
     }
 
-    /// A locally-adopted Oura ring (sourceKind `.oura`), built with mock data so the honest per-gen Beta
+    /// A locally-adopted Oura ring (sourceKind `.oura`), built with mock data so the honest per-gen
     /// card renders deterministically WITHOUT a ring. `model` carries the gen ("Oura Ring 3/4/5").
     static func oura(_ model: String, status: DeviceStatus = .paired) -> PairedDevice {
         PairedDevice(id: "oura-demo-\(model)", brand: "Oura", model: model, nickname: nil,
@@ -1796,7 +1258,7 @@ struct DeviceCardCatalog: View {
                 DeviceCard(device: Self.watch([.hr, .hrv, .sleep, .steps]),
                            isActive: false, isLiveConnected: false,
                            onMakeActive: {}, onRename: {}, onRemove: {})
-                // Locally-adopted Oura ring (Beta): per-gen honest capability copy + the Beta chip + the
+                // Locally-adopted Oura ring: per-gen honest capability copy + the
                 // paired-but-not-connected local-state note, all without a ring on-wrist.
                 DeviceCard(device: Self.oura("Oura Ring 3"),
                            isActive: false, isLiveConnected: false,
@@ -1807,12 +1269,12 @@ struct DeviceCardCatalog: View {
 }
 
 /// DEBUG-only: just the locally-adopted Oura device card, active + connected, so `--demo-screen ouradevice`
-/// can screenshot the Beta Oura card (battery + "Active · Live") WITHOUT a ring. Same file as `DeviceCard`
+/// can screenshot the Oura card (battery + "Active · Live") WITHOUT a ring. Same file as `DeviceCard`
 /// so it can reach it. Stripped from Release.
 struct OuraDeviceDemoScreen: View {
     var body: some View {
         ScreenScaffold(title: "Devices",
-                       subtitle: "A locally-adopted Oura ring, in beta.",
+                       subtitle: "A locally-adopted Oura ring.",
                        topBackground: liquidScaffoldSky()) {
             VStack(spacing: MovaMetrics.gap) {
                 // Active + connected so the card shows "Active · Live" + a live battery readout.

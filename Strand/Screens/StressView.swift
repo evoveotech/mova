@@ -138,7 +138,7 @@ struct StressView: View {
         }) else { return }
 
         // Score today's hours against the PERSONAL cross-day daytime baseline ONLY when the user has
-        // opted in (Settings → Experimental) AND enough worn history exists (Oura-style
+        // opted in (Settings → Advanced) AND enough worn history exists (Oura-style
         // `.baselineRelative`), else the day's own calm hours (`.dayRelative`, the default). The opt-in
         // gate is deliberate: the validated r≈0.6 margin is single-subject so far (#463), so this stays a
         // chooseable lens, not a silent default. The mode is resolved only AFTER the HR-count guard above,
@@ -149,7 +149,7 @@ struct StressView: View {
                 repo: repo,
                 startOfToday: startOfDay,
                 calendar: cal,
-                personalBaseline: PuffinExperiment.stressPersonalBaselineEnabled
+                personalBaseline: PuffinFlags.stressPersonalBaselineEnabled
             )
         }) else { return }
         // includeTimeline: the SLIDING read, so the screen's line moves in half-hours instead of

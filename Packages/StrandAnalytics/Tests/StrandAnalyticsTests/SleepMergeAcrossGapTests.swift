@@ -118,12 +118,9 @@ final class SleepMergeAcrossGapTests: XCTestCase {
         grav += stillG(60, 360) + movingG(360, 390)
         hr += hr1Hz(60, 360, 52) + hr1Hz(360, 390, 90)
 
-        var lines: [String] = []
-        let sessions = SleepStager.detectSleep(hr: hr, gravity: grav, traceSink: { lines.append($0) })
+        let sessions = SleepStager.detectSleep(hr: hr, gravity: grav)
 
-        XCTAssertEqual(sessions.count, 1, "the worn night must be kept.\n" + lines.joined(separator: "\n"))
+        XCTAssertEqual(sessions.count, 1, "the worn night must be kept")
         XCTAssertEqual(sessions.first?.start, at(60), "the night starts after the gap, not before it")
-        XCTAssertFalse(lines.contains { $0.contains("gate=offWrist") },
-                       "the off-wrist backstop must not see a run that spans the gap")
     }
 }

@@ -418,7 +418,7 @@ object AnalyticsEngine {
         // Which sleep-staging recipe runs (V2 vs V1). When true, detected nights are staged by
         // [SleepStagerV2] instead of V1. This PARAMETER defaults false to keep pure-function callers/tests
         // byte-identical — it is NOT the product default. IntelligenceEngine threads
-        // PuffinExperiment.from(context).experimentalSleepV2, which is default TRUE (#277/#351), so the
+        // PuffinFlags.from(context).sleepStagerV2, which is default TRUE (#277/#351), so the
         // shipped app stages with V2. Mirrors Swift. (7.0.0)
         useSleepStagerV2: Boolean = false,
         // Opt-in motion-aware wake refinement (#364 "Proposal 2" follow-up; density gate precedent #345).
@@ -427,7 +427,7 @@ object AnalyticsEngine {
         // isolated burst minutes; it only ever runs AFTER V1/V2 staging and self-gates on the observed
         // gravity + step density, so it is a no-op on a sparse (e.g. WHOOP 4.0) night regardless of this
         // flag. Default false keeps every pure-function caller/test byte-identical; IntelligenceEngine
-        // threads PuffinExperiment.from(context).motionAwareWake. Mirrors Swift.
+        // threads PuffinFlags.from(context).motionAwareWake. Mirrors Swift.
         useMotionAwareWake: Boolean = false,
         // Caller-supplied, already-staged sessions to fold in ALONGSIDE the motion detector's — the day
         // owner's OWN device-provided hypnogram (an Oura ring's SleepNet night, #773), reconstructed via
@@ -438,18 +438,6 @@ object AnalyticsEngine {
         // survives. Each provided session's nightly restingHR/avgHRV is re-derived here from this day's hr/rr
         // when the stored row carried none. Default empty (every WHOOP / pure caller) = motion-only path.
         providedSleep: List<DetectedSleep> = emptyList(),
-        // Sleep & Rest test-mode trace sink (E11). null = byte-identical default. When non-null the gate
-        // trace from detectSleep and the Rest sub-score line are forwarded line-by-line. Mirrors Swift.
-        traceSink: ((String) -> Unit)? = null,
-        // HRV & Autonomic test-mode sink (#141). null = byte-identical default. When non-null, the nightly
-        // per-5-min-window RMSSDs (tagged by sleep stage) + a whole-night vs deep-only vs last-SWS summary
-        // are forwarded so an "HRV reads ~2x higher than WHOOP" report shows WHICH stages lift it.
-        hrvTraceSink: ((String) -> Unit)? = null,
-        // Whether to emit the ~90 per-window `hrv window …` lines (vs just the 1-line summary). The caller
-        // sets it TRUE only for the most-recent night so the 5000-line ring buffer isn't flooded (21 nights ×
-        // ~90 windows would evict the always-on diagnostics); the 1-line `hrv nightSummary` is kept for EVERY
-        // night so the whole-night-vs-deep pattern is still visible across the week.
-        hrvWindowDetail: Boolean = false,
         // #141: when true, the nightly HRV is RMSSD over DEEP-sleep windows only (WHOOP-style), instead of
         // the whole-night mean. Display-only preference threaded from the caller (UnitPrefs.hrvWindow). The
         // default (false) is byte-identical to the historical whole-night value.
@@ -477,7 +465,6 @@ object AnalyticsEngine {
             hr = hr, rr = rr, resp = resp, gravity = gravity, tzOffsetSeconds = tzOffsetSeconds,
             wristOff = wristOff, bandSleepState = bandSleepState,
             useSleepStagerV2 = useSleepStagerV2,
-            traceSink = traceSink,
         )
         // Motion-aware wake refinement (#364 follow-up) runs AFTER V1/V2 staging, over every detected
         // session (naps included — the same eligibility gates apply). `steps` is the SAME calendar-day/
@@ -688,67 +675,6 @@ object AnalyticsEngine {
         // last-slow-wave-sleep value — so an "HRV reads ~2x higher than WHOOP" report shows WHICH stages
         // lift it, and lets a deep-sleep-windowed fix be validated before it ships. Reuses the SAME
         // sessionHrvWindows the value is built from (can't diverge). Zero cost when the sink is null.
-        if (hrvTraceSink != null) {
-            // sessionHrvWindows requires ts-sorted rr (RMSSD = successive diffs); the value path passes the
-            // stager's pre-sorted rrS, so sort our own copy of the day's raw rr once here for the re-window.
-            val rrSorted = rr.sortedBy { it.ts }
-            val allWin = ArrayList<SleepStager.HrvWindow>()
-            for (s in matched) {
-                val wins = SleepStager.sessionHrvWindows(s.start, s.end, rrSorted, s.stages)
-                if (hrvWindowDetail) {
-                    for (w in wins) {
-                        hrvTraceSink(
-                            "hrv window t=${(w.startTs - s.start) / 60}min stage=${w.stage} " +
-                                "beats=${w.cleanBeats} rmssd=${w.rmssd?.let { "${round2(it)}ms" } ?: "nil"}",
-                        )
-                    }
-                }
-                allWin.addAll(wins)
-            }
-            fun meanMs(ws: List<SleepStager.HrvWindow>): String {
-                val v = ws.mapNotNull { it.rmssd }
-                return if (v.isEmpty()) "nil" else "${round2(v.sum() / v.size)}ms"
-            }
-            val withR = allWin.filter { it.rmssd != null }
-            val deepW = withR.filter { it.stage == "deep" }
-            val lastSws = SleepStager.lastDeepRun(allWin).filter { it.rmssd != null }
-            // `reported` is the value MOVA actually displays (duration-weighted session-mean-of-means);
-            // `wholeNight` is the pooled-window mean it equals on single-session nights and the apples-to-
-            // apples baseline for the deepOnly/lastSWS comparison (all three are pooled window means).
-            // #2128: say WHY `reported` is nil, but ONLY when the night printed real window means beside
-            // it. That is the confusing case: a nil next to `wholeNight=31.55ms` reads as a value that
-            // went missing, when the usual cause is the #1118 gate refusing an over-counted night on
-            // purpose. A night with no windows at all explains itself and pays nothing here.
-            //
-            // The `hrv diag` row above carries `rrIntegrity`, but that verdict is scored over the whole
-            // DAY while the gate runs per SESSION, so the two disagree exactly when it matters: a day
-            // reading `underCovered` can still hold a session the gate refused. Reading the adjacent line
-            // is what led #2128 to be filed against intended behaviour.
-            //
-            // Derived from the two existing calls rather than by re-classifying the beats. Inside
-            // [SleepStager.sessionAvgHRV] the ONLY paths to null are "no window yielded an RMSSD" and the
-            // gate, so windows-with-RMSSD plus a null value IS the gate, with nothing restated that could
-            // later disagree with it. It says `overCount` rather than naming a verdict because that
-            // function pins every over-count to CROSS_SECOND internally to avoid a sort, so the specific
-            // label would be a distinction it does not actually make.
-            //
-            // NOT in deep-window mode. That branch re-derives from `sessionHrvWindows` and never reads
-            // `s.avgHRV`, so the gate plays no part in its nil and naming it would be a diagnostic
-            // asserting a cause it did not verify. `nDeep` on this same line already explains that case.
-            val refused = !deepHrvWindow && avgHRVDaily == null && withR.isNotEmpty() &&
-                physiologySessions.any { s ->
-                    SleepStager.sessionHrvWindows(s.start, s.end, rrSorted, emptyList())
-                        .any { it.rmssd != null } &&
-                        SleepStager.sessionAvgHRV(s.start, s.end, rrSorted) == null
-                }
-            hrvTraceSink(
-                "hrv nightSummary reported=${avgHRVDaily?.let { "${round2(it)}ms" } ?: "nil"} " +
-                    (if (refused) "refused=overCount " else "") +
-                    "wholeNight=${meanMs(withR)} deepOnly=${meanMs(deepW)} " +
-                    "lastSWS=${meanMs(lastSws)} nWin=${withR.size} nDeep=${deepW.size}",
-            )
-        }
-
         // Nightly APPROXIMATE respiratory rate (breaths/min) from the R-R stream via
         // RSA. WHOOP5 v18 carries no raw resp ADC, so this is an on-device estimate,
         // NOT a cloud/clinical respiration value. Per matched in-bed session, estimate
@@ -810,39 +736,6 @@ object AnalyticsEngine {
         // #345: gravity-sparse computed ONCE — reused by the sleep-motion trace below AND the Rest
         // confidence guard, so the two can never diverge and isGravitySparse runs only once per day.
         val gravitySparse = SleepStager.isGravitySparse(gravity, hr)
-        // Sleep & Rest test mode (E11): emit the Rest sub-score breakdown for this night, reusing the
-        // IDENTICAL inputs `rest` consumed above so the trace can never disagree with the score. Emitted
-        // only when a trace is requested and this day scored a night. Mirrors Swift.
-        if (traceSink != null && matched.isNotEmpty()) {
-            if (rest != null) {
-                traceSink(RestScorer.subScoreLine(
-                    tstSeconds = tstS, inBedSeconds = inBedS, efficiency = efficiency,
-                    restorativeSeconds = deepS + remS,
-                    needHours = sleepNeedHours ?: RestScorer.defaultSleepNeedHours,
-                    consistency = sleepConsistency, deepSeconds = deepS,
-                    groupFragments = mainGroup.size, groupInBedSeconds = inBedS))
-            }
-            // #319: the motion-coverage + staging context behind the Rest number, so a high score on a poor
-            // night can be explained from an export — WHOOP 4.0 banks motion coarsely (sparse=true), so most
-            // epochs default to sleep → over-counted duration → high Rest; `stager` says whether V1/V2 ran.
-            traceSink(RestScorer.sleepMotionLine(day, gravity.size, hr.size,
-                gravitySparse, useSleepStagerV2, skinTempFamily))
-            // #271: the ONSET decision — did HR dip when the window opened, or did it open on a still-but-
-            // awake stretch (HR still ~baseline)? Both the day-median baseline AND the at-onset window read
-            // from the SAME HR that DETECTION ran over (`dayHr ?: hr` — the full calendar day when the caller
-            // supplies it, else the night window), so the onset instant is guaranteed inside it and the
-            // baseline reads as a real DAY median (a real onset sits BELOW it, matching the daytime/re-onset
-            // guards). Emitted only when both have HR, so a motion-only night stays silent.
-            val onsetHr = dayHr ?: hr
-            val onsetTs = (mainGroup.minOfOrNull { it.start } ?: matched.minOfOrNull { it.start }) ?: 0L
-            val baselineHr = RestScorer.medianBpm(onsetHr.map { it.bpm })
-            val hrAtOnset = RestScorer.medianBpm(
-                onsetHr.filter { it.ts >= onsetTs && it.ts < onsetTs + RestScorer.onsetTraceWindowSec }.map { it.bpm })
-            if (onsetTs > 0 && baselineHr != null && hrAtOnset != null) {
-                traceSink(RestScorer.sleepOnsetLine(onsetTs, hrAtOnset, baselineHr))
-            }
-        }
-
         // ── Recovery / Charge ─────────────────────────────────────────────────
         var recovery: Double? = null
         val hrvVal = avgHRVDaily
@@ -1648,7 +1541,7 @@ object RestScorer {
         if (asleepSeconds <= 0.0) return null
 
         val asleepHours = asleepSeconds / 3600.0
-        // Parity: Swift Rest.composite and Kotlin's own subScoreLine both floor need at 0.1 h (not 1e-9).
+        // Parity: Swift Rest.composite floors need at 0.1 h (not 1e-9).
         val needHours = (sleepNeedHours ?: defaultSleepNeedHours).coerceAtLeast(0.1)
 
         // Duration vs personal need (clamped at 100 — sleeping past need does not over-credit).
@@ -1675,90 +1568,8 @@ object RestScorer {
         return (weighted * 100.0).roundToInt() / 100.0
     }
 
-    /**
-     * #319 diagnostic (Sleep & Rest test mode): the motion-coverage + staging context behind the Rest
-     * number, so a high score on a poor night can be explained straight from an export. `grav`/`hr` are the
-     * night-window sample counts; `sparse` is the gravity-sparse gate (WHOOP 4.0 banks motion coarsely, so
-     * most epochs default to sleep → over-counted duration → high Rest); `stager` says which engine ran;
-     * `family` the day's owner. Pure, no em-dashes; byte-identical to Swift `AnalyticsEngine.sleepMotionLine`.
-     */
-    fun sleepMotionLine(
-        day: String, grav: Int, hr: Int, sparse: Boolean, useSleepStagerV2: Boolean, family: DeviceFamily,
-    ): String = "sleep-motion day=$day grav=$grav hr=$hr sparse=$sparse " +
-        "stager=${if (useSleepStagerV2) "V2" else "V1"} family=${family.name.lowercase()}"
 
-    /**
-     * How long AFTER the detected onset to sample HR for the #271 onset trace (seconds). The first several
-     * minutes of the window: if onset opened on a still-but-awake stretch, HR here is still near baseline; a
-     * real onset has already dipped. 10 min is long enough to average out beat noise. Long for `ts` math.
-     */
-    const val onsetTraceWindowSec: Long = 600L
 
-    /**
-     * Median of a bpm list — the deterministic "sorted, element at size/2" rule (upper-middle on an even
-     * count) so Swift and Kotlin agree byte-for-byte. null on an empty list. Byte-identical to Swift
-     * `AnalyticsEngine.medianBpm`.
-     */
-    fun medianBpm(bpms: List<Int>): Int? {
-        if (bpms.isEmpty()) return null
-        val s = bpms.sorted()
-        return s[s.size / 2]
-    }
-
-    /**
-     * #271 diagnostic (Sleep & Rest test mode): the ONSET decision behind an over-early WHOOP 4.0 bedtime.
-     * `onsetTs` is where the detected window OPENED; `hrAtOnsetBpm` is the median HR in the first
-     * `onsetTraceWindowSec` of it; `baselineHrBpm` is the day's median HR. `hrRatio` = atOnset / baseline:
-     * near 1.0 means HR had NOT dipped when the window opened — the pre-onset-awake over-staging this tracks
-     * (sparse 4.0 motion classifies "lying still, awake" as sleep); a real onset dips well below baseline
-     * (cf. the wake-side `morningReonsetRestingHRMult` = 0.90). Byte-identical to Swift `sleepOnsetLine`.
-     */
-    fun sleepOnsetLine(onsetTs: Long, hrAtOnsetBpm: Int, baselineHrBpm: Int): String {
-        val ratio = if (baselineHrBpm > 0) hrAtOnsetBpm.toDouble() / baselineHrBpm.toDouble() else 0.0
-        val r2 = Math.round(ratio * 100.0) / 100.0
-        return "sleep-onset onsetTs=$onsetTs hrAtOnset=$hrAtOnsetBpm baselineHr=$baselineHrBpm hrRatio=$r2"
-    }
-
-    /**
-     * Sleep & Rest test-mode (E11) diagnostic line for the Rest composite. Recomputes the four weighted
-     * sub-scores from the SAME inputs `rest()` reads (on the 0..1 scale, byte-aligned with the Swift
-     * `Rest.subScoreLine`), and reuses `rest()` for the final `composite=` value so the trace can never
-     * disagree with the score. `groupFragments` / `groupInBedSeconds` describe the main-night GROUP
-     * composition (#525/#561). Pure, side-effect-free, no em-dashes. Mirrors Swift exactly.
-     */
-    @Suppress("UNUSED_PARAMETER") // inBedSeconds mirrors the Swift subScoreLine signature (parity)
-    fun subScoreLine(
-        tstSeconds: Double, inBedSeconds: Double, efficiency: Double, restorativeSeconds: Double,
-        needHours: Double, consistency: Double?, deepSeconds: Double?,
-        groupFragments: Int, groupInBedSeconds: Double,
-    ): String {
-        fun clamp01(x: Double) = maxOf(0.0, minOf(1.0, x))
-        fun r2(x: Double) = Math.round(x * 100.0) / 100.0
-        val needSeconds = maxOf(needHours, 0.1) * 3600.0
-        val durationScore = clamp01(tstSeconds / needSeconds)
-        val efficiencyScore = clamp01(efficiency)
-        val deepFactor = if (deepSeconds != null && tstSeconds > 0 && deepShareTarget > 0) {
-            val adequacy = clamp01((deepSeconds / tstSeconds) / deepShareTarget)
-            deepFloorFactor + (1.0 - deepFloorFactor) * adequacy
-        } else 1.0
-        val restorativeScore = if (tstSeconds > 0)
-            clamp01((restorativeSeconds / tstSeconds) / restorativeTargetShare) * deepFactor else 0.0
-        val consistencyScore = clamp01(consistency ?: NEUTRAL_CONSISTENCY)
-        // Reuse the real scorer for the composite (cannot diverge). `rest()` takes deep + REM separately;
-        // restorative = deep + REM, so REM = restorative - deep. null deep -> 0 deep (no-adequacy path).
-        val composite = rest(
-            asleepSeconds = tstSeconds, efficiency = efficiency,
-            deepSeconds = deepSeconds ?: 0.0,
-            remSeconds = restorativeSeconds - (deepSeconds ?: 0.0),
-            sleepNeedHours = needHours, consistency = consistency,
-        ) ?: 0.0
-        return "rest composite=${r2(composite)} " +
-            "dur=${r2(durationScore)}*wDur=$wDuration " +
-            "eff=${r2(efficiencyScore)}*wEff=$wEfficiency " +
-            "restor=${r2(restorativeScore)}*wRestor=$wRestorative deepFactor=${r2(deepFactor)} " +
-            "consist=${r2(consistencyScore)}*wConsist=$wConsistency " +
-            "group=$groupFragments groupInBedMin=${(groupInBedSeconds / 60).toInt()}"
-    }
 
     /**
      * Rest composite [0,100] derived from a persisted [DailyMetric] (the pass-2 / display path — raw

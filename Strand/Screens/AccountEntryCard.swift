@@ -91,6 +91,10 @@ struct AccountEntryCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint("Double tap to open account and sync")
+        // The store reads the persisted session once at init; a read taken while iOS protected data
+        // was unavailable (early post-install/reboot window) latches signed-out for the app lifetime,
+        // so re-read on every appear — the same refresh the sheet-dismiss path already performs.
+        .onAppear { store.reloadSession() }
         .sheet(isPresented: $showAccount, onDismiss: { store.reloadSession() }) {
             HostedSyncView(repo: repo, onClose: { showAccount = false })
         }
@@ -152,6 +156,7 @@ struct AccountUpsellCard: View {
                         .foregroundStyle(StrandPalette.textTertiary)
                 }
             }
+            .onAppear { store.reloadSession() }
             .sheet(isPresented: $showAccount, onDismiss: { store.reloadSession() }) {
                 HostedSyncView(repo: repo, onClose: { showAccount = false })
             }

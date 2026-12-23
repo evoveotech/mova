@@ -113,7 +113,7 @@ class Backfiller(
      */
     var clockRef: ClockRef = ClockRef.identityNow(),
     /**
-     * Connection & Sync test mode (Test Centre): the cheap gate + tagged sink for the .connection
+     * Connection diagnostics: the cheap gate + tagged sink for the .connection
      * diagnostic lines (offload progress / firmware layout / trim sentinel). [connectionActive] is one
      * SharedPreferences bool read; it is ALWAYS checked BEFORE building any connection line, so the
      * Backfiller pays nothing when the mode is off. [connectionLog] appends the already-built line tagged
@@ -123,7 +123,7 @@ class Backfiller(
     private val connectionActive: () -> Boolean = { false },
     private val connectionLog: (String) -> Unit = {},
     /**
-     * Opt-in "HR-from-PPG sub-lag interpolation" (Test Centre → Experimental algorithms, default OFF).
+     * Opt-in "HR-from-PPG sub-lag interpolation" (PuffinFlags research flag, default OFF).
      * Read as a live provider so a toggle flip mid-session takes effect on the next decoded chunk. Passed
      * straight into [extractHistoricalStreams] so the pure decoder never reaches for prefs. Default inert
      * (always-off) keeps the untraced/test path byte-identical. Mirrors the Swift Backfiller extract seam.
@@ -134,8 +134,8 @@ class Backfiller(
 ) {
 
     /**
-     * Emit one Connection & Sync test-mode line iff the mode is on. The cheap [connectionActive] gate is
-     * checked BEFORE [build] runs, so the line string is never constructed when the mode is off. Diagnostic
+     * Emit one Connection diagnostic line iff the gate is on. The cheap [connectionActive] gate is
+     * checked BEFORE [build] runs, so the line string is never constructed when it is off. Diagnostic
      * only - it never changes the offload path. Mirrors the Swift Backfiller.emitConnection.
      */
     private inline fun emitConnection(build: () -> String) {
@@ -539,7 +539,7 @@ class Backfiller(
                 }
                 if (v == firstLayout) {
                     firmwareLayout(v)
-                    // Connection test mode: the firmware layout as a compact tagged line. Gated zero-cost.
+                    // Connection diagnostics: the firmware layout as a compact tagged line. Gated zero-cost.
                     // Twin of the Swift Backfiller emit.
                     emitConnection {
                         com.mova.analytics.ConnectionTrace.firmwareLine(
@@ -549,7 +549,7 @@ class Backfiller(
                     }
                 }
             }
-            // SpO2 RE dump (PR #945, reimplemented): while the Connection test mode is on, dump a few FULL
+            // SpO2 RE dump (PR #945, reimplemented): while the connection-diagnostic gate is on, dump a few FULL
             // historical records + their mapped raw SpO2 channels so an offline pass can tell whether the
             // strap banks a COMPUTED SpO2 (a byte tracking the WHOOP app's nightly %) vs only the raw
             // red/IR ADC we already decode. Log-only and bounded per session across chunks ([spo2Dumped],
@@ -749,7 +749,7 @@ class Backfiller(
                 sessionMotionRows += motion
                 sessionSkinTempRows += counts.skinTemp
                 sessionNightKeys.addAll(nights)
-                // Connection test mode: per-chunk offload PROGRESS (running session totals). Gated zero-cost.
+                // Connection diagnostics: per-chunk offload PROGRESS (running session totals). Gated zero-cost.
                 // Twin of the Swift Backfiller emit.
                 emitConnection {
                     "offload progress trim=$trim chunkRows=$rows " +
@@ -793,7 +793,7 @@ class Backfiller(
         if (trim == 0xFFFFFFFFL && !loggedNoCursor) {
             loggedNoCursor = true
             log(noCursorLine(sessionRowsPersisted, continuedAfterRows))
-            // Connection test mode: the no-cursor sentinel as a compact tagged line (gated zero-cost).
+            // Connection diagnostics: the no-cursor sentinel as a compact tagged line (gated zero-cost).
             emitConnection { com.mova.analytics.ConnectionTrace.noCursorLine() }
         }
 

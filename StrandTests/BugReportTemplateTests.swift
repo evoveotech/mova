@@ -1,9 +1,9 @@
 import XCTest
 
-/// Guards the bug_report.yml fields the Test Centre deep-link binds (spec section 5.5). This is a
-/// text-level structural check (we ship no YAML parser in the app target): it asserts the test_profile
-/// dropdown id, the 14 dropdown options, the reworked attach guidance, the importer source options and
-/// the attach checkbox are all present, so a hand-edit can't silently break the prefilled report link.
+/// Guards the bug_report.yml structure the in-app report flow relies on (spec section 5.5). This is a
+/// text-level structural check (we ship no YAML parser in the app target): it asserts the importer source
+/// options, the reworked attach guidance and the attach checkbox are all present, so a hand-edit can't
+/// silently break the report flow.
 final class BugReportTemplateTests: XCTestCase {
 
     private func templateText() -> String {
@@ -12,24 +12,6 @@ final class BugReportTemplateTests: XCTestCase {
         let repoRoot = here.deletingLastPathComponent().deletingLastPathComponent()
         let yml = repoRoot.appendingPathComponent(".github/ISSUE_TEMPLATE/bug_report.yml")
         return (try? String(contentsOf: yml, encoding: .utf8)) ?? ""
-    }
-
-    func testHasTestProfileDropdownWithId() {
-        let t = templateText()
-        XCTAssertTrue(t.contains("id: test_profile"))
-        XCTAssertTrue(t.contains("type: dropdown"))
-    }
-
-    func testTestProfileOptionsCoverAllProfilesPlusEscapes() {
-        let t = templateText()
-        for label in ["Sleep & Rest", "Connection & Sync", "Workouts & GPS",
-                      "Display & Performance", "Import & Data Ingest", "Steps",
-                      "Notifications, Alarm & Wake", "Battery & Charging", "Recovery (Charge)",
-                      "HRV & Autonomic", "Sources, Fusion & Metric Decode",
-                      "Stress & Illness", "Longevity, Cycles & Haptics",
-                      "Log everything", "Not a test-mode bug"] {
-            XCTAssertTrue(t.contains(label), "missing test_profile option: \(label)")
-        }
     }
 
     func testSourceDropdownGainsImporters() {

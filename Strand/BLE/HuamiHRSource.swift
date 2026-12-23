@@ -4,12 +4,12 @@ import CoreBluetooth
 import WhoopProtocol
 import WhoopStore
 
-/// EXPERIMENTAL, ISOLATED live-BLE source for the Huami family — Amazfit / Zepp (incl. the Helio
+/// ISOLATED live-BLE source for the Huami family — Amazfit / Zepp (incl. the Helio
 /// ring/band) and Xiaomi Mi Band.
 ///
-/// "EXPERIMENTAL, HELP US TEST": this is a best-effort, clean-room driver built from PUBLICLY DOCUMENTED
+/// "BEST-EFFORT": this is a best-effort, clean-room driver built from PUBLICLY DOCUMENTED
 /// protocol FACTS (open projects document the Huami GATT layout; we reuse only the facts and wrote our own
-/// code — no GPL/AGPL code copied). It is shipped behind the experimental add-device tier because it can't
+/// code — no GPL/AGPL code copied). It is shipped behind the unlisted add-device tier because it can't
 /// be hardware-verified here. It NEVER fabricates data: if it can't read a real HR it stays at "—".
 ///
 /// WHOOP-FIRST ISOLATION (identical to `StandardHRSource`): this class runs its OWN `CBCentralManager`
@@ -108,7 +108,7 @@ public final class HuamiHRSource: NSObject, ObservableObject {
 
     /// Scan for Huami-family devices. We can't filter by a single service (some advertise the standard
     /// 0x180D, some the Huami 0xFEE0, some neither in the advert), so we scan broadly and keep only the
-    /// ones whose advertised name `ExperimentalBrand` recognises as Amazfit/Zepp/Mi Band.
+    /// ones whose advertised name `UnlistedBrand` recognises as Amazfit/Zepp/Mi Band.
     public func scan() {
         discovered.removeAll()
         seenPeripherals.removeAll()
@@ -257,7 +257,7 @@ extension HuamiHRSource: @preconcurrency CBCentralManagerDelegate {
         let advName = advertisementData[CBAdvertisementDataLocalNameKey] as? String
         let name = advName ?? peripheral.name ?? ""
         // Keep only recognised Amazfit / Zepp / Mi Band devices — a broad scan sees everything nearby.
-        guard let brand = ExperimentalBrand.recognise(name: name),
+        guard let brand = UnlistedBrand.recognise(name: name),
               brand == .amazfit || brand == .miBand else { return }
         let id = peripheral.identifier
         let firstSight = seenPeripherals[id] == nil

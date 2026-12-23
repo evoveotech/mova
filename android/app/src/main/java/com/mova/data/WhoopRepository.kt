@@ -6,20 +6,13 @@ import com.mova.protocol.DroppedRtcEvent
 import com.mova.protocol.RrSourceChannel
 import com.mova.protocol.Whoop5Ecg
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlin.math.roundToInt
 
-/**
- * Decoded streams to persist in one transaction. Android mirror of the Swift `Streams`
- * struct (Packages/WhoopProtocol/Sources/WhoopProtocol/Streams.swift) carrying the rows
- * for a single flush/backfill chunk. All `ts` values are wall-clock unix seconds (Long).
- *
- * The protocol/decoder layer builds one of these (deviceId stamped at insert time, not
- * stored on the per-row sample models , it is supplied to [WhoopRepository.insert]).
- */
+/** The on-device data volume for the debug export's `Volume:` line — raw decoded-stream rows,
+ *  imported daily-metric rows, and workout rows under the strap source. */
+class DataVolume(val dbRows: Int, val importedDays: Int, val workouts: Int)
+
 data class StreamBatch(
     val hr: List<HrRow> = emptyList(),
     val rr: List<RrRow> = emptyList(),
@@ -56,6 +49,7 @@ data class StreamBatch(
      * carried verbatim for a later census. Empty on a WHOOP 4.0 and on the live path. Nothing reads it.
      */
     val v18Aux: List<V18AuxRow> = emptyList(),
+
     /**
      * #547: how many historical records this batch DROPPED because their timestamp was implausible
      * (older than 2023-11 or more than a day ahead of now) , a bad strap clock/flash artefact. A
@@ -377,23 +371,6 @@ data class StepTimestampCoverage(val firstTs: Long?, val lastTs: Long?)
 internal fun newlyInsertedStepTimestamps(timestamps: List<Long>, rowIds: List<Long>): List<Long> =
     timestamps.zip(rowIds).mapNotNull { (ts, id) -> ts.takeIf { id != -1L } }
 
-/** Monotonic event revisions for Test Centre repository-backed readouts. Counts move only after Room
- * reports at least one newly inserted relevant row; duplicate/no-op inserts leave them unchanged. */
-internal data class ReadoutDataRevisions(
-    val sleepSamples: Long = 0,
-    val battery: Long = 0,
-    val steps: Long = 0,
-)
-
-internal fun advanceReadoutDataRevisions(
-    current: ReadoutDataRevisions,
-    inserted: InsertCounts,
-): ReadoutDataRevisions = current.copy(
-    sleepSamples = current.sleepSamples + if (inserted.hr > 0 || inserted.gravity > 0) 1 else 0,
-    battery = current.battery + if (inserted.battery > 0) 1 else 0,
-    steps = current.steps + if (inserted.steps > 0) 1 else 0,
-)
-
 /** Process-local because the cycle cache is process-local too; keyed by device and UTC day. */
 internal class StepDataRevisionIndex {
     private val utcDaySeconds = 86_400L
@@ -501,12 +478,6 @@ class WhoopRepository(
      *  path banks v18 rows, so a plain map is enough. Swift twin: `WhoopStore.v18AuxRowsSincePrune`. */
     private val v18AuxRowsSincePrune = mutableMapOf<String, Int>()
 
-    private val _sleepSampleRevision = MutableStateFlow(0L)
-    val sleepSampleRevision: StateFlow<Long> = _sleepSampleRevision.asStateFlow()
-    private val _batteryRevision = MutableStateFlow(0L)
-    val batteryRevision: StateFlow<Long> = _batteryRevision.asStateFlow()
-    private val readoutRevisionLock = Any()
-    private var readoutRevisions = ReadoutDataRevisions()
     private val stepRevisionIndex = StepDataRevisionIndex()
     /** The per-window witnesses of the analyzeRecent pass, reused while their windows stand still (#2314).
      *  See [StreamWitnessMemo]. */
@@ -589,18 +560,8 @@ class WhoopRepository(
         // In-place R-R edits keep their rowids, so the witness memo learns of them here, once committed.
         result.rrEditSpan?.let { StreamEditJournal.noteEdit("rrInterval", deviceId, it.first, it.last) }
         val counts = result.counts
-        publishReadoutRevisions(counts)
         stepRevisionIndex.record(deviceId, result.insertedStepTimestamps, counts.steps)
         return counts
-    }
-
-    private fun publishReadoutRevisions(inserted: InsertCounts) {
-        synchronized(readoutRevisionLock) {
-            val next = advanceReadoutDataRevisions(readoutRevisions, inserted)
-            readoutRevisions = next
-            if (_sleepSampleRevision.value != next.sleepSamples) _sleepSampleRevision.value = next.sleepSamples
-            if (_batteryRevision.value != next.battery) _batteryRevision.value = next.battery
-        }
     }
 
     /** Bounded process-local cache witness; duplicate rows do not advance because InsertCounts is zero. */
@@ -838,13 +799,7 @@ class WhoopRepository(
     /** Whether [deviceId] has ANY heart-rate row in the window, as a scalar EXISTS rather than a fetched
      *  row. The day-owner resolver's per-candidate-per-day probe; see [WhoopDao.hasHrInWindow]. */
     suspend fun hasHrInWindow(deviceId: String, from: Long, to: Long): Boolean {
-        // Timed HERE rather than at the call site: the steps loop that drives most of these sits inside
-        // `analyzeRecentOnCpu`, which has 210 bytes of JaCoCo ratchet margin and no room for a stopwatch.
-        // See StoreProbeTally. Instrumentation only.
-        val started = System.nanoTime()
-        val present = dao.hasHrInWindow(deviceId, from, to)
-        com.mova.analytics.StoreProbeTally.recordOwnerHr(System.nanoTime() - started)
-        return present
+        return dao.hasHrInWindow(deviceId, from, to)
     }
 
     /** Per-day (device + window) gravity fingerprint as (count, newestTs) for the steps-calibration
@@ -855,12 +810,9 @@ class WhoopRepository(
      *  the steps loop asks for sixty days every pass, and the pair is persisted with the motion fold, so
      *  the value itself stays the content-derived (count, newestTs). */
     suspend fun gravityFingerprintWindow(deviceId: String, from: Long, to: Long): Pair<Int, Long> {
-        // Timed here for the same budget reason as [hasHrInWindow]; see StoreProbeTally.
-        val started = System.nanoTime()
         val witness = memoizedWitness(StreamWitnessMemo.Kind.GRAVITY, deviceId, from, to) {
             dao.gravityWitnessInWindow(deviceId, from, to)
         }
-        com.mova.analytics.StoreProbeTally.recordGravityFp(System.nanoTime() - started)
         return witness.c to witness.m
     }
 
@@ -2049,22 +2001,14 @@ class WhoopRepository(
     fun computedSourceIds(activeDeviceId: String): List<String> = computedSourceIdsFor(activeDeviceId)
 
     /**
-     * CAPTURE-D (#797): the on-device DATA VOLUME read FRESH from the store (never the reactive dashboard
-     * caches), for the Display & Performance test mode's `dataVolume` line. Kotlin twin of the Swift
-     * Repository.dataVolumeSnapshot:
-     *   - dbRows = the raw decoded-stream footprint (HR + RR + events + the biometric streams), the dominant cost;
-     *   - importedDays = imported daily-metric rows under [strapDeviceId] (the #799 import surface);
-     *   - workouts = recorded/detected workout-row count under [strapDeviceId];
-     *   - lastRenderRows = the size of the merged DAILY set the dashboard renders: the union of distinct days
-     *     across the three daily sources (imported strap + on-device computed + Apple), the read-set whose
-     *     size drives post-import list/chart lag.
-     * [strapDeviceId] is the registry's ACTIVE strap id (SPINE / #814), so it reads the right source, not the
-     * hardcoded legacy id. Pure store reads: no merge, no scoring, nothing reactive mutates, so calling it
-     * never perturbs the screens it measures. Best-effort: a read failure contributes 0 rather than throwing.
+     * The on-device data volume read fresh from the store (never the reactive dashboard caches), for the
+     * debug export's `Volume:` line. [strapDeviceId] is the registry's ACTIVE strap id (SPINE / #814), so
+     * it reads the right source, not the hardcoded legacy id. Pure store reads: no merge, no scoring,
+     * nothing reactive mutates. Best-effort: a read failure contributes 0 rather than throwing.
      */
     suspend fun dataVolumeSnapshot(
         strapDeviceId: String = WHOOP_SOURCE,
-    ): com.mova.analytics.DataVolume {
+    ): DataVolume {
         val dbRows = runCatching {
             dao.countHr() + dao.countRr() + dao.countEvents() + dao.countSpo2() +
                 dao.countSkinTemp() + dao.countSteps() + dao.countResp() + dao.countGravity()
@@ -2073,53 +2017,9 @@ class WhoopRepository(
         val workouts = runCatching {
             dao.workouts(strapDeviceId, 0L, 4_102_444_800L, 1_000_000)
         }.getOrDefault(emptyList())
-        // The merged daily read-set the dashboard renders over: union of distinct days across the three
-        // daily sources. Mirrors the Swift renderDays union.
-        val computed = runCatching { dao.days(computedDeviceId(strapDeviceId)) }.getOrDefault(emptyList())
-        val apple = runCatching { dao.days(APPLE_HEALTH_SOURCE) }.getOrDefault(emptyList())
-        val renderDays = HashSet<String>()
-        for (m in imported) renderDays.add(m.day)
-        for (m in computed) renderDays.add(m.day)
-        for (m in apple) renderDays.add(m.day)
-        return com.mova.analytics.DataVolume(
-            dbRows = dbRows,
-            importedDays = imported.size,
-            workouts = workouts.size,
-            lastRenderRows = renderDays.size,
-        )
+        return DataVolume(dbRows = dbRows, importedDays = imported.size, workouts = workouts.size)
     }
 
-    /**
-     * #1002: per-table row counts for meta.json's storage block, read via the store (the same COUNTs
-     * [dataVolumeSnapshot] sums), so a Test Centre export shows the REAL on-device footprint instead of
-     * the Phase-1 zeros. Keys mirror the Swift probe (TestCentreReport.storageProbe) so a maintainer
-     * reads the same map from either platform. Best-effort: a read failure returns empty (the caller's
-     * zeroed fallback stays an honest "unreadable"), never a fabricated figure.
-     *
-     * THE KEY SET IS A CROSS-PLATFORM CONTRACT. Apple pins it in `WhoopStoreTests.ReadTests`
-     * (`testStorageRowCountsNamesEveryAccumulatingTable`) against this exact list, so adding a table
-     * there fails loudly until both sides agree. There is no equivalent pin on this side: these counts
-     * need a DAO, and the JVM unit tests have no in-memory Room, so a key added HERE and not there goes
-     * unnoticed. Add it to `WhoopStore.rawTableKeys` in the same change - the Apple probe reads that list
-     * for both its total and its breakdown, so a table missing from it is invisible in the footprint,
-     * which is how ppgWaveform - the only blob table, and the one a row-count model misprices worst -
-     * stayed unreported on Apple until #1911 asked which table was large.
-     */
-    suspend fun storageRowCounts(): Map<String, Int> = runCatching {
-        mapOf(
-            "hr" to dao.countHr(), "rr" to dao.countRr(), "events" to dao.countEvents(),
-            "battery" to dao.countBattery(), "spo2" to dao.countSpo2(),
-            "skinTemp" to dao.countSkinTemp(), "steps" to dao.countSteps(),
-            "resp" to dao.countResp(), "gravity" to dao.countGravity(),
-            // The rest of the accumulating decoded raw streams, so the Test-Centre footprint counts ALL of
-            // them (keep in sync with Swift storageStats / TimestampHeal's raw-table list). ppgHr/ppgWaveform
-            // /v18Aux can each be large.
-            "ppgHr" to dao.countPpgHr(), "sleepState" to dao.countSleepState(),
-            "ppgWaveform" to dao.countPpgWaveform(),
-            "ecgWaveform" to dao.countEcgWaveform(),
-            "v18Aux" to dao.countV18Aux(),
-        )
-    }.getOrDefault(emptyMap())
 
     /**
      * All cached daily metrics for [deviceId], oldest first, MERGED with the on-device
@@ -2146,6 +2046,7 @@ class WhoopRepository(
             activityFile,
         )
     }
+
 
     /**
      * Union ([unionByDay]) of one daily flow per source id, emitting whenever any source changes. For the
@@ -2516,7 +2417,6 @@ class WhoopRepository(
      *  Swift twin: `WhoopStore.insertHrSamples`. */
     suspend fun insertHr(rows: List<HrSample>): List<Long> {
         val ids = dao.insertHr(rows)
-        publishReadoutRevisions(InsertCounts(hr = ids.countInserted()))
         return ids
     }
 

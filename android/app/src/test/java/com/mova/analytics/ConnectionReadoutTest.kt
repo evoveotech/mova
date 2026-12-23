@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The Connection & Sync line formatters + readout parsers (Test Centre). Pure JVM - no Robolectric, no
+ * The Connection & Sync line formatters + readout parsers. Pure JVM - no Robolectric, no
  * Mockito/MockK, no BLE - so fixtures pin the exact line shapes the Kotlin and Swift emitters share.
  * Twin of the Swift ConnectionTraceTests / ConnectionReadoutTests.
  */

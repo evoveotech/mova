@@ -97,31 +97,6 @@ final class AlarmWakeTimeLabellingTests: XCTestCase {
                       "the disclosure must be gated on an override existing, and name the real next fire")
     }
 
-    /// No countdown, and no hero alarm figure, for an alarm that will not arm.
-    ///
-    /// A WHOOP 5/MG arms its firmware alarm only with Experimental on, and on macOS there is no fallback
-    /// either: `scheduleSmartAlarmBackupNotification` is `#if os(iOS)` with no `#else`, so in that state
-    /// nothing happens at the chosen time at all. "Alarm in 18 hours" sitting above the card's own line
-    /// admitting the strap is NOT armed is the #864 honesty bug reappearing one row from its fix. Both
-    /// readouts share one gate so neither can be added back without the other.
-    func testNoCountdownOrHeroAlarmWhenTheStrapWillNotArm() throws {
-        let src = try Self.alarmViewSource()
-        XCTAssertTrue(src.contains("private var strapAlarmWillArm: Bool {"),
-                      "the arm condition must be named once, not spelled out at each call site")
-        // Every readout resolves through one funnel, and the funnel carries the gate. Counting gated call
-        // sites was the weaker test and it passed while `nextStrapAlarmLabel` went ungated: it resolved
-        // the alarm by itself, so the wind-down card still promised a buzz a 5/MG would never give.
-        XCTAssertEqual(src.components(separatedBy: "AppModel.nextSmartAlarmDate(").count - 1, 1,
-                       "exactly one resolver call: every alarm readout must come through nextStrapAlarm")
-        guard let funnel = src.range(of: "private func nextStrapAlarm(from now: Date = Date()) -> Date? {") else {
-            return XCTFail("nextStrapAlarm funnel not found")
-        }
-        let after = src[funnel.upperBound...]
-        let close = try XCTUnwrap(after.range(of: "\n    }"), "nextStrapAlarm's closing brace not found")
-        let body = String(after[..<close.lowerBound])
-        XCTAssertTrue(body.contains("guard behavior.smartAlarmEnabled, strapAlarmWillArm else"),
-                      "the funnel is where the gate belongs, so no readout can skip it")
-    }
 
     /// The hero is the first figure on the screen and it must not call the reminder's input "Wake".
     ///

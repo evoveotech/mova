@@ -42,7 +42,7 @@ object SleepReadout {
 }
 
 /**
- * Pure values for the Recovery (Charge) and HRV live-readout panels (Test Centre Group G). Kotlin twin of
+ * Pure values for the Recovery (Charge) and HRV readouts. Kotlin twin of
  * the Swift TestReadout. Each parses the tagged log tail the Recovery / HRV emitters write, so the panel
  * reflects exactly the last Charge breakdown or HRV computation. No state, no IO, no em-dashes.
  */

@@ -19,7 +19,7 @@ final class StressPersonalBaselineSurfaceTests: XCTestCase {
         let liquidToday = try source("Strand/Liquid/LiquidTodayView.swift")
 
         XCTAssertNotNil(detail.range(
-            of: #"DaytimeStressMode\.selected\([\s\S]*?personalBaseline:\s*PuffinExperiment\.stressPersonalBaselineEnabled"#,
+            of: #"DaytimeStressMode\.selected\([\s\S]*?personalBaseline:\s*PuffinFlags\.stressPersonalBaselineEnabled"#,
             options: .regularExpression
         ))
         XCTAssertNotNil(detail.range(
@@ -30,7 +30,7 @@ final class StressPersonalBaselineSurfaceTests: XCTestCase {
         XCTAssertTrue(producer.contains("tzOffsetSeconds: tz, mode: mode,"))
         for body in [today, liquidToday] {
             XCTAssertTrue(body.contains(
-                "personalBaseline: PuffinExperiment.stressPersonalBaselineEnabled"
+                "personalBaseline: PuffinFlags.stressPersonalBaselineEnabled"
             ))
         }
         // A slot per lens, not one slot that compares the lens: comparing made the two surfaces evict

@@ -133,26 +133,6 @@ final class RecoveryOptionalBaselineUsableTests: XCTestCase {
         }
     }
 
-    func testRespirationTraceUsesExactlyTheScoredTerms() {
-        for status in statuses {
-            let base = optionalBaselineFixture(16, 2, status)
-            for value in respiratoryValues {
-                let actual = RecoveryScorer.recoveryTrace(hrv: 55, rhr: 58, resp: value,
-                    hrvBaseline: hrv, rhrBaseline: rhr, respBaseline: base,
-                    sleepPerf: 0.85, skinTempDev: 0.2)
-                let expected = RecoveryScorer.recoveryTrace(hrv: 55, rhr: 58, resp: value,
-                    hrvBaseline: hrv, rhrBaseline: rhr, respBaseline: base.usable ? base : nil,
-                    sleepPerf: 0.85, skinTempDev: 0.2)
-                XCTAssertEqual(actual.score?.bitPattern, expected.score?.bitPattern)
-                XCTAssertEqual(actual.trace, expected.trace)
-                XCTAssertEqual(actual.trace.contains { $0.hasPrefix("charge term resp ") }, base.usable && value != nil)
-                XCTAssertEqual(actual.trace.contains { $0.hasPrefix("charge baseline resp ") }, base.usable)
-                XCTAssertEqual(actual.trace.contains { $0.hasPrefix("charge nilTerm dropped=") && $0.contains("resp") },
-                               !base.usable || value == nil)
-            }
-        }
-    }
-
     func testDominantHrvColdStartStillRefusesEveryOptionalState() {
         for status in [BaselineStatus.calibrating, .stale] {
             let coldHrv = optionalBaselineFixture(50, 8, status)
@@ -163,11 +143,6 @@ final class RecoveryOptionalBaselineUsableTests: XCTestCase {
                     effortBaseline: optionalBaselineFixture(45, 10, optionalStatus), priorDayEffort: 60))
                 XCTAssertTrue(RecoveryScorer.chargeDrivers(hrv: 55, rhr: 58, resp: 14,
                     hrvBaseline: coldHrv, rhrBaseline: rhr, respBaseline: base, sleepPerf: 0.85).isEmpty)
-                let trace = RecoveryScorer.recoveryTrace(hrv: 55, rhr: 58, resp: 14,
-                    hrvBaseline: coldHrv, rhrBaseline: rhr, respBaseline: base, sleepPerf: 0.85)
-                XCTAssertNil(trace.score)
-                XCTAssertEqual(trace.trace.count, 1)
-                XCTAssertTrue(trace.trace.first?.contains("hrvBaselineNotUsable") ?? false)
             }
         }
     }

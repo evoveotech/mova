@@ -50,13 +50,48 @@ struct MOVAWidgetView: View {
         case .accessoryRectangular:
             rectangular
         case .systemLarge:
-            large
+            if snap.updated == .distantPast {
+                needsPublishBody
+            } else {
+                large
+            }
         case .systemMedium:
-            medium
+            if snap.updated == .distantPast {
+                needsPublishBody
+            } else {
+                medium
+            }
         default:
             // systemSmall (and any future compact family)
-            small
+            if snap.updated == .distantPast {
+                needsPublishBody
+            } else {
+                small
+            }
         }
+    }
+
+    /// Home-screen state for an entry the app has never published (`updated == .distantPast` is
+    /// `.unavailable`'s never-published sentinel). Three dead rings read as a broken widget to a user
+    /// whose app is full of data, so the space instead carries the one honest instruction that helps:
+    /// "open MOVA" when the shared App Group opened and nothing has been shared yet (a first-run
+    /// publish fixes itself), or a plain "can't reach" when the group did not survive re-signing and
+    /// no publish can ever arrive on this install.
+    private var needsPublishBody: some View {
+        VStack(spacing: 6) {
+            headerRow
+            Spacer(minLength: 0)
+            Text(WidgetSnapshot.groupProvisioned
+                 ? "Open MOVA once — your scores will appear here."
+                 : "This widget can't reach MOVA on this install — reinstall the app to use widgets.")
+                .font(.caption)
+                .foregroundStyle(StrandPalette.textSecondary)
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity)
+            Spacer(minLength: 0)
+        }
+        .padding(10)
     }
 
     // MARK: - Colours (match Today's GlowRing domain constants)

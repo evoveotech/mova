@@ -50,13 +50,9 @@ final class Collector {
     private let policy: CollectorPolicy
     /// Research toggle. When false (DEFAULT) no raw frames are persisted at all — the app is
     /// decoded-only. Injected for tests; backed by UserDefaults in the production init site.
-    private let enableRawCapture: Bool
     private let now: () -> Int
     /// The standard-HR host-received lines, summarised — see `LivePersistTrace.StandardHRHostReceivedTrace`.
     private var hostReceived = LivePersistTrace.StandardHRHostReceivedTrace()
-    /// Whether the per-sample readout is wanted: the app wires this to the Test Centre's HRV and Connection
-    /// modes, and tests set it directly. Read once per sample, a Bool through a closure.
-    var hostReceivedDetail: () -> Bool = { false }
     private let monotonic: () -> TimeInterval
 
     /// Set once the GET_CLOCK correlation lands (E1). Until then, frames buffer un-persisted.
@@ -65,10 +61,6 @@ final class Collector {
     /// parses the puffin envelope (records sit at +4 offsets). Set by BLEManager.configureCollector‐
     /// Family alongside an identity clockRef — 5/MG live timestamps are already real-unix seconds.
     var family: DeviceFamily = .whoop4
-    /// On-demand bounded raw-capture window. ORs into the raw-persist gate so a "capture
-    /// activity sample" action can persist raw even when `enableRawCapture` is off. The window's
-    /// monotonic deadline auto-expires so a missed stop callback can't leak raw forever.
-    private var rawCapture = RawCaptureWindow()
     /// #47: buffer the (raw frame, pre-parsed) pair. The raw bytes are still needed for the raw-capture
     /// outbox; the parse is the one the BLE seam already did, so `flush` doesn't re-decode the batch.
     private var buffer: [(frame: [UInt8], parsed: ParsedFrame)] = []
@@ -123,13 +115,11 @@ final class Collector {
 
     init(store: StoreWriting, deviceId: String,
          policy: CollectorPolicy = .default,
-         enableRawCapture: Bool = false,
          log: ((String) -> Void)? = nil,
          onBanked: ((BankedCounts) -> Void)? = nil,
          now: @escaping () -> Int = { Int(Date().timeIntervalSince1970) },
          monotonic: @escaping () -> TimeInterval = { Date().timeIntervalSinceReferenceDate }) {
         self.store = store; self.deviceId = deviceId; self.policy = policy
-        self.enableRawCapture = enableRawCapture
         self.log = log
         self.onBanked = onBanked
         self.now = now; self.monotonic = monotonic
@@ -203,7 +193,6 @@ final class Collector {
         assert(parsed == parseFrame(frame, family: family),
                "Collector.ingest: threaded ParsedFrame != fresh parse (#47 parse-once invariant)")
         #endif
-        recordGroundTruthImu(frame)
         buffer.append((frame, parsed))
         // Pre-clock only: bound memory if GET_CLOCK never lands while data keeps flowing.
         // Drop OLDEST beyond the cap (keep most recent). Post-clock this branch is skipped —
@@ -269,17 +258,6 @@ final class Collector {
         // Reset only after a successful insert so the interval trigger keeps firing if
         // inserts fail (batchStartedAt must NOT advance on a failed drain).
         batchStartedAt = monotonic()
-        // RAW SECOND (transient outbox), only when the research toggle is ON. Default OFF →
-        // decoded-only, no raw is stored. Failure is non-fatal — decoded is already durable.
-        guard enableRawCapture || rawCapture.isActive(at: monotonic()) else { return }
-        let wall = now()
-        let tsValues = streams.hr.map(\.ts) + streams.rr.map(\.ts)
-            + streams.events.map(\.ts) + streams.battery.map(\.ts)
-        let meta = RawBatchMeta(
-            batchId: UUID().uuidString, deviceId: deviceId, clockRef: ref, capturedAt: wall,
-            startTs: tsValues.min() ?? wall, endTs: tsValues.max() ?? wall,
-            frameCount: frames.count, byteSize: frames.reduce(0) { $0 + $1.count })
-        try? await store.enqueueRawBatch(meta, frames: frames)
     }
 
     // MARK: - Standard 0x2A37 HR/RR (continuous recording)
@@ -302,14 +280,12 @@ final class Collector {
                 fromHR: hr, rr: [], contact: contact, at: ts
             ).events)
         }
-        // One line a minute, not one a second: a refusal is written at once, the routine ones are counted, and
-        // the full per-sample readout comes back while a Test Centre mode is on (`hostReceivedDetail`).
+        // One line a minute, not one a second: a refusal is written at once, the routine ones are counted.
         for line in hostReceived.record(
             .init(hostUnixSeconds: ts,
                   acceptedHRRows: acceptedHR, acceptedRRRows: acceptedRR.count,
                   rejectedHRRows: 1 - acceptedHR, rejectedRRRows: rr.count - acceptedRR.count,
-                  pendingHRRows: stdHR.count, pendingRRRows: stdRR.count),
-            detailed: hostReceivedDetail()) {
+                  pendingHRRows: stdHR.count, pendingRRRows: stdRR.count)) {
             log?(line)
         }
         if stdHR.count + stdRR.count + stdContact.count >= 30 {
@@ -374,23 +350,4 @@ final class Collector {
         }
     }
 
-    // MARK: - On-demand raw capture
-
-    /// Open a bounded raw-capture window so the next flushes persist raw even with the global
-    /// research toggle off. Auto-expires at the (clamped) monotonic deadline.
-    func beginRawCapture(seconds: TimeInterval) {
-        rawCapture.open(at: monotonic(), duration: seconds)
-    }
-
-    private func recordGroundTruthImu(_ frame: [UInt8]) {
-        _ = ImuSessionFileStore.shared.append(deviceId: deviceId, frame: frame,
-            receivedAtMs: Int64(Date().timeIntervalSince1970 * 1_000))
-    }
-
-    /// Flush WHILE the window is still active so the just-captured frames get persisted as raw,
-    /// THEN close the window.
-    func endRawCapture() async {
-        await flush()
-        rawCapture.close()
-    }
 }

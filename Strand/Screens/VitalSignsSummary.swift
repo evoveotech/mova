@@ -181,7 +181,7 @@ enum BodyVitalSigns {
         // and both ship behind this one default-off toggle, never as `spo2Pct` (CLAUDE.md derived-
         // biosignal rule). Built into VitalPoints so the tile + sparkline + `latest()` resolve it the
         // same way.
-        let spo2CandidateOn = PuffinExperiment.spo2CandidateDisplayEnabled && !spo2CandidateByDay.isEmpty
+        let spo2CandidateOn = PuffinFlags.spo2CandidateDisplayEnabled && !spo2CandidateByDay.isEmpty
         let spo2CandidatePoints: [VitalPoint] = spo2CandidateOn
             ? spo2CandidateByDay.map { (day, value) in
                 VitalPoint(day: day, value: value, source: .movaComputed)
@@ -346,7 +346,7 @@ enum BodyVitalSigns {
                 // and the parity contract is the relationship between the two tiles, not the row.
                 missingCaption: spo2IsCandidate
                     ? String(localized: "strap estimate (unverified)")
-                    : (PuffinExperiment.spo2CandidateDisplayEnabled && spo2Row == nil
+                    : (PuffinFlags.spo2CandidateDisplayEnabled && spo2Row == nil
                        ? String(localized: "toggle ON · no estimate yet")
                        : (spo2rawRow != nil
                           ? String(localized: "Raw counts only — needs an import")

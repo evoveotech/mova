@@ -9,7 +9,7 @@ import XCTest
 ///    promptly on the first call of a connection (post-bond / CLIENT_HELLO-ack) and after a disconnect
 ///    re-seed.
 ///
-/// 2. `whoop5EmptyHistoryBackfillInterval` — a 5/MG whose history offload is known-empty (experimental on
+/// 2. `whoop5EmptyHistoryBackfillInterval` — a 5/MG whose history offload is known-empty (limited on
 ///    5.0) is stretched to the 45-min low-battery floor regardless of battery %, so the 15-min periodic
 ///    kick stops holding the link ~60 s for zero data. Engages after the tracker's 2-empty threshold
 ///    (one cycle earlier than the BackfillPolicy 3-empty backoff) and stacks with it.

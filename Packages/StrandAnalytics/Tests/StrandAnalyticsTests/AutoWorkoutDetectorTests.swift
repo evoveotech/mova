@@ -128,38 +128,14 @@ final class AutoWorkoutDetectorTests: XCTestCase {
         XCTAssertEqual(AutoWorkoutDetector.detect(hr: hr, restingBpm: nil).count, 1)
     }
 
-    func testTenMinuteShadowPolicyBoundary() {
-        let start = 10_000_000
-        let below = elapsedSpan(start, 10 * 60 - 1, 120)
-        let exact = elapsedSpan(start, 10 * 60, 120)
-
-        XCTAssertTrue(AutoWorkoutDetector.detect(
-            hr: below, restingBpm: 60, minimumSustainedMinutes: 10.0).isEmpty)
-        XCTAssertEqual(AutoWorkoutDetector.detect(
-            hr: exact, restingBpm: 60, minimumSustainedMinutes: 10.0).count, 1)
-        // The same exact ten-minute span must not change the published 12-minute result.
-        XCTAssertTrue(AutoWorkoutDetector.detect(hr: exact, restingBpm: 60).isEmpty)
-    }
-
     func testPublishedDefaultRemainsTwelveMinutes() {
         let start = 10_500_000
         let below = elapsedSpan(start, 12 * 60 - 1, 120)
         let exact = elapsedSpan(start, 12 * 60, 120)
 
         XCTAssertEqual(AutoWorkoutDetector.minSustainedMin, 12.0)
-        XCTAssertEqual(AutoWorkoutDetector.shadowSustainedMinutes, [10.0, 15.0])
         XCTAssertTrue(AutoWorkoutDetector.detect(hr: below, restingBpm: 60).isEmpty)
         XCTAssertEqual(AutoWorkoutDetector.detect(hr: exact, restingBpm: 60).count, 1)
     }
 
-    func testFifteenMinuteShadowPolicyBoundary() {
-        let start = 11_000_000
-        let below = elapsedSpan(start, 15 * 60 - 1, 120)
-        let exact = elapsedSpan(start, 15 * 60, 120)
-
-        XCTAssertTrue(AutoWorkoutDetector.detect(
-            hr: below, restingBpm: 60, minimumSustainedMinutes: 15.0).isEmpty)
-        XCTAssertEqual(AutoWorkoutDetector.detect(
-            hr: exact, restingBpm: 60, minimumSustainedMinutes: 15.0).count, 1)
-    }
 }

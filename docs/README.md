@@ -33,7 +33,7 @@ Choose a current guide below. For downloads and a product overview, start with t
 | Protocol entry and detailed topic map | [Protocol](PROTOCOL.md) |
 | Capture data or investigate a new command | [Raw capture](RAW_DATA_CAPTURE.md), [BLE reverse engineering](BLE_REVERSE_ENGINEERING.md) |
 | WHOOP 5/MG deep data and optical investigation | [Deep data](WHOOP5_DEEP_DATA.md), [optical experiment](WHOOP5_OPTICAL_EXPERIMENT.md) |
-| Experimental Oura observations | [Oura protocol](OURA_PROTOCOL.md) |
+| Oura ring observations | [Oura protocol](OURA_PROTOCOL.md) |
 | User-owned one-way export format | [Push protocol](PUSH_PROTOCOL.md) |
 
 The [protocol index](PROTOCOL.md) links the individual transport, sensor, configuration, alarm,

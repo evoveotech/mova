@@ -110,7 +110,7 @@ public final class LiveState: ObservableObject {
     /// battery cadence, and the gauge always gets the last word.
     ///
     /// It gets the last word only because nothing else repeats, which is a real constraint rather than an
-    /// observation (#1935). The pack record reaches this platform LOG-ONLY (`FrameRouter`, Test Centre
+    /// observation (#1935). The pack record reaches this platform LOG-ONLY (`FrameRouter` diagnostics,
     /// gated) and writes nothing here. Android learned the same rule the hard way: its pushed pack-info
     /// event (109) once wrote `charging = true` on pack PRESENCE every couple of minutes, outran the
     /// gauge, and held a flat pack at "charging" for its whole attachment. An EDGE may set this flag
@@ -182,38 +182,6 @@ public final class LiveState: ObservableObject {
     /// already spans a couple of days, plenty to fit a discharge slope against.
     static let maxBatterySamples = 400
 
-    // MARK: - Sleep & Rest test-mode live readout (Group E)
-
-    /// Rolling buffer of recent live HR samples, banked ONLY while the Sleep test mode is active so the
-    /// Test Centre readout can show live HR density (samples/min) the detector sees. Appended via
-    /// `recordSleepLiveSample` from the central live-HR ingest; empty (no work, no allocation) when the
-    /// mode is off. Capped + bounded; cleared on disconnect with the rest of the live biometrics.
-    @Published public private(set) var recentHrSamples: [HRSample] = []
-    /// Rolling buffer of recent live gravity samples, banked ONLY while the Sleep test mode is active so
-    /// the readout can show live gravity coverage. The twin of `recentHrSamples`.
-    @Published public private(set) var recentGravitySamples: [GravitySample] = []
-    /// Cap on each live-readout buffer. ~30 min of 1 Hz live HR is plenty to read a density/coverage
-    /// snapshot; bounded so an active test mode can never grow it without limit.
-    static let maxSleepReadoutSamples = 2000
-
-    /// Bank one live HR sample for the Sleep readout. Side-effect-only; the caller already gated on
-    /// `TestCentre.active(.sleep)`, so this does NO work when the mode is off (it is simply not called).
-    public func recordSleepLiveHr(ts: Int, bpm: Int) {
-        recentHrSamples.append(HRSample(ts: ts, bpm: bpm))
-        if recentHrSamples.count > Self.maxSleepReadoutSamples {
-            recentHrSamples.removeFirst(recentHrSamples.count - Self.maxSleepReadoutSamples)
-        }
-    }
-
-    /// Bank live gravity samples for the Sleep readout. Caller-gated on `TestCentre.active(.sleep)`.
-    public func recordSleepLiveGravity(_ samples: [GravitySample]) {
-        guard !samples.isEmpty else { return }
-        recentGravitySamples.append(contentsOf: samples)
-        if recentGravitySamples.count > Self.maxSleepReadoutSamples {
-            recentGravitySamples.removeFirst(recentGravitySamples.count - Self.maxSleepReadoutSamples)
-        }
-    }
-
     /// The strap's typical full-charge life in hours, chosen by generation, used as the cold-start
     /// fallback before enough of the user's own discharge is banked. The today lane / coordinator sets
     /// this from the connected `WhoopModel` (WHOOP 4.0 vs 5.0/MG); it defaults to the WHOOP 4.0 figure so
@@ -226,39 +194,11 @@ public final class LiveState: ObservableObject {
         BatteryEstimator.estimate(samples: batterySamples, ratedHours: batteryRatedHours)
     }
 
-    /// The discharge-run / fitted-slope / gate trace for the banked SoC series (#713, Test Centre Battery
-    /// mode). Pure: delegates to BatteryEstimator.estimateTrace, which returns the SAME Estimate as
-    /// batteryEstimate plus the trace lines, so reading this never changes any displayed number.
-    public var batteryEstimateTraceLines: [String] {
-        BatteryEstimator.estimateTrace(samples: batterySamples, ratedHours: batteryRatedHours).trace
-    }
-
-    /// Emit the discharge-run / slope / gate trace once, tagged .battery, when the Battery test mode is on.
-    /// The readout / Today lane calls this on each refresh; it is a no-op (zero cost) when the mode is off.
-    public func emitBatteryTrace() {
-        guard TestCentre.active(.battery) else { return }
-        for line in batteryEstimateTraceLines { append(log: line, domain: .battery) }
-    }
-
-    /// Resolve one of the Battery mode's liveReadout ids ("currentSoc" / "estimateDaysLeft" /
-    /// "slopeSource") to a short display string the Test Centre Battery panel binds to. Returns "--" when
-    /// there is no estimate yet or the id is unknown. Reads the SAME values the Today badge shows, so the
-    /// readout never diverges from the headline number.
-    public func batteryReadout(_ id: String) -> String {
-        guard let e = batteryEstimate else { return "--" }
-        switch id {
-        case "currentSoc":       return "\(Int(e.currentSoc.rounded()))%"
-        case "estimateDaysLeft": return BatteryEstimator.label(hours: e.remainingHours)
-        case "slopeSource":      return e.source.rawValue
-        default:                 return "--"
-        }
-    }
-
     // MARK: - Strap clock-drift snapshot (universal export self-diagnostic, RTC cluster #531/#767/#804/#812)
 
     /// The strap's last-decoded banked-record window + firmware layout, banked from the GET_DATA_RANGE reply
     /// and the offload's hist_version. It is what the export assembler turns into the UNIVERSAL clock-drift
-    /// line that rides EVERY Test Centre export (UniversalTrace.clockDriftLine), so a clock-broken strap
+    /// line that rides every support export (UniversalTrace.clockDriftLine), so a clock-broken strap
     /// self-diagnoses on a Sleep / Battery / any-mode report, not only when the Connection mode is on. Set
     /// unconditionally (it is observability, not gated) and cleared on disconnect so a stale window can't
     /// outlive the link. nil until the strap first reports its range this session.
@@ -275,42 +215,6 @@ public final class LiveState: ObservableObject {
     // MARK: - R-R transport snapshot (#2117)
 
     /// What this device has banked versus what its unit policy can actually score.
-    ///
-    /// Banked here for the same reason `strapRange` is: the export assembler turns it into a UNIVERSAL
-    /// line that rides EVERY Test Centre report, so a wearer whose HRV went blank self-diagnoses without
-    /// having known to turn a mode on. Observability only, never gated, and cleared on disconnect so a
-    /// stale answer cannot outlive the link. nil until resolved for this session.
-    ///
-    /// The judgement lives in `UniversalTrace.rrTransportLine`, not here. This carries facts.
-    public struct RRTransport: Equatable, Sendable {
-        public var strictWhoop5: Bool
-        public var firstRecordedUnix: Int?
-        public var firstScorableUnix: Int?
-        public init(strictWhoop5: Bool, firstRecordedUnix: Int?, firstScorableUnix: Int?) {
-            self.strictWhoop5 = strictWhoop5
-            self.firstRecordedUnix = firstRecordedUnix
-            self.firstScorableUnix = firstScorableUnix
-        }
-    }
-    @Published public private(set) var rrTransport: RRTransport?
-
-    /// Bank the device's R-R transport facts. Two indexed MINs at the call site, so this is cheap enough
-    /// to refresh on connect rather than being cached across links.
-    public func setRRTransport(strictWhoop5: Bool, firstRecordedUnix: Int?, firstScorableUnix: Int?) {
-        rrTransport = RRTransport(strictWhoop5: strictWhoop5, firstRecordedUnix: firstRecordedUnix,
-                                  firstScorableUnix: firstScorableUnix)
-    }
-
-    /// Clear the banked facts. Deliberately NOT called from `clearBiometrics` the way `clearStrapRange`
-    /// is, because the two describe different things: a strap range is the STRAP's own clock, which must
-    /// not outlive the link that reported it, while these describe what OUR database holds, which stays
-    /// true after a disconnect.
-    ///
-    /// That difference decides whether the line is present when it is wanted. The wearer this exists for
-    /// is the one who notices a blank HRV, opens Test Centre and exports, and the strap is quite possibly
-    /// not connected by then. Clearing on disconnect would drop the line from precisely that export.
-    /// Re-read on each connect, so a newly banked history is picked up.
-    public func clearRRTransport() { rrTransport = nil }
 
     /// Bank the strap's reported banked-record window (from GET_DATA_RANGE). Additive observability: the
     /// universal clock-drift export line reads this. `oldest` keeps the previously-known value when this
@@ -342,7 +246,7 @@ public final class LiveState: ObservableObject {
     @Published public var lastEvent: String? = nil
     /// #987: unix of the most recent strap frame FrameRouter routed. Deliberately NOT @Published - the
     /// raw flood arrives per-notification and a published write per frame would re-render every observer
-    /// at frame rate (the exact churn the lastFrameType change-guard exists to avoid). The Test Centre
+    /// at frame rate (the exact churn the lastFrameType change-guard exists to avoid). The diagnostics
     /// Connection readout reads it on its own render cadence, which is plenty for a freshness label.
     /// Cleared with the other live readouts in clearBiometrics so it can't outlive the link.
     public private(set) var lastFrameAtUnix: Int?
@@ -369,27 +273,6 @@ public final class LiveState: ObservableObject {
     /// SET_ADVERTISING_NAME_HARVARD ack, or a local validation message from BLEManager.renameStrap.
     /// Surfaced under the rename field; overwritten by the next attempt.
     @Published public var renameStatus: String? = nil
-    /// #592: the read-only extended-battery probe result (raw hex + payload triage + capture diff), or a
-    /// `" waiting"` sentinel while a probe is in flight; nil otherwise. Drives the Devices result dialog so
-    /// a capture is readable/copyable without a full log export. BLEManager writes it; cleared on disconnect
-    /// and on dialog dismiss. Twin of the Android StateFlow LiveState/WhoopBleClient.extendedBatteryProbe.
-    @Published public var extendedBatteryProbe: String? = nil
-
-    /// #690: the body-location probe result (or the waiting sentinel), shown + copied in the Devices dialog.
-    /// Cleared on disconnect and on dialog dismiss. Twin of the Android WhoopBleClient.bodyLocationProbe flow.
-    @Published public var bodyLocationProbe: String? = nil
-
-    /// #761: the READ-ONLY feature-flag enumeration report — the flag NAMES the strap's own firmware lists
-    /// (`START_FF_KEY_EXCHANGE`/`SEND_NEXT_FF`), or the waiting sentinel while the walk runs. Nothing is
-    /// written to the strap to produce it. Cleared on disconnect and on dialog dismiss. Twin of the Android
-    /// WhoopBleClient.featureFlagProbe flow.
-    @Published public var featureFlagProbe: String? = nil
-
-    /// The WHOOP MG ECG ("Labrador") probe result (or the waiting sentinel), shown + copied in the Devices
-    /// dialog. Cleared on disconnect and on dialog dismiss. Instrumentation only — the text it carries is
-    /// explicitly not a medical measurement.
-    @Published public var ecgProbe: String? = nil
-
     /// The 5-generation hardware variant resolved from the strap's Device Information Service
     /// (`Whoop5Variant.label`: "MG" / "5.0" / "—"), nil before any DIS string has landed. Published so an
     /// MG-only capability can gate on POSITIVELY identified hardware instead of guessing from a model
@@ -397,35 +280,14 @@ public final class LiveState: ObservableObject {
     /// only — it never changes how a frame is parsed (see the note on `Whoop5Variant`).
     @Published public var whoop5Variant: String? = nil
 
-    /// #103: the READ-ONLY device-config read report — what `GET_DEVICE_CONFIG_VALUE`(121) and
-    /// `GET_FF_VALUE`(128) answer when asked for a key's VALUE (the #761 follow-up), or the waiting
-    /// sentinel while the walk runs. Nothing is written to the strap to produce it. Cleared on disconnect
-    /// and on dialog dismiss. Twin of the Android WhoopBleClient.deviceConfigProbe flow.
-    @Published public var deviceConfigProbe: String? = nil
-
-    /// #174: the R22 DISABLE report — the per-key result of writing `'0'` to the sixteen feature flags and
-    /// reading every one of them back with `GET_FF_VALUE`(128), or the waiting sentinel while the run walks.
-    /// Unlike the two probes above this one DOES write, which is exactly why it reports the value the strap
-    /// stores rather than the write's own ack. Cleared on disconnect and on dialog dismiss. Twin of the
-    /// Android WhoopBleClient.r22DisableReport flow.
-    @Published public var r22DisableReport: String? = nil
-
-    /// #891: the result of the last `enable_raw_data_w_ecg` write, AFTER its mandatory
-    /// `GET_DEVICE_CONFIG_VALUE(121)` read-back — the write's own ack is never reported as the outcome.
-    /// nil until a write is attempted. Like the R22 disable report (and unlike the read-only probes), a
-    /// write interrupted mid-verification by a disconnect is RENDERED here rather than dropped — it has
-    /// already written to the strap — and a completed result persists until the next write or
-    /// `clearEcgRawDataGate()`. Twin of the Android WhoopBleClient.ecgRawDataGate flow.
-    @Published public var ecgRawDataGate: EcgRawDataGateReport? = nil
-
     /// Wrist-wear state from WRIST_ON/WRIST_OFF events. Defaults true so wear-gated features work
     /// before the first event arrives; flipped by FrameRouter on a real event.
     @Published public var worn: Bool = true
 
     /// #580 — true when a connected WHOOP 5/MG streams live HR fine but its firmware hands over no history
     /// offload (consecutive empty backfills). Lets the home state read "connected, history sync is
-    /// experimental on 5.0" instead of a WHOOP-4-style "not recording"/sync-error. Reset on connect/disconnect.
-    @Published public var historySyncExperimental: Bool = false
+    /// limited on 5.0" instead of a WHOOP-4-style "not recording"/sync-error. Reset on connect/disconnect.
+    @Published public var historySyncLimited: Bool = false
 
     /// #689/#815 — the strap's ring-buffer page backlog, sampled ONCE from the connect-time
     /// GET_DATA_RANGE reply and never re-polled mid-offload: the link is already firmware-paced, and #377
@@ -518,7 +380,7 @@ public final class LiveState: ObservableObject {
     /// #987: the device-side clock from the newest "Clock correlated:" line still in `log`, the same value
     /// `ConnectionReadout.clockCorrelatedDevice(logLines: log)` returns, kept current at the single log sink.
     ///
-    /// Recorded per line instead of scanned per read. The Devices and Test Centre readouts read this inside
+    /// Recorded per line instead of scanned per read. The Devices readout reads this inside
     /// a SwiftUI `body`, which runs on every published `LiveState` change. A WHOOP 5/MG never writes the
     /// line (its clock reply never reaches the correlation path), so the old scan walked all ~5,000 lines
     /// to the end on each render. During a history drain with the Devices screen open, that held the main
@@ -531,9 +393,8 @@ public final class LiveState: ObservableObject {
 
     /// Ticks when the log has changed, at most once per `publishCoalesceSeconds` however fast lines arrive.
     ///
-    /// This is the property SwiftUI observes for the log. The Android twin is
-    /// `boundedRevision(ble.logRevision, coalesceMs = 250)` in `TestCentreScreen.kt`, which throttles the
-    /// same way; this brings the platforms level.
+    /// This is the property SwiftUI observes for the log. Matches the Android twin's
+    /// `boundedRevision(ble.logRevision, coalesceMs = 250)` throttle; this brings the platforms level.
     @Published public private(set) var logRevision: UInt64 = 0
 
     // MARK: - Connection status (single source of truth, #266)
@@ -616,22 +477,16 @@ public final class LiveState: ObservableObject {
     @Published public var decodedChunksThisSession: Int = 0
     @Published public var consoleChunksThisSession: Int = 0
 
-    /// EXPERIMENTAL R22 telemetry (#174). How many of the 15 `enable_r22_*` SET_CONFIG flags the strap
+    /// R22 telemetry (#174). How many of the 15 `enable_r22_*` SET_CONFIG flags the strap
     /// has ACKed since the last "Send enable sequence" tap — 15 means the strap accepted the whole
     /// sequence (hardware-confirmed: it returns a COMMAND_RESPONSE per flag). Reset on each new attempt.
     @Published public var r22FlagsAccepted: Int = 0
-    /// Count of type-0x2F records seen this session OUTSIDE our own history offload. #494 showed these are
-    /// historical-offload data (e.g. another BLE client pulling the strap's backlog over the shared notify
-    /// channel), NOT a separate live R22 stream — type-0x2F is only ever the historical offload. Kept as a
-    /// diagnostic counter, not a "deep stream unlocked" signal. Reset per session.
-    @Published public var deepPacketsThisSession: Int = 0
-
     /// Optional hook invoked on every battery update (wired by LiveViewModel to the alert monitor).
     /// Kept as a closure so LiveState stays a plain observable snapshot with no alert dependency.
     public var onBatteryUpdate: ((Double) -> Void)?
 
     /// Number of WHOOP 5/MG ("puffin") frames captured this session (when frame capture is enabled in
-    /// Settings → Experimental). Drives the capture status line + export button.
+    /// Settings → Advanced). Drives the capture status line + export button.
     @Published public var puffinCaptureCount: Int = 0
     /// On-disk location of the current puffin capture file, once anything has been flushed. The
     /// Settings "Export" / "Reveal" actions target this URL.
@@ -675,17 +530,6 @@ public final class LiveState: ObservableObject {
         batterySamples.append((ts: now, soc: pct))
         if batterySamples.count > Self.maxBatterySamples {
             batterySamples.removeFirst(batterySamples.count - Self.maxBatterySamples)
-        }
-        // Battery test mode: one tagged (t, soc) line per banked reading, gated zero-cost when off (the
-        // gate is one UserDefaults bool read, and the string below is only built when the mode is on).
-        // Rides the redacting sink; the banked SoC series is the readout + trace source (#713, Test Centre).
-        if TestCentre.active(.battery) {
-            append(log: "bank soc=\(String(format: "%.1f", pct)) t=\(now)s", domain: .battery)
-            // Also emit the discharge-run / slope / gate ANALYSIS trace, once per banked reading. The strap
-            // banks at most one SoC point every ~8 minutes (the dedup above), so this is a natural throttle,
-            // never a tight loop. emitBatteryTrace re-checks the same gate and is pure (it reads batteryEstimate,
-            // changing no displayed number), so the headline "~X left" badge is unaffected. (#713, Test Centre.)
-            emitBatteryTrace()
         }
     }
 
@@ -786,8 +630,6 @@ public final class LiveState: ObservableObject {
         rr.removeAll()
         rrRecent.removeAll()
         clearBatterySamples()   // a stale runtime estimate must not outlive the link either (#713)
-        recentHrSamples.removeAll()       // Sleep readout buffers must not outlive the link (Group E)
-        recentGravitySamples.removeAll()
         clearStrapRange()                 // a stale clock-drift window must not outlive the link either
         lastFrameAtUnix = nil             // #987: a stale "last frame" freshness must not outlive it either
         ouraWearState = nil               // a stale worn/charging badge must not outlive the link either
@@ -799,7 +641,7 @@ public final class LiveState: ObservableObject {
     /// ~24h of activity (#510 — maddognik's protocol RE wants a full day to correlate against), when a busy
     /// live session emitted a few lines a minute. Since the once-a-second standard-HR transport line (#1767)
     /// a streaming strap fills it in about 50 minutes, so exports read the whole log from disk (`archive`);
-    /// this buffer drives the Live log card and the Test Centre readouts. Each line is a short redacted string
+    /// this buffer drives the Live log card. Each line is a short redacted string
     /// (~100 bytes), so the worst-case buffer is well under ~1 MB — bounded, never unbounded.
     /// The tail of `log` that the Live screen's card RENDERS: its last `tailLines` lines.
     ///
@@ -829,12 +671,9 @@ public final class LiveState: ObservableObject {
     /// Still hard-bounded (never exceeds `maxLogLines + trimSlack`).
     private static let trimSlack = 256
 
-    public func append(log line: String, domain: TestDomain? = nil) {
-        // Tag inert when nil (today's behaviour, byte-identical). When tagged, prefix a compact,
-        // parseable marker the export filters on. Redaction is STILL the only scrub point
-        // (redactPii below); tagging happens BEFORE redaction so the scrub covers the whole line.
-        let tagged = domain.map { "[\($0.id)] " + line } ?? line
-        let safe = Self.redactPii(tagged)
+    public func append(log line: String) {
+        // Redaction is the only scrub point (redactPii below).
+        let safe = Self.redactPii(line)
         logBuffer.append(safe)
         logLinesAppended += 1
         // #987: the same pure parser the readouts used, applied to this one line (see `clockCorrelatedDevice`).
@@ -849,14 +688,6 @@ public final class LiveState: ObservableObject {
         // BEFORE the coalesced publish and never inside it: capture is per line, only the notification waits.
         Self.archive.append(safe)
         publishLogCoalesced()
-        // #990: fold the Backfiller's per-session "session persisted N rows" summary into the persisted
-        // ALL-TIME drained-rows tally, right here at the single log sink (no new BLE seam). The summary
-        // is emitted unconditionally whenever rows landed (#150), so the cumulative counter accrues on
-        // every session, not only while the Connection test mode is on. The contains() pre-check keeps
-        // the common per-line cost to one substring scan.
-        if line.contains("session persisted"), let rows = ConnectionReadout.drainedRowsFromSummary(line) {
-            TestCentre.noteDrainedRows(rows)
-        }
     }
 
     /// How often at most the log publishes, however fast lines arrive. Matches the Android twin's 250ms.
@@ -923,14 +754,6 @@ public final class LiveState: ObservableObject {
                 self.logRevision &+= 1
             }
         }
-    }
-
-    /// The in-app log lines tagged for one test domain (for the Test Centre live readout). Read-only,
-    /// no side effects; the prefix is the same one `append(log:domain:)` writes, and redaction never
-    /// strips it (the tag is prepended before the scrub, which only touches identifiers). (Group E)
-    public func taggedTail(domain: TestDomain) -> [String] {
-        let prefix = "[\(domain.id)] "
-        return log.filter { $0.hasPrefix(prefix) }
     }
 
     // MARK: - The log on disk
@@ -1271,7 +1094,7 @@ public enum LiveConsoleReadout {
     /// reaches nothing. A device that is neither (Polar, Garmin, …) is neither — it gets the Devices row.
     public static func activeIsOura(devices: [PairedDevice], activeId: String?) -> Bool {
         guard let activeId, let active = devices.first(where: { $0.id == activeId }) else { return false }
-        return active.brand.caseInsensitiveCompare(ExperimentalBrand.oura.displayBrand) == .orderedSame
+        return active.brand.caseInsensitiveCompare(UnlistedBrand.oura.displayBrand) == .orderedSame
     }
 
     /// The charge to show for the ACTIVE device, or nil to show nothing.

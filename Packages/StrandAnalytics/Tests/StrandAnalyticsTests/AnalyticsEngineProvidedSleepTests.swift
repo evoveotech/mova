@@ -118,10 +118,6 @@ final class AnalyticsEngineProvidedSleepTests: XCTestCase {
             useSleepStagerV2: false,
             useMotionAwareWake: false,
             providedSleep: provided,
-            sleepProvenance: .measured,
-            traceSink: nil,
-            hrvTraceSink: nil,
-            hrvWindowDetail: false,
             deepHrvWindow: false)
     }
 

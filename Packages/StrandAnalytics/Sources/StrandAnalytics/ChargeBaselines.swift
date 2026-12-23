@@ -170,7 +170,7 @@ public enum ChargeBaselines {
                                         baselineEpoch: recoveryEpoch))
     }
 
-    /// The Recovery test-mode line naming what each Charge baseline was folded from this pass. Per metric,
+    /// The Recovery-diagnostics line naming what each Charge baseline was folded from this pass. Per metric,
     /// `own/N` means the own nights alone, N of them valid; `seed/N+M` means N valid own nights still seeded
     /// by M imported nights. It reports only the composition the engine decided, not why the wearer's values
     /// moved. Kotlin twin: `ChargeBaselines.logLine`, byte-identical.

@@ -6,7 +6,7 @@ import android.os.Build
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.mova.BuildConfig
-import com.mova.ble.PuffinExperiment
+import com.mova.ble.PuffinFlags
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -134,14 +134,14 @@ object LogExport {
             val dir = exportDir(context)
             val out = arrayListOf<File>()
 
-            val dynamic = com.mova.testcentre.AndroidDiagnostics.dynamicLines(context)
+            val dynamic = com.mova.data.AndroidDiagnostics.dynamicLines(context)
             val header = buildString {
                 appendLine("MOVA strap log (scheduled debug export)")
-                appendLine(com.mova.testcentre.AndroidDiagnostics.appIdentityLine)
+                appendLine(com.mova.data.AndroidDiagnostics.appIdentityLine)
                 // #453: the rolling BODY is scrubbed by WhoopBleClient.log(), but these HEADER lines never pass
                 // through it - and they carry device ids, which embed a BLE address for a re-added or second
                 // strap. Same redactor, so one export cannot be safe while the other leaks.
-                for (line in com.mova.testcentre.AndroidDiagnostics.summaryLines(context)) {
+                for (line in com.mova.data.AndroidDiagnostics.summaryLines(context)) {
                     appendLine(com.mova.ble.redactStrapLogPii(line))
                 }
                 for (line in dynamic) appendLine(com.mova.ble.redactStrapLogPii(line))
@@ -151,21 +151,6 @@ object LogExport {
             val logFile = File(dir, strapLogFilename(nowMs))
             logFile.writeText(header + "\n" + text)
             out.add(logFile)
-
-            // The raw 5/MG capture (JSONL of every backfilled frame) copied alongside as a matching `.bin`
-            // so the scheduled drop is a self-contained pair, mirroring the interactive shareRawAndLog. Only
-            // present when a 5/MG owner has the opt-in capture on and a history sync has run.
-            val main = File(context.filesDir, com.mova.ble.WhoopBleClient.WHOOP5_CAPTURE_FILE)
-            val prev = File(context.filesDir, "${com.mova.ble.WhoopBleClient.WHOOP5_CAPTURE_FILE}.1")
-            // Same rule as the interactive share: content, not existence. An empty capture file would
-            // otherwise put a zero-byte `.bin` into every scheduled drop, forever.
-            if (captureHasFrames(main.length(), prev.length())) {
-                val rawFile = File(dir, rawCaptureFilename(nowMs))
-                rawFile.outputStream().bufferedWriter().use { w ->
-                    for (f in listOf(prev, main)) if (f.exists()) f.bufferedReader().use { r -> r.copyTo(w) }
-                }
-                out.add(rawFile)
-            }
 
             // Retention (#642): scheduled exports accumulate silently with no UI in the loop (unlike an
             // interactive share, nobody is looking when this runs), so prune every write — mirrors
@@ -249,14 +234,14 @@ object LogExport {
         // Mirror every interactively-shared tail into the durable rolling buffer (#510) so the scheduled
         // background export has a current source even when the live BLE client is gone.
         mirrorToRollingBuffer(logText)
-        val dynamic = com.mova.testcentre.AndroidDiagnostics.dynamicLines(context)
+        val dynamic = com.mova.data.AndroidDiagnostics.dynamicLines(context)
         val header = buildString {
             appendLine("MOVA strap log")
-            appendLine(com.mova.testcentre.AndroidDiagnostics.appIdentityLine)
+            appendLine(com.mova.data.AndroidDiagnostics.appIdentityLine)
             // #453: the rolling BODY is scrubbed by WhoopBleClient.log(), but these HEADER lines never pass
             // through it - and they carry device ids, which embed a BLE address for a re-added or second
             // strap. Same redactor, so one export cannot be safe while the other leaks.
-            for (line in com.mova.testcentre.AndroidDiagnostics.summaryLines(context)) {
+            for (line in com.mova.data.AndroidDiagnostics.summaryLines(context)) {
                 appendLine(com.mova.ble.redactStrapLogPii(line))
             }
             for (line in dynamic) appendLine(com.mova.ble.redactStrapLogPii(line))
@@ -272,88 +257,6 @@ object LogExport {
         val file = File(dir, "mova-strap-log-${timestamp()}.txt")
         file.writeText(header + "\n" + body + crashText)
         return file
-    }
-
-    /**
-     * Build the shareable 5/MG raw-capture file (header + the rotated + live JSONL captures) under
-     * cache/logs and return it, or null if no capture has been recorded yet. Shared by the single
-     * share and the "raw + log" matched-pair export so both emit the SAME content.
-     */
-    private fun writeCaptureFile(context: Context): File? {
-        val main = File(context.filesDir, com.mova.ble.WhoopBleClient.WHOOP5_CAPTURE_FILE)
-        val prev = File(context.filesDir, "${com.mova.ble.WhoopBleClient.WHOOP5_CAPTURE_FILE}.1")
-        // An EMPTY capture is no capture. This used to gate on the files EXISTING, and existence is not
-        // evidence that anything was recorded: `startWhoop5BackfillCapture` opens in append mode, which
-        // CREATES the file the moment capture starts. A strap that never completes its handshake then
-        // produces a zero-byte capture that still exists — and the share emitted a 282-byte header with
-        // no frames under it, reporting success for a night that recorded nothing.
-        //
-        // Returning null here routes those to `noCaptureMsg`, which already knows how to explain the
-        // common cause: without the encrypted bond the puffin notify chars are never subscribed, so no
-        // frames can reach the writer at all.
-        if (captureHasFrames(main.length(), prev.length()).not()) return null
-        val header = buildString {
-            appendLine("# MOVA 5/MG raw backfill capture (JSONL; one frame per line)")
-            appendLine("# App: ${BuildConfig.VERSION_NAME} (${BuildConfig.TIER}) · Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) · ${Build.MANUFACTURER} ${Build.MODEL}")
-            appendLine("# NOTE: contains raw biometric frames (heart rate, R-R, skin temp, motion) and the strap's console text. Share only if you're comfortable with that.")
-        }
-        val dir = File(context.cacheDir, "logs").apply { mkdirs() }
-        val out = File(dir, "mova-raw-capture-${timestamp()}.jsonl")
-        out.outputStream().bufferedWriter().use { w ->
-            w.write(header)
-            // Oldest first: previous generation (if rotated), then the live file.
-            for (f in listOf(prev, main)) if (f.exists()) f.bufferedReader().use { r -> r.copyTo(w) }
-        }
-        return out
-    }
-
-    /**
-     * Share the opt-in "detailed capture" rolling strap-log file (#1121) — the adb-like long-run log the
-     * Test Centre toggle writes. Concatenates the rolled generation + the live file (oldest first) into one
-     * shareable `.txt`. Lines are ALREADY PII-scrubbed by `WhoopBleClient.log()`, so no extra redaction here.
-     */
-    suspend fun shareCaptureLog(context: Context) {
-        runCatching {
-            val out = withContext(Dispatchers.IO) { writeCaptureLogFile(context) }
-            if (out == null) {
-                Toast.makeText(
-                    context,
-                    "No detailed capture yet — turn on \"Detailed capture to file\" in Test Centre first.",
-                    Toast.LENGTH_LONG,
-                ).show()
-                return
-            }
-            val send = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_STREAM, fileUri(context, out))
-                putExtra(Intent.EXTRA_SUBJECT, "MOVA detailed capture log")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            context.startActivity(Intent.createChooser(send, "Share captured log"))
-        }.onFailure {
-            Toast.makeText(context, "Couldn't share the capture: ${it.message}", Toast.LENGTH_LONG).show()
-        }
-    }
-
-    /** Concatenate the rolling capture file's rolled + live generations (oldest first) into a shareable
-     *  copy under cache/logs. Null when nothing has been captured yet. */
-    private fun writeCaptureLogFile(context: Context): File? {
-        val main = File(context.filesDir, com.mova.ble.WhoopBleClient.CAPTURE_LOG_FILE)
-        val prev = File(context.filesDir, "${com.mova.ble.WhoopBleClient.CAPTURE_LOG_FILE}.1")
-        // Content, not existence — the same flaw the raw capture had. This writer opens on demand too,
-        // so a toggle switched on with nothing yet logged would share a header and no log under it.
-        if (captureHasFrames(main.length(), prev.length()).not()) return null
-        val header = buildString {
-            appendLine("# MOVA detailed capture — rolling strap log (PII-scrubbed at source)")
-            appendLine("# App: ${BuildConfig.VERSION_NAME} (${BuildConfig.TIER}) · Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) · ${Build.MANUFACTURER} ${Build.MODEL}")
-        }
-        val dir = File(context.cacheDir, "logs").apply { mkdirs() }
-        val out = File(dir, "mova-capture-${timestamp()}.txt")
-        out.outputStream().bufferedWriter().use { w ->
-            w.write(header)
-            for (f in listOf(prev, main)) if (f.exists()) f.bufferedReader().use { r -> r.copyTo(w) }
-        }
-        return out
     }
 
     private fun fileUri(context: Context, file: File) =
@@ -375,23 +278,6 @@ object LogExport {
             Toast.makeText(context, "Couldn't share the log: ${it.message}", Toast.LENGTH_LONG).show()
         }
     }
-
-    /**
-     * Empty-state message when there's no raw capture to include (#32). Accurate per device + toggle:
-     * a 4.0 can never produce one (5/MG-only feature); a 5/MG needs the toggle on + a history sync;
-     * if the toggle is already on, don't tell them to enable it again. `sharingLog` adds the log tail.
-     */
-    private fun noCaptureMsg(
-        context: Context,
-        whoop5Connected: Boolean,
-        encryptedBond: Boolean,
-        sharingLog: Boolean,
-    ): String = noCaptureMsgText(
-        whoop5Connected = whoop5Connected,
-        captureEnabled = PuffinExperiment.from(context).isCaptureEnabled,
-        encryptedBond = encryptedBond,
-        sharingLog = sharingLog,
-    )
 
     /**
      * The trailing "Last crash" section of a shared strap log, with its PII scrubbed.
@@ -427,99 +313,4 @@ object LogExport {
         Regex("^app:\\s+\\S+\\s+\\((\\d+)\\)", RegexOption.MULTILINE)
             .find(crash)?.groupValues?.get(1)?.toIntOrNull()
 
-    /**
-     * Whether the on-disk capture holds any frames at all.
-     *
-     * `File.length()` is 0 for a file that does not exist, so this subsumes the old existence check and
-     * additionally rejects a file that was opened and never written. Pure so the rule is assertable
-     * without touching the filesystem.
-     */
-    internal fun captureHasFrames(mainBytes: Long, prevBytes: Long): Boolean = mainBytes + prevBytes > 0L
-
-    /**
-     * The no-capture copy, as a pure function of what we know.
-     *
-     * Split from the Context-reading wrapper so the wording is unit-testable — the repo's test classpath
-     * has no mocking framework, by preference: helpers worth asserting are made pure rather than mocked.
-     */
-    internal fun noCaptureMsgText(
-        whoop5Connected: Boolean,
-        captureEnabled: Boolean,
-        encryptedBond: Boolean,
-        sharingLog: Boolean,
-    ): String {
-        val tail = if (sharingLog) " Sharing the strap log." else ""
-        return when {
-            !whoop5Connected ->
-                "Raw capture records WHOOP 5/MG history syncs and doesn't apply to WHOOP 4.0 (already fully decoded).$tail"
-            !captureEnabled ->
-                "No raw capture yet. Turn on \"Record 5/MG raw capture\" above, then let a history sync run.$tail"
-            // #1635: do NOT tell someone to wait for a history sync their strap cannot reach. Without the
-            // encrypted bond there is no puffin channel and no offload, so "let a sync run" names a remedy
-            // that will never arrive — the same confidently-wrong guidance this issue kept producing.
-            !encryptedBond ->
-                "Raw capture is on, but this strap is on live HR only — history sync needs the full " +
-                    "encrypted pairing, so there are no sync frames to capture yet.$tail"
-            else ->
-                "Raw capture is on. Let a 5/MG history sync run, then try again.$tail"
-        }
-    }
-
-    /**
-     * Shares the opt-in 5/MG raw backfill capture (JSONL of every frame from history syncs) for the
-     * puffin biometric decode effort (#78). Copies filesDir → cache (the FileProvider path already
-     * covers cache/logs) and prepends a header with an informed-consent line: the file holds raw
-     * biometric frames and the strap's own console text.
-     */
-    suspend fun shareWhoop5Capture(context: Context, whoop5Connected: Boolean, encryptedBond: Boolean) {
-        runCatching {
-            // writeCaptureFile does blocking file IO (#646/#651) — keep it off whatever dispatcher the
-            // caller is on (Main, for every UI call site today).
-            val out = withContext(Dispatchers.IO) { writeCaptureFile(context) }
-            if (out == null) {
-                Toast.makeText(context, noCaptureMsg(context, whoop5Connected, encryptedBond, sharingLog = false), Toast.LENGTH_LONG).show()
-                return
-            }
-            val send = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_STREAM, fileUri(context, out))
-                putExtra(Intent.EXTRA_SUBJECT, "MOVA 5/MG protocol capture")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            context.startActivity(Intent.createChooser(send, "Share 5/MG capture"))
-        }.onFailure {
-            Toast.makeText(context, "Couldn't share the capture: ${it.message}", Toast.LENGTH_LONG).show()
-        }
-    }
-
-    /**
-     * One-tap matched-pair export (#510): share BOTH the raw 5/MG capture AND the strap log together. Now
-     * a 2-entry case of [exportBundle] so the pair rides in one `.zip` (mobile GitHub can attach a zip,
-     * not loose .txt files). If there's no capture yet, falls back to just the log so the tap isn't a dead
-     * end. Reuses the same file-builders the single-share paths use; both entries are already redacted by
-     * their writers.
-     *
-     * Building the files AND reading them back into memory (`readBytes`) is blocking file IO (#646/#651):
-     * it runs on [Dispatchers.IO], off the caller's dispatcher (Main, from the Settings/Test Centre share
-     * buttons), so a large raw capture doesn't stall the UI. Only the "no capture" toast and the
-     * [exportBundle] call (which does its own IO hop for the zip) run back on the caller's dispatcher.
-     */
-    suspend fun shareRawAndLog(context: Context, logText: String, whoop5Connected: Boolean, encryptedBond: Boolean) {
-        runCatching {
-            val (entries, hasCapture) = withContext(Dispatchers.IO) {
-                val logFile = writeStrapLogFile(context, logText)
-                val capture = writeCaptureFile(context)
-                val entries = arrayListOf("report.txt" to logFile.readBytes())
-                if (capture != null) entries.add(0, "raw-capture.jsonl" to capture.readBytes())
-                entries to (capture != null)
-            }
-            if (!hasCapture) {
-                Toast.makeText(context, noCaptureMsg(context, whoop5Connected, encryptedBond, sharingLog = true), Toast.LENGTH_LONG).show()
-            }
-            val name = "mova-export-${timestamp()}.zip"
-            exportBundle(context, entries, name)
-        }.onFailure {
-            Toast.makeText(context, "Couldn't export the pair: ${it.message}", Toast.LENGTH_LONG).show()
-        }
-    }
 }

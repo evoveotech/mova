@@ -38,9 +38,9 @@ deliberately amending or removing every one of them.
 |---|---|---|
 | C1 | "no MOVA-operated server" — CLAUDE.md, SCOPE.md §constraints | A MOVA-operated server is the core of the proposal. |
 | C2 | "no account" / "anonymous" — CLAUDE.md, SCOPE.md §constraints, #755 | User accounts + identity are required to attribute stored data. |
-| C3 | "no cloud dependency" / app behaviour must not depend on endpoint availability — SCOPE.md §Experimental exception | If the backend is the store of truth, app behaviour *does* depend on it. |
+| C3 | "no cloud dependency" / app behaviour must not depend on endpoint availability — SCOPE.md §self-hosted one-way push | If the backend is the store of truth, app behaviour *does* depend on it. |
 | C4 | "no telemetry" — CLAUDE.md, SCOPE.md | A multi-tenant service needs operational telemetry to run safely. |
-| C5 | The #1314 exception is one-way, default-off, user-owned endpoint, **no receiver shipped in this repo**, no read-back — SCOPE.md §Experimental exception | This proposal ships the receiver in-repo and reads back. It supersedes #1314's boundary. |
+| C5 | The #1314 exception is one-way, default-off, user-owned endpoint, **no receiver shipped in this repo**, no read-back — SCOPE.md §self-hosted one-way push | This proposal ships the receiver in-repo and reads back. It supersedes #1314's boundary. |
 | C6 | **PolyForm Noncommercial license** — LICENSE, DISCLAIMER §4 | Hosting a service "for all users" is commercial use, which the current license **does not grant**. A scope change to a hosted service **requires a license change** (or a separate commercial license / dual-license), or the backend cannot lawfully be operated. |
 | C7 | "not a medical device" — DISCLAIMER §5 | Storing biometric data (HR, HRV, SpO₂, sleep, skin temp) server-side for multiple users creates health-data regulatory exposure (e.g. HIPAA in the US, GDPR Art. 9 special-category data in the EU/UK, and comparable regimes). This does not make MOVA a medical device, but it makes the *operator* a data controller/processor of health data. |
 | C8 | Cross-platform parity contract — CLAUDE.md | A sync layer must be built on **both** Swift and Android with byte-identical stored data, or parity breaks. |

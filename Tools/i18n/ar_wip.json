@@ -830,16 +830,16 @@
    "ar": "مقارنةً بـ %1$s السابقة"
   },
   "fast_history_sync": {
-   "en": "Faster history sync (experimental)",
-   "ar": "مزامنة سجل أسرع (تجريبي)"
+   "en": "Faster history sync",
+   "ar": "مزامنة سجل أسرع"
   },
   "fast_history_sync_desc": {
    "en": "Ask Android for a faster Bluetooth link while your strap hands over its stored history, so a big backlog catches up sooner. Only during the sync itself — your live heart rate and the overnight stream are untouched. New and unproven: if it doesn\\'t help, or costs more battery than it\\'s worth, turn it back off and say so on the issue tracker.",
    "ar": "يطلب من Android اتصال Bluetooth أسرع بينما يسلّم سوارك سجله المخزّن، حتى يلحق التراكم الكبير أسرع. أثناء المزامنة نفسها فقط — لا يتأثر نبضك المباشر ولا البث الليلي. جديدة وغير مثبتة: إن لم تساعد أو كلّفت بطارية أكثر مما تستحق، أعد إيقافها وأخبرنا في متتبّع المشكلات."
   },
   "fast_link_phy": {
-   "en": "Faster Bluetooth link (experimental)",
-   "ar": "اتصال Bluetooth أسرع (تجريبي)"
+   "en": "Faster Bluetooth link",
+   "ar": "اتصال Bluetooth أسرع"
   },
   "fast_link_phy_desc": {
    "en": "Ask for a faster Bluetooth radio mode while your strap hands over its stored history. Sends the same data in less airtime, so it may sync sooner and use a little less strap battery — but your strap has to support it, and it trades some range for speed. New and unproven: if syncing gets flaky when your phone is further away, turn it back off.",
@@ -1185,10 +1185,6 @@
    "en": "Back",
    "ar": "رجوع"
   },
-  "l10n_add_device_wizard_beta_is_an_on_device_estimate_128563e0": {
-   "en": "Beta. * is an on-device estimate. Skin temp is a trend versus your own baseline, steps ",
-   "ar": "إصدار تجريبي. * تقدير على الجهاز. حرارة الجلد اتجاه مقارنةً بخط الأساس الخاص بك، والخطوات "
-  },
   "l10n_add_device_wizard_both_mova_and_the_oura_app_4f219db3": {
    "en": "Both MOVA and the Oura app can use a ring you own by key, but only one can hold the Bluetooth link at a time.",
    "ar": "يمكن لكل من MOVA وتطبيق Oura استخدام خاتم تملكه عبر المفتاح، لكن واحدًا فقط يمكنه الاحتفاظ باتصال Bluetooth في كل مرة."
@@ -1212,10 +1208,6 @@
   "l10n_add_device_wizard_device_name_79d7a157": {
    "en": "Device name",
    "ar": "اسم الجهاز"
-  },
-  "l10n_add_device_wizard_experimental_best_effort_support_we_re_db288aa8": {
-   "en": "Experimental, best-effort support. We\\'re still testing these, so they might not connect on every device. They never make up data, and they\\'ll tell you honestly when live isn\\'t possible.",
-   "ar": "دعم تجريبي بأفضل جهد ممكن. ما زلنا نختبرها، لذا قد لا تتصل على كل جهاز. لا تختلق البيانات أبدًا، وستخبرك بصدق حين يتعذّر البث المباشر."
   },
   "l10n_add_device_wizard_i_understand_this_disconnects_the_ring_66bbb125": {
    "en": "I understand this disconnects the ring from Oura and that MOVA cannot undo it for me. To go back to Oura I would factory-reset the ring again and set it up in the Oura app.",
@@ -1336,10 +1328,6 @@
   "l10n_add_device_wizard_we_could_not_take_over_this_fec1ce93": {
    "en": "We could not take over this ring.",
    "ar": "تعذّر الاستحواذ على هذا الخاتم."
-  },
-  "l10n_add_device_wizard_whoop_5_0_mg_support_is_e452e686": {
-   "en": "WHOOP 5.0 / MG support is newer and still experimental in MOVA.",
-   "ar": "دعم WHOOP 5.0 / MG أحدث وما زال تجريبيًا في MOVA."
   },
   "l10n_add_device_wizard_whoop_is_mova_s_primary_fully_ac6fa33b": {
    "en": "WHOOP is MOVA\\'s primary, fully-supported band. Other heart-rate straps stream live heart rate and HRV, but not WHOOP\\'s deeper sleep and recovery data.",
@@ -1685,10 +1673,6 @@
    "en": "Everything stays on your device",
    "ar": "كل شيء يبقى على جهازك"
   },
-  "l10n_app_changelog_experimental_unlocking_whoop_5_0_mg_d665f836": {
-   "en": "Experimental: unlocking WHOOP 5.0/MG deep data",
-   "ar": "تجريبي: فتح البيانات العميقة لـ WHOOP 5.0/MG"
-  },
   "l10n_app_changelog_export_your_raw_sensor_data_csv_59cfa009": {
    "en": "Export your raw sensor data (CSV)",
    "ar": "تصدير بيانات المستشعرات الخام (CSV)"
@@ -1757,10 +1741,6 @@
    "en": "Fixes a false \"pairing refused\" warning (Mac)",
    "ar": "يصلح تحذير «رُفض الاقتران» الخاطئ (Mac)"
   },
-  "l10n_app_changelog_fixes_the_experimental_sleep_toggle_now_fc281b7d": {
-   "en": "Fixes: the experimental sleep toggle now works, steps calibration, manual workouts on WHOOP 5/MG, and a sane HRV reading",
-   "ar": "إصلاحات: مفتاح النوم التجريبي يعمل الآن، ومعايرة الخطوات، والتمارين اليدوية على WHOOP 5/MG، وقراءة معقولة لتقلب النبض"
-  },
   "l10n_app_changelog_fixes_the_insights_tab_crash_plus_042d1702": {
    "en": "Fixes the Insights-tab crash, plus more accurate HRV",
    "ar": "يصلح تعطل تبويب الرؤى، مع تقلب نبض أدق"
@@ -1825,10 +1805,6 @@
    "en": "Import polish (Mac) + WHOOP 5 optical decode",
    "ar": "تحسينات الاستيراد (Mac) + فكّ الترميز الضوئي لـ WHOOP 5"
   },
-  "l10n_app_changelog_independent_and_experimental_f9b65317": {
-   "en": "Independent, and experimental",
-   "ar": "مستقل وتجريبي"
-  },
   "l10n_app_changelog_ios_is_now_a_direct_download_fab6ed69": {
    "en": "iOS is now a direct download - no Mac or Xcode needed",
    "ar": "‏iOS صار تنزيلًا مباشرًا — دون حاجة إلى Mac أو Xcode"
@@ -1892,10 +1868,6 @@
   "l10n_app_changelog_live_heart_rate_that_doesn_t_b6b4ca9a": {
    "en": "Live heart rate that doesn\\'t freeze",
    "ar": "نبض مباشر لا يتجمّد"
-  },
-  "l10n_app_changelog_local_oura_ring_support_use_your_e928e3c6": {
-   "en": "Local Oura ring support: use your Oura ring with no Oura app (beta)",
-   "ar": "دعم محلي لخاتم Oura: استخدم خاتمك دون تطبيق Oura (تجريبي)"
   },
   "l10n_app_changelog_mac_recovery_builds_from_your_strap_883d49ee": {
    "en": "Mac: recovery builds from your strap alone",
@@ -2352,14 +2324,6 @@
   "l10n_app_changelog_whoop_5_0_mg_buzz_the_c1ab45a8": {
    "en": "WHOOP 5.0/MG buzz - the real command (matched byte-for-byte)",
    "ar": "اهتزاز WHOOP 5.0/MG — الأمر الحقيقي (مطابق بايت ببايت)"
-  },
-  "l10n_app_changelog_whoop_5_0_mg_buzz_trying_98373c44": {
-   "en": "WHOOP 5.0/MG buzz - trying the right command (experimental)",
-   "ar": "اهتزاز WHOOP 5.0/MG — تجربة الأمر الصحيح (تجريبي)"
-  },
-  "l10n_app_changelog_whoop_5_0_mg_history_download_36cc4425": {
-   "en": "WHOOP 5.0/MG history download (experimental) + pairing help (Mac)",
-   "ar": "تنزيل سجل WHOOP 5.0/MG (تجريبي) + مساعدة الاقتران (Mac)"
   },
   "l10n_app_changelog_whoop_5_0_mg_history_offload_76f5af44": {
    "en": "WHOOP 5.0/MG history offload (Android)",
@@ -3157,17 +3121,9 @@
    "en": "Turn Bluetooth on",
    "ar": "شغّل Bluetooth"
   },
-  "l10n_connection_help_whoop_5_mg_experimental_109076ae": {
-   "en": "WHOOP 5 / MG (experimental)",
-   "ar": "‏WHOOP 5 / MG (تجريبي)"
-  },
   "l10n_connection_help_won_t_connect_run_through_these_cfef82f3": {
    "en": "Won\\'t connect? Run through these",
    "ar": "لا يتصل؟ راجع هذه الخطوات"
-  },
-  "l10n_connection_help_your_strap_is_connected_and_we_8ab98ac6": {
-   "en": "Your strap is connected and we\\'re trying an experimental handshake to bring up live ",
-   "ar": "سوارك متصل ونحن نجرّب مصافحة تجريبية لتشغيل البث المباشر "
   },
   "l10n_coupled_screen_calibrating_calibrationnights_of_baselines_minnightsseed_nights_1a7e8f8e": {
    "en": "Calibrating, %1$s of %2$s nights",
@@ -4628,6 +4584,42 @@
   "l10n_marker_editor_screen_search_markers_103981e0": {
    "en": "Search markers",
    "ar": "البحث في المؤشرات"
+  },
+  "l10n_add_device_wizard_whoop_5_0_mg_support_is_28110ecc": {
+   "en": "WHOOP 5.0 / MG support is newer and still being mapped in MOVA.",
+   "ar": "دعم WHOOP 5.0 / MG أحدث وما يزال قيد التطوير في MOVA."
+  },
+  "l10n_app_changelog_unlocking_whoop_5_0_mg_deep_5a135660": {
+   "en": "Unlocking WHOOP 5.0/MG deep data",
+   "ar": "فتح البيانات العميقة لـ WHOOP 5.0/MG"
+  },
+  "l10n_app_changelog_fixes_the_sleep_staging_toggle_a9039fcb": {
+   "en": "Fixes: the sleep staging toggle now works, steps calibration, manual workouts on WHOOP 5/MG, and a sane HRV reading",
+   "ar": "إصلاحات: مفتاح تحليل النوم يعمل الآن، ومعايرة الخطوات، والتمارين اليدوية على WHOOP 5/MG، وقراءة منطقية لمعدل تقلب النبض"
+  },
+  "l10n_app_changelog_independent_228505f8": {
+   "en": "Independent",
+   "ar": "مستقل"
+  },
+  "l10n_app_changelog_local_oura_ring_support_use_a1f04ea8": {
+   "en": "Local Oura ring support: use your Oura ring with no Oura app",
+   "ar": "دعم محلي لخاتم Oura: استخدم خاتمك دون تطبيق Oura"
+  },
+  "l10n_app_changelog_whoop_5_0_mg_buzz_trying_41a58201": {
+   "en": "WHOOP 5.0/MG buzz - trying the right command",
+   "ar": "اهتزاز WHOOP 5.0/MG — تجربة الأمر الصحيح"
+  },
+  "l10n_app_changelog_whoop_5_0_mg_history_download_8d581a21": {
+   "en": "WHOOP 5.0/MG history download + pairing help (Mac)",
+   "ar": "تنزيل سجل WHOOP 5.0/MG + مساعدة الاقتران (Mac)"
+  },
+  "l10n_connection_help_whoop_5_mg_64929cc8": {
+   "en": "WHOOP 5 / MG",
+   "ar": "‏WHOOP 5 / MG"
+  },
+  "l10n_connection_help_your_strap_is_connected_and_we_f2c94d72": {
+   "en": "Your strap is connected and we're trying an opt-in handshake to bring up live heart rate from the standard profile. This isn't verified on 5/MG hardware yet, so HR may or may not appear, and deeper metrics (recovery, strain, sleep) aren't decoded for 5/MG yet. Nothing's wrong with your strap - WHOOP 4.0 is fully supported.",
+   "ar": "سوارك متصل ونحن نجرّب مصافحة اختيارية لتشغيل البث المباشر "
   }
  },
  "_glossary_note": "Terminology anchor, not a literal expectation. Arabic inflects - the definite article, prepositions and verb forms all alter the stored surface form - so a plain substring check will under-report these terms. Keep the terms, or change them everywhere at once."

@@ -10,7 +10,7 @@ No em-dashes in any user-facing copy below (verified). All copy reads in MOVA's 
 
 MOVA's adoption path stands on documented Oura BLE behaviour. We reimplement; we copy no source. Facts used by this design:
 
-- **Oura advertises as a standard BLE peripheral**; MOVA already recognises it by advertised-name substring `"oura"` (`Strand/BLE/ExperimentalBrand.swift`, `recognise(name:)` returns `.oura`). FACT confirmed in-repo.
+- **Oura advertises as a standard BLE peripheral**; MOVA already recognises it by advertised-name substring `"oura"` (`Strand/BLE/UnlistedBrand.swift`, `recognise(name:)` returns `.oura`). FACT confirmed in-repo.
 - **Gen 3 vs Gen 4/5 use different transports.** Gen 3 exposes a Nordic-UART-style GATT pair for command/response framing; Gen 4 (and the same-family newer ring) moved to a revised characteristic set and a different bond/key requirement (per the open Oura-RE notes, e.g. the `oura-re` / `ext` PROTOCOL writeups: "Gen 3 = UART service, Gen 4 = new service UUID + per-ring key"). We DETECT the gen by which GATT services enumerate, never by trusting the name. FACT (protocol layout) per open Oura-RE PROTOCOL docs.
 - **The ring is owned by a 16-byte key installed at setup.** The official Oura app provisions this key during onboarding; the ring will only answer authenticated commands from the holder of that key (per ext PROTOCOL notes on the setup/auth handshake). FACT (auth model) per ext PROTOCOL docs.
 - **Factory reset returns the ring to an unprovisioned state** in which a new owner can install their own key (per the same RE setup notes: reset clears the installed key so the next setup claims it). This is the mechanism MOVA uses: the user resets in the Oura app, then MOVA installs ITS key and becomes the sole owner. FACT (reset semantics) per ext PROTOCOL docs.
@@ -29,11 +29,11 @@ Every fact above is read-for-protocol-only; the MOVA driver, key install, decode
 | Screen frame + title/subtitle + pull-to-refresh | `ScreenScaffold` | `Strand/Screens/ScreenScaffold.swift` |
 | Wizard step container, header, back/close, frosted rows | `AddDeviceWizard` (`typeRow`, `prepStep`, `pickStep`, `confirmStep`) | `AddDeviceWizard.swift` |
 | Device list card | `DeviceCard` + `DeviceCapabilityProfile.make(for:)` | `DevicesView.swift` |
-| Status chip (Active/Paired/Beta/Searching) | `StatePill` (tones: positive/accent/warning/neutral) | `StatePill.swift` |
+| Status chip (Active/Paired/Early/Searching) | `StatePill` (tones: positive/accent/warning/neutral) | `StatePill.swift` |
 | Live/pulse dot | `ConnectionDot(pulsing:)` | `StatePill.swift` |
 | Signal strength | `SignalBars(rssi:)` | `DevicesView.swift` |
 | Card surface | `StrandCard` / `.frostedCardSurface(tint:cornerRadius:)` | `StrandCard.swift` |
-| Amber heads-up panel | the `experimentalTierNote` / `singleConnectionWarning` pattern (statusWarning at 0.10 fill) | `AddDeviceWizard.swift` |
+| Amber heads-up panel | the unlisted-tier note / `singleConnectionWarning` pattern (statusWarning at 0.10 fill) | `AddDeviceWizard.swift` |
 | Metric tiles + charts on the device's own screen | `StatTile`, `ChartCard`, `TrendChart`, `Hypnogram`, `SegmentedPillControl` | `Components.swift`, `XiaomiBandView.swift` (the template to copy) |
 | Per-device page template | `XiaomiBandView` (range control, tile grid, chart cards, hypnogram) | `XiaomiBandView.swift` |
 | Empty/pending states | `ComingSoon`, `DataPendingNote`, `SyncingHistoryNote` | `ScreenScaffold.swift` |
@@ -47,20 +47,20 @@ A new **`oura` family** is added to the registry alongside `.huami/.ftms/.liveBL
 
 ## 2. SCREEN-BY-SCREEN: "Add your Oura ring" (Factory-Reset-and-Adopt)
 
-Entry: **Devices → Add a device → Experimental → Oura ring**. The type row copy changes from today's dead-end wording to:
+Entry: **Devices → Add a device → Oura ring**. The type row copy changes from today's dead-end wording to:
 
 > **Oura ring**
-> Take over your ring locally. Beta. This replaces the Oura app.
+> Take over your ring locally. Early access. This replaces the Oura app.
 
 The wizard keeps its existing 4-step skeleton (`type → prep → pick → confirm`) plus two Oura-only inserts: a **What you get / what you lose** gate before scan, and an **Adopt** step that installs MOVA's key. Header uses the existing `header` (chevron back, title, xmark close).
 
 ### Step A - Type picked → the honest gate ("This replaces Oura")
 
-Header: `Oura ring` · subtitle `Take it over locally. Beta.`
+Header: `Oura ring` · subtitle `Take it over locally. Early access.`
 
-Top: a **Beta** banner using the amber `experimentalTierNote` pattern.
+Top: an **early-access** banner using the amber tier-note pattern.
 
-> **Beta. Read this first.**
+> **Early access. Read this first.**
 > Local Oura support is new and we cannot test every ring here. It may not connect on your ring, and it can change between updates. MOVA never makes up a number. If something does not work, it will tell you plainly.
 
 Below it, a single `StrandCard` split into two columns titled with `.strandOverline()`:
@@ -118,7 +118,7 @@ If a ring is detected but is **still owned by Oura** (enumerates but rejects the
 
 Header: `Your ring` · no subtitle.
 
-A frosted card identifies the ring (section 3): the correct **ring image/glyph**, the **gen name** ("Oura Ring Gen 3" / "Oura Ring 4" / "Oura Ring (newer)"), and the **per-gen capability list** rendered as a compact, honest checklist (✓ supported, dash for not-available, with a one-line caveat). A `StatePill("Beta", tone: .warning, showsDot: false)` sits top-right.
+A frosted card identifies the ring (section 3): the correct **ring image/glyph**, the **gen name** ("Oura Ring Gen 3" / "Oura Ring 4" / "Oura Ring (newer)"), and the **per-gen capability list** rendered as a compact, honest checklist (✓ supported, dash for not-available, with a one-line caveat). A `StatePill("Early", tone: .warning, showsDot: false)` sits top-right.
 
 If the detected gen is **not supported yet** (section 4), this becomes the not-supported state instead of an adopt button.
 
@@ -173,7 +173,7 @@ Capability and screen treatment from here on are identical to the adopted ring.
 
 ## 3. RING-TYPE DIFFERENTIATION (Gen 3 / 4 / newer)
 
-**Detection (never trust the name):** on connect during Step C/D, MOVA enumerates GATT services and classifies by which service set is present (per the open Oura-RE PROTOCOL layout: Gen 3 = UART-style command/response services; Gen 4 family = the revised service UUID + per-ring key requirement). The advertised name `"oura"` only gates that it is an Oura ring (`ExperimentalBrand.recognise`); the **generation** comes from the service fingerprint. Result is one of: `gen3`, `gen4`, `newer` (Gen 4 service family but an unrecognised firmware/variant), or `unknown` (Oura name, no recognised service set → treat as not-supported, section 4).
+**Detection (never trust the name):** on connect during Step C/D, MOVA enumerates GATT services and classifies by which service set is present (per the open Oura-RE PROTOCOL layout: Gen 3 = UART-style command/response services; Gen 4 family = the revised service UUID + per-ring key requirement). The advertised name `"oura"` only gates that it is an Oura ring (`UnlistedBrand.recognise`); the **generation** comes from the service fingerprint. Result is one of: `gen3`, `gen4`, `newer` (Gen 4 service family but an unrecognised firmware/variant), or `unknown` (Oura name, no recognised service set → treat as not-supported, section 4).
 
 Each gen maps to its own **name + image + capability list**:
 
@@ -198,11 +198,11 @@ Verdicts are honest and source-gated: ✓ = decoded and used; ~ = best-effort / 
 | Oura Readiness / Sleep score | dash | dash | dash | Oura-proprietary. MOVA computes its own Charge instead. |
 | Powers MOVA scores | Charge, Effort, Rest, Sleep | Charge, Effort, Rest, Sleep | Effort live now; Charge/Rest once enough nights and decode is confirmed | Charge needs the overnight record + a baseline (the existing calibrating-countdown applies). |
 
-Card footnote copy (per gen, via `DeviceCapabilityProfile.make`): `"Beta. * is an on-device estimate. Skin temp is a trend versus your own baseline, steps are a raw motion count, and HRV needs you to be still. No Oura Readiness or SpO2 percentage comes off the ring (import an Oura file for those)."`
+Card footnote copy (per gen, via `DeviceCapabilityProfile.make`): `"Early access. * is an on-device estimate. Skin temp is a trend versus your own baseline, steps are a raw motion count, and HRV needs you to be still. No Oura Readiness or SpO2 percentage comes off the ring (import an Oura file for those)."`
 
 ---
 
-## 4. STATES: empty / needs-pairing / not-supported / Beta disclosure
+## 4. STATES: empty / needs-pairing / not-supported / early-access disclosure
 
 ### Devices-list card (the row in `DevicesView`)
 
@@ -210,24 +210,24 @@ A new `DeviceCapabilityProfile` branch for `sourceKind == .ouraOwned` so the car
 
 - Icon `circle.circle`, tinted accent when active.
 - Title = nickname or "Oura ring"; subtitle = gen name ("Oura Ring Gen 3").
-- A **Beta** chip beside the state pill: `StatePill("Beta", tone: .warning, showsDot: false)`.
+- An **Early** chip beside the state pill: `StatePill("Early", tone: .warning, showsDot: false)`.
 - State pill: `Active · Live` (positive, pulsing) when active+connected, `Active`, `Paired`, or `Removed` exactly as other devices.
 - `capabilityRow(waveform.path.ecg, captures)` and `capabilityRow(bolt.fill, powers)` per the matrix.
 - Last-seen line + live battery (`liveBatteryPct`) reusing the existing battery glyph buckets.
-- Footnote = the per-gen beta caveat above.
+- Footnote = the per-gen caveat above.
 
 So one paired ring reads, e.g.:
-> ⌾ Oura ring - Oura Ring Gen 3   [Beta] [Active · Live]
+> ⌾ Oura ring - Oura Ring Gen 3   [Early] [Active · Live]
 > ◷ Heart rate · HRV* · Sleep · Resting HR · Skin temp* · Steps* · Battery
 > ⚡ Powers Charge, Effort, Rest and Sleep
-> Beta. * is an on-device estimate. No Oura Readiness or SpO2 % off the ring (import a file for those).
+> Early access. * is an on-device estimate. No Oura Readiness or SpO2 % off the ring (import a file for those).
 > Connected now · 71%      ⋯
 
 ### Empty state (no Oura ring paired, Oura screen reached directly)
 
 Reuse `ComingSoon`:
 > **Coming together**
-> No Oura ring yet. Add one in Devices to take it over locally, or bring your Oura history in from a file in Data Sources. Live takeover is in beta.
+> No Oura ring yet. Add one in Devices to take it over locally, or bring your Oura history in from a file in Data Sources. Live takeover is early access.
 
 ### Needs-pairing / lost-link state
 
@@ -238,12 +238,12 @@ When an adopted ring is paired but not currently connected, the card's last-seen
 
 When detection returns `unknown` (Oura name, no recognised service set) or a Gen 4 firmware MOVA has not validated:
 > **We can see your ring, but we cannot take it over yet.**
-> This looks like an Oura ring MOVA does not support for live takeover yet (we keep adding rings as we verify them in beta). Your data is not stuck: use Oura's Account → Export Data and bring it into MOVA with file import, fully offline.
-> [Use file import] [Tell us your ring model]  (the second opens the Issues link, matching the experimental-tier "help us test" voice)
+> This looks like an Oura ring MOVA does not support for live takeover yet (we keep adding rings as we verify them). Your data is not stuck: use Oura's Account → Export Data and bring it into MOVA with file import, fully offline.
+> [Use file import] [Tell us your ring model]  (the second opens the Issues link, matching the best-effort-tier "help us test" voice)
 
-### Beta disclosure copy (canonical, reused verbatim across wizard gate, card footnote, wiki)
+### Early-access disclosure copy (canonical, reused verbatim across wizard gate, card footnote, wiki)
 
-> Local Oura support is beta. MOVA installs its own key on a factory-reset ring and becomes its owner, which is why the Oura app stops working with it. That is intended: you are replacing Oura. MOVA reads heart rate, HRV when it can, sleep, resting heart rate, a skin-temperature trend, motion and battery straight off the ring, fully offline, and computes its own Charge, Effort and Rest. It does not recover Oura's Readiness score or an SpO2 percentage. It never shows a number it did not measure. Taking over a ring cannot be undone from MOVA, and it likely ends your Oura warranty, so do it only if you mean to leave Oura.
+> Local Oura support is early access. MOVA installs its own key on a factory-reset ring and becomes its owner, which is why the Oura app stops working with it. That is intended: you are replacing Oura. MOVA reads heart rate, HRV when it can, sleep, resting heart rate, a skin-temperature trend, motion and battery straight off the ring, fully offline, and computes its own Charge, Effort and Rest. It does not recover Oura's Readiness score or an SpO2 percentage. It never shows a number it did not measure. Taking over a ring cannot be undone from MOVA, and it likely ends your Oura warranty, so do it only if you mean to leave Oura.
 
 ---
 
@@ -253,7 +253,7 @@ Built by copying `XiaomiBandView` (the established per-source template): `Screen
 
 - Tiles: Resting HR (rose), HRV* (accent), Sleep avg (purple), Skin temp trend* (amber, shown as `+0.3 C`), Steps* (cyan), Battery.
 - Chart sections: **Heart & Vitals** (resting HR, HRV*), **Sleep** (time asleep, deep, REM, + the live-staged hypnogram), **Activity** (steps*), **Body** (skin-temp deviation*).
-- A persistent **Beta** chip in the header (`StatePill("Beta", tone: .warning, showsDot: false)`), and the canonical beta line as the screen's footer note.
+- A persistent **Early** chip in the header (`StatePill("Early", tone: .warning, showsDot: false)`), and the canonical early-access line as the screen's footer note.
 - Same sparse-data widening behaviour as `XiaomiBandView` (a new ring with one night auto-widens its range rather than showing empties).
 
 ---

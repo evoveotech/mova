@@ -939,7 +939,7 @@ object Framing {
     }
 
     /**
-     * EXPERIMENTAL: build a WHOOP 5.0/MG ("puffin") command frame in the CRC16 envelope.
+     * UNVERIFIED: build a WHOOP 5.0/MG ("puffin") command frame in the CRC16 envelope.
      *
      * Direct port of the Swift `puffinCommandFrame` (WhoopProtocol/Framing.swift). The inner record
      * is `[type][seq][cmd] + payload`; `declLen = inner.size + 4` (the CRC32 tail); the CRC16-Modbus

@@ -103,7 +103,6 @@ class IntelligenceEngineJacocoBudgetTest {
             "calibration" to Regex("""\bStepsEstimateEngine\s*\.\s*calibrate\s*\("""),
             "step upsert" to Regex("""\brepo\s*\.\s*upsertMetricSeries\s*\(\s*estRows\s*\)"""),
             "calibration persistence" to Regex("""\bpersistStepsCalibration\s*\("""),
-            "calibration trace" to Regex("""\bStepsEstimateEngineTrace\s*\.\s*calibrationTrace\s*\("""),
         )
         var previous = -1
         for ((label, pattern) in orderedOperations) {
@@ -112,27 +111,6 @@ class IntelligenceEngineJacocoBudgetTest {
             assertTrue("$label moved out of the required serial order", positions.single() > previous)
             previous = positions.single()
         }
-        // Find the call token in literal/comment-masked code first, so commented-out code or a string
-        // containing `stepsTraceSink("stepsEst day=...`) cannot satisfy the guard. Then inspect only the
-        // corresponding raw first argument, whose literal contents were deliberately masked above.
-        val stepsEstimateTraces = Regex("""\bstepsTraceSink\s*\(""")
-            .findAll(helperCode)
-            .map { it.range.first to helperRaw.substring(it.range.last + 1) }
-            .filter { (_, rawArguments) -> Regex("""^\s*"stepsEst day=""").containsMatchIn(rawArguments) }
-            .map { (position, _) -> position }
-            .toList()
-        assertEquals("Expected exactly one stepsEst trace", 1, stepsEstimateTraces.size)
-        assertTrue("stepsEst trace must remain after calibrationTrace", stepsEstimateTraces.single() > previous)
-
-        // The phase line closes the helper: it reports how long the helper took, so it can only be emitted
-        // once everything it times has run. Pinned last for the same reason the rest are pinned in order.
-        val phaseLine = requireExactlyOne(
-            helperCode,
-            Regex("""\bdiag\s*\(\s*AnalysisPhaseTally\s*\.\s*logLine\s*\("""),
-        )
-        assertTrue("the phase line must be emitted after every phase it times",
-            phaseLine > stepsEstimateTraces.single())
-
         val forbidden = listOf("withContext", "async", "launch", "coroutineScope", "supervisorScope")
         for (name in forbidden) {
             assertTrue(
@@ -155,7 +133,6 @@ class IntelligenceEngineJacocoBudgetTest {
             repo = repo,
             diag = { events.add("diag") },
             persistCalibration = { events.add("calibration") },
-            trace = { events.add("trace") },
         )
 
         assertEquals("diag", events.first())
@@ -168,18 +145,14 @@ class IntelligenceEngineJacocoBudgetTest {
         // the cache pointless while still passing a count.
         assertEquals("gravityFp", events[3])
         assertEquals("gravity", events[4])
-        // Three diagnostics now: the fitness gate first, the motion-cache readout once the reads are done,
-        // and the phase line last of all.
-        assertEquals(3, events.count { it == "diag" })
+        // Two diagnostics: the fitness gate first, the motion-cache readout once the reads are done.
+        assertEquals(2, events.count { it == "diag" })
         val calibration = events.indexOf("calibration")
         assertTrue("calibration must follow every gravity read",
             calibration > events.indexOfLast { it == "gravity" })
         assertEquals("the motion readout belongs between the reads and the fit",
             "diag", events[calibration - 1])
-        assertEquals("diag", events.last())
-        assertTrue("calibration trace must follow persistence callback",
-            events.subList(calibration + 1, events.size - 1).all { it == "trace" })
-        assertTrue("manual calibration must emit a trace", events.size > calibration + 2)
+        assertEquals("calibration persistence closes the helper", "calibration", events.last())
 
         val sentinel = IllegalStateException("apple read failed")
         val failureEvents = arrayListOf<String>()
@@ -189,7 +162,6 @@ class IntelligenceEngineJacocoBudgetTest {
                 repo = failingRepo,
                 diag = { failureEvents.add("diag") },
                 persistCalibration = { failureEvents.add("calibration") },
-                trace = { failureEvents.add("trace") },
             )
             fail("Repository failure must propagate out of the extracted suspend helper")
         } catch (failure: InvocationTargetException) {
@@ -214,7 +186,6 @@ class IntelligenceEngineJacocoBudgetTest {
             repo = recordingRepository(first),
             diag = { first.add("diag") },
             persistCalibration = { first.add("calibration") },
-            trace = { first.add("trace") },
         )
         assertEquals(60, first.count { it == "gravity" })
 
@@ -223,7 +194,6 @@ class IntelligenceEngineJacocoBudgetTest {
             repo = recordingRepository(second),
             diag = { second.add("diag") },
             persistCalibration = { second.add("calibration") },
-            trace = { second.add("trace") },
             coldCache = false,
         )
         assertEquals("an unchanged day must not be re-folded", 0, second.count { it == "gravity" })
@@ -280,7 +250,6 @@ class IntelligenceEngineJacocoBudgetTest {
         repo: WhoopRepository,
         diag: (String) -> Unit,
         persistCalibration: (StepsEstimateEngine.Calibration) -> Unit,
-        trace: (String) -> Unit,
         coldCache: Boolean = true,
     ) {
         val method = IntelligenceEngine::class.java.declaredMethods.single {
@@ -308,7 +277,6 @@ class IntelligenceEngineJacocoBudgetTest {
             "strap",
             1.5,
             persistCalibration,
-            trace,
             continuation,
         )
         assertEquals(Unit, result)

@@ -17,7 +17,7 @@ package com.mova.ble
  * -> BOND_BONDED`; if the strap refuses, it shows `BOND_BONDING -> BOND_NONE`. Either is a real answer,
  * which is more than the implicit path ever gave.
  *
- * OFF by default and its own switch, per the rule every strap-affecting probe in [PuffinExperiment]
+ * OFF by default and its own switch, per the rule every strap-affecting probe in [PuffinFlags]
  * follows: this one asks the OS to form a persistent pairing and can surface a system pairing dialog, so
  * it must not ride in on consent given for something else.
  *
@@ -123,7 +123,7 @@ internal fun explicitBondDefersHello(
 internal fun explicitBondThrewLine(throwableName: String, bondStateName: String): String =
     "WHOOP 5/MG: could not ask Android to pair — createBond threw $throwableName from $bondStateName." +
         " This is a local problem (usually a missing Bluetooth permission), NOT the strap refusing" +
-        " (#1635, experimental)"
+        " (#1635, opt-in)"
 
 /**
  * The line printed when the pairing request retires, so the log says why the requests stopped.
@@ -144,7 +144,7 @@ internal fun explicitBondGivenUpLine(): String =
         " enough times for the handshake to be latched off, and every further request only produces" +
         " another system \"Pairing rejected\" notice. Press Connect to ask again (put the strap in" +
         " pairing mode first if you want the pairing itself to have a chance), or turn \"Ask Android to" +
-        " pair\" off (#1635, experimental)."
+        " pair\" off (#1635, opt-in)."
 
 /** The outcome line for a `createBond()` call that returned. [initiated] is the API's own return value:
  *  false means the stack refused to even start, which is a different answer from a pairing that starts and
@@ -153,8 +153,8 @@ internal fun explicitBondGivenUpLine(): String =
 internal fun explicitBondRequestLine(initiated: Boolean, bondStateName: String): String =
     if (initiated) {
         "WHOOP 5/MG: asked Android to pair (createBond from $bondStateName) — watch the bond state lines" +
-            " for the answer; the CLIENT_HELLO waits for the next connect (#1635, experimental)"
+            " for the answer; the CLIENT_HELLO waits for the next connect (#1635, opt-in)"
     } else {
         "WHOOP 5/MG: Android refused to START pairing (createBond returned false from $bondStateName) —" +
-            " no pairing was attempted (#1635, experimental)"
+            " no pairing was attempted (#1635, opt-in)"
     }

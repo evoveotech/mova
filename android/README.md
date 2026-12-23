@@ -7,7 +7,7 @@ battery, and sensor data. **With a MOVA account** the data also syncs to MOVA's 
 backend — stored server-side so it follows the user across devices and restores on a
 new install. **Without an account** everything stays **locally** on the device:
 no MOVA account, no sync, no telemetry. Remaining network access exists only for
-explicit, default-off features such as the AI Coach and Experimental one-way push
+explicit, default-off features such as the AI Coach and one-way push
 to an endpoint the user owns.
 
 This is an independent Kotlin / Jetpack Compose reimplementation of the macOS/iOS
@@ -185,7 +185,7 @@ android/
             ├── data/            # Room entities, DAO, database, repository, backup
             ├── analytics/       # HRV, recovery, strain, sleep staging, auto-workout, baselines, …
             ├── ingest/          # CSV / Apple Health / Health Connect import + export
-            ├── oura/ · polar/   # experimental non-WHOOP source decoders
+            ├── oura/ · polar/   # gated non-WHOOP source decoders
             ├── alarm/ · notif/ · location/ · update/ · widget/ · testcentre/ · ai/
             └── ui/              # MovaTheme, MainActivity, AppViewModel, Compose screens, NavHost
 ```
@@ -199,7 +199,7 @@ install side-by-side.
 ## Permissions & why
 
 MOVA requests the platform permissions its local features need. `INTERNET` supports only
-explicit, default-off network features (the AI Coach and Experimental self-hosted push):
+explicit, default-off network features (the AI Coach and self-hosted push):
 
 - **`INTERNET`** — lets those opt-in clients reach the endpoint the user selected. It is an
   install-time capability, not evidence of background telemetry; neither feature runs until

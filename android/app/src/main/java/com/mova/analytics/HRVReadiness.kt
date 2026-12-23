@@ -5,13 +5,13 @@ import kotlin.math.ln
 import kotlin.math.max
 
 /*
- * HRVReadiness.kt — OPT-IN experimental "HRV readiness (Plews/Altini)" tier readout.
+ * HRVReadiness.kt — OPT-IN "HRV readiness (Plews/Altini)" tier readout.
  *
  * Faithful Kotlin twin of StrandAnalytics/HRVReadiness.swift. Cross-platform parity is the contract:
  * every constant, gate, and formula here must stay byte-identical to the Swift source.
  *
  * This is a PURE, deterministic, DB-free engine and it does NOT change the default Charge/ring in any
- * way — it is only surfaced (read-only) behind the [com.mova.ble.PuffinExperiment] `movaHrvReadiness`
+ * way — it is only surfaced (read-only) behind the [com.mova.ble.PuffinFlags] `movaHrvReadiness`
  * flag (off by default) and feeds NO downstream gate. It reimplements the endurance-science "smallest
  * worthwhile change" (SWC) reading of nightly HRV popularised by Plews et al. and Marco Altini: work in
  * the LOG domain (ln RMSSD is closer to normal and stabilises variance), compare a short 7-night rolling
@@ -51,7 +51,7 @@ data class HRVReadinessResult(
     val overreachingWatch: Boolean,
 )
 
-/** OPT-IN experimental HRV-readiness (Plews/Altini SWC) engine. Mirrors Swift `HRVReadiness`. */
+/** OPT-IN HRV-readiness (Plews/Altini SWC) engine. Mirrors Swift `HRVReadiness`. */
 object HRVReadiness {
 
     // ─────────────────────────────────────────────────────────────────────────

@@ -165,49 +165,6 @@ class FrameGateTest {
         assertNull(Backfiller.endData(whoop4Frame(byteArrayOf(49, 0, 2)), DeviceFamily.WHOOP4))
     }
 
-    // MARK: - the unbonded-offload probe (3b.3)
-
-    /** Control: an intact COMMAND_RESPONSE is still the strongest evidence the probe can collect. */
-    @Test
-    fun anIntactCommandResponseIsStillProof() {
-        assertEquals(
-            UnbondedProbeEvidence.ANSWERS_COMMANDS,
-            unbondedProbeEvidenceOf(ok = true, crcOk = true, typeName = "COMMAND_RESPONSE"),
-        )
-        assertEquals(
-            UnbondedProbeEvidence.SERVES_NOTIFICATIONS,
-            unbondedProbeEvidenceOf(ok = true, crcOk = true, typeName = "REALTIME_DATA"),
-        )
-    }
-
-    /**
-     * The changed evidence effect, pinned. Before the verdict widened, `ok` meant only "the envelope was
-     * well-formed", so a frame with a broken header checksum but a verifying payload CRC32 satisfied both
-     * conditions and counted as proof that the strap serves this link unbonded. It no longer does — and
-     * that is the direction the probe wants, because its output is a claim about the STRAP, while that
-     * frame class is exactly what a confused or foreign transmitter on a shared channel produces.
-     */
-    @Test
-    fun aFrameWithAVerifyingPayloadButABrokenEnvelopeIsNoLongerProof() {
-        val frame = historyEndFrame().also { it[3] = (it[3].toInt() xor 0xFF).toByte() }
-        val p = Framing.parseFrame(frame, DeviceFamily.WHOOP4)
-        assertEquals("precondition: its payload CRC32 verifies", true, p.crcOk)
-        assertFalse("precondition: but the full verdict is negative", p.ok)
-        assertEquals(
-            UnbondedProbeEvidence.NONE,
-            unbondedProbeEvidenceOf(ok = p.ok, crcOk = p.crcOk, typeName = p.typeName),
-        )
-    }
-
-    /** A missing CRC diagnostic cannot support a positive probe finding. */
-    @Test
-    fun aMissingChecksumDiagnosticIsNotProof() {
-        assertEquals(
-            UnbondedProbeEvidence.NONE,
-            unbondedProbeEvidenceOf(ok = true, crcOk = null, typeName = "COMMAND_RESPONSE"),
-        )
-    }
-
     // MARK: - the live-realtime filter
 
     /**

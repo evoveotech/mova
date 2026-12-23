@@ -11,7 +11,7 @@ import java.time.ZoneId
  * as factual wire-format observations for interoperability; no proprietary code is reproduced.
  * (Adopted from PR #85, iHateSubscriptions.)
  *
- * EXPERIMENTAL: unlike the maverick buzz (hardware-confirmed on a real MG), the rev4 alarm layout
+ * UNVERIFIED: unlike the maverick buzz (hardware-confirmed on a real MG), the rev4 alarm layout
  * below is self-consistent and modelled on the official app, and one full wake chain has been
  * captured on an MG, STRAP_DRIVEN_ALARM_EXECUTED (57) then HAPTICS_FIRED (60) (#864, 2026-08-25),
  * with a second wake reported on a 5.0 without a log (#2464). Neither has been shown to repeat, so

@@ -26,7 +26,7 @@ import kotlin.math.roundToInt
 
 /**
  * Power saving (#477) — lifted out of Settings into its own screen so the strap-battery levers are a
- * first-class More row (between Test Centre and Settings) instead of one card buried mid-scroll. Twin of
+ * first-class More row instead of one card buried mid-scroll. Twin of
  * the Apple `PowerSavingView`.
  *
  * The controls, their prefs and their wiring are UNCHANGED: [AppViewModel.applyPowerSaving] still reads

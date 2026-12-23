@@ -395,7 +395,7 @@ private struct WhatItDoesStep: View {
     }
 }
 
-// MARK: - Step 2.5 · What to expect (independent / experimental / 5-MG framing)
+// MARK: - Step 2.5 · What to expect (independent / 5-MG framing)
 
 private struct ExpectationsStep: View {
     @State private var shown = false
@@ -655,7 +655,7 @@ private struct ScanStep: View {
                     .font(StrandFont.headline)
                     .foregroundStyle(StrandPalette.textPrimary)
 
-                Text("Heart-rate straps (Polar, Wahoo, Coospo, Garmin HRM), Bluetooth gym machines, Garmin watches, Amazfit, Mi Band and the Oura ring (beta) all pair directly.")
+                Text("Heart-rate straps (Polar, Wahoo, Coospo, Garmin HRM) and Bluetooth gym machines pair directly.")
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

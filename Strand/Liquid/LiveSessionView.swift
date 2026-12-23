@@ -113,23 +113,10 @@ struct LiveSessionView: View {
             Text("SILENT GUARDIAN")
                 .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
                 .foregroundStyle(StrandPalette.metricCyan)
-            HStack(spacing: MovaMetrics.space2) {
-                Text("Live Session")
-                    .font(StrandFont.title1).foregroundStyle(StrandPalette.textPrimary)
-                betaPill
-            }
+            Text("Live Session")
+                .font(StrandFont.title1).foregroundStyle(StrandPalette.textPrimary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var betaPill: some View {
-        Text("BETA")
-            .font(StrandFont.overlineScaled(8.5)).tracking(1.2)
-            .foregroundStyle(StrandPalette.textSecondary)
-            .padding(.horizontal, 8).padding(.vertical, 2.5)
-            .background(Capsule().fill(StrandPalette.surfaceInset)
-                .overlay(Capsule().strokeBorder(StrandPalette.hairline, lineWidth: 1)))
-            .accessibilityLabel("Beta feature")
     }
 
     // MARK: - Ring

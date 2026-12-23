@@ -11,7 +11,7 @@ struct AutomationsView: View {
     // that owns its own `@EnvironmentObject live`. Observing `live` at this level would re-render the
     // whole 8-9 card automations column on every ~1 Hz strap tick (bond state changes only rarely);
     // scoping it means a tick re-renders just the one pill.
-    /// Deep-link into the experimental Rhythm visualization (it self-gates on its own consent).
+    /// Deep-link into the Rhythm visualization (it self-gates on its own consent).
     @EnvironmentObject var router: NavRouter
 
     /// v5 cycle-awareness opt-in (default OFF — the most sensitive health category, manual-first).
@@ -24,7 +24,7 @@ struct AutomationsView: View {
     /// ``ProfileStore/cycleAwarenessApplies`` gate (mirrors HealthView's opt-in gate) so a male profile
     /// can't enable the feature here when it can't see the Health card either.
     private var cycleOptInApplies: Bool { model.profile.cycleAwarenessApplies }
-    /// v5 Rhythm experimental gate (the screen still shows its own consent clickwrap when opened).
+    /// v5 Rhythm opt-in gate (the screen still shows its own consent clickwrap when opened).
     @AppStorage(RhythmConsent.enabledKey) private var rhythmEnabled = false
     /// Inactivity reminder (#419) — UI-local store, persisted in UserDefaults. The buzz itself fires
     /// from the BLE offload path (BLEManager.maybeBuzzInactivity → the shipped SedentaryDetector); this
@@ -343,7 +343,7 @@ struct AutomationsView: View {
         }
     }
 
-    // MARK: - Health insights (v5: cycle awareness opt-in · experimental Rhythm)
+    // MARK: - Health insights (v5: cycle awareness opt-in · Rhythm)
 
     private var healthInsightsCard: some View {
         Section2(icon: "thermometer.medium", title: String(localized: "Health insights"),
@@ -381,8 +381,8 @@ struct AutomationsView: View {
                         rowDivider
                     }
                 }
-                ToggleRow(label: String(localized: "Rhythm visualization (experimental)"),
-                          help: String(localized: "An experimental picture of your beat-to-beat heart timing. Not an ECG and not a diagnosis. You'll read and accept an experimental note before it shows anything."),
+                ToggleRow(label: String(localized: "Rhythm visualization"),
+                          help: String(localized: "A picture of your beat-to-beat heart timing. Not an ECG and not a diagnosis. You'll read and accept a short note before it shows anything."),
                           isOn: $rhythmEnabled)
                 if rhythmEnabled {
                     rowDivider

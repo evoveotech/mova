@@ -49,7 +49,7 @@ into something diagnosable.
 
 No, unless you export it yourself or explicitly enable an optional network path. Without an account,
 MOVA sends nothing to MOVA's hosted backend — no sync, no telemetry, no cloud copy on your behalf. The AI Coach sends a
-compact summary only when you ask it a question. Android's Experimental self-hosted push can send
+compact summary only when you ask it a question. Android's opt-in self-hosted push can send
 fresh database rows after offload,
 at app-launch catch-up, or when the user explicitly selects **Export now**,
 but is off until you configure your own endpoint and bearer token; it is one-way and never reads
@@ -60,7 +60,7 @@ These exports can carry your data off-device **when you choose to use them**:
 
 - a `.movabak` backup, which is a copy of the whole local database
 - the CSV/JSON export
-- the default-off Experimental self-hosted push on Android, to an endpoint you own
+- the default-off self-hosted push on Android, to an endpoint you own
 - the opt-in **hosted sync** to MOVA's own backend — off until you create a MOVA account; it keeps a
   secondary copy of your synced tables (TLS, per-user isolation, deletable via account removal —
   see [SYNC_PROTOCOL.md](SYNC_PROTOCOL.md) and [SCOPE.md](SCOPE.md) §"Hosted backend")

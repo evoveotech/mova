@@ -46,7 +46,7 @@ final class PolarModelTests: XCTestCase {
         XCTAssertEqual(PolarModel.from(advertisedName: "Polar OH1 H10ABCDE"), .oh1)
     }
 
-    // MARK: - Debug identification (Test Centre / strap-log diagnostics)
+    // MARK: - Debug identification (strap-log diagnostics)
 
     func testIsPolarSeparatesPolarFromUnrecognisedAndForeign() {
         // A Polar device we can't name yet is still a Polar device (unlike `from`, which collapses both to

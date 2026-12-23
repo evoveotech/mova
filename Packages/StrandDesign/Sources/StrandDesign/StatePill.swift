@@ -52,14 +52,13 @@ public struct StatePill: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
-        .background(
+        // iOS 26: the chip is tone-tinted Liquid Glass — the hue lives in the material + label, not a
+        // flat fill. Older platforms keep the tinted fill + hairline.
+        .movaGlassCapsuleChrome(tint: tone.color) {
             Capsule(style: .continuous)
                 .fill(tone.color.opacity(0.12))
-        )
-        .overlay(
-            Capsule(style: .continuous)
-                .stroke(tone.color.opacity(0.28), lineWidth: 1)
-        )
+                .overlay(Capsule(style: .continuous).stroke(tone.color.opacity(0.28), lineWidth: 1))
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
     }

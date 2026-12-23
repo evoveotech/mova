@@ -29,7 +29,7 @@ import java.time.Instant
  * opens.
  *
  * An export reads no file while a run is written: the open segment's lines are kept in memory and everything
- * before them is rendered once, again only when pruning deletes a file — the Test Centre readouts ask for the
+ * before them is rendered once, again only when pruning deletes a file — a report asks for the
  * lines on every new one (#1468).
  *
  * Twin of the Swift `StrapLogArchive` (Strand/BLE/StrapLogArchive.swift): same file names, sizes and rendering.

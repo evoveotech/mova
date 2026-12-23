@@ -131,7 +131,7 @@ enum FileExport {
         let vc = UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
         if !cleanup.isEmpty || completion != nil {
             // Fires after the share sheet is dismissed (saved or cancelled). We clean up staged files and
-            // then run `completion`. That hook existed for the Test Centre report, which opened a prefilled
+            // then run `completion`. That hook exists for report exports, which open a prefilled
             // GitHub issue once the sheet was gone; that step has been removed and nothing passes a
             // completion today. Kept because it is the only point at which "the sheet has closed" is
             // observable, which any future caller needing to follow a share will want.
@@ -153,7 +153,7 @@ enum FileExport {
     }
     #endif
 
-    // MARK: - Bundle export (Test Centre, spec section 5.1)
+    // MARK: - Bundle export (spec section 5.1)
 
     /// A file destined for the zip bundle: its in-zip name plus the bytes. Text entries (report.txt,
     /// meta.json) are produced by the assembler; existing on-disk files (raw-capture, screenshot) are

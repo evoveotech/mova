@@ -19,7 +19,7 @@ final class SleepWearHistoryRepairTests: XCTestCase {
             "mova.hrvBaselineEpoch", "mova.recoveryBaselineEpoch", UnitPrefs.hrvWindowKey,
             RescoreBackgroundScheduler.owedKey, RescoreBackgroundScheduler.owedTokenKey,
             RescoreBackgroundScheduler.lastPassSecondsKey, DayCycleMode.storageKey,
-            PuffinExperiment.experimentalSleepV2Key, PuffinExperiment.motionAwareWakeKey,
+            PuffinFlags.sleepStagerV2Key, PuffinFlags.motionAwareWakeKey,
         ]
         let saved = keys.map { ($0, defaults.object(forKey: $0)) }
         defer {
@@ -30,8 +30,8 @@ final class SleepWearHistoryRepairTests: XCTestCase {
         }
         for key in keys { defaults.removeObject(forKey: key) }
         defaults.set(DayCycleMode.midnight.rawValue, forKey: DayCycleMode.storageKey)
-        defaults.set(true, forKey: PuffinExperiment.experimentalSleepV2Key)
-        defaults.set(false, forKey: PuffinExperiment.motionAwareWakeKey)
+        defaults.set(true, forKey: PuffinFlags.sleepStagerV2Key)
+        defaults.set(false, forKey: PuffinFlags.motionAwareWakeKey)
         try await body()
     }
 
@@ -89,7 +89,7 @@ final class SleepWearHistoryRepairTests: XCTestCase {
             var queuedWasObserved = false
             var queuedCall: Task<Void, Never>?
             let followUpFinished = XCTestExpectation(description: "Queued recent pass completed")
-            engine.diagnosticSink = { line, _ in
+            engine.diagnosticSink = { line in
                 if line.contains("trigger=sleep-wear-history-repair") {
                     triggers += 1
                     if queueForcedRescore, queuedCall == nil {

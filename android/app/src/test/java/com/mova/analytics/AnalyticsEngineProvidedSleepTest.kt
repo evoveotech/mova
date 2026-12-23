@@ -124,9 +124,6 @@ class AnalyticsEngineProvidedSleepTest {
             useSleepStagerV2 = false,
             useMotionAwareWake = false,
             providedSleep = provided,
-            traceSink = null,
-            hrvTraceSink = null,
-            hrvWindowDetail = false,
             deepHrvWindow = false,
         )
 

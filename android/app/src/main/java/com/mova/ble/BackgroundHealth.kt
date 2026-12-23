@@ -12,7 +12,7 @@ import android.provider.Settings
  * but aggressive OEM battery managers kill even those, so the reliable lever is a USER action:
  * whitelist MOVA from battery optimisation (and, on the worst vendors, enable auto-start). This
  * centralises the detection and the intents that fix it, so the Settings "Keep MOVA alive overnight"
- * row and the Test Centre diagnostics share ONE source of truth for the vendor set + exempt check.
+ * row and the diagnostics share ONE source of truth for the vendor set + exempt check.
  *
  * POPUP DISCIPLINE: nothing here ever fires a system dialog on its own. [batteryExemptionIntent] and
  * [oemAutostartIntent] only build Intents — the caller starts one exactly when the user taps, and the
@@ -27,7 +27,7 @@ import android.provider.Settings
  * read as the control having been taken away. Both readings were fair. A one-way grant gets a one-way
  * control — state the problem, offer the single action that works, then disappear once it is done, so
  * nothing on screen implies an off that does not exist. Revoking lives in Android's own battery
- * settings, and the Test Centre reports the exempt state for anyone diagnosing a lost night.
+ * settings, and a report carries the exempt state for anyone diagnosing a lost night.
  *
  * The whitelist adds NO battery cost of its own: it removes a premature kill, it does not add work.
  * The real cost is the existing "Keep connected in the background" / "Continuous HRV" / "Overnight only"

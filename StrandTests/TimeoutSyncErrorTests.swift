@@ -27,14 +27,13 @@ final class TimeoutSyncErrorTests: XCTestCase {
     /// receives them (three sessions in one field log ran 66–109s and took 42, 51 and 59 frames while
     /// banking zero rows). No test over this function can catch that, because a frame count is not one of
     /// its inputs. The guard is the signature plus named arguments at both call sites: `chunks:`, `rows:`
-    /// and `deepPackets:` make a frame count visibly wrong where it is passed, not here.
+    /// make a frame count visibly wrong where it is passed, not here.
     func testBankedIffSomeCounterMoved() {
-        XCTAssertFalse(BLEManager.offloadBankedAnything(chunks: 0, rows: 0, deepPackets: 0))
+        XCTAssertFalse(BLEManager.offloadBankedAnything(chunks: 0, rows: 0))
         // ...and the productive night from the same log is banked on rows alone.
-        XCTAssertTrue(BLEManager.offloadBankedAnything(chunks: 0, rows: 17_205, deepPackets: 0))
-        XCTAssertTrue(BLEManager.offloadBankedAnything(chunks: 3, rows: 0, deepPackets: 0))
-        XCTAssertTrue(BLEManager.offloadBankedAnything(chunks: 0, rows: 0, deepPackets: 5))
-    }
+        XCTAssertTrue(BLEManager.offloadBankedAnything(chunks: 0, rows: 17_205))
+        XCTAssertTrue(BLEManager.offloadBankedAnything(chunks: 3, rows: 0))
+            }
 
     /// #324/#928: a future-dated strap times out BECAUSE of its clock, so that banner names the real cause
     /// and must outrank the generic one — including on a stalled session.
@@ -75,7 +74,7 @@ final class TimeoutSyncErrorTests: XCTestCase {
         }
     }
 
-    /// Deliberately ROWS, where the banner asks `offloadBankedAnything` (chunks OR rows OR deep packets).
+    /// Deliberately ROWS, where the banner asks `offloadBankedAnything` (chunks OR rows).
     /// A session that acked chunks but persisted nothing is the #77/#120/#214 empty-offload shape: the
     /// banner stays silent because progress was made, while the log says nothing-banked because nothing
     /// landed. Both are honest about their own question; pinned so the difference is not read as a bug.
@@ -84,6 +83,6 @@ final class TimeoutSyncErrorTests: XCTestCase {
                        " outcome=nothing-banked")
         XCTAssertNil(BLEManager.timeoutSyncError(
             futureClockBanner: nil,
-            bankedThisOffload: BLEManager.offloadBankedAnything(chunks: 3, rows: 0, deepPackets: 0)))
+            bankedThisOffload: BLEManager.offloadBankedAnything(chunks: 3, rows: 0)))
     }
 }

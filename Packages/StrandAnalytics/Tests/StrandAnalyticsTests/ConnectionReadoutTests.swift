@@ -1,7 +1,7 @@
 import XCTest
 @testable import StrandAnalytics
 
-/// The Connection & Sync line formatters + readout parsers (Test Centre). Pure - no clock, no BLE - so
+/// The Connection & Sync line formatters + readout parsers. Pure - no clock, no BLE - so
 /// fixtures pin the exact line shapes the Swift and Kotlin emitters share. Twin of the Android
 /// ConnectionReadoutTest.
 final class ConnectionTraceTests: XCTestCase {
@@ -78,107 +78,6 @@ final class ConnectionTraceTests: XCTestCase {
 }
 
 final class ConnectionReadoutTests: XCTestCase {
-
-    func testUptimeLabelFromConnectMarker() {
-        let tail = ["[connection] connect up gen=1 latencyMs=420 uptimeStart=1000"]
-        // 3 min 12 s after the connect.
-        XCTAssertEqual(ConnectionReadout.uptimeLabel(taggedTail: tail, nowUnix: 1000 + 192), "3m 12s")
-    }
-
-    func testUptimeLabelDownAfterDisconnect() {
-        let tail = [
-            "[connection] connect up gen=1 latencyMs=420 uptimeStart=1000",
-            "[connection] connect down (uptime ends)",
-        ]
-        XCTAssertEqual(ConnectionReadout.uptimeLabel(taggedTail: tail, nowUnix: 5000), "not connected")
-    }
-
-    /// #1020: the emitter appends a session duration, so the line the parser actually receives is no
-    /// longer the bare one above. Pinned because the two are edited independently — the suffix was added
-    /// on the strength of this match being a `contains`, and nothing was asserting that.
-    func testUptimeLabelDownWithASessionDuration() {
-        let tail = [
-            "[connection] connect up gen=1 latencyMs=420 uptimeStart=1000",
-            "[connection] connect down (uptime ends after 6.8s)",
-        ]
-        XCTAssertEqual(ConnectionReadout.uptimeLabel(taggedTail: tail, nowUnix: 5000), "not connected")
-    }
-
-    func testUptimeLabelEmptyTail() {
-        XCTAssertEqual(ConnectionReadout.uptimeLabel(taggedTail: [], nowUnix: 5000), "not connected")
-    }
-
-    func testReconnectCountTakesHighest() {
-        let tail = [
-            "[connection] reconnect n=1 reason=connectionTimeout",
-            "[connection] reconnect n=2 reason=connectionTimeout",
-            "[connection] reconnect n=3 failedConnect reason=peerRemovedPairing",
-        ]
-        XCTAssertEqual(ConnectionReadout.reconnectCount(taggedTail: tail), 3)
-    }
-
-    func testReconnectCountZeroWhenNone() {
-        XCTAssertEqual(ConnectionReadout.reconnectCount(taggedTail: ["[connection] connect up gen=1 uptimeStart=1"]), 0)
-    }
-
-    func testLastOffloadResult() {
-        let tail = [
-            "[connection] offload progress trim=100 chunkRows=5 sessionRows=5 sessionMotion=2 nights=1",
-            "[connection] offload result=complete rows=42 nights=2",
-        ]
-        XCTAssertEqual(ConnectionReadout.lastOffloadResult(taggedTail: tail), "complete rows=42 nights=2")
-    }
-
-    func testLastOffloadResultStalled() {
-        // #1466: a stall is now specifically rows=0 — an idle timeout that banked rows is reported as a
-        // productive end instead (below), so this fixture tracks what the producer actually emits.
-        let tail = ["[connection] offload result=stalled (idle timeout, rows=0)"]
-        XCTAssertEqual(ConnectionReadout.lastOffloadResult(taggedTail: tail), "stalled (idle timeout, rows=0)")
-    }
-
-    func testLastOffloadResultIdleTimeoutAfterRows() {
-        let tail = ["[connection] offload result=idle-timeout after rows=17205"]
-        XCTAssertEqual(ConnectionReadout.lastOffloadResult(taggedTail: tail), "idle-timeout after rows=17205")
-    }
-
-    func testLastOffloadResultNilWhenNone() {
-        XCTAssertNil(ConnectionReadout.lastOffloadResult(taggedTail: ["[connection] connect up gen=1 uptimeStart=1"]))
-    }
-
-    // MARK: - #990 per-session / all-time drained rows
-
-    func testSessionRowsFromProgressLine() {
-        let tail = ["[connection] offload progress trim=100 chunkRows=5 sessionRows=57 sessionMotion=2 nights=1"]
-        XCTAssertEqual(ConnectionReadout.sessionRows(taggedTail: tail), 57)
-    }
-
-    func testSessionRowsResultLineWins() {
-        let tail = [
-            "[connection] offload progress trim=100 chunkRows=5 sessionRows=5 sessionMotion=2 nights=1",
-            "[connection] offload result=complete rows=42 nights=2",
-        ]
-        XCTAssertEqual(ConnectionReadout.sessionRows(taggedTail: tail), 42)
-    }
-
-    func testSessionRowsEmptyResultIsZeroNotStale() {
-        // An "empty" result carries no rows= field: it honestly means 0, never an older running total.
-        let tail = [
-            "[connection] offload progress trim=100 chunkRows=9 sessionRows=9 sessionMotion=2 nights=1",
-            "[connection] offload result=empty (console only, no sensor records)",
-        ]
-        XCTAssertEqual(ConnectionReadout.sessionRows(taggedTail: tail), 0)
-    }
-
-    func testSessionRowsNilWhenNoOffload() {
-        XCTAssertNil(ConnectionReadout.sessionRows(taggedTail: ["[connection] connect up gen=1 uptimeStart=1"]))
-    }
-
-    func testDrainedRowsFromSummary() {
-        XCTAssertEqual(ConnectionReadout.drainedRowsFromSummary(
-            "Backfill: session persisted 5397 rows (5211 with motion, 5211 skin-temp) across 2 night(s)."), 5_397)
-        XCTAssertNil(ConnectionReadout.drainedRowsFromSummary("Backfill: session ended - reason=timeout"))
-        XCTAssertNil(ConnectionReadout.drainedRowsFromSummary("session persisted garbage rows"))
-    }
 
     // MARK: - #987 clock latch + last frame
 

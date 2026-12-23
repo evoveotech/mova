@@ -24,7 +24,7 @@ import Foundation
 /// opens.
 ///
 /// An export reads no file while a run is written: the open segment's lines are kept in memory and everything
-/// before them is rendered once, again only when a segment closes — the Test Centre asks for an export on
+/// before them is rendered once, again only when a segment closes — a report asks for an export on
 /// every new line while a guided mode is on.
 ///
 /// Twin of Android's `com.mova.ui.StrapLogArchive`: same file names, sizes and rendering.

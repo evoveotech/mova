@@ -77,10 +77,20 @@ enum StorePaths {
     /// the store there explicitly so the path is stable regardless of whether the
     /// sandbox is fully engaged when this runs. Non-production bundle IDs and all
     /// other platforms keep the plain Application Support directory.
+    /// True when the process is a hosted test runner. Test runs must never touch the production
+    /// container store: the foreign `com.evoveo.mova` container is TCC-mediated for unsigned builds
+    /// (xattr reads park in tccd awaiting an approval a background test host can never surface), and
+    /// tests want an isolated store regardless.
+    private static var runningUnderXCTest: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+            || NSClassFromString("XCTestCase") != nil
+    }
+
     private static func macOSProductionContainerAppSupport(defaultingTo appSupport: URL) -> URL {
         #if os(macOS)
         let productionBundleID = "com.evoveo.mova"
-        guard Bundle.main.bundleIdentifier == productionBundleID else { return appSupport }
+        guard !runningUnderXCTest,
+              Bundle.main.bundleIdentifier == productionBundleID else { return appSupport }
 
         let containerSegment = "/Library/Containers/\(productionBundleID)/Data/"
         // Already inside the container (sandbox resolved the path for us) — use as-is.
@@ -143,6 +153,7 @@ enum StorePaths {
     /// `homeDirectoryForCurrentUser` points inside OUR container and the official store is unreachable, so
     /// we bail rather than guess a path.
     private static func importOfficialContainerStoreIfNeeded(into stagingDir: URL, dbURL: URL) {
+        guard !runningUnderXCTest else { return }
         guard !destinationHasData(dbURL) else { return }
         let fm = FileManager.default
         let home = fm.homeDirectoryForCurrentUser
@@ -169,9 +180,13 @@ enum StorePaths {
     }
 
     private static func fileSize(of url: URL) -> Int {
-        guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
-              let size = attrs[.size] as? Int else { return 0 }
-        return size
+        // lstat, not attributesOfItem: the FileManager call enumerates every xattr,
+        // and on an unsigned build xattr reads inside another app's container hang in
+        // tccd mediation — stalling launch forever when the official app's store
+        // exists beside a side-by-side install.
+        var st = stat()
+        let rc = url.withUnsafeFileSystemRepresentation { lstat($0!, &st) }
+        return rc == 0 ? Int(st.st_size) : 0
     }
     #endif
 }

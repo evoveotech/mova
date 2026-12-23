@@ -18,7 +18,7 @@ class LegacyScorePreservationContractTests(unittest.TestCase):
     def test_swift_protects_only_the_persisted_and_displayed_copy(self) -> None:
         source = SWIFT_ENGINE.read_text()
         protection_start = source.index("// Apply the exact snapshot only after")
-        persistence_end = source.index("markPostLoopPhase(\"persist\")", protection_start)
+        persistence_end = source.index("let fa7 = dailies.sorted", protection_start)
         persistence = source[protection_start:persistence_end]
 
         self.assertIn("var persistedDailies = dailies", persistence)

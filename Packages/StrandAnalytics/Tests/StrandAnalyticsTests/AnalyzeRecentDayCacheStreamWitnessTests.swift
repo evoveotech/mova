@@ -80,10 +80,10 @@ final class AnalyzeRecentDayCacheStreamWitnessTests: XCTestCase {
 
         let before = AnalyzeRecentDayCache.cacheKey(
             owner: owner, hrCount: beforeFp.count, hrMaxTs: beforeFp.maxTs, skinAnchorRaw: nil,
-            streams: beforeStreams, hrvWindowDetail: false)
+            streams: beforeStreams)
         let after = AnalyzeRecentDayCache.cacheKey(
             owner: owner, hrCount: afterFp.count, hrMaxTs: afterFp.maxTs, skinAnchorRaw: nil,
-            streams: afterStreams, hrvWindowDetail: false)
+            streams: afterStreams)
         XCTAssertNotEqual(before, after,
                           "the night's R-R arrived — reusing the HRV-less scan is the #29 defect")
 
@@ -92,6 +92,6 @@ final class AnalyzeRecentDayCacheStreamWitnessTests: XCTestCase {
         let idleStreams = try await store.dayStreamFingerprint(deviceId: owner, from: from, to: to)
         XCTAssertEqual(after, AnalyzeRecentDayCache.cacheKey(
             owner: owner, hrCount: idleFp.count, hrMaxTs: idleFp.maxTs, skinAnchorRaw: nil,
-            streams: idleStreams, hrvWindowDetail: false))
+            streams: idleStreams))
     }
 }

@@ -73,31 +73,4 @@ final class RecoveryRhrBaselineUsableTests: XCTestCase {
         XCTAssertEqual(rows(syntheticRhr), rows(nil))
         XCTAssertEqual(rows(staleRhr), rows(nil))
     }
-
-    /// The trace is the THIRD place that reads this baseline directly, for its own
-    /// `charge baseline rhr` line, its rhrZ and the saturation guard. Its own contract is that the score
-    /// it reports is the dashboard's "verbatim, so the trace cannot diverge from it", so an unusable
-    /// baseline has to drop the rhr TERM there too. Without the gate the trace would name a term the
-    /// score never used, which is the one thing a trace must never do.
-    func testTheTraceDropsTheRhrTermForAnUnusableBaseline() {
-        let (traced, lines) = RecoveryScorer.recoveryTrace(
-            hrv: 55, rhr: 62, resp: nil,
-            hrvBaseline: hrvBase, rhrBaseline: syntheticRhr, respBaseline: nil, sleepPerf: 0.85)
-        XCTAssertEqual(traced!, score(syntheticRhr)!, accuracy: 1e-12)
-        XCTAssertFalse(lines.contains { $0.contains("charge term rhr ") },
-                       "the trace must not name an rhr term the score did not use: \(lines)")
-        XCTAssertTrue(lines.contains { $0.contains("nilTerm dropped=") && $0.contains("rhr") },
-                      "rhr must be reported as a dropped term: \(lines)")
-        XCTAssertFalse(lines.contains { $0.contains("charge baseline rhr ") },
-                       "no baseline line for a baseline that was not used: \(lines)")
-    }
-
-    /// Control: a usable baseline still produces the trace's rhr term and its baseline line.
-    func testTheTraceKeepsTheRhrTermForAUsableBaseline() {
-        let (_, lines) = RecoveryScorer.recoveryTrace(
-            hrv: 55, rhr: 62, resp: nil,
-            hrvBaseline: hrvBase, rhrBaseline: usableRhr, respBaseline: nil, sleepPerf: 0.85)
-        XCTAssertTrue(lines.contains { $0.contains("charge term rhr ") })
-        XCTAssertTrue(lines.contains { $0.contains("charge baseline rhr ") })
-    }
 }

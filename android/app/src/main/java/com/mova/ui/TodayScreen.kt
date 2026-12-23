@@ -56,6 +56,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.MonitorWeight
+import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Exposure
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.Timeline
@@ -277,7 +278,7 @@ private data class TodayLiveSnapshot(
     /** Mirrors `LiveState.historyReady` — whether this strap can actually hand over history. Flips at
      *  most once per connection, so it costs the snapshot nothing. */
     val historyReady: Boolean,
-    val historySyncExperimental: Boolean,
+    val historySyncLimited: Boolean,
     /** Whether a scan is running, so the header chip can say so and refuse a second tap while it is
      *  (#2169). Flips twice per scan rather than per tick, so it costs this snapshot nothing. */
     val scanning: Boolean,
@@ -413,7 +414,7 @@ fun TodayScreen(
                 backfilling = s.backfilling,
                 syncChunksThisSession = s.syncChunksThisSession,
                 historyReady = s.historyReady,
-                historySyncExperimental = s.historySyncExperimental,
+                historySyncLimited = s.historySyncLimited,
                 scanning = s.scanning,
                 pagesBehindAtConnect = s.pagesBehindAtConnect,
                 batteryPct = s.batteryPct,
@@ -656,18 +657,6 @@ fun TodayScreen(
                     .mapNotNull { s -> s.soc?.let { s.ts to it } }
                 val rated = if (liveSnap.whoop5) BatteryEstimator.ratedLifeHoursWhoop5
                             else BatteryEstimator.ratedLifeHoursWhoop4
-                // Battery test mode (Test Centre #713): emit the discharge-run / fitted-slope / gate ANALYSIS
-                // trace, not only the per-reading "bank soc=" line. This LaunchedEffect re-runs on a natural
-                // throttle (battery% / connection / charging changes), never a tight loop, and reuses the
-                // samples + rated just loaded, so there is no extra Room read. estimateTrace returns the SAME
-                // Estimate the badge shows, so no displayed number changes. Gated zero-cost when the mode is off
-                // (one SharedPreferences bool read) and routed to the .battery-tagged strap log via externalLog.
-                if (com.mova.testcentre.TestCentre.from(context)
-                        .active(com.mova.testcentre.TestDomain.BATTERY)) {
-                    for (line in BatteryEstimator.estimateTrace(samples, rated).second) {
-                        viewModel.ble.externalLog(line, com.mova.testcentre.TestDomain.BATTERY)
-                    }
-                }
                 BatteryEstimator.estimate(samples, rated)?.let { est ->
                     val hours = est.hoursRemaining
                     if (!hours.isFinite() || hours <= 0.0) null
@@ -775,13 +764,13 @@ fun TodayScreen(
     // #1694: the Latest-Workouts tile that was tapped. Held HERE, not inside the section: the Today
     // sections are LazyColumn items, and a disposed item would take an open sheet down with it.
     var selectedWorkoutRow by remember { mutableStateOf<WorkoutRow?>(null) }
-    // LIVE SESSIONS (beta, default ON): the "Start session" entry under the hero + its full-screen Dialog
+    // LIVE SESSIONS (default ON): the "Start session" entry under the hero + its full-screen Dialog
     // (the same presentation the live-workout overlay / Charge breakdown use — deliberately NOT a nav
     // destination, so dismissing it leaves the session's runner coaching and this entry is the way back
     // in). Gated on the Settings `live_sessions_beta` flag; SharedPreferences isn't reactive, so it's read
     // once into local state like the hydration/day-cycle gates above. The ACTIVE runner is also collected
     // here (null ↔ runner only — the per-second snapshot is scoped inside the entry card) so a running
-    // session keeps its way-back-in card even if the beta flag was just switched off.
+    // session keeps its way-back-in card even if the flag was just switched off.
     var showLiveSession by remember { mutableStateOf(false) }
     val liveSessionsEnabled = remember { LiveSessionPrefs.enabled(context) }
     val activeLiveSession by LiveSessionRunner.active.collectAsStateWithLifecycle()
@@ -1437,7 +1426,7 @@ fun TodayScreen(
                 backfilling = liveSnap.backfilling,
                 syncChunksThisSession = liveSnap.syncChunksThisSession,
                 lastSyncAt = liveSnap.lastSyncAt,
-                historySyncExperimental = liveSnap.historySyncExperimental,
+                historySyncLimited = liveSnap.historySyncLimited,
                 pagesBehindAtConnect = liveSnap.pagesBehindAtConnect,
                 scanning = liveSnap.scanning,
                 // One rule for both affordances: they exist while the strap is away. Connected, the
@@ -1573,68 +1562,59 @@ fun TodayScreen(
                 // rendered localized — the same strings reaching a second sink. (#612)
                 val carriedTitle = scoreStateTitle(scoreState)
                 val carriedDetail = scoreStateDetail(scoreState)
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    ScoreStateNote(scoreState)
-                    if (updateStore != null) {
-                        TodayCardDismissButton(
-                            modifier = Modifier.align(Alignment.TopEnd),
-                            onClick = {
-                                dismissTodayCard(
-                                    CARD_CARRIED_SLEEP,
-                                    carriedTitle,
-                                    carriedDetail,
-                                )
-                            },
-                        )
-                    }
-                }
+                ScoreStateNote(
+                    scoreState,
+                    onDismiss = updateStore?.let {
+                        {
+                            dismissTodayCard(
+                                CARD_CARRIED_SLEEP,
+                                carriedTitle,
+                                carriedDetail,
+                            )
+                        }
+                    },
+                )
             }
             // #827: the dismissible calibrating note. Hidden once dismissed into the inbox; a "Restore to
             // Today" tap there flips calibratingDismissed back via the shared restore path above.
             if (selectedDayOffset == 0 && scoreState is ScoreState.Calibrating && !calibratingDismissed) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    ScoreStateNote(
-                        scoreState,
-                        restartCause = ScoreState.calibrationRestartCause(
-                            ScoreState.recalibrationDay(
-                                MovaPrefs.of(context).getLong(Baselines.hrvBaselineEpochKey, 0L),
-                            ),
-                        )?.localized(),
-                    )
-                    if (updateStore != null) {
-                        TodayCardDismissButton(
-                            modifier = Modifier.align(Alignment.TopEnd),
-                            onClick = {
-                                dismissTodayCard(
-                                    CARD_CALIBRATING,
-                                    context.getString(R.string.today_update_building_baseline_title),
-                                    context.getString(R.string.today_update_building_baseline_message),
-                                )
-                            },
-                        )
-                    }
-                }
+                ScoreStateNote(
+                    scoreState,
+                    restartCause = ScoreState.calibrationRestartCause(
+                        ScoreState.recalibrationDay(
+                            MovaPrefs.of(context).getLong(Baselines.hrvBaselineEpochKey, 0L),
+                        ),
+                    )?.localized(),
+                    onDismiss = updateStore?.let {
+                        {
+                            dismissTodayCard(
+                                CARD_CALIBRATING,
+                                context.getString(R.string.today_update_building_baseline_title),
+                                context.getString(R.string.today_update_building_baseline_message),
+                            )
+                        }
+                    },
+                )
             }
             if (selectedDayOffset != 0 || !scoresBuildingDismissed) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    DataPendingNote(
-                        title = uiString(R.string.l10n_today_screen_live_now_your_scores_are_building_cb05a4e8),
-                        body = uiString(R.string.today_pending_scores_body),
-                    )
+                DataPendingNote(
+                    title = uiString(R.string.l10n_today_screen_live_now_your_scores_are_building_cb05a4e8),
+                    body = uiString(R.string.today_pending_scores_body),
                     // The × is only meaningful for today's card (a past day's note isn't dismissed).
-                    if (selectedDayOffset == 0 && updateStore != null) {
-                        TodayCardDismissButton(
-                            modifier = Modifier.align(Alignment.TopEnd),
-                            onClick = {
+                    onDismiss = if (selectedDayOffset == 0) {
+                        updateStore?.let {
+                            {
                                 dismissTodayCard(
                                     CARD_SCORES_BUILDING,
                                     context.getString(R.string.today_update_scores_building_title),
                                     context.getString(R.string.today_update_scores_building_message),
                                 )
-                            },
-                        )
-                    }
-                }
+                            }
+                        }
+                    } else {
+                        null
+                    },
+                )
             }
             }
         }
@@ -1661,10 +1641,10 @@ fun TodayScreen(
             // stagger changes every moved section's content lambda on every mid-drag swap — recomposing
             // the heavy sections (Key Metrics grid, HR chart) while the finger is down (drag jank).
             val stagger = TodaySection.defaultOrder.indexOf(section) + 1
-            // A gated-off section (Start session outside today / beta-off; Your Cards outside today or
+            // A gated-off section (Start session outside today / flag-off; Your Cards outside today or
             // empty) emits NO item at all: an always-present zero-height item would double the 12dp row
             // gap around its slot — visible on the DEFAULT layout, where Start session sits right under
-            // the hero and the beta flag is off for most users. The section keeps its place in the saved
+            // the hero and the flag is off for most users. The section keeps its place in the saved
             // order; its item simply reappears when eligible.
             val visibleDashboardCards = enabledDashboardCards.filter {
                     (it != DashboardCard.HYDRATION || hydrationEnabled) &&
@@ -1768,8 +1748,8 @@ fun TodayScreen(
                                 }
                             }
                         }
-                        // LIVE SESSIONS (beta): the compact "Start session · BETA" entry. Today only
-                        // (offset 0 — a session is a now-thing), gated on the Settings beta flag; a RUNNING
+                        // LIVE SESSIONS: the compact "Start session" entry. Today only
+                        // (offset 0 — a session is a now-thing), gated on the Settings flag; a RUNNING
                         // session keeps the card visible regardless (it is the designed way back into the
                         // dismissed session dialog, see LiveSessionRunner's lifetime note). The gate lives
                         // at the loop level (sectionVisible) so a gated-off section emits no item.
@@ -2059,7 +2039,7 @@ fun TodayScreen(
         WorkoutDetailSheet(vm = viewModel, row = row, onDismiss = { selectedWorkoutRow = null })
     }
 
-    // LIVE SESSIONS (beta): the full-screen session dialog — the same presentation the live-workout
+    // LIVE SESSIONS: the full-screen session dialog — the same presentation the live-workout
     // overlay uses on Live (Dialog, usePlatformDefaultWidth = false). Dismissing it only HIDES the
     // screen: the runner (held in LiveSessionRunner.active, ticking on the app-wide viewModelScope)
     // keeps guarding, and the entry card above re-opens the same session. Only "End session" + the
@@ -2259,7 +2239,7 @@ private fun WorkoutInProgressCard(
 }
 
 /**
- * The compact Live Sessions entry under the hero ("Start session · BETA"). Three honest states off the
+ * The compact Live Sessions entry under the hero ("Start session"). Three honest states off the
  * process-wide [LiveSessionRunner.active]: no session → start affordance; session running → the way back
  * into the dismissed session dialog (with a live elapsed clock); session ended but its summary not yet
  * Done-dismissed → "See the summary". The runner's 1 Hz snapshot is collected INSIDE this card only, so
@@ -2300,7 +2280,7 @@ private fun LiveSessionEntryCard(onOpen: () -> Unit) {
             .liquidPress(interaction)
             .clickable(interactionSource = interaction, indication = null, onClick = onOpen)
             .semantics(mergeDescendants = true) {
-                contentDescription = uiString(R.string.l10n_today_screen_title_beta_detail_6b39ae21, title, detail)
+                contentDescription = uiString(R.string.l10n_today_screen_title_detail, title, detail)
             },
     ) {
         Row(
@@ -2320,7 +2300,6 @@ private fun LiveSessionEntryCard(onOpen: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(Metrics.space8),
                 ) {
                     Text(title, style = MovaType.headline, color = Palette.textPrimary)
-                    StatePill(uiString(R.string.today_beta), tone = StrandTone.Accent, showsDot = false)
                 }
                 Text(detail, style = MovaType.footnote, color = Palette.textTertiary)
             }
@@ -2337,26 +2316,6 @@ private fun LiveSessionEntryCard(onOpen: () -> Unit) {
     }
 }
 
-/**
- * A small top-trailing × for a Today info-card that has no built-in dismiss control (the shared
- * [DataPendingNote]). Matches the "New here?" card's × styling. Dismisses the card into the inbox.
- */
-@Composable
-private fun TodayCardDismissButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    IconButton(
-        onClick = onClick,
-        modifier = modifier
-            .size(Metrics.iconButton)
-            .semantics { contentDescription = uiString(R.string.l10n_today_screen_dismiss_to_updates_2c7915b8) },
-    ) {
-        Icon(
-            Icons.Filled.Close,
-            contentDescription = null,
-            tint = Palette.textTertiary,
-            modifier = Modifier.size(14.dp),
-        )
-    }
-}
 
 /**
  * Scan and connect, on the LEADING edge of the wordmark row (#2169).
@@ -2581,7 +2540,7 @@ private fun LiquidTodayHeader(
     backfilling: Boolean = false,
     syncChunksThisSession: Int = 0,
     lastSyncAt: Long? = null,
-    historySyncExperimental: Boolean = false,
+    historySyncLimited: Boolean = false,
     // #689/#815: the connect-time backlog sample, when known.
     pagesBehindAtConnect: Int? = null,
     // #2169: whether a scan is already running, and how to ask for one.
@@ -2678,12 +2637,12 @@ private fun LiquidTodayHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // #245: compact sync-status chip, shown for EVERY user — syncing / last-synced / experimental,
+            // #245: compact sync-status chip, shown for EVERY user — syncing / last-synced / limited-sync,
             // so the absence of active syncing reads as caught-up (the full SyncingHistoryNote is gated on
             // recovery == null). Twin of iOS SyncStatusChip.
             SyncStatusChip(
                 backfilling = backfilling, chunks = syncChunksThisSession,
-                lastSyncAt = lastSyncAt, historySyncExperimental = historySyncExperimental,
+                lastSyncAt = lastSyncAt, historySyncLimited = historySyncLimited,
                 pagesBehind = pagesBehindAtConnect,
                 scanning = scanning, onRescan = onRescan,
             )
@@ -2726,7 +2685,7 @@ private fun LiquidTodayHeader(
  *  SyncingHistoryNote is gated on `recovery == null`, so an established user (and especially a WHOOP 5/MG
  *  owner, whose history offloads are rare) saw no sync feedback on Today. THREE states so the ABSENCE of
  *  active syncing reads as "caught up", not "missing indicator" (the real #245 confusion): actively
- *  offloading → ⟳ N; idle with a known last-sync → ✓ Xm; a 5/MG whose history sync is experimental
+ *  offloading → ⟳ N; idle with a known last-sync → ✓ Xm; a 5/MG whose history sync is limited
  *  (live-connected, no completed offload yet) → ✓ live. Nothing shows only on a true cold start (the
  *  building-scores note owns that). Twin of iOS SyncStatusChip. DRAFT (#245): final styling/wording TBD. */
 @Composable
@@ -2734,7 +2693,7 @@ private fun SyncStatusChip(
     backfilling: Boolean,
     chunks: Int,
     lastSyncAt: Long?,
-    historySyncExperimental: Boolean,
+    historySyncLimited: Boolean,
     pagesBehind: Int? = null,
     // #2169: the chip is the one thing in the header that reports sync state and took no tap at all,
     // so asking it for a sync is the gesture a reader tries first. Routed through the caller rather
@@ -2752,7 +2711,7 @@ private fun SyncStatusChip(
         backfilling = backfilling,
         chunks = chunks,
         lastSyncAtSec = lastSyncAt,
-        historySyncExperimental = historySyncExperimental,
+        historySyncLimited = historySyncLimited,
         nowSec = System.currentTimeMillis() / 1000L,
         pagesBehind = pagesBehind,
     )
@@ -2785,9 +2744,9 @@ private fun SyncStatusChip(
             Icons.Filled.Check, state.agoText, Palette.textSecondary,
             uiString(R.string.l10n_today_screen_sync_chip_synced_desc_4d255944, state.agoText),
             onClick = tap)
-        SyncChipState.ExperimentalLive -> ChipCapsule(
+        SyncChipState.LimitedLive -> ChipCapsule(
             Icons.Filled.Check, uiString(R.string.l10n_today_screen_sync_chip_live_98aadb37), Palette.textSecondary,
-            uiString(R.string.l10n_today_screen_sync_chip_experimental_desc_3de06a70),
+            uiString(R.string.l10n_today_screen_connected_strap_history_sync_90e2ccdd),
             onClick = tap)
         SyncChipState.Hidden -> Unit
         // cold start — render nothing; the building-scores note covers it.
@@ -3110,18 +3069,30 @@ private fun ScoreHeroRow(
                                 animated = heroVesselsAnimated,
                                 onTap = onChargeTap,
                             )
+                        } else if (recovery == null) {
+                            // Un-scored Charge renders a quiet glyph "socket", not an empty ring — so a
+                            // score that hasn't landed doesn't draw the same vessel a real number does.
+                            PendingScoreSlot(
+                                diameter = ring,
+                                icon = Icons.Filled.Favorite,
+                                tint = Palette.chargeColor,
+                                state = if (recoveryCalibration != null) {
+                                    uiString(R.string.l10n_today_screen_calibrating_37c2c9bd)
+                                } else {
+                                    uiString(R.string.today_no_data)
+                                },
+                                nightsBanked = recoveryCalibration,
+                            )
                         } else {
                             HeroScoreVessel(
-                                fraction = (recovery ?: 0.0) / 100.0,
-                                value = recovery ?: 0.0,
-                                tint = Palette.recoveryColor(recovery ?: 0.0),
+                                fraction = recovery / 100.0,
+                                value = recovery,
+                                tint = Palette.recoveryColor(recovery),
                                 diameter = ring,
-                                showsValue = recovery != null,
+                                showsValue = true,
                                 animated = heroVesselsAnimated,
                                 onTap = onChargeTap,
                             )
-                            // Empty ring + calibrating / no-data overlay (the carried case is above).
-                            if (recovery == null) RingEmptyOverlay(recoveryCalibration, diameter = ring)
                         }
                         // No in-ring tap cue: the single tap affordance is the CHARGE-label chevron below
                         // the ring (HeroRingColumn), matching iOS where the in-ring cue was removed.
@@ -3139,22 +3110,30 @@ private fun ScoreHeroRow(
                     ),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        // Show the optimal strain range as a gray segment in the Effort ring.
-                        // The range is derived from recovery (Charge) and shows where the current effort
-                        // should ideally fall. Returned as a 0..1 fraction (independent of the user's selected scale).
-                        val targetFraction = optimalFractionRange(recovery)
-                        HeroScoreVessel(
-                            fraction = if (effortOutOf > 0) effortVal / effortOutOf else 0.0,
-                            value = effortVal,
-                            tint = Palette.effortTint((strain ?: 0.0) / 100.0),
-                            diameter = ring,
-                            showsValue = strain != null,
-                            format = { if (effortScale == EffortScale.WHOOP) String.format(Locale.getDefault(), "%.1f", it) else it.toInt().toString() },
-                            animated = heroVesselsAnimated,
-                            onTap = effortRingTap,
-                            targetRange = targetFraction,
-                        )
-                        if (strain == null) RingNoData(diameter = ring)
+                        if (strain == null) {
+                            PendingScoreSlot(
+                                diameter = ring,
+                                icon = Icons.Filled.Bolt,
+                                tint = Palette.effortColor,
+                                state = uiString(R.string.today_no_data),
+                            )
+                        } else {
+                            // Show the optimal strain range as a gray segment in the Effort ring.
+                            // The range is derived from recovery (Charge) and shows where the current effort
+                            // should ideally fall. Returned as a 0..1 fraction (independent of the user's selected scale).
+                            val targetFraction = optimalFractionRange(recovery)
+                            HeroScoreVessel(
+                                fraction = if (effortOutOf > 0) effortVal / effortOutOf else 0.0,
+                                value = effortVal,
+                                tint = Palette.effortTint(strain / 100.0),
+                                diameter = ring,
+                                showsValue = true,
+                                format = { if (effortScale == EffortScale.WHOOP) String.format(Locale.getDefault(), "%.1f", it) else it.toInt().toString() },
+                                animated = heroVesselsAnimated,
+                                onTap = effortRingTap,
+                                targetRange = targetFraction,
+                            )
+                        }
                     }
                 }
                 // REST, sleep composite 0–100. Its fixed-width box also anchors the card-level source badge:
@@ -3178,15 +3157,6 @@ private fun ScoreHeroRow(
                         },
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            HeroScoreVessel(
-                                fraction = (restScore ?: 0.0) / 100.0,
-                                value = restScore ?: 0.0,
-                                tint = Palette.recoveryColor(restScore ?: 0.0),
-                                diameter = ring,
-                                showsValue = restScore != null,
-                                animated = heroVesselsAnimated,
-                                onTap = restRingTap,
-                            )
                             if (restScore == null) {
                                 // #898: an aggregate-import user (a daily HRV/RHR import, no in-bed session) gets a
                                 // Charge from WatchRecovery but NO sleep_performance, so Rest used to read a bare
@@ -3194,7 +3164,31 @@ private fun ScoreHeroRow(
                                 // day but Rest is absent, say WHY honestly ("Needs a tracked night") instead. We do
                                 // NOT fabricate a Rest number , an aggregate genuinely has no scored night. A day with
                                 // no Charge either (truly empty) keeps the plain "No Data". Mirrors iOS restRing.
-                                if (recovery != null) RingNeedsTrackedNight() else RingNoData(diameter = ring)
+                                PendingScoreSlot(
+                                    diameter = ring,
+                                    icon = Icons.Filled.Bedtime,
+                                    tint = Palette.restColor,
+                                    state = if (recovery != null) {
+                                        uiString(R.string.l10n_today_screen_calibrating_37c2c9bd)
+                                    } else {
+                                        uiString(R.string.today_no_data)
+                                    },
+                                    caption = if (recovery != null) {
+                                        uiString(R.string.l10n_today_screen_needs_a_tracked_night_ccfd532a)
+                                    } else {
+                                        null
+                                    },
+                                )
+                            } else {
+                                HeroScoreVessel(
+                                    fraction = restScore / 100.0,
+                                    value = restScore,
+                                    tint = Palette.recoveryColor(restScore),
+                                    diameter = ring,
+                                    showsValue = true,
+                                    animated = heroVesselsAnimated,
+                                    onTap = restRingTap,
+                                )
                             }
                         }
                     }
@@ -3590,7 +3584,18 @@ private fun SynthesisHeroCard(
                         onClick = onToggleSynthesis,
                     ),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    // The brain glyph the intelligence surfaces already use, so the collapsed card sits in
+                    // the same leading-icon family as its neighbours. iOS twin: brain.head.profile.
+                    Icon(
+                        Icons.Filled.Psychology,
+                        contentDescription = null,
+                        tint = Palette.chargeColor,
+                        modifier = Modifier.size(Metrics.iconSmall),
+                    )
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(uiString(R.string.l10n_today_screen_synthesis_876bc749), style = MovaType.overline, color = Palette.textTertiary)
                         Text(
@@ -3646,74 +3651,82 @@ private fun ReadinessHeroPill(word: String, level: ReadinessEngine.Level, onTap:
     }
 }
 
-/** Honest overlay shown over the Charge ring when today's recovery is null: either the calibrating count
- *  or No data. The carried last-scored Charge case is NOT handled here anymore: it's intercepted earlier
- *  and drawn as a dimmed FILLED ring in the carried branch (matching iOS chargeRing), so this overlay only
- *  covers the calibrating and no-data cases. Mirrors iOS TodayView.ringEmptyOverlay. */
+/** A pending score's hero slot — the un-scored state rendered as a quiet glyph "socket" + status word
+ *  instead of an empty ring track, so a score that hasn't landed doesn't draw the same vessel a real
+ *  number does. Keeps the ring's diameter×diameter footprint so the hero row never shifts when a score
+ *  lands or drops out. The glyph is the domain's Key-Metric icon at a soft tint, the same identity the
+ *  tile grid uses. Mirrors iOS TodayView.pendingScoreSlot.
+ *
+ *  [nightsBanked] renders one tick per required calibration night (the banked ones tinted) so progress
+ *  reads as something FILLING rather than as another empty circle. */
 @Composable
-@Suppress("UNUSED_PARAMETER")
-private fun RingEmptyOverlay(
-    calibratingNights: Int?,
+private fun PendingScoreSlot(
     diameter: Dp,
+    icon: ImageVector,
+    tint: Color,
+    state: String,
+    caption: String? = null,
+    nightsBanked: Int? = null,
 ) {
-    if (calibratingNights != null) {
-        // AutoSizeValue shrink-to-fit + the centring Column, same as RingNeedsTrackedNight (#1168): a longer
-        // localized "N of M nights" would otherwise fill the narrow ring and left-align/clip like the Rest tile.
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        modifier = Modifier.size(diameter),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(diameter * 0.46f)
+                .clip(CircleShape)
+                .background(Palette.textPrimary.copy(alpha = 0.05f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = tint.copy(alpha = 0.6f),
+                modifier = Modifier.size(diameter * 0.16f),
+            )
+        }
+        Spacer(Modifier.height(7.dp))
+        AutoSizeValue(
+            state,
+            style = MovaType.footnote,
+            color = Palette.textSecondary,
+            minScale = 0.7f,
+        )
+        if (nightsBanked != null) {
+            Spacer(Modifier.height(4.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                modifier = Modifier.semantics {
+                    contentDescription = uiString(
+                        R.string.l10n_today_screen_calibratingnights_of_baselines_minnightsseed_3b76e55c,
+                        nightsBanked, Baselines.minNightsSeed,
+                    )
+                },
+            ) {
+                repeat(Baselines.minNightsSeed) { i ->
+                    Box(
+                        modifier = Modifier
+                            .width(9.dp)
+                            .height(3.5.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(
+                                if (i < nightsBanked) tint.copy(alpha = 0.6f)
+                                else Palette.textPrimary.copy(alpha = 0.12f),
+                            ),
+                    )
+                }
+            }
+        } else if (caption != null) {
+            Spacer(Modifier.height(4.dp))
             AutoSizeValue(
-                uiString(R.string.l10n_today_screen_calibrating_37c2c9bd),
-                style = MovaType.headline,
+                caption,
+                style = MovaType.footnote,
                 color = Palette.textTertiary,
                 minScale = 0.7f,
             )
-            AutoSizeValue(
-                uiString(R.string.l10n_today_screen_calibratingnights_of_baselines_minnightsseed_3b76e55c, calibratingNights, Baselines.minNightsSeed),
-                style = MovaType.footnote,
-                color = Palette.textSecondary,
-            )
         }
-    } else {
-        RingNoData(diameter = diameter)
-    }
-}
-
-@Composable
-private fun RingNoData(diameter: Dp) {
-    Box(modifier = Modifier.size(diameter), contentAlignment = Alignment.Center) {
-        Text(
-            text = uiString(R.string.today_no_data),
-            style = MovaType.headline,
-            color = Palette.textTertiary,
-            modifier = Modifier.width(diameter * 0.78f),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            maxLines = 2,
-            softWrap = true,
-            overflow = TextOverflow.Clip,
-        )
-    }
-}
-
-/** #898: the Rest ring's overlay when a Charge exists for the day but there's no scored sleep (the
- *  aggregate-import case , a daily HRV/RHR import carries no in-bed session). Says WHY Rest is blank
- *  instead of a bare "No Data", without fabricating a number. Mirrors iOS restRing's needs-a-night branch. */
-@Composable
-private fun RingNeedsTrackedNight() {
-    // AutoSizeValue (not plain Text): the subtext "needs a tracked night" is wider than the narrow ring,
-    // so a maxLines=1 Text filled the width and left-aligned + clipped the tail (#1168). Shrink-to-fit and
-    // let the centering Column place the content-sized line — the Android mirror of iOS ringNeedsTrackedNight's
-    // .minimumScaleFactor + centred VStack.
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        AutoSizeValue(
-            uiString(R.string.l10n_today_screen_calibrating_37c2c9bd),
-            style = MovaType.headline,
-            color = Palette.textTertiary,
-            minScale = 0.7f,
-        )
-        AutoSizeValue(
-            uiString(R.string.l10n_today_screen_needs_a_tracked_night_ccfd532a),
-            style = MovaType.footnote,
-            color = Palette.textSecondary,
-        )
     }
 }
 
@@ -4501,7 +4514,7 @@ private fun dashboardCardValue(
             // PER-FIELD carry: the whole-row carries (vd) land on rows whose spo2Pct is null (the engine
             // writes spo2Pct = null on computed rows), so fall through to the last row that HAS one.
             // #103/queue-11a: when no calibrated spo2Pct exists, fall back to the spo2_candidate strap
-            // estimate (WHOOP @82 or Oura ceiling@100, from metricSeries) when the experimental display
+            // estimate (WHOOP @82 or Oura ceiling@100, from metricSeries) when the opt-in display
             // toggle is ON. Labelled "estimate" in the Health vitals screen; here it just fills the card
             // so it's not blank.
             (vd?.spo2Pct ?: spo2Day?.spo2Pct)?.let { String.format(Locale.getDefault(), "%.0f%%", it) }
@@ -5820,7 +5833,7 @@ private fun scoreStateDetail(state: ScoreState): String = when (state) {
  *  tiles carry the real number). The whole card is the spec's "never a bare blank". Mirrors the iOS
  *  ScoreStateNote. */
 @Composable
-private fun ScoreStateNote(state: ScoreState, restartCause: String? = null) {
+private fun ScoreStateNote(state: ScoreState, restartCause: String? = null, onDismiss: (() -> Unit)? = null) {
     if (state is ScoreState.Scored) return
     val icon = when (state) {
         is ScoreState.Calibrating -> Icons.Filled.Tune
@@ -5850,10 +5863,13 @@ private fun ScoreStateNote(state: ScoreState, restartCause: String? = null) {
                 contentDescription = null,
                 tint = tint,
                 modifier = Modifier
-                    .padding(top = 1.dp)
+                    .align(Alignment.CenterVertically)
                     .size(Metrics.iconSmall),
             )
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 Text(title, style = MovaType.headline, color = Palette.textPrimary)
                 Text(detail, style = MovaType.subhead, color = Palette.textSecondary)
                 // #731: when the countdown restarted because the user tapped "Recalibrate
@@ -5863,6 +5879,8 @@ private fun ScoreStateNote(state: ScoreState, restartCause: String? = null) {
                     Text(it, style = MovaType.footnote, color = Palette.textTertiary)
                 }
             }
+            // In-flow × on the title row, not a TopEnd overlay — level with the header text.
+            onDismiss?.let { CardDismissButton(onClick = it) }
         }
     }
 }

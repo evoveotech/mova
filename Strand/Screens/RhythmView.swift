@@ -3,7 +3,7 @@ import Foundation
 import StrandDesign
 import StrandAnalytics
 
-// RhythmView.swift — EXPERIMENTAL beat-to-beat regularity VISUALIZATION (v5 "Rhythm").
+// RhythmView.swift — opt-in beat-to-beat regularity VISUALIZATION (v5 "Rhythm").
 //
 // Spec: docs/superpowers/specs/2026-06-19-v5-rhythm-screening-design.md (§6, §9, §11).
 //
@@ -19,19 +19,19 @@ import StrandAnalytics
 // SELF-CONTAINED: the view takes the engine results (`NightRhythmSummary` + the per-window
 // `WindowResult`s) via init. It does NOT touch AppModel. The consent record is a local
 // `@AppStorage` flag (mirroring the `TermsGateView` clickwrap), so the whole feature is
-// OFF by default and only computes/shows after the user reads the experimental,
+// OFF by default and only computes/shows after the user reads the
 // non-diagnostic disclaimer and ticks the un-pre-checked box. Central wiring (Wave 3)
-// mounts `RhythmView` as an experimental item under Settings / Health behind this gate —
+// mounts `RhythmView` as an opt-in item under Settings / Health behind this gate —
 // see the task's `wiringNeeded`.
 
 // MARK: - Consent record (local, version-stamped — mirrors `Terms`)
 
-/// The on-device consent record for the experimental Rhythm visualization. Mirrors the
+/// The on-device consent record for the Rhythm visualization. Mirrors the
 /// `Terms` clickwrap pattern: a CURRENT version is stored once the user accepts; bumping
 /// the version on a MATERIAL change to the disclaimer re-prompts. Nothing computes or shows
 /// until `accepted` is true. Default OFF.
 public enum RhythmConsent {
-    /// Bump on a material change to the experimental/non-diagnostic wording to re-prompt.
+    /// Bump on a material change to the non-diagnostic wording to re-prompt.
     public static let currentVersion = "1.0"
     /// `@AppStorage` key holding the accepted consent version ("" = never accepted).
     public static let acceptedVersionKey = "movaRhythmConsentVersion"
@@ -47,8 +47,8 @@ public enum RhythmConsent {
     /// own line (head + body), like `Terms.points`. No condition name, no diagnosis, no
     /// "consider a clinician" verdict — this is a visualization, not a screen.
     public static let points: [(String, String)] = [
-        (String(localized: "Experimental, and not a medical device"),
-         String(localized: "This is an experimental wellness visualization of your beat-to-beat timing. It is NOT an ECG, and it cannot diagnose, detect, or rule out any heart condition.")),
+        (String(localized: "Wellness feature, not a medical device"),
+         String(localized: "This is a wellness visualization of your beat-to-beat timing. It is NOT an ECG, and it cannot diagnose, detect, or rule out any heart condition.")),
         (String(localized: "It is a picture, not a verdict"),
          String(localized: "It shows the shape of your heartbeat timing and a plain-language description of how steady it looked. It does not tell you whether anything is right or wrong.")),
         (String(localized: "Variation is normal and often benign"),
@@ -60,9 +60,9 @@ public enum RhythmConsent {
     ]
 }
 
-// MARK: - The experimental, non-diagnostic disclaimer block (permanent, non-dismissible)
+// MARK: - The non-diagnostic disclaimer block (permanent, non-dismissible)
 
-/// The standing experimental + non-diagnostic note shown at the foot of the visualization
+/// The standing non-diagnostic note shown at the foot of the visualization
 /// (spec §6 "permanent, non-dismissible disclaimer block", §7 wording). Calm titanium
 /// styling — never red, never alarm. Reused at the bottom of every result state so the
 /// framing is always present, even when the rhythm "looked steady".
@@ -74,7 +74,7 @@ private struct RhythmDisclaimerNote: View {
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .accessibilityHidden(true)
-                Text("Experimental wellness visualization: not a diagnosis, not an ECG, and not a medical device. It cannot detect any heart condition. Beat-to-beat variation has many ordinary, benign causes. If you feel unwell or are worried, contact a qualified professional; in an emergency, your local emergency service. Everything is computed on your device.")
+                Text("Wellness visualization: not a diagnosis, not an ECG, and not a medical device. It cannot detect any heart condition. Beat-to-beat variation has many ordinary, benign causes. If you feel unwell or are worried, contact a qualified professional; in an emergency, your local emergency service. Everything is computed on your device.")
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -107,7 +107,7 @@ struct RhythmConsentGate: View {
                     Text("Before you turn on Rhythm")
                         .font(StrandFont.title1)
                         .foregroundStyle(StrandPalette.textPrimary)
-                    Text("An experimental picture of your beat-to-beat timing. Please read these first.")
+                    Text("A picture of your beat-to-beat timing. Please read these first.")
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .multilineTextAlignment(.center)
@@ -151,7 +151,7 @@ struct RhythmConsentGate: View {
 
                 VStack(spacing: 16) {
                     Toggle(isOn: $checked) {
-                        Text("I understand this is an experimental wellness feature, not a medical device or a diagnosis.")
+                        Text("I understand this is a wellness feature, not a medical device or a diagnosis.")
                             .font(StrandFont.footnote)
                             .foregroundStyle(StrandPalette.textPrimary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -239,7 +239,7 @@ private struct PoincarePlot: View {
 
 // MARK: - The visualization screen
 
-/// The experimental Rhythm visualization. Self-contained: takes the engine outputs via
+/// The Rhythm visualization. Self-contained: takes the engine outputs via
 /// init (the night summary + the per-window results, whose `poincare` clouds + stats it
 /// renders). Shows the consent gate first if consent hasn't been recorded for the current
 /// version. NEVER edits AppModel.
@@ -327,7 +327,7 @@ struct RhythmView: View {
     private var visualization: some View {
         ScreenScaffold(
             title: "Rhythm",
-            subtitle: "An experimental picture of your beat-to-beat timing",
+            subtitle: "A picture of your beat-to-beat timing",
             // PERF: chart-heavy column (the Poincaré beat-to-beat scatter, the stats grid and the
             // methodology card). The LazyVStack path builds the off-screen cards — including the scatter
             // plot's point set — on demand; byte-identical layout.
@@ -337,7 +337,7 @@ struct RhythmView: View {
             topBackground: liquidScaffoldSky(),
             trailing: { closeButton }
         ) {
-            SourceBadge("Experimental", tint: StrandPalette.restColor)
+            SourceBadge("Wellness", tint: StrandPalette.restColor)
                 .task(id: windows.count) { rhythmExportURL = buildRhythmExportURL() }
 
             if allPoints.isEmpty {

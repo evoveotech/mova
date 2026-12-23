@@ -87,9 +87,6 @@ import kotlinx.coroutines.coroutineScope
 import com.mova.data.DeviceStatus
 import com.mova.data.PairedDeviceRow
 import com.mova.data.SourceKind
-import com.mova.protocol.RebootProbeVariant
-import com.mova.testcentre.TestCentre
-import com.mova.testcentre.TestDomain
 import kotlinx.coroutines.launch
 
 // MARK: - Devices
@@ -115,24 +112,11 @@ private val LIQUID_HERO_RADIUS: Dp = 26.dp
 @Composable
 fun DevicesScreen(
     viewModel: AppViewModel,
-    /** Routes to the non-destructive file-import lane (Data Sources). The Oura adopt wizard's "Keep the
-     *  Oura app instead (import a file)" link and every honest Oura failure offer this. Defaults to a no-op
-     *  so existing call sites keep compiling; AppRoot wires it to navigate to Data Sources. */
-    onUseFileImport: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val live by viewModel.live.collectAsStateWithLifecycle()
     // #2075: a ring reports its OWN charge and does not funnel into live.batteryPct.
     val ouraBatteryPct by viewModel.ouraBatteryPct.collectAsStateWithLifecycle()
-    // #592 extended-battery probe result — non-null (incl. the " waiting" sentinel) shows the result dialog.
-    val batteryProbeResult by viewModel.extendedBatteryProbe.collectAsStateWithLifecycle()
-    // #690 body-location probe result — same non-null-shows-the-dialog contract.
-    val bodyLocationProbeResult by viewModel.bodyLocationProbe.collectAsStateWithLifecycle()
-    val batteryPackProbeResult by viewModel.batteryPackProbe.collectAsStateWithLifecycle()
-    // #761: the read-only feature-flag ENUMERATION report (or the waiting sentinel while it walks).
-    val featureFlagProbeResult by viewModel.featureFlagProbe.collectAsStateWithLifecycle()
-    // #103: the read-only device-config READ report (or the waiting sentinel while the plan runs).
-    val deviceConfigProbeResult by viewModel.deviceConfigProbe.collectAsStateWithLifecycle()
 
     // Liquid sky backdrop gate — the SAME "Day-cycle background" preference the liquid Today honours (#698,
     // default ON). Off falls back to the flat dark canvas, so the setting governs every liquid screen alike.
@@ -156,13 +140,7 @@ fun DevicesScreen(
     var deleteDataTarget by remember { mutableStateOf<PairedDeviceRow?>(null) }
     var forgetTarget by remember { mutableStateOf<PairedDeviceRow?>(null) }
     var rebootTarget by remember { mutableStateOf<PairedDeviceRow?>(null) }
-    // WHOOP 4.0 reboot probe (Test Centre → Connection, 4.0 only) — the device whose probe sheet is open.
-    var probeTarget by remember { mutableStateOf<PairedDeviceRow?>(null) }
-    var batteryProbeTarget by remember { mutableStateOf<PairedDeviceRow?>(null) }
-    var bodyLocationProbeTarget by remember { mutableStateOf<PairedDeviceRow?>(null) }
-    var batteryPackProbeTarget by remember { mutableStateOf<PairedDeviceRow?>(null) }
-    var featureFlagProbeTarget by remember { mutableStateOf<PairedDeviceRow?>(null) }
-    var deviceConfigProbeTarget by remember { mutableStateOf<PairedDeviceRow?>(null) }
+    // WHOOP 4.0 reboot sheet — the device whose reboot confirm is open.
     // After removing the ACTIVE device with other devices still paired, prompt to pick a new active one.
     var pickNewActive by remember { mutableStateOf(false) }
 
@@ -316,50 +294,13 @@ fun DevicesScreen(
                 onReboot = if (device.status == DeviceStatus.active.name && live.connected &&
                     SourceCoordinator.isWhoop(device) && live.whoop5Detected
                 ) { { rebootTarget = device } } else null,
-                // 4.0 reboot probe: only offered when Test Centre → Connection is on AND the live strap is
-                // a WHOOP 4.0 (a 5.0 already reboots on the production frame). null otherwise.
-                onRebootProbe = if (device.status == DeviceStatus.active.name && live.connected &&
-                    SourceCoordinator.isWhoop(device) && !live.whoop5Detected &&
-                    TestCentre.from(context).active(TestDomain.CONNECTION)
-                ) { { probeTarget = device } } else null,
-                // #592 extended-battery opcode probe: read-only, BOTH families (the 4.0 is the
-                // discriminating device, but a 5/MG capture is useful too). Same Test Centre →
-                // Connection gate as the reboot probe.
-                onBatteryProbe = if (device.status == DeviceStatus.active.name && live.connected &&
-                    SourceCoordinator.isWhoop(device) &&
-                    TestCentre.from(context).active(TestDomain.CONNECTION)
-                ) { { batteryProbeTarget = device } } else null,
-                // #690 body-location opcode probe: read-only, both families. Same Test Centre gate.
-                onBodyLocationProbe = if (device.status == DeviceStatus.active.name && live.connected &&
-                    SourceCoordinator.isWhoop(device) &&
-                    TestCentre.from(context).active(TestDomain.CONNECTION)
-                ) { { bodyLocationProbeTarget = device } } else null,
-                // cmd-151 battery-pack probe: read-only, same Test Centre gate. Offered on both families
-                // even though only a 5/MG is expected to answer — a 4.0's SILENCE is itself the evidence
-                // that the pack command is 5/MG-only, and costs nothing to collect.
-                onPackInfoProbe = if (device.status == DeviceStatus.active.name && live.connected &&
-                    SourceCoordinator.isWhoop(device) &&
-                    TestCentre.from(context).active(TestDomain.CONNECTION)
-                ) { { batteryPackProbeTarget = device } } else null,
-                // #761 feature-flag ENUMERATION probe: read-only (names only, nothing written), both
-                // families. Same Test Centre gate.
-                onFeatureFlagProbe = if (device.status == DeviceStatus.active.name && live.connected &&
-                    SourceCoordinator.isWhoop(device) &&
-                    TestCentre.from(context).active(TestDomain.CONNECTION)
-                ) { { featureFlagProbeTarget = device } } else null,
                 // Stop an offload already in flight. Offered ONLY while one is running on this strap —
-                // not a Test Centre probe but an ordinary escape hatch, because until now a long drain
+                // an ordinary escape hatch, because until now a long drain
                 // could only be ended by the timeout or walking out of range. Nothing is lost: unacked
                 // records stay on the strap.
                 onAbortSync = if (device.status == DeviceStatus.active.name && live.connected &&
                     WhoopBleClient.canAbortSync(live.backfilling) && SourceCoordinator.isWhoop(device)
                 ) { { viewModel.abortBackfill() } } else null,
-                // #103 device-config READ probe: read-only (asks for VALUES, writes none), both
-                // families. Same Test Centre gate.
-                onDeviceConfigProbe = if (device.status == DeviceStatus.active.name && live.connected &&
-                    SourceCoordinator.isWhoop(device) &&
-                    TestCentre.from(context).active(TestDomain.CONNECTION)
-                ) { { deviceConfigProbeTarget = device } } else null,
             )
         }
 
@@ -395,9 +336,6 @@ fun DevicesScreen(
         AddDeviceWizard(
             viewModel = viewModel,
             onClose = { showAddWizard = false; reload() },
-            // The Oura gate's file-import links close the wizard and route to Data Sources, so the
-            // non-destructive lane is always one tap away (it is never the only door).
-            onUseFileImport = { showAddWizard = false; reload(); onUseFileImport() },
         )
     }
 
@@ -463,86 +401,6 @@ fun DevicesScreen(
             destructive = false,
             onConfirm = { viewModel.rebootStrap(); rebootTarget = null },
             onDismiss = { rebootTarget = null },
-        )
-    }
-
-    // --- WHOOP 4.0 reboot probe (#235): only reachable with Test Centre → Connection on + a 4.0 connected.
-    //     Tries each candidate frame one at a time so the strap log shows which one actually reboots. ---
-    probeTarget?.let {
-        RebootProbeDialog(
-            onSend = { variant -> viewModel.rebootProbe(variant); probeTarget = null },
-            onDismiss = { probeTarget = null },
-        )
-    }
-
-    // --- #592 extended-battery opcode probe: read-only, dumps the strap's full raw reply to the log so a
-    //     normal export settles the disputed GET_EXTENDED_BATTERY_INFO number (98 vs an APK decompile's 87). ---
-    batteryProbeTarget?.let {
-        BatteryInfoProbeDialog(
-            onSend = { viewModel.probeExtendedBatteryInfo(); batteryProbeTarget = null },
-            onDismiss = { batteryProbeTarget = null },
-        )
-    }
-
-    // #592: the probe reply (or the " waiting" sentinel while in flight) — readable + copyable in place,
-    // so a capture doesn't need a full strap-log export to read or share.
-    batteryProbeResult?.let { result ->
-        BatteryInfoProbeResultDialog(
-            text = result,
-            onDismiss = { viewModel.clearExtendedBatteryProbe() },
-        )
-    }
-    // #690 body-location opcode probe: read-only send + full raw-response dump + decoded record.
-    bodyLocationProbeTarget?.let {
-        BodyLocationProbeDialog(
-            onSend = { viewModel.probeBodyLocationAndStatus(); bodyLocationProbeTarget = null },
-            onDismiss = { bodyLocationProbeTarget = null },
-        )
-    }
-    bodyLocationProbeResult?.let { result ->
-        BodyLocationProbeResultDialog(
-            text = result,
-            onDismiss = { viewModel.clearBodyLocationProbe() },
-        )
-    }
-    // cmd-151 battery-pack probe: read-only send + decoded pack charge/serial/address.
-    batteryPackProbeTarget?.let {
-        BatteryPackProbeDialog(
-            onSend = { viewModel.probeBatteryPackInfo(); batteryPackProbeTarget = null },
-            onDismiss = { batteryPackProbeTarget = null },
-        )
-    }
-    batteryPackProbeResult?.let { result ->
-        BatteryPackProbeResultDialog(
-            text = result,
-            onDismiss = { viewModel.clearBatteryPackProbe() },
-        )
-    }
-    // #761 feature-flag ENUMERATION probe: read-only key-name listing (117 then repeated 118); no value
-    // is written to the strap.
-    featureFlagProbeTarget?.let {
-        FeatureFlagProbeDialog(
-            onSend = { viewModel.probeFeatureFlags(); featureFlagProbeTarget = null },
-            onDismiss = { featureFlagProbeTarget = null },
-        )
-    }
-    featureFlagProbeResult?.let { result ->
-        FeatureFlagProbeResultDialog(
-            text = result,
-            onDismiss = { viewModel.clearFeatureFlagProbe() },
-        )
-    }
-    // #103 device-config READ probe: read-only VALUE reads (121/128); no value is written to the strap.
-    deviceConfigProbeTarget?.let {
-        DeviceConfigProbeDialog(
-            onSend = { viewModel.probeDeviceConfigValues(); deviceConfigProbeTarget = null },
-            onDismiss = { deviceConfigProbeTarget = null },
-        )
-    }
-    deviceConfigProbeResult?.let { result ->
-        DeviceConfigProbeResultDialog(
-            text = result,
-            onDismiss = { viewModel.clearDeviceConfigProbe() },
         )
     }
 
@@ -770,22 +628,7 @@ private fun DeviceCard(
     onConnect: (() -> Unit)? = null,
     onDisconnect: (() -> Unit)? = null,
     onReboot: (() -> Unit)? = null,
-    // WHOOP 4.0 reboot probe (Test Centre → Connection, 4.0 only). Non-null only when the parent has
-    // decided the probe applies (live-connected WHOOP 4.0 + Connection test mode on); null otherwise. (#235)
-    onRebootProbe: (() -> Unit)? = null,
-    // #592 extended-battery opcode probe (Test Centre → Connection, both WHOOP families). Read-only.
-    onBatteryProbe: (() -> Unit)? = null,
-    // #690 body-location opcode probe (Test Centre → Connection, both WHOOP families). Read-only.
-    onBodyLocationProbe: (() -> Unit)? = null,
-    // cmd-151 battery-pack probe (Test Centre → Connection). Read-only; 5/MG answers, a 4.0 should not.
-    onPackInfoProbe: (() -> Unit)? = null,
-    /** #761 feature-flag ENUMERATION probe (Test Centre → Connection, both WHOOP families). Read-only:
-     *  it reads the flag NAMES the strap's firmware knows and writes nothing. */
-    onFeatureFlagProbe: (() -> Unit)? = null,
     onAbortSync: (() -> Unit)? = null,
-    /** #103 device-config READ probe (Test Centre → Connection, both WHOOP families). Read-only: it asks
-     *  the strap for a config key's VALUE and writes none. */
-    onDeviceConfigProbe: (() -> Unit)? = null,
 ) {
     val profile = deviceProfile(device)
     // The per-device actions menu's open state is hoisted here so the WHOLE card is a tap target that opens
@@ -826,11 +669,6 @@ private fun DeviceCard(
                 ) {
                     Text(displayName(device), style = MovaType.headline, color = Palette.textPrimary)
                     Text(profile.displayModel, style = MovaType.subhead, color = Palette.textSecondary)
-                }
-                // Locally-adopted Oura is Beta: a non-dot Beta chip sits beside the usual state pill.
-                if (device.sourceKind == SourceKind.oura.name) {
-                    StatePill("Beta", tone = StrandTone.Warning, showsDot = false)
-                    Spacer(Modifier.width(6.dp))
                 }
                 StatePill(device, isActive, isLiveConnected, bondRefused, isReconnecting)
             }
@@ -914,13 +752,7 @@ private fun DeviceCard(
                     onConnect = onConnect,
                     onDisconnect = onDisconnect,
                     onReboot = onReboot,
-                    onRebootProbe = onRebootProbe,
-                    onBatteryProbe = onBatteryProbe,
-                    onBodyLocationProbe = onBodyLocationProbe,
-                    onPackInfoProbe = onPackInfoProbe,
-                    onFeatureFlagProbe = onFeatureFlagProbe,
-                onAbortSync = onAbortSync,
-                    onDeviceConfigProbe = onDeviceConfigProbe,
+                    onAbortSync = onAbortSync,
                 )
             }
         }
@@ -1039,17 +871,7 @@ private fun DeviceActionsMenu(
     onConnect: (() -> Unit)? = null,
     onDisconnect: (() -> Unit)? = null,
     onReboot: (() -> Unit)? = null,
-    onRebootProbe: (() -> Unit)? = null,
-    onBatteryProbe: (() -> Unit)? = null,
-    onBodyLocationProbe: (() -> Unit)? = null,
-    onPackInfoProbe: (() -> Unit)? = null,
-    /** #761 feature-flag ENUMERATION probe (Test Centre → Connection, both WHOOP families). Read-only:
-     *  it reads the flag NAMES the strap's firmware knows and writes nothing. */
-    onFeatureFlagProbe: (() -> Unit)? = null,
     onAbortSync: (() -> Unit)? = null,
-    /** #103 device-config READ probe (Test Centre → Connection, both WHOOP families). Read-only: it asks
-     *  the strap for a config key's VALUE and writes none. */
-    onDeviceConfigProbe: (() -> Unit)? = null,
 ) {
     Box {
         IconButton(
@@ -1100,34 +922,8 @@ private fun DeviceActionsMenu(
                 if (isLiveConnected && SourceCoordinator.isWhoop(device) && onReboot != null) {
                     MenuItem(uiString(R.string.l10n_devices_screen_restart_strap_c976cd6c), Icons.Filled.Refresh) { onOpenChange(false); onReboot() }
                 }
-                // 4.0 reboot probe (RE): only present when the parent passed a closure (Test Centre →
-                // Connection on + a live WHOOP 4.0). Finds the real reboot frame the 4.0 accepts (#235).
-                if (onRebootProbe != null) {
-                    MenuItem(uiString(R.string.l10n_devices_screen_reboot_probe_4_0_re_828b3916), Icons.Filled.BugReport) { onOpenChange(false); onRebootProbe() }
-                }
-                // #592: read-only extended-battery opcode probe — settles the disputed GET_EXTENDED_
-                // BATTERY_INFO number (98 vs an APK decompile's 87) from a strap-log export.
-                if (onBatteryProbe != null) {
-                    MenuItem(uiString(R.string.l10n_devices_screen_battery_info_probe_592_re_1dbd4c0f), Icons.Filled.BugReport) { onOpenChange(false); onBatteryProbe() }
-                }
-                // #690: read-only body-location opcode probe — decodes revision/location/confidence/status.
-                if (onBodyLocationProbe != null) {
-                    MenuItem(uiString(R.string.l10n_devices_screen_body_location_probe_690_re_7def8c39), Icons.Filled.BugReport) { onOpenChange(false); onBodyLocationProbe() }
-                }
-                // Read-only battery-pack probe (cmd 151) — decodes the pack's charge/serial/address.
-                if (onPackInfoProbe != null) {
-                    MenuItem(uiString(R.string.l10n_devices_screen_battery_pack_probe_151_re_d722af00), Icons.Filled.BugReport) { onOpenChange(false); onPackInfoProbe() }
-                }
-                // #761 feature-flag ENUMERATION probe (RE): read-only key-name listing, both families.
                 if (onAbortSync != null) {
                     MenuItem(uiString(R.string.l10n_devices_screen_stop_sync_4a1f2b6e), Icons.Filled.StopCircle) { onOpenChange(false); onAbortSync() }
-                }
-                if (onFeatureFlagProbe != null) {
-                    MenuItem(uiString(R.string.l10n_devices_screen_feature_flag_probe_761_re_21241d68), Icons.Filled.BugReport) { onOpenChange(false); onFeatureFlagProbe() }
-                }
-                // #103 device-config READ probe (RE): read-only VALUE reads, both families.
-                if (onDeviceConfigProbe != null) {
-                    MenuItem(uiString(R.string.l10n_devices_screen_device_config_read_probe_103_re_837f46de), Icons.Filled.BugReport) { onOpenChange(false); onDeviceConfigProbe() }
                 }
                 if (onRemove != null) {
                     HorizontalDivider(color = Palette.hairline)
@@ -1227,383 +1023,7 @@ private fun ConfirmDialog(
     )
 }
 
-/** WHOOP 4.0 reboot probe (#235): a candidate list, one button per unconfirmed reboot frame. Gated to
- *  Test Centre → Connection + a live 4.0 at the call site. Twin of the macOS DevicesView confirmationDialog. */
-@Composable
-private fun RebootProbeDialog(
-    onSend: (RebootProbeVariant) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_whoop_4_0_reboot_probe_b51fb50f), style = MovaType.title2, color = Palette.textPrimary) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    uiString(R.string.l10n_devices_screen_the_whoop_4_0_reboot_frame_690a8ff2),
-                    style = MovaType.subhead,
-                    color = Palette.textSecondary,
-                )
-                RebootProbeVariant.entries.forEach { variant ->
-                    TextButton(onClick = { onSend(variant) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            variant.menuLabel,
-                            style = MovaType.body,
-                            color = Palette.accent,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
-            }
-        },
-    )
-}
 
-/** #592 extended-battery opcode probe: a single read-only send + a full raw-response dump to the strap
- *  log. Settles whether GET_EXTENDED_BATTERY_INFO is 98 (this table) or 87 (an independent APK decompile)
- *  from a normal strap-log export. Gated to Test Centre → Connection + a live WHOOP at the call site. */
-@Composable
-private fun BatteryInfoProbeDialog(
-    onSend: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_battery_info_probe_592_re_1dbd4c0f), style = MovaType.title2, color = Palette.textPrimary) },
-        text = {
-            Text(
-                uiString(R.string.l10n_devices_screen_battery_probe_explainer_2858bb6a),
-                style = MovaType.subhead,
-                color = Palette.textSecondary,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onSend) {
-                Text(uiString(R.string.l10n_devices_screen_send_probe_read_only_36b318bc), style = MovaType.body, color = Palette.accent)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
-            }
-        },
-    )
-}
-
-/** #592 probe result: shows the raw hex + payload triage from the strap's reply (or a "waiting…" line
- *  while in flight), with a Copy button so the capture can be pasted into the issue without exporting the
- *  whole strap log. Read-only; dismiss clears the result. */
-@Composable
-private fun BatteryInfoProbeResultDialog(
-    text: String,
-    onDismiss: () -> Unit,
-) {
-    val clipboard = LocalClipboardManager.current
-    val waiting = text == WhoopBleClient.WAITING_EXTENDED_BATTERY_PROBE
-    val shown = if (waiting) uiString(R.string.l10n_devices_screen_waiting_for_the_straps_reply_5a06e7ac) else text
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_battery_info_probe_result_592_b97c0bb8), style = MovaType.title2, color = Palette.textPrimary) },
-        text = {
-            Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                SelectionContainer {
-                    Text(shown, style = if (waiting) MovaType.subhead else MovaType.mono, color = Palette.textSecondary)
-                }
-            }
-        },
-        confirmButton = {
-            if (!waiting) {
-                TextButton(onClick = { clipboard.setText(AnnotatedString(text)) }) {
-                    Text(uiString(R.string.l10n_devices_screen_copy_af74f7c5), style = MovaType.body, color = Palette.accent)
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_close_bbfa773e), style = MovaType.body, color = Palette.textSecondary)
-            }
-        },
-    )
-}
-
-/** #690 body-location opcode probe: a single read-only send + a full raw-response dump + decoded record.
- *  Gated to Test Centre → Connection + a live WHOOP at the call site. */
-@Composable
-private fun BodyLocationProbeDialog(
-    onSend: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_body_location_probe_690_re_7def8c39), style = MovaType.title2, color = Palette.textPrimary) },
-        text = {
-            Text(
-                uiString(R.string.l10n_devices_screen_body_location_probe_explainer_a9363239),
-                style = MovaType.subhead,
-                color = Palette.textSecondary,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onSend) {
-                Text(uiString(R.string.l10n_devices_screen_send_probe_read_only_36b318bc), style = MovaType.body, color = Palette.accent)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
-            }
-        },
-    )
-}
-
-/** Confirmation for the read-only cmd-151 battery-pack probe. Nothing is written to the strap. */
-@Composable
-private fun BatteryPackProbeDialog(
-    onSend: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_battery_pack_probe_151_re_d722af00), style = MovaType.title2, color = Palette.textPrimary) },
-        text = {
-            Text(
-                uiString(R.string.l10n_devices_screen_battery_pack_probe_explainer_40b3470d),
-                style = MovaType.subhead,
-                color = Palette.textSecondary,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onSend) {
-                Text(uiString(R.string.l10n_devices_screen_send_probe_read_only_36b318bc), style = MovaType.body, color = Palette.accent)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
-            }
-        },
-    )
-}
-
-/** cmd-151 probe result: raw hex plus the decoded pack record (or a "waiting…" state), with a Copy
- *  button. Read-only; dismiss clears the result. */
-@Composable
-private fun BatteryPackProbeResultDialog(
-    text: String,
-    onDismiss: () -> Unit,
-) {
-    val clipboard = LocalClipboardManager.current
-    val waiting = text == WhoopBleClient.WAITING_BATTERY_PACK_PROBE
-    val shown = if (waiting) uiString(R.string.l10n_devices_screen_waiting_for_the_straps_reply_5a06e7ac) else text
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_battery_pack_probe_result_151_df43dff2), style = MovaType.title2, color = Palette.textPrimary) },
-        text = {
-            Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                SelectionContainer {
-                    Text(shown, style = if (waiting) MovaType.subhead else MovaType.mono, color = Palette.textSecondary)
-                }
-            }
-        },
-        confirmButton = {
-            if (!waiting) {
-                TextButton(onClick = { clipboard.setText(AnnotatedString(text)) }) {
-                    Text(uiString(R.string.l10n_devices_screen_copy_af74f7c5), style = MovaType.body, color = Palette.accent)
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_close_bbfa773e), style = MovaType.body, color = Palette.textSecondary)
-            }
-        },
-    )
-}
-
-/** #690 probe result: raw hex + decoded body-location record (or a "waiting…" state), with a Copy button.
- *  Read-only; dismiss clears the result. Twin of the Swift BodyLocationProbeResultView. */
-@Composable
-private fun BodyLocationProbeResultDialog(
-    text: String,
-    onDismiss: () -> Unit,
-) {
-    val clipboard = LocalClipboardManager.current
-    val waiting = text == WhoopBleClient.WAITING_BODY_LOCATION_PROBE
-    val shown = if (waiting) uiString(R.string.l10n_devices_screen_waiting_for_the_straps_reply_5a06e7ac) else text
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_body_location_probe_result_690_60c5ee79), style = MovaType.title2, color = Palette.textPrimary) },
-        text = {
-            Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                SelectionContainer {
-                    Text(shown, style = if (waiting) MovaType.subhead else MovaType.mono, color = Palette.textSecondary)
-                }
-            }
-        },
-        confirmButton = {
-            if (!waiting) {
-                TextButton(onClick = { clipboard.setText(AnnotatedString(text)) }) {
-                    Text(uiString(R.string.l10n_devices_screen_copy_af74f7c5), style = MovaType.body, color = Palette.accent)
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_close_bbfa773e), style = MovaType.body, color = Palette.textSecondary)
-            }
-        },
-    )
-}
-
-/** #761 feature-flag ENUMERATION probe: a read-only walk of the strap's own flag-name list (117 then
- *  repeated 118). Nothing is written to the strap. Gated to Test Centre → Connection + a live WHOOP at
- *  the call site. Twin of the Swift FeatureFlagProbeSheets confirm dialog. */
-@Composable
-private fun FeatureFlagProbeDialog(
-    onSend: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_feature_flag_probe_761_re_21241d68), style = MovaType.title2, color = Palette.textPrimary) },
-        text = {
-            Text(
-                uiString(R.string.l10n_devices_screen_feature_flag_probe_explainer_58eec30f),
-                style = MovaType.subhead,
-                color = Palette.textSecondary,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onSend) {
-                Text(uiString(R.string.l10n_devices_screen_send_probe_read_only_36b318bc), style = MovaType.body, color = Palette.accent)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
-            }
-        },
-    )
-}
-
-/** #761 probe result: the strap's own flag-name list + the exchange trace (or a "waiting…" state), with
- *  a Copy button. Read-only; dismiss clears the result. Twin of the Swift FeatureFlagProbeResultView. */
-@Composable
-private fun FeatureFlagProbeResultDialog(
-    text: String,
-    onDismiss: () -> Unit,
-) {
-    val clipboard = LocalClipboardManager.current
-    val waiting = text == WhoopBleClient.WAITING_FEATURE_FLAG_PROBE
-    val shown = if (waiting) uiString(R.string.l10n_devices_screen_waiting_for_the_straps_reply_5a06e7ac) else text
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_feature_flag_probe_result_761_c50ef4d4), style = MovaType.title2, color = Palette.textPrimary) },
-        text = {
-            Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                SelectionContainer {
-                    Text(shown, style = if (waiting) MovaType.subhead else MovaType.mono, color = Palette.textSecondary)
-                }
-            }
-        },
-        confirmButton = {
-            if (!waiting) {
-                TextButton(onClick = { clipboard.setText(AnnotatedString(text)) }) {
-                    Text(uiString(R.string.l10n_devices_screen_copy_af74f7c5), style = MovaType.body, color = Palette.accent)
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_close_bbfa773e), style = MovaType.body, color = Palette.textSecondary)
-            }
-        },
-    )
-}
-
-/** #103 device-config READ probe: a read-only walk that asks the strap for config VALUES (121/128), one
- *  key per round-trip. Nothing is written to the strap. Gated to Test Centre → Connection + a live WHOOP
- *  at the call site. Twin of the Swift DeviceConfigProbeSheets confirm dialog. */
-@Composable
-private fun DeviceConfigProbeDialog(
-    onSend: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_device_config_read_probe_103_re_837f46de), style = MovaType.title2, color = Palette.textPrimary) },
-        text = {
-            Text(
-                uiString(R.string.l10n_devices_screen_device_config_probe_explainer_dd23169f),
-                style = MovaType.subhead,
-                color = Palette.textSecondary,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onSend) {
-                Text(uiString(R.string.l10n_devices_screen_send_probe_read_only_36b318bc), style = MovaType.body, color = Palette.accent)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
-            }
-        },
-    )
-}
-
-/** #103 probe result: the per-verb verdict, the values read, and the exchange transcript (or a
- *  "waiting…" state), with a Copy button. Read-only; dismiss clears the result. Twin of the Swift
- *  DeviceConfigProbeResultView. */
-@Composable
-private fun DeviceConfigProbeResultDialog(
-    text: String,
-    onDismiss: () -> Unit,
-) {
-    val clipboard = LocalClipboardManager.current
-    val waiting = text == WhoopBleClient.WAITING_DEVICE_CONFIG_PROBE
-    val shown = if (waiting) uiString(R.string.l10n_devices_screen_waiting_for_the_straps_reply_5a06e7ac) else text
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Palette.surfaceOverlay,
-        title = { Text(uiString(R.string.l10n_devices_screen_device_config_read_probe_result_103_67d02ec9), style = MovaType.title2, color = Palette.textPrimary) },
-        text = {
-            Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                SelectionContainer {
-                    Text(shown, style = if (waiting) MovaType.subhead else MovaType.mono, color = Palette.textSecondary)
-                }
-            }
-        },
-        confirmButton = {
-            if (!waiting) {
-                TextButton(onClick = { clipboard.setText(AnnotatedString(text)) }) {
-                    Text(uiString(R.string.l10n_devices_screen_copy_af74f7c5), style = MovaType.body, color = Palette.accent)
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(uiString(R.string.l10n_devices_screen_close_bbfa773e), style = MovaType.body, color = Palette.textSecondary)
-            }
-        },
-    )
-}
 
 @Composable
 private fun RenameDialog(
@@ -1785,22 +1205,22 @@ private fun deviceProfile(device: PairedDeviceRow): DeviceCapabilityProfile {
                 "Effort needs the machine's heart rate; without it the session logs the machine metrics only.",
         )
     }
-    // EXPERIMENTAL Huami device (Amazfit / Zepp / Mi Band): best-effort live HR only, honest about it.
+    // Huami device (Amazfit / Zepp / Mi Band): best-effort live HR only, honest about it.
     if (device.sourceKind == SourceKind.huami.name) {
         return DeviceCapabilityProfile(
-            displayModel = "${device.brand} (experimental)",
+            displayModel = device.brand,
             captures = "Heart rate (live, best-effort)",
             powers = "Powers the live console + Effort. No Charge, Rest or Sleep",
-            footnote = "Experimental: live heart rate where the band exposes it. Some bands need a pairing " +
+            footnote = "Live heart rate where the band exposes it. Some bands need a pairing " +
                 "we can't do yet. MOVA will say so honestly and never show a made-up number. No sleep, " +
                 "recovery, skin temp, SpO₂ or steps.",
         )
     }
-    // EXPERIMENTAL locally-adopted Oura ring (gen 3/4/5). The gen is carried on `model` ("Oura Ring
+    // Locally-adopted Oura ring (gen 3/4/5). The gen is carried on `model` ("Oura Ring
     // 3/4/5") and recovered with OuraRingGen.from(model). MOVA reads the ring's OWN raw signals + open
     // HRV/sleep-phase tags and computes its own Charge/Effort/Rest; it NEVER reads Oura's encrypted
     // Readiness/Sleep scores, and claims NO absolute SpO₂ %. Estimates carry "*"; a signal it can't read
-    // stays "-". Per-gen copy + the canonical Beta caveat (spec
+    // stays "-". Per-gen copy + the canonical estimate caveat (spec
     // docs/superpowers/specs/2026-06-29-oura-onboarding-ux.md s3/s4). Mirrors the macOS Oura branch.
     if (device.sourceKind == SourceKind.oura.name) {
         val gen = com.mova.oura.OuraRingGen.from(device.model)
@@ -1815,10 +1235,10 @@ private fun deviceProfile(device: PairedDeviceRow): DeviceCapabilityProfile {
         else
             "Powers Charge, Effort, Rest and Sleep"
         return DeviceCapabilityProfile(
-            displayModel = "${gen.displayName} (Beta)",
+            displayModel = gen.displayName,
             captures = captures,
             powers = powers,
-            footnote = "Beta. * is an on-device estimate. Skin temp is a trend versus your own baseline, " +
+            footnote = "* is an on-device estimate. Skin temp is a trend versus your own baseline, " +
                 "and HRV needs you to be still. No Oura Readiness or SpO₂ " +
                 "percentage comes off the ring (import an Oura file for those).",
         )
@@ -1878,7 +1298,7 @@ private fun CapabilityInfoRow(icon: androidx.compose.ui.graphics.vector.ImageVec
 }
 
 /**
- * Honest paired-but-not-connected note for a locally-adopted Oura ring (Beta). Amber heads-up, no
+ * Honest paired-but-not-connected note for a locally-adopted Oura ring. Amber heads-up, no
  * fabricated reading: re-states the single-owner reality so the user understands why a re-reset or an Oura
  * re-claim would break MOVA's ownership. Mirrors the macOS DeviceCard.ouraLocalStateNote (no em-dashes).
  */

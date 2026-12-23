@@ -144,32 +144,10 @@ class SleepFragmentedNightTest {
         assertFalse("the fixture must be DENSE, or the old sparse gate would already rescue it",
             SleepStager.isGravitySparse(grav, hr))
 
-        val lines = ArrayList<String>()
-        val sessions = SleepStager.detectSleep(hr = hr, gravity = grav, traceSink = { lines.add(it) })
+        val sessions = SleepStager.detectSleep(hr = hr, gravity = grav)
 
-        assertTrue("a night of five 59-minute runs must now produce a session, got none.\n" +
-            lines.joinToString("\n"), sessions.isNotEmpty())
+        assertTrue("a night of five 59-minute runs must now produce a session, got none.", sessions.isNotEmpty())
         val spanMin = sessions.sumOf { (it.end - it.start) / 60 }
         assertTrue("expected most of the 295 sleeping minutes, got $spanMin", spanMin >= 240)
-        // Anti-vacuity: the session must exist BECAUSE the rescue fired. Without this the test passes
-        // when the fixture is not actually fragmented, which is exactly what a 3-minute stir did.
-        assertTrue("the session must come from the #1937 rescue, not from an unfragmented fixture.\n" +
-            lines.joinToString("\n"),
-            lines.any { it.contains("gate=sparseBridge ") && it.contains("fragmentedToNothing=true") })
-    }
-
-    /** The trace must name BOTH gates, so a dense rescue cannot contradict the summary line beside it. */
-    @Test
-    fun theTraceNamesBothGates() {
-        val (hr, grav) = fragmentedDenseNight()
-        val lines = ArrayList<String>()
-        SleepStager.detectSleep(hr = hr, gravity = grav, traceSink = { lines.add(it) })
-        val bridge = lines.firstOrNull { it.contains("gate=sparseBridge ") }
-        assertTrue("expected a sparseBridge line, got:\n" + lines.joinToString("\n"), bridge != null)
-        // The contiguous substring pins key ORDER and spacing, not just presence. Nothing in the tree
-        // compares the two languages' trace output automatically, so a format change on one side would
-        // otherwise diverge in silence; the Swift twin asserts this identical fragment.
-        assertTrue("unexpected sparseBridge detail format: $bridge",
-            bridge!!.contains("sparse=false fragmentedToNothing=true gapMin="))
     }
 }

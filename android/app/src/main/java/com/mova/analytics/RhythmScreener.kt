@@ -5,7 +5,7 @@ import kotlin.math.sqrt
 
 /*
  * RhythmScreener.kt — beat-to-beat regularity DESCRIPTIVE statistics + Poincaré point
- * cloud for an experimental, non-clinical wellness VISUALIZATION.
+ * cloud for a non-clinical wellness VISUALIZATION.
  *
  * Faithful Kotlin port of StrandAnalytics/RhythmScreener.swift (verified on macOS).
  * Spec: docs/superpowers/specs/2026-06-19-v5-rhythm-screening-design.md (§3, §11).
@@ -425,7 +425,7 @@ object RhythmScreener {
 
 /**
  * Neutral, visualization-scoped regularity category. Strings are deliberately benign:
- * no disease names, no diagnostic terms, no call-to-action. Backs an experimental
+ * no disease names, no diagnostic terms, no call-to-action. Backs an opt-in
  * wellness PLOT, not a screening verdict. The [raw] string matches Swift's enum raw value.
  */
 enum class RhythmRegularity(val raw: String) {

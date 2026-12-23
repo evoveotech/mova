@@ -36,6 +36,7 @@ data class ProfileFields(
     val hrZoneThresholds: List<Int>? = null,
     /** 0 = auto-fit. */
     val stepsManualCoefficient: Double? = null,
+    val dayCycleMode: String? = null,
 ) {
     /** Field value by canonical wire key; null for absent fields AND unknown keys. */
     fun value(key: String): Any? = when (key) {
@@ -47,6 +48,7 @@ data class ProfileFields(
         KEY_HR_MAX_OVERRIDE -> hrMaxOverride
         KEY_HR_ZONE_THRESHOLDS -> hrZoneThresholds
         KEY_STEPS_MANUAL_COEFFICIENT -> stepsManualCoefficient
+        KEY_DAY_CYCLE -> dayCycleMode
         else -> null
     }
 
@@ -61,6 +63,7 @@ data class ProfileFields(
         KEY_HR_MAX_OVERRIDE -> copy(hrMaxOverride = value as? Int)
         KEY_HR_ZONE_THRESHOLDS -> copy(hrZoneThresholds = value as? List<Int>)
         KEY_STEPS_MANUAL_COEFFICIENT -> copy(stepsManualCoefficient = value as? Double)
+        KEY_DAY_CYCLE -> copy(dayCycleMode = value as? String)
         else -> this
     }
 
@@ -76,6 +79,7 @@ data class ProfileFields(
             put(KEY_HR_ZONE_THRESHOLDS, JSONArray().apply { list.forEach { put(it) } })
         }
         stepsManualCoefficient?.let { put(KEY_STEPS_MANUAL_COEFFICIENT, it) }
+        dayCycleMode?.let { put(KEY_DAY_CYCLE, it) }
     }
 
     companion object {
@@ -87,11 +91,12 @@ data class ProfileFields(
         const val KEY_HR_MAX_OVERRIDE = "hrMaxOverride"
         const val KEY_HR_ZONE_THRESHOLDS = "hrZoneThresholds"
         const val KEY_STEPS_MANUAL_COEFFICIENT = "stepsManualCoefficient"
+        const val KEY_DAY_CYCLE = "dayCycleMode"
 
         /** Canonical field keys in stable order — identical on Swift. */
         val ALL_KEYS: List<String> = listOf(
             KEY_DATE_OF_BIRTH, KEY_SEX, KEY_WEIGHT_KG, KEY_HEIGHT_CM, KEY_WAIST_CM,
-            KEY_HR_MAX_OVERRIDE, KEY_HR_ZONE_THRESHOLDS, KEY_STEPS_MANUAL_COEFFICIENT,
+            KEY_HR_MAX_OVERRIDE, KEY_HR_ZONE_THRESHOLDS, KEY_STEPS_MANUAL_COEFFICIENT, KEY_DAY_CYCLE,
         )
 
         fun parse(json: JSONObject): ProfileFields = ProfileFields(
@@ -106,6 +111,7 @@ data class ProfileFields(
             },
             stepsManualCoefficient =
                 if (json.has(KEY_STEPS_MANUAL_COEFFICIENT)) json.optDouble(KEY_STEPS_MANUAL_COEFFICIENT) else null,
+            dayCycleMode = json.optString(KEY_DAY_CYCLE).takeIf { it == "midnight" || it == "sleep_onset" },
         )
     }
 }
@@ -205,9 +211,8 @@ object ProfileSync {
     /**
      * Returns the merge-resolved document, or null when the server was unreachable.
      * Mirrors the Swift `HostedProfileSync.syncNow` cycle exactly: a 404 fetches
-     * as an empty document so the merge degrades to the local profile and the
-     * PUT is the first-device bootstrap; the PUT's merged echo is pushed but NOT
-     * re-applied locally (the client merge already holds the winning values).
+     * as an empty document so the PUT bootstraps the first device. The server
+     * owns ties; newer edits made during the PUT still win.
      */
     suspend fun syncOnce(http: SyncHttpClient, store: com.mova.ui.ProfileStore): ProfileDocument? {
         val remote = http.fetchProfile().getOrElse { return null } ?: ProfileDocument()
@@ -215,7 +220,9 @@ object ProfileSync {
         // Apply the winners BEFORE pushing so a failed PUT still leaves the
         // locally-correct values on-device (self-heals on the next pass).
         store.applyMergedProfileDocument(merged)
-        http.putProfile(merged)
-        return merged
+        val stored = http.putProfile(merged).getOrNull() ?: return null
+        val resolved = ProfileMerge.merge(stored, store.exportProfileDocument())
+        store.applyMergedProfileDocument(resolved)
+        return resolved
     }
 }

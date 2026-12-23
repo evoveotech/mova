@@ -160,8 +160,8 @@ final class VitalSourceResolutionTests: XCTestCase {
     /// When the toggle is ON and no calibrated `spo2Pct` exists, the Blood O₂ tile falls back to the
     /// `spo2_candidate` mean from metricSeries, labelled "strap estimate (unverified)".
     func testSpo2CandidateFallsBackWhenNoCalibratedSpo2Pct() {
-        UserDefaults.standard.set(true, forKey: PuffinExperiment.spo2CandidateDisplayKey)
-        defer { UserDefaults.standard.set(false, forKey: PuffinExperiment.spo2CandidateDisplayKey) }
+        UserDefaults.standard.set(true, forKey: PuffinFlags.spo2CandidateDisplayKey)
+        defer { UserDefaults.standard.set(false, forKey: PuffinFlags.spo2CandidateDisplayKey) }
 
         let readings = BodyVitalSigns.readings(
             sourceRows: [
@@ -180,7 +180,7 @@ final class VitalSourceResolutionTests: XCTestCase {
 
     /// When the toggle is OFF, the candidate is never surfaced even if data exists.
     func testSpo2CandidateNotSurfacedWhenToggleOff() {
-        UserDefaults.standard.set(false, forKey: PuffinExperiment.spo2CandidateDisplayKey)
+        UserDefaults.standard.set(false, forKey: PuffinFlags.spo2CandidateDisplayKey)
 
         let readings = BodyVitalSigns.readings(
             sourceRows: [
@@ -199,8 +199,8 @@ final class VitalSourceResolutionTests: XCTestCase {
     /// A calibrated `spo2Pct` always wins over the candidate — the candidate is a fallback, not a
     /// replacement.
     func testCalibratedSpo2PctWinsOverCandidate() {
-        UserDefaults.standard.set(true, forKey: PuffinExperiment.spo2CandidateDisplayKey)
-        defer { UserDefaults.standard.set(false, forKey: PuffinExperiment.spo2CandidateDisplayKey) }
+        UserDefaults.standard.set(true, forKey: PuffinFlags.spo2CandidateDisplayKey)
+        defer { UserDefaults.standard.set(false, forKey: PuffinFlags.spo2CandidateDisplayKey) }
 
         let readings = BodyVitalSigns.readings(
             sourceRows: [

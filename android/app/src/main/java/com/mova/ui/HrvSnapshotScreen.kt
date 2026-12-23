@@ -56,7 +56,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mova.analytics.HrvAnalyzer
-import com.mova.analytics.HrvAnalyzerTrace
 import com.mova.analytics.SpotHrvReading
 import com.mova.data.MetricSeriesRow
 import kotlinx.coroutines.delay
@@ -154,23 +153,7 @@ fun HrvSnapshotScreen(
             phase = HrvPhase.Done
             return@LaunchedEffect
         }
-        // HRV & Autonomic test mode (Test Centre Group G): when the mode is on, emit the cleaning trace
-        // (nInput / nClean / rejected fraction, the range + Malik ectopic counts, the minBeats + spot
-        // gates, RMSSD/SDNN/meanNN) tagged HRV. analyzeTrace returns the SAME HrvResult analyzeRaw would
-        // (it reuses analyzeRaw verbatim), so the headline RMSSD is byte-identical with the trace on or off.
-        // Zero cost when off: one SharedPreferences bool read and analyzeTrace is never called, so the plain
-        // analyzeRaw path below runs untouched. Mirrors the macOS HRVSnapshotView wiring.
-        result = if (com.mova.testcentre.TestCentre.from(context)
-                .active(com.mova.testcentre.TestDomain.HRV)
-        ) {
-            val (traced, lines) = HrvAnalyzerTrace.analyzeTrace(
-                raw, HrvAnalyzer.DEFAULT_SPOT_MAX_REJECTED_FRACTION, path = "spot",
-            )
-            for (line in lines) viewModel.ble.externalLog(line, com.mova.testcentre.TestDomain.HRV)
-            traced
-        } else {
-            HrvAnalyzer.analyzeRaw(raw, HrvAnalyzer.DEFAULT_SPOT_MAX_REJECTED_FRACTION)
-        }
+        result = HrvAnalyzer.analyzeRaw(raw, HrvAnalyzer.DEFAULT_SPOT_MAX_REJECTED_FRACTION)
         phase = HrvPhase.Done
     }
 

@@ -1,5 +1,6 @@
 import SwiftUI
 import StrandDesign
+import Security
 #if canImport(AuthenticationServices)
 import AuthenticationServices
 #endif
@@ -28,6 +29,21 @@ struct SyncOAuthFlow: View {
     @State private var attested = false
     @State private var error: String?
 
+    /// `com.apple.developer.applesignin` is stripped on unsigned/ad-hoc builds
+    /// (project.yml only honours it when signed) — without it the authorization
+    /// controller fails before any network call with `AuthorizationError 1000`,
+    /// so the button renders disabled with an explanation instead of erroring.
+    private static let appleSignInEntitled: Bool = {
+        #if os(macOS)
+        guard let task = SecTaskCreateFromSelf(nil),
+              let modes = SecTaskCopyValueForEntitlement(task, "com.apple.developer.applesignin" as CFString, nil) as? [String]
+        else { return false }
+        return modes.contains("Default")
+        #else
+        return true
+        #endif
+    }()
+
     init(store: HostedSyncStore, onSignedIn: @escaping () -> Void = {}) {
         self.store = store
         self.onSignedIn = onSignedIn
@@ -37,7 +53,7 @@ struct SyncOAuthFlow: View {
         VStack(alignment: .leading, spacing: MovaMetrics.space3) {
             attestRow
             #if canImport(AuthenticationServices)
-            if attested {
+            if attested && Self.appleSignInEntitled {
                 // The native button must never carry `.disabled`/`.opacity` —
                 // wrapping it in enable-state modifiers breaks the underlying
                 // ASAuthorizationController on some iOS versions and the sheet
@@ -58,6 +74,11 @@ struct SyncOAuthFlow: View {
                            kind: .secondary, fullWidth: true) {}
                 .disabled(true)
                 .opacity(0.5)
+                if attested && !Self.appleSignInEntitled {
+                    Text("Apple sign-in needs a signed build — the entitlement is stripped on unsigned/ad-hoc installs. Use Google or email here.")
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                }
             }
             #endif
             MovaButton(store.isBusy ? "Signing in…" : "Continue with Google",

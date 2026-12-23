@@ -14,12 +14,12 @@ import StrandImport
 /// does for every other imported source. Fully offline — the parse never touches the network.
 enum WearableImporter {
 
-    /// The Oura/Fitbit/Garmin export mapping revision, stamped into the Import test-mode parser line.
+    /// The Oura/Fitbit/Garmin export mapping revision, stamped into the import-diagnostics parser line.
     static let importerVersion = 1
 
     @discardableResult
     static func importExport(url: URL, into store: WhoopStore,
-                             trace: (@Sendable ([String]) -> Void)? = nil) async throws -> WearableImportResult {
+                             ) async throws -> WearableImportResult {
         let result = try ImportCoordinator().importWearableExport(from: url)
         let deviceId = result.brand.sourceId
 
@@ -45,7 +45,7 @@ enum WearableImporter {
                 skinTempDevC: d.skinTempDevC,
                 respRateBpm: d.respRateBpm))   // imported night resp now reaches the day rollup (#17)
         }
-        // Capture the rows the store actually wrote (summed SQLite changes) for the Import test mode.
+        // Capture the rows the store actually wrote (summed SQLite changes) for the import diagnostics.
         let metricsWritten = try await store.upsertDailyMetrics(metrics, deviceId: deviceId)
 
         // Sleep sessions → CachedSleepSession. Oura/Garmin give duration breakdowns without a per-segment
@@ -101,21 +101,6 @@ enum WearableImporter {
         }
         try await store.upsertMetricSeries(points, deviceId: deviceId)
 
-        // Import & Data Ingest test mode: emit the per-stage / reject / day-delta trace iff the mode is on.
-        // The numbers are the import's own parsed + persisted counts, so emission changes nothing saved.
-        if let trace {
-            let daysMapped = Set(result.days.map { $0.day }).count
-            let lines: [String] = [
-                ImportTrace.parserVersionLine(sourceKind: result.brand.dataSourceKind, importerVersion: importerVersion),
-                ImportTrace.stageLine(category: "days", rowsIn: result.days.count, rowsOut: metricsWritten),
-                ImportTrace.stageLine(category: "sleeps", rowsIn: sessions.count, rowsOut: sessionsWritten),
-                // The Oura/Fitbit/Garmin parser drops unusable rows upstream in StrandImport; the app map
-                // keeps every day/sleep, so the reject signal at this seam is the day-delta below.
-                ImportTrace.rejectLine(droppedRows: 0, skippedSpans: result.summary.skippedSpans),
-                ImportTrace.dayDeltaLine(category: "days", daysMapped: daysMapped, daysPersisted: metricsWritten),
-            ]
-            trace(lines)
-        }
 
         return result
     }

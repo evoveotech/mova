@@ -260,7 +260,7 @@ struct CoachSettingsView: View {
     }
 
     /// K5: the scheduled morning-brief notification settings — enable toggle, time-of-day picker, and an
-    /// explicit "Generate now" button. Mirrors the `ScheduledDebugExport` settings row shape (TestCentreView).
+    /// explicit "Generate now" button. Mirrors the diagnostics settings row shape.
     private var morningBriefBar: some View {
         MovaCard(padding: 14, tint: StrandPalette.chargeColor) {
             VStack(alignment: .leading, spacing: 10) {

@@ -1,6 +1,6 @@
-# MOVA v5 — "Rhythm" experimental irregular-rhythm screening — design
+# MOVA v5 — "Rhythm" early irregular-rhythm screening — design
 
-**Pillar:** Rhythm screening (FRONTIER — ships clearly-EXPERIMENTAL + opt-in, or is held; see §11).
+**Pillar:** Rhythm screening (FRONTIER — ships clearly-labelled opt-in, or is held; see §11).
 **Status:** Design only. NOT approved. NOT built. Highest-liability feature MOVA has ever scoped.
 **Date:** 2026-06-19.
 **Engine:** new `RhythmScreener` in `Packages/StrandAnalytics` + Kotlin twin `RhythmScreener.kt`.
@@ -225,7 +225,7 @@ needs a hand-port; verify iOS centrally):
 
 ## 6. UX (screens / flows, honest + skimmable)
 
-**Entry point.** Settings → "Labs / Experimental" → **"Rhythm screening (experimental)"**, OFF by
+**Entry point.** Settings → "Labs / Advanced" → **"Rhythm screening"**, OFF by
 default. Tapping it opens the **consent gate** (§9) *before* anything computes.
 
 **The morning card (only when persistence §3.3 trips).** Calm, neutral (titanium/navy, **never red**):
@@ -266,15 +266,15 @@ license to exist as a wellness app. MOVA already states in `DISCLAIMER.md §5` t
 to diagnose…". Rhythm screening needs its **own dedicated sub-section** in that same register.
 
 ### 7.1 New `DISCLAIMER.md §5.4` (proposed exact wording)
-> **5.4 Rhythm screening — experimental wellness heads-up, NOT heart-condition detection.**
+> **5.4 Rhythm screening — early wellness heads-up, NOT heart-condition detection.**
 > The optional **Rhythm screening** feature looks at the *regularity of your beat-to-beat timing* during
-> quiet, resting periods and may show an **experimental** heads-up if that timing looked unusually
+> quiet, resting periods and may show an **early** heads-up if that timing looked unusually
 > irregular. It is **not** an electrocardiogram (ECG/EKG), **not** atrial-fibrillation or arrhythmia
 > detection, **not** a diagnosis, **not** a medical device, and **not** a substitute for professional
 > care. It **cannot detect, rule out, or monitor any heart condition.** Irregular beat-to-beat timing
 > has many causes, including completely benign ones (normal variation, the occasional extra or skipped
 > beat that most healthy people have, movement, breathing, or simply an imperfect optical reading). This
-> feature is **experimental, conservative, and expected to produce false positives and false negatives**;
+> feature is **early, conservative, and expected to produce false positives and false negatives**;
 > a "regular" result is **not** reassurance that your heart is healthy, and an "irregular" result is
 > **not** evidence that anything is wrong. **Never** start, stop, or change any treatment based on it.
 > **If you feel faint, have chest pain, shortness of breath, palpitations that worry you, or any
@@ -286,7 +286,7 @@ to diagnose…". Rhythm screening needs its **own dedicated sub-section** in tha
 - Banned as **conclusions** in shipped copy: "AFib", "atrial fibrillation", "arrhythmia", "diagnose",
   "ECG/EKG result", "detected a heart condition", any "%/probability of <condition>", "you have",
   "you should seek emergency care" as an app-issued triage.
-- Required near every result: "experimental," "not a diagnosis / not a medical device," "consider
+- Required near every result: "early," "not a diagnosis / not a medical device," "consider
   mentioning to a clinician," and the emergency-services line.
 - Allowed: descriptive *"your rhythm looked irregular"* / *"occasional extra or skipped beats"* with the
   benign-causes caveat attached.
@@ -342,7 +342,7 @@ Rhythm screening, again if the wording materially changes:
 
 - Title: **"Before you turn on Rhythm screening"**
 - Bullets the user must read (each its own line, like `Terms.points`):
-  1. *This is experimental and not a medical device.* It is **not** an ECG and **cannot** diagnose,
+  1. *This is an early feature and not a medical device.* It is **not** an ECG and **cannot** diagnose,
      detect, or rule out any heart condition.
   2. *It will sometimes be wrong* — both false alarms and misses are expected. Treat every result as a
      rough heads-up, never a verdict.
@@ -350,7 +350,7 @@ Rhythm screening, again if the wording materially changes:
   4. *It is not a substitute for a clinician.* If you feel unwell or are worried, contact a qualified
      professional; in an emergency, your local emergency service.
   5. *Everything stays on your device.* No heartbeat data leaves it.
-- A single **un-pre-checked** checkbox: *"I understand this is an experimental wellness feature, not a
+- A single **un-pre-checked** checkbox: *"I understand this is an early wellness feature, not a
   medical device or diagnosis."* — Accept disabled until ticked.
 - Record acceptance locally (the on-device "consent record" pattern `TermsGateView` already uses), with a
   version so material changes re-prompt.
@@ -383,7 +383,7 @@ Each phase ships OFF-by-default behind the consent gate; nothing auto-enables.
 ## 11. Ship in v5, or hold? (recommendation)
 
 **Recommendation: HOLD the *notification/screening verdict* for v5; ship at most a clearly-labelled
-"Beat-to-beat regularity (experimental)" *visualization* — the Poincaré plot + descriptive stats with
+"Beat-to-beat regularity (early)" *visualization* — the Poincaré plot + descriptive stats with
 NO "consider seeing a clinician" call-to-action — and decide on the screening heads-up later.**
 
 Reasoning, honestly:
@@ -411,7 +411,7 @@ screening verdict behind an explicit the maintainer go/no-go and the full consen
    the central decision.)
 2. **Threshold tuning without clinical data.** We can only tune τ on *synthetic* fixtures and self-tracked
    normal data — we have no labelled AFib recordings and won't acquire any. Is synthetic-only tuning an
-   acceptable basis even for an explicitly experimental feature, and how conservative do we set defaults?
+   acceptable basis even for an explicitly early-stage feature, and how conservative do we set defaults?
 3. **0x2A37 R-R fidelity on 4.0.** How clean/dense are the strap's R-R intervals at rest in practice
    (vs the PPG-derived path)? Needs a real overnight R-R capture to confirm the 4.0 headline is real and
    not noise-dominated.
@@ -422,6 +422,6 @@ screening verdict behind an explicit the maintainer go/no-go and the full consen
    being read as a medical-device function in any market MOVA is distributed in? Worth a conservative
    legal sanity check before the verdict (not the visualization) ships.
 6. **Naming.** "Rhythm" vs "Beat regularity" vs "Pulse steadiness" — pick a name that reads clearly
-   *wellness/experimental* and avoids implying a cardiac diagnostic.
+   *wellness/early-stage* and avoids implying a cardiac diagnostic.
 7. **Confidence surfacing.** Should a low-confidence "looked irregular" be suppressed entirely (shown
    only at solid confidence) to further cut false alarms?

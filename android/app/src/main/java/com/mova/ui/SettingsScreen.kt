@@ -20,8 +20,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,10 +68,7 @@ import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
@@ -131,12 +126,8 @@ import com.mova.analytics.ProfileWeightSync
 import com.mova.analytics.UserProfile
 import com.mova.analytics.Zones
 import com.mova.R
-import com.mova.ble.PuffinExperiment
+import com.mova.ble.PuffinFlags
 import com.mova.ble.WhoopBleClient
-// #174: the R22 card reads the flag COUNT off Whoop5Config.enableR22Sequence rather than restating it —
-// the hardcoded "15" outlived the sequence growing to 16 and declared success a flag early.
-import com.mova.protocol.Whoop5Config
-import com.mova.protocol.EcgRawDataGateReport
 import com.mova.ble.WhoopModel
 import com.mova.data.DataBackup
 import com.mova.ingest.RawSensorExport
@@ -144,9 +135,6 @@ import com.mova.ingest.WhoopCsvExporter
 import com.mova.sync.HostedSyncController
 import com.mova.sync.ProfileDocument
 import com.mova.sync.ProfileFields
-import com.mova.testcentre.TestCentre
-import com.mova.testcentre.TestDomain
-import com.mova.update.UpdateCheck
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -186,7 +174,11 @@ import com.mova.analytics.ClockFormatPreference
  * Mirrors the macOS `ProfileStore` fields and ranges exactly. `hrMaxOverride == 0`
  * means "auto" — fall back to the Tanaka estimate from [age].
  */
-class ProfileStore(private val prefs: SharedPreferences) {
+class ProfileStore(private val prefs: SharedPreferences, private val devicePrefs: SharedPreferences = prefs) {
+    fun setDayCycleMode(mode: DayCycleMode) {
+        devicePrefs.edit().putString(MovaPrefs.KEY_DAY_CYCLE_MODE, mode.persistedValue).apply()
+        stampField("dayCycleMode")
+    }
 
     /**
      * Current age in whole years (#146), DERIVED from [dateOfBirthMillis] so it advances on its own
@@ -529,6 +521,8 @@ class ProfileStore(private val prefs: SharedPreferences) {
                 // exports `[]` identically on both platforms.
                 hrZoneThresholds = hrZoneThresholds ?: emptyList(),
                 stepsManualCoefficient = stepsManualCoefficient,
+                dayCycleMode = devicePrefs.getString(MovaPrefs.KEY_DAY_CYCLE_MODE, null)
+                    ?.let { raw -> DayCycleMode.entries.firstOrNull { it.persistedValue == raw }?.persistedValue },
             ),
             fieldTimestamps = stamps,
             updatedAt = stamps.values.maxOrNull() ?: 0L,
@@ -566,6 +560,9 @@ class ProfileStore(private val prefs: SharedPreferences) {
                 }
             }
             doc.fields.stepsManualCoefficient?.let { stepsManualCoefficient = it }
+            doc.fields.dayCycleMode?.let { raw ->
+                DayCycleMode.entries.firstOrNull { it.persistedValue == raw }?.let(::setDayCycleMode)
+            }
         } finally {
             isApplyingRemote = false
         }
@@ -685,7 +682,7 @@ class ProfileStore(private val prefs: SharedPreferences) {
         }
 
         fun from(context: Context): ProfileStore =
-            ProfileStore(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE))
+            ProfileStore(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE), MovaPrefs.of(context))
     }
 }
 
@@ -694,7 +691,6 @@ class ProfileStore(private val prefs: SharedPreferences) {
 @Composable
 fun SettingsScreen(
     vm: AppViewModel,
-    onOpenTestCentre: () -> Unit = {},
     onOpenBackupSync: () -> Unit = {},
     onOpenSelfHostedPush: () -> Unit = {},
     onOpenHostedSync: () -> Unit = {},
@@ -703,9 +699,6 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val live by vm.live.collectAsStateWithLifecycle()
-    // #2338: the read-only advertising-name probe result. Its own flow on the BLE client rather than a
-    // LiveState field, matching the other opcode probes.
-    val advertisingNameProbe by vm.advertisingNameProbe.collectAsStateWithLifecycle()
 
     // The profile store is stable for the lifetime of this screen; a version counter
     // forces recomposition after each mutating write (SharedPreferences isn't reactive).
@@ -713,25 +706,6 @@ fun SettingsScreen(
     var rev by remember { mutableStateOf(0) }
     fun mutate(block: () -> Unit) { block(); rev++ }
 
-    // #820 made a BLE callback a writer of `mova_experiments`: a strap FAMILY switch clears the
-    // 5/MG-only probes. Without this the toggles below would keep showing their old state until you
-    // navigated away and back, because an unkeyed remember{} reads once per composition. macOS gets
-    // this free — @AppStorage republishes on any UserDefaults write — and Compose needs it spelled
-    // out. Bumping `rev` is the whole mechanism; every experiment read below is keyed on it. Deliberately
-    // not stated as a count — it was already wrong before the #1635 toggle was added to the list.
-    DisposableEffect(Unit) {
-        val expPrefs = context.getSharedPreferences(PuffinExperiment.PREFS, Context.MODE_PRIVATE)
-        // Strong local for the effect's lifetime: Android holds these listeners WEAKLY, so one that is
-        // only referenced by the register call gets collected and silently stops firing.
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            // `key` is @Nullable on modern SDKs — it arrives null when the whole file is cleared — so
-            // the null check is required to compile, not just defensive. A clear() is not something
-            // this app does, but treating it as "everything changed" is the correct reading anyway.
-            if (key == null || key in PuffinExperiment.FIVE_MG_GATED_KEYS) rev++
-        }
-        expPrefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose { expPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }
 
     // "Use weight from Health Connect": the importer rewrites the profile weight after every sync, and
     // the periodic auto-sync can land while this screen is open. Same mechanism as above, so the weight
@@ -802,7 +776,7 @@ fun SettingsScreen(
     var showStepsCalibration by remember { mutableStateOf(false) }
     var dayCycleMode by remember { mutableStateOf(MovaPrefs.dayCycleMode(context)) }
 
-    // Whether the "Advanced" disclosure (experimental probes, diagnostics, raw-sensor export, Trends
+    // Whether the "Advanced" disclosure (protocol probes, diagnostics, raw-sensor export, Trends
     // report) is expanded. Default FALSE so a first-run user lands on the everyday sections instead of
     // the full wall of cards (S3); nothing is removed, every section stays one tap away by expanding.
     // Persisted to the same key the iOS @AppStorage uses ("mova.settingsAdvancedOpen"); SharedPreferences
@@ -811,51 +785,17 @@ fun SettingsScreen(
         mutableStateOf(SettingsDisclosurePrefs.read(MovaPrefs.of(context)))
     }
 
-    // EXPERIMENTAL WHOOP 5/MG protocol probes (off by default). Mirrors the macOS @AppStorage toggle;
+    // Opt-in WHOOP 5/MG protocol probes (off by default). Mirrors the macOS @AppStorage toggle;
     // SharedPreferences isn't reactive, so the Switch drives a local mutableState that the store reads.
-    val puffinExperiment = remember { PuffinExperiment.from(context) }
-    var puffinExperiments by remember(rev) { mutableStateOf(puffinExperiment.isEnabled) }
-    var deepData by remember(rev) { mutableStateOf(puffinExperiment.isDeepDataEnabled) }
+    val puffinExperiment = remember { PuffinFlags.from(context) }
 
-    // #174: set when the deep-data switch is turned OFF, so the app can OFFER to clear the flags on the
-    // strap instead of silently leaving them set. The switch alone has never written anything in either
-    // direction — it gates sends — so turning it off used to change nothing on the hardware while reading
-    // like an undo. Asking is the right shape rather than writing automatically: the strap may not be
-    // connected, and a write to bonded hardware is not something a toggle should do unannounced.
-    var confirmingDeepDataDisable by remember { mutableStateOf(false) }
-    val r22DisableReport by vm.ble.r22DisableReport.collectAsState()
-    // How many flags the enable sequence actually writes. Read from the sequence rather than restated, so
-    // the card cannot drift from it again — it said "15" for the whole life of the 16-flag sequence.
-    val r22FlagCount = Whoop5Config.enableR22Sequence.size
-    var broadcastHr by remember(rev) { mutableStateOf(puffinExperiment.broadcastHr) }
-    var explicitBond by remember(rev) { mutableStateOf(puffinExperiment.explicitBond) }
-    var unbondedOffload by remember(rev) { mutableStateOf(puffinExperiment.unbondedOffload) }
-    var helloDespiteRefusal by remember(rev) { mutableStateOf(puffinExperiment.helloDespiteBondRefusal) }
-    // ECG raw-data gate (#891): the opt-in, the write result, and the attested-MG gate the buttons need.
-    var ecgRawData by remember(rev) { mutableStateOf(puffinExperiment.ecgRawData) }
-    val ecgGateReport by vm.ble.ecgRawDataGate.collectAsStateWithLifecycle()
-    val ecgVariant by vm.ble.whoop5VariantFlow.collectAsStateWithLifecycle()
-    val ecgVariantIsMG = ecgVariant.isMG
     // "Sleep staging (V2)" — V2 is the DEFAULT for every strap (WHOOP 4 and 5/MG); turn it OFF to fall back
     // to V1. Model-agnostic, so it lives outside the 5/MG-only card. 4.0 is unvalidated either way (#319/#347).
-    var experimentalSleepV2 by remember { mutableStateOf(puffinExperiment.experimentalSleepV2) }
+    var sleepStagerV2 by remember { mutableStateOf(puffinExperiment.sleepStagerV2) }
     // "Motion-aware wake refinement" (#364 follow-up) — OFF by default. Self-gates on observed gravity +
     // step density, so it is a no-op on a sparse (e.g. WHOOP 4.0) night regardless of this switch.
     var motionAwareWake by remember { mutableStateOf(puffinExperiment.motionAwareWake) }
 
-    // Whether to surface the WHOOP 5/MG-only probes (puffin / R22 / broadcast-HR / frame-capture). Gated
-    // so a confident 4.0 owner never sees 5/MG controls that can't touch their strap (#22). The model
-    // preference DEFAULTS to WHOOP4, so we deliberately do NOT hide on the raw default alone — the same
-    // "mova.selectedWhoopModel" key is rewritten to the family that actually advertised when a strap
-    // connects (WhoopBleClient.persistSelectedModel, PR#195), so a real 5/MG owner who never opened the
-    // model picker still flips this true once their strap is discovered. We also show it whenever a 5/MG
-    // is live-detected this session. Hide only when the user is confidently on a 4.0 (pref says WHOOP4
-    // AND nothing 5/MG is connected). Mirrors the macOS SettingsView `showFiveMGControls` gate.
-    val selectedModelName = remember(rev) {
-        context.getSharedPreferences(MovaPrefs.NAME, Context.MODE_PRIVATE)
-            .getString("mova.selectedWhoopModel", null)
-    }
-    val showFiveMGControls = selectedModelName == WhoopModel.WHOOP5_MG.name || live.whoop5Detected
 
     // "Keep connected in the background" — drives WhoopConnectionService (foreground service). Default
     // on. SharedPreferences isn't reactive, so the Switch mirrors into a local state.
@@ -895,9 +835,9 @@ fun SettingsScreen(
     var workoutKeepScreenOn by remember {
         mutableStateOf(MovaPrefs.of(context).getBoolean("workoutKeepScreenOn", false))
     }
-    // Live Sessions (beta) — gates the Today "Start session" entry. Unlike its section-mates this is a
-    // BETA feature flag, default ON (`live_sessions_beta`, see LiveSessionPrefs); off hides the entry.
-    var liveSessionsBeta by remember { mutableStateOf(LiveSessionPrefs.enabled(context)) }
+    // Live Sessions — gates the Today "Start session" entry. Unlike its section-mates this is a
+    // feature flag, default ON (`live_sessions_beta`, see LiveSessionPrefs); off hides the entry.
+    var liveSessionsEnabled by remember { mutableStateOf(LiveSessionPrefs.enabled(context)) }
 
     // Display preferences. The original system remains the body choice; exercise distance/pace has an
     // independent override. SharedPreferences isn't reactive, so both mirror into local state.
@@ -1678,7 +1618,7 @@ fun SettingsScreen(
                     )
                 }
                 // #1545: sits directly under the Effort SCALE row on purpose. It shipped in the
-                // experimental block beside the sleep-staging toggles, where it could not be found —
+                // opt-in block beside the sleep-staging toggles, where it could not be found —
                 // a setting built for a specific report is no use if the person who asked for it cannot
                 // locate it. The two rows are different concepts (that one is the display AXIS, this one
                 // is the computation RECIPE) but a user asking "how is my Effort worked out" reaches for
@@ -1954,7 +1894,7 @@ fun SettingsScreen(
             )
 
             // Which gauge Today draws (#2311 follow-up). Sits with the display toggles rather than in an
-            // experimental section: neither option is a prototype, one replaced the other. Like the
+            // section: neither option is a prototype, one replaced the other. Like the
             // day-cycle background below, the pref is read when Today is entered.
             SettingsRowDivider()
             SettingsToggleRow(
@@ -1968,7 +1908,7 @@ fun SettingsScreen(
             )
 
             // Which gauge Today draws (#2311 follow-up). Sits with the display toggles rather than in an
-            // experimental section: neither option is a prototype, one replaced the other. Like the
+            // section: neither option is a prototype, one replaced the other. Like the
             // day-cycle background below, the pref is read when Today is entered.
             SettingsRowDivider()
             SettingsToggleRow(
@@ -2420,74 +2360,6 @@ fun SettingsScreen(
                     )
                 }
 
-                // #2338: the section is shown for a 5/MG too, where it used to be absent entirely. A
-                // second-hand band arrives carrying the previous owner's name, and a section that is not
-                // rendered cannot say why it can do nothing about it.
-                //
-                // The SECTION renders for any connected 5/MG; only the CONTROLS sit behind Test Centre
-                // Connection. Gating the whole thing put it back to invisible on a default install,
-                // which is the state that had this reported as "you cannot change it" rather than "not
-                // supported yet" — the regression this split exists to prevent.
-                //
-                // The controls are gated because opcode 140 has never been confirmed on this family and
-                // the payload shape is mirrored from the 4.0 form rather than observed. Reversible
-                // (rename again), which is what the BLE contract asks, and the read-only check beside it
-                // is how you find out whether the write landed.
-                val fiveMgRenameUnlocked = TestCentre.from(context).active(TestDomain.CONNECTION)
-                if (live.connected && live.whoop5Detected) {
-                    var nameDraft5 by remember(live.advertisingName) { mutableStateOf(live.advertisingName ?: "") }
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(uiString(R.string.l10n_settings_screen_strap_name_350de547), style = MovaType.subhead, color = Palette.textPrimary)
-                        Text(
-                            uiString(
-                                if (fiveMgRenameUnlocked) R.string.l10n_settings_screen_experimental_on_a_whoop_5_0_711d5341
-                                else R.string.l10n_settings_screen_renaming_is_not_supported_on_a_02f7af2c,
-                            ),
-                            style = MovaType.footnote,
-                            color = Palette.textTertiary,
-                        )
-                        if (fiveMgRenameUnlocked) {
-                            OutlinedTextField(
-                                value = nameDraft5,
-                                onValueChange = { nameDraft5 = it.take(24) },
-                                singleLine = true,
-                                placeholder = { Text(uiString(R.string.l10n_settings_screen_whoop_a3650379), style = MovaType.body, color = Palette.textTertiary) },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedTextColor = Palette.textPrimary,
-                                    unfocusedTextColor = Palette.textPrimary,
-                                    focusedBorderColor = Palette.accent,
-                                    unfocusedBorderColor = Palette.hairline,
-                                    cursorColor = Palette.accent,
-                                    focusedContainerColor = Palette.surfaceInset,
-                                    unfocusedContainerColor = Palette.surfaceInset,
-                                ),
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                MovaButton(
-                                    text = uiString(R.string.l10n_settings_screen_rename_d3f4cb89),
-                                    leadingIcon = Icons.Filled.Edit,
-                                    kind = MovaButtonKind.Primary,
-                                    enabled = live.bonded && nameDraft5.isNotBlank(),
-                                    onClick = { vm.ble.renameStrap(nameDraft5) },
-                                )
-                                // Read-only: GET_ADVERTISING_NAME(141), nothing is written. This is how you
-                                // check whether the write above did anything at all.
-                                MovaButton(
-                                    text = uiString(R.string.l10n_settings_screen_check_current_name_read_only_acb2f01a),
-                                    leadingIcon = Icons.Filled.Search,
-                                    kind = MovaButtonKind.Secondary,
-                                    enabled = live.bonded,
-                                    onClick = { vm.ble.probeAdvertisingName() },
-                                )
-                            }
-                            (live.renameStatus ?: advertisingNameProbe)?.let {
-                                Text(it, style = MovaType.footnote, color = Palette.textSecondary)
-                            }
-                        }
-                    }
-                }
-
                 // Rename the strap's BLE advertising name (WHOOP 4.0 only). Writes the name to the strap
                 // firmware (cmd 77); it reboots to apply, so the new name shows on the next connect. Handy
                 // for a second-hand band stuck on the previous owner's name. Reversible.
@@ -2566,7 +2438,7 @@ fun SettingsScreen(
                     )
                 }
 
-                // "Faster history sync" (#533, EXPERIMENTAL): asks Android for a shorter GATT connection
+                // "Faster history sync" (#533, opt-in): asks Android for a shorter GATT connection
                 // interval for the BOUNDED historical-offload burst only. Off by default — BLE behaviour
                 // can't be CI-tested, so this needs real-strap field reports on both the speedup and the
                 // battery cost. The live/overnight stream deliberately never escalates.
@@ -2603,7 +2475,7 @@ fun SettingsScreen(
                     )
                 }
 
-                // "Faster Bluetooth link" (#533, EXPERIMENTAL): the other, orthogonal sync-speed lever —
+                // "Faster Bluetooth link" (#533, opt-in): the other, orthogonal sync-speed lever —
                 // prefer the LE 2M PHY around the offload. Same bytes in half the airtime, so unlike the
                 // interval lever above it should cost LESS strap radio energy, not more. Separate toggle so
                 // a field report can attribute which lever did what. Off by default: the strap may decline
@@ -2657,7 +2529,7 @@ fun SettingsScreen(
                 // the control having been taken away. A one-way grant gets a one-way control: state the
                 // problem, offer the single action that works, and DISAPPEAR once it is done. Nothing is
                 // ever on screen implying an off that does not exist. Revoking lives where it actually
-                // lives — Android's own battery settings — and the Test Centre reports the exempt state
+                // lives — Android's own battery settings — and a report carries the exempt state
                 // for anyone diagnosing a lost night.
                 //
                 // POPUP DISCIPLINE is unchanged: the tap fires exactly ONE system dialog, and the OEM
@@ -2945,11 +2817,11 @@ fun SettingsScreen(
 
         // Lower-frequency sections collapse behind a single default-closed disclosure (S3) so the
         // screen opens at the everyday handful instead of the full wall of cards. Nothing is removed;
-        // the experimental probes, diagnostics, raw-capture export and Trends report all stay one tap
-        // away. Mirrors the iOS SettingsView "Advanced" disclosure and the Test Centre Advanced group.
+        // diagnostics, self-hosted push and the Trends report all stay one tap away. Mirrors the iOS
+        // SettingsView "Advanced" disclosure.
         SettingsDisclosureGroup(
             title = uiString(R.string.l10n_settings_screen_advanced_4d064726),
-            subtitle = "Experimental probes, diagnostics, raw-sensor export, and the Trends report. Tucked away to keep the everyday screen tidy.",
+            subtitle = "Diagnostics, self-hosted push, and the Trends report. Tucked away to keep the everyday screen tidy.",
             expanded = advancedOpen,
             onToggle = { advancedOpen = !advancedOpen; SettingsDisclosurePrefs.write(MovaPrefs.of(context), advancedOpen) },
         ) {
@@ -2967,403 +2839,6 @@ fun SettingsScreen(
                 onClick = onOpenSelfHostedPush,
             )
         }
-        // --- Experimental · WHOOP 5 / MG --- (hidden when the user is confidently on a 4.0, #22)
-        // Developer-only 5/MG controls now live in Test Centre. Keep the implementation below during
-        // the compatibility transition, but never render a second copy in everyday Settings.
-        if (false && showFiveMGControls) {
-        SettingsCard(
-            icon = Icons.Filled.Science,
-            title = uiString(R.string.l10n_settings_screen_experimental_whoop_5_mg_41ef7041),
-            blurb = "Normal WHOOP 5/MG recording and history sync are supported. These remaining controls are developer experiments for unmapped protocol features; they are not required for everyday use.",
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_try_whoop_5_mg_protocol_probes_1d584653),
-                        style = MovaType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = puffinExperiments,
-                        onCheckedChange = {
-                            puffinExperiments = it
-                            puffinExperiment.isEnabled = it
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription = uiString(R.string.l10n_settings_screen_try_whoop_5_mg_protocol_probes_1d584653)
-                        },
-                    )
-                }
-                Text(
-                    uiString(R.string.l10n_settings_screen_on_a_5_mg_connection_mova_4557c8f8),
-                    style = MovaType.caption,
-                    color = Palette.textTertiary,
-                )
-
-                // --- Broadcast heart rate (turn the strap into a standard BLE HR sensor). (#181) ---
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_broadcast_strap_hr_garmin_ant_a39d0654),
-                        style = MovaType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = broadcastHr,
-                        onCheckedChange = {
-                            broadcastHr = it
-                            puffinExperiment.broadcastHr = it
-                            vm.ble.setBroadcastHr(it)
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription = uiString(R.string.l10n_settings_screen_broadcast_heart_rate_d1af1c79)
-                        },
-                    )
-                }
-                Text(
-                    uiString(R.string.l10n_settings_screen_makes_your_whoop_5_0_mg_b26b94c7),
-                    style = MovaType.caption,
-                    color = Palette.textTertiary,
-                )
-
-                // --- Ask Android to pair — the explicit createBond() experiment. (#1635) ---
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_ask_android_to_pair_experimental_250a81e9),
-                        style = MovaType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = explicitBond,
-                        onCheckedChange = {
-                            explicitBond = it
-                            puffinExperiment.explicitBond = it
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription = uiString(R.string.l10n_settings_screen_ask_android_to_pair_323fccbe)
-                        },
-                    )
-                }
-
-                // --- Try the historical offload on a link that never bonded. (#1635) ---
-                // The offload is gated on the CLIENT_HELLO ack, which a strap answering SMP "Pairing Not
-                // Supported" can never give — so the gate is ours, not the strap's, and the assumption it
-                // rests on has never been measured. This asks, read-only first.
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_try_history_sync_without_pairing_experimental_54c31ea2),
-                        style = MovaType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = unbondedOffload,
-                        onCheckedChange = {
-                            unbondedOffload = it
-                            puffinExperiment.unbondedOffload = it
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription =
-                                uiString(R.string.l10n_settings_screen_try_history_sync_without_pairing_33ae8594)
-                        },
-                    )
-                }
-
-                // --- Send the hello even when the suppression latch is set. (#1635) ---
-                // An HCI capture shows the strap answers createBond with SMP "Pairing Not Supported", so
-                // the bond the hello waits behind can never arrive — and with the hello suppressed the app
-                // attempts neither handshake. This asks the only question left.
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_send_hello_despite_bond_refusal_experimental_2f8de795),
-                        style = MovaType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = helloDespiteRefusal,
-                        onCheckedChange = {
-                            helloDespiteRefusal = it
-                            puffinExperiment.helloDespiteBondRefusal = it
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription = uiString(R.string.l10n_settings_screen_send_hello_despite_bond_refusal_65c9d9fd)
-                        },
-                    )
-                }
-                Text(
-                    uiString(R.string.l10n_settings_screen_mova_has_always_hoped_that_writing_19967036),
-                    style = MovaType.caption,
-                    color = Palette.textTertiary,
-                )
-
-                // --- ECG raw-data gate — an opt-in device-config WRITE with a mandatory read-back. (#891) ---
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_ecg_raw_data_gate_whoop_mg_only),
-                        style = MovaType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = ecgRawData,
-                        onCheckedChange = {
-                            ecgRawData = it
-                            puffinExperiment.ecgRawData = it
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription =
-                                uiString(R.string.l10n_settings_screen_ecg_raw_data_gate_whoop_mg_only)
-                        },
-                    )
-                }
-                Text(
-                    uiString(R.string.l10n_settings_screen_ecg_gate_blurb),
-                    style = MovaType.caption,
-                    color = Palette.textTertiary,
-                )
-                if (ecgRawData) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_ecg_gate_persistent_warning),
-                        style = MovaType.caption,
-                        color = Palette.statusWarning,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        MovaButton(
-                            text = uiString(R.string.l10n_settings_screen_ecg_gate_turn_on),
-                            kind = MovaButtonKind.Primary,
-                            enabled = live.bonded && ecgVariantIsMG,
-                            onClick = { vm.ble.setEcgRawDataGate(true) },
-                        )
-                        MovaButton(
-                            text = uiString(R.string.l10n_settings_screen_ecg_gate_turn_off),
-                            kind = MovaButtonKind.Secondary,
-                            enabled = live.bonded && ecgVariantIsMG,
-                            onClick = { vm.ble.setEcgRawDataGate(false) },
-                        )
-                    }
-                    ecgGateReport?.let { report ->
-                        Text(
-                            report.summary,
-                            style = MovaType.caption,
-                            color = if (report.verdict == EcgRawDataGateReport.Verdict.CONFIRMED) {
-                                Palette.statusPositive
-                            } else {
-                                Palette.textSecondary
-                            },
-                        )
-                    }
-                }
-
-                // --- R22 deep-data unlock — the one probe that writes to the strap. (#174) ---
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_unlock_whoop_5_mg_deep_data_2f2bd226),
-                        style = MovaType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = deepData,
-                        onCheckedChange = {
-                            deepData = it
-                            puffinExperiment.isDeepDataEnabled = it
-                            // #174: turning the switch OFF used to write nothing — it only hid the enable
-                            // button, so the strap kept every flag the sequence set while the UI implied it
-                            // had been undone. Now it offers the real undo. Turning it ON still writes
-                            // nothing until the button is tapped.
-                            if (!it) confirmingDeepDataDisable = true
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Palette.surfaceBase,
-                            checkedTrackColor = Palette.accent,
-                            uncheckedThumbColor = Palette.textSecondary,
-                            uncheckedTrackColor = Palette.surfaceInset,
-                            uncheckedBorderColor = Palette.hairline,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription = uiString(R.string.l10n_settings_screen_unlock_whoop_5_mg_deep_data_70036ca8)
-                        },
-                    )
-                }
-                Text(
-                    uiString(R.string.l10n_settings_screen_whoop_5_mg_straps_hand_a_b8b239e6),
-                    style = MovaType.caption,
-                    color = Palette.textTertiary,
-                )
-                if (deepData) {
-                    MovaButton(
-                        text = uiString(R.string.l10n_settings_screen_send_enable_sequence_to_strap_04ff8a22),
-                        leadingIcon = Icons.Filled.Bolt,
-                        kind = MovaButtonKind.Primary,
-                        enabled = live.encryptedBond && live.worn,
-                        onClick = { vm.ble.enableWhoop5DeepData() },
-                    )
-                    Text(
-                        if (!live.encryptedBond) uiString(R.string.settings_screen_needs_full_encrypted_bond_close_official)
-                        else if (!live.worn) uiString(R.string.settings_screen_put_strap_first_deep_stream_wrist)
-                        else uiString(R.string.settings_screen_wear_strap_tap_once_then_let),
-                        style = MovaType.caption,
-                        color = Palette.textTertiary,
-                    )
-                    // #174: the undo. Offered whenever the flags may be set — which is any time the
-                    // opt-in has been on, not only right after a send, because the flags persist across
-                    // launches and the app has no record of what a previous install wrote. Wear is NOT
-                    // required: the on-wrist gate exists because the R22 STREAM is on-wrist only.
-                    MovaButton(
-                        text = uiString(R.string.l10n_settings_screen_turn_deep_data_back_off_r22disable),
-                        leadingIcon = Icons.Filled.Cancel,
-                        kind = MovaButtonKind.Secondary,
-                        enabled = live.encryptedBond && r22DisableReport != WhoopBleClient.WAITING_DEVICE_CONFIG_PROBE,
-                        onClick = { vm.ble.disableWhoop5DeepData() },
-                    )
-                    Text(
-                        if (!live.encryptedBond) uiString(R.string.l10n_settings_screen_r22disable_needs_bond)
-                        else uiString(R.string.l10n_settings_screen_r22disable_reason),
-                        style = MovaType.caption,
-                        color = Palette.textTertiary,
-                    )
-                    // Live R22 telemetry (#174): proof of what the strap is doing right now. The threshold
-                    // and the number are both driven off the sequence itself — they were hardcoded to 15
-                    // while the sequence carried 16, so the card declared success one flag early.
-                    if (live.r22FlagsAccepted > 0) {
-                        Text(
-                            if (live.r22FlagsAccepted >= r22FlagCount) {
-                                uiString(R.string.l10n_settings_screen_r22_accepted_all, r22FlagCount)
-                            } else {
-                                uiString(R.string.l10n_settings_screen_r22_accepted_partial, live.r22FlagsAccepted, r22FlagCount)
-                            },
-                            style = MovaType.caption,
-                            color = if (live.r22FlagsAccepted >= r22FlagCount) Palette.statusPositive else Palette.textSecondary,
-                        )
-                    }
-                    if (live.deepPacketsThisSession > 0) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_live_deeppacketsthissession_type_0x2f_historical_offload_8fef3d84, live.deepPacketsThisSession),
-                            style = MovaType.caption,
-                            color = Palette.textSecondary,
-                        )
-                    } else if (live.r22FlagsAccepted >= r22FlagCount) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_flags_accepted_but_the_enable_sequence_542b2595),
-                            style = MovaType.caption,
-                            color = Palette.textTertiary,
-                        )
-                    }
-
-                }
-
-                // #174: the disable run's per-key result. Shown verbatim because the interesting part
-                // is the read-back table, not a green tick — a write that acked SUCCESS but did not
-                // move the stored value renders here as "unchanged", which is the case worth seeing.
-                //
-                // OUTSIDE the `if (deepData)` block on purpose. The commonest way to reach a disable run is
-                // flipping the switch OFF and confirming, which means the pref is already false while the
-                // run is walking its plan — so nesting this inside that block hid the progress line and the
-                // whole read-back table for exactly the run a user is most likely to start. The report is
-                // about what is on the STRAP, which outlives the app's opt-in.
-                val disableReport = r22DisableReport
-                if (disableReport != null) {
-                    if (disableReport == WhoopBleClient.WAITING_DEVICE_CONFIG_PROBE) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_r22disable_running),
-                            style = MovaType.caption,
-                            color = Palette.textSecondary,
-                        )
-                    } else {
-                        Text(
-                            disableReport,
-                            style = MovaType.caption.copy(fontFamily = FontFamily.Monospace),
-                            color = Palette.textSecondary,
-                        )
-                        MovaButton(
-                            text = uiString(R.string.l10n_settings_screen_r22disable_dismiss),
-                            kind = MovaButtonKind.Secondary,
-                            onClick = { vm.ble.clearR22DisableReport() },
-                        )
-                    }
-                }
-
-                Text(
-                    uiString(R.string.raw_diag_moved),
-                    style = MovaType.caption,
-                    color = Palette.textTertiary,
-                )
-            }
-        }
-        } // end if (showFiveMGControls)
 
         // --- Diagnostics (every model) --- the raw-sensor CSV export is split out of the 5/MG card so it
         // stays available on a WHOOP 4.0 too (#22): a 4.0 owner still needs it to share decoded streams.
@@ -3387,10 +2862,10 @@ fun SettingsScreen(
                         modifier = Modifier.weight(1f),
                     )
                     Switch(
-                        checked = experimentalSleepV2,
+                        checked = sleepStagerV2,
                         onCheckedChange = {
-                            experimentalSleepV2 = it
-                            puffinExperiment.experimentalSleepV2 = it
+                            sleepStagerV2 = it
+                            puffinExperiment.sleepStagerV2 = it
                         },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = Palette.surfaceBase,
@@ -3666,14 +3141,14 @@ fun SettingsScreen(
                     },
                 )
                 SettingsRowDivider()
-                // BETA + default ON (the one exception to this section's off-by-default rule): the flag
-                // gates the Today entry so anyone can wave the beta away here with one flip.
+                // Default ON (the one exception to this section's off-by-default rule): the flag
+                // gates the Today entry so anyone can switch it off here with one flip.
                 SettingsToggleRow(
-                    title = uiString(R.string.l10n_settings_screen_live_sessions_beta_2ca3a97f),
+                    title = uiString(R.string.l10n_settings_screen_live_sessions_245bab9a),
                     detail = "Silence-first strap coaching during workouts.",
-                    checked = liveSessionsBeta,
+                    checked = liveSessionsEnabled,
                     onCheckedChange = {
-                        liveSessionsBeta = it
+                        liveSessionsEnabled = it
                         LiveSessionPrefs.setEnabled(context, it)
                     },
                 )
@@ -3702,11 +3177,11 @@ fun SettingsScreen(
                 }
                 SettingsRowDivider()
                 SettingsToggleRow(
-                    title = uiString(R.string.l10n_settings_screen_rhythm_experimental_12d357da),
-                    detail = "An experimental picture of your beat-to-beat timing: a Poincaré scatter and plain regularity stats from quiet resting windows. Not an ECG and not a diagnosis; you'll read a short disclaimer and accept before it turns on.",
+                    title = uiString(R.string.l10n_settings_screen_rhythm_c715bb28),
+                    detail = "A picture of your beat-to-beat timing: a Poincaré scatter and plain regularity stats from quiet resting windows. Not an ECG and not a diagnosis; you'll read a short disclaimer and accept before it turns on.",
                     checked = rhythmEnabled,
                     onCheckedChange = {
-                        // Enabling here just un-gates the experimental item; the screen itself still shows
+                        // Enabling here just un-gates the item; the screen itself still shows
                         // its consent clickwrap on first open (and re-prompts on a version bump). Disabling
                         // clears the flag so the screen returns to its gate.
                         rhythmEnabled = it
@@ -3728,24 +3203,6 @@ fun SettingsScreen(
                     },
                 )
             }
-        }
-
-        // --- Test Centre (the diagnostic home, #507/#509) ---
-        // A nav row into the Test Centre: the single home for the diagnostic, log and test controls (spec
-        // section 7). The strap log, recalibrate, scheduled export and experimental toggles also live there
-        // on the same bindings, so this is a faster door to the full set without growing this screen.
-        SettingsCard(
-            icon = Icons.Filled.BugReport,
-            title = uiString(R.string.l10n_settings_screen_test_centre_37b36828),
-            blurb = "Turn on a test for the thing that's wrong, wear the strap, then tap Report. Your strap log, recalibrate, scheduled export and experimental probes all live here too.",
-        ) {
-            MovaButton(
-                text = uiString(R.string.l10n_settings_screen_open_test_centre_a7fbe4e9),
-                leadingIcon = Icons.Filled.BugReport,
-                kind = MovaButtonKind.Secondary,
-                fullWidth = true,
-                onClick = onOpenTestCentre,
-            )
         }
 
         // --- Charge (Recovery) advanced ---
@@ -3832,48 +3289,6 @@ fun SettingsScreen(
             )
         }
 
-        // #174: the switch going OFF is the moment to offer the undo. Declining leaves the flags set and
-        // says so — still an improvement on the old behaviour, where the same tap silently left them set
-        // with no indication either way.
-        if (confirmingDeepDataDisable) {
-            AlertDialog(
-                onDismissRequest = { confirmingDeepDataDisable = false },
-                containerColor = Palette.surfaceOverlay,
-                title = {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_r22disable_confirm_title),
-                        style = MovaType.title2,
-                        color = Palette.textPrimary,
-                    )
-                },
-                text = {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_r22disable_confirm_body),
-                        style = MovaType.subhead,
-                        color = Palette.textSecondary,
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        confirmingDeepDataDisable = false
-                        vm.ble.disableWhoop5DeepData()
-                    }) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_r22disable_confirm_action),
-                            color = Palette.accent,
-                        )
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { confirmingDeepDataDisable = false }) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_r22disable_confirm_cancel),
-                            color = Palette.textSecondary,
-                        )
-                    }
-                },
-            )
-        }
 
         if (showRecalibrateConfirm) {
             AlertDialog(
@@ -4036,181 +3451,6 @@ fun SettingsScreen(
                     StatePill("v${BuildConfig.VERSION_NAME}", tone = StrandTone.Neutral, showsDot = false)
                 }
 
-                // Project home — MOVA's code, releases, issues and wiki live on GitHub.
-                val projectHomeInteraction = remember { MutableInteractionSource() }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .liquidPress(projectHomeInteraction)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Palette.accent.copy(alpha = 0.10f))
-                        .border(1.dp, Palette.accent.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
-                        .clickable(
-                            interactionSource = projectHomeInteraction,
-                            indication = null,
-                        ) {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/evoveotech/mova"))
-                            try {
-                                context.startActivity(intent)
-                            } catch (_: ActivityNotFoundException) {
-                                Toast.makeText(context, "github.com/evoveotech/mova", Toast.LENGTH_LONG).show()
-                            }
-                        }
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
-                        .semantics { contentDescription = uiString(R.string.l10n_settings_screen_project_home_and_source_on_github_a067ed35) },
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(uiString(R.string.l10n_settings_screen_project_home_source_994627c1), style = MovaType.body, color = Palette.textPrimary)
-                        Text(
-                            uiString(R.string.l10n_settings_screen_github_code_releases_issues_and_the_50b41e25),
-                            style = MovaType.caption,
-                            color = Palette.textTertiary,
-                        )
-                    }
-                }
-
-                // Check for updates — a single, user-initiated call to the project's public releases API (GitHub)
-                // when the button is tapped. No background polling, no auto-update; nothing about you
-                // is sent. Android already holds INTERNET (for the opt-in Coach), so this adds nothing.
-                var updChecking by remember { mutableStateOf(false) }
-                var updResult by remember { mutableStateOf<UpdateCheck.Result?>(null) }
-                // #1659: the automatic half. A sideloaded build has no store to update it, so noticing a
-                // release and saying so in the Updates inbox is the whole of what is possible. ON by
-                // default, because a setting nobody finds is the feature not existing; switching it off
-                // here stops the request entirely. See UpdateAvailability.DEFAULT_ENABLED.
-                var autoCheck by remember {
-                    mutableStateOf(com.mova.update.UpdateWatch.isEnabled(context))
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                if (!updChecking) {
-                                    updChecking = true
-                                    updResult = null
-                                    scope.launch {
-                                        updResult = UpdateCheck.check(BuildConfig.VERSION_NAME)
-                                        updChecking = false
-                                    }
-                                }
-                            },
-                            enabled = !updChecking,
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
-                        ) {
-                            if (updChecking) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(14.dp).padding(end = 6.dp),
-                                    strokeWidth = 2.dp,
-                                    color = Palette.accent,
-                                )
-                                Text(uiString(R.string.l10n_settings_screen_checking_820d6004), style = MovaType.captionNumber)
-                            } else {
-                                Text(uiString(R.string.l10n_settings_screen_check_for_updates_736b9062), style = MovaType.captionNumber)
-                            }
-                        }
-                        when (val r = updResult) {
-                            is UpdateCheck.Result.UpToDate ->
-                                Text(
-                                    uiString(R.string.l10n_settings_screen_you_re_on_the_latest_r_027a82be, r.version),
-                                    style = MovaType.footnote, color = Palette.textSecondary,
-                                )
-                            UpdateCheck.Result.Failed ->
-                                Text(
-                                    uiString(R.string.l10n_settings_screen_couldn_t_check_try_again_b3c885d9),
-                                    style = MovaType.footnote, color = Palette.statusWarning,
-                                )
-                            else -> {}
-                        }
-                    }
-
-                    // #1659: the automatic half, directly under the manual button so the two read as one
-                    // feature — the same placement as the Swift twin.
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                uiString(R.string.l10n_settings_screen_check_automatically_7cd229d2),
-                                style = MovaType.subhead,
-                                color = Palette.textPrimary,
-                            )
-                            Text(
-                                uiString(R.string.l10n_settings_screen_once_a_day_mova_asks_github_5683aad3),
-                                style = MovaType.footnote,
-                                color = Palette.textTertiary,
-                            )
-                        }
-                        Switch(
-                            checked = autoCheck,
-                            onCheckedChange = {
-                                autoCheck = it
-                                com.mova.update.UpdateWatch.setEnabled(context, it)
-                            },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Palette.surfaceBase,
-                                checkedTrackColor = Palette.accent,
-                                uncheckedThumbColor = Palette.textSecondary,
-                                uncheckedTrackColor = Palette.surfaceInset,
-                                uncheckedBorderColor = Palette.hairline,
-                            ),
-                        )
-                    }
-
-                    // Update available: show what's new, with a download straight to the release.
-                    (updResult as? UpdateCheck.Result.Available)?.let { avail ->
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Palette.surfaceInset)
-                                .border(1.dp, Palette.accent.copy(alpha = 0.3f), RoundedCornerShape(10.dp))
-                                .padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    uiString(R.string.l10n_settings_screen_version_avail_version_is_available_5b401bd4, avail.version),
-                                    style = MovaType.subhead, color = Palette.textPrimary,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                MovaButton(
-                                    text = uiString(R.string.l10n_settings_screen_download_a479c9c3),
-                                    leadingIcon = Icons.Filled.Download,
-                                    kind = MovaButtonKind.Primary,
-                                    onClick = {
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(avail.url)))
-                                    },
-                                )
-                            }
-                            if (avail.notes.isNotEmpty()) {
-                                Text(
-                                    avail.notes,
-                                    style = MovaType.footnote, color = Palette.textSecondary,
-                                    modifier = Modifier
-                                        .heightIn(max = 160.dp)
-                                        .verticalScroll(rememberScrollState()),
-                                )
-                            }
-                        }
-                    }
-
-                    Text(
-                        uiString(R.string.l10n_settings_screen_checks_github_for_the_latest_version_c10a81e2),
-                        style = MovaType.footnote, color = Palette.textTertiary,
-                    )
-                }
-
-                Text(
-                    uiString(R.string.l10n_settings_screen_a_standalone_companion_for_your_whoop_880862fa),
-                    style = MovaType.subhead,
-                    color = Palette.textSecondary,
-                )
-
                 // What's new — re-open the changelog sheet any time (macOS About parity).
                 val whatsNewInteraction = remember { MutableInteractionSource() }
                 Box(
@@ -4331,29 +3571,6 @@ fun SettingsScreen(
                     }
                 }
 
-                // Medical disclaimer — inset well with a warning-tinted hairline.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Palette.surfaceInset)
-                        .border(1.dp, Palette.statusWarning.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    Icon(
-                        Icons.Filled.Info,
-                        contentDescription = null,
-                        tint = Palette.statusWarning,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        uiString(R.string.l10n_settings_screen_mova_is_not_a_medical_device_ab32ef7e),
-                        style = MovaType.footnote,
-                        color = Palette.textSecondary,
-                    )
-                }
 
                 SettingsRowDivider()
 
@@ -4361,11 +3578,6 @@ fun SettingsScreen(
                     Overline("Built by")
                     SettingsAttributionRow(repo = "Evoveo Tech", note = "MOVA platform")
                 }
-                Text(
-                    uiString(R.string.l10n_settings_screen_open_source_ble_reverse_engineering_work_40062271),
-                    style = MovaType.footnote,
-                    color = Palette.textTertiary,
-                )
 
                 SettingsRowDivider()
 

@@ -14,7 +14,7 @@ import org.junit.Test
  *
  * The project ships NO Robolectric (junit only), so the REAL [SettingsDisclosurePrefs] runs over an
  * in-memory [FakeSharedPreferences] that reproduces the SharedPreferences read/write contract (the same
- * approach TestCentreTest uses).
+ * approach the source-scan tests use).
  */
 class SettingsDisclosurePrefsTest {
 

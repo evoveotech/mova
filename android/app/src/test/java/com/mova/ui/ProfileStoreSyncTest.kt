@@ -22,6 +22,19 @@ import org.junit.Test
 class ProfileStoreSyncTest {
 
     @Test
+    fun `day cycle follows the account without promoting an unchosen device default`() {
+        val phone = ProfileStore(FakeSharedPreferences(), FakeSharedPreferences())
+        phone.setDayCycleMode(com.mova.analytics.DayCycleMode.MIDNIGHT)
+        val device = FakeSharedPreferences()
+        val receiver = ProfileStore(FakeSharedPreferences(), device)
+        assertNull(receiver.exportProfileDocument().fields.dayCycleMode)
+        val wire = ProfileDocument.parse(phone.exportProfileDocument().toJson())
+        receiver.applyMergedProfileDocument(ProfileMerge.merge(receiver.exportProfileDocument(), wire))
+        assertEquals("midnight", device.getString(MovaPrefs.KEY_DAY_CYCLE_MODE, null))
+        assertEquals(wire.fieldTimestamps["dayCycleMode"], receiver.fieldTimestamps["dayCycleMode"])
+    }
+
+    @Test
     fun `edits stamp the per-field merge clock`() {
         val store = ProfileStore(FakeSharedPreferences())
         val before = System.currentTimeMillis()

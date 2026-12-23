@@ -44,8 +44,8 @@ import com.mova.data.StepSample
  * 5.0/MG night — which streams both channels densely — is this refinement's expected beneficiary and
  * clears the gate on its own merits.
  *
- * SAFETY POSTURE. Default-off Experimental toggle
- * ([com.mova.ble.PuffinExperiment.motionAwareWake]), consistent with the repo rule for a derived
+ * SAFETY POSTURE. Default-off opt-in toggle
+ * ([com.mova.ble.PuffinFlags.motionAwareWake]), consistent with the repo rule for a derived
  * physiological signal: land it as an opt-in refinement, never the default, until it has more than this
  * one reference night behind it. All thresholds below are NAMED CONSTANTS fixed a-priori from that
  * reference night, not fit to labels. Pure, deterministic, no I/O.
@@ -144,7 +144,7 @@ object WakeMotionRefinement {
 
     /**
      * Toggle-shaped convenience: `enabled = false` is a guaranteed byte-identical passthrough (the
-     * [com.mova.ble.PuffinExperiment.motionAwareWake] off-path), `enabled = true` runs [refine].
+     * [com.mova.ble.PuffinFlags.motionAwareWake] off-path), `enabled = true` runs [refine].
      */
     fun apply(
         segments: List<StageSegment>,

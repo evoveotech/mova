@@ -326,6 +326,8 @@ final class ProfileStore: ObservableObject {
         fields.hrMaxOverride = hrMaxOverride
         fields.hrZoneThresholds = hrZoneThresholds
         fields.stepsManualCoefficient = stepsManualCoefficient
+        fields.dayCycleMode = d.string(forKey: DayCycleMode.storageKey)
+            .flatMap(DayCycleMode.init(rawValue:))?.rawValue
         let ts = fieldTimestamps.mapValues { Int64(($0 * 1000).rounded()) }
         return ProfileDocument(fields: fields, fieldTimestamps: ts, updatedAt: ts.values.max() ?? 0)
     }
@@ -338,6 +340,9 @@ final class ProfileStore: ObservableObject {
         isApplyingRemote = true
         defer { isApplyingRemote = false }
         let f = document.fields
+        if let raw = f.dayCycleMode, let mode = DayCycleMode(rawValue: raw) {
+            setDayCycleMode(mode)
+        }
         if let dob = f.dateOfBirth, let parsed = ProfileDateStamp.date(fromISO: dob) { dateOfBirth = parsed }
         if let sex = f.sex { self.sex = sex }
         if let weight = f.weightKg { weightKg = weight }
@@ -354,6 +359,11 @@ final class ProfileStore: ObservableObject {
             fieldTimestamps[key] = TimeInterval(ms) / 1000
         }
         persistFieldTimestamps()
+    }
+
+    func setDayCycleMode(_ mode: DayCycleMode) {
+        d.set(mode.rawValue, forKey: DayCycleMode.storageKey)
+        stampSyncedEdit("dayCycleMode")
     }
 
     /// Stamps a synced field's local-edit time on a user write. Suppressed while a

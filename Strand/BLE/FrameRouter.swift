@@ -42,7 +42,7 @@ public final class FrameRouter {
     /// other per-connection routing state, since that is the unit the readout is about.
     public private(set) var rejectTally = FrameRejectTally()
 
-    /// Reasons already reported on this connection, so the Test Centre line is one per REASON rather
+    /// Reasons already reported on this connection, so the tagged line is one per REASON rather
     /// than one per frame: a noisy link rejects continuously, and a per-frame line would bury the
     /// transition that carries the information.
     private var loggedRejectReasons: Set<FrameRejectReason> = []
@@ -96,14 +96,6 @@ public final class FrameRouter {
         // notifications, so SwiftUI can't coalesce them). Guarding collapses a steady flood to one
         // re-eval per genuine change instead of one per frame.
         if state.lastFrameType != parsed.typeName {
-            // Connection test mode: one tagged line per genuine frame-TYPE transition (not per frame - the
-            // existing change-guard naturally throttles it), so a report shows the live frame cadence. Gated
-            // zero-cost: the .connection bool is read before any string is built, and we only ever reach here
-            // on a real type change, so the raw flood is collapsed exactly as the perf guard intends.
-            if TestCentre.active(.connection) {
-                state.append(log: "frameTiming type=\(parsed.typeName) t=\(Int(Date().timeIntervalSince1970))s",
-                             domain: .connection)
-            }
             state.lastFrameType = parsed.typeName
         }
 
@@ -117,11 +109,6 @@ public final class FrameRouter {
             if let hr = parsed.parsed["heart_rate"]?.intValue, hr >= 30, hr <= 220 { state.noteReadableHeartRate() }
             if let hr = parsed.parsed["heart_rate"]?.intValue, hr >= 30, hr <= 220, state.heartRate != hr {
                 state.heartRate = hr
-                // Sleep & Rest test mode (Group E): bank the live HR sample for the readout's HR-density
-                // figure. Gated on the zero-cost active() Bool, so this is a no-op when the mode is off.
-                if TestCentre.active(.sleep) {
-                    state.recordSleepLiveHr(ts: Int(Date().timeIntervalSince1970), bpm: hr)
-                }
             }
             // The realtime stream usually reports rr_count=0; only update R-R when this frame
             // actually carries intervals, so we don't wipe R-R sourced from the 0x2A37 profile.
@@ -154,7 +141,7 @@ public final class FrameRouter {
             // connection (the value is stable), so a capture from an undecoded strap carries the evidence.
             if let gate = parsed.parsed["fw_gate"]?.stringValue, loggedFirmwareGate != gate {
                 loggedFirmwareGate = gate
-                state.append(log: gate, domain: .connection)
+                state.append(log: gate)
             }
             // Advertising-name replies (WHOOP 4.0 / Harvard). GET (cmd 76) carries the current name in
             // its payload; SET (cmd 77) carries only a result byte. The schema has no field decode for
@@ -204,14 +191,12 @@ public final class FrameRouter {
                 let r = Self.commandResultByte(in: frame, family: family)
                 let rhex = r.map { String(format: "0x%02x", UInt8(truncatingIfNeeded: $0)) } ?? "none"
                 state.append(log: "clock: \(cmd) reply byte@resultOffset=\(rhex) "
-                                + "frame=\(Self.fullFrameHex(frame))",
-                             domain: .connection)
+                                + "frame=\(Self.fullFrameHex(frame))")
                 // #2869: name WHICH SET_CLOCK form this reply answers, matched by the echoed seq (frame[7]
                 // on 4.0). Always-on rare-event evidence; it states the match, not a verdict.
                 if family == .whoop4, cmd.hasPrefix("SET_CLOCK"), frame.count > 7,
                    let form = state.setClockFormBySeq[frame[7]] {
-                    state.append(log: "clock: SET_CLOCK reply matches the \(form) form (seq \(frame[7]))",
-                                 domain: .connection)
+                    state.append(log: "clock: SET_CLOCK reply matches the \(form) form (seq \(frame[7]))")
                 }
             }
             if family == .whoop4, let cmd = parsed.cmdName {
@@ -328,7 +313,7 @@ public final class FrameRouter {
                     // GET_HELLO_HARVARD (cmd 35) response. This used to dump the payload RAW, which answered
                     // the question — the serial is the 9-char alnum run at offset 14 — but a captured 4.0
                     // response is 131 bytes carrying TWO alnum runs, and the second (offset 24, 54 chars) is
-                    // the device key. Reporters attach strap logs to public issues, and Test Centre is
+                    // the device key. Reporters attach strap logs to public issues, and the diagnostics
                     // normally enabled BECAUSE they were asked for one, so the gate below selects for the
                     // logs most likely to be shared rather than the least.
                     //
@@ -340,61 +325,11 @@ public final class FrameRouter {
                     // mislabel whatever run happened to start there. Log-only; decodes/persists nothing.
                     let helloPay = Self.commandResponsePayload(in: frame) ?? []
                     // #1193: the identity read is UNGATED, unlike the probe below it. Adoption has to
-                    // work for every 4.0 user, and Test Centre is off for almost all of them — gating it
+                    // work for every 4.0 user, and the diagnostics gate is closed for almost all of them — gating it
                     // would ship a stable id only to the people already debugging. The decoder reads a
                     // fixed 9-byte window and can never reach the device key beside it, so nothing here
                     // widens what an ordinary session touches.
                     if let serial = Whoop4HelloSerial.decode(payload: helloPay) { onStrapSerial?(serial) }
-                    if TestCentre.active(.connection) {
-                        state.append(log: HelloIdentityProbe.report(payload: helloPay,
-                                                                    block: "HELLO_HARVARD(35)",
-                                                                    knownNameOffset: -1)
-                                     + " — locate the strap serial offset (#1303)")
-                    }
-                }
-            }
-            // #1303: the 5/MG half of the same hunt. The 4.0 aid above is 4.0-only — correctly, since a
-            // 5/MG never answers cmd 35 — so this family had no capture at all, and it needs one just as
-            // much: a stable per-strap id is what multi-strap identity waits on, and the pack serial from
-            // cmd 151 identifies a REMOVABLE PART rather than the strap wearing it.
-            //
-            // No new traffic is sent. GET_HELLO already arrives on every connect and is already decoded —
-            // for the device name and the firmware version — and the rest of the block is discarded. If
-            // the serial is in there, it has been arriving all along.
-            //
-            // Reports STRUCTURE, not the block: the same response carries a session token the decoder
-            // deliberately never reads, so `HelloIdentityProbe` prints only serial-shaped runs and
-            // withholds the rest. Test Centre → Connection gated on top of that, so nothing here reaches a
-            // default (shareable) strap log. Log-only; decodes and persists nothing.
-            if family == .whoop5, let cmd = parsed.cmdName,
-               cmd.hasPrefix("GET_HELLO("),          // not GET_HELLO_HARVARD — Schema appends "(145)"
-               TestCentre.active(.connection),
-               let pay = Self.commandResponsePayload(in: frame, family: family) {
-                state.append(log: HelloIdentityProbe.report(payload: pay) + " — locate the strap serial (#1303)")
-            }
-            // The 5/MG battery pack (cmd 151). `BatteryPackInfo` has decoded this reply since its offsets
-            // were captured, and until now nothing sent the command — so the decoder had no caller and the
-            // offsets have never been seen against a live strap.
-            //
-            // LOG-ONLY, deliberately. Those offsets are an unvalidated candidate re-derived from two
-            // frames, and a wrong one does not fail: it renders a confident wrong number. So this reports
-            // what it read AND whether the reading passes the `displayable` sanity check, which is exactly
-            // the evidence needed before a card can honestly show it. Test Centre → Connection gated, so
-            // nothing here reaches a default (shareable) strap log. Persists nothing.
-            if family == .whoop5, let cmd = parsed.cmdName, cmd.hasPrefix("GET_BATTERY_PACK_INFO("),
-               TestCentre.active(.connection) {
-                if let info = BatteryPackInfo.decode(frame: frame) {
-                    let soc = info.socPct.map { String(format: "%.1f%%", $0) } ?? "—"
-                    // logSafe, NOT the raw serial. `redactPii` cannot catch this one — its rules key on a
-                    // literal "WHOOP " prefix or a `whoop-` id, and a bare `serial=BB5AP…` matches neither —
-                    // so the redaction that protects the strap's serial would have let the pack's through to
-                    // an exportable log. Three characters is enough to tell two packs apart, which is all a
-                    // diagnostic needs.
-                    state.append(log: "[pack] present=\(info.present) soc=\(soc) "
-                                 + "serial=\(WhoopSerialIdentity.logSafe(serial: info.serial)) "
-                                 + "displayable=\(info.displayable) (#1303)")
-                } else {
-                    state.append(log: "[pack] cmd 151 replied but did not decode — offsets may have moved")
                 }
             }
             // #900: surface a non-SUCCESS COMMAND_RESPONSE on BOTH families (a result=UNSUPPORTED here is how
@@ -771,7 +706,7 @@ public final class FrameRouter {
     ///   at its first sighting. It is the class that passed every gate before this change, it is what
     ///   the hardware run's abort criterion reads, and it costs nothing on a link where it never
     ///   happens — which is the whole point of leaving rare-event evidence unconditional.
-    /// - The ordinary per-connection detail sits behind the Test Centre's Connection domain, one line
+    /// - The ordinary per-connection detail sits behind the Connection diagnostics gate, one line
     ///   per REASON. A resync after a lost notification rejects frames routinely and always has; a line
     ///   per frame would be noise, and the general per-reason counter is explicitly NOT the abort signal.
     ///
@@ -784,10 +719,6 @@ public final class FrameRouter {
             state.append(log: "Frame rejected while its payload CRC32 verified "
                          + "(reason=\(reason.rawValue), type=\(parsed.typeName), \(parsed.lenBytes) bytes) "
                          + "— the frame class that reached live state before the integrity gate.")
-        }
-        if TestCentre.active(.connection), loggedRejectReasons.insert(reason).inserted {
-            state.append(log: "frameReject reason=\(reason.rawValue) type=\(parsed.typeName) "
-                         + "bytes=\(parsed.lenBytes)", domain: .connection)
         }
     }
 
@@ -809,9 +740,6 @@ public final class FrameRouter {
             state.append(log: "Frame rejected while its payload CRC32 verified "
                          + "(reason=\(reason.rawValue), during a history offload) "
                          + "— the frame class that reached live state before the integrity gate.")
-        }
-        if TestCentre.active(.connection), loggedRejectReasons.insert(reason).inserted {
-            state.append(log: "frameReject reason=\(reason.rawValue) offload=true", domain: .connection)
         }
     }
 

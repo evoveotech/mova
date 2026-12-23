@@ -61,7 +61,6 @@ internal object PhysiologicalStepCycleEngine {
         windowStart: Long,
         nowSeconds: Long,
         stepTicksPerStep: Double,
-        stepsTraceSink: ((String) -> Unit)?,
         dayCycleMode: DayCycleMode,
         profile: UserProfile,
         maxHROverride: Double?,
@@ -349,23 +348,7 @@ internal object PhysiologicalStepCycleEngine {
                 val scaled = (result.count.totalTicks.toDouble() / maxOf(stepTicksPerStep, 0.5))
                     .roundToLong().coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
                 stepsByWakeDay[wakeDay] = scaled
-                stepsTraceSink?.invoke(
-                    "stepsCycle wakeDay=$wakeDay status=${if (active) "active" else "closed"} " +
-                        "onsetTs=${window.onset} endTs=${window.endExclusive} owner=$ownerIdentity " +
-                        "pages=${result.pages} samples=${result.samples} " +
-                        "totalTicks=${result.count.totalTicks} " +
-                        "outside=${result.count.acceptedOutsideSleepTicks} " +
-                        "awakeGap=${result.count.acceptedAwakeGapTicks} " +
-                        "sleepBout=${result.count.acceptedSleepBoutTicks} " +
-                        "rejectedIsolatedSleep=${result.count.rejectedIsolatedSleepTicks} " +
-                        "rejectedClass=${result.count.rejectedActivityClassTicks} " +
-                        "rejectedImplausible=${result.count.rejectedImplausibleTicks} " +
-                        "gravitySamples=${result.count.gravitySamplesAvailable} " +
-                        "auxSamples=${result.count.auxSamplesAvailable} " +
-                        "ticksPerStep=$stepTicksPerStep " +
-                        "scaledSteps=$scaled",
-                )
-            }
+}
         }
 
         return Result(

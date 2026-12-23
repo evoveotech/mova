@@ -111,7 +111,6 @@ internal object DayCycleIntelligenceIntegration {
         windowStart: Long,
         nowSeconds: Long,
         stepTicksPerStep: Double,
-        traceSink: ((String) -> Unit)?,
         mode: DayCycleMode,
         profile: UserProfile,
         maxHROverride: Double?,
@@ -122,7 +121,7 @@ internal object DayCycleIntelligenceIntegration {
         }
         return PhysiologicalStepCycleEngine.compute(
             scoredNights, editedRows, resolvedOwners, candidatePriorities, witnesses, repo,
-            tzOffsetSeconds, habitualMidsleepSec, windowStart, nowSeconds, stepTicksPerStep, traceSink, mode,
+            tzOffsetSeconds, habitualMidsleepSec, windowStart, nowSeconds, stepTicksPerStep, mode,
             profile, maxHROverride, effortMethod,
         )
     }

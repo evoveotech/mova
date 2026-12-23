@@ -33,7 +33,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.mova.analytics.AutoWorkoutDetector
-import com.mova.analytics.AutoWorkoutDetectorTrace
 import com.mova.data.DailyMetric
 import com.mova.data.WorkoutRow
 import com.mova.ingest.ActivityFileImporter
@@ -88,18 +87,6 @@ internal fun mergeAutoDetectSavedRows(
 ): List<WorkoutRow> = WorkoutEditing.dedupCrossSource(
     whoopRows + computedRows + appleRows + healthConnectRows + liftingRows + activityFileRows,
 )
-
-/** Shadow ground truth is the already-deduped saved set, excluding legacy detector output. */
-internal fun autoDetectLabelledSpans(savedRows: List<WorkoutRow>): List<Pair<Long, Long>> =
-    savedRows
-        .filter { WorkoutEditing.classify(it.source) != WorkoutSource.DETECTED }
-        .map { it.startTs to it.endTs }
-
-/** Compare the published baseline with every proposed shadow alternative in stable order. */
-internal fun autoDetectShadowPolicies(): List<Double> =
-    (AutoWorkoutDetector.shadowSustainedMinutes + AutoWorkoutDetector.minSustainedMin)
-        .distinct()
-        .sorted()
 
 private sealed interface AutoWorkoutDay {
     data object Today : AutoWorkoutDay
@@ -289,55 +276,12 @@ private suspend fun autoDetectCandidate(
     )
     val saved = savedRows.map { it.startTs to it.endTs }
 
-    // Workouts & GPS test mode (Test Centre): when on, run the diagnostic twin which returns the SAME
-    // candidates detect(...) does (it reuses detect verbatim) plus the inputs / thresholds / per-window why
-    // trace, routed to the .workouts-tagged strap log. Zero-cost when off: one SharedPreferences bool read,
-    // and detectTrace is only called on that branch, so the default path runs the untraced detect.
-    val candidates = if (com.mova.testcentre.TestCentre.from(context)
-            .active(com.mova.testcentre.TestDomain.WORKOUTS)
-    ) {
-        val (results, trace) = AutoWorkoutDetectorTrace.detectTrace(
-            hr = hr,
-            restingHR = restingHr,
-            gravity = emptyList(),
-            savedWorkouts = saved,
-            path = "autoDetect",
-        )
-        for (line in trace) viewModel.ble.externalLog(line, com.mova.testcentre.TestDomain.WORKOUTS)
-
-        // #2187 PR 1: evaluate the published 12-minute baseline plus proposed 10/15 alternatives in SHADOW.
-        // Use the exact same detector and inputs as the published 12-minute path, but do not feed either
-        // result into the card, persistence, or downstream scoring. Compare against real saved sessions
-        // (manual/imported); legacy computed rows are deliberately not labels. Aggregate local log lines
-        // are the only output and are emitted only while Workouts Test Centre is explicitly active.
-        val labelledSpans = autoDetectLabelledSpans(savedRows)
-        for (policy in autoDetectShadowPolicies()) {
-            val shadow = AutoWorkoutDetector.detect(
-                hr = hr,
-                restingHR = restingHr,
-                gravity = emptyList(), // preserve the published HR-only input contract in shadow
-                savedWorkouts = emptyList(), // labels must remain visible to the comparison
-                minimumSustainedMinutes = policy,
-            )
-            viewModel.ble.externalLog(
-                AutoWorkoutDetectorTrace.shadowComparisonLine(
-                    policy,
-                    shadow,
-                    labelledSpans,
-                    hrForObservability = hr,
-                ),
-                com.mova.testcentre.TestDomain.WORKOUTS,
-            )
-        }
-        results
-    } else {
-        AutoWorkoutDetector.detect(
-            hr = hr,
-            restingHR = restingHr,
-            gravity = emptyList(), // HR-only MVP (matches iOS passing motion: nil)
-            savedWorkouts = saved,
-        )
-    }
+    val candidates = AutoWorkoutDetector.detect(
+        hr = hr,
+        restingHR = restingHr,
+        gravity = emptyList(), // HR-only MVP (matches iOS passing motion: nil)
+        savedWorkouts = saved,
+    )
     // Honor BOTH historic dismissal stores. The suggestion MVP wrote exact tokens to SharedPreferences;
     // the durable analytics path wrote overlap-aware markers under each computed source. Read both active
     // and archived namespaces so a strap re-pair cannot resurrect a rejected candidate. Card tokens keep

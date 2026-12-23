@@ -46,7 +46,7 @@ final class DeviceBrandCatalogTests: XCTestCase {
             }
             return s
         }
-        // Experimental custom-protocol sources route to their own driver kinds.
+        // Unlisted custom-protocol sources route to their own driver kinds.
         XCTAssertEqual(spec("Amazfit").sourceKind, .huami)
         XCTAssertEqual(spec("Mi Band").sourceKind, .huami)
         XCTAssertEqual(spec("Oura").sourceKind, .oura)
@@ -63,12 +63,12 @@ final class DeviceBrandCatalogTests: XCTestCase {
         XCTAssertTrue(spec("Amazfit").canStreamLiveHR)
         XCTAssertTrue(spec("Garmin").canStreamLiveHR)
         XCTAssertTrue(spec("Polar").canStreamLiveHR)
-        // Tier: the four experimental brands are the opt-in tier; generic straps are not.
-        for b in ["Amazfit", "Mi Band", "Garmin", "Oura"] { XCTAssertTrue(spec(b).isExperimentalTier, b) }
-        for b in ["Polar", "Wahoo", "Coospo", "Scosche", "Magene"] { XCTAssertFalse(spec(b).isExperimentalTier, b) }
+        // Tier: the four unlisted brands are the opt-in tier; generic straps are not.
+        for b in ["Amazfit", "Mi Band", "Garmin", "Oura"] { XCTAssertTrue(spec(b).isUnlistedTier, b) }
+        for b in ["Polar", "Wahoo", "Coospo", "Scosche", "Magene"] { XCTAssertFalse(spec(b).isUnlistedTier, b) }
     }
 
-    /// Brand strings are unique (the reverse lookup `spec(forBrand:)` and the `ExperimentalBrand` bridge
+    /// Brand strings are unique (the reverse lookup `spec(forBrand:)` and the `UnlistedBrand` bridge
     /// both assume it).
     func testBrandStringsUnique() {
         let brands = DeviceBrandCatalog.all.map(\.brand)

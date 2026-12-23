@@ -215,28 +215,6 @@ class SleepStagerActiveBridgeTest {
     }
 
     /**
-     * The RENDERED line, not just the fields — and deliberately the whole string, byte for byte.
-     *
-     * The Swift twin asserts this identical literal. Nothing in the tree compares the two languages'
-     * trace output automatically (Tools/parity_cases holds one unrelated fixture), so a format change on
-     * one side would otherwise diverge in silence and only surface when someone tried to read a capture
-     * from the other platform. Pinning the same literal both sides turns that into a failing test on
-     * whichever side moved.
-     */
-    @Test
-    fun `the pair line renders exactly as its Swift twin does`() {
-        val line = SleepStagerTrace.runLine(
-            -1, 0, 0, SleepStagerTrace.Verdict.DROPPED, "sparseBridgePair",
-            "pair=0 gapMin=23 activeMin=21 hrInSleepBand=true reason=activeTooLong",
-        )
-        assertEquals(
-            "gate run=-1 spanS=0 DROPPED gate=sparseBridgePair " +
-                "pair=0 gapMin=23 activeMin=21 hrInSleepBand=true reason=activeTooLong",
-            line,
-        )
-    }
-
-    /**
      * The change this constant exists for. A 45-minute interruption sits between the two bounds: over the
      * 30-minute default, under the 60-minute in-band one. With HR in the sleep band the whole way it is
      * now absorbed, where before the minute bound vetoed before HR was ever consulted.

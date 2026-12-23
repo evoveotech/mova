@@ -1,7 +1,6 @@
 package com.mova.protocol
 
 import com.mova.data.StreamBatch
-import com.mova.ingest.CaptureImporter
 import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -631,30 +630,6 @@ class FrameIntegrityTest {
         }
     }
 
-    @Test
-    fun captureImport_archivesTheRecordItCanNoLongerDecode() {
-        // The capture-import path reaches the same evidence-preserving filter as the live offload, so
-        // a record the tightened verdict now refuses is archived there too rather than lost when a
-        // user replays a file. Archiving is a side effect of forward-decoding on this platform: the
-        // importer never asks a separate reader, it keeps whatever the decoder could not turn into
-        // rows.
-        val good = historicalWhoop4()
-        val bad = breakHeaderChecksum(good, DeviceFamily.WHOOP4)
-        val char = "61080003-8d6d-82b8-614a-1c8cb0f8dcc6"   // the WHOOP 4.0 notify characteristic
-        val json = listOf(good, bad).joinToString(prefix = "[", postfix = "]") { f ->
-            """{"hex":"${f.joinToString("") { "%02x".format(it) }}","char":"$char","ts_ms":0,"hr":0}"""
-        }
-
-        val decoded = CaptureImporter.decode(CaptureImporter.parse(json))
-        val rejects = decoded.rejects[DeviceFamily.WHOOP4].orEmpty()
-        assertEquals("the broken-header record is archived, not dropped", 1, rejects.size)
-        assertArrayEquals("archived verbatim", bad, rejects[0])
-        assertTrue(
-            "and the honest record still becomes rows",
-            decoded.batches[DeviceFamily.WHOOP4]!!.hr.isNotEmpty(),
-        )
-    }
-
     // MARK: - The second verifying path: the ECG payload accessor
 
     @Test
@@ -677,53 +652,6 @@ class FrameIntegrityTest {
         assertNull(
             "a broken header checksum is a rejection here too",
             Whoop5Ecg.innerPayload(breakHeaderChecksum(frame, DeviceFamily.WHOOP5)),
-        )
-    }
-
-    // MARK: - The three callers of the verifier wrapper keep their useful path
-
-    @Test
-    fun featureFlagProbe_stillParsesAWellFormedReply() {
-        // START_FF_KEY_EXCHANGE COMMAND_RESPONSE(36) in the WHOOP 4.0 envelope, real checksums:
-        // [type][seq][cmd] + [result][resp_seq] + record(revision, count u16).
-        val frame = whoop4Frame(
-            byteArrayOf(36, 1, FeatureFlagProbe.START_KEY_EXCHANGE_CMD.toByte(), 1, 0, 7, 3, 0),
-        )
-        val start = FeatureFlagProbe.parseStart(frame, DeviceFamily.WHOOP4).value
-        assertNotNull("the tightened verifier must not turn a well-formed reply away", start)
-        assertEquals(7, start!!.revision)
-        assertEquals(3, start.count)
-
-        assertEquals(
-            "…while a broken header checksum, which used to pass, now fails at the CRC gate",
-            FeatureFlagProbe.ParseFailure.CRC,
-            FeatureFlagProbe.parseStart(
-                breakHeaderChecksum(frame, DeviceFamily.WHOOP4), DeviceFamily.WHOOP4,
-            ).failure,
-        )
-        assertEquals(
-            FeatureFlagProbe.ParseFailure.CRC,
-            FeatureFlagProbe.parseStart(frame + byteArrayOf(0x00), DeviceFamily.WHOOP4).failure,
-        )
-    }
-
-    @Test
-    fun deviceConfigReadProbe_stillParsesAWellFormedReply() {
-        val cmd = DeviceConfigReadProbe.GET_DEVICE_CONFIG_VALUE_CMD
-        val frame = whoop4Frame(byteArrayOf(36, 1, cmd.toByte(), 1, 0, 0, 0x41, 0x00))
-        val parsed = DeviceConfigReadProbe.parse(frame, DeviceFamily.WHOOP4, cmd)
-        assertNotNull("a well-formed reply still decodes", parsed.value)
-
-        assertEquals(
-            "…and a broken header checksum now fails at the CRC gate",
-            DeviceConfigReadProbe.ParseFailure.CRC,
-            DeviceConfigReadProbe.parse(
-                breakHeaderChecksum(frame, DeviceFamily.WHOOP4), DeviceFamily.WHOOP4, cmd,
-            ).failure,
-        )
-        assertEquals(
-            DeviceConfigReadProbe.ParseFailure.CRC,
-            DeviceConfigReadProbe.parse(frame + byteArrayOf(0x00), DeviceFamily.WHOOP4, cmd).failure,
         )
     }
 

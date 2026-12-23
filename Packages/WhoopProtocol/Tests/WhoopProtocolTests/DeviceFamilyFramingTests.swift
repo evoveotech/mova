@@ -268,7 +268,7 @@ final class DeviceFamilyFramingTests: XCTestCase {
         XCTAssertEqual(out.first, frame)
     }
 
-    // MARK: - Puffin command frame builder (experimental 5/MG outbound)
+    // MARK: - Puffin command frame builder (unverified 5/MG outbound)
 
     func testPuffinCommandFrameVerifies() {
         // A puffin TOGGLE_REALTIME_HR (cmd 3, payload [0x01]) must be a well-formed whoop5 frame.

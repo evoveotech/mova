@@ -2,7 +2,7 @@ package com.mova.ble
 
 /**
  * A non-WHOOP live BLE source the [SourceCoordinator] can run as the single active source (a generic HR
- * strap, an FTMS gym machine, an experimental Huami band, or an experimental Oura ring).
+ * strap, an FTMS gym machine, a Huami band, or an Oura ring).
  *
  * Deliberately MINIMAL: the coordinator only ever starts, targets, and stops a source, so this contract
  * is exactly [scan] / [connect] / [stop]. All the richer per-source state — discovered peripherals, the

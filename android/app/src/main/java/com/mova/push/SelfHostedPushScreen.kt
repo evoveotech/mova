@@ -45,7 +45,7 @@ private sealed interface CapabilityProbeUi {
     data class Failure(val failure: PushFailure) : CapabilityProbeUi
 }
 
-/** Experimental, explicit consent surface for raw one-way health-data egress. */
+/** Opt-in, explicit consent surface for raw one-way health-data egress. */
 @Composable
 fun SelfHostedPushScreen() {
     val context = LocalContext.current

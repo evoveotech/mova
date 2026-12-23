@@ -7,7 +7,7 @@ import org.junit.Test
 
 /**
  * CAPTURE-B parity: pins the verbatim universal `dayOwner …` line the Android IntelligenceEngine emits so
- * EVERY Test Centre export self-diagnoses the read-vs-write identity (the #814/#799 spine bug) and each
+ * EVERY strap-log export self-diagnoses the read-vs-write identity (the #814/#799 spine bug) and each
  * day's data provenance. The format is byte-identical to the iOS lanes' shared contract:
  *
  *   dayOwner day=<localDayKey> readId=<owner> writeActiveId=<registryActiveId> hrRows=<N> provenance=<...>

@@ -5,7 +5,7 @@ import Foundation
 ///
 /// #2252: the ticks×10 defect (#2239) filed whole sessions in the past, and the rows it wrote carry no
 /// ring-time in the store, so nothing there can say which they were. The decoded sidecars do carry both
-/// axes, and they are written on every live-feeding connection rather than behind a Test Centre toggle,
+/// axes, and they are written on every live-feeding connection rather than behind a diagnostics toggle,
 /// so the evidence is already on the affected devices.
 ///
 /// Every row implies `epoch = utc - ringTs / 10`: the UTC at which the ring's tick counter read zero.

@@ -322,7 +322,7 @@ final class TodayExplainabilityTests: XCTestCase {
 
     func testRecordingState_copy_hasNoEmDash() {
         let states: [RecordingState] = [.recording, .lastSynced(minutesAgo: 5), .notRecording,
-                                         .historyExperimental, .connectedNoData]
+                                         .historyLimited, .connectedNoData]
         for s in states {
             XCTAssertFalse(s.accessibilityText.contains("\u{2014}"),
                            "RecordingState \(s) must not contain an em-dash")

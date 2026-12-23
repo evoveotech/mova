@@ -1,6 +1,5 @@
 import Foundation
 import WhoopStore
-import StrandAnalytics   // WorkoutsTrace: the dedup-decision line formatter for the Workouts test mode
 
 /// Origin of a workout row, classified from its stored `source` column. The macOS read model
 /// (`WorkoutRow`) carries no `deviceId`, so the row's origin has to be recovered from `source`.
@@ -127,24 +126,6 @@ enum WorkoutSource: Equatable {
         editableSport(sport).lowercased().filter { !$0.isWhitespace }
     }
 
-    /// The set of `sportKey`s for the named catalogue (Running, Cycling, … Padel, Other), computed once.
-    /// Used ONLY by the TRACE path to decide whether a key is a known, non-PII catalogue sport.
-    private static let catalogSportKeys: Set<String> =
-        Set(WorkoutCatalog.all.map { sportKey($0.name) })
-
-    /// PRIVACY (TRACE PATH ONLY): a redaction-safe sport key for the Workouts test-mode trace. `sportKey`
-    /// returns a free-typed name verbatim (folded), so a user-named sport like "Johns Birthday 5k" would
-    /// otherwise surface as `sport=johnsbirthday5k` in the export, which `redactPii` cannot catch. Here we
-    /// emit the key ONLY when it matches the known named catalogue; any off-catalogue / free-text sport
-    /// folds to the generic "custom" so genuine user text can never enter a shared bundle. The user-facing
-    /// `displaySport` is unchanged - this is purely the diagnostic-line token. "detected"/"Activity" fold to
-    /// "activity" via `sportKey` and that IS a catalogue-independent known token, so it is allowed through.
-    static func traceSportKey(_ sport: String) -> String {
-        let key = sportKey(sport)
-        if key == "activity" { return key }   // the detector's neutral token, never user text
-        return catalogSportKeys.contains(key) ? key : "custom"
-    }
-
     /// How many "rich" captured signals a row carries — the tiebreak for which duplicate to keep.
     /// A live-tracked strap session scores high (HR trace, peak, strain, zones, distance); a thin
     /// import scores low. Energy is the most commonly-present import field so it is weighted lowest.
@@ -230,7 +211,7 @@ enum WorkoutSource: Equatable {
         collapseCrossSource(dropDetectedShadows(rows))
     }
 
-    /// The shared cross-source collapse walk behind `dedupCrossSource` and `dedupCrossSourceTrace`. Byte-
+    /// The shared cross-source collapse walk behind `dedupCrossSource`. Byte-
     /// identical to the naive "compare every kept row" walk — same first match (kept insertion order), same
     /// `preferred` winner, same resulting list — but near-linear instead of O(n²): `sportKey` is computed
     /// ONCE per row (not twice per comparison), rows are bucketed by it, and a candidate only ever compares
@@ -267,7 +248,7 @@ enum WorkoutSource: Equatable {
         return kept
     }
 
-    /// A short, source-only descriptor of a row for the Workouts test-mode dedup trace ("strap" / "apple" /
+    /// A short, source-only descriptor of a row for the dedup trace ("strap" / "apple" /
     /// "detected" / "manual" / "lifting" / "activityFile"). No timestamps or free text.
     static func sourceLabel(_ row: WorkoutRow) -> String {
         switch classify(row.source) {
@@ -280,41 +261,6 @@ enum WorkoutSource: Equatable {
         }
     }
 
-    /// Diagnostic twin of `dedupCrossSource(...)` for the Workouts & GPS test mode: returns the BYTE-IDENTICAL
-    /// kept list (the SAME walk, the SAME `preferred` choice) plus a trace line per collapsed pair naming the
-    /// kept vs dropped source and their richness. The kept output equals `dedupCrossSource(...)` exactly, so
-    /// the trace can never diverge from the list the screen shows. Only called when the mode is on.
-    /// #975: it FIRST drops any detected shadow of a real session (the SAME `dropDetectedShadows` step the
-    /// plain path runs) and emits one `detectedBout verdict=droppedShadow` line per drop, so the export shows
-    /// exactly which detected twin was suppressed to keep the live/manual session single.
-    static func dedupCrossSourceTrace(_ rows: [WorkoutRow]) -> (kept: [WorkoutRow], trace: [String]) {
-        var lines: [String] = []
-        // Detected-shadow drop first (byte-identical to dedupCrossSource's `dropDetectedShadows`), tracing each.
-        let reals = rows.filter { classify($0.source) != .detected }
-        var input: [WorkoutRow] = []
-        input.reserveCapacity(rows.count)
-        for row in rows {
-            if classify(row.source) == .detected,
-               let hit = reals.first(where: { detectedShadowsReal(row, $0) }) {
-                let durMin = max(0, (row.endTs - row.startTs) / 60)
-                lines.append(WorkoutsTrace.detectedBoutLine(
-                    verdict: "droppedShadow", durMin: durMin, avgBpm: row.avgHr ?? 0,
-                    overlapSource: sourceLabel(hit)))
-                continue
-            }
-            input.append(row)
-        }
-        // Same bucketed collapse as the plain path, so the kept list can never diverge from what the screen
-        // shows; the callback records one dedup line per collapsed pair. traceSportKey reads the winner's
-        // sport — same sportKey as the loser (they matched), so the emitted token is stable either way.
-        let kept = collapseCrossSource(input) { winner, loser in
-            lines.append(WorkoutsTrace.dedupLine(
-                sportKey: traceSportKey(winner.sport),   // PRIVACY: catalogue key or "custom", never free text
-                keptSource: sourceLabel(winner), droppedSource: sourceLabel(loser),
-                keptRichness: richness(winner), droppedRichness: richness(loser)))
-        }
-        return (kept, lines)
-    }
 
     // MARK: - Building / preserving rows
 

@@ -9,7 +9,7 @@ import Foundation
 /// test suites. All multi-byte fields are little-endian. Revision values: REVISION_1=1,
 /// REVISION_2=2, REVISION_4=4.
 ///
-/// EXPERIMENTAL (same posture as the Android client): unlike the maverick buzz (hardware-confirmed
+/// UNVERIFIED (same posture as the Android client): unlike the maverick buzz (hardware-confirmed
 /// on a real MG), the rev4 alarm layout is self-consistent and arming has been ACKed on hardware.
 /// One full wake chain has since been captured on an MG, STRAP_DRIVEN_ALARM_EXECUTED (57) then
 /// HAPTICS_FIRED (60) (#864, 2026-08-25), with a second wake reported on a 5.0 without a log

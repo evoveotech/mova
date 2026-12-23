@@ -54,7 +54,7 @@ import com.mova.analytics.RhythmScreener
 import kotlin.math.min
 
 /*
- * RhythmScreen.kt — EXPERIMENTAL beat-to-beat regularity VISUALIZATION (v5 "Rhythm").
+ * RhythmScreen.kt — opt-in beat-to-beat regularity VISUALIZATION (v5 "Rhythm").
  *
  * Faithful Compose twin of Strand/Screens/RhythmView.swift.
  * Spec: docs/superpowers/specs/2026-06-19-v5-rhythm-screening-design.md (§6, §9, §11).
@@ -69,21 +69,21 @@ import kotlin.math.min
  * SELF-CONTAINED: the screen takes the engine results (NightRhythmSummary + per-window
  * WindowResults) as params. It does NOT touch AppViewModel. The consent record is a local
  * SharedPreferences flag (mirroring TermsGate), so the feature is OFF by default and only
- * shows after the user reads the experimental, non-diagnostic disclaimer and ticks the
- * un-pre-checked box. Central wiring (Wave 3) mounts it as an experimental item under
+ * shows after the user reads the non-diagnostic disclaimer and ticks the
+ * un-pre-checked box. Central wiring (Wave 3) mounts it as an opt-in item under
  * Settings / Health behind this gate.
  */
 
 // ── Consent record (local, version-stamped — mirrors Terms) ──────────────────────────────
 
 /**
- * On-device consent record for the experimental Rhythm visualization. Mirrors the [Terms]
+ * On-device consent record for the Rhythm visualization. Mirrors the [Terms]
  * clickwrap: a CURRENT version is stored once the user accepts; bumping it on a material
  * change to the disclaimer re-prompts. Nothing shows until accepted. Default OFF. Mirrors
  * macOS `RhythmConsent`.
  */
 object RhythmConsent {
-    /** Bump on a material change to the experimental/non-diagnostic wording to re-prompt. */
+    /** Bump on a material change to the non-diagnostic wording to re-prompt. */
     const val CURRENT_VERSION = "1.0"
 
     /** SharedPreferences key holding the accepted consent version ("" = never accepted). */
@@ -141,7 +141,7 @@ fun RhythmConsentGate(
             Text(uiString(R.string.l10n_rhythm_screen_before_you_turn_on_rhythm_e85a832c), style = MovaType.title1, color = Palette.textPrimary)
             Spacer(Modifier.height(4.dp))
             Text(
-                uiString(R.string.l10n_rhythm_screen_an_experimental_picture_of_your_beat_966289c6),
+                uiString(R.string.l10n_rhythm_screen_a_picture_of_your_beat_to_60308148),
                 style = MovaType.subhead, color = Palette.textSecondary,
             )
             Spacer(Modifier.height(20.dp))
@@ -171,7 +171,7 @@ fun RhythmConsentGate(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    uiString(R.string.l10n_rhythm_screen_i_understand_this_is_an_experimental_3dab06e6),
+                    uiString(R.string.l10n_rhythm_screen_i_understand_this_is_a_cf72ce37),
                     style = MovaType.footnote, color = Palette.textPrimary,
                     modifier = Modifier.padding(top = 14.dp),
                 )
@@ -201,7 +201,7 @@ fun RhythmConsentGate(
 // ── The visualization screen ─────────────────────────────────────────────────────────────
 
 /**
- * The experimental Rhythm visualization. Self-contained: takes the engine outputs as params
+ * The Rhythm visualization. Self-contained: takes the engine outputs as params
  * (the night summary + the per-window results, whose poincaré clouds + stats it renders).
  * Shows the consent gate first if consent isn't recorded for the current version. NEVER
  * touches AppViewModel.
@@ -252,7 +252,7 @@ private fun RhythmVisualization(
     // reproducing the eager column's inter-card spacing exactly. The Poincaré PlotCard is the heavy one.
     LazyScreenScaffold(
         title = uiString(R.string.l10n_rhythm_screen_rhythm_c715bb28),
-        subtitle = "An experimental picture of your beat-to-beat timing",
+        subtitle = "A picture of your beat-to-beat timing",
         trailing = if (onClose != null) {
             {
                 IconButton(onClick = onClose) {
@@ -263,7 +263,7 @@ private fun RhythmVisualization(
             null
         },
     ) {
-        item { SourceBadge("Experimental", tint = Palette.restColor) }
+        item { SourceBadge("Wellness", tint = Palette.restColor) }
 
         if (allPoints.isEmpty()) {
             item { RhythmEmptyStateNote(emptyReason) }
@@ -523,7 +523,7 @@ private fun MethodologyCard() {
 }
 
 /**
- * The standing experimental + non-diagnostic note (spec §6 permanent block, §7 wording).
+ * The standing non-diagnostic note (spec §6 permanent block, §7 wording).
  * Calm titanium styling — never red. Reused at the foot of every result state.
  */
 @Composable
@@ -540,7 +540,7 @@ private fun RhythmDisclaimerNote() {
                 modifier = Modifier.size(18.dp),
             )
             Text(
-                uiString(R.string.l10n_rhythm_screen_experimental_wellness_visualization_not_a_diagnosis_0745e8b7),
+                uiString(R.string.l10n_rhythm_screen_wellness_visualization_not_a_diagnosis_9e544235),
                 style = MovaType.footnote, color = Palette.textTertiary,
             )
         }

@@ -22,7 +22,7 @@ enum Terms {
          String(localized: "MOVA is an unofficial project: not affiliated with, endorsed by, or sponsored by WHOOP, Inc., Oura, Polar, Xiaomi, or any other device maker. Their trademarks are used only to name the hardware MOVA works with.")),
         (String(localized: "Using MOVA may breach your device maker's Terms of Service"),
          String(localized: "Use it only with a device you own, to read your own data. Whether to use it (and any effect on your device-maker account, subscription, the device itself, or its warranty) is your decision, and your risk alone.")),
-        (String(localized: "Experimental: at your own risk"),
+        (String(localized: "Independent build: at your own risk"),
          String(localized: "MOVA talks to your strap's firmware over an unofficial, independently-mapped protocol. There is a residual risk to the device, its data, and its connection to official services. You assume that risk.")),
         (String(localized: "Not a medical device, not medical advice"),
          String(localized: "Every metric is an unvalidated approximation. Don't use MOVA to diagnose, treat, or make any health decision. Always consult a qualified professional.")),
@@ -39,7 +39,7 @@ enum Terms {
     static let attestations: [String] = [
         String(localized: "I am not an employee, contractor, or affiliate of WHOOP or of any other device maker MOVA works with, and I am not using MOVA on their behalf."),
         String(localized: "I own each device I will use with MOVA and will only use it to access my own data. Doing so is my decision and my risk, including any effect on my device-maker account, subscription, device, or warranty, and it may breach that maker's Terms of Service."),
-        String(localized: "I understand MOVA is unofficial and experimental, is provided free and \"as is\" with no warranty, and is not a medical device or medical advice."),
+        String(localized: "I understand MOVA is unofficial, is provided free and \"as is\" with no warranty, and is not a medical device or medical advice."),
         String(localized: "To the fullest extent the law allows, I will not hold the MOVA project or its contributors liable for any loss or damage arising from my use of it."),
     ]
 }

@@ -12,7 +12,7 @@ package com.mova.analytics
  * whether the strap already BANKS a computed SpO2 in a record field we have not mapped.
  *
  * So this dumps a handful of FULL historical records (hex) alongside their mapped SpO2 channels, log-only
- * and gated behind the Test Centre Connection mode, so an offline pass can correlate a byte (or the
+ * and gated behind the Connection diagnostics domain, so an offline pass can correlate a byte (or the
  * red/IR pair) against the SpO2 % the WHOOP app shows for the same nights. Records dump whether or not
  * they carry SpO2 channels, so "the strap banks nothing" is provable too - in which case the honest
  * outcome is a capability label, never a fabricated number. NO user-facing SpO2 value comes from this.

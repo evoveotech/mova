@@ -69,8 +69,8 @@ class DeviceBrandCatalogTest {
         assertTrue(spec("Garmin").canStreamLiveHR)
         assertTrue(spec("Polar").canStreamLiveHR)
 
-        for (b in listOf("Amazfit", "Mi Band", "Garmin", "Oura")) assertTrue(b, spec(b).isExperimentalTier)
-        for (b in listOf("Polar", "Wahoo", "Coospo", "Scosche", "Magene")) assertFalse(b, spec(b).isExperimentalTier)
+        for (b in listOf("Amazfit", "Mi Band", "Garmin", "Oura")) assertTrue(b, spec(b).isUnlistedTier)
+        for (b in listOf("Polar", "Wahoo", "Coospo", "Scosche", "Magene")) assertFalse(b, spec(b).isUnlistedTier)
     }
 
     @Test

@@ -2,7 +2,7 @@ import XCTest
 @testable import StrandAnalytics
 import WhoopProtocol
 
-/// Tests for the experimental, non-clinical RhythmScreener regularity engine.
+/// Tests for the non-clinical RhythmScreener regularity engine.
 ///
 /// All fixtures are SYNTHETIC and built from a deterministic integer LCG + integer-ms
 /// R-R series (no trig, no platform-dependent floats), so the Kotlin twin

@@ -485,7 +485,7 @@ than a realtime channel, a wrong opcode mapping, no start verb, a flag block, an
 
 MOVA sends these only from the gated, hand-run MG ECG probe described in
 [§9.1](#91-ecg-labrador-on-the-mg) — never automatically, never on a plain 5.0 or a 4.0, and only
-behind the Experimental opt-in plus a positively-identified MG. That is four codes for five names, so
+behind the Advanced opt-in plus a positively-identified MG. That is four codes for five names, so
 the correspondence remains a working hypothesis rather than a confirmed mapping.
 
 The strap also exposes an `IMU_SET_DATA_STREAM` (code 106, shared with `TOGGLE_IMU_MODE`) and a

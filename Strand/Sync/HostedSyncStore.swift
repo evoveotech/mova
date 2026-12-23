@@ -33,6 +33,7 @@ final class HostedSyncStore: ObservableObject {
     @Published private(set) var serverURL: String
     @Published private(set) var lastSyncAt: Date?
     @Published private(set) var lastSummary: SyncSummary?
+    @Published private(set) var profileSyncStatus: String?
     @Published var notice: String?          // transient success/info line for the UI
 
     private var auth = SyncAuthManager()
@@ -268,7 +269,11 @@ final class HostedSyncStore: ObservableObject {
         // pushes. Runs BEFORE the row pass and on its own error boundary so a
         // profile failure can never fail sync; reload afterwards picks up whatever
         // providers/emailVerified the account call rewrote (or a cleared session).
-        await HostedProfileSync.shared.syncNow(http: client)
+        if let failure = await HostedProfileSync.shared.syncNow(http: client) {
+            profileSyncStatus = String(localized: "Profile sync not confirmed: \(failure)")
+        } else {
+            profileSyncStatus = String(localized: "Profile confirmed by server")
+        }
         reloadSession()
         guard let client = http, let local = await localSourceProvider() else {
             return SyncSummary(uploaded: [:], pulled: [:], errors: [])
@@ -310,6 +315,7 @@ final class HostedSyncStore: ObservableObject {
         emailVerified = false
         providers = []
         lastSummary = nil
+        profileSyncStatus = nil
         #if os(iOS)
         // Sign-out/account deletion makes sync dormant — stop asking iOS for wakes.
         HostedSyncBackgroundScheduler.updateSchedule(isConfigured: false)

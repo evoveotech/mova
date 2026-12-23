@@ -57,7 +57,6 @@ final class Backfiller {
     /// Research toggle. When false (DEFAULT) no raw frames are persisted — the chunk's
     /// decoded streams are still durable and the trim is still acked (decoded is the product of
     /// record). Injected for tests; backed by UserDefaults in the production init site.
-    private let enableRawCapture: Bool
 
     /// The clock reference set by BLEManager when GET_CLOCK confirms (required for decoding).
     var clockRef: ClockRef?
@@ -266,7 +265,7 @@ final class Backfiller {
     /// user their strap isn't banking, without false-positiving a normal caught-up sync.
     private let onChunk: ((_ decoded: Bool, _ console: Bool) -> Void)?
 
-    /// Connection & Sync test mode (Test Centre): the cheap gate + tagged sink for the .connection
+    /// Connection & Sync diagnostics: the cheap gate + tagged sink for the .connection
     /// diagnostic lines (offload progress / firmware layout / trim sentinel). `connectionActive` is one
     /// UserDefaults bool read; we ALWAYS check it BEFORE building any connection line, so the Backfiller
     /// pays nothing when the mode is off. `connectionLog` appends the already-built line tagged .connection.
@@ -285,25 +284,23 @@ final class Backfiller {
          onBankedOffload: @escaping (_ counts: (hr: Int, rr: Int, events: Int, battery: Int,
                                                 spo2: Int, skinTemp: Int, resp: Int,
                                                 gravity: Int)) -> Void = { _ in },
-         enableRawCapture: Bool = false,
          log: ((String) -> Void)? = nil,
          rejectedSink: ((_ frames: [[UInt8]], _ trim: UInt32, _ family: DeviceFamily) -> Bool)? = nil,
          onChunk: ((_ decoded: Bool, _ console: Bool) -> Void)? = nil,
          connectionActive: @escaping () -> Bool = { false },
          connectionLog: ((String) -> Void)? = nil,
          firmwareLayout: ((Int) -> Void)? = nil,
-         // The default (prod) Extractor reads the opt-in HR-from-PPG sub-lag interpolation flag (Test Centre →
-         // Experimental algorithms) at decode time and threads it into the pure decoder, so the pure package
+         // The default (prod) Extractor reads the opt-in HR-from-PPG sub-lag interpolation flag (the
+         // Research algorithms) at decode time and threads it into the pure decoder, so the pure package
          // never reaches for UserDefaults. Default OFF = byte-identical to today. Tests inject their own seam.
         extract: @escaping Extractor = { extractHistoricalStreams($0, deviceClockRef: $1, wallClockRef: $2,
                                                                     family: $3,
                                                                     sessionOldestUnix: $4, sessionNewestUnix: $5,
-                                                                    subLagInterp: PuffinExperiment.ppgHrSubLagInterpEnabled) }) {
+                                                                    subLagInterp: PuffinFlags.ppgHrSubLagInterpEnabled) }) {
         self.store = store
         self.deviceId = deviceId
         self.ackTrim = ackTrim
         self.onBankedOffload = onBankedOffload
-        self.enableRawCapture = enableRawCapture
         self.log = log
         self.rejectedSink = rejectedSink
         self.onChunk = onChunk
@@ -313,7 +310,7 @@ final class Backfiller {
         self.extract = extract
     }
 
-    /// Emit one Connection & Sync test-mode line iff the mode is on. The cheap `connectionActive()` gate is
+    /// Emit one Connection & Sync diagnostic line iff the gate is on. The cheap `connectionActive()` gate is
     /// checked BEFORE `build()` runs, so the line string is never constructed when the mode is off (the
     /// @autoclosure defers it). Diagnostic only - it never changes the offload path.
     private func emitConnection(_ build: @autoclosure () -> String) {
@@ -685,7 +682,7 @@ final class Backfiller {
                 // UNIVERSAL clock-drift: bank the layout so the export's universal clock-drift line is
                 // firmware-aware on every export (not only Connection mode). Unconditional observability.
                 firmwareLayout?(v)
-                // Connection test mode: the firmware layout as a compact tagged line. Gated zero-cost.
+                // Connection diagnostics: the firmware layout as a compact tagged line. Gated zero-cost.
                 //
                 // "Decodable" is asked of `historicalLayoutSupport`, the same function the #1992 line
                 // below uses, rather than of a second field list. It used to be that field list, and
@@ -704,7 +701,7 @@ final class Backfiller {
                     return ConnectionTrace.firmwareLine(version: v, decodable: support != .unmapped)
                 }())
             }
-            // SpO2 RE dump (PR #945, reimplemented): while the Connection test mode is on, dump a few FULL
+            // SpO2 RE dump (PR #945, reimplemented): while the Connection diagnostics gate is on, dump a few FULL
             // historical records + their mapped raw SpO2 channels so an offline pass can tell whether the
             // strap banks a COMPUTED SpO2 (a byte tracking the WHOOP app's nightly %) vs only the raw
             // red/IR ADC we already decode. Log-only and bounded per session across chunks (`spo2Dumped`,
@@ -933,7 +930,7 @@ final class Backfiller {
             sessionSkinTempRows += counts.skinTemp
             sessionNightKeys.formUnion(tally.nights)
 
-            // Connection test mode: per-chunk offload PROGRESS (running session totals), so a report shows
+            // Connection diagnostics: per-chunk offload PROGRESS (running session totals), so a report shows
             // the offload advancing rather than only its final outcome. Gated zero-cost.
             emitConnection("offload progress trim=\(trim) chunkRows=\(tally.rows) "
                 + "sessionRows=\(sessionRowsPersisted) sessionMotion=\(sessionMotionRows) nights=\(sessionNights)")
@@ -951,27 +948,6 @@ final class Backfiller {
                 }
             }
 
-            // RAW: only persisted when the research toggle is ON. Default OFF → decoded-only; the
-            // chunk is still durably committed (decoded) so the trim is safe to advance + ack.
-            if enableRawCapture {
-                let meta = RawBatchMeta(
-                    batchId: "hist-\(deviceId)-\(trim)",
-                    deviceId: deviceId,
-                    clockRef: ref,
-                    capturedAt: Int(Date().timeIntervalSince1970),
-                    startTs: ref.wall,
-                    endTs: ref.wall,
-                    frameCount: frames.count,
-                    byteSize: frames.reduce(0) { $0 + $1.count })
-                do { try await store.enqueueRawBatch(meta, frames: frames) } catch {
-                    // Diag (#601): raw-capture is ON and the raw batch couldn't be enqueued. Hold the ack
-                    // (return) so the strap re-sends — the research toggle's contract is that raw is durable
-                    // before the trim advances. Surface it so a stalled offload with raw-capture on is visible.
-                    log?("Backfill: failed to enqueue raw batch (trim=\(trim)): \(error) — holding ack so the strap re-sends this chunk; raw capture must be durable before the trim advances.")
-                    persistStalled = true   // #57
-                    return
-                }
-            }
         }
 
         // #150 / #783 / #1: trim=0xFFFFFFFF is the strap's "no valid flash cursor" sentinel. Its MEANING
@@ -989,7 +965,7 @@ final class Backfiller {
         if trim == 0xFFFFFFFF, !loggedNoCursor {
             loggedNoCursor = true
             log?(Backfiller.noCursorLine(rowsPersisted: sessionRowsPersisted, continuedAfterRows: continuedAfterRows))
-            // Connection test mode: the no-cursor sentinel as a compact tagged line (gated zero-cost).
+            // Connection diagnostics: the no-cursor sentinel as a compact tagged line (gated zero-cost).
             emitConnection(ConnectionTrace.noCursorLine())
         }
 

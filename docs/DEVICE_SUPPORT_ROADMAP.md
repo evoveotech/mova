@@ -14,7 +14,7 @@ source stands and the protocol facts we've verified, so the next build can pick 
 | **Polar deep streams** (ECG / PPG / ACC / PPI) | 🔬 Pure PPI decoder built (`Packages/PolarProtocol` + `com.mova.polar`, tests green both platforms); live `PolarPMDSource` + ECG/PPG decode still to build | PMD service (below) — alpha, hardware-gated |
 | **Garmin** (sleep / HRV / Body Battery / SpO₂ / FIT) | 📋 Researched, not built | Local BLE re-derive (community research-informed, **never** GPLv3 copy) |
 | **Amazfit / Zepp** (incl. Helio deep) | 📋 Researched, not built | Encrypted Huami BLE — needs a one-time **user-pasted** vendor key (MOVA never logs into the vendor cloud) |
-| **Oura** (Gen 3/4/5) | 🔬 Cloud import shipped; local BLE ring **experimental** | Cloud API v2 (off-by-default OAuth backfill) **+** clean-room BLE ring — auth, live HR/IBI, history drain, sleep hypnogram, activity/HR research (below) |
+| **Oura** (Gen 3/4/5) | 🔬 Cloud import shipped; local BLE ring **gated** | Cloud API v2 (off-by-default OAuth backfill) **+** clean-room BLE ring — auth, live HR/IBI, history drain, sleep hypnogram, activity/HR research (below) |
 | **Fitbit / Google** | 📋 Researched, not built | Build against **Google Health** API (Fitbit Web API sunsets Sept 2026) — off-by-default import |
 
 ## Polar Measurement Data (PMD) — verified protocol
@@ -128,10 +128,10 @@ band in an iterative BLE test loop. Verified facts to pick up from:
 This earns its place only if it stays tractable and never threatens WHOOP stability — it
 will not ship blind.
 
-## Oura Ring — BLE (experimental)
+## Oura Ring — BLE (gated)
 
-A clean-room BLE lane for a ring the user owns, alongside the shipped cloud import. **Experimental**
-(`ExperimentalBrand`-gated, not a shipped supported strap). MOVA computes its **own** Charge/Rest from the
+A clean-room BLE lane for a ring the user owns, alongside the shipped cloud import. **Gated**
+(`UnlistedBrand`-gated, not a shipped supported strap). MOVA computes its **own** Charge/Rest from the
 ring's raw signals and **never** reads Oura's encrypted readiness/sleep scores. Full byte-level spec:
 [`OURA_PROTOCOL.md`](OURA_PROTOCOL.md); this is the where-we-stand summary.
 

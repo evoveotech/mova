@@ -1,7 +1,7 @@
 package com.mova.ble
 
 /**
- * The host-received line, summarised: what a strap log carries about this transport when no Test Centre mode is on.
+ * The host-received line, summarised: what a strap log carries about this transport.
  *
  * WHY. [standardHrHostReceivedLine] is written for EVERY standard-HR sample, which a streaming strap produces once
  * a second. In one 75-minute gym session on 22 Sep 2026 that was 3,009 of the log's 5,704 lines — 52.8% of
@@ -14,7 +14,7 @@ package com.mova.ble
  * — is still written the moment it happens: that is the rare event, and it costs nothing while nothing is wrong.
  * The routine ones are counted and rendered once a window as a line that says how many arrived, over how long, the
  * widest gap between two of them (a stall a reader used to have to find by eye), what was accepted and refused,
- * and what is still pending. Full per-sample detail comes back while the Test Centre's HRV or Connection mode is
+ * and what is still pending.
  * on, which is what those modes are for: gate the per-sample readout behind the domain, leave the rare-event
  * evidence always on (`AGENTS.md`).
  *
@@ -52,7 +52,7 @@ class StandardHrHostReceivedTrace {
      *
      * Twin of Swift `StandardHRHostReceivedTrace.record`.
      */
-    fun record(sample: Sample, detailed: Boolean): List<String> {
+    fun record(sample: Sample): List<String> {
         val lines = ArrayList<String>(2)
         val first = firstSecond
         if (first != null &&
@@ -89,7 +89,7 @@ class StandardHrHostReceivedTrace {
         rejectedRr += sample.rejectedRrRows
         pendingHr = sample.pendingHrRows
         pendingRr = sample.pendingRrRows
-        if (detailed || sample.rejectedHrRows > 0 || sample.rejectedRrRows > 0) {
+        if (sample.rejectedHrRows > 0 || sample.rejectedRrRows > 0) {
             lines.add(
                 standardHrHostReceivedLine(
                     hostUnixSeconds = sample.hostUnixSeconds,

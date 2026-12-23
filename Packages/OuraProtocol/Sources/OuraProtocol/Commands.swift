@@ -61,7 +61,7 @@ public enum OuraCommands {
     public static let notificationMaskDefault: UInt8 = 0x3F
     /// The SetNotification mask the official app sends (`ff`, 08-25 HCI capture). Its only known
     /// difference from `3f` is the two high bits, and whether those are what makes the ring pack ~10
-    /// packets per notification (OURA_PROTOCOL.md s2.3, the 9x drain) is the open A/B. Test Centre only.
+    /// packets per notification (OURA_PROTOCOL.md s2.3, the 9x drain) is the open A/B. Explicit opt-in only.
     public static let notificationMaskFull: UInt8 = 0xFF
 
     /// SetNotification (enable all): `1c 01 <mask>`, `3f` by default. `00`=none, `3f`/`bf`=all. Per
@@ -190,7 +190,7 @@ public enum OuraCommands {
     /// Write a feature's MODE: `2f 03 22 <id> <mode>`. UNVALIDATED on MOVA's own hardware — see
     /// OURA_PROTOCOL.md s7.5: [ext-feat] reports this write bypassing the account gate for
     /// several features on a consumer ring, tested there only with mode=0x01 (automatic); mode=0x00
-    /// ("off") always reverts. Gated to Test Centre / explicit user action only — nothing in
+    /// ("off") always reverts. Gated to explicit user action only — nothing in
     /// `OuraDriver`'s own flow produces this call.
     public static func setFeatureMode(_ feature: UInt8, mode: UInt8) -> OuraCommand {
         OuraCommand(label: "EXPERIMENT_set_feature_\(String(feature, radix: 16))_mode\(mode)",

@@ -86,6 +86,9 @@ struct ScreenScaffold<Content: View, Trailing: View>: View {
         // permits horizontal bounce when content genuinely overflows the width (it does not here, the column
         // is width-capped), so the spurious horizontal rubber-band that caused the sideways drift is gone.
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        // iOS 26: progressive soft edge so scrolled rows fade under the status bar / tab bar instead
+        // of colliding with chrome text; no-op on older iOS.
+        .movaSoftScrollEdgeEffect()
         // #1532 recurrence fix: measure the viewport width via a background GeometryReader so we
         // can hard-cap the scroll content above. Background so it doesn't affect layout; iOS-only.
         .background {
@@ -245,10 +248,32 @@ func relativeAgo(_ epochSeconds: TimeInterval,
     }
 }
 
+/// The small × a dismissible info-card carries in-flow at the trailing edge of its top row — centred
+/// on the header line rather than overlaid in the card's top-right corner (where it collided with
+/// trailing content like the CALIBRATING tier chip). Shared by `DataPendingNote` and Today's callouts
+/// so every card's dismiss affordance sits in the same place; the caller owns what dismiss means
+/// (Today routes it into the Updates inbox so the card stays restorable).
+struct CardDismissButton: View {
+    let action: () -> Void
+    var body: some View {
+        Button { withAnimation(StrandMotion.interactive) { action() } } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(StrandPalette.textTertiary)
+                .padding(8)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Dismiss to Updates")
+    }
+}
+
 struct DataPendingNote: View {
     let title: LocalizedStringKey
     let message: LocalizedStringKey
     var symbol: String = "sparkles"
+    /// Optional in-flow × at the title row's trailing edge. nil renders the original title+body note.
+    var onDismiss: (() -> Void)? = nil
 
     var body: some View {
         StrandCard(padding: 20) {
@@ -266,6 +291,10 @@ struct DataPendingNote: View {
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+                if let onDismiss {
+                    Spacer(minLength: 4)
+                    CardDismissButton(action: onDismiss)
                 }
             }
         }

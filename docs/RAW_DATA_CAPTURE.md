@@ -1,6 +1,6 @@
 # 5/MG raw data capture
 
-**Status:** experimental, user-initiated, hardware-verified on WHOOP 5/MG. The capture path is a
+**Status:** opt-in, user-initiated, hardware-verified on WHOOP 5/MG. The capture path is a
 research/export facility; it does not feed production health or activity scores.
 
 ## What it is for
@@ -47,7 +47,7 @@ offload can still be appended to the session. Duplicate timestamps are discarded
 
 On Android, an active 100 Hz capture temporarily requests the high-throughput GATT connection
 priority. A later historical offload does the same while it repairs an incomplete capture, then returns
-the link to the balanced priority. This bounded lease is independent of the global experimental
+the link to the balanced priority. This bounded lease is independent of the global
 history-speed preference. Apple's CoreBluetooth chooses connection parameters itself and exposes no
 equivalent app-side priority request, so iOS keeps the same capture and repair lifecycle without a
 non-functional transport toggle.

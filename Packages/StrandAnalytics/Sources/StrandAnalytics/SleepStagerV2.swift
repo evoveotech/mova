@@ -3,7 +3,7 @@ import WhoopProtocol
 
 // SleepStagerV2.swift — the DEFAULT sleep-staging recipe. It became the default over the older
 // percentile-band stager `SleepStager` (V1) after a 44-subject cross-subject benchmark; V1 stays available
-// behind the PuffinExperiment flag.
+// behind the PuffinFlags flag.
 //
 // Reimplemented clean from the contributor recipe (external PR #600 — NOT this repo's #600,
 // which is an iOS notification). We took only the

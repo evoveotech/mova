@@ -1,6 +1,6 @@
 # Self-hosted push protocol
 
-This document specifies the wire contract for MOVA's **Experimental**, default-off export to a
+This document specifies the wire contract for MOVA's opt-in, default-off export to a
 user-owned HTTP(S) endpoint. Protocol version **1.0** covers the Android-first client. It is a
 one-way export protocol: the on-device database is authoritative, the receiver acknowledges writes
 and may advertise only which fixed v1 streams it accepts. MOVA never reads health data, commands,

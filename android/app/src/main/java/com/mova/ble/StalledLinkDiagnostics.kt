@@ -90,10 +90,8 @@ internal fun helloDeferredByExplicitBondLine(
  *
  * #1802: when the structural-unreachable case applies AND the unbonded-offload probe is available but not
  * opted in, the line names the one action that exists — the "Try history sync without pairing" toggle in
- * Test Centre. The probe was written for precisely this strap in precisely this state, and its stage 3 is
+ * the diagnostics bundle. Its stage 3 is
  * SET_CLOCK, the thing the structural claim says never runs. Without this hint the diagnostic reads as
- * hopeless when it is not. The probe stays opt-in and self-limiting; this is about discoverability, not
- * about running it automatically.
  */
 internal fun backfillDeferredLine(
     family: String?,
@@ -102,8 +100,6 @@ internal fun backfillDeferredLine(
     explicitBondRequestedThisLink: Boolean,
     deferralsThisLink: Int,
     msSinceConnect: Long,
-    unbondedProbeOptedIn: Boolean = false,
-    unbondedProbeRetired: Boolean = false,
 ): String {
     val since = if (msSinceConnect >= 0L) "${msSinceConnect / 1000}s" else "?"
     // NULL means service discovery has not established the family yet. `connectedFamily` defaults to
@@ -118,27 +114,7 @@ internal fun backfillDeferredLine(
             " cannot open for the rest of it. SET_CLOCK rides the same handshake tail, and an un-clocked" +
             " 5/MG is hardware-known not to persist sensor data to flash (#78 fork) — so there may also" +
             " be nothing banked to offload."
-        // #1802: name the unbonded-offload probe when it is the one action that exists for this state.
-        // The probe's stage 3 is SET_CLOCK — the thing the structural claim above says never runs — and
-        // it is designed for precisely this strap. Without this hint the diagnostic reads as hopeless
-        // when it is not. NOT a recommendation to run it automatically: the probe is opt-in and
-        // self-limiting, and #1804 showed a local teardown can produce a false negative, so the hint
-        // says where the toggle is rather than promising an answer.
-        val probe = when {
-            unbondedProbeOptedIn -> ""  // the probe is on — its own lines say what it found
-            // Reaching this branch PROVES the switch is off: the opted-in case above short-circuits to
-            // an empty hint. So "turn it off and on", which reads as advice to someone whose switch is
-            // on, is the one thing every reader of this sentence cannot do. Turning it ON is the whole
-            // action, and it is the off-to-ON edge `unbondedProbeBudgetRearms` looks for (#2135).
-            unbondedProbeRetired -> " The \"Try history sync without pairing\" experiment has retired" +
-                " for this strap and its switch is off, so turning it ON in Test Centre is what re-arms" +
-                " it (#1804 fixed a false negative that could have latched it, and #2135 made the" +
-                " re-arm clear that latch too)."
-            else -> " The \"Try history sync without pairing\" experiment in Test Centre can test whether" +
-                " the offload works without a bond — its stage 3 is SET_CLOCK, the thing this gate" +
-                " blocks (#1635, #1802)."
-        }
-        base + probe
+        base
     } else {
         ""
     }

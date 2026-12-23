@@ -10,7 +10,7 @@ import AppKit
 #endif
 
 /// The app's key window as an ASPresentationAnchor for ASWebAuthenticationSession. Modeled on
-/// DisplayScreenshot's window lookup. Falls back to a bare anchor (OuraOAuthProvider tolerates it).
+/// Falls back to a bare anchor (OuraOAuthProvider tolerates it).
 @MainActor func ouraPresentationAnchor() -> ASPresentationAnchor {
     #if os(iOS)
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }

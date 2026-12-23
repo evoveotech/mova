@@ -40,7 +40,7 @@ import com.mova.R
 /**
  * A collapsible group that tucks the lower-frequency settings sections behind one tap. It is NOT a
  * section card itself (the cards it wraps keep their own [SettingsSection] chrome). It's a header row
- * plus a default-collapsed reveal, modelled on the Test Centre "Advanced" group. Nothing is removed:
+ * plus a default-collapsed reveal, modelled on the "Advanced" disclosure group. Nothing is removed:
  * collapsed simply means the wrapped sections aren't composed until the row is tapped open. A custom
  * header (not Material's ExposedDropdown / accordion) keeps it on MOVA's near-black instrument look.
  */

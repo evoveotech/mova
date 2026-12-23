@@ -6,7 +6,7 @@ import StrandDesign
 // Lifted out of Settings into its own screen: on iPhone it is a first-class More row (between Test
 // Centre and Settings) and on macOS its own sidebar item, so the strap-battery levers are one tap away
 // instead of buried in the middle of the Settings scroll. The controls, their prefs and their wiring are
-// UNCHANGED — `AppModel.applyPowerSaving()` still reads every value from `PuffinExperiment`, so moving
+// UNCHANGED — `AppModel.applyPowerSaving()` still reads every value from `PuffinFlags`, so moving
 // the surface cannot alter behaviour.
 //
 // The master gates the sub-options: the threshold slider, "Pause HRV capture" and "Low refresh" only
@@ -14,11 +14,11 @@ import StrandDesign
 struct PowerSavingView: View {
     @EnvironmentObject var model: AppModel
 
-    @AppStorage(PuffinExperiment.powerSavingKey) private var powerSavingEnabled = false
-    @AppStorage(PuffinExperiment.powerSavingBatteryPctKey) private var powerSavingPct = 20
+    @AppStorage(PuffinFlags.powerSavingKey) private var powerSavingEnabled = false
+    @AppStorage(PuffinFlags.powerSavingBatteryPctKey) private var powerSavingPct = 20
     /// Stored INVERTED so the default (absent = false) reads as "HRV pause on". The toggle shows `!this`.
-    @AppStorage(PuffinExperiment.pauseHrvDisabledKey) private var pauseHrvDisabled = false
-    @AppStorage(PuffinExperiment.lowRefreshKey) private var lowRefreshEnabled = false
+    @AppStorage(PuffinFlags.pauseHrvDisabledKey) private var pauseHrvDisabled = false
+    @AppStorage(PuffinFlags.lowRefreshKey) private var lowRefreshEnabled = false
 
     var body: some View {
         ScreenScaffold(title: "Power saving",

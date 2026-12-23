@@ -65,7 +65,7 @@ private val CAPABILITIES: List<CapabilityRow> = listOf(
     CapabilityRow(
         "Sleep, recovery & strain history",
         Support.YES, Support.PARTIAL,
-        "The 4.0's history is fully decoded. On a 5/MG, history decoding is experimental: live HR works, " +
+        "The 4.0's history is fully decoded. On a 5/MG, history decoding is still being mapped: live HR works, " +
             "deeper history is still being mapped.",
     ),
     CapabilityRow(

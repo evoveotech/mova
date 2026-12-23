@@ -1348,7 +1348,7 @@ private struct VitalsSection: View {
 
     // #103/queue-11a: SpO₂ candidate nightly means from metricSeries — WHOOP `spo2_candidate_82`, or an
     // Oura owner's ceiling@100 `0x6F` mean (device-conditional, see IntelligenceEngine) — loaded when
-    // the experimental toggle is ON. Empty when the toggle is OFF or no candidate data exists.
+    // the opt-in toggle is ON. Empty when the toggle is OFF or no candidate data exists.
     @State private var spo2CandidateByDay: [String: Double] = [:]
     @State private var hrvOverCountByDay: [String: Double] = [:]   // #1118
 
@@ -1382,7 +1382,7 @@ private struct VitalsSection: View {
                 .foregroundStyle(StrandPalette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .task(id: PuffinExperiment.spo2CandidateDisplayEnabled) {
+        .task(id: PuffinFlags.spo2CandidateDisplayEnabled) {
             // #1118: load the per-night HRV over-count flags (always — no toggle) so the HRV tile can
             // caption an over-counted 4.0 night's reading "unverified". The engine writes "hrv_rr_overcount"
             // (1/0) under the "-mova" computed device ID; `exploreSeries` with source "my-whoop" reads it
@@ -1395,7 +1395,7 @@ private struct VitalsSection: View {
             // generic active-strap sentinel, resolved through `computedReadIds`, so this already covers
             // an Oura ring's own computed id. Empty when the toggle is OFF (the engine writes nothing) or
             // the owner has no in-band reading for its device.
-            guard PuffinExperiment.spo2CandidateDisplayEnabled else {
+            guard PuffinFlags.spo2CandidateDisplayEnabled else {
                 spo2CandidateByDay = [:]
                 return
             }

@@ -1,6 +1,6 @@
 import Foundation
 import CoreLocation
-import StrandAnalytics   // WorkoutsTrace + TestCentre: the GPS-fix line for the Workouts test mode
+import StrandAnalytics
 
 // MARK: - GPS workout recording on Apple (#524)
 //
@@ -518,14 +518,6 @@ final class GpsWorkoutRecorder: NSObject, ObservableObject {
     private var pausedAtMs: Int64?
     private var pausedDurationMs: Int64 = 0
 
-    /// Workouts & GPS test mode (Test Centre): the tagged sink for the `.workouts` GPS-fix lines, wired by
-    /// AppModel to `live.append(log:domain:)`. Default nil (inert). We ALWAYS check `TestCentre.active(.workouts)`
-    /// BEFORE building any line, so the recorder pays nothing when the mode is off. Diagnostic only - it never
-    /// changes the route. `rawFixCount` is the running count of raw fixes seen (accepted + rejected) so the
-    /// line can show the filter's accept rate; reset on `start`.
-    var workoutsLog: ((String) -> Void)?
-    private var rawFixCount = 0
-
     override init() {
         super.init()
         manager.delegate = self
@@ -561,7 +553,6 @@ final class GpsWorkoutRecorder: NSObject, ObservableObject {
         distanceM = 0
         paceSecPerKm = nil
         pointCount = 0
-        rawFixCount = 0
         isRecording = true
 
         switch manager.authorizationStatus {
@@ -662,7 +653,6 @@ final class GpsWorkoutRecorder: NSObject, ObservableObject {
     /// distance/pace. No-op when not recording.
     fileprivate func ingest(_ fixes: [RawFix]) {
         guard isRecording else { return }
-        rawFixCount += fixes.count
         var changed = false
         for fix in fixes {
             if let pt = filter.accept(fix) {
@@ -675,8 +665,6 @@ final class GpsWorkoutRecorder: NSObject, ObservableObject {
                         // Drop the banked prefix instead: that is what this session did before the route
                         // was banked at all, so the worst case is the old behaviour rather than a long
                         // invented one.
-                        workoutsLog?("gps route: dropped the banked prefix, the first fix after restore "
-                                     + "is further from it than running speed allows")
                         track.removeAll()
                         routePoints.removeAll()
                         distanceM = 0
@@ -704,14 +692,6 @@ final class GpsWorkoutRecorder: NSObject, ObservableObject {
             pausedDurationMs: pausedDurationMs
         )
         paceSecPerKm = RouteMath.paceSecPerKm(meters: distanceM, seconds: elapsed)
-        // Workouts & GPS test mode: one GPS-fix-progress line tagged `.workouts` per batch that added a point,
-        // showing raw fixes seen, how many the accuracy/speed filter accepted, and the running distance, so a
-        // route that under-records (weak signal / denied permission) is visible. Zero-cost when off (the gate
-        // is one UserDefaults bool read), and gated on a non-nil sink so non-prod recorders stay silent.
-        if TestCentre.active(.workouts), let workoutsLog {
-            workoutsLog(WorkoutsTrace.gpsLine(rawFixes: rawFixCount, acceptedPoints: pointCount,
-                                              distanceM: distanceM))
-        }
     }
 }
 

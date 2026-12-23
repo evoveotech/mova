@@ -55,13 +55,13 @@ object SleepStageHealer {
         deviceId: String,
         start: Long,
         end: Long,
-        // Experimental staging (Settings → Experimental · Sleep staging). The analytics layer is
+        // V2 staging (Settings → Advanced · Sleep staging). The analytics layer is
         // Context-free, so the flag is threaded in from the Context-aware caller. When true, stage with
         // SleepStagerV2; else V1. This PARAMETER defaults false so existing callers / tests are unaffected
         // — the stored preference the app threads in is default TRUE, so the shipped app gets V2. (V7 3b)
-        useExperimentalSleepV2: Boolean = false,
+        useSleepStagerV2: Boolean = false,
         // Opt-in motion-aware wake refinement (#364 "Proposal 2" follow-up; density gate precedent #345).
-        // Same Context-free threading as [useExperimentalSleepV2]; default false so existing callers/tests
+        // Same Context-free threading as [useSleepStagerV2]; default false so existing callers/tests
         // are unaffected. Runs AFTER whichever stager above just ran and self-gates on the night's OWN
         // observed gravity + step density, so turning it on is a no-op for any night too sparse to trust
         // (e.g. a WHOOP 4.0, which never emits a step sample at all).
@@ -82,7 +82,7 @@ object SleepStageHealer {
         )
         // Only read when the refinement might actually use it — no point paying for it on the (default) off path.
         val steps = if (useMotionAwareWake) repo.stepSamples(deviceId, lo, hi, IntelligenceEngine.STREAM_LIMIT) else emptyList()
-        return restageFromSamples(start, end, grav, hr, rr, resp, useExperimentalSleepV2, steps, useMotionAwareWake)
+        return restageFromSamples(start, end, grav, hr, rr, resp, useSleepStagerV2, steps, useMotionAwareWake)
     }
 
     /**
@@ -113,9 +113,9 @@ object SleepStageHealer {
         hr: List<HrSample>,
         rr: List<RrInterval>,
         resp: List<RespSample>,
-        // Opt-in experimental staging: V2 cardiorespiratory recipe when true, else default V1 (default false
+        // Opt-in V2 staging: V2 cardiorespiratory recipe when true, else default V1 (default false
         // so existing callers / tests stay on V1 — the V1 path is byte-identical). (V7 Pillar 3b)
-        useExperimentalSleepV2: Boolean = false,
+        useSleepStagerV2: Boolean = false,
         // Step stream for the motion-aware wake refinement below. Default empty keeps every existing
         // positional caller/test byte-identical (the refinement is a no-op with no steps either way).
         steps: List<StepSample> = emptyList(),
@@ -125,7 +125,7 @@ object SleepStageHealer {
         useMotionAwareWake: Boolean = false,
     ): String? {
         if (!isDense(grav, start, end)) return null
-        val segs = if (useExperimentalSleepV2) {
+        val segs = if (useSleepStagerV2) {
             SleepStagerV2.stageSession(start = start, end = end, grav = grav, hr = hr, rr = rr, resp = resp)
         } else {
             SleepStager.stageSession(start = start, end = end, grav = grav, hr = hr, rr = rr, resp = resp)
@@ -153,10 +153,10 @@ object SleepStageHealer {
         strapDeviceId: String,
         windowStart: Long,
         windowEnd: Long,
-        // Experimental staging, threaded from IntelligenceEngine (read off SharedPreferences by the
+        // V2 staging, threaded from IntelligenceEngine (read off SharedPreferences by the
         // Context-aware caller). This PARAMETER defaults false so callers/tests that don't pass it are
         // unaffected; the stored preference is default TRUE, so the shipped app gets V2. (3b)
-        useExperimentalSleepV2: Boolean = false,
+        useSleepStagerV2: Boolean = false,
         // Opt-in motion-aware wake refinement (#364 follow-up), threaded the same way. Default false.
         useMotionAwareWake: Boolean = false,
     ): List<SleepSession> {
@@ -171,7 +171,7 @@ object SleepStageHealer {
             // STRAP id (where the sensor streams live), not the computed namespace. Skip when the raw
             // isn't dense yet, or when the result already matches what's stored (steady state — no write).
             val newJSON = restageFromRaw(repo, strapDeviceId, row.effectiveStartTs, row.endTs,
-                useExperimentalSleepV2, useMotionAwareWake) ?: continue
+                useSleepStagerV2, useMotionAwareWake) ?: continue
             if (newJSON == row.stagesJSON) continue
             // Keyed by the IMMUTABLE detected startTs (never effectiveStartTs) so it lands on the right
             // primary-key row; the DAO scopes the write to userEdited = 1.

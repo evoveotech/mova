@@ -237,7 +237,7 @@ async def run(args):
         except Exception as e:
             print(f"bond/session write failed: {e}")
 
-        # EXPERIMENTAL post-hello probes (WHOOP 5 only): try to coax the strap into streaming by
+        # Opt-in post-hello probes (WHOOP 5 only): try to coax the strap into streaming by
         # sending candidate puffin commands. The command numbers are UNVERIFIED guesses (4.0 numbers
         # on the 5.0 transport) — all non-destructive reads/toggles. Off unless --probe.
         if (args.probe or args.history_only or args.commands) and args.model == "whoop5":
@@ -467,7 +467,7 @@ def main():
     p.add_argument("--duration", type=float, help="stop automatically after N seconds")
     p.add_argument("--probe", action="store_true",
                    help="WHOOP 5 only: after CLIENT_HELLO, send candidate puffin commands (realtime "
-                        "toggles + history request) to try to start the biometric stream. Experimental.")
+                        "toggles + history request) to try to start the biometric stream.")
     p.add_argument("--commands", action="store_true",
                    help="after bond/hello, send the read-only GET commands (battery, clock, version, "
                         "ext-battery, data-range, hello) to capture their COMMAND_RESPONSE (type 36) "

@@ -30,7 +30,7 @@ to sync your data to MOVA's hosted backend so it follows you across devices.
 | Offline (default) | All metrics (HR, HRV, sleep, SpO₂, strain, recovery, workouts, lift log, mood check-ins, imported history) | On-device only. Nothing is transmitted. |
 | MOVA account (opt-in) | Email address, display name, credential hash; the synced metric tables above | MOVA-operated backend (PostgreSQL), per-user isolation |
 | AI Coach (optional) | A compact metrics summary + your question, only when you ask | The AI provider *you* configure with your own API key |
-| Self-hosted push (Experimental, off) | Incremental database rows | An HTTPS endpoint **you** own and configure |
+| Self-hosted push (optional, off) | Incremental database rows | An HTTPS endpoint **you** own and configure |
 | Update check (on, opt-out) | A public version number read | No identifier, account, or health data sent |
 
 ## 3. Legal bases (GDPR)

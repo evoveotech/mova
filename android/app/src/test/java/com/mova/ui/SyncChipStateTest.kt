@@ -7,7 +7,7 @@ import org.junit.Test
 /**
  * #245: `SyncChipState.resolve` is the one place the Today top bar's `SyncStatusChip` decides which of
  * the four sync states to show. Mirrors the iOS `SyncChipStateTests` 1:1 — same priority order (backfilling
- * wins over a known last-sync, which wins over the 5/MG experimental fallback), same cold-start `Hidden` case.
+ * wins over a known last-sync, which wins over the 5/MG limited fallback), same cold-start `Hidden` case.
  *
  * Every case pins [NOW] instead of reading the system clock. There used to be a `NOW_LABEL` parameter too,
  * because the sub-minute branch returned a translated word and resolving it needed an attached
@@ -24,7 +24,7 @@ class SyncChipStateTest {
     @Test
     fun backfilling_isSyncingWithChunkCount() {
         val state = SyncChipState.resolve(
-            backfilling = true, chunks = 7, lastSyncAtSec = null, historySyncExperimental = false,
+            backfilling = true, chunks = 7, lastSyncAtSec = null, historySyncLimited = false,
             nowSec = NOW,
         )
         assertEquals(SyncChipState.Syncing(7), state)
@@ -33,25 +33,25 @@ class SyncChipStateTest {
     @Test
     fun lastSyncedAt_isSyncedWithAgeText() {
         val state = SyncChipState.resolve(
-            backfilling = false, chunks = 0, lastSyncAtSec = NOW - 65, historySyncExperimental = false,
+            backfilling = false, chunks = 0, lastSyncAtSec = NOW - 65, historySyncLimited = false,
             nowSec = NOW,
         )
         assertEquals(SyncChipState.Synced("1m"), state)
     }
 
     @Test
-    fun historySyncExperimental_withNoLastSync_isExperimentalLive() {
+    fun historySyncLimited_withNoLastSync_isLimitedLive() {
         val state = SyncChipState.resolve(
-            backfilling = false, chunks = 0, lastSyncAtSec = null, historySyncExperimental = true,
+            backfilling = false, chunks = 0, lastSyncAtSec = null, historySyncLimited = true,
             nowSec = NOW,
         )
-        assertEquals(SyncChipState.ExperimentalLive, state)
+        assertEquals(SyncChipState.LimitedLive, state)
     }
 
     @Test
-    fun coldStart_noBackfillNoSyncNoExperimental_isHidden() {
+    fun coldStart_noBackfillNoSyncNoFlag_isHidden() {
         val state = SyncChipState.resolve(
-            backfilling = false, chunks = 0, lastSyncAtSec = null, historySyncExperimental = false,
+            backfilling = false, chunks = 0, lastSyncAtSec = null, historySyncLimited = false,
             nowSec = NOW,
         )
         assertEquals(SyncChipState.Hidden, state)
@@ -60,19 +60,19 @@ class SyncChipStateTest {
     @Test
     fun backfilling_takesPriorityOverLastSyncedAt() {
         val state = SyncChipState.resolve(
-            backfilling = true, chunks = 2, lastSyncAtSec = NOW - 5, historySyncExperimental = false,
+            backfilling = true, chunks = 2, lastSyncAtSec = NOW - 5, historySyncLimited = false,
             nowSec = NOW,
         )
         assertEquals(SyncChipState.Syncing(2), state)
     }
 
     @Test
-    fun lastSyncedAt_takesPriorityOverHistorySyncExperimental() {
+    fun lastSyncedAt_takesPriorityOverHistorySyncLimited() {
         val state = SyncChipState.resolve(
-            backfilling = false, chunks = 0, lastSyncAtSec = NOW - 5, historySyncExperimental = true,
+            backfilling = false, chunks = 0, lastSyncAtSec = NOW - 5, historySyncLimited = true,
             nowSec = NOW,
         )
-        assertTrue("A known last-sync should win over the experimental fallback", state is SyncChipState.Synced)
+        assertTrue("A known last-sync should win over the limited fallback", state is SyncChipState.Synced)
     }
 
     /**
@@ -84,7 +84,7 @@ class SyncChipStateTest {
     @Test
     fun lastSyncedUnderAMinute_usesSubMinuteToken() {
         val state = SyncChipState.resolve(
-            backfilling = false, chunks = 0, lastSyncAtSec = NOW - 5, historySyncExperimental = false,
+            backfilling = false, chunks = 0, lastSyncAtSec = NOW - 5, historySyncLimited = false,
             nowSec = NOW,
         )
         assertEquals(SyncChipState.Synced("<1m"), state)
@@ -95,7 +95,7 @@ class SyncChipStateTest {
     @Test
     fun backfillingWithBacklog_carriesThePagesFigure() {
         val state = SyncChipState.resolve(
-            backfilling = true, chunks = 3, lastSyncAtSec = null, historySyncExperimental = false,
+            backfilling = true, chunks = 3, lastSyncAtSec = null, historySyncLimited = false,
             nowSec = NOW, pagesBehind = 120,
         )
         assertEquals(SyncChipState.Syncing(3, 120), state)
@@ -110,7 +110,7 @@ class SyncChipStateTest {
     @Test
     fun backfillingWithZeroBacklog_dropsTheDetail() {
         val state = SyncChipState.resolve(
-            backfilling = true, chunks = 3, lastSyncAtSec = null, historySyncExperimental = false,
+            backfilling = true, chunks = 3, lastSyncAtSec = null, historySyncLimited = false,
             nowSec = NOW, pagesBehind = 0,
         )
         assertEquals(SyncChipState.Syncing(3, null), state)
@@ -120,7 +120,7 @@ class SyncChipStateTest {
     @Test
     fun backfillingWithoutASample_isUnchanged() {
         val state = SyncChipState.resolve(
-            backfilling = true, chunks = 3, lastSyncAtSec = null, historySyncExperimental = false,
+            backfilling = true, chunks = 3, lastSyncAtSec = null, historySyncLimited = false,
             nowSec = NOW, pagesBehind = null,
         )
         assertEquals(SyncChipState.Syncing(3, null), state)
@@ -133,7 +133,7 @@ class SyncChipStateTest {
     @Test
     fun notBackfilling_ignoresTheBacklog() {
         val state = SyncChipState.resolve(
-            backfilling = false, chunks = 0, lastSyncAtSec = NOW - 65, historySyncExperimental = false,
+            backfilling = false, chunks = 0, lastSyncAtSec = NOW - 65, historySyncLimited = false,
             nowSec = NOW, pagesBehind = 120,
         )
         assertEquals(SyncChipState.Synced("1m"), state)

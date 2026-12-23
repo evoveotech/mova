@@ -1,13 +1,10 @@
 import Foundation
 
-// UniversalTrace.swift - the lines that ride EVERY Test Centre export, not only in Connection mode.
+// UniversalTrace.swift - the universal diagnostic lines that ride every debug/support export.
 //
 // The dayOwner line (built in the app's IntelligenceEngine) already rides every export tagged `.universal`.
 // This adds the strap CLOCK-DRIFT + firmware-layout picture to that universal block so the RTC cluster
-// (#531 / #767 / #804 / #812) self-diagnoses on every export. Previously the clock-drift summary was only
-// emitted while the Connection test mode was on (BLEManager, gated on TestCentre.active(.connection)), so a
-// Sleep or Battery report from a clock-broken strap never carried the one line that explains the failure.
-// Hoisting it to the universal block means ANY active mode surfaces it.
+// (#531 / #767 / #804 / #812) self-diagnoses on every export.
 //
 // Pure + side-effect-free: no clock read of its own, no I/O. The caller (the export assembler) passes the
 // last strap-reported banked-record window and its own wall-now; this formats one line. No PII (ISO dates,

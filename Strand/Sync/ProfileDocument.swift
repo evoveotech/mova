@@ -34,6 +34,7 @@ struct ProfileFields: Codable, Equatable {
     var hrMaxOverride: Int?
     var hrZoneThresholds: [Int]?
     var stepsManualCoefficient: Double?
+    var dayCycleMode: String?
 }
 
 /// One profile field's value, tagged so the merge can treat strings, numbers and
@@ -58,6 +59,7 @@ extension ProfileFields {
         case "hrMaxOverride": return hrMaxOverride.map(ProfileFieldValue.integer)
         case "hrZoneThresholds": return hrZoneThresholds.map(ProfileFieldValue.integers)
         case "stepsManualCoefficient": return stepsManualCoefficient.map(ProfileFieldValue.number)
+        case "dayCycleMode": return dayCycleMode.map(ProfileFieldValue.text)
         default: return nil
         }
     }
@@ -74,6 +76,7 @@ extension ProfileFields {
         case ("hrMaxOverride", .integer(let v)): hrMaxOverride = v
         case ("hrZoneThresholds", .integers(let v)): hrZoneThresholds = v
         case ("stepsManualCoefficient", .number(let v)): stepsManualCoefficient = v
+        case ("dayCycleMode", .text(let v)): dayCycleMode = v
         default: break
         }
     }
@@ -97,7 +100,7 @@ enum ProfileMerge {
     /// rule is applied identically for every field (§5.1 worked example: weightKg).
     static let fieldKeys = [
         "dateOfBirth", "sex", "weightKg", "heightCm", "waistCm",
-        "hrMaxOverride", "hrZoneThresholds", "stepsManualCoefficient",
+        "hrMaxOverride", "hrZoneThresholds", "stepsManualCoefficient", "dayCycleMode",
     ]
 
     static func merge(local: ProfileDocument, remote: ProfileDocument) -> ProfileDocument {

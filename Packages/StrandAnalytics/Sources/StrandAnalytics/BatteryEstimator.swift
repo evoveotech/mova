@@ -171,9 +171,7 @@ public enum BatteryEstimator {
     /// Side-effect-free diagnostic twin of `estimate`: returns the SAME `Estimate` plus a list of trace
     /// lines describing the full (t, soc) series, the detected charge step(s), the trailing discharge run
     /// start/span/drop, the fitted slope, and which gate (minSpanHours / minDropPct) decided source =
-    /// measured vs rated. The Battery test mode gates this behind TestCentre.active(.battery) and feeds the
-    /// lines to append(log:domain:.battery); when the mode is off it is never called, so there is zero
-    /// cost. Pure: no clock, no I/O, so fixtures stay exact. The Kotlin twin is BatteryEstimator.estimateTrace.
+    /// measured vs rated. Pure: no clock, no I/O, so fixtures stay exact. The Kotlin twin is BatteryEstimator.estimateTrace.
     public static func estimateTrace(samples: [(ts: Int, soc: Double)], ratedHours: Double)
         -> (estimate: Estimate?, trace: [String]) {
         let sorted = samples.sorted { $0.ts < $1.ts }

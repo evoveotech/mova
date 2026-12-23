@@ -40,7 +40,7 @@ import WhoopProtocol
 // exactly as a synthetically-sparse 5.0/MG night would; a real 5.0/MG night — which streams both channels
 // densely — is this refinement's expected beneficiary and clears the gate on its own merits.
 //
-// SAFETY POSTURE. Default-off `Experimental` toggle (`PuffinExperiment.motionAwareWakeEnabled` /
+// SAFETY POSTURE. Default-off toggle (`PuffinFlags.motionAwareWakeEnabled` /
 // `Strand/Screens/SettingsView.swift`), consistent with CLAUDE.md's rule for a derived physiological
 // signal: land it as an opt-in refinement, never the default, until it has more than this one reference
 // night behind it. All thresholds below are NAMED CONSTANTS fixed a-priori from that reference night, not
@@ -120,7 +120,7 @@ public enum WakeMotionRefinement {
     }
 
     /// Toggle-shaped convenience: `enabled = false` is a guaranteed byte-identical passthrough (the
-    /// `PuffinExperiment.motionAwareWakeEnabled` off-path), `enabled = true` runs `refine`.
+    /// `PuffinFlags.motionAwareWakeEnabled` off-path), `enabled = true` runs `refine`.
     public static func apply(_ segments: [StageSegment], grav: [GravitySample], steps: [StepSample],
                              enabled: Bool) -> [StageSegment] {
         enabled ? refine(segments, grav: grav, steps: steps) : segments

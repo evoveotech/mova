@@ -16,7 +16,7 @@ import kotlin.math.roundToInt
 /**
  * Basic coverage for [SleepStagerV2] (V7 Pillar 3b, reimplemented from the recipe), the Android
  * twin of SleepStagerV2Tests.swift — the recipe that stages a normal user's nights, since the stored
- * `experimentalSleepV2` preference is default TRUE (#277 promoted it over V1; #351 extended it to every
+ * `sleepStagerV2` preference is default TRUE (#277 promoted it over V1; #351 extended it to every
  * strap family). Asserts the drop-in CONTRACT — same [SleepStager.stageSession] signature + return shape,
  * segments that tile [start, end] with canonical stage labels — and that the [SleepStageHealer] V1/V2
  * switch actually routes to V2 (its PARAMETER defaults to V1 byte for byte, which is the library contract,
@@ -173,9 +173,9 @@ class SleepStagerV2Test {
 
         val v1 = SleepStageHealer.restageFromSamples(start, end, grav, hr, rr, emptyList())
         val v1Default = SleepStageHealer.restageFromSamples(
-            start, end, grav, hr, rr, emptyList(), useExperimentalSleepV2 = false)
+            start, end, grav, hr, rr, emptyList(), useSleepStagerV2 = false)
         val v2 = SleepStageHealer.restageFromSamples(
-            start, end, grav, hr, rr, emptyList(), useExperimentalSleepV2 = true)
+            start, end, grav, hr, rr, emptyList(), useSleepStagerV2 = true)
 
         assertNotNull("dense raw must stage on both paths", v1)
         assertNotNull(v2)
@@ -187,7 +187,7 @@ class SleepStagerV2Test {
     // ── 7.0.0: the V2 flag drives the NORMAL detected-night staging path ─────────────────────────────────
 
     /**
-     * 7.0.0 regression: the "Experimental sleep staging (V2)" toggle must affect a NORMAL detected
+     * 7.0.0 regression: the "Sleep staging (V2)" toggle must affect a NORMAL detected
      * night — not only the userEdited self-heal restage. With the flag ON, [SleepStager.detectSleep]
      * stages the accepted window with V2 (deep + REM present); with the flag OFF it returns the EXACT V1
      * result, so the byte-identical default (and the frozen-golden tests) is preserved. Android twin of

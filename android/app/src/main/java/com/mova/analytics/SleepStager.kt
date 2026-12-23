@@ -198,15 +198,6 @@ object SleepStager {
      *  bare "asleep". Mirrors Swift `bandVetoRecoverStage`. (band sleep_state veto) */
     const val bandVetoRecoverStage: String = "light"
 
-    /** #1210: a TRACE-ONLY line reporting what the (dormant) band wake-veto WOULD recover on a banded night,
-     *  so a validator gathers the recovered-minutes distribution across real nights without any output change
-     *  (the persisted hypnogram stays the flag-gated, unchanged one). Namespaced `bandVeto(shadow):` and free
-     *  of a `day=` / `t=…s` token so `CaptureAccumulator` never counts it as a captured day. Byte-identical to
-     *  Swift `bandVetoShadowLine`. (band sleep_state veto) */
-    internal fun bandVetoShadowLine(startTs: Long, recoveredMin: Double, rawEff: Double, shadowEff: Double): String =
-        "bandVeto(shadow): startTs=$startTs recoveredMin=${Math.round(recoveredMin)} " +
-            "eff ${Math.round(rawEff * 100)}%->${Math.round(shadowEff * 100)}%"
-
     /** Seconds in a calendar day (for local-hour-of-day arithmetic). */
     const val secondsPerDay: Long = 86_400L
 
@@ -731,24 +722,12 @@ object SleepStager {
         rr: List<RrInterval>,
         resp: List<RespSample>,
         minMinutes: Int = minSleepMin,
-        /**
-         * #1801 follow-up: this path shipped SILENT, and the first field log then showed
-         * `reason=no-motion` with no way to tell whether the spine ran and found nothing or never ran.
-         * Everything it decides is derived from the wearer's own window, so a report is unreadable
-         * without it. Optional, so pure-function callers and tests stay free of a sink.
-         */
-        traceSink: ((String) -> Unit)? = null,
     ): List<DetectedSleep> {
         val hrS = hr.sortedBy { it.ts }
         // ONE sort of the bpm axis, reused for the anchor and for the spread the trace reports.
         val sortedBpm = hrS.map { it.bpm.toDouble() }.sorted()
         val baseline = percentileOfSorted(sortedBpm, hrOnlyAnchorPercentile)
         if (baseline == null) {
-            traceSink?.invoke(SleepStagerTrace.hrOnlyLine(
-                day = day,
-                anchorBpm = null, bandBpm = null, hrP50 = null, hrP90 = null, epochs = 0, runs = 0, mergedRuns = 0,
-                sleepRuns = 0, longestSleepMin = 0, staged = 0, kept = 0, minSleepMin = minMinutes,
-            ))
             return emptyList()
         }
         val rrS = rr.sortedBy { it.ts }
@@ -793,26 +772,6 @@ object SleepStager {
                 )
             )
         }
-        traceSink?.invoke(SleepStagerTrace.hrOnlyLine(
-            day = day,
-            anchorBpm = baseline,
-            bandBpm = baseline * hrOnlyBandMult,
-            // The wearer's own spread. An anchor alone cannot be judged: p10 of 60 means one thing when
-            // the median is 63 and quite another when it is 74, and only the second leaves a night the
-            // band can separate.
-            hrP50 = percentileOfSorted(sortedBpm, 0.50),
-            hrP90 = percentileOfSorted(sortedBpm, 0.90),
-            // The real epoch count, not the sample count: the spine buckets by [hrOnlyEpochS] before it
-            // decides anything, so this is the axis every other number here is measured on.
-            epochs = distinctEpochs(hrS),
-            runs = rawRuns.size,
-            mergedRuns = merged.size,
-            sleepRuns = merged.count { it.stage == "sleep" },
-            longestSleepMin = (longestSleepS / 60L).toInt(),
-            staged = staged,
-            kept = out.size,
-            minSleepMin = minMinutes,
-        ))
         return out
     }
 
@@ -1532,7 +1491,7 @@ object SleepStager {
         // (same accepted windows); only the per-epoch hypnogram differs.
         // THE TWO DEFAULTS DIFFER. This PARAMETER defaults false so pure-function callers and the
         // frozen-golden tests stay byte-identical. The SHIPPED app never takes that default: the live call
-        // site threads the experimentalSleepV2 preference, which is default TRUE (V2 promoted over V1 in
+        // site threads the sleepStagerV2 preference, which is default TRUE (V2 promoted over V1 in
         // #277, extended to every strap family in #351), so a normal user's nights are staged by V2.
         // Mirrors Swift.
         useSleepStagerV2: Boolean = false,
@@ -1542,19 +1501,7 @@ object SleepStager {
         // (byte-identical when unset); the live call site can thread a value derived from the trailing sleep
         // history. Folded into the memo key so a changed band re-keys. Mirrors Swift.
         sleepHRBaseline: Double? = null,
-        // Sleep & Rest test mode (E10): when non-null, each candidate run emits ONE gate verdict line
-        // and the sparse-gravity bridge records its result. Side-effect-only; the returned list is
-        // byte-identical to the untraced call. Default null = no work, byte-identical. Mirrors Swift.
-        traceSink: ((String) -> Unit)? = null,
     ): List<DetectedSleep> {
-        // Test mode ONLY: a requested trace MUST run the live gate ladder so every verdict emits for THIS
-        // night — never a silent memo replay. The trace is side-effect-only (the returned list is
-        // byte-identical to the untraced call), so every real call still memoizes below. Mirrors the
-        // Swift detectSleep traceSink bypass (#707).
-        if (traceSink != null) {
-            return detectSleepUncached(hr, rr, resp, gravity, tzOffsetSeconds, wristOff,
-                bandSleepState, useSleepStagerV2, sleepHRBaseline, traceSink)
-        }
         val key = DetectKey(
             // Fold the three gravity axes SEPARATELY (raw IEEE-754 bits, like StagerCache.fingerprint)
             // rather than quantising the x+y+z SUM: two different postures sharing a component sum must
@@ -1581,7 +1528,7 @@ object SleepStager {
         // serialises another thread's lookup, and a racing duplicate compute just overwrites the entry
         // with an identical value — benign, the function is deterministic.
         val sessions = detectSleepUncached(hr, rr, resp, gravity, tzOffsetSeconds, wristOff,
-            bandSleepState, useSleepStagerV2, sleepHRBaseline, null)
+            bandSleepState, useSleepStagerV2, sleepHRBaseline)
         synchronized(detectCacheLock) { detectCache[key] = copyDetected(sessions) }
         return sessions
     }
@@ -1598,7 +1545,6 @@ object SleepStager {
         bandSleepState: List<Pair<Long, Int>>,
         useSleepStagerV2: Boolean,
         sleepHRBaseline: Double?,
-        traceSink: ((String) -> Unit)?,
     ): List<DetectedSleep> {
         val grav = gravity.sortedBy { it.ts }
         if (grav.size < 2) return emptyList()
@@ -1649,42 +1595,7 @@ object SleepStager {
             runs.filter { it.stage == "sleep" }.map { it.end - it.start }, minSleepS)
         val bridgeEnabled = sparse || fragmentedToNothing
         // Re-stitch sleep runs fragmented by gravity dropouts, before minSleepMin.
-        val runsBeforeBridge = if (traceSink == null) 0 else runs.count { it.stage == "sleep" }
-        val bridged = bridgeSparseSleepTraced(runs, sparse = bridgeEnabled, hr = hrS, baseline = baseline)
-        runs = bridged.first
-        // Sleep & Rest test mode (E10): record the bridge result, so a night rescued from fragmentation
-        // is visible. Emitted whenever the bridge was ENABLED (sparse, or #1937's fragmented-to-nothing
-        // night) and only when tracing.
-        if (traceSink != null && bridgeEnabled) {
-            val runsAfterBridge = runs.count { it.stage == "sleep" }
-            // BOTH gates are reported, always, as their own k=v keys. The line used to hardcode
-            // `sparse=true`, which since #1937 could contradict the `sparse=false` on the summary line
-            // beside it. Emitting both (rather than one "why" naming the winner) keeps the key set
-            // identical on every night, which is what a reader diffing two nights, and any k=v parser,
-            // needs.
-            traceSink(SleepStagerTrace.runLine(-1, 0, 0,
-                if (runsAfterBridge < runsBeforeBridge) SleepStagerTrace.Verdict.KEPT else SleepStagerTrace.Verdict.DROPPED,
-                "sparseBridge", "sparse=$sparse fragmentedToNothing=$fragmentedToNothing " +
-                    "gapMin=$sparseBridgeGapMin runsBefore=$runsBeforeBridge runsAfter=$runsAfterBridge"))
-            // #1657: one line per pair the bridge CONSIDERED, ported from Swift and extended with the
-            // intervening active run's length. No lines at all still means no candidate pair existed;
-            // an activeTooLong line names the bound that blocked one, which is the number a future
-            // reader needs and the old trace could not supply. Android had NONE of this before — the
-            // line that made #1657 diagnosable was iOS-only, so an Android reporter saw runsBefore ==
-            // runsAfter and no reason at all.
-            if (bridged.second.isEmpty()) {
-                traceSink(SleepStagerTrace.runLine(-1, 0, 0, SleepStagerTrace.Verdict.DROPPED,
-                    "sparseBridge",
-                    "no candidate pairs (one sleep run, or fragments split by consecutive active runs)"))
-            }
-            for ((i, a) in bridged.second.withIndex()) {
-                traceSink(SleepStagerTrace.runLine(-1, 0, 0,
-                    if (a.bridged) SleepStagerTrace.Verdict.KEPT else SleepStagerTrace.Verdict.DROPPED,
-                    "sparseBridgePair",
-                    "pair=$i gapMin=${a.gapMin} activeMin=${a.activeMin} activeCapMin=${a.activeCapMin} " +
-                        "hrInSleepBand=${a.hrInSleepBand} reason=${a.reason}"))
-            }
-        }
+        runs = bridgeSparseSleep(runs, sparse = bridgeEnabled, hr = hrS, baseline = baseline)
 
         val sessions = ArrayList<DetectedSleep>()
         // Continuous-sleep chain tracking so a real overnight sleep that runs PAST the daytime-band
@@ -1697,30 +1608,10 @@ object SleepStager {
         val continuationGapS = (nightContinuationGapMin * 60).toLong()
         var chainPrevEnd: Long? = null       // end of the last accepted sleep run
         var chainFromOvernight = false       // did the current contiguous chain begin overnight?
-        // Sleep & Rest test mode (E10): each candidate sleep run emits ONE verdict line naming the gate
-        // that kept or dropped it. The decisions below are byte-identical to the untraced path; the
-        // traceSink calls are the only addition and never alter `sessions`. `runIndex` counts only
-        // sleep-stage runs so the trace numbers match the candidate ordinal.
-        var runIndex = -1
-        // #737 follow-up: counters for the one-line detection summary emitted before `return` (below).
-        // Trace-only — never read back into `sessions`, so the untraced path stays byte-identical. They
-        // make the "slept 8h, app shows 1h" shape legible at a glance: a big detectedSpan with most runs
-        // dropped by the 60-min gate is the fragmentation signature. Mirrors Swift.
-        var sleepRunsSeen = 0
-        var minSleepDrops = 0
-        var firstSleepStart = Long.MAX_VALUE
-        var lastSleepEnd = 0L
         for (p in runs) {
             if (p.stage != "sleep") continue
-            runIndex += 1
-            sleepRunsSeen += 1
-            firstSleepStart = minOf(firstSleepStart, p.start)
-            lastSleepEnd = maxOf(lastSleepEnd, p.end)
             val spanMin = ((p.end - p.start) / 60).toInt()
             if ((p.end - p.start) <= minSleepS) {
-                minSleepDrops += 1
-                traceSink?.invoke(SleepStagerTrace.runLine(runIndex, p.start, p.end,
-                    SleepStagerTrace.Verdict.DROPPED, "minSleepMin", "spanMin=$spanMin minSleepMin=$minSleepMin"))
                 continue
             }
             // H4 physiological in-bed span cap (#547/#531/#509 tail): a single assembled main-sleep run
@@ -1729,13 +1620,9 @@ object SleepStager {
             // over-long block can't be trusted to assert a span at all, and truncating would fabricate a
             // wake time. Checked before staging so the artefact never reaches the aggregate. Mirrors Swift.
             if ((p.end - p.start) > maxMainSleepSpanS) {
-                traceSink?.invoke(SleepStagerTrace.runLine(runIndex, p.start, p.end,
-                    SleepStagerTrace.Verdict.DROPPED, "maxMainSleepSpanS", "spanMin=$spanMin maxMainSleepSpanMin=${maxMainSleepSpanS / 60}"))
                 continue
             }
             if (!confirmSleepWithHR(p, hrS, baseline, grav = grav, sleepHRBaseline = sleepHRBaseline)) {
-                traceSink?.invoke(SleepStagerTrace.runLine(runIndex, p.start, p.end,
-                    SleepStagerTrace.Verdict.DROPPED, "hrConfirm", "hrSleepBaselineMult=$hrSleepBaselineMult baseline=${baseline?.toInt() ?: -1}"))
                 continue
             }
             // Off-wrist backstop (#500), FRACTIONAL rule (design from the #504 analysis):
@@ -1750,8 +1637,6 @@ object SleepStager {
             // chain (the run is simply skipped).
             val offFrac = offWristFraction(p, hrS, wristOff)
             if (offFrac >= maxOffWristSleepFraction) {
-                traceSink?.invoke(SleepStagerTrace.runLine(runIndex, p.start, p.end,
-                    SleepStagerTrace.Verdict.DROPPED, "offWrist", "offWristFrac=${SleepStagerTrace.round2(offFrac)} max=$maxOffWristSleepFraction"))
                 continue
             }
             // Daytime false-sleep guard (#90): a window centered in the local daytime band
@@ -1774,9 +1659,6 @@ object SleepStager {
             else true
             if (isDaytime && !passesMorning && !isNightTail) {
                 val gateName = if (morningWakeEnd != null) "morningStillness" else "daytimeGuard"
-                traceSink?.invoke(SleepStagerTrace.runLine(runIndex, p.start, p.end,
-                    SleepStagerTrace.Verdict.DROPPED, gateName,
-                    "daytime=true restingHR=${resting ?: -1} baseline=${baseline?.toInt() ?: -1} nightTail=false"))
                 continue
             }
             val rawStages = if (useSleepStagerV2) {
@@ -1800,45 +1682,11 @@ object SleepStager {
                     stages = stages, restingHR = resting, avgHRV = avgHrv,
                 )
             )
-            traceSink?.invoke(SleepStagerTrace.runLine(runIndex, p.start, p.end,
-                SleepStagerTrace.Verdict.KEPT, "accepted",
-                "spanMin=$spanMin eff=${SleepStagerTrace.round2(eff)} restingHR=${resting ?: -1} daytime=$isDaytime"))
-            // #1210 shadow: the band wake-veto is dormant (default-off), but its recovered-vs-reverse ratio
-            // can only come from banded nights. When a band stream is present, compute what the veto WOULD
-            // recover and trace it — OUTPUT-NEUTRAL: `stages`/`eff` persisted above are the flag-gated
-            // (unchanged) values and nothing reads `shadowStages`. Guarded on `traceSink`, so it fires ONLY
-            // while a diagnostic is collecting (zero production cost). Retire once the flip (#1210) lands.
-            if (traceSink != null && !bandStateWakeVetoEnabled && bandSleepState.isNotEmpty()) {
-                // cutoffTs = 0 on purpose: the shadow measures the FULL veto potential across EVERY banded
-                // night (history included) to build the validation distribution, independent of whatever
-                // new-nights cutoff the eventual flip uses.
-                val shadowStages = applyBandStateWakeVeto(rawStages, start = p.start, end = p.end,
-                    bandSleepState = bandSleepState, enabled = true, cutoffTs = 0L)
-                val shadowEff = efficiency(start = p.start, end = p.end, stages = shadowStages)
-                val recoveredMin = (shadowEff - eff) * (p.end - p.start).toDouble() / 60.0
-                if (recoveredMin >= 1.0) {
-                    traceSink(bandVetoShadowLine(startTs = p.start, recoveredMin = recoveredMin,
-                        rawEff = eff, shadowEff = shadowEff))
-                }
-            }
             // A run that does NOT continue the chain re-anchors it on this run's onset.
             if (!continuesChain) chainFromOvernight = isOvernightOnset(p.start, tzOffsetSeconds)
             chainPrevEnd = p.end
         }
         sessions.sortBy { it.start }
-        // #737 follow-up: one glanceable line summarising the whole detection pass. A large
-        // detectedSpanMin with most runs droppedMinSleep and a small survivingSpanMin is exactly the
-        // "slept ~8h, only ~1h confirmed" fragmentation the field reports describe. Trace-only. Byte-
-        // identical string to Swift's summary line.
-        if (traceSink != null) {
-            val detectedSpanMin = if (lastSleepEnd > firstSleepStart) ((lastSleepEnd - firstSleepStart) / 60).toInt() else 0
-            val survivingSpanMin = (sessions.sumOf { it.end - it.start } / 60).toInt()
-            traceSink(
-                "sleep-detect summary: sleepRuns=$sleepRunsSeen droppedMinSleep=$minSleepDrops " +
-                    "kept=${sessions.size} detectedSpanMin=$detectedSpanMin survivingSpanMin=$survivingSpanMin " +
-                    "sparse=$sparse grav=${grav.size} hr=${hrS.size}"
-            )
-        }
         return sessions
     }
 
@@ -2986,7 +2834,7 @@ object SleepStager {
      *
      * WHICH HYPNOGRAM THIS EXPLAINS. V1's, always — this is [SleepStager]'s own seam. It used to say it
      * explained "the SAME hypnogram" as the screen, and that has been false since V2 became the
-     * default: the shipped hypnogram is staged by `SleepStagerV2` whenever `experimentalSleepV2` says
+     * default: the shipped hypnogram is staged by `SleepStagerV2` whenever `sleepStagerV2` says
      * so, which is by default. On a 5/MG the two can be far apart, because V1's primary REM gate needs
      * the raw respiratory channel the hardware never emits while V2 recovers respiration regularity
      * from R-R: one field pair reported ~46 min REM here against hours on the screen for the same night
@@ -3298,7 +3146,7 @@ object SleepStager {
 
     /** One 5-min HRV window: its start ts, the sleep stage at its center, the clean-beat count, and the
      *  window RMSSD (null when fewer than 2 clean beats, or when every successive pair straddles a dropped
-     *  beat). Drives both [sessionAvgHRV] and the HRV test-mode trace. */
+     *  beat). Drives both [sessionAvgHRV] and the HRV trace. */
     data class HrvWindow(val startTs: Long, val stage: String, val cleanBeats: Int, val rmssd: Double?)
 
     /**
@@ -3348,7 +3196,7 @@ object SleepStager {
 
     /**
      * Per-5-min-window RMSSD across a session, each window tagged with the sleep stage at its CENTER (from
-     * [stages]) — the SINGLE source [sessionAvgHRV] averages, and the HRV test-mode nightly trace reads.
+     * [stages]) — the SINGLE source [sessionAvgHRV] averages, and the HRV nightly trace reads.
      * Passing `emptyList()` for [stages] tags every window "?" (the plain-average path doesn't need stages).
      *
      * Windows follow the same closed-window rule as [sessionRestingHR]: `[t, t + windowS)` except the final

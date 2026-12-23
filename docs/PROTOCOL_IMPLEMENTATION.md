@@ -53,9 +53,9 @@ checks that both continue to exist.
 | [Advertising name](PROTOCOL_COMMANDS.md#whoop-4) | [WhoopCommand.advertisingNamePayload(_:)](../Strand/BLE/Commands.swift) | [renameStrap](../android/app/src/main/java/com/mova/ble/WhoopBleClient.kt) | WHOOP 4 only; client bytes are bounded |
 | [Haptic preset](PROTOCOL_ALARMS.md#immediate-whoop-4-haptics) | [MaverickHaptics.notificationBuzz(loops:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/HapticPayloads.swift) | [maverickHapticBody](../android/app/src/main/java/com/mova/ble/WhoopBleClient.kt) | Android remaps the common request to the family body |
 | [Wrist and ECG controls](PROTOCOL_ECG.md#commands-and-independent-output-gates) | [Whoop5Ecg.selectWristPayload(_:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Whoop5Ecg.swift), [Whoop5Ecg.togglePayload(on:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Whoop5Ecg.swift) | [Whoop5Ecg.selectWristPayload](../android/app/src/main/java/com/mova/protocol/Whoop5Ecg.kt), [Whoop5Ecg.togglePayload](../android/app/src/main/java/com/mova/protocol/Whoop5Ecg.kt) | MG capability gate is separate from framing |
-| [Feature-flag and device-config probes](PROTOCOL_CONFIGURATION.md#named-configuration-interface) | [FeatureFlagProbe](../Packages/WhoopProtocol/Sources/WhoopProtocol/FeatureFlagProbe.swift), [DeviceConfigReadProbe](../Packages/WhoopProtocol/Sources/WhoopProtocol/DeviceConfigReadProbe.swift) | [FeatureFlagProbe](../android/app/src/main/java/com/mova/protocol/FeatureFlagProbe.kt), [DeviceConfigReadProbe](../android/app/src/main/java/com/mova/protocol/DeviceConfigReadProbe.kt) | Read paths are bounded and namespace-aware |
-| [Reboot probe](PROTOCOL_COMMANDS.md#unsupported-and-cross-version-commands) | [RebootProbeVariant](../Strand/BLE/Commands.swift) | [RebootProbeVariant](../android/app/src/main/java/com/mova/protocol/Enums.kt) | User-initiated candidate set only |
-| [Send allowlist gate](PROTOCOL_COMMANDS.md#compatibility-status) | [send(_:payload:writeType:)](../Strand/BLE/BLEManager.swift), [DeviceConfigWriteGate.admitsSend(opcode:payload:ecgGateOptIn:isMG:broadcastHrOptIn:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/DeviceConfigWriteGate.swift) | [send](../android/app/src/main/java/com/mova/ble/WhoopBleClient.kt), [DeviceConfigWriteGate.admitsSend](../android/app/src/main/java/com/mova/protocol/DeviceConfigWriteGate.kt) | Raw WHOOP 5 sends are checked before framing |
+| [Feature-flag and device-config probes](PROTOCOL_CONFIGURATION.md#named-configuration-interface) | — | — | Removed with the diagnostics/probe subsystem; the protocol notes stay in the linked doc |
+| [Reboot probe](PROTOCOL_COMMANDS.md#unsupported-and-cross-version-commands) | — | — | Removed with the diagnostics/probe subsystem; the protocol notes stay in the linked doc |
+| [Send allowlist gate](PROTOCOL_COMMANDS.md#compatibility-status) | [send(_:payload:writeType:)](../Strand/BLE/BLEManager.swift) | [send](../android/app/src/main/java/com/mova/ble/WhoopBleClient.kt) | Raw WHOOP 5 sends are checked before framing |
 
 ### History
 
@@ -92,9 +92,9 @@ checks that both continue to exist.
 
 | Contract | Swift | Android | Note |
 |---|---|---|---|
-| [Named-key SET/GET 119–121/128](PROTOCOL_CONFIGURATION.md#named-configuration-interface) | [DeviceConfigReadProbe](../Packages/WhoopProtocol/Sources/WhoopProtocol/DeviceConfigReadProbe.swift), [DeviceConfigWriteGate](../Packages/WhoopProtocol/Sources/WhoopProtocol/DeviceConfigWriteGate.swift) | [DeviceConfigReadProbe](../android/app/src/main/java/com/mova/protocol/DeviceConfigReadProbe.kt), [DeviceConfigWriteGate](../android/app/src/main/java/com/mova/protocol/DeviceConfigWriteGate.kt) | Writes require key-aware admission and readback |
-| [Feature-flag enumeration 117/118](PROTOCOL_CONFIGURATION.md#feature-flag-inventory) | [FeatureFlagProbe.parseStart(frame:family:namespace:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/FeatureFlagProbe.swift), [FeatureFlagProbe.parseNext(frame:family:namespace:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/FeatureFlagProbe.swift) | [FeatureFlagProbe.parseStart](../android/app/src/main/java/com/mova/protocol/FeatureFlagProbe.kt), [FeatureFlagProbe.parseNext](../android/app/src/main/java/com/mova/protocol/FeatureFlagProbe.kt) | Cursor walk is bounded |
-| [R22 disable sequence](PROTOCOL_CONFIGURATION.md#r22-version-preferences) | [R22DisableReport](../Packages/WhoopProtocol/Sources/WhoopProtocol/R22Disable.swift), [FeatureFlagWriteGate](../Packages/WhoopProtocol/Sources/WhoopProtocol/R22Disable.swift) | [R22DisableReport](../android/app/src/main/java/com/mova/protocol/R22Disable.kt), [FeatureFlagWriteGate](../android/app/src/main/java/com/mova/protocol/R22Disable.kt) | Clear writes are followed by per-key verification |
+| [Named-key SET/GET 119–121/128](PROTOCOL_CONFIGURATION.md#named-configuration-interface) | — | — | Removed with the diagnostics/probe subsystem; the protocol notes stay in the linked doc |
+| [Feature-flag enumeration 117/118](PROTOCOL_CONFIGURATION.md#feature-flag-inventory) | — | — | Removed with the diagnostics/probe subsystem; the protocol notes stay in the linked doc |
+| [R22 disable sequence](PROTOCOL_CONFIGURATION.md#r22-version-preferences) | — | — | Removed with the diagnostics/probe subsystem; the protocol notes stay in the linked doc |
 | [AFE 61/62](PROTOCOL_CONFIGURATION.md#afe-parameters-6162) | [CommandNumber](../Packages/WhoopProtocol/Sources/WhoopProtocol/Resources/whoop_protocol.json) | [CommandNames](../android/app/src/main/java/com/mova/protocol/Enums.kt) | Decode catalogue only; no sender builder |
 | [Gyro 150/152](PROTOCOL_CONFIGURATION.md#gyro-mode-150152) | — | — | No MOVA sender or decoder is implemented |
 | [Collection policies 153/154](PROTOCOL_CONFIGURATION.md#collection-settings-and-overlapping-controls) | [CommandNumber](../Packages/WhoopProtocol/Sources/WhoopProtocol/Resources/whoop_protocol.json) | [CommandNames](../android/app/src/main/java/com/mova/protocol/Enums.kt) | Named in the decode catalogue; no sender builder |
@@ -117,10 +117,10 @@ checks that both continue to exist.
 
 | Contract | Swift | Android | Note |
 |---|---|---|---|
-| [Reboot 29/32](#whoop-4-reboot-probe-235) | [RebootProbeVariant](../Strand/BLE/Commands.swift) | [RebootProbeVariant](../android/app/src/main/java/com/mova/protocol/Enums.kt) | Candidate frames are user-selected |
-| [Body location 84](#body-location-probe-690) | [BodyLocationProbe.format(frame:cmdOff:isWhoop5:prevPayloadHex:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/BodyLocationProbe.swift) | [formatBodyLocationProbe](../android/app/src/main/java/com/mova/ble/WhoopBleClient.kt) | Read-only formatted response |
-| [Feature flag 761](#feature-flag-enumeration-probe-761-read-only) | [FeatureFlagProbe](../Packages/WhoopProtocol/Sources/WhoopProtocol/FeatureFlagProbe.swift) | [FeatureFlagProbe](../android/app/src/main/java/com/mova/protocol/FeatureFlagProbe.kt) | Enumeration stops on bounds or terminal response |
-| [Device config 103](#device-config-read-probe-103-read-only) | [DeviceConfigReadProbe](../Packages/WhoopProtocol/Sources/WhoopProtocol/DeviceConfigReadProbe.swift) | [DeviceConfigReadProbe](../android/app/src/main/java/com/mova/protocol/DeviceConfigReadProbe.kt) | Read-only namespace probe |
+| [Reboot 29/32](#whoop-4-reboot-probe-235) | — | — | Removed with the diagnostics/probe subsystem; the protocol notes stay in the linked doc |
+| [Body location 84](#body-location-probe-690) | — | — | Removed with the diagnostics/probe subsystem; the protocol notes stay in the linked doc |
+| [Feature flag 761](#feature-flag-enumeration-probe-761-read-only) | — | — | Removed with the diagnostics/probe subsystem; the protocol notes stay in the linked doc |
+| [Device config 103](#device-config-read-probe-103-read-only) | — | — | Removed with the diagnostics/probe subsystem; the protocol notes stay in the linked doc |
 | [Ring backlog 689](#get_data_range-ring-backlog-689-diagnostic-only) | [DataRange.pagesBehind(from:cmdOff:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/DataRange.swift) | [DataRange.pagesBehind](../android/app/src/main/java/com/mova/protocol/DataRange.kt) | Diagnostic estimate, not a stored-record count |
 
 <a id="whoop-4-implementation-boundary"></a>
@@ -500,7 +500,7 @@ establish a feature gate or contradict the later version-bound mapping. See
 
 MOVA sends these only from the gated, hand-run MG ECG probe described in
 [ECG controls](PROTOCOL_ECG.md#commands-and-independent-output-gates) — never automatically, never on a plain WHOOP 5 or WHOOP 4, and only
-behind the Experimental opt-in plus a positively-identified MG. Existing probe implementation and
+behind the Advanced opt-in plus a positively-identified MG. Existing probe implementation and
 older observations must be distinguished from the expanded contract.
 
 On the wire, live IMU control is 106 and BLE UART control is 103; they are distinct
@@ -833,7 +833,6 @@ vendor's aggregation or calibration algorithm. See the
 | `../Packages/WhoopProtocol/Sources/WhoopProtocol/HistoricalMeta.swift` | `classifyHistoricalMeta` (START/END/COMPLETE) |
 | `../Packages/WhoopProtocol/Sources/WhoopProtocol/Resources/whoop_protocol.json` | canonical enums + packet layouts |
 | `../Packages/WhoopProtocol/Sources/WhoopProtocol/Whoop5Ecg.swift` | MG ECG ("Labrador") packet decode + command construction |
-| `../Packages/WhoopProtocol/Sources/WhoopProtocol/Whoop5EcgProbe.swift` | ECG turn-on report + the run-scoped result-code verdicts |
 | `../Strand/BLE/BLEManager.swift` | CoreBluetooth transport, bond, connect lifecycle, backfill orchestration |
 | `../Strand/BLE/Commands.swift` | safe `WhoopCommand` set + outbound frame construction |
 | `../Strand/BLE/FrameRouter.swift` | decode → `LiveState` (UI) |

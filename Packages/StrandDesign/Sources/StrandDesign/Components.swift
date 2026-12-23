@@ -550,9 +550,12 @@ public struct SourceBadge: View {
         // top-aligns — same number, different render. That one is matched to this, not the reverse.
         Text(text).textCase(.uppercase).font(.system(size: 10, weight: .semibold, design: .rounded)).tracking(0.5)
             .padding(.horizontal, 9).frame(height: MovaMetrics.sourceBadgeHeight)
-            .background(tint.opacity(0.16), in: Capsule(style: .continuous))
             .foregroundStyle(tint)
-            .overlay(Capsule(style: .continuous).strokeBorder(tint.opacity(0.34), lineWidth: 1))
+            .movaGlassCapsuleChrome(tint: tint) {
+                Capsule(style: .continuous)
+                    .fill(tint.opacity(0.16))
+                    .overlay(Capsule(style: .continuous).strokeBorder(tint.opacity(0.34), lineWidth: 1))
+            }
     }
 }
 
@@ -723,8 +726,11 @@ public struct ScoreStatePill: View {
                 .foregroundStyle(hue)
         }
         .padding(.horizontal, 10).padding(.vertical, 5)
-        .background(Capsule(style: .continuous).fill(hue.opacity(0.12)))
-        .overlay(Capsule(style: .continuous).stroke(hue.opacity(0.32), lineWidth: 1))
+        .movaGlassCapsuleChrome(tint: hue) {
+            Capsule(style: .continuous)
+                .fill(hue.opacity(0.12))
+                .overlay(Capsule(style: .continuous).stroke(hue.opacity(0.32), lineWidth: 1))
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(text ?? state.label)
     }

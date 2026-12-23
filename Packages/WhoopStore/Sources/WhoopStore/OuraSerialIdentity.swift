@@ -7,11 +7,11 @@ import Foundation
 /// to know which brand a masked id came from to trust it is masked.
 ///
 /// Kept as its OWN type rather than a shared call into `WhoopSerialIdentity`: Oura's serial identity has
-/// its own home (`ExperimentalBrand.oura`'s `idPrefix`, `SourceCoordinator.adoptOuraSerial`) and does not
+/// its own home (`UnlistedBrand.oura`'s `idPrefix`, `SourceCoordinator.adoptOuraSerial`) and does not
 /// share WHOOP's `adoptedId`/`mayAdopt`/`isAlreadyAdopted` machinery — only the LOG-SAFETY shape is
 /// common, not the identity model. Kotlin twin: `OuraSerialIdentity`.
 public enum OuraSerialIdentity {
-    /// The one place the Oura id namespace is spelled, matching `ExperimentalBrand.oura.idPrefix` and
+    /// The one place the Oura id namespace is spelled, matching `UnlistedBrand.oura.idPrefix` and
     /// `DeviceBrandCatalog`'s `"oura"` entry — kept here too so `LiveState.redactPii`'s Oura rule and this
     /// masking function agree on the prefix without importing the brand catalog into a pure package.
     public static let idPrefix = "oura"

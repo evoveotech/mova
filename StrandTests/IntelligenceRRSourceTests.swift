@@ -22,7 +22,7 @@ final class IntelligenceRRSourceTests: XCTestCase {
             "mova.hrvBaselineEpoch", "mova.recoveryBaselineEpoch", UnitPrefs.hrvWindowKey,
             RescoreBackgroundScheduler.owedKey, RescoreBackgroundScheduler.owedTokenKey,
             RescoreBackgroundScheduler.lastPassSecondsKey, DayCycleMode.storageKey,
-            PuffinExperiment.experimentalSleepV2Key, PuffinExperiment.motionAwareWakeKey,
+            PuffinFlags.sleepStagerV2Key, PuffinFlags.motionAwareWakeKey,
         ]
         let saved = keys.map { ($0, defaults.object(forKey: $0)) }
         defer {
@@ -33,8 +33,8 @@ final class IntelligenceRRSourceTests: XCTestCase {
         }
         for key in keys { defaults.removeObject(forKey: key) }
         defaults.set(DayCycleMode.midnight.rawValue, forKey: DayCycleMode.storageKey)
-        defaults.set(true, forKey: PuffinExperiment.experimentalSleepV2Key)
-        defaults.set(false, forKey: PuffinExperiment.motionAwareWakeKey)
+        defaults.set(true, forKey: PuffinFlags.sleepStagerV2Key)
+        defaults.set(false, forKey: PuffinFlags.motionAwareWakeKey)
         try await body()
     }
 
@@ -209,7 +209,7 @@ final class IntelligenceRRSourceTests: XCTestCase {
             repo.adoptActiveDeviceId(active)
             let engine = IntelligenceEngine(repo: repo, profile: ProfileStore(), deviceId: canonical)
             var log: [String] = []
-            engine.diagnosticSink = { line, _ in log.append(line) }
+            engine.diagnosticSink = { line in log.append(line) }
 
             await engine.analyzeRecent(maxDays: 2, force: true)
             let before = try await store.dailyMetrics(deviceId: canonical + "-mova",

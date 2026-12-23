@@ -66,7 +66,6 @@ import com.mova.data.ImportSummary
 import com.mova.data.Metric
 import com.mova.data.PairedDeviceRow
 import com.mova.data.SourceKind
-import com.mova.ble.PuffinExperiment
 import com.mova.ingest.AppleHealthImporter
 import com.mova.ingest.HealthConnectImporter
 import com.mova.ingest.HealthConnectWriter
@@ -113,8 +112,6 @@ fun DataSourcesScreen(vm: AppViewModel) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val live by vm.live.collectAsStateWithLifecycle()
-    val puffinExperiment = remember { PuffinExperiment.from(context) }
-    var strapHrBroadcast by remember { mutableStateOf(puffinExperiment.broadcastHr) }
     val hrBroadcast by vm.hrBroadcast.collectAsStateWithLifecycle()
     val hrBroadcastAdvertising by vm.hrBroadcastAdvertising.collectAsStateWithLifecycle()
     val hrBroadcastSubscribers by vm.hrBroadcastSubscribers.collectAsStateWithLifecycle()
@@ -124,16 +121,6 @@ fun DataSourcesScreen(vm: AppViewModel) {
     val hcLastSync by vm.hcLastSync.collectAsStateWithLifecycle()
     val hcWriteback by vm.hcWriteback.collectAsStateWithLifecycle()
     val hcWbStatus by vm.hcWritebackStatus.collectAsStateWithLifecycle()
-    DisposableEffect(Unit) {
-        val prefs = context.getSharedPreferences(PuffinExperiment.PREFS, Context.MODE_PRIVATE)
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == null || key == PuffinExperiment.KEY_BROADCAST_HR) {
-                strapHrBroadcast = puffinExperiment.broadcastHr
-            }
-        }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }
     var hcReadCategories by remember {
         mutableStateOf(HealthConnectImporter.selectedCategories(context))
     }
@@ -219,12 +206,6 @@ fun DataSourcesScreen(vm: AppViewModel) {
             } else {
                 vm.ble.externalLog("Import ${summary.source} failed: ${summary.message}")
             }
-            // Import & Data Ingest test mode (Test Centre): emit the parser / per-stage / day-delta trace,
-            // tagged IMPORT, iff the mode is on. Gated zero-cost when off (one SharedPreferences bool read).
-            // The numbers are the SAME per-table counts the summary carries (Room upserts are fire-and-forget,
-            // so the persisted count equals the mapped count at this seam); emission changes nothing saved. No
-            // file name, path, or health value is in any line. Twin of the macOS DataSourcesView handlers.
-            emitImportTrace(context, vm, summary)
             refreshCounts()
             busy = false
             Toast.makeText(context, summary.message, Toast.LENGTH_LONG).show()
@@ -917,40 +898,6 @@ fun DataSourcesScreen(vm: AppViewModel) {
                 else -> "Not connected. Open Live to pair." to StrandTone.Critical
             }
             StatePill(title = label, tone = tone, showsDot = true, pulsing = live.connected && !live.bonded)
-            val strapBroadcastTitle = uiString(R.string.raw_diag_broadcast_hr)
-            val strapBroadcastDescription = uiString(R.string.data_sources_band_broadcast_description)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(strapBroadcastTitle, style = MovaType.subhead, color = Palette.textPrimary)
-                    Text(
-                        strapBroadcastDescription,
-                        style = MovaType.footnote,
-                        color = Palette.textTertiary,
-                    )
-                }
-                Switch(
-                    checked = strapHrBroadcast,
-                    onCheckedChange = { enabled ->
-                        strapHrBroadcast = enabled
-                        puffinExperiment.broadcastHr = enabled
-                        vm.ble.setBroadcastHr(enabled)
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Palette.surfaceBase,
-                        checkedTrackColor = Palette.accent,
-                        uncheckedThumbColor = Palette.textSecondary,
-                        uncheckedTrackColor = Palette.surfaceInset,
-                        uncheckedBorderColor = Palette.hairline,
-                    ),
-                    modifier = Modifier.semantics {
-                        contentDescription = strapBroadcastTitle
-                    },
-                )
-            }
         }
         }
 
@@ -1088,80 +1035,4 @@ private fun BackupButton(
         Spacer(Modifier.width(8.dp))
         Text(label, style = MovaType.headline, color = ink)
     }
-}
-
-/**
- * Emit the Import & Data Ingest test-mode trace for a finished import, tagged TestDomain.IMPORT, iff the
- * mode is on. Shared by the Data Sources + Onboarding import flows (both call runImport). Gated zero-cost
- * when off: one SharedPreferences bool read before any line is built. The lines are byte-aligned with the
- * macOS ImportTrace shapes (parser / per-stage / reject / day-delta), built from the ImportSummary the
- * importer already returned. Never a file name, a path, or any health value.
- *
- * HONESTY (the whole point of this mode, tied to the #601/#749/#754 "didn't save" cluster): unlike the
- * Swift store, which returns the summed SQLite changes from each upsert, Room's @Upsert reports no
- * store-write count at this layer. So Android does NOT claim "(all written)" / "(all days persisted)" - it
- * emits rowsIn / daysMapped with rowsOut / daysPersisted marked UNVERIFIED. A line never asserts a save it
- * cannot confirm. REJECTED counts (e.g. skippedSpans - scrubbed/damaged spans, the OPPOSITE of written)
- * are routed through the reject line, never a stage line, matching AppleHealthImport.swift.
- */
-internal fun emitImportTrace(
-    context: android.content.Context,
-    vm: AppViewModel,
-    summary: com.mova.data.ImportSummary,
-) {
-    if (!com.mova.testcentre.TestCentre.from(context).active(com.mova.testcentre.TestDomain.IMPORT)) return
-    if (summary.totalRows <= 0) return   // a failed/empty import already logged its reason above
-    val kind = com.mova.analytics.ImportTrace.kindWire(summary.source)
-    vm.ble.externalLog(
-        com.mova.analytics.ImportTrace.parserVersionLine(kind, importerVersion = 1),
-        com.mova.testcentre.TestDomain.IMPORT,
-    )
-    // Reject keys are NOT writes: they are rows/spans the import dropped (the opposite of "written"), so
-    // they must never become a stage line. skippedSpans is the only one an Android importer emits today.
-    val skippedSpans = summary.counts["skippedSpans"] ?: 0
-    for ((rawKey, count) in summary.counts) {
-        if (rawKey == "skippedSpans") continue   // routed through the reject line below, not as a stage
-        val category = com.mova.analytics.ImportTrace.categoryWire(summary.source, rawKey)
-        // rowsOut is UNVERIFIED on Android (Room reports no store-write count); never claim "(all written)".
-        vm.ble.externalLog(
-            com.mova.analytics.ImportTrace.stageLineUnverified(category, rowsIn = count),
-            com.mova.testcentre.TestDomain.IMPORT,
-        )
-    }
-    // #1617: which metric COLUMNS the file actually carried. rowsOut stays unverified here because Room
-    // reports no write count, but this is known at PARSE time and so is exact on both platforms — and it
-    // separates "the store never got it" from "the export never had it", which the stage lines alone
-    // cannot. Emitted only when the importer produced daily rows.
-    // Emitted generically here for any summary carrying coverage, while the Swift twin emits it inside
-    // WhoopImporter — so a NEW importer that starts filling columnCoverage would produce this line on
-    // Android and silently not on Swift. Give it the Swift twin at the same time.
-    if (summary.columnCoverage.isNotEmpty()) {
-        vm.ble.externalLog(
-            com.mova.analytics.ImportTrace.columnCoverageLine(
-                // The literal, not categoryWire: that function maps RAW TABLE KEYS to wire categories
-                // ("dailyMetric" -> "cycles"), so handing it a category already in wire form only works
-                // through its `else -> rawKey` fallthrough, and would break the day anyone adds a
-                // "cycles" branch. The Swift twin passes the same literal.
-                stage = "cycles",
-                rows = summary.columnCoverageRows,
-                counts = summary.columnCoverage,
-            ),
-            com.mova.testcentre.TestDomain.IMPORT,
-        )
-    }
-    // The reject line mirrors AppleHealthImport.swift: the app map drops nothing further here, so
-    // droppedRows = 0; skippedSpans carries the tolerant-import scrubbed-span count (0 on non-Apple).
-    vm.ble.externalLog(
-        com.mova.analytics.ImportTrace.rejectLine(droppedRows = 0, skippedSpans = skippedSpans),
-        com.mova.testcentre.TestDomain.IMPORT,
-    )
-    // Day delta: pick the source's day-keyed table (Apple -> appleDaily, WHOOP/others -> dailyMetric) so a
-    // real Apple import reports the right day count, and label the stage with the Swift category vocabulary.
-    val dayKey = if (summary.counts.containsKey("appleDaily")) "appleDaily" else "dailyMetric"
-    val days = summary.counts[dayKey] ?: summary.counts["days"] ?: 0
-    val dayCategory = com.mova.analytics.ImportTrace.categoryWire(summary.source, dayKey)
-    vm.ble.externalLog(
-        com.mova.analytics.ImportTrace.dayDeltaLineUnverified(dayCategory, daysMapped = days),
-        com.mova.testcentre.TestDomain.IMPORT,
-    )
 }

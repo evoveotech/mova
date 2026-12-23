@@ -271,7 +271,7 @@ class IntelligenceSleepDetectNoNightTest {
     }
 
     /**
-     * The count that could not be measured. Skin temp only appears in a Test Centre "Night" line, which
+     * The count that could not be measured. Skin temp only appears in a "Night" diagnostics line, which
      * fires when a session EXISTS - so on the nights being triaged, the ones with no sleep at all, its
      * volume was invisible. It rides in the record that carries gravity, so whether it is dense or sparse
      * decides whether its own 21-day anchor scan is anywhere near a cap; nobody could say which.

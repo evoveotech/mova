@@ -154,48 +154,6 @@ final class RecoverySaturationGuardTests: XCTestCase {
                        accuracy: 1e-9, "HRV-above-baseline night must bypass the guard")
     }
 
-    // MARK: - Reporting: trace + driver breakdown surface the would-be easing
-
-    func testTraceReportsWouldBeEasingWithoutChangingTheScore() {
-        let hrvB = baseline(mean: 50, sigma: 6.265)
-        let rhrB = baseline(mean: 55, sigma: 5.0)
-
-        let (satScore, satLines) = RecoveryScorer.recoveryTrace(
-            hrv: 41, rhr: 48, resp: nil,
-            hrvBaseline: hrvB, rhrBaseline: rhrB, respBaseline: nil, sleepPerf: nil)
-        let plain = RecoveryScorer.recovery(
-            hrv: 41, rhr: 48, resp: nil,
-            hrvBaseline: hrvB, rhrBaseline: rhrB, respBaseline: nil, sleepPerf: nil)
-        XCTAssertEqual(satScore, plain)
-
-        // The saturation line fires and reports the counterfactual.
-        let satLine = satLines.first { $0.contains("charge saturation active") }
-        XCTAssertNotNil(satLine, "a firing night must emit the saturation diagnostic")
-        XCTAssertTrue(satLine!.contains("wouldRaiseCharge="), "must report the would-be point delta")
-        XCTAssertTrue(satLine!.contains("wouldEaseHrvZTo="), "must report the would-be eased z")
-        XCTAssertTrue(satLine!.contains("not applied"), "must state the easing was not applied")
-
-        // The reported would-be lift must be real and positive (this fixture: ~18 points).
-        let delta = Double(satLine!.split(separator: " ")
-            .first { $0.hasPrefix("wouldRaiseCharge=") }!
-            .dropFirst("wouldRaiseCharge=".count))!
-        XCTAssertGreaterThan(delta, 15.0)
-        XCTAssertLessThan(delta, 21.0)
-
-        // ...and the HRV TERM in the trace is the RAW z, matching what was actually scored.
-        let hrvZRaw = RecoveryScorer.zScore(41, mean: hrvB.baseline, spread: hrvB.spread)
-        let hrvTerm = satLines.first { $0.hasPrefix("charge term hrv ") }!
-        XCTAssertTrue(hrvTerm.contains("z=\((hrvZRaw * 100).rounded() / 100)"),
-                      "trace HRV term must be the raw scored z, not the eased one: \(hrvTerm)")
-
-        // Real-fatigue night: NO saturation line (guard silent).
-        let (_, fatLines) = RecoveryScorer.recoveryTrace(
-            hrv: 41, rhr: 62, resp: nil,
-            hrvBaseline: hrvB, rhrBaseline: rhrB, respBaseline: nil, sleepPerf: nil)
-        XCTAssertFalse(fatLines.contains { $0.contains("charge saturation") })
-        for l in satLines + fatLines { XCTAssertFalse(l.contains("\u{2014}"), "em-dash in: \(l)") }
-    }
-
     func testChargeDriversHRVPenaltyIsFullAndVerdictNamesSaturationWithoutClaimingEasing() {
         let hrvB = baseline(mean: 50, sigma: 6.265)
         let rhrB = baseline(mean: 55, sigma: 5.0)

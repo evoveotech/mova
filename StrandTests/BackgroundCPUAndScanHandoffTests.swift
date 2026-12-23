@@ -22,7 +22,7 @@ final class BackgroundCPUAndScanHandoffTests: XCTestCase {
         let live = LiveState()
         live.append(log: "Clock correlated: device=100 wall=1782475200")
         live.append(log: "HR notify: 70 bpm, rr=0")
-        live.append(log: "Clock correlated: device=1782475600 wall=1782475601 (after retry 1)", domain: .connection)
+        live.append(log: "Clock correlated: device=1782475600 wall=1782475601 (after retry 1)")
         live.append(log: "Backfill: session started — historical offload requested")
         XCTAssertEqual(live.clockCorrelatedDevice, 1_782_475_600)
         XCTAssertEqual(live.clockCorrelatedDevice, ConnectionReadout.clockCorrelatedDevice(logLines: live.log))

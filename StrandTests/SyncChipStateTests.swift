@@ -3,7 +3,7 @@ import XCTest
 
 /// #245: `SyncChipState.resolve` is the one place the sync status is decided, so a mistake here changes
 /// what every consumer shows. Covers priority order (backfilling wins over a stale last-sync, which wins
-/// over the 5/MG experimental fallback) and the cold-start `.hidden` case.
+/// over the 5/MG limited fallback) and the cold-start `.hidden` case.
 ///
 /// The sole consumer is `DevicesView`'s status card, which wraps `agoText` in "Synced %@ ago" — so every
 /// value the token can take must read correctly with a trailing "ago" (#1472). There is no bare-token
@@ -34,13 +34,13 @@ final class SyncChipStateTests: XCTestCase {
         XCTAssertEqual(SyncChipState.resolve(live: live), .synced(agoText: "<1m"))
     }
 
-    func testHistorySyncExperimental_withNoLastSync_isExperimentalLive() {
+    func testHistorySyncLimited_withNoLastSync_isLimitedLive() {
         let live = LiveState()
-        live.historySyncExperimental = true
-        XCTAssertEqual(SyncChipState.resolve(live: live), .experimentalLive)
+        live.historySyncLimited = true
+        XCTAssertEqual(SyncChipState.resolve(live: live), .limitedLive)
     }
 
-    func testColdStart_noBackfillNoSyncNoExperimental_isHidden() {
+    func testColdStart_noBackfillNoSyncNoLimited_isHidden() {
         let live = LiveState()
         XCTAssertEqual(SyncChipState.resolve(live: live), .hidden)
     }
@@ -53,14 +53,14 @@ final class SyncChipStateTests: XCTestCase {
         XCTAssertEqual(SyncChipState.resolve(live: live), .syncing(chunks: 2, pagesBehind: nil))
     }
 
-    func testLastSyncedAt_takesPriorityOverHistorySyncExperimental() {
+    func testLastSyncedAt_takesPriorityOverHistorySyncLimited() {
         let live = LiveState()
         live.lastSyncedAt = Date().timeIntervalSince1970 - 5
-        live.historySyncExperimental = true
+        live.historySyncLimited = true
         if case .synced = SyncChipState.resolve(live: live) {
             // expected
         } else {
-            XCTFail("A known last-sync should win over the experimental fallback")
+            XCTFail("A known last-sync should win over the limited fallback")
         }
     }
 

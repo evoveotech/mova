@@ -1140,7 +1140,7 @@ struct MetricDetailView: View {
         // different metrics that happen to share a key. Only the WHOOP/Oura partition has a candidate
         // series behind it; without this a Xiaomi Band's Blood Oxygen card would be asking for a strap
         // estimate that is not its own.
-        if metric.key == "spo2", metric.source == "my-whoop", PuffinExperiment.spo2CandidateDisplayEnabled {
+        if metric.key == "spo2", metric.source == "my-whoop", PuffinFlags.spo2CandidateDisplayEnabled {
             let candidateSeries = await repo.exploreSeries(key: "spo2_candidate", source: metric.source)
             if !candidateSeries.isEmpty {
                 // `uniquingKeysWith`, matching the `sourceByDay` build above — NOT

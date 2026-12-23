@@ -33,7 +33,7 @@ import com.mova.location.GpsSession
 import kotlinx.coroutines.Job
 import com.mova.ble.HrBroadcaster
 import com.mova.ble.LiveState
-import com.mova.ble.PuffinExperiment
+import com.mova.ble.PuffinFlags
 import com.mova.ble.WhoopConnectionService
 import com.mova.ble.WhoopModel
 import androidx.health.connect.client.HealthConnectClient
@@ -296,20 +296,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Permanently delete all of a device's recorded data (its registry row is kept). */
     suspend fun deletePairedDeviceData(id: String) {
-        if (com.mova.testcentre.ImuSessionFileStore(getApplication()).deleteDevice(id)) {
-            movaApp.deviceRegistry.deleteDeviceData(id)
-            MovaPrefs.clearAnalyzeWatermark(appContext)
-        }
+        movaApp.deviceRegistry.deleteDeviceData(id)
+        MovaPrefs.clearAnalyzeWatermark(appContext)
     }
 
     /** Permanently forget a device: wipe all its recorded data AND remove its registry entry, so a
      *  duplicate/stale strap disappears from the list entirely (an archived row could otherwise only be
      *  re-activated or data-wiped, never purged — #1193). Twin of Swift `DeviceRegistry.forget`. */
     suspend fun forgetPairedDevice(id: String) {
-        if (com.mova.testcentre.ImuSessionFileStore(getApplication()).deleteDevice(id)) {
-            movaApp.deviceRegistry.forget(id)
-            MovaPrefs.clearAnalyzeWatermark(appContext)
-        }
+        movaApp.deviceRegistry.forget(id)
+        MovaPrefs.clearAnalyzeWatermark(appContext)
     }
 
     /**
@@ -347,7 +343,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         )
 
     /**
-     * A DISCOVERY-ONLY EXPERIMENTAL [com.mova.ble.HuamiHrSource] for the Add-Amazfit/Mi-Band wizard. Runs
+     * A DISCOVERY-ONLY [com.mova.ble.HuamiHrSource] for the Add-Amazfit/Mi-Band wizard. Runs
      * its OWN scan and never connects/persists here — the [SourceCoordinator] owns connection once a Huami
      * device becomes active. The sinks are no-ops; the wizard only reads its `discovered` / `scanning`
      * StateFlows. Mirrors the macOS AddDeviceWizard's throwaway HuamiHRSource(feedsLive: false).
@@ -363,7 +359,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         )
 
     /**
-     * A DISCOVERY-ONLY EXPERIMENTAL [com.mova.ble.OuraLiveSource] for the Add-Oura wizard. Runs its OWN
+     * A DISCOVERY-ONLY [com.mova.ble.OuraLiveSource] for the Add-Oura wizard. Runs its OWN
      * scan (it owns its OWN scanner + GATT, never the WHOOP client) and never persists or feeds live state
      * here - the [SourceCoordinator] owns connection once the ring becomes active. The live sink / persist
      * are no-ops and the auth key is null (discovery has no need to authenticate), so the scanner only ever
@@ -838,7 +834,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * #103: SpO₂ candidate @82 nightly mean per day, loaded from the "spo2_candidate" metricSeries
-     * key (written by IntelligenceEngine when the experimental display toggle is ON). Empty when the
+     * key (written by IntelligenceEngine when the opt-in display toggle is ON). Empty when the
      * toggle is OFF or no candidate data exists — the Blood O₂ tile then behaves exactly as before.
      * Mirrors the iOS HealthView loading `spo2_candidate` from the repository.
      */
@@ -916,10 +912,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // export can answer "what ran when". Idempotent — the stored last-seen version only advances
         // once the transition is recorded, so a background-only launch is caught on the next UI open.
         viewModelScope.launch { recordAppVersionChange() }
-        // #1121: re-arm the opt-in detailed-capture rolling log on launch, so a capture the user started
-        // keeps going across the process being killed (this phone class is not battery-exempt and Android
-        // kills the background BLE overnight — the very window a battery capture needs to span).
-        if (MovaPrefs.detailedCapture(appContext)) ble.setDetailedCapture(true)
         // #78 hole-4: wire the app-foreground salvage probe (see salvageProbeLifecycleCallbacks above).
         movaApp.registerActivityLifecycleCallbacks(salvageProbeLifecycleCallbacks)
         // Resolve the active band's name for the Live screen header (MW-6). Falls back to "WHOOP" in the
@@ -994,7 +986,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     deviceRegistry.adoptSerialIdentity(currentId, serialId)
                 ) {
                     // Prefix only. `serialId` embeds the full serial, which must never reach a shared log.
-                    ble.logIdentity(
+                    ble.externalLog(
                         "WHOOP: adopted stable serial identity (serialPrefix=" +
                             com.mova.data.WhoopSerialIdentity.logSafe(serial) +
                             ") - history re-pointed off the transient pairing id (#1303)",
@@ -1305,69 +1297,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         // report ships proof of what was computed per day. Mirrors the macOS sink wired to
                         // live.append(log:). (Sleep overhaul §2.5.)
                         diag = { line -> ble.externalLog(line) },
-                        // Experimental sleep staging (V2) — read off SharedPreferences here (the analytics
+                        // Sleep staging (V2) — read off SharedPreferences here (the analytics
                         // layer is Context-free) and thread it into the sleep self-heal. The preference is
                         // default TRUE, so this normally passes V2. (V7 3b)
-                        useExperimentalSleepV2 = PuffinExperiment.from(appContext).experimentalSleepV2,
+                        useSleepStagerV2 = PuffinFlags.from(appContext).sleepStagerV2,
                         // Opt-in motion-aware wake refinement (#364 follow-up) — same Context-free threading.
-                        useMotionAwareWake = PuffinExperiment.from(appContext).motionAwareWake,
-                        // Sleep & Rest test mode (Test Centre E5): when the SLEEP domain is on, route the
-                        // per-day sleep gate trace into the SAME shareable strap log, tagged .sleep so it
-                        // lands under the profile in the export. Zero-cost when off: the gate is one
-                        // SharedPreferences bool read here and the sink stays null, so analyzeDay runs its
-                        // byte-identical untraced path. Mirrors the macOS sleepTraceActive wiring.
-                        sleepTraceSink =
-                            if (com.mova.testcentre.TestCentre.from(appContext)
-                                    .active(com.mova.testcentre.TestDomain.SLEEP))
-                                { line -> ble.externalLog(line, com.mova.testcentre.TestDomain.SLEEP) }
-                            else null,
-                        // Recovery (Charge) test mode (Test Centre Group G): when the RECOVERY domain is on,
-                        // route each night's Charge term-breakdown into the .recovery-tagged strap log so a
-                        // "Charge looks wrong" report shows which term moved it (and which was nil). Zero-cost
-                        // when off: one SharedPreferences bool read and the sink stays null, so the Charge
-                        // score path is byte-identical. Mirrors the macOS recoveryTraceActive wiring.
-                        recoveryTraceSink =
-                            if (com.mova.testcentre.TestCentre.from(appContext)
-                                    .active(com.mova.testcentre.TestDomain.RECOVERY))
-                                { line -> ble.externalLog(line, com.mova.testcentre.TestDomain.RECOVERY) }
-                            else null,
-                        // Steps test mode (Test Centre): when the STEPS domain is on, route the per-day 5/MG
-                        // raw-counter trace + the WHOOP-4 calibration trace into the .steps-tagged strap log so
-                        // a "steps look off" report shows the wrap-aware deltas and the calibration state.
-                        // Zero-cost when off: one SharedPreferences bool read and the sink stays null, so the
-                        // steps total path is byte-identical. Mirrors the macOS stepsTraceActive wiring.
-                        stepsTraceSink =
-                            if (com.mova.testcentre.TestCentre.from(appContext)
-                                    .active(com.mova.testcentre.TestDomain.STEPS))
-                                { line -> ble.externalLog(line, com.mova.testcentre.TestDomain.STEPS) }
-                            else null,
-                        // CAPTURE-B universal diagnostic (Test Centre, domain .universal): when ANY test
-                        // mode is on, stamp each scored day's `dayOwner …` line into the .universal-tagged
-                        // strap log so EVERY export self-diagnoses the read-vs-write identity + provenance.
-                        // active(UNIVERSAL) returns true whenever any non-universal mode is on, so the
-                        // universal line rides whatever domain the user enabled. Zero-cost when all off.
-                        universalSink =
-                            if (com.mova.testcentre.TestCentre.from(appContext)
-                                    .active(com.mova.testcentre.TestDomain.UNIVERSAL))
-                                { line -> ble.externalLog(line, com.mova.testcentre.TestDomain.UNIVERSAL) }
-                            else null,
-                        // Workouts & GPS test mode (#975/#2187): when the WORKOUTS domain is on, route each
-                        // analytics-only/backfill decision into the .workouts-tagged strap log. Zero-cost when
-                        // off: one SharedPreferences bool read and the sink stays null, so normal analytics are
-                        // byte-identical. Mirrors macOS.
-                        workoutsTraceSink =
-                            if (com.mova.testcentre.TestCentre.from(appContext)
-                                    .active(com.mova.testcentre.TestDomain.WORKOUTS))
-                                { line -> ble.externalLog(line, com.mova.testcentre.TestDomain.WORKOUTS) }
-                            else null,
-                        // HRV & Autonomic test mode (#141): when on, route the nightly per-window RMSSD (by
-                        // sleep stage) + the whole-night/deep-only/last-SWS summary to the .hrv-tagged strap
-                        // log, so an "HRV reads high vs WHOOP" report shows which stages lift the average.
-                        hrvTraceSink =
-                            if (com.mova.testcentre.TestCentre.from(appContext)
-                                    .active(com.mova.testcentre.TestDomain.HRV))
-                                { line -> ble.externalLog(line, com.mova.testcentre.TestDomain.HRV) }
-                            else null,
+                        useMotionAwareWake = PuffinFlags.from(appContext).motionAwareWake,
                         // #141: nightly HRV over deep-sleep windows only when the user picked WHOOP-style.
                         deepHrvWindow = UnitPrefs.hrvWindow(appContext) == HrvWindow.DEEP_SLEEP,
                         // #103: SpO₂ candidate @82 display toggle — when ON, the engine computes and
@@ -1433,7 +1368,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val on = MovaPrefs.powerSaving(appContext)
         // #533: the SAFE half of #477's connection-priority management shipped fully implemented but
         // DORMANT — nothing ever called this, so refreshConnectionPriority early-returned and EVERY
-        // historical offload ran at the stack default. Behind the experimental toggle it escalates to HIGH
+        // historical offload ran at the stack default. Behind the opt-in toggle it escalates to HIGH
         // for the bounded offload burst (faster backlog drain). The RISKY idle→LOW_POWER half stays at 0
         // (still dormant, #478), and live-HR does not escalate (see WhoopBleClient.escalateForLiveHr) —
         // realtimeArmed covers the overnight capture window, which would otherwise hold HIGH for hours.
@@ -1484,14 +1419,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         applyPowerSaving()
     }
 
-    /** Flip the experimental "Faster history sync" (#533). Persists + applies immediately, so the next
+    /** Flip the "Faster history sync" (#533). Persists + applies immediately, so the next
      *  offload burst uses the new priority without waiting for a reconnect. */
     fun setFastHistorySync(enabled: Boolean) {
         MovaPrefs.setFastHistorySync(appContext, enabled)
         applyPowerSaving()
     }
 
-    /** Flip the experimental LE 2M PHY preference (#533). Persists + pushes it to the client; it applies
+    /** Flip the LE 2M PHY preference (#533). Persists + pushes it to the client; it applies
      *  at the next offload burst, and switching it off releases an already-2M link back to 1M. */
     fun setFastLinkPhy(enabled: Boolean) {
         MovaPrefs.setFastLinkPhy(appContext, enabled)
@@ -1611,17 +1546,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  (#215) — this observer just republishes it to the UI while the ViewModel is alive. */
     private var gpsJob: Job? = null
 
-    /** Emit one Workouts & GPS test-mode line tagged .workouts iff the mode is on. The cheap
-     *  TestCentre.active(WORKOUTS) gate is read here, so nothing is built when the mode is off. The line
-     *  is built lazily by the caller (already a short String, no heavy work). Diagnostic only. */
-    private fun emitWorkoutsTrace(build: () -> String) {
-        if (com.mova.testcentre.TestCentre.from(appContext)
-                .active(com.mova.testcentre.TestDomain.WORKOUTS)
-        ) {
-            ble.externalLog(build(), com.mova.testcentre.TestDomain.WORKOUTS)
-        }
-    }
-
     /** Begin a workout for [sport]; start GPS route tracking when [gpsEnabled]. Single buzz confirms. */
     fun startWorkout(sport: Sport = WorkoutSport.default, gpsEnabled: Boolean = false) {
         if (_activeWorkout.value != null) return
@@ -1629,12 +1553,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val startMs = System.currentTimeMillis()
         _activeWorkout.value = ActiveWorkout(startMs = startMs, sport = sport, gpsEnabled = gpsEnabled)
         buzz(1, HapticPrefs.WORKOUT)
-        // Workouts & GPS test mode (Test Centre): one session-start line tagged .workouts. Zero-cost when off.
-        emitWorkoutsTrace {
-            com.mova.analytics.WorkoutsTrace.sessionLine(
-                event = "start", sportKey = WorkoutEditing.traceSportKey(sport.name), hrSamples = 0,
-            )
-        }
         if (gpsEnabled) {
             // Hand the route to the process-level session and make sure the foreground service is up to
             // collect it — even if the user hasn't opted into background connection, the route must keep
@@ -1771,13 +1689,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         val samples = w.samples
         if (samples.size < 2 && track.size < 2) {
-            // Workouts & GPS test mode: record WHY a session vanished (too short / no track), tagged .workouts.
-            emitWorkoutsTrace {
-                com.mova.analytics.WorkoutsTrace.sessionLine(
-                    event = "discarded", sportKey = WorkoutEditing.traceSportKey(w.sport.name),
-                    hrSamples = samples.size, gpsPoints = if (w.gpsEnabled) track.size else null,
-                )
-            }
             _lastWorkout.value = null
             return
         }
@@ -1788,13 +1699,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // nothing that ever held training data is removed.
         val elapsedSeconds = (endMs - w.startMs) / 1000L
         if (elapsedSeconds < WorkoutEditing.MIN_MANUAL_SPAN_SECONDS) {
-            emitWorkoutsTrace {
-                com.mova.analytics.WorkoutsTrace.sessionLine(
-                    event = "discarded", sportKey = WorkoutEditing.traceSportKey(w.sport.name),
-                    hrSamples = samples.size, durationSec = elapsedSeconds.toInt(),
-                    gpsPoints = if (w.gpsEnabled) track.size else null,
-                )
-            }
             _lastWorkout.value = null
             return
         }
@@ -1833,16 +1737,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             routePolyline = if (track.size >= 2) RouteMath.encode(track) else null,
         )
         _lastWorkout.value = row
-        // Workouts & GPS test mode: one session-end summary tagged .workouts (the lastSessionSummary readout
-        // source) carrying the captured HR window size, the duration, and the accepted GPS point count (the
-        // final track), so the lifecycle of a saved session is visible end to end. Zero-cost when off.
-        emitWorkoutsTrace {
-            com.mova.analytics.WorkoutsTrace.sessionLine(
-                event = "end", sportKey = WorkoutEditing.traceSportKey(w.sport.name), hrSamples = samples.size,
-                durationSec = (activeDurationMs / 1000L).toInt(),
-                gpsPoints = if (w.gpsEnabled) track.size else null,
-            )
-        }
         buzz(2, HapticPrefs.WORKOUT)
         viewModelScope.launch {
             val saved = runCatching { repository.upsertWorkouts(listOf(row)) }.isSuccess
@@ -2063,11 +1957,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // would re-score + persist every night's HRV over the WHOLE night, silently overwriting the
                 // deep-window value (the "deep sleep window changes nothing" bug).
                 deepHrvWindow = UnitPrefs.hrvWindow(appContext) == HrvWindow.DEEP_SLEEP,
-                // Experimental sleep staging (V2) — same flag the 15-min loop reads (default TRUE), so a
+                // Sleep staging (V2) — same flag the 15-min loop reads (default TRUE), so a
                 // manual re-score after an edit stages with the same engine the user chose. (V7 Pillar 3b)
-                useExperimentalSleepV2 = PuffinExperiment.from(appContext).experimentalSleepV2,
+                useSleepStagerV2 = PuffinFlags.from(appContext).sleepStagerV2,
                 // Opt-in motion-aware wake refinement (#364 follow-up) — same flag the 15-min loop reads.
-                useMotionAwareWake = PuffinExperiment.from(appContext).motionAwareWake,
+                useMotionAwareWake = PuffinFlags.from(appContext).motionAwareWake,
                 // #103: SpO₂ candidate @82 display toggle — same flag the 15-min loop reads.
                 spo2CandidateDisplay = MovaPrefs.spo2CandidateDisplay(appContext),
                 effortMethod = MovaPrefs.effortMethod(appContext),
@@ -2119,19 +2013,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // Connect / Apple Health into one richer entry — they sit under different sources so without
             // this they show as two sessions. Dedup runs on the dismissed-filtered set, before the sort.
             val filteredRows = WorkoutEditing.filterDismissed(filled + lifting, markers)
-            // Workouts & GPS test mode: when on, run the dedup twin which returns the BYTE-IDENTICAL kept list
-            // plus a trace line per collapsed cross-source pair, tagged .workouts. Zero-cost when off (the gate
-            // is one SharedPreferences bool read), and the kept list equals dedupCrossSource exactly, so the
-            // workout list the screen shows is unchanged. Mirrors the macOS Repository.workoutRows wiring.
-            val deduped = if (com.mova.testcentre.TestCentre.from(appContext)
-                    .active(com.mova.testcentre.TestDomain.WORKOUTS)
-            ) {
-                val (kept, trace) = WorkoutEditing.dedupCrossSourceTrace(filteredRows)
-                for (line in trace) ble.externalLog(line, com.mova.testcentre.TestDomain.WORKOUTS)
-                kept
-            } else {
-                WorkoutEditing.dedupCrossSource(filteredRows)
-            }
+            val deduped = WorkoutEditing.dedupCrossSource(filteredRows)
             val sorted = deduped.sortedByDescending { it.startTs }
             _workouts.value = sorted
             // Post-workout summary (#517) — opt-in, default OFF. The newest session (by start) drives a
@@ -2400,66 +2282,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  the strap keeps its data and re-advertises after boot; MOVA auto-reconnects. See WhoopBleClient.rebootStrap. */
     fun rebootStrap() = ble.rebootStrap()
 
-    /** Send one WHOOP 4.0 reboot-probe candidate (Test Centre → Connection, 4.0 only). Confirmation-gated
-     *  in DevicesScreen; finds the real 4.0 reboot frame when the production one is ignored (#235). */
-    fun rebootProbe(variant: com.mova.protocol.RebootProbeVariant) = ble.rebootProbe(variant)
-
-    /** #592 opcode probe: read-only GET_EXTENDED_BATTERY_INFO(98) with a full raw-response dump to the
-     *  strap log. Confirmation-gated in DevicesScreen (Test Centre → Connection); settles the disputed
-     *  battery-info opcode (98 vs an APK decompile's 87) from a normal strap-log export. */
-    fun probeExtendedBatteryInfo() = ble.probeExtendedBatteryInfo()
-
-    /** #592 probe result text (null until a reply lands; " waiting" sentinel while in flight). */
-    val extendedBatteryProbe = ble.extendedBatteryProbe
-
-    fun clearExtendedBatteryProbe() = ble.clearExtendedBatteryProbe()
-
-    /** #690: read-only body-location/status probe (0x54). User-initiated, Test-Centre-gated in
-     *  DevicesScreen; decodes revision/location/confidence/status to a diagnostic report + strap log.
-     *  Never changes wear detection, sleep gating, or scoring. */
-    fun probeBodyLocationAndStatus() = ble.probeBodyLocationAndStatus()
-
-    /** #690 probe result text (null until a reply lands; waiting sentinel while in flight). */
-    val bodyLocationProbe = ble.bodyLocationProbe
-
-    fun clearBodyLocationProbe() = ble.clearBodyLocationProbe()
-
-    /** Read-only battery-pack probe (cmd 151) — asks the strap for its pack's charge, serial and BT
-     *  address. User-initiated, Test-Centre-gated in DevicesScreen; the decoded report goes to the
-     *  dialog + strap log only, and feeds no live state. 5/MG only in practice (a 4.0 has no pack
-     *  command), and whether a 5/MG answers at all is the hardware question being asked. */
-    fun probeBatteryPackInfo() = ble.probeBatteryPackInfo()
-
-    /** cmd-151 probe result text (null until a reply lands; waiting sentinel while in flight). */
-    val batteryPackProbe = ble.batteryPackProbe
-
-    /** #2338: the read-only advertising-name probe result, for the Settings strap-name section. */
-    val advertisingNameProbe = ble.advertisingNameProbe
-
-    fun clearBatteryPackProbe() = ble.clearBatteryPackProbe()
-
-    /** #761: READ-ONLY feature-flag ENUMERATION probe (117 then repeated 118) — reads the flag NAMES the
-     *  strap's own firmware knows and writes nothing (no SET_FF_VALUE, no value of any kind).
-     *  User-initiated, Test-Centre-gated in DevicesScreen; the report goes to the dialog + strap log. */
-    fun probeFeatureFlags() = ble.probeFeatureFlags()
-
     /** Stop an offload part-way through (#ABORT). Twin of Swift `AppModel`/`BLEManager.abortBackfill()`. */
     fun abortBackfill() = ble.abortBackfill()
-
-    /** #761 probe report text (null until the walk finishes; waiting sentinel while it runs). */
-    val featureFlagProbe = ble.featureFlagProbe
-
-    fun clearFeatureFlagProbe() = ble.clearFeatureFlagProbe()
-
-    /** #103: READ-ONLY device-config READ probe (GET_DEVICE_CONFIG_VALUE/121 + GET_FF_VALUE/128) — asks
-     *  the strap for a config key's VALUE, the follow-up to #761's key-NAME enumeration. Writes nothing.
-     *  User-initiated, Test-Centre-gated in DevicesScreen; the report goes to the dialog + strap log. */
-    fun probeDeviceConfigValues() = ble.probeDeviceConfigValues()
-
-    /** #103 probe report text (null until the plan finishes; waiting sentinel while it runs). */
-    val deviceConfigProbe = ble.deviceConfigProbe
-
-    fun clearDeviceConfigProbe() = ble.clearDeviceConfigProbe()
 
     /**
      * Flip the "keep connected in the background" preference (driven by Settings). Turning it on
@@ -2515,31 +2339,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setDebugLogging(enabled: Boolean) {
         MovaPrefs.setDebugLogging(appContext, enabled)
         ble.debugLogcat = enabled
-    }
-
-    /** #polar-debug: toggle the Polar strap-identity diagnostic. Read live at connect by the strap source
-     *  (via [SourceCoordinator]); no restart needed. Diagnostic-only — nothing gates behaviour on it. */
-    fun setPolarDebugLogging(enabled: Boolean) {
-        MovaPrefs.setPolarDebugLogging(appContext, enabled)
-    }
-
-    /** #1284 residual 3: toggle EXPERIMENTAL Oura 0x49-onset keying. Read live at persist by the Oura source
-     *  (via [SourceCoordinator]); no restart needed. Off = the shipped end-anchored persist. */
-    fun setOuraOnsetKeying(enabled: Boolean) {
-        MovaPrefs.setOuraOnsetKeying(appContext, enabled)
-    }
-
-    /** Packed-notification A/B: toggle the EXPERIMENTAL `ff` SetNotification mask. Read by the Oura source
-     *  once per connect (via [SourceCoordinator]), so it takes effect at the next connect, not the current one. */
-    fun setOuraNotifyMaskFull(enabled: Boolean) {
-        MovaPrefs.setOuraNotifyMaskFull(appContext, enabled)
-    }
-
-    /** #1121: toggle the opt-in rolling "detailed capture" strap-log file. Persisted so it survives a
-     *  process kill (re-armed in [init] below). */
-    fun setDetailedCapture(enabled: Boolean) {
-        MovaPrefs.setDetailedCapture(appContext, enabled)
-        ble.setDetailedCapture(enabled)
     }
 
     // --- Broadcast heart rate (MOVA acts as a standard BLE HR peripheral; gym kit reads the strap HR) ---

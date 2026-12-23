@@ -40,7 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mova.ble.PuffinExperiment
+import com.mova.ble.PuffinFlags
 
 /**
  * Smart alarm (#207) — Android phone-based wake, with a guaranteed hard-deadline fallback.
@@ -268,9 +268,6 @@ private fun StrapAlarmCard(vm: AppViewModel) {
     val alarmWeekdays by vm.smartAlarmWeekdays.collectAsStateWithLifecycle()
     val alarmDayOverrides by vm.smartAlarmDayOverrides.collectAsStateWithLifecycle()
     val live = vm.live.collectAsStateWithLifecycle().value
-    // The firmware alarm is EXPERIMENTAL on a WHOOP 5/MG: it only arms when Experimental probes are on,
-    // otherwise enabling it silently arms nothing (#111), so the UI says so instead of promising a wake.
-    val protocolProbesOn = PuffinExperiment.from(context).isEnabled
 
     MovaCard(padding = 20.dp, tint = if (smartAlarm) Palette.accent else null) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -284,7 +281,7 @@ private fun StrapAlarmCard(vm: AppViewModel) {
             }
             // Truth-sync (#535): the WHOOP 4.0 alarm payload was captured from the official app and
             // confirmed buzzing on a real 4.0 by the capture author, so the copy no longer calls the
-            // 4.0 path experimental. The 5/MG Experimental-gate branch below is deliberately untouched.
+            // 4.0 path unverified. The 5/MG opt-in-gate branch below is deliberately untouched.
             ToggleRowLocal(
                 label = uiString(R.string.l10n_smart_alarm_screen_wake_me_with_a_strap_buzz_1681ba1d),
                 help = "Arms the strap to buzz at your wake time, even if MOVA is closed. Sends the exact alarm command the official app sends, confirmed buzzing on a real WHOOP 4.0 (wire capture + on-device test, #535). Keep a backup alarm for anything you truly can't miss.",
@@ -316,19 +313,14 @@ private fun StrapAlarmCard(vm: AppViewModel) {
                     onSetOverride = { dow, minutes -> vm.setSmartAlarmDayOverride(dow, minutes) },
                 )
                 RowDividerLocal()
-                if (live.whoop5Detected && !protocolProbesOn) {
-                    Text(
-                        uiString(R.string.l10n_smart_alarm_screen_your_whoop_5_mg_won_t_75029bae),
-                        style = MovaType.footnote, color = Palette.statusWarning,
-                    )
-                } else if (live.whoop5Detected) {
+                if (live.whoop5Detected) {
                     // 5/MG with Protocol probes ON: the rev-4 command arms the strap. One wake was
                     // captured on an MG (#864) and one reported on a 5.0 without a log (#2464);
                     // neither repeated, so the copy simplifies both to "reported" and promises none.
                     // Byte-identical wording to the Swift SmartAlarmView twin.
                     Text(
                         if (live.bonded)
-                            uiString(R.string.smart_alarm_5mg_armed_experimental)
+                            uiString(R.string.smart_alarm_5mg_armed_unverified)
                         else
                             uiString(R.string.smart_alarm_screen_connect_strap_arm_this_s_set),
                         style = MovaType.footnote, color = Palette.textTertiary,

@@ -61,7 +61,7 @@ object OuraCommands {
     const val NOTIFICATION_MASK_DEFAULT = 0x3F
     /** The SetNotification mask the official app sends (`ff`, 08-25 HCI capture). Its only known
      *  difference from `3f` is the two high bits, and whether those are what makes the ring pack ~10
-     *  packets per notification (OURA_PROTOCOL.md s2.3, the 9x drain) is the open A/B. Test Centre only. */
+     *  packets per notification (OURA_PROTOCOL.md s2.3, the 9x drain) is the open A/B. Explicit opt-in only. */
     const val NOTIFICATION_MASK_FULL = 0xFF
 
     /** SetNotification (enable all): `1c 01 <mask>`, `3f` by default. `00`=none, `3f`/`bf`=all. Per

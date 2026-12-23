@@ -2,7 +2,7 @@
 
 ## Scope
 
-MOVA is an offline-first companion for WHOOP straps and (experimentally) Oura
+MOVA is an offline-first companion for WHOOP straps and (gated, in-tree) Oura
 rings. It handles **biometric data** (heart rate, HRV, SpO₂, sleep, skin
 temperature) and speaks directly to radio firmware over BLE. Treat anything
 that could expose user health data, brick a strap, or weaken the clean-room

@@ -48,8 +48,8 @@ class SleepStagerCacheFingerprintTest {
         val moving = gravity(start, duration, flippingAxes = true)
         val hr = heartRate(start, duration)
 
-        val controlA = SleepStager.detectSleep(hr = hr, gravity = still, traceSink = { })
-        val controlB = SleepStager.detectSleep(hr = hr, gravity = moving, traceSink = { })
+        val controlA = SleepStager.detectSleep(hr = hr, gravity = still)
+        val controlB = SleepStager.detectSleep(hr = hr, gravity = moving)
         assertFalse("control A must be a detected still night", controlA.isEmpty())
         assertTrue("control B must be motion, not sleep", controlB.isEmpty())
 

@@ -107,7 +107,7 @@ ANDROID_TODAY_RUNTIME_COPY = {
     "Today", "Yesterday", "day", "days",
     "Session running", "Session ended", "Start session",
     "Guarding — silence means you're on track.", "See the summary of your last session.",
-    "Strap-guided effort session. It only buzzes when you drift off today's band.", "BETA",
+    "Strap-guided effort session. It only buzzes when you drift off today's band.",
     "Building your baseline", "Charge, Effort and Rest become personal after a few nights of wear.",
     "Live now. Your scores are building.", "Charge, Effort and Rest build over your next few nights of wear.",
     "Cards with no value yet show a dash.", "SOLID", "BUILDING", "CALIBRATING",
@@ -255,11 +255,10 @@ class HomeLocalizationTest(unittest.TestCase):
         self.assertIn("text = domainLabel.uppercase()", source)
         self.assertIn(".padding(horizontal = Metrics.space16)", source)
         self.assertIn("minScale = 0.7f", source)
-        self.assertIn("private fun RingNoData(diameter: Dp)", source)
-        self.assertIn("maxLines = 2", source)
-        self.assertIn("overflow = TextOverflow.Clip", source)
+        self.assertIn("private fun PendingScoreSlot(", source)
+        self.assertIn("diameter: Dp", source)
+        self.assertIn("AutoSizeValue(", source)
         self.assertNotIn("Text(domainLabel.uppercase()", source)
-        self.assertNotIn("private fun RingNoData()", source)
 
     def test_android_section_header_trailing_copy_does_not_squeeze_title(self) -> None:
         source = (ROOT / "android/app/src/main/java/com/mova/ui/Components.kt").read_text(encoding="utf-8")

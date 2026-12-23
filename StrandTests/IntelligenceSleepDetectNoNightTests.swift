@@ -223,7 +223,7 @@ final class IntelligenceSleepDetectNoNightTests: XCTestCase {
         XCTAssertLessThan(192_698, StreamReadCap.gravity)
     }
 
-    /// The count that could not be measured. Skin temp only appears in a Test Centre "Night" line, which
+    /// The count that could not be measured. Skin temp only appears in a "Night" diagnostics line, which
     /// fires when a session EXISTS — so on the nights being triaged, the ones with no sleep at all, its
     /// volume was invisible.
     func testTheLineReportsTheSkinSampleCount() {

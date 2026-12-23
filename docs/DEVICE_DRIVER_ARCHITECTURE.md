@@ -8,7 +8,7 @@ Companion to
 brand becomes a **recipe** instead of bespoke code threaded through the coordinator on both platforms.
 
 North star is unchanged: **WHOOP is primary and must never regress.** Everything here is a refactor of
-the already-shipped experimental multi-source tier — same behaviour, less friction to extend.
+the already-shipped unlisted multi-source tier — same behaviour, less friction to extend.
 
 ## The problem: adding a device is bespoke, four times over
 
@@ -19,7 +19,7 @@ optionals** and routes to through a **hand-maintained switch**:
   `ouraSource` (four `var … ?`), a `switch sourceKind { case .ftms / .huami / .oura / default }`, four
   near-identical `startXxxSource(id:)` methods, and a `tearDownNonWhoopSource()` that nils all four.
 - Each new brand therefore touches, **on both platforms**:
-  1. `ExperimentalBrand` — a recognition `case` (name-substring → brand);
+  1. `UnlistedBrand` — a recognition `case` (name-substring → brand);
   2. `SourceKind` — usually a new kind;
   3. a whole new `XxxHRSource` class (~150–450 lines, its own `CBCentralManager`);
   4. `SourceCoordinator` — a new stored optional, a `startXxxSource`, a `switch` arm, a teardown line;
@@ -162,7 +162,7 @@ Per [AGENTS.md](../AGENTS.md), know the coverage before claiming it works:
 
 ## Scope guardrails (unchanged MOVA constraints)
 
-- **Clean-room only.** Recognition stays name-substring (see `ExperimentalBrand`); no decompiled app
+- **Clean-room only.** Recognition stays name-substring (see `UnlistedBrand`); no decompiled app
   code, no vendor firmware, no DRM circumvention. Deep decoders are re-derived, never GPL-copied — see
   `DEVICE_SUPPORT_ROADMAP.md` and `BLE_REVERSE_ENGINEERING.md`.
 - **Offline-first, on-device, anonymous.** No account required, no telemetry. Cloud "import lanes" for
@@ -181,8 +181,8 @@ Per [AGENTS.md](../AGENTS.md), know the coverage before claiming it works:
    an import lane, Phase 3) — so the highest-leverage groundwork was to make *recognising* a brand a
    table row, not to bolt on one more driver. `DeviceBrandCatalog` (`Packages/WhoopStore` +
    `android/…/data`) is now the single source of truth for advertised-name → `{brand, sourceKind,
-   idPrefix, canStreamLiveHR, isExperimentalTier}`. It replaced three duplicated `brandGuess` copies
-   (Swift) + one (Kotlin) and the token list inside `ExperimentalBrand`, which is now a thin typed view
+   idPrefix, canStreamLiveHR, isUnlistedTier}`. It replaced three duplicated `brandGuess` copies
+   (Swift) + one (Kotlin) and the token list inside `UnlistedBrand`, which is now a thin typed view
    over the catalog. Pinned by pure tests on both platforms. **Follow-up:** fold the wizard's
    `DeviceType` → registration mapping (stored brand string, id-prefix, sourceKind) through the catalog
    too — today it still branches on `DeviceType`.
@@ -214,5 +214,5 @@ the result on the PR:
    WHOOP reconnects and resumes — no lingering strap stream, no double connection.
 4. **Idempotence**: re-select the already-active device; confirm nothing churns (no reconnect flap).
 
-If an experimental band (Amazfit/Huami or an Oura ring) is on hand, repeat 2–3 for it to exercise the
+If an unlisted-tier band (Amazfit/Huami or an Oura ring) is on hand, repeat 2–3 for it to exercise the
 `makeSource` Huami/Oura arms; otherwise the standard-strap pass covers the abstraction's hot path.

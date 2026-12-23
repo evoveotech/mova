@@ -87,11 +87,11 @@ class FramingTest {
         assertEquals(wantCrc32, gotCrc32)
     }
 
-    // MARK: - puffinCommandFrame (EXPERIMENTAL WHOOP 5.0/MG)
+    // MARK: - puffinCommandFrame (WHOOP 5.0/MG)
 
     @Test
     fun puffinCommandFrame_roundTripsThroughWhoop5Parse() {
-        // EXPERIMENTAL: a puffin TOGGLE_REALTIME_HR(3) probe, payload [1], seq 7. The CRC16 header +
+        // Opt-in: a puffin TOGGLE_REALTIME_HR(3) probe, payload [1], seq 7. The CRC16 header +
         // CRC32 payload must both verify when parsed as a WHOOP5 frame (parseWhoop5 reports crcOk).
         val frame = Framing.puffinCommandFrame(
             cmd = CommandNumber.TOGGLE_REALTIME_HR.rawValue,

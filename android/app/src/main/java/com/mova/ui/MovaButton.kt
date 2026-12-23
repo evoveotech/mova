@@ -219,7 +219,7 @@ fun MovaButton(
  * The "an export is running" row: spinner plus a short status word, shown under a button that is
  * disabled while its work is in flight.
  *
- * Five call sites across Settings and Test Centre had this block copied verbatim, down to the 18.dp and
+ * Five call sites across the settings surfaces had this block copied verbatim, down to the 18.dp and
  * the 2.dp stroke, so a change to how a busy export reads meant editing it five times and the copies
  * could drift. The update-checker's inline spinner is deliberately NOT folded in here: it is a different
  * size, sits inside its button rather than under it, and says "Checking…".

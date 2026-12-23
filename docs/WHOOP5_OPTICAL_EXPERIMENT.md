@@ -35,7 +35,7 @@ replacement, covering, and pressure transitions out of the steady-state summarie
 Use a normal connected WHOOP 5/MG with its clock synchronized. Do not change R22/config flags during
 this experiment. If deep-history capture is not already working, establish that separately first.
 
-1. In **Settings → Advanced → Experimental · WHOOP 5 / MG**, enable **Record puffin frames to a
+1. In **Settings → Advanced → WHOOP 5 / MG**, enable **Record puffin frames to a
    file**.
 2. Tap **Mark phase… → On wrist · still**. Sit still for 2 minutes.
 3. Tap **On wrist · gentle pressure**. Apply only comfortable, steady pressure to the strap for 2

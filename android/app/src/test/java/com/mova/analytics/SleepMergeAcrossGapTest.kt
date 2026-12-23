@@ -140,12 +140,9 @@ class SleepMergeAcrossGapTest {
         val hr = hr1Hz(evening, evening + 30, 90) + hr1Hz(evening + 30, evening + 38, 60) +
             hr1Hz(60, 360, 52) + hr1Hz(360, 390, 90)
 
-        val lines = ArrayList<String>()
-        val sessions = SleepStager.detectSleep(hr = hr, gravity = grav, traceSink = { lines.add(it) })
+        val sessions = SleepStager.detectSleep(hr = hr, gravity = grav)
 
-        assertEquals("the worn night must be kept.\n" + lines.joinToString("\n"), 1, sessions.size)
+        assertEquals("the worn night must be kept.", 1, sessions.size)
         assertEquals("the night starts after the gap, not before it", at(60), sessions.first().start)
-        assertFalse("the off-wrist backstop must not see a run that spans the gap",
-            lines.any { it.contains("gate=offWrist") })
     }
 }

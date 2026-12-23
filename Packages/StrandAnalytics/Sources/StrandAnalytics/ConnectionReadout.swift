@@ -1,6 +1,6 @@
 import Foundation
 
-// ConnectionReadout.swift - pure values + line formatters for the Connection & Sync test mode.
+// ConnectionReadout.swift - pure values + line formatters for the Connection & Sync diagnostics.
 //
 // ConnectionTrace builds the upfront diagnostic lines the Connection emitters write: the CLOCK-DRIFT
 // summary (the strap-reported banked-record range vs wall clock, with a future-date flag, promoted from
@@ -9,7 +9,7 @@ import Foundation
 // liveReadout ids the in-app panel binds (connectionUptime, reconnectCount, lastOffloadResult).
 //
 // Everything here is pure and side-effect-free (no clock read of its own, no I/O), so a fixture pins the
-// exact lines and the BLE layer simply gates the call behind TestCentre.active(.connection). No PII -
+// exact lines and the BLE layer simply calls it. No PII -
 // counts, durations and ISO dates only. No em-dashes. The Kotlin twin is ConnectionReadout.kt.
 
 public enum ConnectionTrace {
@@ -125,84 +125,13 @@ public enum ConnectionTrace {
     static func signed(_ n: Int) -> String { n >= 0 ? "+\(n)" : "\(n)" }
 }
 
-/// Pure values for the Connection & Sync live-readout panel. Each parses the `.connection`-tagged log
-/// tail the Connection emitters write, so the panel reflects exactly the live link state without the
-/// BLE layer having to expose new published properties. No state, no side effects, no em-dashes. The
-/// Kotlin twin is the ConnectionReadout object in ConnectionReadout.kt.
+/// Pure values for the strap link's clock/link health readouts. No state, no side effects, no
+/// em-dashes. The Kotlin twin is the ConnectionReadout object in ConnectionReadout.kt.
 public enum ConnectionReadout {
-
-    /// Connection uptime for the readout's `connectionUptime` id. The connect emitter writes
-    /// "[connection] connect ... uptimeStart=<unix>" at the instant the link comes up and clears it on
-    /// disconnect, so the most recent connect-or-disconnect line tells us whether we are up and since
-    /// when. `nowUnix` is injected so the readout is testable without a live clock. Returns a short
-    /// human label ("3m 12s" / "not connected").
-    public static func uptimeLabel(taggedTail: [String], nowUnix: Int) -> String {
-        for line in taggedTail.reversed() {
-            if line.contains("connect down") { return "not connected" }
-            if let start = intField(line, key: "uptimeStart=") {
-                let secs = max(0, nowUnix - start)
-                return durationLabel(secs)
-            }
-        }
-        return "not connected"
-    }
-
-    /// Reconnect count for the readout's `reconnectCount` id: the highest `reconnect n=<count>` seen in
-    /// the tail this session (the reconnect-churn emitter increments it on each involuntary reconnect).
-    /// 0 when no reconnect line is present.
-    public static func reconnectCount(taggedTail: [String]) -> Int {
-        var maxN = 0
-        for line in taggedTail where line.contains("reconnect ") {
-            if let n = intField(line, key: "n=") { maxN = max(maxN, n) }
-        }
-        return maxN
-    }
-
-    /// Last offload result for the readout's `lastOffloadResult` id: the most recent "offload result=<...>"
-    /// fragment the offload-progress emitter writes (e.g. "complete rows=42 nights=2", "empty (console
-    /// only)", "idle-timeout after rows=17205", "stalled (idle timeout, rows=0)"). #1466: the last two are
-    /// distinct on purpose — an idle timeout that banked rows is a productive end, and only rows=0 is a
-    /// stall. nil when no offload has finished this session.
-    public static func lastOffloadResult(taggedTail: [String]) -> String? {
-        for line in taggedTail.reversed() {
-            if let r = line.range(of: "offload result=") {
-                let frag = String(line[r.upperBound...]).trimmingCharacters(in: .whitespaces)
-                if !frag.isEmpty { return frag }
-            }
-        }
-        return nil
-    }
-
-    /// Rows drained (persisted) THIS session, for the readout row beside the all-time tally (#990):
-    /// the newest `sessionRows=<n>` running total the per-chunk offload-progress emitter writes, falling
-    /// back to the final `offload result= ... rows=<n>` when the session already summarised. nil when no
-    /// offload has drained anything this session.
-    public static func sessionRows(taggedTail: [String]) -> Int? {
-        for line in taggedTail.reversed() {
-            // A finished session's result line wins (it is the newest line). An "empty (console only)"
-            // result carries no rows= field and honestly means 0, NOT an older session's running total.
-            if line.contains("offload result=") { return intField(line, key: "rows=") ?? 0 }
-            if let n = intField(line, key: "sessionRows=") { return n }
-        }
-        return nil
-    }
-
-    /// #990: parse the Backfiller's session summary ("Backfill: session persisted N rows (...) across
-    /// K night(s).") back into its row count, so the log sink can fold each session into the persisted
-    /// ALL-TIME drained-rows tally. That summary is emitted UNCONDITIONALLY whenever rows landed (the
-    /// #150 win-rate line), so the cumulative counter accrues on every session, not only while the
-    /// Connection test mode is on. nil for any other line.
-    public static func drainedRowsFromSummary(_ line: String) -> Int? {
-        guard let r = line.range(of: "session persisted ") else { return nil }
-        let rest = line[r.upperBound...]
-        let digits = rest.prefix { $0.isNumber }
-        guard !digits.isEmpty, rest.dropFirst(digits.count).hasPrefix(" rows") else { return nil }
-        return Int(digits)
-    }
 
     /// #987: the device-side clock value from the newest "Clock correlated: device=<d> wall=<w>" line
     /// the correlation path logs, or nil when no correlation happened this session. Parsed from the
-    /// UNTAGGED log tail (correlation is not a test-mode emitter), so the caller passes the full log lines.
+    /// UNTAGGED log tail (correlation is not a domain-tagged emitter), so the caller passes the full log lines.
     public static func clockCorrelatedDevice(logLines: [String]) -> Int? {
         for line in logLines.reversed() where line.contains("Clock correlated:") {
             return intField(line, key: "device=")
@@ -240,7 +169,7 @@ public enum ConnectionReadout {
     /// #987: a plain-words warning when the strap RTC reads epoch-era (~1970/71), from EITHER signal we
     /// hold: the correlated device clock or the strap's newest banked-record timestamp. nil when both
     /// look sane (or neither was seen yet - we never fabricate a fault). One string, shown verbatim on
-    /// the Devices / Test Centre connection readout, naming the consequence and the fix.
+    /// the Devices connection readout, naming the consequence and the fix.
     ///
     /// #1818: the remedy is battery-dependent. A flat battery resets the RTC, so on a low strap
     /// "charge it" is real advice. On an ALREADY-charged strap it is not, and the old copy sent users
@@ -266,7 +195,7 @@ public enum ConnectionReadout {
         if let batteryPct, batteryPct >= rtcAlreadyChargedPct {
             return lead
                 + "The strap is already charged, so charging again will not change this. Export a strap "
-                + "log from Test Centre so the clock exchange can be read."
+                + "log from Settings so the clock exchange can be read."
         }
         return lead + "Charge the strap to 100% and reconnect so the clock latches."
     }

@@ -14,7 +14,7 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
- * The data-loading route for the experimental Rhythm visualization. Loads the most recent
+ * The data-loading route for the Rhythm visualization. Loads the most recent
  * banked sleep session, pulls its R-R + gravity samples, windows the night into 5-minute slices,
  * gates each on stillness, and runs the pure [RhythmScreener] engine. Self-gates on consent
  * (handled inside [RhythmScreen]).

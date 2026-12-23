@@ -26,14 +26,14 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * EXPERIMENTAL, ISOLATED live-BLE source for the Huami family — Amazfit / Zepp (incl. Helio ring/band)
+ * ISOLATED live-BLE source for the Huami family — Amazfit / Zepp (incl. Helio ring/band)
  * and Xiaomi Mi Band.
  *
  * Faithful Kotlin twin of Strand/BLE/HuamiHRSource.swift.
  *
- * "EXPERIMENTAL, HELP US TEST": best-effort, clean-room driver built from PUBLICLY DOCUMENTED protocol
+ * BEST-EFFORT: clean-room driver, clean-room driver built from PUBLICLY DOCUMENTED protocol
  * FACTS (open projects document the Huami GATT layout; we reuse only the facts and wrote our own code —
- * no GPL/AGPL code copied). Shipped behind the experimental add-device tier because it can't be
+ * no GPL/AGPL code copied). Shipped behind the unlisted add-device tier because it can't be
  * hardware-verified here. It NEVER fabricates data: if it can't read a real HR it stays at "—".
  *
  * WHOOP-FIRST ISOLATION (identical to [StandardHrSource]): own scan + [BluetoothGatt], never touches
@@ -114,7 +114,7 @@ class HuamiHrSource(
     /**
      * Scan for Huami-family devices. We can't filter by one service (some advertise 0x180D, some the Huami
      * 0xFEE0, some neither), so scan broadly and keep only the ones whose advertised name reads as an
-     * Amazfit / Zepp / Mi Band ([ExperimentalBrand]).
+     * Amazfit / Zepp / Mi Band ([UnlistedBrand]).
      */
     override fun scan() {
         seen.clear()
@@ -219,8 +219,8 @@ class HuamiHrSource(
             val address = device.address ?: return
             val name = result.scanRecord?.deviceName ?: runCatching { device.name }.getOrNull() ?: ""
             // Keep only recognised Amazfit / Zepp / Mi Band devices — a broad scan sees everything nearby.
-            val brand = ExperimentalBrand.recognise(name)
-            if (brand != ExperimentalBrand.AMAZFIT && brand != ExperimentalBrand.MI_BAND) return
+            val brand = UnlistedBrand.recognise(name)
+            if (brand != UnlistedBrand.AMAZFIT && brand != UnlistedBrand.MI_BAND) return
             val firstSight = seen.put(address, device) == null
             if (firstSight) log("Huami: found ${logSafeDeviceName(name)} ($address) rssi ${result.rssi}")
             val dev = DiscoveredDevice(

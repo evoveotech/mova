@@ -48,6 +48,8 @@ class HostedSyncController(context: Context) {
         private set
     var lastErrorCount by mutableStateOf(0)
         private set
+    var profileConfirmed by mutableStateOf<Boolean?>(null)
+        private set
 
     init {
         if (auth.isConfigured) rebuildClient()
@@ -219,7 +221,7 @@ class HostedSyncController(context: Context) {
             // GET → merge → apply → PUT) — same order as the Swift `syncNow`, on
             // its own error boundary so a profile failure can never fail sync.
             runCatching { refreshAccountInfo() }
-            runCatching { ProfileSync.syncOnce(client, ProfileStore.from(appContext)) }
+            profileConfirmed = runCatching { ProfileSync.syncOnce(client, ProfileStore.from(appContext)) }.getOrNull() != null
             val summary = SyncCoordinator(client, cursors, local).syncOnce()
             lastSyncAtMs = System.currentTimeMillis()
             prefs.edit().putLong(KEY_LAST_SYNC, lastSyncAtMs).apply()
@@ -265,6 +267,7 @@ class HostedSyncController(context: Context) {
         lastUploaded = null
         lastPulled = null
         lastErrorCount = 0
+        profileConfirmed = null
         cancelWorker()
     }
 

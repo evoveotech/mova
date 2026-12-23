@@ -57,6 +57,7 @@ final class SourceCoordinator: ObservableObject {
     /// previously invisible). Passed straight into `StandardHRSource`. Defaults to a no-op so existing
     /// call sites (and tests) compile unchanged.
     private let straplog: (String) -> Void
+
     /// Item 27: the learned night band an Oura ring's all-day HR hold stands down for (nil = cold start).
     /// Read at each decision by `OuraLiveSource`; the app layer derives it from the sleep learner.
     private let ouraNightBand: () -> NightStandDown.Band?
@@ -316,10 +317,7 @@ final class SourceCoordinator: ObservableObject {
             log: straplog,   // generic-HR lifecycle → the SAME exported strap log (issue #421)
             // Surface the generic strap's standard Battery Service (0x180F) charge the SAME place the
             // WHOOP strap battery shows (the Live/device status), via the shared LiveState funnel.
-            onBattery: { [live] pct in live.setBattery(Double(pct)) },
-            // #polar-debug: read the toggle live at connect so a Polar strap logs its identified model
-            // (default off; the Test Centre only exposes the toggle when a Polar strap is paired).
-            polarDebug: { UserDefaults.standard.bool(forKey: AppModel.polarDebugLoggingKey) })
+            onBattery: { [live] pct in live.setBattery(Double(pct)) })
     }
 
     /// Build the isolated `FTMSSource` for a gym machine `id`. HR (when the machine reports it) rides the
@@ -331,7 +329,7 @@ final class SourceCoordinator: ObservableObject {
             onBattery: { [live] pct in live.setBattery(Double(pct)) })
     }
 
-    /// Build the EXPERIMENTAL Huami source (Amazfit / Zepp / Mi Band) for `id`. HR (standard 0x180D when
+    /// Build the Huami source (Amazfit / Zepp / Mi Band) for `id`. HR (standard 0x180D when
     /// exposed, else the documented Huami custom characteristic) rides the SAME `LiveState` channel as the
     /// other sources, so the existing live UI + recorder handle it — no new scoring loop, no fabricated
     /// data (the source stays at "—" when it can't read a real HR).
@@ -363,7 +361,7 @@ final class SourceCoordinator: ObservableObject {
         return "[\(s.startTs) -> \(s.endTs)] min=\((s.endTs - s.startTs) / 60) segs=\(segments) json=\(json.utf8.count)"
     }
 
-    /// Build the EXPERIMENTAL Oura source (Oura Ring gen 3/4/5) for `id`, driven by the clean-room
+    /// Build the Oura source (Oura Ring gen 3/4/5) for `id`, driven by the clean-room
     /// `OuraProtocol.OuraDriver`. Decoded raw signals (HR / IBI / HRV / SpO2 / temp / sleep-phase / battery)
     /// ride the SAME `LiveState` + persist channels as the other sources, so MOVA scores the Oura day with
     /// its OWN Charge/Rest exactly like a WHOOP day, while Oura's encrypted readiness/sleep scores are never
@@ -395,51 +393,8 @@ final class SourceCoordinator: ObservableObject {
                 // Oura's SleepNet staging win over MOVA's sparse-motion computed night (#325).
                 Task {
                     guard let store = await storeHandle() else { return }
-                    // #1284 duplicate-generation diagnostic (LOG-ONLY, no behaviour change). The in-source
-                    // `duplicate-gen(#1284)` line compares against a PER-CONNECTION memory list, so it is
-                    // blind to the common case: an overnight with link drops mints the duplicate across
-                    // DIFFERENT connections. Read the day's stored sessions here instead (cross-connection,
-                    // survives an app restart) and log — using the SAME `SleepSessionDedup.isDuplicate` rule
-                    // the heal uses — when this persist duplicates one. `startDelta` is END-ANCHOR DRIFT, NOT
-                    // 0x49 onset jitter: startTs is `end − laidCodes·30 s`, and the 0x49 onset is applied only
-                    // as a one-way PRE-onset clip (OuraLiveSource `sleepStart`), which does not bind when the
-                    // backward lay never reaches it — so every row can be tagged `[0x49-onset]` yet none start
-                    // AT the onset (08-16: 4,206 s startDelta over 21 s of real onset jitter). The two shapes
-                    // say WHICH row is fuller. One compact line per duplicate, to survive the log head-clip;
-                    // this is the corpus the generation-side 0x49-onset keying will be designed against.
-                    let from = session.startTs - 16 * 3600 - 3600
-                    let to = session.endTs + 3600
-                    // UNFILTERED window read: the keying guard MUST see a row already at the candidate's keyed
-                    // startTs (the common same-bucket collision). The dup-gen diagnostic excludes it inline.
-                    let stored = (try? await store.sleepSessions(deviceId: id, from: from, to: to, limit: 64)) ?? []
-                    for e in stored where e.startTs != session.startTs && SleepSessionDedup.isDuplicate(session, e) {
-                        straplog("Oura: dup-gen(#1284) persist \(SourceCoordinator.dupGenShape(session)) duplicates stored \(SourceCoordinator.dupGenShape(e)) startDelta=\(session.startTs - e.startTs)s (end-anchor drift) - cross-connection DB read")
-                    }
-                    if UserDefaults.standard.bool(forKey: AppModel.ouraOnsetKeyingKey) {
-                        // #1284 residual 3 (EXPERIMENTAL): completeness-guarded onset keying — suppress or
-                        // replace a duplicate re-serve BEFORE banking, so the wrong night never shows between
-                        // wake and the next analyze pass. Same collapse rule as the heal (`planBank`); `stored`
-                        // is UNFILTERED so a fuller row at the same keyed PK suppresses this candidate.
-                        let plan = SleepSessionDedup.planBank(candidate: session, existing: stored)
-                        if plan.bank {
-                            // Bank the survivor FIRST, retire the rows it supersedes only after it lands — so a
-                            // failed upsert never leaves the night with NEITHER the candidate nor its (deleted)
-                            // duplicates. On failure the stored rows are kept and the heal reconciles next pass.
-                            do {
-                                try await store.upsertSleepSessions([session], deviceId: id)
-                                for s in plan.supersededStarts {
-                                    _ = try? await store.deleteSleepSession(deviceId: id, startTs: s)
-                                }
-                                straplog("Oura: onset-key(#1284) banked \(SourceCoordinator.dupGenShape(session)) superseded \(plan.supersededStarts.count) stored row(s) - generation keying")
-                            } catch {
-                                straplog("Oura: onset-key(#1284) bank FAILED (\(error.localizedDescription)) - kept \(stored.count) stored row(s); heal will reconcile")
-                            }
-                        } else {
-                            straplog("Oura: onset-key(#1284) suppressed \(SourceCoordinator.dupGenShape(session)) - a stored same-night row is at least as complete")
-                        }
-                    } else {
-                        _ = try? await store.upsertSleepSessions([session], deviceId: id)
-                    }
+                    _ = try? await store.upsertSleepSessions([session], deviceId: id)
+
                 }
             },
             allDayLiveHR: { UserDefaults.standard.bool(forKey: AppModel.ouraAllDayLiveHRKey) },   // item 27
@@ -448,8 +403,6 @@ final class SourceCoordinator: ObservableObject {
             onBattery: { [live] pct in live.setBattery(Double(pct)) },
             onModel: { [registry] model in registry.setModel(id, model: model) },   // #772: correct a name-guessed gen
             onSerial: { [weak self] serial in self?.adoptOuraSerial(currentId: id, serial: serial) },  // #771
-            onsetKeying: { UserDefaults.standard.bool(forKey: AppModel.ouraOnsetKeyingKey) },  // #1284 residual 3
-            notifyMaskFull: { UserDefaults.standard.bool(forKey: AppModel.ouraNotifyMaskFullKey) },  // packed-notification A/B
             adoptIntent: adoptIntent)
         if adoptIntent { straplog("Oura: adopt consent granted - this session may install MOVA's key") }
         ouraSightingSubscription = Self.ouraSightings(source.$linkPhase.eraseToAnyPublisher())
@@ -475,7 +428,7 @@ final class SourceCoordinator: ObservableObject {
     /// return first. Re-checks that this is still the active device, and reconciles ONLY this active row into
     /// the serial id (other past `oura-*` pairings are left untouched — the store method enforces that scope).
     private func adoptOuraSerial(currentId: String, serial: String) {
-        let serialId = "\(ExperimentalBrand.oura.idPrefix)-\(serial)"
+        let serialId = "\(UnlistedBrand.oura.idPrefix)-\(serial)"
         guard currentId != serialId, registry.activeDeviceId == currentId else { return }
         Task { @MainActor [weak self] in
             guard let self, self.registry.activeDeviceId == currentId else { return }

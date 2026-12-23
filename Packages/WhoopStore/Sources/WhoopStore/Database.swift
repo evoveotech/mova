@@ -815,7 +815,7 @@ extension WhoopStore {
             try db.execute(sql: "UPDATE rrInterval SET tsSuspect = 1 WHERE ts > CAST(strftime('%s','now') AS INTEGER)")
         }
         // v36 (#548): drop calibrated SpO₂ from WHOOP registry capabilities. Live MOVA never fills
-        // spo2Pct from the strap (import-only / experimental @82 candidate); advertising `spo2` made
+        // spo2Pct from the strap (import-only / unvalidated @82 candidate); advertising `spo2` made
         // an empty Blood Oxygen tile look broken. Data-only UPDATE — no schema change. Twin of Room
         // MIGRATION_29_30. Decode-time strip in DeviceRegistryStore is the belt; this is the suspenders.
         migrator.registerMigration("v36-whoop-caps-no-spo2") { db in

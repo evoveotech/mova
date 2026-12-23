@@ -10,7 +10,7 @@ import org.junit.Test
  * Pins why the Oura scan callback must NOT gate discovery on the advertised name (ext issue #13).
  *
  * The measured bug: `OuraLiveSource.scanCallback` dropped every result whose name did not recognise as
- * Oura (`ExperimentalBrand.recognise(name) != OURA`). A BONDED ring often stops advertising a local name,
+ * Oura (`UnlistedBrand.recognise(name) != OURA`). A BONDED ring often stops advertising a local name,
  * and Android's `device.name` bond-cache fallback is empty when the bond lives elsewhere, so `name` is
  * `""` — and no brand token is a substring of `""`, so the gate rejected the one ring the user most wanted
  * to reconnect to. It still advertised SERVICE_UUID, so `startScan`'s ScanFilter had already accepted it.
@@ -33,13 +33,13 @@ class OuraNamelessRingDiscoveryTest {
         assertNull("no brand token is a substring of \"\"",
                    DeviceBrandCatalog.specForAdvertisedName(""))
         assertNull("so the old callback gate dropped a nameless bonded ring",
-                   ExperimentalBrand.recognise(""))
+                   UnlistedBrand.recognise(""))
     }
 
     @Test
     fun `a named ring recognises fine, so the bug was specific to the nameless case`() {
-        assertEquals(ExperimentalBrand.OURA, ExperimentalBrand.recognise("Oura Ring 4"))
-        assertEquals(ExperimentalBrand.OURA, ExperimentalBrand.recognise("oura 2h3b2405003655"))
+        assertEquals(UnlistedBrand.OURA, UnlistedBrand.recognise("Oura Ring 4"))
+        assertEquals(UnlistedBrand.OURA, UnlistedBrand.recognise("oura 2h3b2405003655"))
     }
 
     /**

@@ -160,9 +160,12 @@ public enum WidgetTelemetry {
         }
 
         /// One line for the diagnostics header, matching the Android wording so two exports from the
-        /// same household read the same way.
+        /// same household read the same way. An unprovisioned App Group is named first: it is the
+        /// whole answer to "widget shows nothing", and on a sideload the publish path has already
+        /// no-opped by the time this renders.
         public func render() -> String {
-            guard offered > 0 else { return "Widgets:     no publishes this app session" }
+            let groupNote = WidgetSnapshot.groupProvisioned ? "" : " · App Group NOT provisioned"
+            guard offered > 0 else { return "Widgets:     no publishes this app session" + groupNote }
             var parts: [String] = ["\(reloaded) reloaded / \(admitted) admitted / \(offered) offered"]
             if let rate = reloadsPerHour {
                 parts.append(String(format: "%.1f/h", rate))
@@ -173,7 +176,7 @@ public enum WidgetTelemetry {
             let span = steadyEnough
                 ? "over \(mins)m"
                 : "over \(mins)m, steady \(Int(steady / 60))m of 5m"
-            return "Widgets:     " + parts.joined(separator: " · ") + " (\(span))"
+            return "Widgets:     " + parts.joined(separator: " · ") + " (\(span))" + groupNote
         }
     }
 }

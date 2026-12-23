@@ -189,14 +189,13 @@ private fun LiveSessionBody(
             .padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Header — title + BETA pill (the contract labels the feature BETA at every surface).
+        // Header — title.
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(uiString(R.string.l10n_live_session_screen_live_session_73c925a5), style = MovaType.title1, color = Palette.textPrimary)
-            StatePill("BETA", tone = StrandTone.Accent, showsDot = false)
         }
 
         Spacer(Modifier.weight(1f))
@@ -417,7 +416,7 @@ private fun LiveSessionSummary(
                 Overline("Live Session", color = teal)
                 Text(uiString(R.string.l10n_live_session_screen_session_summary_f9418e16), style = MovaType.title1, color = Palette.textPrimary)
             }
-            StatePill("BETA", tone = StrandTone.Accent, showsDot = false)
+
         }
 
         // The stale auto-end declares itself — an unexplained early end would read as a bug.

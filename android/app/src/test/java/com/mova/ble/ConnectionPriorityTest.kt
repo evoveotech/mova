@@ -16,13 +16,6 @@ import org.junit.Test
  */
 class ConnectionPriorityTest {
 
-    @Test fun rawCapturePriorityIsBoundedToCaptureAndRepairTraffic() {
-        assertTrue(WhoopBleClient.rawCaptureHighPriority(captureActive = true, backfilling = false, needsRepair = false))
-        assertTrue(WhoopBleClient.rawCaptureHighPriority(captureActive = false, backfilling = true, needsRepair = true))
-        assertFalse(WhoopBleClient.rawCaptureHighPriority(captureActive = false, backfilling = false, needsRepair = true))
-        assertFalse(WhoopBleClient.rawCaptureHighPriority(captureActive = false, backfilling = true, needsRepair = false))
-    }
-
     @Test fun activeWorkIsAlwaysHigh() {
         // offload OR live-HR → HIGH, and the idle throttle can't override active work
         assertEquals(
@@ -156,7 +149,7 @@ class ConnectionPriorityTest {
         assertEquals(base, WhoopBleClient.offloadIntervalMsFor(base, low, batteryPct = 3, charging = false, thresholdPct = 0))
     }
 
-    // #battery: a 5/MG whose history offload is known-empty (experimental on 5.0) stretches to the 45-min
+    // #battery: a 5/MG whose history offload is known-empty (limited on 5.0) stretches to the 45-min
     // floor regardless of battery % — it banks nothing per pass, so a 15-min kick just holds the link ~60 s
     // for zero data. Twin of iOS BLEManager.whoop5EmptyHistoryBackfillInterval.
     @Test fun whoop5EmptyHistoryStretchesToLowFloor() {

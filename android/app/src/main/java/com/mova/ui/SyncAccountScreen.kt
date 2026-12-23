@@ -350,6 +350,10 @@ fun SyncAccountScreen() {
                         style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
+                    controller.profileConfirmed?.let { confirmed ->
+                        Text(stringResource(if (confirmed) R.string.sync_profile_confirmed else R.string.sync_profile_unconfirmed),
+                            style = MovaType.footnote)
+                    }
                     if (controller.lastUploaded != null) {
                         Text(
                             stringResource(

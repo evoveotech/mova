@@ -24,7 +24,7 @@ class StandardHrHostReceivedTraceTest {
     fun oracleAQuietMinuteAsIOSRendersIt() {
         val trace = StandardHrHostReceivedTrace()
         val lines = ArrayList<String>()
-        for (second in 0..60) lines += trace.record(routine(second), detailed = false)
+        for (second in 0..60) lines += trace.record(routine(second))
         lines += trace.close()
         assertEquals(ORACLE_QUIET, lines.joinToString("\n"))
     }
@@ -34,27 +34,16 @@ class StandardHrHostReceivedTraceTest {
     fun oracleARefusalAndAStallAsIOSRendersThem() {
         val trace = StandardHrHostReceivedTrace()
         val lines = ArrayList<String>()
-        for (second in 0 until 20) lines += trace.record(routine(second), detailed = false)
+        for (second in 0 until 20) lines += trace.record(routine(second))
         lines += trace.record(
             StandardHrHostReceivedTrace.Sample(
                 hostUnixSeconds = 20, acceptedHrRows = 0, acceptedRrRows = 1,
                 rejectedHrRows = 1, rejectedRrRows = 2, pendingHrRows = 7, pendingRrRows = 9,
             ),
-            detailed = false,
         )
-        for (second in listOf(21, 22, 40)) lines += trace.record(routine(second), detailed = false)
+        for (second in listOf(21, 22, 40)) lines += trace.record(routine(second))
         lines += trace.close()
         assertEquals(ORACLE_MIXED, lines.joinToString("\n"))
-    }
-
-    /** With a Test Centre mode on, every sample is written in full and the window still lands. */
-    @Test
-    fun detailWritesEverySampleAndStillSummarises() {
-        val trace = StandardHrHostReceivedTrace()
-        val lines = ArrayList<String>()
-        for (second in 0..60) lines += trace.record(routine(second), detailed = true)
-        assertEquals(61, lines.count { it.contains("hostUnixSec=") })
-        assertEquals(1, lines.count { it.contains("summary") })
     }
 
     /** The size of the thing: an hour of a streaming strap. */
@@ -62,7 +51,7 @@ class StandardHrHostReceivedTraceTest {
     fun anHourOfStreamingIsSixtyLines() {
         val trace = StandardHrHostReceivedTrace()
         var lines = 0
-        for (second in 0 until 3_600) lines += trace.record(routine(second), detailed = false).size
+        for (second in 0 until 3_600) lines += trace.record(routine(second)).size
         lines += trace.close().size
         assertEquals(60, lines)
     }
@@ -87,8 +76,8 @@ standard-hr transport host-received summary windowSec=40 samples=24 gapMaxSec=18
     @Test fun aStallLongerThanTheWindowIsReportedByTheWindowItOpens() {
         val trace = StandardHrHostReceivedTrace()
         val lines = mutableListOf<String>()
-        for (t in 0 until 30) lines += trace.record(routine(1_000 + t), detailed = false)
-        lines += trace.record(routine(1_000 + 29 + 120), detailed = false)
+        for (t in 0 until 30) lines += trace.record(routine(1_000 + t))
+        lines += trace.record(routine(1_000 + 29 + 120))
         lines += trace.close()
 
         assertEquals(2, lines.size)
@@ -100,8 +89,8 @@ standard-hr transport host-received summary windowSec=40 samples=24 gapMaxSec=18
     @Test fun aBackwardsClockAcrossTheBoundarySeedsNoGap() {
         val trace = StandardHrHostReceivedTrace()
         val lines = mutableListOf<String>()
-        for (t in 0 until 5) lines += trace.record(routine(1_000 + t), detailed = false)
-        lines += trace.record(routine(900), detailed = false)
+        for (t in 0 until 5) lines += trace.record(routine(1_000 + t))
+        lines += trace.record(routine(900))
         lines += trace.close()
 
         assertTrue(lines.last(), lines.last().contains("gapMaxSec=0"))
@@ -111,10 +100,10 @@ standard-hr transport host-received summary windowSec=40 samples=24 gapMaxSec=18
      *  its own. A stall measured across one would be reported twice. */
     @Test fun aGapAcrossACloseIsNotSeeded() {
         val trace = StandardHrHostReceivedTrace()
-        trace.record(routine(1_000), detailed = false)
+        trace.record(routine(1_000))
         trace.close()
         val lines = mutableListOf<String>()
-        lines += trace.record(routine(1_000 + 600), detailed = false)
+        lines += trace.record(routine(1_000 + 600))
         lines += trace.close()
 
         assertTrue(lines.last(), lines.last().contains("gapMaxSec=0"))

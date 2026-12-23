@@ -45,6 +45,49 @@ final class WidgetSnapshotTests: XCTestCase {
         )
     }
 
+    func testProvisionedProbeKeepsPrimaryWhenItOpens() {
+        // Two unrelated ALTAppGroups leave the configured identifier as the declared winner; when
+        // it opens, the probe must not substitute a candidate. (A SINGLE ALTAppGroups entry wins
+        // outright — pinned by testSingleProvisionedGroupIsUsableWithoutConfiguredIdentifier.)
+        XCTAssertEqual(
+            WidgetSnapshot.resolveProvisionedSuiteName(infoDictionary: [
+                "AppGroupIdentifier": "group.example.mova",
+                "ALTAppGroups": ["group.example.first", "group.example.second"]
+            ], canOpen: { _ in true }),
+            "group.example.mova"
+        )
+    }
+
+    func testProvisionedProbeFallsThroughToAnOpeningCandidate() {
+        // The resolver's declared winner is unprovisioned, but a re-signer-granted candidate opens —
+        // the silent-sideline case a `nil` suite used to hide.
+        XCTAssertEqual(
+            WidgetSnapshot.resolveProvisionedSuiteName(infoDictionary: [
+                "AppGroupIdentifier": "group.example.mova",
+                "ALTAppGroups": ["group.example.mova.TEAM123456"]
+            ], canOpen: { $0.hasSuffix("TEAM123456") }),
+            "group.example.mova.TEAM123456"
+        )
+    }
+
+    func testProvisionedProbeReturnsPrimaryWhenNothingOpens() {
+        XCTAssertEqual(
+            WidgetSnapshot.resolveProvisionedSuiteName(infoDictionary: [
+                "AppGroupIdentifier": "group.example.mova"
+            ], canOpen: { _ in false }),
+            "group.example.mova"
+        )
+    }
+
+    func testProvisionedProbeDoesNotReprobeThePrimary() {
+        var probed: [String] = []
+        _ = WidgetSnapshot.resolveProvisionedSuiteName(infoDictionary: [
+            "AppGroupIdentifier": "group.example.mova",
+            "ALTAppGroups": ["group.example.mova"]
+        ], canOpen: { probed.append($0); return false })
+        XCTAssertEqual(probed.filter { $0 == "group.example.mova" }.count, 1)
+    }
+
     func testRuntimeUnavailableSnapshotContainsNoDemoValues() {
         let snapshot = WidgetSnapshot.unavailable
 
