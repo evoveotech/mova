@@ -119,35 +119,13 @@ requirement and acceptance criterion gets a stable ID so review can point at one
 
 ## Spec-driven development for Proactive MOVA
 
-Follow [DEVELOPMENT.md](docs/REDESIGN_DEVELOPMENT.md) and keep [PROGRESS.md](docs/REDESIGN_PROGRESS.md) current.
-
-1. **Refine requirements.** Start from [REQUIREMENTS.md](docs/REQUIREMENTS.md), the
-   [roadmap](docs/REDESIGN_ROADMAP.md), and the applicable [feature spec](specs/). Check the current code for
-   behavior to preserve. Link product requirements, record dependencies and scope, and give
-   measurable acceptance criteria stable IDs. Ask the user about important product decisions,
-   significant architectural changes, or blocking errors after diagnosis. Handle routine choices
-   within the spec and record assumptions that affect acceptance.
-2. **Plan and implement.** Map each criterion to its verification before coding. Work on one
-   feature at a time and reuse existing components, data owners and tests. Keep the scope, design
-   system, BLE safety and cross-platform contracts below in force.
-3. **Branch safely.** Start new features from the current integration base, normally `main`, as
-   `codex/<NNN>-<short-name>`. Continue existing work on its established branch. Preserve local
-   edits, including Feature 001 on `feature/001-design-foundation`. Obtain explicit approval
-   before committing or pushing.
-4. **Run targeted tests first.** On Windows, use the build and test scripts in
-   [Tools/android](Tools/android/). Use the same JDK 17 for Android Studio and the Gradle wrapper.
-   Keep the default daemon and caches for normal iteration. Apply `--no-build-cache --rerun-tasks`
-   to affected verification tasks after a branch switch. Before merging, run the full Android JVM
-   regression suite and build both debug flavors.
-5. **Validate in the emulator.** Use seeded Demo data, run applicable instrumentation checks, and
-   inspect the spec's manual UI states and accessibility scenarios. Save relevant screenshots under
-   ignored `android/captures/` and record their location and test conditions. Validate changed BLE
-   behavior on a physical strap.
-6. **Review and accept.** Have an independent reviewer check the actual diff against the spec and
-   repository contracts. Resolve findings and record the reviewer and reviewed revision or diff.
-   Record a result and evidence for each acceptance criterion before marking the feature accepted.
-7. **Update documentation.** Update affected specs and project docs for agreed changes. Record the
-   implementation status, validation outcomes, blockers and next action in PROGRESS.md.
+The ported Today/Trends/Goals/Health redesign + workout tracker program ("Proactive MOVA",
+upstream noop#3003) ships its own program docs: [REQUIREMENTS.md](docs/REQUIREMENTS.md),
+[roadmap](docs/REDESIGN_ROADMAP.md), [DEVELOPMENT.md](docs/REDESIGN_DEVELOPMENT.md) and
+[PROGRESS.md](docs/REDESIGN_PROGRESS.md). Those docs carry the program's detail; the
+repository-wide rules in this file still govern — `devin/<NNN>-<short-name>` branches off
+`main`, one feature per branch, the same build/test/CI gates, and the parity contract. Where a
+`REDESIGN_*` doc conflicts with this file, this file wins.
 
 ## Long-running tasks and completion
 
