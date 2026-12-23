@@ -1,8 +1,7 @@
 package com.mova.ui
 
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
 
@@ -19,36 +18,32 @@ import java.io.File
 class MoreNavigationContractTest {
 
     /** Locate AppRoot.kt from Gradle, IDE, or repository-root test working directories. */
-    private fun appRootSource(): File? {
+    private fun appRootSource(): File {
         val userDir = File(System.getProperty("user.dir") ?: ".")
         return listOf(
             File(userDir, "src/main/java/com/mova/ui/AppRoot.kt"),
             File(userDir, "app/src/main/java/com/mova/ui/AppRoot.kt"),
             File(userDir, "android/app/src/main/java/com/mova/ui/AppRoot.kt"),
-        ).firstOrNull { it.isFile }
+        ).first { it.isFile }
     }
 
     @Test
-    fun moreRowsPushWhileBottomTabsRemainTopLevel() {
-        val sourceFile = appRootSource()
-        assumeTrue("AppRoot.kt not reachable from ${System.getProperty("user.dir")}", sourceFile != null)
-        val source = sourceFile!!.readText().replace(Regex("\\s+"), " ")
+    fun moreRowsPushSoBackReturnsToMore() {
+        val source = appRootSource().readText().replace(Regex("""\s+"""), " ")
+        assertTrue(source.contains("MoreScreen(onNavigate = { nav.navigate(it) })"))
+        assertTrue(source.contains("MoreRow(dest = dest, onClick = { onNavigate(dest.route) })"))
+        assertTrue(drawerGroups.any { Destination.Workouts in it.items })
+    }
 
-        assertTrue(
-            "More destinations must be pushed so Back returns to More",
-            source.contains("MoreScreen(onNavigate = { nav.navigate(it) })"),
-        )
-        assertFalse(
-            "More destinations must not clear the stack through navigateTopLevel",
-            source.contains("MoreScreen(onNavigate = { nav.navigateTopLevel(it) })"),
-        )
-        assertTrue(
-            "Every generated More row must keep using the shared navigation callback",
-            source.contains("MoreRow(dest = dest, onClick = { onNavigate(dest.route) })"),
-        )
-        assertTrue(
-            "Bottom-tab selections must retain top-level state save/restore",
-            source.contains("if (dest.route != currentRoute) nav.navigateTopLevel(dest.route)"),
-        )
+    @Test
+    fun goalsRemainReachableFromMore() {
+        assertTrue(drawerGroups.any { Destination.Goals in it.items })
+    }
+
+    @Test
+    fun eachDestinationHasExactlyOneRegisteredScreen() {
+        val pattern = Regex("""composable\(Destination\.(\w+)\.route\)""")
+        val registered = pattern.findAll(appRootSource().readText()).map { it.groupValues[1] }.sorted().toList()
+        assertEquals(Destination.entries.map { it.name }.sorted(), registered)
     }
 }

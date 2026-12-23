@@ -56,3 +56,5 @@
 *.md text eol=lf
 *.sh text eol=lf
 *.gradle text eol=lf
+# Room writes LF. The upgrade test compares these release fixtures byte for byte.
+android/app/src/test/resources/roomSchemas/**/*.json text eol=lf

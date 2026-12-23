@@ -68,7 +68,7 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
     val activeWorkout by vm.activeWorkout.collectAsStateWithLifecycle()
     // Additive: instantaneous speed/cadence/power from a connected standard fitness sensor (RSC/CSC/CPS),
     // read ALONGSIDE HR by the SourceCoordinator's isolated StandardHrSource. Empty (all-null) when no such
-    // sensor is feeding, so the readout below hides entirely — a plain HR-only workout looks unchanged. HR
+    // sensor is feeding, so the readout reports that these readings are unavailable. HR
     // / zone / effort above are untouched.
     val sensor by remember(context) {
         (context.applicationContext as com.mova.MovaApplication).sourceCoordinator.sensorMetrics
@@ -116,7 +116,6 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
     // A scenic Effort-tinted backdrop behind the whole in-exercise screen — the live workout reads as
     // an Effort-world hero, not a flat panel.
     Box(modifier = Modifier.fillMaxSize().background(Palette.surfaceBase)) {
-        ScenicHeroBackground(modifier = Modifier.matchParentSize(), domain = DomainTheme.Effort)
         // #845: the in-exercise content is fixed-height (HR hero + effort gauge + zone rail + stat row +
         // End button). On a tall, content-dense screen it ran PAST the available height: the old layout was a
         // plain fillMaxSize Column with a weighted Spacer pushing End down, so when content overflowed the
@@ -129,8 +128,8 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(28.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+                .padding(Metrics.space16),
+            verticalArrangement = Arrangement.spacedBy(Metrics.space12),
         ) {
             // Header — sport name on the left, a recording-status capsule on the right (glanceable
             // hierarchy parity with the iOS live-workout redesign; the elapsed clock moved to its own
@@ -174,31 +173,40 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
             }
 
             // Centered live-HR hero — tinted to the current zone; the zone label sits on the zone rail below.
-            HeroHeartRate(bpm = bpm, zone = zone)
+            if (bpm == null) {
+                WorkoutAvailabilityText(uiString(R.string.workout_live_hr_unavailable))
+            } else {
+                HeroHeartRate(bpm = bpm, zone = zone)
+            }
 
-            // The accumulating Effort — same liveStrain source and 0–21 / 0–100 scale, rendered as a centered
-            // free metric to sit alongside TIME and HEART RATE. Keeps the "of N" scale the iOS redesign dropped.
-            EffortGauge(liveStrain = w.liveStrain, effortScale = effortScale)
+            val hasEffortData = w.hasLiveStrain
+            MovaCard(padding = Metrics.space12) {
+                if (hasEffortData) EffortGauge(liveStrain = w.liveStrain, effortScale = effortScale)
+                else WorkoutAvailabilityText(uiString(R.string.workout_live_effort_unavailable))
+            }
 
             // Zone section — the zone label capsule on the header row, the five-segment rail, and the band.
-            ZoneRail(zone = zone, zoneSet = zoneSet)
+            if (bpm != null) ZoneRail(zone = zone, zoneSet = zoneSet)
 
-            // Live stats grid — avg / peak / effort, from the captured window.
+            // Live stats grid — average and peak HR from the captured window.
             Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
                 StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_workout_screen_avg_cdc93143), value = if (w.avgHr > 0) "${w.avgHr}" else "—",
                     accent = if (w.avgHr > 0) Palette.metricRose else Palette.textPrimary)
                 StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_workout_screen_peak_c83dbbd3), value = if (w.peakHr > 0) "${w.peakHr}" else "—",
                     accent = if (w.peakHr > 0) Palette.metricRose else Palette.textPrimary)
-                StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_workout_screen_effort_8c974bc6), value = UnitFormatter.effortDisplay(w.liveStrain, effortScale),
-                    accent = Palette.strainColor(w.liveStrain))
+
             }
 
             // Live GPS distance + average pace for distance sports (#1195). The values are already computed
             // and published on every accepted fix (mirrored from GpsSession into ActiveWorkout) — this only
             // surfaces them live, where before they appeared solely in the post-workout detail. Hidden until
-            // the first accepted fix, so a denied-permission session shows no empty tiles. Reuses the already
+            // two accepted fixes, so distance is shown only when the track can measure it. Reuses the already
             // localized "Distance"/"Pace" labels. Mirrors the iOS DistancePaceRowIfPresent leaf.
-            if (w.gpsEnabled && w.track.isNotEmpty()) {
+            if (!w.gpsEnabled) {
+                WorkoutAvailabilityText(uiString(R.string.workout_live_gps_off))
+            } else if (w.track.size < 2) {
+                WorkoutAvailabilityText(uiString(R.string.workout_live_gps_waiting))
+            } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
                     StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_screen_distance_42320809),
                         value = UnitFormatter.distanceFromMeters(w.distanceM, unitSystem), accent = Palette.effortColor)
@@ -207,7 +215,7 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
                 }
             }
 
-            // Additive sensor readout — only renders when a connected standard fitness sensor is feeding.
+            // Show readings reported by the sensor, or an explicit unavailable state.
             SensorRow(sensor)
 
             // #845: a fixed gap before End instead of a weighted Spacer. A weight needs a bounded height to
@@ -305,7 +313,10 @@ private fun SensorRow(sensor: StandardHrSource.SensorMetrics) {
     val speed = UnitFormatter.speedFromKilometersPerHour(sensor.speedKmh, unitSystem)
     val cadence = StandardHrSource.formatCadence(sensor.cadence)
     val power = StandardHrSource.formatPowerWatts(sensor.powerWatts)
-    if (speed == null && cadence == null && power == null) return
+    if (speed == null && cadence == null && power == null) {
+        WorkoutAvailabilityText(uiString(R.string.workout_live_motion_unavailable))
+        return
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Overline("Sensor")
         Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
@@ -323,6 +334,11 @@ private fun SensorRow(sensor: StandardHrSource.SensorMetrics) {
 }
 
 @Composable
+private fun WorkoutAvailabilityText(text: String) {
+    Text(text, style = MovaType.body, color = Palette.textSecondary)
+}
+
+@Composable
 private fun EffortGauge(liveStrain: Double, effortScale: EffortScale) {
     val outOf = if (effortScale == EffortScale.WHOOP) 21.0 else 100.0
     val value = UnitFormatter.effortValue(liveStrain, effortScale)
@@ -337,14 +353,11 @@ private fun EffortGauge(liveStrain: Double, effortScale: EffortScale) {
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Overline("Effort building", color = Palette.effortColor)
-        CountUpText(
-            value = value,
-            format = { v ->
-                if (effortScale == EffortScale.WHOOP) String.format(java.util.Locale.US, "%.1f", v)
-                else v.toInt().toString()
-            },
-            style = MovaType.number(56f),
-            color = Palette.textPrimary,
+        GlowRing(
+            fraction = (value / outOf).toFloat(), value = value, color = Palette.effortColor,
+            diameter = Metrics.todayGaugeDiameter + Metrics.space24, lineWidth = Metrics.space6,
+            format = { v -> if (effortScale == EffortScale.WHOOP) String.format(java.util.Locale.US, "%.1f", v) else v.toInt().toString() },
+            subtleHalo = true,
         )
         Text(
             uiString(R.string.l10n_live_workout_screen_of_c5e92da0, outOf.toInt()),

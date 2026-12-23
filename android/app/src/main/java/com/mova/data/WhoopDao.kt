@@ -1083,6 +1083,11 @@ interface WhoopDao : DeviceRegistryDao {
     )
     suspend fun sleepSessions(deviceId: String, from: Long, to: Long, limit: Int): List<SleepSession>
 
+    @Query(
+        "SELECT * FROM sleepSession WHERE deviceId = :deviceId AND startTs BETWEEN :from AND :to"
+    )
+    fun observeRecommendationSessions(deviceId: String, from: Long, to: Long): Flow<List<SleepSession>>
+
     /** Hand-edited sessions for a device (userEdited = 1), oldest first. Backs the H5 edit-merge (#509):
      *  the repository maps each to its LOCAL wake-day so [WhoopRepository.mergeDaily] lets the computed
      *  sleep fields win on those days over a re-imported night. */
@@ -1337,6 +1342,9 @@ interface WhoopDao : DeviceRegistryDao {
      *  screen to remove a single manual / re-labelled session. (#107) */
     @Query("DELETE FROM workout WHERE deviceId = :deviceId AND startTs = :startTs AND sport = :sport")
     suspend fun deleteWorkoutByKey(deviceId: String, startTs: Long, sport: String)
+
+    @Query("SELECT EXISTS(SELECT 1 FROM workout WHERE deviceId = :deviceId AND startTs = :startTs AND sport = :sport)")
+    suspend fun hasWorkoutKey(deviceId: String, startTs: Long, sport: String): Boolean
 
     // MARK: - Dismissed detected bouts (durable #107 marker; retained for legacy history/suggestions)
 

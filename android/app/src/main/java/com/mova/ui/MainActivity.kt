@@ -57,6 +57,36 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * dark-only, so we draw edge-to-edge over the near-black [Palette.surfaceBase].
  */
 class MainActivity : ComponentActivity() {
+    private var guidanceTap by mutableStateOf(false)
+    private var goalAlertTarget by mutableStateOf<com.mova.notif.GoalAlertTarget?>(null)
+    private companion object {
+        const val GOAL_ALERT_TARGET = "goal_alert_target"
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (com.mova.notif.DailyGuidanceAlerts.isTap(intent)) {
+            goalAlertTarget = null
+            guidanceTap = true
+        } else {
+            com.mova.notif.GoalProgressAlerts.readTap(intent)?.let {
+                guidanceTap = false
+                goalAlertTarget = it
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        com.mova.notif.GoalProgressAlerts.recheck(this)
+        com.mova.notif.DailyGuidanceAlerts.recheck(this)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(GOAL_ALERT_TARGET, goalAlertTarget?.token)
+        outState.putBoolean("guidance_tap", guidanceTap)
+    }
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguagePrefs.wrap(newBase))
@@ -70,6 +100,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        guidanceTap = savedInstanceState?.getBoolean("guidance_tap") ?: com.mova.notif.DailyGuidanceAlerts.isTap(intent)
+        goalAlertTarget = if (savedInstanceState == null) com.mova.notif.GoalProgressAlerts.readTap(intent)
+            else com.mova.notif.GoalAlertTarget.parse(savedInstanceState.getString(GOAL_ALERT_TARGET))
         WindowCompat.setDecorFitsSystemWindows(window, false)
         // NOTE: `crash` stays RAW here on purpose. acknowledge() fingerprints what it is given, and
         // pendingCrash() fingerprints the stored file — hand it redacted text and the two hashes never
@@ -96,7 +129,7 @@ class MainActivity : ComponentActivity() {
         // out of the box (no strap, no import). No-op once seeded; never runs on the full app.
         if (BuildConfig.ENABLE_DEMO) {
             lifecycleScope.launch(Dispatchers.IO) {
-                runCatching { DemoSeeder.seedIfEmpty(WhoopRepository.from(applicationContext)) }
+                runCatching { DemoSeeder.seedIfEmpty(WhoopRepository.from(applicationContext), applicationContext) }
                 // Also seed a 2nd PAIRED device (Polar H10) so the Devices screen shows WHOOP (Active)
                 // + a paired strap out of the box. No-op once seeded / if a real pairing exists.
                 runCatching {
@@ -153,7 +186,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             MovaTheme {
-                MovaRoot()
+                MovaRoot(goalAlertTarget, { goalAlertTarget = null }, guidanceTap) { guidanceTap = false }
             }
         }
     }
@@ -975,8 +1008,11 @@ object MovaPrefs {
         of(context).edit().putBoolean(KEY_HYDRATION_TRACKING, enabled).apply()
     }
 
-    /** The time-of-day scene behind Today and detail screens. Default OFF for a quiet, legible canvas;
-     *  users can enable it in Settings. Existing saved preferences are respected. */
+    /** "Day-cycle background" (#698): the time-of-day scene (sunrise / day / dusk / night) behind the
+     *  Today screen. Default off for the matte dashboard treatment. Some people find the moving scene distracting
+     *  and want a plain dark canvas, so turning this off makes TodayScreen drop the SceneScreenBackground
+     *  and fall back to the flat surface; the cards already sit on an opaque canvas, so they stay just as
+     *  readable. Mirrors macOS @AppStorage("mova.showDayCycleBackground"). */
     const val KEY_SHOW_DAY_CYCLE_BACKGROUND = "mova.showDayCycleBackground"
 
     fun showDayCycleBackground(context: Context): Boolean =
@@ -1543,7 +1579,12 @@ object MovaPrefs {
  * state on each transition.
  */
 @Composable
-fun MovaRoot() {
+internal fun MovaRoot(
+    goalAlert: com.mova.notif.GoalAlertTarget? = null,
+    onGoalAlertHandled: () -> Unit = {},
+    guidanceTap: Boolean = false,
+    onGuidanceTapHandled: () -> Unit = {},
+) {
     val context = LocalContext.current
     val prefs = remember { MovaPrefs.of(context) }
     val appViewModel: AppViewModel = viewModel()
@@ -1611,7 +1652,7 @@ fun MovaRoot() {
 
     // Existing, onboarded user: render the app, and if they've updated since last launch
     // (stored version behind current), show "What's New" once over the top.
-    AppRoot(viewModel = appViewModel)
+    AppRoot(appViewModel, goalAlert, onGoalAlertHandled, guidanceTap, onGuidanceTapHandled)
 
     if (lastSeenChangelog != AppChangelog.CURRENT_VERSION) {
         Dialog(

@@ -550,7 +550,7 @@ extension WhoopStore {
                         (id, deviceId, startTs, endTs, sport, programId, programName,
                          sessionRpe, note)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    ON CONFLICT(deviceId, startTs, sport) DO UPDATE SET
+                    ON CONFLICT(deviceId, startTs, sport, importKey) DO UPDATE SET
                         endTs = excluded.endTs,
                         programId = excluded.programId,
                         programName = excluded.programName,
@@ -566,12 +566,12 @@ extension WhoopStore {
         }
     }
 
-    /// Sessions for a device that started within `[fromTs, toTs]` inclusive, most recent first.
+    /// Native sessions for a device that started within `[fromTs, toTs]` inclusive, most recent first.
     public nonisolated func liftSessions(deviceId: String, fromTs: Int, toTs: Int) async throws -> [LiftSessionRow] {
         try syncRead { db in
             try Row.fetchAll(db, sql: """
                 SELECT * FROM liftSession
-                WHERE deviceId = ? AND startTs >= ? AND startTs <= ?
+                WHERE deviceId = ? AND startTs >= ? AND startTs <= ? AND importKey = ''
                 ORDER BY startTs DESC
                 """, arguments: [deviceId, fromTs, toTs]).map(LiftSessionRow.decode)
         }
@@ -674,6 +674,7 @@ extension WhoopStore {
                 SELECT s.sessionId FROM liftSet s
                 JOIN liftSession sess ON sess.id = s.sessionId
                 WHERE s.deviceId = ? AND s.exercise = ? AND sess.startTs < ?
+                  AND sess.importKey = ''
                   AND (s.reps IS NULL OR s.reps <> 0)
                 ORDER BY sess.startTs DESC
                 LIMIT 1
@@ -686,7 +687,7 @@ extension WhoopStore {
         }
     }
 
-    /// Per-muscle working-set counts over `[fromTs, toTs]`, from the classification each set was
+    /// Per-muscle working-set counts for native sessions over `[fromTs, toTs]`, from the classification each set was
     /// logged under.
     ///
     /// `fractional` is the headline figure: direct sets count 1, indirect sets count 0.5. That is
@@ -716,6 +717,7 @@ extension WhoopStore {
                 JOIN liftSession sess ON sess.id = s.sessionId
                 WHERE s.deviceId = ?
                   AND sess.startTs >= ? AND sess.startTs <= ?
+                  AND sess.importKey = ''
                   AND s.isWarmup = 0
                   AND (s.reps IS NULL OR s.reps <> 0)
                 """, arguments: [deviceId, fromTs, toTs])

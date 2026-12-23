@@ -17,6 +17,7 @@ import androidx.room.withTransaction
 class DeviceRegistry(
     private val dao: DeviceRegistryDao,
     private val transactor: Transactor,
+    private val withRecordingErasure: suspend (String, suspend () -> Unit) -> Unit = { _, erase -> erase() },
 ) {
     /** A single-transaction boundary. Production wraps Room's `withTransaction`; tests pass through.
      *  Not a `fun interface` — a SAM method may not be generic — so implementors use the object form. */
@@ -25,11 +26,12 @@ class DeviceRegistry(
     }
 
     /** Production constructor: wraps the DAO + Room transaction over [db]. */
-    constructor(db: WhoopDatabase) : this(
+    constructor(db: WhoopDatabase, withRecordingErasure: suspend (String, suspend () -> Unit) -> Unit = { _, erase -> erase() }) : this(
         dao = db.whoopDao(),
         transactor = object : Transactor {
             override suspend fun <R> run(block: suspend () -> R): R = db.withTransaction { block() }
         },
+        withRecordingErasure = withRecordingErasure,
     )
 
     /** All paired devices, oldest first. */
@@ -149,6 +151,7 @@ class DeviceRegistry(
         dao.reKeyDismissedSleeps(from, to); dao.deleteDismissedSleepsFor(from)
         dao.reKeyLiftExercises(from, to); dao.deleteLiftExercisesFor(from)
         dao.reKeyLiftPrograms(from, to); dao.deleteLiftProgramsFor(from)
+        dao.reKeyLiftPlans(from, to); dao.deleteLiftPlansFor(from)
         dao.reKeyLiftProgramItems(from, to); dao.deleteLiftProgramItemsFor(from)
         dao.reKeyLiftSessions(from, to); dao.deleteLiftSessionsFor(from)
         dao.reKeyLiftSets(from, to); dao.deleteLiftSetsFor(from)
@@ -206,7 +209,7 @@ class DeviceRegistry(
      * liveSession, dismissedWorkout, dismissedSleep. DeviceRegistryTest.deleteDeviceDataCallsEveryDaoDeleteMethod
      * guards completeness (fails if a delete*For DAO method isn't wired in here).
      */
-    suspend fun deleteDeviceData(id: String) {
+    suspend fun deleteDeviceData(id: String) = withRecordingErasure(id) {
         // A delete leaves the stream frontiers the repository's witness memo tracks in place and can free rowids
         // below them, so it is bracketed for the memo (StreamWitnessMemo, #2314).
         StreamEditJournal.removing {
@@ -240,6 +243,7 @@ class DeviceRegistry(
                 dao.deleteDismissedSleepsFor(id)
                 dao.deleteLiftExercisesFor(id)
                 dao.deleteLiftProgramsFor(id)
+                dao.deleteLiftPlansFor(id)
                 dao.deleteLiftProgramItemsFor(id)
                 dao.deleteLiftSessionsFor(id)
                 dao.deleteLiftSetsFor(id)

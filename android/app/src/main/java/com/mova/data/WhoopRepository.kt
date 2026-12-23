@@ -1817,6 +1817,9 @@ class WhoopRepository(
     suspend fun sleepSessionsForDevice(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT) =
         dao.sleepSessions(deviceId, from, to, limit)
 
+    internal fun observeRecommendationSessions(deviceId: String, from: Long, to: Long) =
+        dao.observeRecommendationSessions(deviceId, from, to)
+
     /**
      * The user's learned habitual midsleep (local time-of-day seconds) for [deviceId], or null under
      * [com.mova.analytics.SleepStageTotals.HABITUAL_MIN_DAYS] of history (cold-start). Computed EXACTLY as
