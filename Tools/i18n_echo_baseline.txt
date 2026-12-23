@@ -1,0 +1,39 @@
+# Echo baseline: localizations whose value is still the English source verbatim (i18n_audit.py
+# `echoed_translation_counts`). Ratchets DOWN — lower a number as echoes get real translations;
+# a NEW echo that pushes a count above its line fails CI. Format: <catalog-or-strings.xml> <lang> <count>.
+MOVAWatch/Localizable.xcstrings pl 1
+MOVAWatch/Localizable.xcstrings pt-PT 1
+MOVAWatchComplications/Localizable.xcstrings es 1
+MOVAWatch/Localizable.xcstrings pl 1
+MOVAWatch/Localizable.xcstrings pt-PT 1
+MOVAWatchComplications/Localizable.xcstrings es 1
+MOVAWatchComplications/Localizable.xcstrings nl 2
+Packages/StrandDesign/Sources/StrandDesign/Resources/Localizable.xcstrings de 2
+Packages/StrandDesign/Sources/StrandDesign/Resources/Localizable.xcstrings es 4
+Packages/StrandDesign/Sources/StrandDesign/Resources/Localizable.xcstrings fr 1
+Packages/StrandDesign/Sources/StrandDesign/Resources/Localizable.xcstrings pt-PT 1
+Strand/Resources/Localizable.xcstrings de 15
+Strand/Resources/Localizable.xcstrings es 17
+Strand/Resources/Localizable.xcstrings fr 16
+Strand/Resources/Localizable.xcstrings it 15
+Strand/Resources/Localizable.xcstrings nl 21
+Strand/Resources/Localizable.xcstrings pl 16
+Strand/Resources/Localizable.xcstrings pt-PT 10
+Strand/Resources/Localizable.xcstrings ru 6
+# Thai retains selected English labels, product names, and technical identifiers.
+Strand/Resources/Localizable.xcstrings th 16
+Strand/Resources/Localizable.xcstrings zh-Hans 7
+Strand/Resources/Localizable.xcstrings zh-Hant 6
+android/app/src/main/res/values-de/strings.xml de 19
+android/app/src/main/res/values-es/strings.xml es 38
+android/app/src/main/res/values-fr/strings.xml fr 15
+android/app/src/main/res/values-it/strings.xml it 27
+android/app/src/main/res/values-nl/strings.xml nl 28
+android/app/src/main/res/values-pl/strings.xml pl 12
+android/app/src/main/res/values-pt-rPT/strings.xml pt-rPT 9
+# ru residue: the add-device sample MAC (hex placeholder), Apple Health / Health Connect / Xiaomi Mi Band
+# (official product names, kept Latin in 6 of 7 Android locales), and 7 Compose animation-inspector labels
+# (wordmark-*, glowring-*, MovaButton.scale) that never render.
+android/app/src/main/res/values-ru/strings.xml ru 14
+android/app/src/main/res/values-th/strings.xml th 17
+android/app/src/main/res/values-zh/strings.xml zh 16

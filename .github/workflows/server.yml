@@ -1,0 +1,74 @@
+# Compile-and-test verification for the MOVA hosted backend (server/).
+#
+# Runs the integration suite against a real PostgreSQL 16 service — the tests
+# use native SQL (ON CONFLICT, extract(epoch...), RLS policies), so an in-memory
+# substitute would not verify the same behavior. Also builds the Docker image
+# as a smoke check on the deployable artifact.
+#
+# Auto-runs on PRs that touch server/**; manual dispatch for anything else.
+name: Server CI
+
+on:
+  pull_request:
+    paths:
+      - 'server/**'
+      - '.github/workflows/server.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: mova
+          POSTGRES_USER: mova
+          POSTGRES_PASSWORD: mova
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mova -d mova"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      JWT_SECRET: ci-test-secret-key-at-least-256-bits-long-for-HS256
+      ADMIN_BOOTSTRAP_EMAIL: ci-admin@mova.test
+      ADMIN_BOOTSTRAP_PASSWORD: ci-bootstrap-password-not-real
+      MOVA_ENCRYPTION_MASTER_KEY: ci-test-master-key-for-envelope-encryption
+      TEST_DB_URL: jdbc:postgresql://localhost:5432/mova
+      TEST_DB_USERNAME: mova
+      TEST_DB_PASSWORD: mova
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Run tests (Flyway migrations + integration suite)
+        run: mvn -B verify
+
+  docker-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Build image (smoke check, no push)
+        run: docker build -t mova-server:ci .

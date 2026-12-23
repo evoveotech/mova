@@ -1,0 +1,482 @@
+{
+  "android": [
+    [
+      "android/app/src/main/java/com/mova/ui/SyncAccountScreen.kt",
+      " · ${controller.lastErrorCount} table errors"
+    ]
+  ],
+  "ios": [
+    [
+      "MOVAWatch/WatchBreatheView.swift",
+      "Follow the guided cue"
+    ],
+    [
+      "MOVAWatch/WatchBreatheView.swift",
+      "Hold for \\(secs) seconds"
+    ],
+    [
+      "MOVAWatch/WatchBreatheView.swift",
+      "Push"
+    ],
+    [
+      "MOVAWatch/WatchBreatheView.swift",
+      "Regular"
+    ],
+    [
+      "MOVAWatch/WatchBreatheView.swift",
+      "\\(breathCount) breaths · \\(timeString(sessionSeconds))/\\(timeString(target))"
+    ],
+    [
+      "MOVAWatch/WatchBreatheView.swift",
+      "\\(title) · \\(sessionLength.label)"
+    ],
+    [
+      "MOVAWatch/WatchBreatheView.swift",
+      "\\(title) · guided"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/Appearance.swift",
+      "Custom"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/Appearance.swift",
+      "Fit"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/Appearance.swift",
+      "Frosted"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/Appearance.swift",
+      "Midnight"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/Appearance.swift",
+      "Mint"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/Appearance.swift",
+      "Ocean"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/Appearance.swift",
+      "Stretch"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/Appearance.swift",
+      "Tile"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/Appearance.swift",
+      "WHOOP Blue"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/ChartHover.swift",
+      "\\(value), \\(label!)"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/YearHeatStrip.swift",
+      "\\(DateFormatterCache.day.string(from: day.date)) · recovery \\(Int(score.rounded()))"
+    ],
+    [
+      "Strand/App/Terms.swift",
+      "I understand MOVA is unofficial, is provided free and \\\"as is\\\" with no warranty, and is not a medical device or medical advice."
+    ],
+    [
+      "Strand/App/Terms.swift",
+      "Independent build: at your own risk"
+    ],
+    [
+      "Strand/Liquid/LiquidPrimitives.swift",
+      "%.\\(decimals)f"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Already have an account? Sign in"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "An account lets MOVA follow you across devices — or you can keep everything right here."
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Another device"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Connect your device"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Continue without an account — keep all data on this device"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Create account"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Creating…"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Heart-rate straps (Polar, Wahoo, Coospo, Garmin HRM) and Bluetooth gym machines pair directly."
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Hosted sync is on — your data will follow you to other devices."
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "MOVA builds your picture from connected apps and imports too — WHOOP, Oura, Fitbit, Garmin, Apple Health exports and more. You'll pick your sources in a few steps. Tap Continue when you're ready."
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "MOVA collects from WHOOP, straps, watches and rings — or just the apps you already use. Pick how you'll collect."
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "More than WHOOP."
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "New here? Create an account"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "No account — everything stays here"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "No wearable"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "No wearable needed."
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Pair a device"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Sign in"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Sign in on any device and your MOVA data syncs there — straps, rings and collectors all feed the same account. Reinstalls restore automatically."
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Sign in — your data follows you"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Signed in"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Signing in…"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Skip sign-in and all data stays on this device only. You can still export it any time (Backup & Sync → .movabak) — it just can't appear on your other devices automatically."
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "WHOOP band"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Watches that don't broadcast directly — like a Galaxy Watch — reach MOVA through Apple Health or your account sync. Set those up later under Data Sources."
+    ],
+    [
+      "Strand/Screens/AccountEntryCard.swift",
+      "Dismiss account suggestion"
+    ],
+    [
+      "Strand/Screens/AccountEntryCard.swift",
+      "MOVA account"
+    ],
+    [
+      "Strand/Screens/AccountEntryCard.swift",
+      "One account, every device"
+    ],
+    [
+      "Strand/Screens/AccountEntryCard.swift",
+      "Optional — MOVA works fully without it."
+    ],
+    [
+      "Strand/Screens/AccountEntryCard.swift",
+      "Set up account & sync"
+    ],
+    [
+      "Strand/Screens/AccountEntryCard.swift",
+      "Sign in and your recovery, sleep and history follow you to any device — and restore on reinstall."
+    ],
+    [
+      "Strand/Screens/AccountEntryCard.swift",
+      "Sign in to sync your data across devices"
+    ],
+    [
+      "Strand/Screens/AccountEntryCard.swift",
+      "Signed in — syncing across your devices"
+    ],
+    [
+      "Strand/Screens/AddDeviceWizard.swift",
+      "WHOOP 5.0 / MG supports live data and strap history."
+    ],
+    [
+      "Strand/Screens/AutomationsView.swift",
+      "A picture of your beat-to-beat heart timing. Not an ECG and not a diagnosis. You'll read and accept a short note before it shows anything."
+    ],
+    [
+      "Strand/Screens/AutomationsView.swift",
+      "Rhythm visualization"
+    ],
+    [
+      "Strand/Screens/BreathingView.swift",
+      "%.0f / %.0fs"
+    ],
+    [
+      "Strand/Screens/BreathingView.swift",
+      "%.1f br/min"
+    ],
+    [
+      "Strand/Screens/DataSourcesView.swift",
+      "A one-time import of your own Oura history over the Oura API. Runs only when you tap it."
+    ],
+    [
+      "Strand/Screens/DataSourcesView.swift",
+      "Import your Oura history"
+    ],
+    [
+      "Strand/Screens/DataSourcesView.swift",
+      "Oura history import"
+    ],
+    [
+      "Strand/Screens/DevicesView.swift",
+      "* is an on-device estimate. Skin temp is a trend versus your own baseline, and HRV needs you to be still. No Oura Readiness or SpO₂ percentage comes off the ring (import an Oura file for those)."
+    ],
+    [
+      "Strand/Screens/DevicesView.swift",
+      "Connected; strap history sync is limited on this strap"
+    ],
+    [
+      "Strand/Screens/DevicesView.swift",
+      "Live heart rate where the band exposes it. Some bands need a pairing we can't do yet. MOVA will say so honestly and never show a made-up number. No sleep, recovery, skin temp, SpO₂ or steps."
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Account & sync"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Already have an account? Sign in"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Change password"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Create account"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Creating…"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Delete account"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Delete account and cloud data"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Delete your account?"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Forgot password?"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Last synced \\(last.formatted(date: .abbreviated, time: .shortened))"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "New here? Create an account"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Not synced yet."
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Optional. MOVA works fully without an account."
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Sign in"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Sign out"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Signed in"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Signed in — your data also lives on the sync server."
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Signing in…"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "This permanently deletes your MOVA account and every row synced to the server. Data on this device stays — nothing local is removed."
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Update password"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "\\(up) uploaded · \\(down) pulled\\(summary.errors.isEmpty ? \"\" : \" · \\(summary.errors.count) table errors\")"
+    ],
+    [
+      "Strand/Screens/InsightsHubView.swift",
+      "d = %.2f"
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "d = %.2f"
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "r = %+.2f"
+    ],
+    [
+      "Strand/Screens/LabBookView.swift",
+      "Choose a signal"
+    ],
+    [
+      "Strand/Screens/LabBookView.swift",
+      "the signal"
+    ],
+    [
+      "Strand/Screens/MetricExplorerView.swift",
+      "\\(row.time), \\(row.value), \\(row.source)"
+    ],
+    [
+      "Strand/Screens/RhythmView.swift",
+      "A picture of your beat-to-beat timing. Please read these first."
+    ],
+    [
+      "Strand/Screens/RhythmView.swift",
+      "I understand this is a wellness feature, not a medical device or a diagnosis."
+    ],
+    [
+      "Strand/Screens/RhythmView.swift",
+      "This is a wellness visualization of your beat-to-beat timing. It is NOT an ECG, and it cannot diagnose, detect, or rule out any heart condition."
+    ],
+    [
+      "Strand/Screens/RhythmView.swift",
+      "Wellness"
+    ],
+    [
+      "Strand/Screens/RhythmView.swift",
+      "Wellness feature, not a medical device"
+    ],
+    [
+      "Strand/Screens/RhythmView.swift",
+      "Wellness visualization: not a diagnosis, not an ECG, and not a medical device. It cannot detect any heart condition. Beat-to-beat variation has many ordinary, benign causes. If you feel unwell or are worried, contact a qualified professional; in an emergency, your local emergency service. Everything is computed on your device."
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "%+.0f%%"
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "Built by"
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "Liquid Today"
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "Live Sessions"
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "MOVA platform"
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "Open MOVA near the strap and let WHOOP 5/MG history finish syncing. The step estimate and calibration fill in once enough stored motion has arrived."
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "Replaces the Today tab with the redesigned dashboard. Turn it off any time to return to the classic dashboard. Reads the same live data from your strap."
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "We're not seeing motion from your WHOOP 5.0 / MG yet. Keep MOVA connected and let strap history finish syncing; the R22 flags are not required. Account or Apple Health imports do not contain the raw strap motion this estimate needs."
+    ],
+    [
+      "Strand/Screens/SleepModel.swift",
+      "\\(Night.spanFmt.string(from: onsetDay)) → \\(Night.dateFmt.string(from: wakeDay))"
+    ],
+    [
+      "Strand/Screens/SmartAlarmView.swift",
+      "Armed on the strap with a 5/MG command. Strap-driven wakes have been reported on 5.0 and MG, but are not guaranteed. Keep a backup alarm for anything you cannot miss."
+    ],
+    [
+      "Strand/Screens/WorkoutDetailView.swift",
+      "of 21"
+    ],
+    [
+      "Strand/Screens/WorkoutsView.swift",
+      "\\(WorkoutSource.displaySport(row.sport)), \\(compactRowSubtitle(row)), \\(effort)"
+    ],
+    [
+      "Strand/Screens/WorkoutsView.swift",
+      "of 21"
+    ],
+    [
+      "Strand/Sync/SyncOAuthFlow.swift",
+      "Continue with Apple"
+    ],
+    [
+      "Strand/Sync/SyncOAuthFlow.swift",
+      "Continue with Google"
+    ],
+    [
+      "Strand/Sync/SyncOAuthFlow.swift",
+      "I am 18 or older and accept the Terms of Use (v\\(Terms.currentVersion)) and Privacy Policy (v\\(Terms.privacyVersion)) — my health data may be stored on the sync server."
+    ],
+    [
+      "Strand/Sync/SyncOAuthFlow.swift",
+      "Signing in…"
+    ],
+    [
+      "Strand/System/AppChangelog.swift",
+      "Independent"
+    ],
+    [
+      "StrandiOSWidgets/StressWidget.swift",
+      "Stress \\(now) of 3, average \\(meanText), peak \\(peakText)"
+    ],
+    [
+      "StrandiOSWidgets/StressWidget.swift",
+      "Stress, no reading today"
+    ]
+  ]
+}

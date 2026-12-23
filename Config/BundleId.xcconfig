@@ -1,0 +1,30 @@
+// Tracked wrapper so a clean checkout (no local prefix) still generates and builds under the
+// canonical app identifiers. Referenced from project.yml's top-level (project-wide) configFiles, so
+// every target picks it up automatically — including targets that also carry their own separate
+// xcconfig (e.g. Strand/Oura/OuraConfig.xcconfig), since Xcode layers project-level xcconfig
+// beneath target-level xcconfig rather than one replacing the other. Feeds
+// PRODUCT_BUNDLE_IDENTIFIER, APP_GROUP_ID, and WKCompanionAppBundleIdentifier across all six
+// targets (see project.yml's use of $(BUNDLE_ID_PREFIX)).
+//
+// BundleIdSecrets.xcconfig is gitignored and user-created (template:
+// BundleIdSecrets.example.xcconfig). Set BUNDLE_ID_PREFIX there when building under your own
+// Apple ID / device so this build's bundle id, App Group, and watch companion pairing don't
+// collide with an installed copy of the official com.noopapp build.
+BUNDLE_ID_PREFIX = com.evoveo
+// Empty by default: CODE_SIGN_STYLE is Automatic and macOS ad-hoc builds (see docs/BUILD.md) need
+// no team at all. Set DEVELOPMENT_TEAM in BundleIdSecrets.xcconfig to run on a physical iPhone or
+// to stop Xcode from asking you to reselect a team after every `xcodegen generate`.
+DEVELOPMENT_TEAM =
+// Hosted-sync "Continue with Google": the Google OAuth iOS client ID surfaced to the app as the
+// MovaGoogleClientID Info.plist key (project.yml). Empty by default — the Google button then
+// reports "not configured" on tap. Set it in the gitignored BundleIdSecrets.xcconfig once you've
+// created the client ID in Google Cloud Console, and set the SAME value as the server's
+// mova.oauth.google-client-id (the server's verifier checks the token's audience against it).
+MOVA_GOOGLE_CLIENT_ID =
+// Hosted-sync endpoint baked into the app as the MovaDefaultSyncServerURL Info.plist key —
+// the sync server is operator-managed (SyncAuthManager reads this; the user-facing URL
+// field was removed). Empty by default: sync stays dormant until a build ships with a
+// URL. Set the deployed backend (e.g. https://sync.example.com) in the gitignored
+// BundleIdSecrets.xcconfig — it MUST be HTTPS for iOS (ATS blocks public cleartext).
+MOVA_DEFAULT_SYNC_URL =
+#include? "BundleIdSecrets.xcconfig"
