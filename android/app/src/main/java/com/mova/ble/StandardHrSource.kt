@@ -7,6 +7,7 @@ import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
 import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothGattDescriptor
+import android.bluetooth.BluetoothGattService
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.bluetooth.le.BluetoothLeScanner
@@ -24,6 +25,10 @@ import com.mova.data.InsertCounts
 import com.mova.data.RrRow
 import com.mova.data.StandardHrMapping
 import com.mova.data.StreamBatch
+import com.mova.polar.PmdDecoder
+import com.mova.polar.PolarModel
+import com.mova.polar.PolarPmdControl
+import com.mova.polar.PolarPmdMeasurement
 import com.mova.protocol.StandardHrContact
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -152,6 +157,25 @@ class StandardHrSource(
     /** Logs the first fitness-sensor sample of a connection only; reset on stop/disconnect. */
     private var loggedFirstSensor = false
 
+    // MARK: - PMD (Polar) lane state
+    //
+    // An ADDITIVE lane for Polar straps (spec 001 — faithful twin of the Swift arm). A Polar device
+    // still registers `liveBLE` and streams HR (+ R-R on chest straps) over the standard service; when
+    // the connected strap also exposes the proprietary-but-documented PMD service AND its model catalog
+    // lists PPI (OH1 / Verity Sense — the optical bands that do NOT send R-R on 0x180D), we additionally
+    // request the PPI stream so the band yields inter-beat intervals for HRV. Byte work lives in
+    // com.mova.polar (PmdControl / PmdDecoder / PolarModel); nothing here hardcodes a frame.
+
+    /** The connected strap's Polar model, resolved from the advertised (scan) or device name.
+     *  UNKNOWN for non-Polar straps and unrecognised Polar names — PMD requests are then
+     *  catalog-driven (UNKNOWN probes with GET_MEASUREMENT_SETTINGS instead of assuming). */
+    private var polarModel: PolarModel = PolarModel.UNKNOWN
+    /** The PMD control-point characteristic, retained so [stop] can issue STOP_MEASUREMENT before the
+     *  link drops — the measurement session is the reversible unit; nothing persists on the strap. */
+    private var pmdControlChar: BluetoothGattCharacteristic? = null
+    /** Logs the first PPI sample of a connection only; reset on stop/disconnect. */
+    private var loggedFirstPpi = false
+
     /** All BLE work hops onto the main looper, matching the WHOOP client + CBCentralManager(queue:.main). */
     private val handler = Handler(Looper.getMainLooper())
 
@@ -249,10 +273,12 @@ class StandardHrSource(
     override fun stop() {
         stopScan()
         pendingConnectAddress = null
+        stopPmdSession()
         gatt?.let { runCatching { it.disconnect(); it.close() } }
         gatt = null
         loggedFirstHr = false   // a later reconnect should log its first sample again
         loggedFirstSensor = false
+        resetPmdState()
         _batteryPct.value = null // a stale charge must not outlive the link
         flush(StandardHrFlushReason.DISCONNECT)
         // The stream is ending: write the window so far, or the last minute of it leaves with the link.
@@ -274,14 +300,20 @@ class StandardHrSource(
      *  travels in the buffer until it persists: a failed flush re-buffers the sample carrying it. */
     private var lastEnqueuedContact: StandardHrContact? = null
 
-    private fun enqueue(hr: Int, rr: List<Int>, contact: StandardHrContact) {
+    /**
+     * `contact` is null for PMD-PPI samples — the PPI flags' polarity is unconfirmed on hardware
+     * (DEVICE_SUPPORT_ROADMAP §PMD), so they carry NO contact event rather than persist a state that
+     * might be inverted. The 0x2A37 path always passes its parsed contact, unchanged.
+     */
+    private fun enqueue(hr: Int, rr: List<Int>, contact: StandardHrContact?) {
         val ts = System.currentTimeMillis() / 1000L
         val shouldFlush: Boolean
         val hostLines: List<String>
         synchronized(bufferLock) {
-            val record = StandardHrMapping.shouldRecordContact(lastEnqueuedContact, contact)
+            val record = contact != null &&
+                StandardHrMapping.shouldRecordContact(lastEnqueuedContact, contact)
             if (record) lastEnqueuedContact = contact
-            buffer.add(Sample(hr, rr, if (record) contact else null, ts))
+            buffer.add(Sample(hr, rr, contact.takeIf { record }, ts))
             // Twin of Collector.ingestStandardHR's host-received line. Gates on THIS sample match
             // rowsOf / Swift ingest; pending is the gated contents of the raw buffer. Cadence still
             // trips on buffer.size so we do not move the filter (#1770).
@@ -388,6 +420,12 @@ class StandardHrSource(
             if (firstSight) log("HR-strap: found ${logSafeDeviceName(name)} ($address) rssi ${result.rssi}")
             val strap = DiscoveredStrap(address = address, name = name, rssi = result.rssi)
             _discovered.value = upsertByProximity(_discovered.value, strap)
+            // Identify a Polar strap the moment it's advertised so the PMD lane knows what to request on
+            // connect (and can log the model's documented capability set). Non-Polar names leave UNKNOWN.
+            if (PolarModel.isPolar(name)) {
+                polarModel = PolarModel.fromAdvertisedName(name)
+                if (firstSight) PolarModel.debugIdentification(name)?.let { log("HR-strap: $it") }
+            }
             // Replay a connect intent that arrived before the device was discovered.
             if (pendingConnectAddress == address) {
                 pendingConnectAddress = null
@@ -407,6 +445,15 @@ class StandardHrSource(
                         log("HR-strap: WARNING connected with non-success status=$status")
                     }
                     retried133 = false   // a real connection clears the one-shot 133 retry guard
+                    // Resolve the Polar model from the GATT name too — the connect-by-address path never
+                    // ran a scan, so onScanResult may not have seen an advertised name for this strap.
+                    if (polarModel == PolarModel.UNKNOWN) {
+                        val gattName = runCatching { g.device.name }.getOrNull()
+                        if (PolarModel.isPolar(gattName)) {
+                            polarModel = PolarModel.fromAdvertisedName(gattName)
+                            PolarModel.debugIdentification(gattName)?.let { log("HR-strap: $it") }
+                        }
+                    }
                     log("HR-strap: connected (status=$status) — discovering services")
                     g.discoverServices()
                 }
@@ -414,6 +461,7 @@ class StandardHrSource(
                     log("HR-strap: disconnected (status=$status)")
                     loggedFirstHr = false   // a reconnect should log its first sample again
                     loggedFirstSensor = false
+                    resetPmdState()         // the PMD session died with the link; a reconnect re-arms it
                     _batteryPct.value = null // a stale charge must not outlive the link
                     flush(StandardHrFlushReason.DISCONNECT)
                     clearSensorState()
@@ -491,6 +539,12 @@ class StandardHrSource(
                 log("HR-strap: fitness-sensor characteristic $charUuid found — enabling notifications")
                 enableFitnessNotify(g, sensorCh)
             }
+
+            // Polar PMD service — present only on Polar devices; additive like the sensor services above.
+            g.getService(PMD_SERVICE)?.let { pmdSvc ->
+                log("HR-strap: Polar PMD service found (${polarModel.pmdDebugSummary})")
+                armPmd(g, pmdSvc)
+            }
         }
 
         override fun onDescriptorWrite(
@@ -513,6 +567,8 @@ class StandardHrSource(
         ) {
             when (ch.uuid) {
                 HEART_RATE_CHAR -> handleHr(value)
+                PMD_CONTROL_CHAR -> handlePmdControlReply(value)
+                PMD_DATA_CHAR -> handlePpiFrame(value)
                 in FITNESS_SENSOR_UUID16.keys -> handleFitnessSensor(ch.uuid, value)
             }
         }
@@ -523,6 +579,8 @@ class StandardHrSource(
         override fun onCharacteristicChanged(g: BluetoothGatt, ch: BluetoothGattCharacteristic) {
             when (ch.uuid) {
                 HEART_RATE_CHAR -> handleHr(ch.value ?: return)
+                PMD_CONTROL_CHAR -> handlePmdControlReply(ch.value ?: return)
+                PMD_DATA_CHAR -> handlePpiFrame(ch.value ?: return)
                 in FITNESS_SENSOR_UUID16.keys -> handleFitnessSensor(ch.uuid, ch.value ?: return)
             }
         }
@@ -623,6 +681,138 @@ class StandardHrSource(
         enqueue(parsed.hr, parsed.rr, parsed.contact)
     }
 
+    // MARK: - PMD (Polar) lane
+
+    /**
+     * Wire the PMD control point + data characteristic and request the stream the model catalog
+     * documents for HRV. Conservative per the roadmap's confirm-on-hardware notes:
+     *   - a model whose catalog lists PPI (OH1 / Verity Sense) gets REQUEST_MEASUREMENT_START(PPI);
+     *   - an unrecognised Polar model gets a READ-ONLY GET_MEASUREMENT_SETTINGS(PPI) probe — never a
+     *     stream start we can't confirm the device supports;
+     *   - a catalog-verified non-PPI model (H10/H9 — their R-R already rides 0x180D) gets no PMD write.
+     * Faithful twin of the Swift `armPmd`.
+     */
+    private fun armPmd(g: BluetoothGatt, pmdSvc: BluetoothGattService) =
+        guardedCallback("pmd-arm") {
+            val control = pmdSvc.getCharacteristic(PMD_CONTROL_CHAR)
+            if (control == null) {
+                log("HR-strap: PMD service present but control point missing — PPI lane off")
+                return@guardedCallback
+            }
+            pmdControlChar = control
+            // Control-point replies arrive as INDICATES; data frames as notifies. Android serializes
+            // these GATT ops; each is issued in order and queued by the stack.
+            enableNotifyOrIndicate(g, control)
+            val data = pmdSvc.getCharacteristic(PMD_DATA_CHAR)
+            if (data == null) {
+                log("HR-strap: PMD data characteristic missing — PPI lane off")
+                return@guardedCallback
+            }
+            enableNotifyOrIndicate(g, data)
+            // The request bytes come from `PolarPmdControl.sessionRequest` — the single, unit-tested
+            // place the start-vs-probe-vs-nothing decision lives (identical on iOS/macOS).
+            val request = PolarPmdControl.sessionRequest(polarModel)
+            if (request != null) {
+                val stream = polarModel.hrvPmdStream
+                if (stream != null) {
+                    log("HR-strap: requesting PMD ${stream.label} stream (${polarModel.displayLabel})")
+                } else {
+                    log("HR-strap: unrecognised Polar model — probing PPI support via GET_MEASUREMENT_SETTINGS")
+                }
+                writePmd(g, control, request)
+            } else {
+                log("HR-strap: ${polarModel.displayLabel} has no PMD HRV stream — R-R stays on 0x180D")
+            }
+        }
+
+    /** setCharacteristicNotification + the explicit CCCD write, choosing INDICATION vs NOTIFICATION by
+     *  the characteristic's declared properties (the PMD control point indicates; the data char notifies). */
+    private fun enableNotifyOrIndicate(g: BluetoothGatt, ch: BluetoothGattCharacteristic) =
+        guardedCallback("pmd-notify") {
+            g.setCharacteristicNotification(ch, true)
+            val cccd = ch.getDescriptor(CCCD) ?: run {
+                log("HR-strap: WARNING ${ch.uuid} has no CCCD (0x2902) — cannot enable notifications")
+                return@guardedCallback
+            }
+            val payload = if (ch.properties and BluetoothGattCharacteristic.PROPERTY_INDICATE != 0) {
+                BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
+            } else {
+                BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                g.writeDescriptor(cccd, payload)
+            } else {
+                @Suppress("DEPRECATION")
+                run {
+                    cccd.value = payload
+                    g.writeDescriptor(cccd)
+                }
+            }
+        }
+
+    /** Write a PMD control-point command with a response (the Polar SDK's convention), API-33-safe. */
+    private fun writePmd(g: BluetoothGatt, ch: BluetoothGattCharacteristic, bytes: ByteArray) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val rc = g.writeCharacteristic(ch, bytes, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
+            log("HR-strap: PMD control write requested (rc=$rc)")
+        } else {
+            @Suppress("DEPRECATION")
+            run {
+                ch.value = bytes
+                val ok = g.writeCharacteristic(ch)
+                log("HR-strap: PMD control write requested (rc=$ok)")
+            }
+        }
+    }
+
+    /** Best-effort STOP_MEASUREMENT before the link drops (the reversible session unit). Skipped when the
+     *  control point was never armed; the write is allowed to race the disconnect — losing it is harmless
+     *  because the measurement dies with the link anyway. */
+    private fun stopPmdSession() {
+        val g = gatt ?: return
+        val control = pmdControlChar ?: return
+        log("HR-strap: stopping PMD ${polarModel.hrvPmdStream?.label ?: "ppi"} stream")
+        runCatching { writePmd(g, control, PolarPmdControl.stop(PolarPmdMeasurement.PPI)) }
+    }
+
+    /** Reset the PMD lane on stop/disconnect so a reconnect starts a clean session. */
+    private fun resetPmdState() {
+        pmdControlChar = null
+        loggedFirstPpi = false
+        polarModel = PolarModel.UNKNOWN
+    }
+
+    /** A control-point indicate reply `[0xF0, …]` — parsed for the log only. The response layout is
+     *  per-SDK but not yet device-confirmed (DEVICE_SUPPORT_ROADMAP §PMD), so NOTHING branches on it. */
+    private fun handlePmdControlReply(data: ByteArray) = guardedCallback("pmd-control") {
+        val r = PolarPmdControl.parseResponse(data)
+        if (r != null) {
+            log("HR-strap: PMD control reply opcode=${r.requestOpcode} " +
+                "meas=${r.measurement?.label ?: "?"} status=${r.status}${if (r.isSuccess) "" else " (non-success)"}")
+        } else {
+            log("HR-strap: PMD control indicate (${data.size}B) not a recognisable response — logged raw")
+        }
+    }
+
+    /** A PMD data notification → PPI samples → the same live-sink + persist funnel the standard HR path
+     *  feeds. A sample with hr == 0 is the sensor reporting "no valid beat" — it is not data, so it is
+     *  neither published nor persisted. A blocker-flagged interval is the sensor's own "unreliable" mark —
+     *  kept OUT of the R-R stream (the one flag whose meaning is unambiguous across sources); the
+     *  skinContact flags are surfaced nowhere because their polarity is unconfirmed on hardware. */
+    private fun handlePpiFrame(data: ByteArray) = guardedCallback("ppi-parse") {
+        val samples = PmdDecoder.decodePPI(data)?.filter { it.heartRate > 0 } ?: return@guardedCallback
+        if (samples.isEmpty()) return@guardedCallback
+        if (!loggedFirstPpi) {
+            loggedFirstPpi = true
+            log("HR-strap: receiving PMD PPI data — first frame ${samples.size} sample(s)")
+        }
+        for (s in samples) {
+            val rr = if (s.blocker) emptyList() else listOf(s.ppiMs)
+            handler.post { guardedCallback("live-sink") { liveSink(s.heartRate, rr) } }
+            enqueue(s.heartRate, rr, null)
+        }
+    }
+
     companion object {
         /** Upsert a freshly-seen strap into the discovered list (same address updates in place with the
          *  newest RSSI) and keep it ordered by proximity — strongest RSSI (closest) FIRST — so the strap
@@ -657,6 +847,12 @@ class StandardHrSource(
         private val FITNESS_SENSOR_CHARS: List<Pair<UUID, UUID>> = listOf(
             RSC_SERVICE to RSC_CHAR, CSC_SERVICE to CSC_CHAR, CPS_SERVICE to CPS_CHAR,
         )
+
+        /** Polar Measurement Data service + control point (write/indicate) + data (notify) — the
+         *  documented PMD UUIDs from DEVICE_SUPPORT_ROADMAP §PMD. Present only on Polar devices. */
+        private val PMD_SERVICE: UUID = UUID.fromString("fb005c80-02e7-f387-1cad-8acd2d8df0c8")
+        private val PMD_CONTROL_CHAR: UUID = UUID.fromString("fb005c81-02e7-f387-1cad-8acd2d8df0c8")
+        private val PMD_DATA_CHAR: UUID = UUID.fromString("fb005c82-02e7-f387-1cad-8acd2d8df0c8")
 
         /** Measurement-characteristic UUID → its 16-bit short form, for the decode dispatch. */
         private val FITNESS_SENSOR_UUID16: Map<UUID, String> = mapOf(

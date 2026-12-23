@@ -64,6 +64,23 @@ object PolarPmdControl {
         byteArrayOf(OP_STOP_MEASUREMENT.toByte(), measurement.raw.toByte())
 
     /**
+     * The control-point write a live source should issue when a model's PMD service is discovered —
+     * the ONE place the "request PPI vs probe vs leave alone" decision lives so both platforms' sources
+     * stay identical and the decision is unit-testable away from BLE. Twin of Swift
+     * `PolarPmdControl.sessionRequest(for:)`:
+     *   - catalog-verified PPI models (OH1 / Verity Sense) → `start(PPI)`;
+     *   - an unrecognised Polar model → a read-only `getSettings(PPI)` probe (never an unconfirmed
+     *     stream start);
+     *   - a catalog-verified non-PPI model (H10/H9 — their R-R already rides 0x180D) → `null`: "no
+     *     write" is a decision, not an omission.
+     */
+    fun sessionRequest(model: PolarModel): ByteArray? {
+        model.hrvPmdStream?.let { return start(it) }
+        if (model == PolarModel.UNKNOWN) return getSettings(PolarPmdMeasurement.PPI)
+        return null
+    }
+
+    /**
      * The control-point indicate reply `[0xF0, reqOpcode, measType, status, …]`. status==0 is success;
      * the rest (a "more" flag + GET_SETTINGS param blocks) is not parsed here. measurement is null when the
      * reply names a type MOVA doesn't recognise.

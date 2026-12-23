@@ -107,6 +107,16 @@ Swift. So:
 - **Room (Android) and GRDB (iOS) migrations must agree** on the resulting schema. Column order in a
   Room `CREATE TABLE` must match the entity field order; pin migrations with tests.
 
+## Spec-driven development
+
+Numbered feature work follows [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): pick a spec from
+[docs/ROADMAP.md](docs/ROADMAP.md) / [`specs/`](specs/), implement it on
+`devin/<NNN>-<short-name>` from `main` — one feature per branch — verify against the spec's own
+acceptance criteria, and keep [docs/PROGRESS.md](docs/PROGRESS.md) current (DRAFT / IMPLEMENTING /
+IN REVIEW / ACCEPTED / BLOCKED — "compiles" is not "implemented"; BLE changes record which physical
+device validated them). New specs copy [`specs/000-template.md`](specs/000-template.md): every
+requirement and acceptance criterion gets a stable ID so review can point at one clause.
+
 ## Build, test & CI — and what actually validates your change
 
 **This is the part people get wrong.** Know exactly what covers your change before you claim it works.

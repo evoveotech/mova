@@ -58,4 +58,23 @@ class PmdControlTest {
         assertNull(PolarPmdControl.parseResponse(byteArrayOf(0xF0.toByte(), 0x02, 0x03)))
         assertNull(PolarPmdControl.parseResponse(byteArrayOf()))
     }
+
+    // MARK: - sessionRequest (the start-vs-probe-vs-nothing decision — spec 001 AC-01)
+
+    @Test fun sessionRequestStartsPpiOnlyForCatalogPpiModels() {
+        // OH1 / Verity Sense expose PPI → REQUEST_MEASUREMENT_START(PPI) = [0x02, 0x03].
+        assertArrayEquals(byteArrayOf(0x02, 0x03), PolarPmdControl.sessionRequest(PolarModel.OH1))
+        assertArrayEquals(byteArrayOf(0x02, 0x03), PolarPmdControl.sessionRequest(PolarModel.VERITY_SENSE))
+    }
+
+    @Test fun sessionRequestProbesUnknownPolar() {
+        // An unrecognised Polar model gets a READ-ONLY probe, never a stream start.
+        assertArrayEquals(byteArrayOf(0x01, 0x03), PolarPmdControl.sessionRequest(PolarModel.UNKNOWN))
+    }
+
+    @Test fun sessionRequestSilentForNonPpiModels() {
+        // H10/H9 have no PPI in the catalog — their R-R already rides 0x180D; "no write" is a decision.
+        assertNull(PolarPmdControl.sessionRequest(PolarModel.H10))
+        assertNull(PolarPmdControl.sessionRequest(PolarModel.H9))
+    }
 }
