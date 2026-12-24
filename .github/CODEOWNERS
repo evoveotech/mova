@@ -1,5 +1,0 @@
-# Every change to this repository requires review from the repo owner.
-# Combined with branch protection (require_code_owner_reviews), no pull
-# request can merge into main without @evoveotech approval.
-
-* @evoveotech
