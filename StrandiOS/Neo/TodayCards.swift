@@ -179,7 +179,10 @@ struct TodayDetectedWorkout: View {
     @State private var saving = false
 
     var body: some View {
-        Group {
+        // Same anchor as AutoWorkoutCard: `.task` on an empty `Group` attaches to nothing, so while
+        // `candidate` was nil the scan never ran and the card could never appear (upstream noop#2808).
+        ZStack(alignment: .top) {
+            Color.clear.frame(height: 0)
             if enabled, !handled, let found = candidate { card(found) }
         }
         .task(id: "\(repo.refreshSeq)-\(enabled)") {

@@ -28,7 +28,12 @@ struct AutoWorkoutCard: View {
     @State private var saving = false
 
     var body: some View {
-        Group {
+        // The `.task` MUST anchor on a view that always exists: a modifier on a `Group` is distributed
+        // to its children, and while `candidate` is nil the Group has none — so the task never ran, the
+        // candidate never loaded, and the card could never appear (upstream noop#2808). The zero-height
+        // Color.clear keeps a real node in the tree for the task to attach to without affecting layout.
+        ZStack(alignment: .top) {
+            Color.clear.frame(height: 0)
             if autoDetectEnabled, !handledThisSession, let w = candidate {
                 card(for: w)
             }
