@@ -119,6 +119,11 @@ public enum AnalyticsEngine {
         /// so the caller persists NULL there rather than a fabricated array. Feeds the H7 re-onset CONFIRM
         /// guard on the NEXT pass; never overrides the derived hypnogram. Empty on a WHOOP 4.0. (#175)
         public let sessionSleepStateByStart: [Int: [Int]]
+        /// The day's RAW @57 locomotion-tick total — the `StepsCounter.stepsInWindow` output BEFORE
+        /// `stepTicksPerStep` divides it into `daily.steps`. Divisor-independent, so the ticks-per-step
+        /// auto-fit can pair it with the phone's step count for the same day without re-reading the
+        /// step stream. nil when the day banked no usable counter movement.
+        public let stepTicks: Int?
         /// The bounds of the day's MAIN-night group, the SAME `mainGroup` the sleep aggregates and the
         /// refused-main-night HRV rule use; empty when the day has no main night. Exposed so the `hrv diag`
         /// line can describe the night the #1118 gate actually judged instead of re-deriving it (#2425).
@@ -136,6 +141,7 @@ public enum AnalyticsEngine {
                     chargeDrivers: [ChargeDriver] = [],
                     skinTempRelative: SkinTempRelative? = nil,
                     detectionFunnel: WorkoutDetector.DetectionFunnel? = nil,
+                    stepTicks: Int? = nil,
                     mainNightBlocks: [SleepStageTotals.NightBlock] = []) {
             self.daily = daily; self.sleepSessions = sleepSessions
             self.mainNightBlocks = mainNightBlocks
@@ -151,6 +157,7 @@ public enum AnalyticsEngine {
             self.restConfidence = restConfidence
             self.sessionMotionByStart = sessionMotionByStart
             self.sessionSleepStateByStart = sessionSleepStateByStart
+            self.stepTicks = stepTicks
         }
     }
 
@@ -902,6 +909,7 @@ public enum AnalyticsEngine {
         // many steps) both ignored the high byte and summed a running total — exploding the count to
         // ~10M/day. Decoding the full u16 and summing wrap-aware DELTAS yields a sane ~14k. ESTIMATE
         // only — not cloud/clinical parity.
+        var rawStepTicks: Int? = nil
         let stepsTotal: Int? = {
             // Prefer the full-calendar-day stream for the additive total; fall back to the
             // night-window stream when the caller didn't supply one (pure-function callers/tests). The
@@ -910,6 +918,7 @@ public enum AnalyticsEngine {
             // and per-workout (#398) totals can never disagree.
             let inDay = (daySteps ?? steps).filter { tsInDay($0.ts) }
             guard let ticks = StepsCounter.stepsInWindow(inDay) else { return nil }
+            rawStepTicks = ticks
             // @57 counts motion ticks, not validated steps — the 5/MG counter overcounts. Divide
             // by the user-calibrated ticks-per-step (default 1.0 = raw pass-through; floor 0.5 so
             // a bad pref can at most double, never explode, the total). (#139)
@@ -1038,6 +1047,7 @@ public enum AnalyticsEngine {
                          chargeDrivers: chargeDrivers,
                          skinTempRelative: skinTempRelative,
                          detectionFunnel: detectionFunnel,
+                         stepTicks: rawStepTicks,
                          mainNightBlocks: mainGroup.map { SleepStageTotals.NightBlock(start: $0.start, end: $0.end) })
     }
 

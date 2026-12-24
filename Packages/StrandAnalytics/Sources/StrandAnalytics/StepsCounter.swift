@@ -60,4 +60,67 @@ public enum StepsCounter {
         }
         return total > 0 ? total : nil
     }
+
+    // MARK: - Ticks-per-step auto-calibration
+
+    /// One calibration day for the @57 divisor fit: the strap's raw locomotion-tick total (the
+    /// `stepsInWindow` output BEFORE `stepTicksPerStep` divides it) and the phone's measured step
+    /// count for the SAME day.
+    public struct TickCalibrationPoint: Equatable {
+        public let ticks: Double
+        public let steps: Double
+        public init(ticks: Double, steps: Double) { self.ticks = ticks; self.steps = steps }
+    }
+
+    /// The fitted personal divisor and how many usable overlap days fed it.
+    public struct TickScaleFit: Equatable {
+        /// Counter ticks per real step — the value `stepTicksPerStep` should carry.
+        public let coefficient: Double
+        /// How many usable overlap days entered the fit.
+        public let sampleDays: Int
+        public init(coefficient: Double, sampleDays: Int) {
+            self.coefficient = coefficient; self.sampleDays = sampleDays
+        }
+    }
+
+    /// A day must bank at least this many locomotion ticks AND this many phone steps for its
+    /// ratio to enter the fit — a strap worn for an hour or a phone left at home yields a
+    /// coverage artifact, not a gait constant. The same floor applies to both sides.
+    public static let minTicksForFit = 200.0
+    public static let minStepsForFit = 200.0
+    /// The fit may only land inside the same range the manual stepper accepts (ProfileStore clamps
+    /// 0.5–30 — a 5/MG counter overcount can reach ~24×), so a degenerate window can never write a
+    /// divisor the UI itself would reject.
+    public static let minFittedTicksPerStep = 0.5
+    public static let maxFittedTicksPerStep = 30.0
+
+    static func isUsableTickPoint(_ point: TickCalibrationPoint) -> Bool {
+        point.ticks >= minTicksForFit && point.steps >= minStepsForFit
+    }
+
+    /// How many of `points` have BOTH halves banked well enough to pin a ratio — the fit's input
+    /// count, surfaced so the UI can report progress toward
+    /// `StepsEstimateEngine.minCalibrationDays` even when no fit exists yet.
+    public static func usableTickCalibrationDays(_ points: [TickCalibrationPoint]) -> Int {
+        points.filter(isUsableTickPoint).count
+    }
+
+    /// Fit the personal ticks-per-step divisor from days carrying BOTH a strap tick total and a
+    /// phone step count. Robust like `StepsEstimateEngine.calibrate`: a weighted median of per-day
+    /// `ticks / steps` ratios, so one odd day can't drag the divisor. Each day votes with weight
+    /// `min(ticks, steps)` — the SMALLER side bounds how much overlap the pair actually covers, so
+    /// a half-worn-strap day (low ticks) or a phone-left-home day (low steps) pins the ratio
+    /// weakly instead of poisoning it. Returns nil under `StepsEstimateEngine.minCalibrationDays`
+    /// usable days — the caller keeps the divisor already in force. Byte-for-byte twin of Kotlin
+    /// `StepsCounter.fitTicksPerStep`.
+    public static func fitTicksPerStep(_ points: [TickCalibrationPoint]) -> TickScaleFit? {
+        let usable = points.filter(isUsableTickPoint)
+        guard usable.count >= StepsEstimateEngine.minCalibrationDays else { return nil }
+        let ratios = usable.map { $0.ticks / $0.steps }
+        let weights = usable.map { min($0.ticks, $0.steps) }
+        let k = StepsEstimateEngine.weightedMedian(ratios, weights: weights)
+        guard k > 0 else { return nil }
+        return TickScaleFit(coefficient: min(max(k, minFittedTicksPerStep), maxFittedTicksPerStep),
+                            sampleDays: usable.count)
+    }
 }

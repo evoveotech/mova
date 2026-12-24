@@ -468,8 +468,10 @@ struct SettingsView: View {
                             .frame(minWidth: 44, alignment: .trailing)
                         Stepper("Step calibration") {
                             profile.stepTicksPerStep = ProfileStore.steppedStepScale(profile.stepTicksPerStep, up: true)
+                            profile.stepTicksPerStepManual = true
                         } onDecrement: {
                             profile.stepTicksPerStep = ProfileStore.steppedStepScale(profile.stepTicksPerStep, up: false)
+                            profile.stepTicksPerStepManual = true
                         }
                             .labelsHidden()
                             .accessibilityLabel("Step calibration, \(String(format: "%.1f", profile.stepTicksPerStep)) counter ticks per step")
@@ -478,6 +480,11 @@ struct SettingsView: View {
                 Text("Counter ticks per step. Leave at 1.0 unless your steps run high. On a WHOOP 5/MG they can run very high (10× or more), so this goes up to 30. Walk a known 1,000 steps and divide MOVA's count by the real count to get your value.")
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(stepScaleSummary)
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(profile.stepTicksPerStepManual
+                                     ? StrandPalette.accent : StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                 rowDivider
                 // Tap-through to the WHOOP 4.0 steps-ESTIMATE calibration (a SEPARATE thing from the
@@ -713,6 +720,17 @@ struct SettingsView: View {
             defer { if didAccess { url.stopAccessingSecurityScopedResource() } }
             if let data = try? Data(contentsOf: url) { backgroundStore.setImage(from: data) }
         }
+    }
+
+    /// One-line state for the @57 ticks-per-step divisor, shown under its caption: a hand-set value is
+    /// marked manual (the engine keeps it), an auto-fitted value names how many phone-counted days fed
+    /// the fit, and an unfitted value counts the overlap days collected toward MIN_CALIBRATION_DAYS.
+    private var stepScaleSummary: String {
+        if profile.stepTicksPerStepManual { return String(localized: "Manual") }
+        if profile.stepTicksPerStepSampleDays >= StepsEstimateEngine.minCalibrationDays {
+            return String(localized: "Auto · \(profile.stepTicksPerStepSampleDays) days")
+        }
+        return String(localized: "Calibrating (\(profile.stepTicksPerStepSampleDays) of \(StepsEstimateEngine.minCalibrationDays))")
     }
 
     /// One-line state for the "Steps estimate" tap-through row: manual, the auto-fit confidence, or a

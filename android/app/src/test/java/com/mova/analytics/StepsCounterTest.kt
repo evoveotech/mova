@@ -80,4 +80,60 @@ class StepsCounterTest {
             step(0, 100), step(10, 140), step(20, 170),
         )))
     }
+
+    // ── fitTicksPerStep: the @57 divisor auto-fit ────────────────────────────────────────────
+    // Expected literals are produced by the SWIFT twin (the parity oracle), so a drift in this
+    // Kotlin implementation trips here — same vectors the Swift StepsCounterTests pins.
+
+    private fun tick(ticks: Double, steps: Double) =
+        StepsCounter.TickCalibrationPoint(ticks = ticks, steps = steps)
+
+    @Test fun tickFitFromRealOverlapDays() {
+        // A real 5/MG + Apple Health overlap: ticks ran ~2.1×/step on the well-covered days; the two
+        // low-tick days (partial strap coverage) keep enough overlap to join but vote with their
+        // smaller side, so the weighted median still lands on the true ratio.
+        val fit = StepsCounter.fitTicksPerStep(listOf(
+            tick(1970.0, 5837.0), tick(2242.0, 8823.0), tick(9676.0, 4615.0), tick(11578.0, 5350.0),
+        ))
+        org.junit.Assert.assertNotNull(fit)
+        assertEquals(2.096641386782232, fit!!.coefficient, 1e-12)
+        assertEquals(4, fit.sampleDays)
+    }
+
+    @Test fun tickFitNeedsThreeUsableDays() {
+        val pts = listOf(tick(9676.0, 4615.0), tick(11578.0, 5350.0))
+        assertNull(StepsCounter.fitTicksPerStep(pts))
+        assertEquals(2, StepsCounter.usableTickCalibrationDays(pts))
+    }
+
+    @Test fun tickFitFiltersCoverageArtifacts() {
+        // A strap barely worn (50 ticks) and a phone barely present (100 steps) both fall below the
+        // fit floor, leaving the three honest 2.0× days to drive the fit alone.
+        val pts = listOf(
+            tick(8000.0, 4000.0), tick(12000.0, 6000.0), tick(6000.0, 3000.0),
+            tick(50.0, 9000.0), tick(9000.0, 100.0),
+        )
+        assertEquals(3, StepsCounter.usableTickCalibrationDays(pts))
+        assertEquals(2.0, StepsCounter.fitTicksPerStep(pts)!!.coefficient, 1e-12)
+    }
+
+    @Test fun tickFitClampsToManualRange() {
+        // An all-50× window clamps to the stepper ceiling; an all-0.1× window clamps to the floor —
+        // a fit can never write a divisor the Settings UI itself rejects.
+        val hi = listOf(tick(10000.0, 200.0), tick(15000.0, 300.0), tick(20000.0, 400.0))
+        assertEquals(30.0, StepsCounter.fitTicksPerStep(hi)!!.coefficient, 1e-12)
+        val lo = listOf(tick(200.0, 2000.0), tick(300.0, 3000.0), tick(400.0, 4000.0))
+        assertEquals(0.5, StepsCounter.fitTicksPerStep(lo)!!.coefficient, 1e-12)
+    }
+
+    @Test fun tickFitDampensCoverageOutliers() {
+        // A phone-left-home day (ratio 33×) and a strap-off afternoon (ratio 0.03×) vote with their
+        // SMALLER side — 300 and 210 vs the honest days' thousands — so the median lands on 2.0.
+        val pts = listOf(
+            tick(8000.0, 4000.0), tick(12000.0, 6000.0), tick(9000.0, 4500.0),
+            tick(10000.0, 300.0), tick(210.0, 7000.0),
+        )
+        assertEquals(5, StepsCounter.usableTickCalibrationDays(pts))
+        assertEquals(2.0, StepsCounter.fitTicksPerStep(pts)!!.coefficient, 1e-12)
+    }
 }

@@ -848,6 +848,7 @@ object AnalyticsEngine {
         // many steps) both ignored the high byte and summed a running total — exploding the count to
         // ~10M/day. Decoding the full u16 and summing wrap-aware DELTAS yields a sane ~14k. ESTIMATE
         // only — not cloud/clinical parity.
+        var rawStepTicks: Int? = null
         val stepsTotal: Int? = run {
             // Prefer the full-calendar-day stream for the additive total; fall back to the
             // night-window stream when the caller didn't supply one (pure-function callers/tests). The
@@ -856,6 +857,7 @@ object AnalyticsEngine {
             // and per-workout (#398) totals can never disagree.
             val inDay = (daySteps ?: steps).filter { tsInDay(it.ts) }
             val ticks = StepsCounter.stepsInWindow(inDay) ?: return@run null
+            rawStepTicks = ticks
             // @57 counts motion ticks, not validated steps — the 5/MG counter overcounts. Divide
             // by the user-calibrated ticks-per-step (default 1.0 = raw pass-through; floor 0.5 so
             // a bad pref can at most double, never explode, the total). (#139)
@@ -988,6 +990,7 @@ object AnalyticsEngine {
             restConfidence = restConfidence,
             sessionMotionByStart = sessionMotionByStart,
             sessionSleepStateByStart = sessionSleepStateByStart,
+            stepTicks = rawStepTicks,
             gravitySparse = gravitySparse,
             detectionFunnel = detectionFunnel,
             mainNightBlocks = mainGroup.map { SleepStageTotals.NightBlock(it.start, it.end) },

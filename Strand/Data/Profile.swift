@@ -39,9 +39,23 @@ final class ProfileStore: ObservableObject {
     /// Step-calibration divisor (#139/#132): counter ticks per real step for the @57 motion
     /// counter. 1.0 = raw pass-through (default — no behavior change). Clamped 0.5–30.0
     /// (WHOOP 5/MG motion-counter overcount can reach ~24×, so the ceiling has to be high).
+    /// Written by the Settings stepper AND by `IntelligenceEngine`'s auto-fit (which fits the
+    /// divisor from days carrying both strap ticks and a phone step count) — the auto-fit only
+    /// ever writes while `stepTicksPerStepManual` is false.
     @Published var stepTicksPerStep: Double {
         didSet { d.set(min(max(stepTicksPerStep, 0.5), 30.0), forKey: K.stepScale) }
     }
+    /// True when the user set `stepTicksPerStep` by hand — the engine's ticks-per-step auto-fit
+    /// never overwrites a manual value. Migration: installs that predate the flag have no stored
+    /// Bool, so init seeds it from whether the stored divisor differs from the 1.0 default — a
+    /// non-default value could only have been hand-calibrated. The engine writes the flag
+    /// explicitly (false) on every auto-fit, so the fallback only answers for genuinely-old
+    /// installs.
+    @Published var stepTicksPerStepManual: Bool { didSet { d.set(stepTicksPerStepManual, forKey: K.stepScaleManual) } }
+    /// How many overlapping strap+phone days fed the last ticks-per-step fit. The engine writes
+    /// the usable-day count even below the fit threshold, so the Settings caption can report
+    /// progress ("auto-fit needs 3 days, have 1") rather than going silent.
+    @Published var stepTicksPerStepSampleDays: Int { didSet { d.set(stepTicksPerStepSampleDays, forKey: K.stepScaleDays) } }
 
     // ── Steps ESTIMATE calibration (WHOOP 4.0; StepsEstimateEngine) ─────────────────────────────
     // Written by IntelligenceEngine each analytics pass from the auto-fit against phone steps, and
@@ -103,6 +117,8 @@ final class ProfileStore: ObservableObject {
         static let height = "profile.heightCm", hrMax = "profile.hrMaxOverride"
         static let hrZoneThresholds = "profile.hrZoneThresholds"
         static let stepScale = "profile.stepTicksPerStep"
+        static let stepScaleManual = "profile.stepTicksPerStepManual"
+        static let stepScaleDays = "profile.stepTicksPerStepSampleDays"
         static let waist = "profile.waistCm"
         static let stepsCoeff = "profile.stepsCalibrationCoefficient"
         static let stepsSampleDays = "profile.stepsCalibrationSampleDays"
@@ -145,7 +161,14 @@ final class ProfileStore: ObservableObject {
         let storedThresholds = d.string(forKey: K.hrZoneThresholds)?
             .split(separator: ",").compactMap { Int($0) } ?? []
         hrZoneThresholds = Self.validZoneThresholds(storedThresholds) ? storedThresholds : []
-        stepTicksPerStep = min(max(d.object(forKey: K.stepScale) as? Double ?? 1.0, 0.5), 30.0)
+        let storedStepScale = min(max(d.object(forKey: K.stepScale) as? Double ?? 1.0, 0.5), 30.0)
+        stepTicksPerStep = storedStepScale
+        // Migration: on installs that predate the flag, a stored divisor other than the 1.0
+        // default was hand-calibrated — honour it as manual rather than letting the auto-fit
+        // overwrite the user's tuning on the first pass. The engine stamps the flag explicitly
+        // on every auto-fit, so this fallback only answers for genuinely-old installs.
+        stepTicksPerStepManual = d.object(forKey: K.stepScaleManual) as? Bool ?? (storedStepScale != 1.0)
+        stepTicksPerStepSampleDays = d.object(forKey: K.stepScaleDays) as? Int ?? 0
         stepsCalibrationCoefficient = d.object(forKey: K.stepsCoeff) as? Double ?? 0
         stepsCalibrationSampleDays = d.object(forKey: K.stepsSampleDays) as? Int ?? 0
         stepsCalibrationConfidence = d.object(forKey: K.stepsConfidence) as? Double ?? 0

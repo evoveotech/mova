@@ -1278,6 +1278,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                             profileStore.stepsCalibrationConfidence = cal.confidence
                             profileStore.stepsCalibrationManual = cal.manual
                         },
+                        // @57 ticks-per-step auto-fit: feed the user's manual flag in, and mirror the
+                        // fitted divisor back into ProfileStore — the same Context-free pattern as
+                        // persistStepsCalibration. The flag is stamped false on every auto-write so the
+                        // getter's migration fallback (non-default stored ⇒ manual) can't freeze the fit.
+                        stepScaleManual = profileStore.stepTicksPerStepManual,
+                        persistStepTickScale = { k, days ->
+                            profileStore.stepTicksPerStepSampleDays = days
+                            if (k != null && !profileStore.stepTicksPerStepManual) {
+                                profileStore.stepTicksPerStep = k
+                                profileStore.stepTicksPerStepManual = false
+                            }
+                        },
                         // Persisted steps-calibration motion folds. The analytics layer is Context-free, so
                         // the payload is read and written here; without it the sixty-day fold is re-paid in
                         // full after every relaunch. A derived cache — a missing or unreadable payload just
@@ -1953,6 +1965,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     profileStore.stepsCalibrationSampleDays = cal.sampleDays
                     profileStore.stepsCalibrationConfidence = cal.confidence
                     profileStore.stepsCalibrationManual = cal.manual
+                },
+                // @57 ticks-per-step auto-fit — same wiring as the 15-min loop's analyzeRecent call.
+                stepScaleManual = profileStore.stepTicksPerStepManual,
+                persistStepTickScale = { k, days ->
+                    profileStore.stepTicksPerStepSampleDays = days
+                    if (k != null && !profileStore.stepTicksPerStepManual) {
+                        profileStore.stepTicksPerStep = k
+                        profileStore.stepTicksPerStepManual = false
+                    }
                 },
                 // Persisted steps-calibration motion folds. The analytics layer is Context-free, so
                 // the payload is read and written here; without it the sixty-day fold is re-paid in

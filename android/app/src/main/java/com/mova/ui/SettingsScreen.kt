@@ -123,6 +123,7 @@ import com.mova.analytics.DayCycleMode
 import com.mova.analytics.HrZoneSet
 import com.mova.analytics.HrZones
 import com.mova.analytics.ProfileWeightSync
+import com.mova.analytics.StepsEstimateEngine
 import com.mova.analytics.UserProfile
 import com.mova.analytics.Zones
 import com.mova.R
@@ -285,12 +286,40 @@ class ProfileStore(private val prefs: SharedPreferences, private val devicePrefs
      * Step-calibration divisor (#139/#132): counter ticks per real step for the @57 motion
      * counter. 1.0 = raw pass-through (default — no behavior change). Clamped 0.5–30.0
      * (WHOOP 5/MG motion-counter overcount can reach ~24×, so the ceiling has to be high).
+     * Written by the Settings stepper AND by the engine's auto-fit — which only ever writes
+     * while [stepTicksPerStepManual] is false.
      */
     var stepTicksPerStep: Double
         get() = prefs.getFloat(KEY_STEP_SCALE, 1f).toDouble().coerceIn(STEP_SCALE_MIN, STEP_SCALE_MAX)
         set(v) = prefs.edit()
             .putFloat(KEY_STEP_SCALE, v.coerceIn(STEP_SCALE_MIN, STEP_SCALE_MAX).toFloat())
             .apply()
+
+    /**
+     * True when the user hand-set [stepTicksPerStep] — the engine's ticks-per-step auto-fit never
+     * overwrites a manual value. Migration: the flag is absent on installs that predate it, so a
+     * stored divisor other than the 1.0 default is treated as manual — that value could only have
+     * been hand-calibrated. The engine writes the flag explicitly (false) on every auto-fit, so
+     * the fallback only answers for genuinely-old installs. Mirror of Swift
+     * `ProfileStore.stepTicksPerStepManual`.
+     */
+    var stepTicksPerStepManual: Boolean
+        get() = if (prefs.contains(KEY_STEP_SCALE_MANUAL)) {
+            prefs.getBoolean(KEY_STEP_SCALE_MANUAL, false)
+        } else {
+            stepTicksPerStep != 1.0
+        }
+        set(v) = prefs.edit().putBoolean(KEY_STEP_SCALE_MANUAL, v).apply()
+
+    /**
+     * How many overlapping strap+phone days fed the last ticks-per-step fit. The engine writes the
+     * usable-day count even below the fit threshold, so the Settings caption can report progress
+     * ("auto-fit needs 3 days, have 1") rather than going silent. Mirror of Swift
+     * `ProfileStore.stepTicksPerStepSampleDays`.
+     */
+    var stepTicksPerStepSampleDays: Int
+        get() = prefs.getInt(KEY_STEP_SCALE_DAYS, 0)
+        set(v) = prefs.edit().putInt(KEY_STEP_SCALE_DAYS, v).apply()
 
     /**
      * The analytics [UserProfile] for this store — the ONE place the mapping lives.
@@ -612,6 +641,8 @@ class ProfileStore(private val prefs: SharedPreferences, private val devicePrefs
                 values.all { it in HrZones.customBPMRange } &&
                 values.zipWithNext().all { (a, b) -> a < b }
         private const val KEY_STEP_SCALE = "step_ticks_per_step"
+        private const val KEY_STEP_SCALE_MANUAL = "step_ticks_per_step_manual"
+        private const val KEY_STEP_SCALE_DAYS = "step_ticks_per_step_sample_days"
         private const val KEY_STEPS_COEFF = "steps_calibration_coefficient"
         private const val KEY_STEPS_SAMPLE_DAYS = "steps_calibration_sample_days"
         private const val KEY_STEPS_CONFIDENCE = "steps_calibration_confidence"
@@ -1433,14 +1464,34 @@ fun SettingsScreen(
                         value = "%.1f".format(profile.stepTicksPerStep),
                         accessibility = "Step calibration, %.1f counter ticks per step"
                             .format(profile.stepTicksPerStep),
-                        onMinus = { mutate { profile.stepTicksPerStep = ProfileStore.steppedStepScale(profile.stepTicksPerStep, up = false) } },
-                        onPlus = { mutate { profile.stepTicksPerStep = ProfileStore.steppedStepScale(profile.stepTicksPerStep, up = true) } },
+                        onMinus = { mutate {
+                            profile.stepTicksPerStep = ProfileStore.steppedStepScale(profile.stepTicksPerStep, up = false)
+                            profile.stepTicksPerStepManual = true
+                        } },
+                        onPlus = { mutate {
+                            profile.stepTicksPerStep = ProfileStore.steppedStepScale(profile.stepTicksPerStep, up = true)
+                            profile.stepTicksPerStepManual = true
+                        } },
                     )
+                }
+                // @57 divisor state, same shape as the "Steps estimate" summary below: a hand-set value is
+                // manual (the engine keeps it), an auto-fit names the phone-counted days that fed it, and an
+                // unfitted value counts the overlap days collected toward MIN_CALIBRATION_DAYS.
+                val stepScaleSummary = when {
+                    profile.stepTicksPerStepManual -> "Manual"
+                    profile.stepTicksPerStepSampleDays >= StepsEstimateEngine.MIN_CALIBRATION_DAYS ->
+                        "Auto · ${profile.stepTicksPerStepSampleDays} days"
+                    else -> "Auto · calibrating ${profile.stepTicksPerStepSampleDays}/${StepsEstimateEngine.MIN_CALIBRATION_DAYS}"
                 }
                 Text(
                     uiString(R.string.l10n_settings_screen_counter_ticks_per_step_leave_at_3ce8c1d5),
                     style = MovaType.footnote,
                     color = Palette.textTertiary,
+                )
+                Text(
+                    stepScaleSummary,
+                    style = MovaType.footnote,
+                    color = if (profile.stepTicksPerStepManual) Palette.accent else Palette.textTertiary,
                 )
                 SettingsRowDivider()
                 // Tap-through to the WHOOP 4.0 steps-ESTIMATE calibration (a SEPARATE thing from the 5/MG

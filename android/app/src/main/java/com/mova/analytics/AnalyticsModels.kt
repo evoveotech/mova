@@ -315,6 +315,14 @@ data class DayResult(
      */
     val sessionSleepStateByStart: Map<Long, List<Int>> = emptyMap(),
     /**
+     * The day's RAW @57 locomotion-tick total — the [StepsCounter.stepsInWindow] output BEFORE
+     * `stepTicksPerStep` divides it into `daily.steps`. Divisor-independent, so the ticks-per-step
+     * auto-fit can pair it with the phone's step count for the same day without re-reading the
+     * step stream. null when the day banked no usable counter movement. Mirrors Swift
+     * `DayResult.stepTicks`.
+     */
+    val stepTicks: Int? = null,
+    /**
      * Whether this day's on-device sleep staging ran on SPARSE motion coverage
      * ([SleepStager.isGravitySparse], #345) — the same signal that downgrades Rest confidence. The caller
      * stamps it onto each persisted `SleepSession.stagingSparse` so the Sleep tab can caption a possibly
