@@ -113,7 +113,7 @@ struct CycleAwarenessCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(phaseTitle).font(NeoStyle.tileNumber).fixedSize(horizontal: false, vertical: true)
                 if let lo = result.cycleDayLow, let hi = result.cycleDayHigh {
-                    Text(lo == hi ? "About day \(lo)" : "About day \(lo) to \(hi)").font(NeoStyle.name)
+                    Text(lo == hi ? String(localized: "About day \(lo)") : String(localized: "About day \(lo) to \(hi)")).font(NeoStyle.name)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -444,7 +444,7 @@ struct MenstrualCycleHomeCard: View {
                     Text(model.cyclePhase.map { phaseTitle($0.phase) } ?? String(localized: "Learning your pattern"))
                         .font(NeoStyle.tileNumber).fixedSize(horizontal: false, vertical: true)
                     if let result = model.cyclePhase, let lo = result.cycleDayLow, let hi = result.cycleDayHigh {
-                        Text(lo == hi ? "About day \(lo)" : "About day \(lo) to \(hi)").font(NeoStyle.name)
+                        Text(lo == hi ? String(localized: "About day \(lo)") : String(localized: "About day \(lo) to \(hi)")).font(NeoStyle.name)
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -656,7 +656,7 @@ struct CycleTrackerView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(phaseTitle).font(NeoStyle.blockNumber).fixedSize(horizontal: false, vertical: true)
                         if let lo = result.cycleDayLow, let hi = result.cycleDayHigh {
-                            Text(lo == hi ? "About day \(lo)" : "About day \(lo) to \(hi)").font(NeoStyle.name)
+                            Text(lo == hi ? String(localized: "About day \(lo)") : String(localized: "About day \(lo) to \(hi)")).font(NeoStyle.name)
                         }
                     }
                     .accessibilityElement(children: .combine)
@@ -918,7 +918,7 @@ struct BodyClockCard: View {
             HealthWords(String(localized: "Estimated body-clock low around \(clockString(estimate.tempMinHour))"))
             if let plan, plan.direction != .none, let firstDay = plan.days.first {
                 Rectangle().fill(NeoStyle.trackOnHue).frame(height: 2)
-                Text("\(plan.estimatedDays)-day plan").font(NeoStyle.name)
+                Text(String(localized: "\(plan.estimatedDays)-day plan")).font(NeoStyle.name)
                 HealthWords(String(localized: "Day 1: bright light \(clockString(firstDay.brightLightStartHour))-\(clockString(firstDay.brightLightEndHour)), lights-out around \(clockString(firstDay.targetSleepHour))."),
                             font: NeoStyle.body)
                 HealthWords(localizedPlanNote(plan))

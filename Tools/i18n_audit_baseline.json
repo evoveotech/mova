@@ -564,10 +564,6 @@
     ],
     [
       "Strand/Screens/AddDeviceWizard.swift",
-      "WHOOP 5.0 / MG supports live data and strap history. Protocol-research tools are available separately in Test Centre."
-    ],
-    [
-      "Strand/Screens/AddDeviceWizard.swift",
       "You can rename it later."
     ],
     [
@@ -1184,15 +1180,7 @@
     ],
     [
       "Strand/Screens/LiveView.swift",
-      "Diagnostics for a bug report"
-    ],
-    [
-      "Strand/Screens/LiveView.swift",
       "Live physiology"
-    ],
-    [
-      "Strand/Screens/LiveView.swift",
-      "Open Test Centre"
     ],
     [
       "Strand/Screens/LiveView.swift",
@@ -1281,10 +1269,6 @@
     [
       "Strand/Screens/MetricExplorerView.swift",
       "\\(row.time), \\(row.value), \\(row.source)"
-    ],
-    [
-      "Strand/Screens/MovaLimitationsView.swift",
-      "ECG"
     ],
     [
       "Strand/Screens/RhythmView.swift",
@@ -2840,19 +2824,11 @@
     ],
     [
       "StrandiOS/Neo/DevicePage.swift",
-      "Battery info"
-    ],
-    [
-      "StrandiOS/Neo/DevicePage.swift",
       "Battery pack"
     ],
     [
       "StrandiOS/Neo/DevicePage.swift",
       "Beta"
-    ],
-    [
-      "StrandiOS/Neo/DevicePage.swift",
-      "Body location"
     ],
     [
       "StrandiOS/Neo/DevicePage.swift",
@@ -2868,27 +2844,11 @@
     ],
     [
       "StrandiOS/Neo/DevicePage.swift",
-      "Device config"
-    ],
-    [
-      "StrandiOS/Neo/DevicePage.swift",
       "Differs"
     ],
     [
       "StrandiOS/Neo/DevicePage.swift",
-      "ECG (MG)"
-    ],
-    [
-      "StrandiOS/Neo/DevicePage.swift",
-      "Feature flags"
-    ],
-    [
-      "StrandiOS/Neo/DevicePage.swift",
       "Firmware"
-    ],
-    [
-      "StrandiOS/Neo/DevicePage.swift",
-      "From Test Centre"
     ],
     [
       "StrandiOS/Neo/DevicePage.swift",
@@ -2904,10 +2864,6 @@
     ],
     [
       "StrandiOS/Neo/DevicePage.swift",
-      "MOVA is not a medical device and this is not an ECG test. It is never a measurement or a diagnosis. Don't use it to make a health decision. See a doctor if you have symptoms."
-    ],
-    [
-      "StrandiOS/Neo/DevicePage.swift",
       "None"
     ],
     [
@@ -2920,15 +2876,7 @@
     ],
     [
       "StrandiOS/Neo/DevicePage.swift",
-      "Reboot (4.0)"
-    ],
-    [
-      "StrandiOS/Neo/DevicePage.swift",
       "Removing it keeps the recorded data."
-    ],
-    [
-      "StrandiOS/Neo/DevicePage.swift",
-      "Research tools"
     ],
     [
       "StrandiOS/Neo/DevicePage.swift",
@@ -2936,15 +2884,7 @@
     ],
     [
       "StrandiOS/Neo/DevicePage.swift",
-      "The ECG tool can start, stop and set your wrist. The wrist choice stays on the strap."
-    ],
-    [
-      "StrandiOS/Neo/DevicePage.swift",
       "The strap's clock is not set"
-    ],
-    [
-      "StrandiOS/Neo/DevicePage.swift",
-      "These ask the strap a question and show its raw reply to copy. Each one explains itself before anything is sent."
     ],
     [
       "StrandiOS/Neo/DevicePage.swift",
@@ -3759,46 +3699,6 @@
       "Sets not started"
     ],
     [
-      "StrandiOS/Neo/LimitationsPage.swift",
-      "Both read these live"
-    ],
-    [
-      "StrandiOS/Neo/LimitationsPage.swift",
-      "Can be filled by importing a WHOOP or Health export."
-    ],
-    [
-      "StrandiOS/Neo/LimitationsPage.swift",
-      "Depends on your strap"
-    ],
-    [
-      "StrandiOS/Neo/LimitationsPage.swift",
-      "Limitations"
-    ],
-    [
-      "StrandiOS/Neo/LimitationsPage.swift",
-      "Neither strap reads this."
-    ],
-    [
-      "StrandiOS/Neo/LimitationsPage.swift",
-      "Not from the strap"
-    ],
-    [
-      "StrandiOS/Neo/LimitationsPage.swift",
-      "What the marks mean"
-    ],
-    [
-      "StrandiOS/Neo/LimitationsPage.swift",
-      "\\(partly.count) partly, \\(none.count) not at all"
-    ],
-    [
-      "StrandiOS/Neo/LimitationsPage.swift",
-      "\\(row.spokenFeature): WHOOP 4.0 \\(row.whoop4.spoken), 5.0/MG \\(row.whoop5.spoken)"
-    ],
-    [
-      "StrandiOS/Neo/LimitationsPage.swift",
-      "read live"
-    ],
-    [
       "StrandiOS/Neo/LivePieces.swift",
       "Earlier"
     ],
@@ -4148,6 +4048,14 @@
     ],
     [
       "StrandiOS/Neo/NeoToday.swift",
+      "One account, every device"
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "Optional — MOVA works fully without it."
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
       "Ready to go"
     ],
     [
@@ -4157,6 +4065,14 @@
     [
       "StrandiOS/Neo/NeoToday.swift",
       "Resting heart rate is below your usual."
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "Set up account & sync"
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "Sign in and your recovery, sleep and history follow you to any device — and restore on reinstall."
     ],
     [
       "StrandiOS/Neo/NeoToday.swift",
@@ -4424,43 +4340,7 @@
     ],
     [
       "StrandiOS/Neo/SettingsHome.swift",
-      "A standalone companion for your WHOOP. Everything stays on this device: your history, your live stream, your numbers. Nothing is uploaded. MOVA is an independent, experimental project, not the WHOOP app."
-    ],
-    [
-      "StrandiOS/Neo/SettingsHome.swift",
-      "Built on johnmiddleton12/my-whoop (WHOOP 4.0 protocol) and b-nnett/goose (WHOOP 5.0 protocol). Open-source BLE reverse-engineering work. Thank you."
-    ],
-    [
-      "StrandiOS/Neo/SettingsHome.swift",
-      "Check for updates"
-    ],
-    [
-      "StrandiOS/Neo/SettingsHome.swift",
-      "Checking…"
-    ],
-    [
-      "StrandiOS/Neo/SettingsHome.swift",
-      "Couldn't check. Try again."
-    ],
-    [
-      "StrandiOS/Neo/SettingsHome.swift",
-      "Download"
-    ],
-    [
-      "StrandiOS/Neo/SettingsHome.swift",
-      "Expired"
-    ],
-    [
-      "StrandiOS/Neo/SettingsHome.swift",
-      "Expires in 1 day"
-    ],
-    [
-      "StrandiOS/Neo/SettingsHome.swift",
-      "Expires in \\(days) days"
-    ],
-    [
-      "StrandiOS/Neo/SettingsHome.swift",
-      "Expires today"
+      "By Evoveo Tech."
     ],
     [
       "StrandiOS/Neo/SettingsHome.swift",
@@ -4476,11 +4356,15 @@
     ],
     [
       "StrandiOS/Neo/SettingsHome.swift",
-      "MOVA is not a medical device. It is for informational and personal-insight purposes only and is not intended to diagnose, treat, cure or prevent any condition. Talk to a clinician for medical advice."
+      "MOVA account"
     ],
     [
       "StrandiOS/Neo/SettingsHome.swift",
-      "Project home and source code on GitHub"
+      "MOVA — local-first fitness companion built for any band, on an open device-driver architecture."
+    ],
+    [
+      "StrandiOS/Neo/SettingsHome.swift",
+      "Sign in for cloud sync across all your devices, or run fully offline without an account."
     ],
     [
       "StrandiOS/Neo/SettingsHome.swift",
@@ -4492,39 +4376,7 @@
     ],
     [
       "StrandiOS/Neo/SettingsHome.swift",
-      "This sideloaded build expired 1 day ago. Re-sign it to keep it running."
-    ],
-    [
-      "StrandiOS/Neo/SettingsHome.swift",
-      "This sideloaded build expired \\(-days) days ago. Re-sign it to keep it running."
-    ],
-    [
-      "StrandiOS/Neo/SettingsHome.swift",
-      "This sideloaded build expires in 1 day. Re-sign to keep it running."
-    ],
-    [
-      "StrandiOS/Neo/SettingsHome.swift",
-      "This sideloaded build expires in \\(days) days. Re-sign to keep it running."
-    ],
-    [
-      "StrandiOS/Neo/SettingsHome.swift",
-      "This sideloaded build expires today. Re-sign to keep it running."
-    ],
-    [
-      "StrandiOS/Neo/SettingsHome.swift",
-      "Version \\(UpdateWatch.installedVersion)"
-    ],
-    [
-      "StrandiOS/Neo/SettingsHome.swift",
-      "Version \\(version) is available"
-    ],
-    [
-      "StrandiOS/Neo/SettingsHome.swift",
       "You"
-    ],
-    [
-      "StrandiOS/Neo/SettingsHome.swift",
-      "You're on the latest (\\(version))."
     ],
     [
       "StrandiOS/Neo/SettingsHome.swift",
@@ -4581,6 +4433,10 @@
     [
       "StrandiOS/Neo/SettingsStrap.swift",
       "Strap log"
+    ],
+    [
+      "StrandiOS/Neo/SettingsYou.swift",
+      "Account & sync"
     ],
     [
       "StrandiOS/Neo/SettingsYou.swift",
