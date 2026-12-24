@@ -604,6 +604,33 @@
       "identity_sha256": "621a9f3f6061f446a26430b873cd91f276dfa7bb6ca0b97fd81ba56ccb1da25a",
       "platform": "kotlin",
       "rationale": "Room existence query that prevents the Android workout-save path from staging a goal notification when the workout key already exists."
+    },
+    {
+      "type": "out_of_scope_twin",
+      "kind": "add-unpaired-function",
+      "identity": "kotlin\u0000android/app/src/main/java/com/mova/analytics/IntelligenceEngine.kt::analyzeRecent/23#1",
+      "identity_sha256": "a1d24b4056b7a2d99ec449554406a447252f129e52fb520073e7f3646408cb0a",
+      "platform": "kotlin",
+      "rationale": "The added stepScaleManual/persistStepTickScale arguments match the role of analyzeRecent in the excluded Swift app layer. This records the new Kotlin orchestration signature, not a byte-identity claim.",
+      "twin_path": "Strand/Data/IntelligenceEngine.swift"
+    },
+    {
+      "type": "out_of_scope_twin",
+      "kind": "add-unpaired-function",
+      "identity": "kotlin\u0000android/app/src/main/java/com/mova/analytics/IntelligenceEngine.kt::analyzeRecentOnCpu/20#1",
+      "identity_sha256": "31c1350f4d614eb47f993c8a5a40b7c883f41a2e26bd590b020c9a8ef8d90767",
+      "platform": "kotlin",
+      "rationale": "The added stepScaleManual/persistStepTickScale arguments flow through the CPU-side entry that Swift performs inside its excluded app-layer analyzeRecent. This records the Kotlin orchestration signature, not a byte-identity claim.",
+      "twin_path": "Strand/Data/IntelligenceEngine.swift"
+    },
+    {
+      "type": "out_of_scope_twin",
+      "kind": "add-unpaired-function",
+      "identity": "kotlin\u0000android/app/src/main/java/com/mova/analytics/IntelligenceEngine.kt::persistFitnessVitalityAndSteps/17#1",
+      "identity_sha256": "b9e02c9257e3a1d9fe0639766110c31537d02410f7b4a112131b7628f07bd96a",
+      "platform": "kotlin",
+      "rationale": "The added stepTicksByDay/stepScaleManual/persistStepTickScale arguments feed the ticks-per-step auto-fit whose counterpart runs inline in the excluded Swift app-layer analyzeRecent. This records the Kotlin orchestration signature, not a byte-identity claim.",
+      "twin_path": "Strand/Data/IntelligenceEngine.swift"
     }
   ]
 }

@@ -88,12 +88,15 @@ object StepsCounter {
     const val MIN_FITTED_TICKS_PER_STEP = 0.5
     const val MAX_FITTED_TICKS_PER_STEP = 30.0
 
+    /** Whether a day's pair is usable for the fit: both halves banked past their floors.
+     *  Byte-for-byte twin of Swift `StepsCounter.isUsableTickPoint`. */
     internal fun isUsableTickPoint(point: TickCalibrationPoint): Boolean =
         point.ticks >= MIN_TICKS_FOR_FIT && point.steps >= MIN_STEPS_FOR_FIT
 
     /** How many of [points] have BOTH halves banked well enough to pin a ratio — the fit's input
      *  count, surfaced so the UI can report progress toward
-     *  [StepsEstimateEngine.MIN_CALIBRATION_DAYS] even when no fit exists yet. */
+     *  [StepsEstimateEngine.MIN_CALIBRATION_DAYS] even when no fit exists yet.
+     *  Byte-for-byte twin of Swift `StepsCounter.usableTickCalibrationDays`. */
     fun usableTickCalibrationDays(points: List<TickCalibrationPoint>): Int =
         points.count(::isUsableTickPoint)
 

@@ -94,6 +94,8 @@ public enum StepsCounter {
     public static let minFittedTicksPerStep = 0.5
     public static let maxFittedTicksPerStep = 30.0
 
+    /// Whether a day's pair is usable for the fit: both halves banked past their floors.
+    /// Byte-for-byte twin of Kotlin `StepsCounter.isUsableTickPoint`.
     static func isUsableTickPoint(_ point: TickCalibrationPoint) -> Bool {
         point.ticks >= minTicksForFit && point.steps >= minStepsForFit
     }
@@ -101,6 +103,7 @@ public enum StepsCounter {
     /// How many of `points` have BOTH halves banked well enough to pin a ratio — the fit's input
     /// count, surfaced so the UI can report progress toward
     /// `StepsEstimateEngine.minCalibrationDays` even when no fit exists yet.
+    /// Byte-for-byte twin of Kotlin `StepsCounter.usableTickCalibrationDays`.
     public static func usableTickCalibrationDays(_ points: [TickCalibrationPoint]) -> Int {
         points.filter(isUsableTickPoint).count
     }
