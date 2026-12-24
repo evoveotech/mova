@@ -277,6 +277,9 @@ class IntelligenceEngineJacocoBudgetTest {
             "strap",
             1.5,
             persistCalibration,
+            emptyMap<String, Int>(),
+            false,
+            { _: Double?, _: Int -> },
             continuation,
         )
         assertEquals(Unit, result)
