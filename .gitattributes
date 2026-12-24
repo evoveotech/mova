@@ -1,0 +1,60 @@
+# Detect binary automatically where unset.
+* text=auto
+
+# Binary formats — never let EOL normalization or a text-mode sweep touch these.
+# (The NOOP->MOVA rebrand collapsed \r\n inside PNG/ZIP payloads and silently
+# corrupted 42 assets; a 0x0d byte inside compressed image data is not a line
+# ending.)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.heic binary
+*.ico binary
+*.icns binary
+*.mp4 binary
+*.mov binary
+*.jar binary
+*.zip binary
+*.gz binary
+*.keystore binary
+*.jks binary
+*.p12 binary
+*.der binary
+*.cer binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
+*.sqlite binary
+*.db binary
+*.aar binary
+*.dex binary
+*.so binary
+*.dylib binary
+*.movabak binary
+*.noopbak binary
+
+# Source and build files — always LF so AAPT/schema-oracle byte comparisons and
+# Room schema snapshots match CI regardless of checkout OS.
+*.kt text eol=lf
+*.kts text eol=lf
+*.java text eol=lf
+*.swift text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.xml text eol=lf
+*.xcstrings text eol=lf
+*.json text eol=lf
+*.plist text eol=lf
+*.entitlements text eol=lf
+*.xcconfig text eol=lf
+*.properties text eol=lf
+*.md text eol=lf
+*.sh text eol=lf
+*.gradle text eol=lf
+# Room writes LF. The upgrade test compares these release fixtures byte for byte.
+android/app/src/test/resources/roomSchemas/**/*.json text eol=lf

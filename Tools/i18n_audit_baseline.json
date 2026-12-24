@@ -1,0 +1,5082 @@
+{
+  "android": [
+    [
+      "android/app/src/main/java/com/mova/ui/SyncAccountScreen.kt",
+      " · ${controller.lastErrorCount} table errors"
+    ]
+  ],
+  "ios": [
+    [
+      "MOVAWatch/WatchBreatheView.swift",
+      "Follow the guided cue"
+    ],
+    [
+      "MOVAWatch/WatchBreatheView.swift",
+      "Hold for \\(secs) seconds"
+    ],
+    [
+      "MOVAWatch/WatchBreatheView.swift",
+      "Push"
+    ],
+    [
+      "MOVAWatch/WatchBreatheView.swift",
+      "Regular"
+    ],
+    [
+      "MOVAWatch/WatchBreatheView.swift",
+      "\\(breathCount) breaths · \\(timeString(sessionSeconds))/\\(timeString(target))"
+    ],
+    [
+      "MOVAWatch/WatchBreatheView.swift",
+      "\\(title) · \\(sessionLength.label)"
+    ],
+    [
+      "MOVAWatch/WatchBreatheView.swift",
+      "\\(title) · guided"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/Appearance.swift",
+      "Custom"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/Appearance.swift",
+      "Fit"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/Appearance.swift",
+      "Frosted"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/Appearance.swift",
+      "Midnight"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/Appearance.swift",
+      "Ocean"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/Appearance.swift",
+      "Sky"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/Appearance.swift",
+      "Stretch"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/Appearance.swift",
+      "Tile"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/Appearance.swift",
+      "WHOOP Blue"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M-11 -58 H11 M-6 -70 H6"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M-12 -36 H8 M-8 -46 H2"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M-14 -9 L-18 8 M0 -9 L-4 8 M14 -9 L10 8"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M-27 -13 C-12 -23 10 -27 23 -22"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M-29 -8 C-14 -17 12 -20 27 -13"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M-32 20 L-62 14 M-32 27 L-62 29 M32 20 L62 14 M32 27 L62 29"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M-44 -17 C-34 -25 -21 -24 -11 -16 M44 -17 C34 -25 21 -24 11 -16"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M-5 -13 Q3 -23 15 -25"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M-50 -23 C-26 -35 26 -35 50 -23"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M-50 -24 C-26 -36 26 -36 50 -24"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M-9 -49 V-34 M0 -51 V-31 M9 -49 V-34"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M130 176 Q136 183 142 176 M158 176 Q164 183 170 176 M144 190 Q150 197 156 190 M130 202 Q136 209 142 202 M158 202 Q164 209 170 202"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M182 214 C232 222 244 186 226 166 C216 154 222 140 236 142"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M184 212 C214 214 230 196 222 170"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M184 212 C222 220 244 192 232 160"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M184 214 C226 222 246 194 234 166"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M206 206 L208 221 M223 197 L235 207 M228 181 L243 183"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M224 184 C225 178 224 174 222 170"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M233 164 L232 160"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M29 -2 C38 -3 47 1 53 6"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M6 150 H30 M-8 178 H22 M8 206 H34"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M92 196 C112 186 188 186 208 196"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M96 162 C110 159 122 158 134 160 M104 177 C116 175 126 174 136 174"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M\\(x) 162 C\\(x + s * 10) 172 \\(x + s * 12) 186 \\(x + s * 9) 198"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M\\(x) 204 V238"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/CharacterArt.swift",
+      "M\\(x) 208 V238"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/ChartHover.swift",
+      "\\(value), \\(label!)"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/Components.swift",
+      " · \\(note)"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/Hypnogram.swift",
+      "\\(one.stage.label)  \\(timeLabel(one.start)) – \\(timeLabel(one.end)) · \\(minutes)m"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/NeoKit.swift",
+      "\\(bars[picked].detail)  \\(format(value))"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/TrendChart.swift",
+      "\\(dateFormat(selection.date))  \\(valueFormat(selection.value))"
+    ],
+    [
+      "Packages/StrandDesign/Sources/StrandDesign/YearHeatStrip.swift",
+      "\\(DateFormatterCache.day.string(from: day.date)) · recovery \\(Int(score.rounded()))"
+    ],
+    [
+      "Strand/AI/AppleCoachPolicy.swift",
+      "Apple Intelligence doesn't run on \\(Platform.deviceNounPhrase). Pick another provider from the Coach menu."
+    ],
+    [
+      "Strand/AI/AppleCoachPolicy.swift",
+      "Apple Intelligence is switched off. Turn it on in the Settings app under Apple Intelligence & Siri, then ask again."
+    ],
+    [
+      "Strand/AI/AppleCoachPolicy.swift",
+      "Apple Intelligence needs a newer system version. Update \\(Platform.deviceNounPhrase), or pick another provider."
+    ],
+    [
+      "Strand/AI/AppleCoachPolicy.swift",
+      "Apple's model couldn't finish that answer. Try again, or ask something shorter."
+    ],
+    [
+      "Strand/AI/AppleCoachPolicy.swift",
+      "Apple's model declined to answer that. Try asking it another way. For a health concern, speak to a professional."
+    ],
+    [
+      "Strand/AI/AppleCoachPolicy.swift",
+      "Apple's model doesn't support this language yet. Ask in a language it supports, or pick another provider."
+    ],
+    [
+      "Strand/AI/AppleCoachPolicy.swift",
+      "Apple's model has had too many requests. Wait a few minutes, then ask again."
+    ],
+    [
+      "Strand/AI/AppleCoachPolicy.swift",
+      "Apple's model is still downloading. Stay on Wi-Fi with \\(Platform.deviceNounPhrase) charging, then ask again later."
+    ],
+    [
+      "Strand/AI/AppleCoachPolicy.swift",
+      "Apple's model is still working on something else. Wait a moment, then ask again."
+    ],
+    [
+      "Strand/AI/AppleCoachPolicy.swift",
+      "Apple's private servers"
+    ],
+    [
+      "Strand/AI/AppleCoachPolicy.swift",
+      "Apple's private servers aren't available right now. Try again later, or ask the model on \\(Platform.deviceNounPhrase)."
+    ],
+    [
+      "Strand/AI/AppleCoachPolicy.swift",
+      "Couldn't reach Apple's private servers. Check your internet connection, or ask the model on \\(Platform.deviceNounPhrase)."
+    ],
+    [
+      "Strand/AI/AppleCoachPolicy.swift",
+      "Nothing was sent. Apple's private servers need your permission first. Pick them again in Coach settings to give it."
+    ],
+    [
+      "Strand/AI/AppleCoachPolicy.swift",
+      "This is too long for Apple's model. Ask something shorter, or clear the conversation and start again."
+    ],
+    [
+      "Strand/AI/AppleCoachPolicy.swift",
+      "This is too long for the model on \\(Platform.deviceNounPhrase). Ask something shorter, or clear the conversation and start again."
+    ],
+    [
+      "Strand/AI/AppleCoachPolicy.swift",
+      "You've reached Apple's daily limit for its private servers. Ask the model on \\(Platform.deviceNounPhrase) instead, or try again tomorrow."
+    ],
+    [
+      "Strand/AI/AppleCoachPolicy.swift",
+      "You've reached Apple's daily limit for its private servers. It resets \\(when). Until then, ask the model on \\(Platform.deviceNounPhrase)."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "A notification with today's readiness and training plan. \\(provider.displayName) writes it from a summary of your metrics."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Any OpenAI-compatible server: Ollama, LM Studio, llama.cpp, or your own gateway. Your questions go to that server, so on your own network they stay there."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Apple Intelligence needs no key and no account. The model on \\(device) answers without sending anything."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Coach answers generally for now. Turn on \\\"Let the coach use my data\\\" in Coach settings for answers about your own numbers."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Coach answers on \\(device). Your questions and your data are not sent anywhere."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Coach can use a model server you run yourself. Its key is optional, and is stored securely in the Keychain."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Coach reads a summary of your last few days plus 30-day averages and recent workouts, then answers in plain language. Try a suggestion below."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Coach sends your questions and this conversation from \\(device) to \\(provider.displayName), using your own key."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Coach sends your questions and this conversation to Apple's private servers. Apple says it uses them only to answer and does not keep them."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Coach sends your questions, this conversation and a summary of your metrics from \\(device) to \\(provider.displayName), using your own key."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Coach sends your questions, this conversation and a summary of your metrics to Apple's private servers. Apple says it uses them only to answer and does not keep them."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Coach talks only to the server URL you set. Point it at a local model (Ollama, LM Studio, llama.cpp) to keep everything on your own machine."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Couldn't generate a brief right now. Check that data access is on."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Couldn't generate a brief right now. Check your key and data access."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Couldn't generate a brief right now. Check your server and data access."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "It is written on \\(device), with no key. If the model can't run in the background that morning, Coach writes it when you next open the app."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "It uses Apple's private servers, with no key."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "It uses the server you set."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "It uses your key."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Nothing is sent until you ask."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Off: the coach answers generally and reads none of your metrics."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "On: your charge, rest, HRV and workouts are read on \\(device), each workout with its sport, duration, distance and heart rate. Nothing is sent."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Requests are made when you ask, when you open an empty chat, and for the morning brief if it is on."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Use Apple's private servers?"
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Written at this time or soon after: \\(device) decides exactly when."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Written at this time while the app is running, or the next time you open it."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Your question and this conversation will leave \\(device) and go to Apple's private servers. None of your metrics are sent while \\\"Let the coach use my data\\\" is off. Apple says it uses them only to answer and does not keep them. You are asked once, and can take this back in Coach settings."
+    ],
+    [
+      "Strand/AI/CoachCopy.swift",
+      "Your question, this conversation and a summary of your metrics and workouts will leave \\(device) and go to Apple's private servers. Apple says it uses them only to answer and does not keep them. You are asked once, and can take this back in Coach settings."
+    ],
+    [
+      "Strand/AI/CoachPermission.swift",
+      "Allow"
+    ],
+    [
+      "Strand/App/RootView.swift",
+      "Neo"
+    ],
+    [
+      "Strand/App/Terms.swift",
+      "I understand MOVA is unofficial, is provided free and \\\"as is\\\" with no warranty, and is not a medical device or medical advice."
+    ],
+    [
+      "Strand/App/Terms.swift",
+      "Independent build: at your own risk"
+    ],
+    [
+      "Strand/Liquid/LiquidPrimitives.swift",
+      "%.\\(decimals)f"
+    ],
+    [
+      "Strand/Liquid/LiveSessionView.swift",
+      "Coaching is paused"
+    ],
+    [
+      "Strand/Liquid/LiveSessionView.swift",
+      "Show or hide heart rate"
+    ],
+    [
+      "Strand/Liquid/LiveSessionView.swift",
+      "Silent guardian"
+    ],
+    [
+      "Strand/Liquid/LiveSessionView.swift",
+      "Time in band"
+    ],
+    [
+      "Strand/MenuBar/MenuBarContent.swift",
+      "Neo"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Already have an account? Sign in"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "An account lets MOVA follow you across devices — or you can keep everything right here."
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Another device"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Connect your device"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Continue without an account — keep all data on this device"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Create account"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Creating…"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Heart-rate straps (Polar, Wahoo, Coospo, Garmin HRM) and Bluetooth gym machines pair directly."
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Hosted sync is on — your data will follow you to other devices."
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "MOVA builds your picture from connected apps and imports too — WHOOP, Oura, Fitbit, Garmin, Apple Health exports and more. You'll pick your sources in a few steps. Tap Continue when you're ready."
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "MOVA collects from WHOOP, straps, watches and rings — or just the apps you already use. Pick how you'll collect."
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "More than WHOOP."
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "New here? Create an account"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "No account — everything stays here"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "No wearable"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "No wearable needed."
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Pair a device"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Sign in"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Sign in on any device and your MOVA data syncs there — straps, rings and collectors all feed the same account. Reinstalls restore automatically."
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Sign in — your data follows you"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Signed in"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Signing in…"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Skip sign-in and all data stays on this device only. You can still export it any time (Backup & Sync → .movabak) — it just can't appear on your other devices automatically."
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "WHOOP band"
+    ],
+    [
+      "Strand/Onboarding/OnboardingWizard.swift",
+      "Watches that don't broadcast directly — like a Galaxy Watch — reach MOVA through Apple Health or your account sync. Set those up later under Data Sources."
+    ],
+    [
+      "Strand/Screens/AccountEntryCard.swift",
+      "Dismiss account suggestion"
+    ],
+    [
+      "Strand/Screens/AccountEntryCard.swift",
+      "MOVA account"
+    ],
+    [
+      "Strand/Screens/AccountEntryCard.swift",
+      "One account, every device"
+    ],
+    [
+      "Strand/Screens/AccountEntryCard.swift",
+      "Optional — MOVA works fully without it."
+    ],
+    [
+      "Strand/Screens/AccountEntryCard.swift",
+      "Set up account & sync"
+    ],
+    [
+      "Strand/Screens/AccountEntryCard.swift",
+      "Sign in and your recovery, sleep and history follow you to any device — and restore on reinstall."
+    ],
+    [
+      "Strand/Screens/AccountEntryCard.swift",
+      "Sign in to sync your data across devices"
+    ],
+    [
+      "Strand/Screens/AccountEntryCard.swift",
+      "Signed in — syncing across your devices"
+    ],
+    [
+      "Strand/Screens/AddDeviceWizard.swift",
+      "Experimental, best-effort support. We're still testing these, so they might not connect on every device. They never make up data, and they'll tell you honestly when live isn't possible."
+    ],
+    [
+      "Strand/Screens/AddDeviceWizard.swift",
+      "Tap one to start."
+    ],
+    [
+      "Strand/Screens/AddDeviceWizard.swift",
+      "WHOOP 5.0 / MG supports live data and strap history."
+    ],
+    [
+      "Strand/Screens/AddDeviceWizard.swift",
+      "You can rename it later."
+    ],
+    [
+      "Strand/Screens/AppleHealthView.swift",
+      "Some sparse readings use a longer range"
+    ],
+    [
+      "Strand/Screens/AutomationsView.swift",
+      "A picture of your beat-to-beat heart timing. Not an ECG and not a diagnosis. You'll read and accept a short note before it shows anything."
+    ],
+    [
+      "Strand/Screens/AutomationsView.swift",
+      "Rhythm visualization"
+    ],
+    [
+      "Strand/Screens/BodyClockDialCard.swift",
+      "Your clock suits about \\(clock(ideal.bedHour)) to \\(clock(ideal.wakeHour))"
+    ],
+    [
+      "Strand/Screens/BreathingView.swift",
+      "%.0f / %.0fs"
+    ],
+    [
+      "Strand/Screens/BreathingView.swift",
+      "%.1f br/min"
+    ],
+    [
+      "Strand/Screens/BreathingView.swift",
+      "HRV is RMSSD over the last \\(rrBuffer.count) beats"
+    ],
+    [
+      "Strand/Screens/BreathingView.swift",
+      "Hold"
+    ],
+    [
+      "Strand/Screens/BreathingView.swift",
+      "a min"
+    ],
+    [
+      "Strand/Screens/CaffeineLogCard.swift",
+      "A guide based on a typical 5 to 6 hour half-life, not a measurement."
+    ],
+    [
+      "Strand/Screens/CaffeineLogCard.swift",
+      "About \\(Int($0.rounded()))"
+    ],
+    [
+      "Strand/Screens/CaffeineLogCard.swift",
+      "Log caffeine \\(h) hours ago"
+    ],
+    [
+      "Strand/Screens/CaffeineLogCard.swift",
+      "Log caffeine now"
+    ],
+    [
+      "Strand/Screens/CaffeineLogCard.swift",
+      "Log one"
+    ],
+    [
+      "Strand/Screens/CaffeineLogCard.swift",
+      "May still be active"
+    ],
+    [
+      "Strand/Screens/CaffeineLogCard.swift",
+      "Mostly cleared"
+    ],
+    [
+      "Strand/Screens/CaffeineLogCard.swift",
+      "Nothing logged"
+    ],
+    [
+      "Strand/Screens/CaffeineLogCard.swift",
+      "Some caffeine"
+    ],
+    [
+      "Strand/Screens/CaffeineLogCard.swift",
+      "Stop after about"
+    ],
+    [
+      "Strand/Screens/CaffeineLogCard.swift",
+      "\\(Self.timeFormatter.string(from: intake.at)), \\(Int($0.rounded())) mg"
+    ],
+    [
+      "Strand/Screens/CaffeineLogCard.swift",
+      "\\(Self.timeFormatter.string(from: intake.at)), amount not logged"
+    ],
+    [
+      "Strand/Screens/CoachSettingsView.swift",
+      "Allow Apple's private servers"
+    ],
+    [
+      "Strand/Screens/CoachView.swift",
+      "Ask Apple's bigger model"
+    ],
+    [
+      "Strand/Screens/CoachView.swift",
+      "Use Apple Intelligence"
+    ],
+    [
+      "Strand/Screens/CoachView.swift",
+      "Use another provider"
+    ],
+    [
+      "Strand/Screens/CompareView.swift",
+      "3m"
+    ],
+    [
+      "Strand/Screens/CompareView.swift",
+      "6m"
+    ],
+    [
+      "Strand/Screens/CompareView.swift",
+      "A reading with nothing in \\(range.phrase) is widened to a longer range."
+    ],
+    [
+      "Strand/Screens/CompareView.swift",
+      "Each reading has its own scale."
+    ],
+    [
+      "Strand/Screens/CompareView.swift",
+      "How they move together"
+    ],
+    [
+      "Strand/Screens/CompareView.swift",
+      "Month"
+    ],
+    [
+      "Strand/Screens/CompareView.swift",
+      "The more the circles overlap, the closer the link. 1.00 is a perfect match. Moving together doesn't mean one causes the other."
+    ],
+    [
+      "Strand/Screens/CompareView.swift",
+      "Week"
+    ],
+    [
+      "Strand/Screens/CompareView.swift",
+      "Year"
+    ],
+    [
+      "Strand/Screens/CompareView.swift",
+      "\\(strengthWord(p.r)) \\(directionWord(p.r)) correlation"
+    ],
+    [
+      "Strand/Screens/CoupledView.swift",
+      "A classic one-glance read of Neo's own scores. Same data, different lens."
+    ],
+    [
+      "Strand/Screens/CoupledView.swift",
+      "Points up or down"
+    ],
+    [
+      "Strand/Screens/CoupledView.swift",
+      "Points up or down today"
+    ],
+    [
+      "Strand/Screens/DataSourcesView.swift",
+      "A one-time import of your own Oura history over the Oura API. Runs only when you tap it."
+    ],
+    [
+      "Strand/Screens/DataSourcesView.swift",
+      "Choose .csv"
+    ],
+    [
+      "Strand/Screens/DataSourcesView.swift",
+      "Choose Mi Fitness export"
+    ],
+    [
+      "Strand/Screens/DataSourcesView.swift",
+      "Choose export"
+    ],
+    [
+      "Strand/Screens/DataSourcesView.swift",
+      "Choose workout file"
+    ],
+    [
+      "Strand/Screens/DataSourcesView.swift",
+      "Daily calories, protein, carbs, fat and weight from a Cronometer or MacroFactor CSV. Others work if the file has a date column and daily totals."
+    ],
+    [
+      "Strand/Screens/DataSourcesView.swift",
+      "From a Hevy CSV or Liftosaur JSON export. Each workout becomes a Strength session with a training volume estimate (weight × reps), not a measured strain. It never changes your Effort."
+    ],
+    [
+      "Strand/Screens/DataSourcesView.swift",
+      "Import your Oura history"
+    ],
+    [
+      "Strand/Screens/DataSourcesView.swift",
+      "Lifting log"
+    ],
+    [
+      "Strand/Screens/DataSourcesView.swift",
+      "Live from your strap"
+    ],
+    [
+      "Strand/Screens/DataSourcesView.swift",
+      "More to bring in"
+    ],
+    [
+      "Strand/Screens/DataSourcesView.swift",
+      "One GPX, TCX or FIT file from Garmin, Coros, Suunto, Wahoo, Polar, Strava or Apple. Brings route, distance, heart rate and calories where the file has them. Nothing leaves this phone."
+    ],
+    [
+      "Strand/Screens/DataSourcesView.swift",
+      "Oura history import"
+    ],
+    [
+      "Strand/Screens/DataSourcesView.swift",
+      "Oura, Fitbit or Garmin export"
+    ],
+    [
+      "Strand/Screens/DataSourcesView.swift",
+      "Sleep, resting heart rate, HRV, steps and more, where the export has them. Oura: Account, Export Data. Fitbit: Google Takeout. Garmin: Export Your Data. Nothing leaves this phone. Each brand's own readiness or sleep score is kept for reference only."
+    ],
+    [
+      "Strand/Screens/DataSourcesView.swift",
+      "Steps, heart rate, resting HR, sleep stages, blood oxygen, stress and sleep score. In Files, open On My iPhone, long-press the Mi Fitness folder, tap Compress, then choose the .zip here. Smart Band 8, 9 and 10. Fully offline, with no Xiaomi account or Bluetooth."
+    ],
+    [
+      "Strand/Screens/DataSourcesView.swift",
+      "Workout file"
+    ],
+    [
+      "Strand/Screens/DataSourcesView.swift",
+      "Xiaomi Smart Band (Mi Band)"
+    ],
+    [
+      "Strand/Screens/DevicesView.swift",
+      "* is an on-device estimate. Skin temp is a trend versus your own baseline, and HRV needs you to be still. No Oura Readiness or SpO₂ percentage comes off the ring (import an Oura file for those)."
+    ],
+    [
+      "Strand/Screens/DevicesView.swift",
+      "Connected; strap history sync is limited on this strap"
+    ],
+    [
+      "Strand/Screens/DevicesView.swift",
+      "Live heart rate where the band exposes it. Some bands need a pairing we can't do yet. MOVA will say so honestly and never show a made-up number. No sleep, recovery, skin temp, SpO₂ or steps."
+    ],
+    [
+      "Strand/Screens/DevicesView.swift",
+      "Your bands"
+    ],
+    [
+      "Strand/Screens/FullDayChartView.swift",
+      "Band sleep state is what the band itself reports: wake, still, asleep or up."
+    ],
+    [
+      "Strand/Screens/FullDayChartView.swift",
+      "Highest"
+    ],
+    [
+      "Strand/Screens/FullDayChartView.swift",
+      "Look at something else"
+    ],
+    [
+      "Strand/Screens/FullDayChartView.swift",
+      "Lowest"
+    ],
+    [
+      "Strand/Screens/FullDayChartView.swift",
+      "Pinch to zoom, drag to go back up to 2 days, hold to read a moment."
+    ],
+    [
+      "Strand/Screens/FullDayChartView.swift",
+      "Where it comes from"
+    ],
+    [
+      "Strand/Screens/FullDayChartView.swift",
+      "\\(Self.dayText.string(from: w.lowerBound)), \\(clock.string(from: w.lowerBound)) to \\(clock.string(from: w.upperBound))"
+    ],
+    [
+      "Strand/Screens/FullDayChartView.swift",
+      "\\(metric.title), latest"
+    ],
+    [
+      "Strand/Screens/FullDayChartView.swift",
+      "\\(metric.title), no data here"
+    ],
+    [
+      "Strand/Screens/FullDayChartView.swift",
+      "\\(metric.title). Lowest \\(format(low)), average \\(format(average)), highest \\(format(high))\\(unitSuffix)"
+    ],
+    [
+      "Strand/Screens/HRVSnapshotView.swift",
+      "Not enough clean beats"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Account & sync"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Already have an account? Sign in"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Change password"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Create account"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Creating…"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Delete account"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Delete account and cloud data"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Delete your account?"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Forgot password?"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Last synced \\(last.formatted(date: .abbreviated, time: .shortened))"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "New here? Create an account"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Not synced yet."
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Optional. MOVA works fully without an account."
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Sign in"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Sign out"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Signed in"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Signed in — your data also lives on the sync server."
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Signing in…"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "This permanently deletes your MOVA account and every row synced to the server. Data on this device stays — nothing local is removed."
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "Update password"
+    ],
+    [
+      "Strand/Screens/HostedSyncView.swift",
+      "\\(up) uploaded · \\(down) pulled\\(summary.errors.isEmpty ? \"\" : \" · \\(summary.errors.count) table errors\")"
+    ],
+    [
+      "Strand/Screens/HydrationView.swift",
+      "Litres"
+    ],
+    [
+      "Strand/Screens/HydrationView.swift",
+      "Log a drink"
+    ],
+    [
+      "Strand/Screens/HydrationView.swift",
+      "Tap one to edit"
+    ],
+    [
+      "Strand/Screens/InsightsHubView.swift",
+      "What moves you"
+    ],
+    [
+      "Strand/Screens/InsightsHubView.swift",
+      "d = %.2f"
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "Charge and the next day"
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "Complete, \\(plan.durationDays) days"
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "Day \\(plan.daysElapsed) of \\(plan.durationDays)"
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "Does it go with a higher \\(s.outcome.outcomeName)?"
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "Does it go with a lower \\(s.outcome.outcomeName)?"
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "Early"
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "HRV and Charge"
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "Log a few habits first. After a few days of answers, Neo ranks how each one goes with your Charge, HRV and Rest. Importing a WHOOP export, which includes its journal, backfills your history instantly."
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "Not ready yet"
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "Nothing here yet"
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "Readings that move together"
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "Rest and Charge"
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "Resting HR and Charge"
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "Stronger"
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "What each activity costs you"
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "What it shows"
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "With and without"
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "Your experiment"
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "d = %.2f"
+    ],
+    [
+      "Strand/Screens/InsightsView.swift",
+      "r = %+.2f"
+    ],
+    [
+      "Strand/Screens/IntelligenceView.swift",
+      "3m"
+    ],
+    [
+      "Strand/Screens/IntelligenceView.swift",
+      "6m"
+    ],
+    [
+      "Strand/Screens/IntelligenceView.swift",
+      "Days missing?"
+    ],
+    [
+      "Strand/Screens/IntelligenceView.swift",
+      "Month"
+    ],
+    [
+      "Strand/Screens/IntelligenceView.swift",
+      "This builds from the strap as it syncs. Charge needs about four nights of sleep to learn your baseline, and keeps sharpening over your first couple of weeks. A WHOOP 5 or MG banks little history, so the count can climb slowly. That's its sync limit, not a fault. Import your WHOOP export to skip the wait."
+    ],
+    [
+      "Strand/Screens/IntelligenceView.swift",
+      "Week"
+    ],
+    [
+      "Strand/Screens/IntelligenceView.swift",
+      "Year"
+    ],
+    [
+      "Strand/Screens/IntervalTimerView.swift",
+      "Next up"
+    ],
+    [
+      "Strand/Screens/IntervalTimerView.swift",
+      "One buzz for each of the last 3 seconds."
+    ],
+    [
+      "Strand/Screens/IntervalTimerView.swift",
+      "Pause to change"
+    ],
+    [
+      "Strand/Screens/IntervalTimerView.swift",
+      "Set it up"
+    ],
+    [
+      "Strand/Screens/LabBookView.swift",
+      "1 reading"
+    ],
+    [
+      "Strand/Screens/LabBookView.swift",
+      "All stays on \\(Platform.deviceNounPhrase). Nothing is sent anywhere."
+    ],
+    [
+      "Strand/Screens/LabBookView.swift",
+      "Bring in a markers CSV (date, marker, value, unit). Names that match the catalog fold onto your existing markers; anything else comes in as a custom marker. Rows that can't be read are skipped and counted, never guessed. Everything you import stays on \\(Platform.deviceNounPhrase)."
+    ],
+    [
+      "Strand/Screens/LabBookView.swift",
+      "Choose CSV"
+    ],
+    [
+      "Strand/Screens/LabBookView.swift",
+      "Choose a signal"
+    ],
+    [
+      "Strand/Screens/LabBookView.swift",
+      "From your report: \\(ref)"
+    ],
+    [
+      "Strand/Screens/LabBookView.swift",
+      "Next to"
+    ],
+    [
+      "Strand/Screens/LabBookView.swift",
+      "No signal yet"
+    ],
+    [
+      "Strand/Screens/LabBookView.swift",
+      "The bars show your latest \\(shown.count). The comparison uses all \\(pairs.count)."
+    ],
+    [
+      "Strand/Screens/LabBookView.swift",
+      "Type in a blood-pressure reading or a cholesterol value from your last appointment. It stays on \\(Platform.deviceNounPhrase), and over time you'll see how it lines up with your sleep, heart rate and recovery."
+    ],
+    [
+      "Strand/Screens/LabBookView.swift",
+      "Your records never leave \\(Platform.deviceNounPhrase). There's no account, no cloud, no MOVA server. Because MOVA is an independent app you run yourself (not a healthcare provider), it isn't \\\"HIPAA-covered,\\\" and that protection doesn't apply here; the safety comes from the data being local-only and yours."
+    ],
+    [
+      "Strand/Screens/LabBookView.swift",
+      "\\(name), \\(window.phrase) before"
+    ],
+    [
+      "Strand/Screens/LabBookView.swift",
+      "\\(readings.count) readings"
+    ],
+    [
+      "Strand/Screens/LabBookView.swift",
+      "marker tracked"
+    ],
+    [
+      "Strand/Screens/LabBookView.swift",
+      "markers tracked"
+    ],
+    [
+      "Strand/Screens/LabBookView.swift",
+      "r value"
+    ],
+    [
+      "Strand/Screens/LabBookView.swift",
+      "the signal"
+    ],
+    [
+      "Strand/Screens/LiftLogView.swift",
+      "Last 7 days, estimated"
+    ],
+    [
+      "Strand/Screens/LiftProgramEditorSheet.swift",
+      "No exercises yet. Add the first one below. You can type any name you like; MOVA remembers it for next time."
+    ],
+    [
+      "Strand/Screens/LiftSessionDetailSheet.swift",
+      "Estimated"
+    ],
+    [
+      "Strand/Screens/LiftSessionDetailSheet.swift",
+      "\\(workingSetCount) working sets. Compare when you repeat this program."
+    ],
+    [
+      "Strand/Screens/LiftSessionEditSheet.swift",
+      "Fix numbers, or add and remove sets. Sets left at 0 reps stay out of the figures, and only this session changes, not the program."
+    ],
+    [
+      "Strand/Screens/LiftSessionEditSheet.swift",
+      "\\(name), set \\(position + 1)"
+    ],
+    [
+      "Strand/Screens/LiftSessionView.swift",
+      "\\(name), set \\(slot.setIndex)"
+    ],
+    [
+      "Strand/Screens/LiveView.swift",
+      "Buzz"
+    ],
+    [
+      "Strand/Screens/LiveView.swift",
+      "Live physiology"
+    ],
+    [
+      "Strand/Screens/LiveView.swift",
+      "R-R"
+    ],
+    [
+      "Strand/Screens/LiveView.swift",
+      "Recent R-R intervals"
+    ],
+    [
+      "Strand/Screens/LiveView.swift",
+      "Signal trust"
+    ],
+    [
+      "Strand/Screens/LiveView.swift",
+      "Strap log"
+    ],
+    [
+      "Strand/Screens/LiveView.swift",
+      "Syncing \\(live.syncChunksThisSession)"
+    ],
+    [
+      "Strand/Screens/LiveWorkoutView.swift",
+      "Cadence"
+    ],
+    [
+      "Strand/Screens/LiveWorkoutView.swift",
+      "Effort building"
+    ],
+    [
+      "Strand/Screens/LiveWorkoutView.swift",
+      "Power"
+    ],
+    [
+      "Strand/Screens/LiveWorkoutView.swift",
+      "Sensor"
+    ],
+    [
+      "Strand/Screens/LiveWorkoutView.swift",
+      "Speed"
+    ],
+    [
+      "Strand/Screens/LiveWorkoutView.swift",
+      "per min"
+    ],
+    [
+      "Strand/Screens/MarkerEditorView.swift",
+      "Clear search"
+    ],
+    [
+      "Strand/Screens/MarkerEditorView.swift",
+      "Lab Book keeps your own numbers. It doesn't test, read, or judge them, and it's not medical advice. Everything stays on \\(Platform.deviceNounPhrase)."
+    ],
+    [
+      "Strand/Screens/MetricExplorerView.swift",
+      "Every reading"
+    ],
+    [
+      "Strand/Screens/MetricExplorerView.swift",
+      "Highest"
+    ],
+    [
+      "Strand/Screens/MetricExplorerView.swift",
+      "Lowest"
+    ],
+    [
+      "Strand/Screens/MetricExplorerView.swift",
+      "Still learning your usual"
+    ],
+    [
+      "Strand/Screens/MetricExplorerView.swift",
+      "The way this is estimated changed, or was not recorded, during this range. Compare across the change with care."
+    ],
+    [
+      "Strand/Screens/MetricExplorerView.swift",
+      "What it means"
+    ],
+    [
+      "Strand/Screens/MetricExplorerView.swift",
+      "\\(percent), better"
+    ],
+    [
+      "Strand/Screens/MetricExplorerView.swift",
+      "\\(percent), worse"
+    ],
+    [
+      "Strand/Screens/MetricExplorerView.swift",
+      "\\(row.time), \\(row.value), \\(row.source)"
+    ],
+    [
+      "Strand/Screens/RhythmView.swift",
+      "A picture of your beat-to-beat timing. Please read these first."
+    ],
+    [
+      "Strand/Screens/RhythmView.swift",
+      "Beats read, clean"
+    ],
+    [
+      "Strand/Screens/RhythmView.swift",
+      "Cloud shape, SD1:SD2"
+    ],
+    [
+      "Strand/Screens/RhythmView.swift",
+      "Experimental"
+    ],
+    [
+      "Strand/Screens/RhythmView.swift",
+      "Experimental wellness visualization: not a diagnosis, not an ECG, and not a medical device. It cannot detect any heart condition. Beat-to-beat variation has many ordinary, benign causes. If you feel unwell or are worried, contact a qualified professional; in an emergency, your local emergency service. Everything is computed on your device."
+    ],
+    [
+      "Strand/Screens/RhythmView.swift",
+      "I understand this is a wellness feature, not a medical device or a diagnosis."
+    ],
+    [
+      "Strand/Screens/RhythmView.swift",
+      "Long axis"
+    ],
+    [
+      "Strand/Screens/RhythmView.swift",
+      "Short axis"
+    ],
+    [
+      "Strand/Screens/RhythmView.swift",
+      "This is a wellness visualization of your beat-to-beat timing. It is NOT an ECG, and it cannot diagnose, detect, or rule out any heart condition."
+    ],
+    [
+      "Strand/Screens/RhythmView.swift",
+      "Wellness"
+    ],
+    [
+      "Strand/Screens/RhythmView.swift",
+      "Wellness feature, not a medical device"
+    ],
+    [
+      "Strand/Screens/RhythmView.swift",
+      "Wellness visualization: not a diagnosis, not an ECG, and not a medical device. It cannot detect any heart condition. Beat-to-beat variation has many ordinary, benign causes. If you feel unwell or are worried, contact a qualified professional; in an emergency, your local emergency service. Everything is computed on your device."
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "%+.0f%%"
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "App design"
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "Built by"
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "Classic"
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "Liquid Today"
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "Live Sessions"
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "MOVA platform"
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "Neo"
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "Open MOVA near the strap and let WHOOP 5/MG history finish syncing. The step estimate and calibration fill in once enough stored motion has arrived."
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "Replaces the Today tab with the redesigned dashboard. Turn it off any time to return to the classic dashboard. Reads the same live data from your strap."
+    ],
+    [
+      "Strand/Screens/SettingsView.swift",
+      "We're not seeing motion from your WHOOP 5.0 / MG yet. Keep MOVA connected and let strap history finish syncing; the R22 flags are not required. Account or Apple Health imports do not contain the raw strap motion this estimate needs."
+    ],
+    [
+      "Strand/Screens/SkinTempCardsView.swift",
+      "About day \\(lo)"
+    ],
+    [
+      "Strand/Screens/SkinTempCardsView.swift",
+      "About day \\(lo) to \\(hi)"
+    ],
+    [
+      "Strand/Screens/SkinTempCardsView.swift",
+      "Your nightly pattern, oldest to newest."
+    ],
+    [
+      "Strand/Screens/SkinTempCardsView.swift",
+      "\\(plan.estimatedDays)-day plan"
+    ],
+    [
+      "Strand/Screens/SleepModel.swift",
+      "\\(Night.spanFmt.string(from: onsetDay)) → \\(Night.dateFmt.string(from: wakeDay))"
+    ],
+    [
+      "Strand/Screens/SmartAlarmView.swift",
+      "Armed on the strap with a 5/MG command. Strap-driven wakes have been reported on 5.0 and MG, but are not guaranteed. Keep a backup alarm for anything you cannot miss."
+    ],
+    [
+      "Strand/Screens/TrendsReportView.swift",
+      "A clean, shareable one-page PDF of your recovery, sleep, HRV, resting heart rate and strain over a date range. Saved on your \\(Platform.deviceNoun). Nothing leaves the device."
+    ],
+    [
+      "Strand/Screens/TrendsView.swift",
+      "Big numbers are averages for the range. Second half vs first compares the newer half of the range with the older half."
+    ],
+    [
+      "Strand/Screens/TrendsView.swift",
+      "Big numbers are averages for the range. Second half vs first compares the newer half of the range with the older half. Each bar averages about \\(metrics.recovery.daysPerBar) days."
+    ],
+    [
+      "Strand/Screens/TrendsView.swift",
+      "Month"
+    ],
+    [
+      "Strand/Screens/TrendsView.swift",
+      "Week"
+    ],
+    [
+      "Strand/Screens/TrendsView.swift",
+      "Year"
+    ],
+    [
+      "Strand/Screens/WorkoutDetailView.swift",
+      "Average HR"
+    ],
+    [
+      "Strand/Screens/WorkoutDetailView.swift",
+      "Average \\(average)"
+    ],
+    [
+      "Strand/Screens/WorkoutDetailView.swift",
+      "Average pace"
+    ],
+    [
+      "Strand/Screens/WorkoutDetailView.swift",
+      "From \\(recovery.endHR) bpm"
+    ],
+    [
+      "Strand/Screens/WorkoutDetailView.swift",
+      "Heart rate recovery"
+    ],
+    [
+      "Strand/Screens/WorkoutDetailView.swift",
+      "Low \\(low)"
+    ],
+    [
+      "Strand/Screens/WorkoutDetailView.swift",
+      "Map points"
+    ],
+    [
+      "Strand/Screens/WorkoutDetailView.swift",
+      "No heart-rate samples were recorded over this session's window."
+    ],
+    [
+      "Strand/Screens/WorkoutDetailView.swift",
+      "Peak \\(peak)"
+    ],
+    [
+      "Strand/Screens/WorkoutDetailView.swift",
+      "Take the route with you"
+    ],
+    [
+      "Strand/Screens/WorkoutDetailView.swift",
+      "Time in zones"
+    ],
+    [
+      "Strand/Screens/WorkoutDetailView.swift",
+      "of 21"
+    ],
+    [
+      "Strand/Screens/WorkoutStartControl.swift",
+      "Start or add a workout"
+    ],
+    [
+      "Strand/Screens/WorkoutsView.swift",
+      "About \\(durationLabel(g.avgTimePerSessionMin * 60)) each"
+    ],
+    [
+      "Strand/Screens/WorkoutsView.swift",
+      "Actions for \\(WorkoutSource.displaySport(row.sport)), \\(dayLabel(row.startTs))"
+    ],
+    [
+      "Strand/Screens/WorkoutsView.swift",
+      "All workouts"
+    ],
+    [
+      "Strand/Screens/WorkoutsView.swift",
+      "Filter"
+    ],
+    [
+      "Strand/Screens/WorkoutsView.swift",
+      "Filter by sport or source"
+    ],
+    [
+      "Strand/Screens/WorkoutsView.swift",
+      "Heart rate zones"
+    ],
+    [
+      "Strand/Screens/WorkoutsView.swift",
+      "Most active"
+    ],
+    [
+      "Strand/Screens/WorkoutsView.swift",
+      "No workouts in the last 7 days."
+    ],
+    [
+      "Strand/Screens/WorkoutsView.swift",
+      "No workouts match here."
+    ],
+    [
+      "Strand/Screens/WorkoutsView.swift",
+      "Nothing archived yet. Current holds your 10 most recent workouts."
+    ],
+    [
+      "Strand/Screens/WorkoutsView.swift",
+      "Recovery trend"
+    ],
+    [
+      "Strand/Screens/WorkoutsView.swift",
+      "Total time"
+    ],
+    [
+      "Strand/Screens/WorkoutsView.swift",
+      "Totals"
+    ],
+    [
+      "Strand/Screens/WorkoutsView.swift",
+      "Typical effort"
+    ],
+    [
+      "Strand/Screens/WorkoutsView.swift",
+      "What you did"
+    ],
+    [
+      "Strand/Screens/WorkoutsView.swift",
+      "Your pattern"
+    ],
+    [
+      "Strand/Screens/WorkoutsView.swift",
+      "\\(WorkoutSource.displaySport(row.sport)), \\(compactRowSubtitle(row)), \\(effort)"
+    ],
+    [
+      "Strand/Screens/WorkoutsView.swift",
+      "of 21"
+    ],
+    [
+      "Strand/Sync/SyncOAuthFlow.swift",
+      "Continue with Apple"
+    ],
+    [
+      "Strand/Sync/SyncOAuthFlow.swift",
+      "Continue with Google"
+    ],
+    [
+      "Strand/Sync/SyncOAuthFlow.swift",
+      "I am 18 or older and accept the Terms of Use (v\\(Terms.currentVersion)) and Privacy Policy (v\\(Terms.privacyVersion)) — my health data may be stored on the sync server."
+    ],
+    [
+      "Strand/Sync/SyncOAuthFlow.swift",
+      "Signing in…"
+    ],
+    [
+      "Strand/System/AppChangelog.swift",
+      "Independent"
+    ],
+    [
+      "StrandiOS/App/ShortcutExportSettingsView.swift",
+      "An example, not your data"
+    ],
+    [
+      "StrandiOS/App/ShortcutExportSettingsView.swift",
+      "Export for Shortcuts"
+    ],
+    [
+      "StrandiOS/App/ShortcutExportSettingsView.swift",
+      "How it travels"
+    ],
+    [
+      "StrandiOS/App/ShortcutExportSettingsView.swift",
+      "One line looks like this"
+    ],
+    [
+      "StrandiOS/App/ShortcutExportSettingsView.swift",
+      "Set up the Shortcut"
+    ],
+    [
+      "StrandiOS/App/ShortcutExportSettingsView.swift",
+      "Shortcuts export"
+    ],
+    [
+      "StrandiOS/App/ShortcutExportSettingsView.swift",
+      "Strap data into Apple Health without HealthKit. For sideloaded installs."
+    ],
+    [
+      "StrandiOS/App/ShortcutExportSettingsView.swift",
+      "The setup guide and the pre-built Shortcut live in the project wiki on GitHub."
+    ],
+    [
+      "StrandiOS/App/ShortcutExportSettingsView.swift",
+      "What is in the file"
+    ],
+    [
+      "StrandiOS/Neo/AlarmsPage.swift",
+      "Alarm in"
+    ],
+    [
+      "StrandiOS/Neo/AlarmsPage.swift",
+      "Armed on the strap itself, so it can buzz at your wake time even if your phone is asleep or MOVA is closed. Sends the exact alarm command the official app sends, confirmed buzzing on a real WHOOP 4.0 (community wire capture and on-device test)."
+    ],
+    [
+      "StrandiOS/Neo/AlarmsPage.swift",
+      "Arms the strap to buzz at your wake time, even if MOVA is closed. Sends the exact alarm command the official app sends, confirmed buzzing on a real WHOOP 4.0 (community wire capture and on-device test)."
+    ],
+    [
+      "StrandiOS/Neo/AlarmsPage.swift",
+      "Change strap alarm time"
+    ],
+    [
+      "StrandiOS/Neo/AlarmsPage.swift",
+      "Change time"
+    ],
+    [
+      "StrandiOS/Neo/AlarmsPage.swift",
+      "Keep a backup alarm for anything you truly can't miss."
+    ],
+    [
+      "StrandiOS/Neo/AlarmsPage.swift",
+      "Open notification settings"
+    ],
+    [
+      "StrandiOS/Neo/AlarmsPage.swift",
+      "Reset \\(day.name)"
+    ],
+    [
+      "StrandiOS/Neo/AlarmsPage.swift",
+      "Strap alarm"
+    ],
+    [
+      "StrandiOS/Neo/AlarmsPage.swift",
+      "Tap a day to give it a time of its own."
+    ],
+    [
+      "StrandiOS/Neo/AlarmsPage.swift",
+      "Usual"
+    ],
+    [
+      "StrandiOS/Neo/AppleHealthPage.swift",
+      "Activity and energy"
+    ],
+    [
+      "StrandiOS/Neo/AppleHealthPage.swift",
+      "Heart and vitals"
+    ],
+    [
+      "StrandiOS/Neo/AppleHealthPage.swift",
+      "Last synced. New strap data is written automatically."
+    ],
+    [
+      "StrandiOS/Neo/AppleHealthPage.swift",
+      "Lean mass"
+    ],
+    [
+      "StrandiOS/Neo/AppleHealthPage.swift",
+      "Live sync"
+    ],
+    [
+      "StrandiOS/Neo/AppleHealthPage.swift",
+      "VO₂ max"
+    ],
+    [
+      "StrandiOS/Neo/AutomationsPage.swift",
+      "Again every"
+    ],
+    [
+      "StrandiOS/Neo/AutomationsPage.swift",
+      "Buzz me during"
+    ],
+    [
+      "StrandiOS/Neo/AutomationsPage.swift",
+      "Checks these against your own 28-day baseline. Needs at least 14 days of history. When two or more signals drift together you get a banner on Today and a notification, at most once a day."
+    ],
+    [
+      "StrandiOS/Neo/AutomationsPage.swift",
+      "Clear recent moments"
+    ],
+    [
+      "StrandiOS/Neo/AutomationsPage.swift",
+      "Coaching by feel"
+    ],
+    [
+      "StrandiOS/Neo/AutomationsPage.swift",
+      "Early warning"
+    ],
+    [
+      "StrandiOS/Neo/AutomationsPage.swift",
+      "Heart zone coaching"
+    ],
+    [
+      "StrandiOS/Neo/AutomationsPage.swift",
+      "Let it nudge me by itself"
+    ],
+    [
+      "StrandiOS/Neo/AutomationsPage.swift",
+      "Low and full battery"
+    ],
+    [
+      "StrandiOS/Neo/AutomationsPage.swift",
+      "On-device and approximate: informational only, not a diagnosis."
+    ],
+    [
+      "StrandiOS/Neo/AutomationsPage.swift",
+      "One early warning"
+    ],
+    [
+      "StrandiOS/Neo/AutomationsPage.swift",
+      "Quiet in between"
+    ],
+    [
+      "StrandiOS/Neo/AutomationsPage.swift",
+      "Rhythm picture (experimental)"
+    ],
+    [
+      "StrandiOS/Neo/AutomationsPage.swift",
+      "Sitting too long"
+    ],
+    [
+      "StrandiOS/Neo/AutomationsPage.swift",
+      "Strap off, strap on"
+    ],
+    [
+      "StrandiOS/Neo/AutomationsPage.swift",
+      "Stress check-ins"
+    ],
+    [
+      "StrandiOS/Neo/AutomationsPage.swift",
+      "Training"
+    ],
+    [
+      "StrandiOS/Neo/AutomationsPage.swift",
+      "Use my own breathing pace"
+    ],
+    [
+      "StrandiOS/Neo/AutomationsPage.swift",
+      "Wrist alerts are off, so this can't buzz yet. Turn on the master switch at the top of this page to let it through."
+    ],
+    [
+      "StrandiOS/Neo/BackupPage.swift",
+      "A full copy, saved to a folder you choose."
+    ],
+    [
+      "StrandiOS/Neo/BackupPage.swift",
+      "Backup and sync"
+    ],
+    [
+      "StrandiOS/Neo/BackupPage.swift",
+      "Backups in your folder, last 7 days"
+    ],
+    [
+      "StrandiOS/Neo/BackupPage.swift",
+      "Go back to a backup"
+    ],
+    [
+      "StrandiOS/Neo/BackupPage.swift",
+      "Keep the last \\(count)"
+    ],
+    [
+      "StrandiOS/Neo/BackupPage.swift",
+      "Keep the last \\(keep)"
+    ],
+    [
+      "StrandiOS/Neo/BackupPage.swift",
+      "Last backup"
+    ],
+    [
+      "StrandiOS/Neo/BackupPage.swift",
+      "No backup yet"
+    ],
+    [
+      "StrandiOS/Neo/BackupPage.swift",
+      "On its own"
+    ],
+    [
+      "StrandiOS/Neo/BackupPage.swift",
+      "Show all \\(snapshots.count)"
+    ],
+    [
+      "StrandiOS/Neo/BackupPage.swift",
+      "Where it goes"
+    ],
+    [
+      "StrandiOS/Neo/BreatheCalm.swift",
+      "Heart rate this session"
+    ],
+    [
+      "StrandiOS/Neo/BreatheCalm.swift",
+      "How it works"
+    ],
+    [
+      "StrandiOS/Neo/BreatheCalm.swift",
+      "Target"
+    ],
+    [
+      "StrandiOS/Neo/BreatheCalm.swift",
+      "Waiting for a resting heart rate"
+    ],
+    [
+      "StrandiOS/Neo/BreathePaces.swift",
+      "About \\(pace?.shownTitle ?? String(localized: \"Resonance\"))"
+    ],
+    [
+      "StrandiOS/Neo/BreathePaces.swift",
+      "Gentle"
+    ],
+    [
+      "StrandiOS/Neo/BreathePaces.swift",
+      "Gentle, stronger and guided"
+    ],
+    [
+      "StrandiOS/Neo/BreathePaces.swift",
+      "Hold"
+    ],
+    [
+      "StrandiOS/Neo/BreathePaces.swift",
+      "In"
+    ],
+    [
+      "StrandiOS/Neo/BreathePaces.swift",
+      "More paces"
+    ],
+    [
+      "StrandiOS/Neo/BreathePaces.swift",
+      "No set rhythm"
+    ],
+    [
+      "StrandiOS/Neo/BreathePaces.swift",
+      "Out"
+    ],
+    [
+      "StrandiOS/Neo/BreathePaces.swift",
+      "Pick a pace"
+    ],
+    [
+      "StrandiOS/Neo/BreathePaces.swift",
+      "Picked: \\(other.shownTitle)"
+    ],
+    [
+      "StrandiOS/Neo/BreathePaces.swift",
+      "Read the note first"
+    ],
+    [
+      "StrandiOS/Neo/BreathePaces.swift",
+      "Seconds: \\(parts.joined(separator: \", \"))."
+    ],
+    [
+      "StrandiOS/Neo/BreathePaces.swift",
+      "Stronger"
+    ],
+    [
+      "StrandiOS/Neo/BreathePaces.swift",
+      "Timer only"
+    ],
+    [
+      "StrandiOS/Neo/BreathePaces.swift",
+      "\\(more.count) more paces"
+    ],
+    [
+      "StrandiOS/Neo/BreathePaces.swift",
+      "hold \\(n)"
+    ],
+    [
+      "StrandiOS/Neo/BreathePaces.swift",
+      "in \\(n)"
+    ],
+    [
+      "StrandiOS/Neo/BreathePaces.swift",
+      "out \\(n)"
+    ],
+    [
+      "StrandiOS/Neo/BreathePieces.swift",
+      "\\(label), \\(percent) percent"
+    ],
+    [
+      "StrandiOS/Neo/BreatheResonance.swift",
+      "Full sweep"
+    ],
+    [
+      "StrandiOS/Neo/BreatheResonance.swift",
+      "How strongly your heart responded (RSA) at each pace."
+    ],
+    [
+      "StrandiOS/Neo/BreatheResonance.swift",
+      "Locked \\(date.formatted(date: .abbreviated, time: .omitted)). Switch to Breathe to use it, or measure again below."
+    ],
+    [
+      "StrandiOS/Neo/BreatheResonance.swift",
+      "Measure again"
+    ],
+    [
+      "StrandiOS/Neo/BreatheResonance.swift",
+      "Measure your pace"
+    ],
+    [
+      "StrandiOS/Neo/BreatheResonance.swift",
+      "Pace \\(index + 1) of \\(count), \\(String(format: \"%.1f\", bpm)) a minute"
+    ],
+    [
+      "StrandiOS/Neo/BreatheResonance.swift",
+      "Quick sweep"
+    ],
+    [
+      "StrandiOS/Neo/BreatheResonance.swift",
+      "Switch to Breathe to use it."
+    ],
+    [
+      "StrandiOS/Neo/BreatheResonance.swift",
+      "a minute"
+    ],
+    [
+      "StrandiOS/Neo/BreatheResonance.swift",
+      "~\\(minutes)"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "*yawn* Hi…"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "A big softie who loves hugs"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Again! Again!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Be brave!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Bear hug?"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Best day ever"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Best friends?"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Boing!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Bouncy and can't sit still"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Brave, with great hair"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Calm, cuddly and very relaxed"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Cheeky, loud and proud of it"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Clever, with a plan for everything"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Clumsy, cheerful, dances badly"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Cosy huddle"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Cuddle time"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Dance break!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Don't ever stop"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Ears too, please"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Easy does it"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Everything's spinning!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Excuse me?"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Feathers approved"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Fine. Continue."
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Five more minutes…"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "G'day!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Good evening!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Good morning!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Got any bread?"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Got bamboo?"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "HONK!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Hehe, my tummy!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Hello again!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Hey, you!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Honk… more, please"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Hoo's there?"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Hoo, that's nice"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Hoo-ray!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "How curious!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "I have a plan"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "I was busy"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "I'm still fierce"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Is it snack time?"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Meow."
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Mind the mane!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Mind the neck. Ahh."
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Mmf… zzz"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Mmm, cosy"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Morning, you!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Nap here? Okay"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Never let go"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "No worries"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Oh! Hello"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Okay, one cuddle"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Okay, you win"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Ooh, shiny!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Play? Play!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Pretends not to care. Does."
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Purr. I mean, roar"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Purrrr…"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "ROAR!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Race you!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Roly-poly!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Saw that coming"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Sleepy, snacky, never in a rush"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Slippery!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Sneaky!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "So soft, right?"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Softer than bamboo"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Still up?"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Tell no one"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Up to something. Always."
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Waddle waddle!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Warm hands!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Wasn't me!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Watch the feathers!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Whoa, dizzy!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Wise, curious, up far too late"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Woof! Hi!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Yes! Right there!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "You saw nothing"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "You're back!"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "You're my favourite"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPersonality.swift",
+      "Your biggest fan, always"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPicker.swift",
+      "Choose your character"
+    ],
+    [
+      "StrandiOS/Neo/CharacterPicker.swift",
+      "Tap to say hi. Hold and stroke to pet."
+    ],
+    [
+      "StrandiOS/Neo/CharacterPicker.swift",
+      "They change with your scores. Swap any time."
+    ],
+    [
+      "StrandiOS/Neo/CharacterPicker.swift",
+      "Use the \\(choice.displayName.lowercased())"
+    ],
+    [
+      "StrandiOS/Neo/CharacterView.swift",
+      "Bear"
+    ],
+    [
+      "StrandiOS/Neo/CharacterView.swift",
+      "Bunny"
+    ],
+    [
+      "StrandiOS/Neo/CharacterView.swift",
+      "Cat"
+    ],
+    [
+      "StrandiOS/Neo/CharacterView.swift",
+      "Dog"
+    ],
+    [
+      "StrandiOS/Neo/CharacterView.swift",
+      "Fox"
+    ],
+    [
+      "StrandiOS/Neo/CharacterView.swift",
+      "Koala"
+    ],
+    [
+      "StrandiOS/Neo/CharacterView.swift",
+      "Lion"
+    ],
+    [
+      "StrandiOS/Neo/CharacterView.swift",
+      "Owl"
+    ],
+    [
+      "StrandiOS/Neo/CharacterView.swift",
+      "Panda"
+    ],
+    [
+      "StrandiOS/Neo/CharacterView.swift",
+      "Penguin"
+    ],
+    [
+      "StrandiOS/Neo/CharacterView.swift",
+      "Pet"
+    ],
+    [
+      "StrandiOS/Neo/CharacterView.swift",
+      "Raccoon"
+    ],
+    [
+      "StrandiOS/Neo/CharacterView.swift",
+      "\\(displayName), asleep in a nightcap"
+    ],
+    [
+      "StrandiOS/Neo/CharacterView.swift",
+      "\\(displayName), celebrating in a party hat"
+    ],
+    [
+      "StrandiOS/Neo/CharacterView.swift",
+      "\\(displayName), full of energy"
+    ],
+    [
+      "StrandiOS/Neo/CharacterView.swift",
+      "\\(displayName), running in a headband"
+    ],
+    [
+      "StrandiOS/Neo/CharacterView.swift",
+      "\\(displayName), standing calmly"
+    ],
+    [
+      "StrandiOS/Neo/CharacterView.swift",
+      "\\(displayName), tired and wearing a scarf"
+    ],
+    [
+      "StrandiOS/Neo/CoachPage.swift",
+      "About \\(tokens) tokens"
+    ],
+    [
+      "StrandiOS/Neo/CoachPage.swift",
+      "Ask Apple's bigger model"
+    ],
+    [
+      "StrandiOS/Neo/CoachPage.swift",
+      "Ask about your own numbers"
+    ],
+    [
+      "StrandiOS/Neo/CoachPage.swift",
+      "Ask next"
+    ],
+    [
+      "StrandiOS/Neo/CoachPage.swift",
+      "Not connected yet"
+    ],
+    [
+      "StrandiOS/Neo/CoachPage.swift",
+      "The provider turned your key away"
+    ],
+    [
+      "StrandiOS/Neo/CoachPage.swift",
+      "Transcribes your question on-device"
+    ],
+    [
+      "StrandiOS/Neo/CoachPage.swift",
+      "Use another provider"
+    ],
+    [
+      "StrandiOS/Neo/CoachPage.swift",
+      "Your conversation is kept."
+    ],
+    [
+      "StrandiOS/Neo/CoachPieces.swift",
+      "Afternoon."
+    ],
+    [
+      "StrandiOS/Neo/CoachPieces.swift",
+      "Answers are not medical advice."
+    ],
+    [
+      "StrandiOS/Neo/CoachPieces.swift",
+      "Ask me anything about it."
+    ],
+    [
+      "StrandiOS/Neo/CoachPieces.swift",
+      "Evening."
+    ],
+    [
+      "StrandiOS/Neo/CoachPieces.swift",
+      "Morning."
+    ],
+    [
+      "StrandiOS/Neo/CoachPieces.swift",
+      "There's no Charge for today yet. You can still ask me anything."
+    ],
+    [
+      "StrandiOS/Neo/CoachPieces.swift",
+      "You were at \\(Int(pct.rounded()))."
+    ],
+    [
+      "StrandiOS/Neo/CoachPieces.swift",
+      "You're at \\(Int(pct.rounded())) today."
+    ],
+    [
+      "StrandiOS/Neo/CoachSettingsPage.swift",
+      "Allow Apple's private servers"
+    ],
+    [
+      "StrandiOS/Neo/CoachSettingsPage.swift",
+      "Apple's models also get fixed rules: explain only figures the app has measured, and never diagnose."
+    ],
+    [
+      "StrandiOS/Neo/CoachSettingsPage.swift",
+      "Change time"
+    ],
+    [
+      "StrandiOS/Neo/CoachSettingsPage.swift",
+      "How it answers"
+    ],
+    [
+      "StrandiOS/Neo/CoachSettingsPage.swift",
+      "Off: nothing goes to Apple's private servers."
+    ],
+    [
+      "StrandiOS/Neo/CoachSettingsPage.swift",
+      "On: questions you give to Apple's private servers leave \\(Platform.deviceNounPhrase)."
+    ],
+    [
+      "StrandiOS/Neo/CoachSettingsPage.swift",
+      "What it may read"
+    ],
+    [
+      "StrandiOS/Neo/CoachSettingsPage.swift",
+      "When it writes to you"
+    ],
+    [
+      "StrandiOS/Neo/CoachSettingsPage.swift",
+      "Your brief is ready in Coach."
+    ],
+    [
+      "StrandiOS/Neo/CoachSetupPage.swift",
+      "1. Pick who answers"
+    ],
+    [
+      "StrandiOS/Neo/CoachSetupPage.swift",
+      "2. Choose a model"
+    ],
+    [
+      "StrandiOS/Neo/CoachSetupPage.swift",
+      "3. Add your key"
+    ],
+    [
+      "StrandiOS/Neo/CoachSetupPage.swift",
+      "3. Start"
+    ],
+    [
+      "StrandiOS/Neo/CoachSetupPage.swift",
+      "4. Ask your first question"
+    ],
+    [
+      "StrandiOS/Neo/CoachSetupPage.swift",
+      "Built in. No key needed."
+    ],
+    [
+      "StrandiOS/Neo/CoachSetupPage.swift",
+      "Custom server"
+    ],
+    [
+      "StrandiOS/Neo/CoachSetupPage.swift",
+      "Tap one and it will be waiting in the question box once you're connected."
+    ],
+    [
+      "StrandiOS/Neo/CoachSetupPage.swift",
+      "Use Apple Intelligence"
+    ],
+    [
+      "StrandiOS/Neo/ComparePage.swift",
+      "1 place left"
+    ],
+    [
+      "StrandiOS/Neo/ComparePage.swift",
+      "Each bar averages about \\(model.daysPerBar) days."
+    ],
+    [
+      "StrandiOS/Neo/ComparePage.swift",
+      "Four is the most you can compare. Remove one to add another."
+    ],
+    [
+      "StrandiOS/Neo/ComparePage.swift",
+      "No clear relationship. They move largely independently."
+    ],
+    [
+      "StrandiOS/Neo/ComparePage.swift",
+      "Tall is that reading's high, short is its low."
+    ],
+    [
+      "StrandiOS/Neo/ComparePage.swift",
+      "Tap or drag a day"
+    ],
+    [
+      "StrandiOS/Neo/ComparePage.swift",
+      "When \\(a) rises, \\(b) tends to fall."
+    ],
+    [
+      "StrandiOS/Neo/ComparePage.swift",
+      "When \\(a) rises, \\(b) tends to rise."
+    ],
+    [
+      "StrandiOS/Neo/ComparePage.swift",
+      "\\(days) overlapping days"
+    ],
+    [
+      "StrandiOS/Neo/ComparePage.swift",
+      "\\(first.metric.title) and \\(second.metric.title)"
+    ],
+    [
+      "StrandiOS/Neo/ComparePage.swift",
+      "\\(places) places left"
+    ],
+    [
+      "StrandiOS/Neo/CoupledPage.swift",
+      "Best today"
+    ],
+    [
+      "StrandiOS/Neo/CoupledPage.swift",
+      "Bigger circles are higher days for that row. Read down a column to see one day."
+    ],
+    [
+      "StrandiOS/Neo/CoupledPage.swift",
+      "Not enough nights to say yet"
+    ],
+    [
+      "StrandiOS/Neo/CoupledPage.swift",
+      "Your body says"
+    ],
+    [
+      "StrandiOS/Neo/CoupledPage.swift",
+      "Your week, together"
+    ],
+    [
+      "StrandiOS/Neo/CoupledPage.swift",
+      "of 21"
+    ],
+    [
+      "StrandiOS/Neo/CustomisePages.swift",
+      "Added cards"
+    ],
+    [
+      "StrandiOS/Neo/CustomisePages.swift",
+      "Ask about your numbers"
+    ],
+    [
+      "StrandiOS/Neo/CustomisePages.swift",
+      "Customise Today"
+    ],
+    [
+      "StrandiOS/Neo/CustomisePages.swift",
+      "Drag to reorder. Tap minus to hide something without deleting it."
+    ],
+    [
+      "StrandiOS/Neo/CustomisePages.swift",
+      "From \\(card.origin)"
+    ],
+    [
+      "StrandiOS/Neo/CustomisePages.swift",
+      "From \\(group.origin)"
+    ],
+    [
+      "StrandiOS/Neo/CustomisePages.swift",
+      "Hides it from Today"
+    ],
+    [
+      "StrandiOS/Neo/CustomisePages.swift",
+      "Metrics and cards"
+    ],
+    [
+      "StrandiOS/Neo/CustomisePages.swift",
+      "Recovery, strain and sleep"
+    ],
+    [
+      "StrandiOS/Neo/CustomisePages.swift",
+      "Reset this layout"
+    ],
+    [
+      "StrandiOS/Neo/CustomisePages.swift",
+      "Rolling average"
+    ],
+    [
+      "StrandiOS/Neo/CustomisePages.swift",
+      "Show"
+    ],
+    [
+      "StrandiOS/Neo/CustomisePages.swift",
+      "Shown, place \\($0 + 1)"
+    ],
+    [
+      "StrandiOS/Neo/CustomisePages.swift",
+      "Shows it on Today"
+    ],
+    [
+      "StrandiOS/Neo/CustomisePages.swift",
+      "Tap to show or hide. Drag to reorder. The number is its place on Today."
+    ],
+    [
+      "StrandiOS/Neo/CustomisePages.swift",
+      "The last one shown cannot be hidden"
+    ],
+    [
+      "StrandiOS/Neo/CustomisePages.swift",
+      "Today sections"
+    ],
+    [
+      "StrandiOS/Neo/CustomisePages.swift",
+      "\\(cardCount) shown"
+    ],
+    [
+      "StrandiOS/Neo/CustomisePages.swift",
+      "\\(cards.visible.count) shown"
+    ],
+    [
+      "StrandiOS/Neo/CustomisePages.swift",
+      "\\(metricCount) shown"
+    ],
+    [
+      "StrandiOS/Neo/CustomisePages.swift",
+      "\\(metrics.visible.count) shown"
+    ],
+    [
+      "StrandiOS/Neo/DataFusedPage.swift",
+      "Readings won by each source"
+    ],
+    [
+      "StrandiOS/Neo/DataFusedPage.swift",
+      "The best signal for each reading, from \\(record.contributingSourceCount) sources"
+    ],
+    [
+      "StrandiOS/Neo/DataFusedPage.swift",
+      "Today's scores are owned by \\(owner.displayName.neoNamed)"
+    ],
+    [
+      "StrandiOS/Neo/DataFusedPage.swift",
+      "Your data, fused"
+    ],
+    [
+      "StrandiOS/Neo/DataFusedPage.swift",
+      "Your record, on this device"
+    ],
+    [
+      "StrandiOS/Neo/DataFusedPage.swift",
+      "\\(dayLabel). Everything stays on this device."
+    ],
+    [
+      "StrandiOS/Neo/DataReadings.swift",
+      "Average \\(reading.text(reading.mean))"
+    ],
+    [
+      "StrandiOS/Neo/DataReadings.swift",
+      "Now \\(reading.text(reading.latest))"
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "5.0 and MG"
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "Bonded, streaming"
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "Bring your history in once, then it's yours."
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "Broadcast heart rate from this phone"
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "Choose export"
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "Choose export.zip"
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "Choose the export.zip here. Large exports take a minute or two."
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "Everything stays on \\(Platform.deviceNounPhrase)."
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "Heart rate, HRV, sleep, blood oxygen, steps and more"
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "Importing"
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "Off by default"
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "Open the Health app and tap your profile."
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "Recovery, strain, sleep and workouts from a data export (.zip). Works for WHOOP 4.0, 5.0 and MG. Get one at app.whoop.com, Data Management."
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "Remove data"
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "Removing permanently deletes everything imported from Apple Health. Your live strap data is untouched. This can't be undone."
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "Shares the live heart rate MOVA works out from the strap once connected."
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "Shares the strap's own live heart rate."
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "Shares your strap's heart rate again as a standard Bluetooth sensor, so a gym treadmill, bike, Zwift, Peloton or any fitness app nearby can read it. Pair MOVA from there, like any heart-rate strap. Local Bluetooth only. Nothing leaves this phone."
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "Straight over Bluetooth. No WHOOP app, no cloud."
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "Tap Export All Health Data."
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "The other imports wait until this one is done."
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "WHOOP export"
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "WHOOP strap"
+    ],
+    [
+      "StrandiOS/Neo/DataSourcesPage.swift",
+      "Waiting for a device to pair."
+    ],
+    [
+      "StrandiOS/Neo/DataWatchPages.swift",
+      "What it's great at"
+    ],
+    [
+      "StrandiOS/Neo/DataWatchPages.swift",
+      "What the watch can do"
+    ],
+    [
+      "StrandiOS/Neo/DataWatchPages.swift",
+      "Where it's lighter than a strap"
+    ],
+    [
+      "StrandiOS/Neo/DeviceAddPage.swift",
+      "A dot nearer the middle has a stronger signal. Which side it is on means nothing."
+    ],
+    [
+      "StrandiOS/Neo/DeviceAddPage.swift",
+      "Chosen"
+    ],
+    [
+      "StrandiOS/Neo/DeviceAddPage.swift",
+      "Get ready"
+    ],
+    [
+      "StrandiOS/Neo/DeviceAddPage.swift",
+      "Nothing found yet."
+    ],
+    [
+      "StrandiOS/Neo/DeviceAddPage.swift",
+      "Nothing found."
+    ],
+    [
+      "StrandiOS/Neo/DeviceAddPage.swift",
+      "Pick"
+    ],
+    [
+      "StrandiOS/Neo/DeviceAddPage.swift",
+      "Step \\(step + 1) of 4, \\(names[step])"
+    ],
+    [
+      "StrandiOS/Neo/DeviceNotes.swift",
+      "Deleting its data can't be undone. Forgetting it also deletes its data and takes it off this list. You can pair the strap again to pull its recent history back."
+    ],
+    [
+      "StrandiOS/Neo/DeviceNotes.swift",
+      "Making a band active only changes where new live data comes from. Your history stays exactly as it is. If you remove your active strap, you pick a new one or leave none active."
+    ],
+    [
+      "StrandiOS/Neo/DeviceNotes.swift",
+      "This one is different from the other ECG controls: it is a setting written to the strap, and it stays there after you disconnect until you change it again."
+    ],
+    [
+      "StrandiOS/Neo/DeviceNotes.swift",
+      "Your paired bands will appear here in a moment."
+    ],
+    [
+      "StrandiOS/Neo/DevicePage.swift",
+      "A look at your last shared day, not a combined score. Different devices read a little differently, so a difference is not necessarily wrong."
+    ],
+    [
+      "StrandiOS/Neo/DevicePage.swift",
+      "A restart disconnects it for about 30 seconds. Removing it keeps the recorded data."
+    ],
+    [
+      "StrandiOS/Neo/DevicePage.swift",
+      "Active band"
+    ],
+    [
+      "StrandiOS/Neo/DevicePage.swift",
+      "Battery pack"
+    ],
+    [
+      "StrandiOS/Neo/DevicePage.swift",
+      "Beta"
+    ],
+    [
+      "StrandiOS/Neo/DevicePage.swift",
+      "Clock set"
+    ],
+    [
+      "StrandiOS/Neo/DevicePage.swift",
+      "Connected; strap history sync is limited on this strap"
+    ],
+    [
+      "StrandiOS/Neo/DevicePage.swift",
+      "Delete its data"
+    ],
+    [
+      "StrandiOS/Neo/DevicePage.swift",
+      "Differs"
+    ],
+    [
+      "StrandiOS/Neo/DevicePage.swift",
+      "Firmware"
+    ],
+    [
+      "StrandiOS/Neo/DevicePage.swift",
+      "History format"
+    ],
+    [
+      "StrandiOS/Neo/DevicePage.swift",
+      "How your straps compare"
+    ],
+    [
+      "StrandiOS/Neo/DevicePage.swift",
+      "Last signal: \\(frame)"
+    ],
+    [
+      "StrandiOS/Neo/DevicePage.swift",
+      "None"
+    ],
+    [
+      "StrandiOS/Neo/DevicePage.swift",
+      "One strap"
+    ],
+    [
+      "StrandiOS/Neo/DevicePage.swift",
+      "Reads"
+    ],
+    [
+      "StrandiOS/Neo/DevicePage.swift",
+      "Removing it keeps the recorded data."
+    ],
+    [
+      "StrandiOS/Neo/DevicePage.swift",
+      "Restart strap"
+    ],
+    [
+      "StrandiOS/Neo/DevicePage.swift",
+      "The strap's clock is not set"
+    ],
+    [
+      "StrandiOS/Neo/DevicePage.swift",
+      "Voltage"
+    ],
+    [
+      "StrandiOS/Neo/DevicePage.swift",
+      "What it reads"
+    ],
+    [
+      "StrandiOS/Neo/DeviceRingPages.swift",
+      "Beta"
+    ],
+    [
+      "StrandiOS/Neo/DeviceRingPages.swift",
+      "Beta. * is an on-device estimate. Skin temp is a trend versus your own baseline, steps are a raw motion count, and HRV needs you to be still. No Oura Readiness or SpO2 percentage comes off the ring (import an Oura file for those)."
+    ],
+    [
+      "StrandiOS/Neo/DeviceRingPages.swift",
+      "Beta. Read this first."
+    ],
+    [
+      "StrandiOS/Neo/DeviceRingPages.swift",
+      "Not from the ring"
+    ],
+    [
+      "StrandiOS/Neo/DeviceRingPages.swift",
+      "Only if you already have the key"
+    ],
+    [
+      "StrandiOS/Neo/DeviceRingPages.swift",
+      "This ring is not ready"
+    ],
+    [
+      "StrandiOS/Neo/ExplorePage.swift",
+      "Food"
+    ],
+    [
+      "StrandiOS/Neo/ExplorePage.swift",
+      "From \\(metric.sourceLabel)"
+    ],
+    [
+      "StrandiOS/Neo/ExplorePage.swift",
+      "From your check-ins"
+    ],
+    [
+      "StrandiOS/Neo/ExplorePage.swift",
+      "From your food tracker"
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePage.swift",
+      "Fitness age"
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePage.swift",
+      "Fitness age \\(f.shown), your age \\(f.yours)"
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePage.swift",
+      "Lower is younger. Down 1 year since \\(since)."
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePage.swift",
+      "Lower is younger. Down \\(-years) years since \\(since)."
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePage.swift",
+      "Lower is younger. No change since \\(since)."
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePage.swift",
+      "Lower is younger. Up 1 year since \\(since)."
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePage.swift",
+      "Lower is younger. Up \\(years) years since \\(since)."
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePage.swift",
+      "See full trend"
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePage.swift",
+      "VO₂ max"
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePage.swift",
+      "Week by week"
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePage.swift",
+      "You, \\(yours)"
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePage.swift",
+      "± \\(Int(FitnessAgeFigures.band)) years, the pale band. A fitness comparison, not a biological age."
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePieces.swift",
+      "Body age"
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePieces.swift",
+      "Fitness"
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePieces.swift",
+      "Fitness age"
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePieces.swift",
+      "Helping most"
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePieces.swift",
+      "Holding you back"
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePieces.swift",
+      "See the trend"
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePieces.swift",
+      "The blue band is the \\(Int(band)) year margin"
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePieces.swift",
+      "VO₂ max"
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePieces.swift",
+      "You"
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePieces.swift",
+      "Your ages"
+    ],
+    [
+      "StrandiOS/Neo/FitnessAgePieces.swift",
+      "± \\(Int(FitnessAgeFigures.band)) yr. A fitness comparison, not a biological age."
+    ],
+    [
+      "StrandiOS/Neo/HealthClock.swift",
+      "Direction"
+    ],
+    [
+      "StrandiOS/Neo/HealthClock.swift",
+      "Earlier, or east"
+    ],
+    [
+      "StrandiOS/Neo/HealthClock.swift",
+      "Hours to move"
+    ],
+    [
+      "StrandiOS/Neo/HealthClock.swift",
+      "Last sleep \\(HealthClock.text(bed)) to \\(HealthClock.text(wake)), body clock low around \\(HealthClock.text(low))"
+    ],
+    [
+      "StrandiOS/Neo/HealthClock.swift",
+      "Later, or west"
+    ],
+    [
+      "StrandiOS/Neo/HealthClock.swift",
+      "Low \\(HealthClock.text(low))"
+    ],
+    [
+      "StrandiOS/Neo/HealthClock.swift",
+      "Starts from your last sleep, \\(HealthClock.text(bed)) to \\(HealthClock.text(wake))."
+    ],
+    [
+      "StrandiOS/Neo/HealthClock.swift",
+      "Your plan"
+    ],
+    [
+      "StrandiOS/Neo/HealthPage.swift",
+      "3 min ago"
+    ],
+    [
+      "StrandiOS/Neo/HealthPage.swift",
+      "Behind your Charge"
+    ],
+    [
+      "StrandiOS/Neo/HealthPage.swift",
+      "Breathing"
+    ],
+    [
+      "StrandiOS/Neo/HealthPage.swift",
+      "Latest, \\(day)"
+    ],
+    [
+      "StrandiOS/Neo/HealthPage.swift",
+      "Max HR \\(hrMax)"
+    ],
+    [
+      "StrandiOS/Neo/HealthPage.swift",
+      "No zone yet"
+    ],
+    [
+      "StrandiOS/Neo/HealthPage.swift",
+      "Raw oxygen"
+    ],
+    [
+      "StrandiOS/Neo/HealthPage.swift",
+      "Strap and records"
+    ],
+    [
+      "StrandiOS/Neo/HealthPage.swift",
+      "Typical ranges apply until your baselines are learned."
+    ],
+    [
+      "StrandiOS/Neo/HealthPage.swift",
+      "Vital signs"
+    ],
+    [
+      "StrandiOS/Neo/HealthPage.swift",
+      "Zone \\(zone)"
+    ],
+    [
+      "StrandiOS/Neo/HealthPage.swift",
+      "\\(Int((fraction * 100).rounded()))% of max"
+    ],
+    [
+      "StrandiOS/Neo/HealthPage.swift",
+      "a minute"
+    ],
+    [
+      "StrandiOS/Neo/HrvPieces.swift",
+      "SDNN"
+    ],
+    [
+      "StrandiOS/Neo/HrvPieces.swift",
+      "Your reading"
+    ],
+    [
+      "StrandiOS/Neo/HrvPieces.swift",
+      "ms RMSSD"
+    ],
+    [
+      "StrandiOS/Neo/HydrationPieces.swift",
+      "Edit it in the app that logged it."
+    ],
+    [
+      "StrandiOS/Neo/HydrationPieces.swift",
+      "\\(Int(totalML)) ml logged today"
+    ],
+    [
+      "StrandiOS/Neo/HydrationPieces.swift",
+      "\\(initial(item.day)): "
+    ],
+    [
+      "StrandiOS/Neo/HydrationPieces.swift",
+      "of today's goal"
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      " \\(link.blurb) \\(sure)"
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "A moderate negative link."
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "A moderate positive link."
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "A strong negative link."
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "A strong positive link."
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "A very strong negative link."
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "A very strong positive link."
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "A weak negative link."
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "A weak positive link."
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "Exploratory"
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "From \\(link.n) days, not significant."
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "From \\(link.n) days, unlikely to be chance."
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "Habit"
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "Kept up"
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "Log at least one habit before starting an experiment."
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "Logged today."
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "No clear link."
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "No different across \\(e.nWith) and \\(e.nWithout) days."
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "Over 7 days"
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "Pick one habit, one outcome and a short window. MOVA compares days with it against your days without it before the start. Kept only on this phone."
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "Signal"
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "Significant"
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "Started \\(plan.started). Kept only on this phone."
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "Top bar with, bottom bar without."
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "What moves you"
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "With it, \\(plan.with.days) days"
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "Without it, \\(plan.without.days) days"
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "Your habits ranked by how much they move your Charge, plus your alcohol and caffeine curves."
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "\\(InsightsHubView.effectMagnitudeWord(e.cohensD).capitalized) effect, d \\(String(format: \"%.2f\", abs(e.cohensD)))."
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "\\(size) higher across \\(e.nWith) and \\(e.nWithout) days."
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "\\(size) lower across \\(e.nWith) and \\(e.nWithout) days."
+    ],
+    [
+      "StrandiOS/Neo/InsightsFindings.swift",
+      "the next morning"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMood.swift",
+      "Caffeine wearing off"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMood.swift",
+      "Today is \\(MoodStore.label(for: mood)), \\(mood) of 5"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMood.swift",
+      "What tracks your mood, \\(checkIns) check-ins"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMood.swift",
+      "\\(link.strength) link, \\(link.n) days."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMood.swift",
+      "\\u{2212}"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "1 drink"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "2 pm on"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Based on \\(card.response.nUser) of your own days."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Based on typical patterns."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Compared with caffeine in the morning"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Compared with none at all"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Compared with noon, caffeine this late tends to line up with about \\(size) higher \\(name) tomorrow."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Compared with noon, caffeine this late tends to line up with about \\(size) lower \\(name) tomorrow."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Compared with one drink, \\(card.stepLabel(dose)) tonight tend to line up with about \\(size) higher \\(name) tomorrow."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Compared with one drink, \\(card.stepLabel(dose)) tonight tend to line up with about \\(size) lower \\(name) tomorrow."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Dose here is timing (later in the day is stronger), not milligrams."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Each extra drink tends to line up with about \\(size) higher \\(name) for you, from \\(n) drink days."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Each extra drink tends to line up with about \\(size) lower \\(name) for you, from \\(n) drink days."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Each extra drink typically lines up with about \\(size) higher \\(name). You have \\(n) drink days so far."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Each extra drink typically lines up with about \\(size) lower \\(name). You have \\(n) drink days so far."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Each step later"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Each step later in the day tends to line up with about \\(size) higher \\(name) for you, from \\(n) caffeine days."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Each step later in the day tends to line up with about \\(size) lower \\(name) for you, from \\(n) caffeine days."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Each step later in the day typically lines up with about \\(size) higher \\(name). You have \\(n) caffeine days so far."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Each step later in the day typically lines up with about \\(size) lower \\(name). You have \\(n) caffeine days so far."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Every habit, ranked"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "How much is too much"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "In your data so far, this doesn\\u{2019}t move your \\(name) the way it typically does, from \\(n) days."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "It shows up \\(lag) mornings later."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "It shows up the next morning."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "It shows up the same day."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Keep logging. Each habit needs days both with and without it before MOVA can read its effect."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Lower is usually the better way for this one, so lowering it is drawn in blue."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Lowers it"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "No different"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Not much logged"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Not ready yet"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Not ready yet: \\(model.waiting.joined(separator: \", \"))"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "On days you logged \\(behavior), \\(outcome) was \\(size) higher."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "On days you logged \\(behavior), \\(outcome) was \\(size) lower."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "On days you logged \\(behavior), \\(outcome) was no different."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Per extra drink"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Raises it"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Same day"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Tomorrow\\u{2019}s \\(card.outcomeName) needs a recent day to start from."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "With, \\(e.nWith) days"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Without, \\(e.nWithout) days"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "Your data"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "\\(InsightsHubView.effectMagnitudeWord(effect.cohensD).capitalized) effect, d \\(String(format: \"%.2f\", abs(effect.cohensD)))"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "\\(first.behavior) moves your \\(outcome.outcomeName) the most"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "\\(lag) mornings later"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "\\(model.waiting[0]) is not ready yet"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "\\(row.lagWords). \\(e.nWith) days with, \\(e.nWithout) without. \\(row.effectWords)."
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "\\(size) higher"
+    ],
+    [
+      "StrandiOS/Neo/InsightsMoves.swift",
+      "\\(size) lower"
+    ],
+    [
+      "StrandiOS/Neo/IntelligencePage.swift",
+      "Breathing"
+    ],
+    [
+      "StrandiOS/Neo/IntelligencePage.swift",
+      "By day"
+    ],
+    [
+      "StrandiOS/Neo/IntelligencePage.swift",
+      "Cardiovascular load from time in heart rate zones."
+    ],
+    [
+      "StrandiOS/Neo/IntelligencePage.swift",
+      "Effort, 0 to \\(effortMax)"
+    ],
+    [
+      "StrandiOS/Neo/IntelligencePage.swift",
+      "Everything is computed here from the strap's raw data. It works for any day MOVA collected raw streams."
+    ],
+    [
+      "StrandiOS/Neo/IntelligencePage.swift",
+      "HRV against your own baseline"
+    ],
+    [
+      "StrandiOS/Neo/IntelligencePage.swift",
+      "No Charge for this day yet."
+    ],
+    [
+      "StrandiOS/Neo/IntelligencePage.swift",
+      "Skin temperature: \\(ChargeBreakdownFormat.skinTempDeviationLabel(rel)). \\(ChargeBreakdownFormat.skinTempTierWord(rel.tier))."
+    ],
+    [
+      "StrandiOS/Neo/IntelligencePage.swift",
+      "Staged from movement and heart rate."
+    ],
+    [
+      "StrandiOS/Neo/IntelligencePage.swift",
+      "That would be a \\(StrandPalette.recoveryState(forecast.charge).lowercased()) day."
+    ],
+    [
+      "StrandiOS/Neo/IntelligencePage.swift",
+      "What goes into Charge"
+    ],
+    [
+      "StrandiOS/Neo/IntelligencePage.swift",
+      "What shaped today"
+    ],
+    [
+      "StrandiOS/Neo/IntelligencePage.swift",
+      "When one of these readings is missing, the others share its part."
+    ],
+    [
+      "StrandiOS/Neo/IntelligencePage.swift",
+      "\\(IntelligenceWords.name(top)) made the biggest difference: \\(IntelligenceWords.verdict(top))."
+    ],
+    [
+      "StrandiOS/Neo/IntelligencePage.swift",
+      "\\(tier). Shaped most by \\(IntelligenceWords.name(top)), \\(InsightsTone.signed(top.deltaPoints))."
+    ],
+    [
+      "StrandiOS/Neo/IntelligencePage.swift",
+      "± \\(band)"
+    ],
+    [
+      "StrandiOS/Neo/IntelligencePieces.swift",
+      "Reliable"
+    ],
+    [
+      "StrandiOS/Neo/IntervalPieces.swift",
+      "A short buzz to ease off"
+    ],
+    [
+      "StrandiOS/Neo/IntervalPieces.swift",
+      "One long buzz at the end"
+    ],
+    [
+      "StrandiOS/Neo/IntervalPieces.swift",
+      "Rest \\(rest)s"
+    ],
+    [
+      "StrandiOS/Neo/IntervalPieces.swift",
+      "Round"
+    ],
+    [
+      "StrandiOS/Neo/IntervalPieces.swift",
+      "Still to do"
+    ],
+    [
+      "StrandiOS/Neo/IntervalPieces.swift",
+      "Three buzzes to go"
+    ],
+    [
+      "StrandiOS/Neo/IntervalPieces.swift",
+      "Work \\(work)s"
+    ],
+    [
+      "StrandiOS/Neo/IntervalPieces.swift",
+      "\\(Self.clock(planned - elapsed)) remaining"
+    ],
+    [
+      "StrandiOS/Neo/IntervalPieces.swift",
+      "\\(remaining) seconds left"
+    ],
+    [
+      "StrandiOS/Neo/IntervalPieces.swift",
+      "\\(value) "
+    ],
+    [
+      "StrandiOS/Neo/IntervalPieces.swift",
+      "seconds left"
+    ],
+    [
+      "StrandiOS/Neo/JournalBlocks.swift",
+      "Add your own"
+    ],
+    [
+      "StrandiOS/Neo/JournalBlocks.swift",
+      "Answering for \\(JournalDay.date(dayOffset).formatted(.dateTime.weekday(.wide).day().month(.wide)))"
+    ],
+    [
+      "StrandiOS/Neo/JournalBlocks.swift",
+      "Decrease \\(item.display)"
+    ],
+    [
+      "StrandiOS/Neo/JournalBlocks.swift",
+      "Group for \\(item.display)"
+    ],
+    [
+      "StrandiOS/Neo/JournalBlocks.swift",
+      "Group: \\(group.title)"
+    ],
+    [
+      "StrandiOS/Neo/JournalBlocks.swift",
+      "Hide"
+    ],
+    [
+      "StrandiOS/Neo/JournalBlocks.swift",
+      "Increase \\(item.display)"
+    ],
+    [
+      "StrandiOS/Neo/JournalBlocks.swift",
+      "Make it a number"
+    ],
+    [
+      "StrandiOS/Neo/JournalBlocks.swift",
+      "Make it yes or no"
+    ],
+    [
+      "StrandiOS/Neo/JournalBlocks.swift",
+      "Not answered"
+    ],
+    [
+      "StrandiOS/Neo/JournalBlocks.swift",
+      "Rename \\(item.display)"
+    ],
+    [
+      "StrandiOS/Neo/JournalBlocks.swift",
+      "Restore \\(item.display)"
+    ],
+    [
+      "StrandiOS/Neo/JournalBlocks.swift",
+      "Tap again to clear your answer"
+    ],
+    [
+      "StrandiOS/Neo/JournalBlocks.swift",
+      "Yes or no"
+    ],
+    [
+      "StrandiOS/Neo/JournalBlocks.swift",
+      "You already have this item. If it is hidden, tap Edit to restore it."
+    ],
+    [
+      "StrandiOS/Neo/JournalBlocks.swift",
+      "\\(group.title), \\(items.count) items"
+    ],
+    [
+      "StrandiOS/Neo/JournalPage.swift",
+      "Log your mood and caffeine, and see what your habits do to your scores."
+    ],
+    [
+      "StrandiOS/Neo/JournalPage.swift",
+      "Logged"
+    ],
+    [
+      "StrandiOS/Neo/JournalPage.swift",
+      "Nothing logged"
+    ],
+    [
+      "StrandiOS/Neo/LiftLogPage.swift",
+      "Under \\(LiftFormat.trim(floor))"
+    ],
+    [
+      "StrandiOS/Neo/LiftLogPage.swift",
+      "\\(LiftFormat.trim(floor)) or more"
+    ],
+    [
+      "StrandiOS/Neo/LiftPieces.swift",
+      "Half a point"
+    ],
+    [
+      "StrandiOS/Neo/LiftPieces.swift",
+      "How hard was the whole session?"
+    ],
+    [
+      "StrandiOS/Neo/LiftSessionPage.swift",
+      "New"
+    ],
+    [
+      "StrandiOS/Neo/LiftSessionPage.swift",
+      "Sets not started"
+    ],
+    [
+      "StrandiOS/Neo/LivePieces.swift",
+      "Earlier"
+    ],
+    [
+      "StrandiOS/Neo/LivePieces.swift",
+      "Heart rate this workout, from \\(Int(low)) to \\(Int(high)) beats per minute, average \\(workout.avgHr)"
+    ],
+    [
+      "StrandiOS/Neo/LivePieces.swift",
+      "Highest \\(workout.peakHr) bpm"
+    ],
+    [
+      "StrandiOS/Neo/LivePieces.swift",
+      "No live heart rate"
+    ],
+    [
+      "StrandiOS/Neo/LivePieces.swift",
+      "Recent heart rate, from \\(recent.min() ?? 0) to \\(recent.max() ?? 0) beats per minute"
+    ],
+    [
+      "StrandiOS/Neo/LivePieces.swift",
+      "Time in each zone"
+    ],
+    [
+      "StrandiOS/Neo/LivePieces.swift",
+      "Waiting for heart rate"
+    ],
+    [
+      "StrandiOS/Neo/LivePieces.swift",
+      "Zone \\(zone)"
+    ],
+    [
+      "StrandiOS/Neo/LivePieces.swift",
+      "\\(Int(seconds))s"
+    ],
+    [
+      "StrandiOS/Neo/LivePieces.swift",
+      "\\(WorkoutZone.name(zone)) zone"
+    ],
+    [
+      "StrandiOS/Neo/MiBandPage.swift",
+      "Asleep, average"
+    ],
+    [
+      "StrandiOS/Neo/MiBandPage.swift",
+      "Average \\(reading.text(reading.mean))"
+    ],
+    [
+      "StrandiOS/Neo/MiBandPage.swift",
+      "Deep, REM and light sleep each night. The table below gives the numbers."
+    ],
+    [
+      "StrandiOS/Neo/MiBandPage.swift",
+      "Heart and vitals"
+    ],
+    [
+      "StrandiOS/Neo/MiBandPage.swift",
+      "Resting, average and peak heart rate each day. The table below gives the numbers."
+    ],
+    [
+      "StrandiOS/Neo/MiBandPage.swift",
+      "Sleep stages, \\(AppClock.hourMinute(unix: night.start)) to \\(AppClock.hourMinute(unix: night.end))"
+    ],
+    [
+      "StrandiOS/Neo/MorePage.swift",
+      "Change character"
+    ],
+    [
+      "StrandiOS/Neo/MorePage.swift",
+      "Everything else"
+    ],
+    [
+      "StrandiOS/Neo/MorePage.swift",
+      "Your character"
+    ],
+    [
+      "StrandiOS/Neo/NeoComponents.swift",
+      "Usual \\(Int(baseline.baseline.rounded()))"
+    ],
+    [
+      "StrandiOS/Neo/NeoComponents.swift",
+      "Your character"
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Above the usual adult range of \\(from) to \\(to)."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Above your average of \\(shown)."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Above your usual range of \\(from) to \\(to)."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "An estimate of how much oxygen your body can use at full effort, worked out on this phone. It is not a lab test."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Below the usual adult range of \\(from) to \\(to)."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Below your average of \\(shown)."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Below your usual range of \\(from) to \\(to)."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Energy used by moving, on top of what your body uses at rest."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Energy used during the day, estimated from your heart rate and profile."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "How closely your bedtimes and wake times match from day to day."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "How far your sleep has fallen short of what you needed."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "How many breaths you take a minute while you sleep. It normally changes very little from night to night."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "How much oxygen your blood carries while you sleep. Most healthy adults sit between 95 and 100%."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "How much oxygen your body can use at full effort. Higher usually means a fitter heart and lungs."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "How much sleep you were estimated to need that night."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "How much the time between heartbeats varies while you sleep. It differs a lot between people, so compare it with your own usual."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Inside the usual adult range of \\(from) to \\(to)."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Inside your usual range of \\(from) to \\(to)."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Right at your average of \\(shown)."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Skin temperature at the wrist while you sleep. The room and your bedding move it too, so look for changes that last."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Steps counted during the day."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "The age your fitness would be typical for, estimated from your resting heart rate and activity."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "The highest heart rate recorded that day."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "The share of your sleep spent in deep and REM sleep."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "The share of your time in bed that you were asleep."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "The sleep you got as a share of the sleep you needed."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "The time from going to bed to getting up, awake time included."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "The time you spent in deep and REM sleep together."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "The time you were actually asleep."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Time in REM sleep, when most dreaming happens. Most of it comes late in the night."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Time in deep sleep, when the body does most of its repair. Most of it comes early in the night."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Time in light sleep, which makes up most of a normal night."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Time spent on strength activities."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Time with your heart rate in any training zone."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Time with your heart rate in the three easier zones."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Time with your heart rate in the two hardest zones."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Your heart rate at its calmest. It often rises after hard training, alcohol, poor sleep or when you are getting ill."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Your heart rate averaged over the whole day, sleep included."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Your own daily check-in, from 1 to 5."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "Your weight compared with your height. It cannot tell muscle from fat."
+    ],
+    [
+      "StrandiOS/Neo/NeoDetail.swift",
+      "\\(row.time), \\(row.value), \\(row.source)"
+    ],
+    [
+      "StrandiOS/Neo/NeoSleep.swift",
+      "Asleep \\(NeoText.duration(night.stages.asleep)), \\(night.onsetText) to \\(night.wakeText)"
+    ],
+    [
+      "StrandiOS/Neo/NeoSleep.swift",
+      "Edit times"
+    ],
+    [
+      "StrandiOS/Neo/NeoSleep.swift",
+      "Night recorded by \\(nightSource)"
+    ],
+    [
+      "StrandiOS/Neo/NeoSleep.swift",
+      "Rest score"
+    ],
+    [
+      "StrandiOS/Neo/NeoSleep.swift",
+      "Times edited"
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "A harder session suits you today."
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "A normal day. Train as you feel."
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "Anything else that was recorded is below."
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "Based on last night's sleep."
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "Change character"
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "Check your strap"
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "Getting to know you"
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "HRV and resting heart rate are both above your usual."
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "HRV and resting heart rate are both below your usual."
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "HRV and resting heart rate are in your usual range."
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "HRV is above your usual and resting heart rate is below it."
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "HRV is above your usual."
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "HRV is below your usual and resting heart rate is above it."
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "HRV is below your usual."
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "How \\(Text(title)) is worked out"
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "It's been a while. \\(progress)"
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "Keep it light and get to bed early."
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "Keep your strap on tonight and close to your phone."
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "No Charge this day"
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "No recent scores"
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "One account, every device"
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "Optional — MOVA works fully without it."
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "Ready to go"
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "Resting heart rate is above your usual."
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "Resting heart rate is below your usual."
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "Set up account & sync"
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "Sign in and your recovery, sleep and history follow you to any device — and restore on reinstall."
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "Take it easy"
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "They come back after your next night with the strap on."
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "Welcome back"
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "Your Charge was \\(Int(pct.rounded()))."
+    ],
+    [
+      "StrandiOS/Neo/NeoToday.swift",
+      "\\(caption). Today's Charge isn't in yet."
+    ],
+    [
+      "StrandiOS/Neo/NeoTrends.swift",
+      "Charge averaged \\(mean)"
+    ],
+    [
+      "StrandiOS/Neo/NeoTrends.swift",
+      "Charge averaged \\(mean), down \\(-delta) on the \\(span) days before."
+    ],
+    [
+      "StrandiOS/Neo/NeoTrends.swift",
+      "Charge averaged \\(mean), the same as the \\(span) days before."
+    ],
+    [
+      "StrandiOS/Neo/NeoTrends.swift",
+      "Charge averaged \\(mean), up \\(delta) on the \\(span) days before."
+    ],
+    [
+      "StrandiOS/Neo/NeoTrends.swift",
+      "Charge averaged \\(mean)."
+    ],
+    [
+      "StrandiOS/Neo/NeoTrends.swift",
+      "Down \\(-delta) on the \\(span) days before."
+    ],
+    [
+      "StrandiOS/Neo/NeoTrends.swift",
+      "Second half vs first"
+    ],
+    [
+      "StrandiOS/Neo/NeoTrends.swift",
+      "The same as the \\(span) days before."
+    ],
+    [
+      "StrandiOS/Neo/NeoTrends.swift",
+      "Up \\(delta) on the \\(span) days before."
+    ],
+    [
+      "StrandiOS/Neo/NeoTrends.swift",
+      "\\(streak) good days in a row"
+    ],
+    [
+      "StrandiOS/Neo/PowerSavingPage.swift",
+      "Battery low"
+    ],
+    [
+      "StrandiOS/Neo/PowerSavingPage.swift",
+      "Every \\(seconds / 60) min"
+    ],
+    [
+      "StrandiOS/Neo/PowerSavingPage.swift",
+      "Every hour"
+    ],
+    [
+      "StrandiOS/Neo/PowerSavingPage.swift",
+      "How often it syncs"
+    ],
+    [
+      "StrandiOS/Neo/PowerSavingPage.swift",
+      "In 3 hours"
+    ],
+    [
+      "StrandiOS/Neo/PowerSavingPage.swift",
+      "Kicks in at \\(threshold)%"
+    ],
+    [
+      "StrandiOS/Neo/PowerSavingPage.swift",
+      "Normal"
+    ],
+    [
+      "StrandiOS/Neo/PowerSavingPage.swift",
+      "Not reported yet"
+    ],
+    [
+      "StrandiOS/Neo/PowerSavingPage.swift",
+      "Save more"
+    ],
+    [
+      "StrandiOS/Neo/PowerSavingPage.swift",
+      "The strap keeps banking data on its own, so nothing is lost. MOVA just talks to it less often, in larger batches, to help it last until you can charge it."
+    ],
+    [
+      "StrandiOS/Neo/PowerSavingPage.swift",
+      "\\(pct)%. Kicks in at \\(threshold)%"
+    ],
+    [
+      "StrandiOS/Neo/RhythmPieces.swift",
+      "Beat-to-beat scatter"
+    ],
+    [
+      "StrandiOS/Neo/RhythmPieces.swift",
+      "I understand this is an experimental wellness feature, not a medical device or a diagnosis."
+    ],
+    [
+      "StrandiOS/Neo/RhythmPieces.swift",
+      "Next beat"
+    ],
+    [
+      "StrandiOS/Neo/RhythmPieces.swift",
+      "This beat, longer to the right"
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "Asleep against in bed"
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "Breathing rate"
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "Cardio"
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "Deep and REM"
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "Easy"
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "Every score carries one of these labels. When MOVA can't compute a score honestly, it shows nothing rather than a fake number."
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "Example score: \\(section.sampleNumber)"
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "Hard"
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "Harder effort counts for more"
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "Harder heart zones count for more. A minute in the top zone counts five times a minute in the first."
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "Harder zones count for more"
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "How long you slept, against how much you personally need, is the biggest part."
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "How long, against your need"
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "How sure is MOVA?"
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "Last night's Rest"
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "Led by your heart rate variability (HRV) against your own baseline. Higher HRV than your baseline means more Charge. Skin temperature is an early flag for illness or overdoing it. If a reading is missing, the others count for more."
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "MOVA needs a few nights to learn your baseline first. Until then you will see Calibrating."
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "Next to WHOOP"
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "Same cardiovascular-load idea as WHOOP's Day Strain, on a longer ruler, so all three scores share one scale. The rungs didn't move, so a 100 is as rare as a 21.0 was."
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "Similar in spirit to WHOOP's Sleep Performance %. Our mix is our own."
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "Steady sleep and wake times"
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "The big numbers below are examples."
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "These are NOT WHOOP's scores: we don't have WHOOP's private algorithms and don't pretend to. They're built from your strap's raw signals using published, peer-reviewed sport science, and computed entirely on your device. They aim at the same three questions using open science, so they'll usually track WHOOP's in direction, but won't match number for number. And that's the point."
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "Three scores a day, each from 0 to 100, worked out on \\(Platform.deviceNounPhrase)."
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "Time below the easy zone adds nothing, so a gentle walk can leave Effort low."
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "You turned on the exponential intensity scale in Settings, so MOVA uses a smooth curve that climbs steeply as you work harder, not five zones."
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "Your heart rate through the day adds up, measured against your own resting and maximum heart rate. The scale is logarithmic, so easy days sit low, and an all-out day gets near 100, which stays genuinely rare."
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "\\(name) \\(Int((weight * 100).rounded())) percent"
+    ],
+    [
+      "StrandiOS/Neo/ScoreGuidePage.swift",
+      "\\(name): 0 to \\(top)"
+    ],
+    [
+      "StrandiOS/Neo/SettingsGroups.swift",
+      "Coach and Today"
+    ],
+    [
+      "StrandiOS/Neo/SettingsGroups.swift",
+      "During a workout"
+    ],
+    [
+      "StrandiOS/Neo/SettingsGroups.swift",
+      "Language and clock"
+    ],
+    [
+      "StrandiOS/Neo/SettingsGroups.swift",
+      "Lock Screen"
+    ],
+    [
+      "StrandiOS/Neo/SettingsGroups.swift",
+      "Reminders"
+    ],
+    [
+      "StrandiOS/Neo/SettingsGroups.swift",
+      "Spreadsheets"
+    ],
+    [
+      "StrandiOS/Neo/SettingsGroups.swift",
+      "Trackers"
+    ],
+    [
+      "StrandiOS/Neo/SettingsHome.swift",
+      "By Evoveo Tech."
+    ],
+    [
+      "StrandiOS/Neo/SettingsHome.swift",
+      "Heart zones"
+    ],
+    [
+      "StrandiOS/Neo/SettingsHome.swift",
+      "Help"
+    ],
+    [
+      "StrandiOS/Neo/SettingsHome.swift",
+      "Longest"
+    ],
+    [
+      "StrandiOS/Neo/SettingsHome.swift",
+      "MOVA account"
+    ],
+    [
+      "StrandiOS/Neo/SettingsHome.swift",
+      "MOVA — local-first fitness companion built for any band, on an open device-driver architecture."
+    ],
+    [
+      "StrandiOS/Neo/SettingsHome.swift",
+      "Sign in for cloud sync across all your devices, or run fully offline without an account."
+    ],
+    [
+      "StrandiOS/Neo/SettingsHome.swift",
+      "Strap log and syncing"
+    ],
+    [
+      "StrandiOS/Neo/SettingsHome.swift",
+      "Strap name, log and syncing"
+    ],
+    [
+      "StrandiOS/Neo/SettingsHome.swift",
+      "You"
+    ],
+    [
+      "StrandiOS/Neo/SettingsHome.swift",
+      "\\(preset.label) preset, dark theme"
+    ],
+    [
+      "StrandiOS/Neo/SettingsHome.swift",
+      "\\(preset.label) preset, light theme"
+    ],
+    [
+      "StrandiOS/Neo/SettingsHome.swift",
+      "\\(preset.label) preset, theme follows your iPhone"
+    ],
+    [
+      "StrandiOS/Neo/SettingsHome.swift",
+      "\\(profile.age) years"
+    ],
+    [
+      "StrandiOS/Neo/SettingsHome.swift",
+      "\\(switches.filter { $0 }.count) of \\(switches.count) on"
+    ],
+    [
+      "StrandiOS/Neo/SettingsLook.swift",
+      "A card on your background"
+    ],
+    [
+      "StrandiOS/Neo/SettingsLook.swift",
+      "App"
+    ],
+    [
+      "StrandiOS/Neo/SettingsLook.swift",
+      "App design"
+    ],
+    [
+      "StrandiOS/Neo/SettingsLook.swift",
+      "Background"
+    ],
+    [
+      "StrandiOS/Neo/SettingsLook.swift",
+      "Colours and charts"
+    ],
+    [
+      "StrandiOS/Neo/SettingsLook.swift",
+      "Current background, \\(mode.label)"
+    ],
+    [
+      "StrandiOS/Neo/SettingsLook.swift",
+      "Recent background \\(index + 1), \\(mode.label)"
+    ],
+    [
+      "StrandiOS/Neo/SettingsLook.swift",
+      "Your own photo"
+    ],
+    [
+      "StrandiOS/Neo/SettingsStrap.swift",
+      "Strap log"
+    ],
+    [
+      "StrandiOS/Neo/SettingsYou.swift",
+      "Account & sync"
+    ],
+    [
+      "StrandiOS/Neo/SettingsYou.swift",
+      "Go back to auto"
+    ],
+    [
+      "StrandiOS/Neo/SettingsYou.swift",
+      "When your day starts"
+    ],
+    [
+      "StrandiOS/Neo/SettingsYou.swift",
+      "You are \\(profile.age)"
+    ],
+    [
+      "StrandiOS/Neo/SettingsYou.swift",
+      "Zone \\(index + 1)"
+    ],
+    [
+      "StrandiOS/Neo/SettingsYou.swift",
+      "Zone \\(index + 1) starts at"
+    ],
+    [
+      "StrandiOS/Neo/SettingsYou.swift",
+      "\\(bpm) beats per minute"
+    ],
+    [
+      "StrandiOS/Neo/SettingsYou.swift",
+      "\\(profile.hrMax) bpm, automatic"
+    ],
+    [
+      "StrandiOS/Neo/SettingsYou.swift",
+      "\\(profile.hrMax) bpm, set by you"
+    ],
+    [
+      "StrandiOS/Neo/SettingsYou.swift",
+      "\\(value) ticks a step"
+    ],
+    [
+      "StrandiOS/Neo/SiriPage.swift",
+      "Just ask"
+    ],
+    [
+      "StrandiOS/Neo/SiriPage.swift",
+      "Open Shortcuts"
+    ],
+    [
+      "StrandiOS/Neo/SiriPage.swift",
+      "Say this"
+    ],
+    [
+      "StrandiOS/Neo/SiriPage.swift",
+      "Siri and Shortcuts"
+    ],
+    [
+      "StrandiOS/Neo/SiriPage.swift",
+      "Sync your strap, buzz it or mark a moment from Siri, Spotlight, the Shortcuts app, or a Back Tap or automation. No setup needed."
+    ],
+    [
+      "StrandiOS/Neo/SiriPage.swift",
+      "The Shortcuts app didn't open. It may have been removed from this iPhone. You can get it again from the App Store."
+    ],
+    [
+      "StrandiOS/Neo/SiriPage.swift",
+      "Wire these actions into a Back Tap, a Focus automation, or a longer Shortcut. For example, double-tap the back of your iPhone to buzz the strap."
+    ],
+    [
+      "StrandiOS/Neo/SiriPage.swift",
+      "\\u{201C}Buzz my \\(Self.appName) strap\\u{201D}"
+    ],
+    [
+      "StrandiOS/Neo/SiriPage.swift",
+      "\\u{201C}Mark a moment in \\(Self.appName)\\u{201D}"
+    ],
+    [
+      "StrandiOS/Neo/SiriPage.swift",
+      "\\u{201C}Sync my \\(Self.appName) strap\\u{201D}"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "About the same"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "Above need"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "Above usual, \\(from) to \\(to)"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "Against your usual"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "Average \\(NeoText.duration(known.reduce(0, +) / Double(known.count) * 60))"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "Below usual, \\(from) to \\(to)"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "Breathing"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "Change from your baseline"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "Last 7 nights"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "Latest 7 nights"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "Measured at the wrist"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "Most adults 95 to 100"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "No reading for this night"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "No reading yet"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "Overnight"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "Still learning your usual"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "Usual \\(from) to \\(to)"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "Wake alarm and evening reminder"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "\\(much) less than usual"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "\\(much) more than usual"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "\\(percent)% of the night"
+    ],
+    [
+      "StrandiOS/Neo/SleepBlocks.swift",
+      "a minute"
+    ],
+    [
+      "StrandiOS/Neo/SleepNight.swift",
+      "Movement during sleep"
+    ],
+    [
+      "StrandiOS/Neo/SleepNight.swift",
+      "Movement during sleep, most around \\(clock)"
+    ],
+    [
+      "StrandiOS/Neo/SleepNight.swift",
+      "Restorative sleep"
+    ],
+    [
+      "StrandiOS/Neo/SleepNight.swift",
+      "Still learning your usual"
+    ],
+    [
+      "StrandiOS/Neo/SleepNight.swift",
+      "This night has stage totals only, not when each stage happened."
+    ],
+    [
+      "StrandiOS/Neo/SleepNight.swift",
+      "Through the night"
+    ],
+    [
+      "StrandiOS/Neo/StressPage.swift",
+      "A few minutes of slow breathing."
+    ],
+    [
+      "StrandiOS/Neo/StressPage.swift",
+      "Average \\(StressTrace.formatLevel(window.average)) over \\(window.days) days"
+    ],
+    [
+      "StrandiOS/Neo/StressPage.swift",
+      "Behind it"
+    ],
+    [
+      "StrandiOS/Neo/StressPage.swift",
+      "Each bar averages \\(window.daysPerBar) days."
+    ],
+    [
+      "StrandiOS/Neo/StressPage.swift",
+      "Higher is more rigid"
+    ],
+    [
+      "StrandiOS/Neo/StressPage.swift",
+      "Higher leans to stress"
+    ],
+    [
+      "StrandiOS/Neo/StressPage.swift",
+      "Take a minute"
+    ],
+    [
+      "StrandiOS/Neo/StressPage.swift",
+      "The resting part of HRV"
+    ],
+    [
+      "StrandiOS/Neo/StressPage.swift",
+      "\\(Self.timeWord(hours[shown].startTs))  \\(StressTrace.formatLevel(level))"
+    ],
+    [
+      "StrandiOS/Neo/TimelinePage.swift",
+      "The whole day, with this part marked"
+    ],
+    [
+      "StrandiOS/Neo/TimelinePage.swift",
+      "Up close"
+    ],
+    [
+      "StrandiOS/Neo/TimelinePage.swift",
+      "\\(detail). Drag to pan, hold to read."
+    ],
+    [
+      "StrandiOS/Neo/TimelinePage.swift",
+      "\\(format(reading.value))\\(unit) at \\(Self.second.string(from: reading.date))"
+    ],
+    [
+      "StrandiOS/Neo/TimelineRange.swift",
+      "Each bar is an average. Tap or slide to read one."
+    ],
+    [
+      "StrandiOS/Neo/TimelineRange.swift",
+      "Highest"
+    ],
+    [
+      "StrandiOS/Neo/TimelineRange.swift",
+      "Lowest"
+    ],
+    [
+      "StrandiOS/Neo/TimelineRange.swift",
+      "Month"
+    ],
+    [
+      "StrandiOS/Neo/TimelineRange.swift",
+      "Nightly HRV"
+    ],
+    [
+      "StrandiOS/Neo/TimelineRange.swift",
+      "One bar a day. Tap or slide to read one."
+    ],
+    [
+      "StrandiOS/Neo/TimelineRange.swift",
+      "Skin temperature, difference from usual"
+    ],
+    [
+      "StrandiOS/Neo/TimelineRange.swift",
+      "Sleeping SpO₂"
+    ],
+    [
+      "StrandiOS/Neo/TimelineRange.swift",
+      "Sleeping respiration"
+    ],
+    [
+      "StrandiOS/Neo/TimelineRange.swift",
+      "Week"
+    ],
+    [
+      "StrandiOS/Neo/TimelineRange.swift",
+      "Year"
+    ],
+    [
+      "StrandiOS/Neo/TimelineRange.swift",
+      "\\(metric.title) is only recorded moment by moment. Choose Day to see it."
+    ],
+    [
+      "StrandiOS/Neo/TodayCards.swift",
+      "Show less"
+    ],
+    [
+      "StrandiOS/Neo/TodayCards.swift",
+      "Show more"
+    ],
+    [
+      "StrandiOS/Neo/TodayCards.swift",
+      "Sources"
+    ],
+    [
+      "StrandiOS/Neo/TodayCards.swift",
+      "Strap \\($0)"
+    ],
+    [
+      "StrandiOS/Neo/TodayCards.swift",
+      "This never leaves your device unless you export a backup yourself."
+    ],
+    [
+      "StrandiOS/Neo/TodayCards.swift",
+      "Workout in progress"
+    ],
+    [
+      "StrandiOS/Neo/TodayHeart.swift",
+      "Average \\(Int(average.rounded()))"
+    ],
+    [
+      "StrandiOS/Neo/TodayHeart.swift",
+      "Day average"
+    ],
+    [
+      "StrandiOS/Neo/TodayHeart.swift",
+      "Heart rate through the day. Low \\(low), average \\(average), high \\(high)."
+    ],
+    [
+      "StrandiOS/Neo/TodayHeart.swift",
+      "Heart rate through the day. Low \\(low), average \\(average), high \\(high). Resting heart rate \\(Int(resting.rounded()))."
+    ],
+    [
+      "StrandiOS/Neo/TodayHeart.swift",
+      "High \\(Int(high.rounded()))"
+    ],
+    [
+      "StrandiOS/Neo/TodayHeart.swift",
+      "Latest, \\(AppClock.hourMinute(unix: latest.time))"
+    ],
+    [
+      "StrandiOS/Neo/TodayHeart.swift",
+      "Low \\(Int(low.rounded()))"
+    ],
+    [
+      "StrandiOS/Neo/TodayHeart.swift",
+      "No heart rate was recorded this day."
+    ],
+    [
+      "StrandiOS/Neo/TodayHeart.swift",
+      "Right now"
+    ],
+    [
+      "StrandiOS/Neo/TodayHeart.swift",
+      "\\(AppClock.hourMinute(unix: day.start + picked * day.slot))  \\(range)"
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "Above usual, \\(low) to \\(high)"
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "All day"
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "All workouts"
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "Below usual, \\(low) to \\(high)"
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "Beta. Your strap buzzes when you drift off today's effort."
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "Compared with your usual"
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "Counted by your strap"
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "Edit your cards"
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "Fitness age and VO₂ max are estimates, updated weekly."
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "From your profile"
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "Key metrics"
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "Learning your usual"
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "Long term"
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "Recovery vitals"
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "Same as usual"
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "So far"
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "Start a live session. Beta. Silent strap coaching against today's Charge."
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "That night"
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "Usual \\(low) to \\(high)"
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "\\(String(size.dropFirst())) above usual"
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "\\(String(size.dropFirst())) below usual"
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "\\(values.count) day average \\(mean)"
+    ],
+    [
+      "StrandiOS/Neo/TodaySections.swift",
+      "a minute"
+    ],
+    [
+      "StrandiOS/Neo/TrendsBlocks.swift",
+      "Down \\(size)"
+    ],
+    [
+      "StrandiOS/Neo/TrendsBlocks.swift",
+      "Highest"
+    ],
+    [
+      "StrandiOS/Neo/TrendsBlocks.swift",
+      "Lowest"
+    ],
+    [
+      "StrandiOS/Neo/TrendsBlocks.swift",
+      "Second half vs first"
+    ],
+    [
+      "StrandiOS/Neo/TrendsBlocks.swift",
+      "Up \\(size)"
+    ],
+    [
+      "StrandiOS/Neo/TrendsLoad.swift",
+      "All your days"
+    ],
+    [
+      "StrandiOS/Neo/TrendsLoad.swift",
+      "Building fast"
+    ],
+    [
+      "StrandiOS/Neo/TrendsLoad.swift",
+      "Building, \\(load.contiguousDays) of \\(establishedDays) days"
+    ],
+    [
+      "StrandiOS/Neo/TrendsLoad.swift",
+      "Charge by day: \\(year.high) high, \\(year.medium) medium, \\(year.low) low."
+    ],
+    [
+      "StrandiOS/Neo/TrendsLoad.swift",
+      "Charge, \\(year.scored) days"
+    ],
+    [
+      "StrandiOS/Neo/TrendsLoad.swift",
+      "Easing off"
+    ],
+    [
+      "StrandiOS/Neo/TrendsLoad.swift",
+      "Fatigue"
+    ],
+    [
+      "StrandiOS/Neo/TrendsLoad.swift",
+      "Fitness"
+    ],
+    [
+      "StrandiOS/Neo/TrendsLoad.swift",
+      "Just right"
+    ],
+    [
+      "StrandiOS/Neo/TrendsLoad.swift",
+      "No balance yet"
+    ],
+    [
+      "StrandiOS/Neo/TrendsLoad.swift",
+      "Shows once today has a reading and there are 14 days of Effort."
+    ],
+    [
+      "StrandiOS/Neo/TrendsLoad.swift",
+      "Spiking"
+    ],
+    [
+      "StrandiOS/Neo/TrendsLoad.swift",
+      "Too little"
+    ],
+    [
+      "StrandiOS/Neo/TrendsLoad.swift",
+      "Too much"
+    ],
+    [
+      "StrandiOS/Neo/TrendsLoad.swift",
+      "Your last 7 days of Effort against your last 28."
+    ],
+    [
+      "StrandiOS/Neo/TrendsLoad.swift",
+      "Your year"
+    ],
+    [
+      "StrandiOS/Neo/TrendsWeek.swift",
+      "Changes are against the week before."
+    ],
+    [
+      "StrandiOS/Neo/TrendsWeek.swift",
+      "Changes are against the week before. One of the two weeks has only a few days, so treat them as rough."
+    ],
+    [
+      "StrandiOS/Neo/TrendsWeek.swift",
+      "Down \\(size)"
+    ],
+    [
+      "StrandiOS/Neo/TrendsWeek.swift",
+      "No comparison"
+    ],
+    [
+      "StrandiOS/Neo/TrendsWeek.swift",
+      "PDF report"
+    ],
+    [
+      "StrandiOS/Neo/TrendsWeek.swift",
+      "Share the week"
+    ],
+    [
+      "StrandiOS/Neo/TrendsWeek.swift",
+      "Up \\(size)"
+    ],
+    [
+      "StrandiOS/Neo/WorkoutDetailPieces.swift",
+      "After high-intensity effort. The change from your heart rate at the end of exercise. A lower bar means your heart rate fell. A dash means the strap did not record enough data around that minute."
+    ],
+    [
+      "StrandiOS/Neo/WorkoutDetailPieces.swift",
+      "At the end"
+    ],
+    [
+      "StrandiOS/Neo/WorkoutDetailPieces.swift",
+      "No change"
+    ],
+    [
+      "StrandiOS/Neo/WorkoutDetailPieces.swift",
+      "Zone \\(i + 1)"
+    ],
+    [
+      "StrandiOS/Neo/WorkoutDetailPieces.swift",
+      "\\(-drop) higher"
+    ],
+    [
+      "StrandiOS/Neo/WorkoutDetailPieces.swift",
+      "\\(drop) lower"
+    ],
+    [
+      "StrandiOS/Neo/WorkoutDetailPieces.swift",
+      "\\(slot.time)  \\(Int(slot.mean.rounded())) bpm"
+    ],
+    [
+      "StrandiOS/Neo/WorkoutPage.swift",
+      "Active calories, last 13 weeks: \\(total) kcal"
+    ],
+    [
+      "StrandiOS/Neo/WorkoutPage.swift",
+      "Clear search"
+    ],
+    [
+      "StrandiOS/Neo/WorkoutPage.swift",
+      "Each bar shows how many beats per minute your heart rate changed after exercise. Only high-intensity workouts with recorded post-workout heart rate are included."
+    ],
+    [
+      "StrandiOS/Neo/WorkoutPage.swift",
+      "Latest workout"
+    ],
+    [
+      "StrandiOS/Neo/WorkoutPage.swift",
+      "No reading at this time after a workout yet."
+    ],
+    [
+      "StrandiOS/Neo/WorkoutPieces.swift",
+      "Cardio"
+    ],
+    [
+      "StrandiOS/Neo/WorkoutPieces.swift",
+      "Easy"
+    ],
+    [
+      "StrandiOS/Neo/WorkoutPieces.swift",
+      "Hard"
+    ],
+    [
+      "StrandiOS/Neo/WorkoutPieces.swift",
+      "Zone \\(row.zone), \\(WorkoutZone.name(row.zone)): \\([row.value, row.detail].compactMap { $0 }.joined(separator: \", \"))"
+    ],
+    [
+      "StrandiOS/System/MetricKitLog.swift",
+      "CPU exception"
+    ],
+    [
+      "StrandiOS/System/MetricKitLog.swift",
+      "disk-write exception"
+    ],
+    [
+      "StrandiOS/System/MetricKitLog.swift",
+      "slow launch"
+    ],
+    [
+      "StrandiOSWidgets/StressWidget.swift",
+      "Stress \\(now) of 3, average \\(meanText), peak \\(peakText)"
+    ],
+    [
+      "StrandiOSWidgets/StressWidget.swift",
+      "Stress, no reading today"
+    ]
+  ]
+}

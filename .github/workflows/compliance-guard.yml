@@ -1,0 +1,87 @@
+# App Store / Google Play compliance gate.
+#
+# Runs the app-store-compliance playbook guard
+# (https://github.com/mjmirza/app-store-compliance) over this repository so
+# rejection-risk findings surface before a submission build, not after review.
+# Findings are severity-ranked; any [CRITICAL] finding fails this job.
+#
+# False positives: record them in compliance-waivers.txt at the repo root with
+# the reason on the same line (prints as [WAIVED], never blocks). Broader
+# bypass: set the repository variable APP_STORE_GUARD_OK=1 to let a run pass
+# with findings. Prefer fixing or waiving over leaving the override on.
+#
+# The playbook is cloned at its latest main on each run: its rule pack is a
+# dated snapshot and warns when sources are >60 days unverified, so tracking
+# upstream keeps the rules current without vendoring a stale copy.
+
+name: Compliance Guard
+
+on:
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'Strand/**'
+      - 'StrandiOS/**'
+      - 'StrandiOSShared/**'
+      - 'StrandiOSWidgets/**'
+      - 'MOVAWatch*/**'
+      - 'Packages/**'
+      - 'project.yml'
+      - 'Tools/compliance-check.sh'
+      - '.github/workflows/compliance-guard.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'Strand/**'
+      - 'StrandiOS/**'
+      - 'StrandiOSShared/**'
+      - 'StrandiOSWidgets/**'
+      - 'MOVAWatch*/**'
+      - 'Packages/**'
+      - 'project.yml'
+  schedule:
+    # Weekly: catches rule-pack staleness and newly-tracked store deadlines.
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: compliance-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app-store-compliance:
+    # MOVA's own runner fleet (infra/oracle-cloud); flip back to ubuntu-latest
+    # if the runner is ever offline.
+    runs-on: [self-hosted, oracle]
+    # Same-repo PRs only — fork code must never execute on a private runner.
+    # Fork contributions are gated by the local Tools/check.sh flow + review.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    env:
+      APP_STORE_GUARD_OK: ${{ vars.APP_STORE_GUARD_OK }}
+    steps:
+      - name: Checkout app
+        uses: actions/checkout@v5
+
+      - name: Checkout compliance playbook
+        uses: actions/checkout@v5
+        with:
+          # Fork tracks upstream main + the repo-waiver support (compliance-waivers.txt)
+          # this project uses; flip back to mjmirza/app-store-compliance once it merges.
+          repository: evoveotech/app-store-compliance
+          ref: main
+          path: app-store-compliance
+
+      # The playbook must NOT sit inside the scanned root: its own data/*.json carries the very
+      # strings the rules flag (permission names, usage keys, removed endpoints) — self-matches
+      # produced 7 phantom criticals. Move it outside the project before the scan.
+      - name: Move playbook outside the scan root
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc-home"
+          mv app-store-compliance "$RUNNER_TEMP/asc-home/"
+
+      - name: Run compliance guard
+        env:
+          APP_STORE_COMPLIANCE_HOME: ${{ runner.temp }}/asc-home/app-store-compliance
+          MOVA_COMPLIANCE_STRICT: '1'
+        run: bash Tools/compliance-check.sh --enforce

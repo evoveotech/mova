@@ -1,0 +1,32 @@
+# TODO: Auth Service Implementation
+
+- [ ] Task 1: Maven project scaffold
+- [ ] Task 2: Dockerfile + docker-compose.yml
+- [ ] Task 3: application.yml + main class
+- [ ] Task 4: Flyway migrations
+- [ ] Task 5: Domain entities + enums
+- [ ] Task 6: JPA entities + repositories
+- [ ] Task 7: MapStruct mappers
+- [ ] Task 8: JWT service
+- [ ] Task 9: SecurityConfig + OAuth2
+- [ ] Task 10: JWT auth filter + tenant context
+- [ ] Task 11: AuthService
+- [ ] Task 12: TenantService + ClientService
+- [ ] Task 13: UserService + AdminService
+- [ ] Task 14: AuditService
+- [ ] Task 15: Auth controllers
+- [ ] Task 16: Admin controllers
+- [ ] Task 17: DTOs
+- [ ] Task 18: Global exception handler
+- [ ] Task 19: Rate limiting
+- [ ] Task 20: Account lock
+- [ ] Task 21: Security headers
+- [ ] Task 22: JSON logging
+- [ ] Task 23: Unit tests
+- [ ] Task 24: Integration tests
+- [ ] Task 25: Security tests
+- [ ] Task 26: Controller tests
+- [ ] Task 27: Documentation
+- [ ] Task 28: Postman collection
+- [ ] Task 29: CI pipeline
+- [ ] Task 30: OpenAPI config

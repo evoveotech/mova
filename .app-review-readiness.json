@@ -1,0 +1,23 @@
+{
+  "build": "0.1 (working tree)",
+  "checked_on": "2026-12-19",
+  "enforce": false,
+  "checks": {
+    "demo_account": "todo",
+    "live_backend": "todo",
+    "review_notes": "todo",
+    "screenshots_match_build": "todo",
+    "account_deletion_device_test": "todo",
+    "privacy_labels_match_runtime": "todo",
+    "iap_reachable_by_reviewer": "n/a"
+  },
+  "notes": {
+    "demo_account": "No review demo account provisioned yet.",
+    "live_backend": "server/ is the MOVA-operated backend; the account-free offline path needs no backend, but a hosted deployment for reviewers is not yet confirmed.",
+    "review_notes": "Reviewer notes (BLE device requirement, account-free mode, terms clickwrap gate) not yet drafted.",
+    "screenshots_match_build": "Store screenshots not prepared.",
+    "account_deletion_device_test": "Server-side deletion is implemented (AccountController anonymizes PII and revokes sessions, V16 migration records consent); an end-to-end deletion test on a real device is not yet run.",
+    "privacy_labels_match_runtime": "App-store privacy nutrition labels and Google Data Safety must be declared to match real runtime behavior including SDKs.",
+    "iap_reachable_by_reviewer": "MOVA is free; no in-app purchases or subscriptions exist."
+  }
+}
