@@ -74,4 +74,61 @@ final class StepsCounterTests: XCTestCase {
             step(0, 100), step(10, 140), step(20, 170),
         ]), 70)
     }
+
+    // ── fitTicksPerStep: the @57 divisor auto-fit ────────────────────────────────────────────
+    // Expected literals are oracle-verified against THIS Swift implementation (the Kotlin
+    // StepsCounterTest pins the same numbers), so any drift in the weighted-median fit trips here.
+
+    private func tick(_ ticks: Double, _ steps: Double) -> StepsCounter.TickCalibrationPoint {
+        StepsCounter.TickCalibrationPoint(ticks: ticks, steps: steps)
+    }
+
+    func testTickFitFromRealOverlapDays() {
+        // A real 5/MG + Apple Health overlap: ticks ran ~2.1×/step on the well-covered days; the two
+        // low-tick days (partial strap coverage) keep enough overlap to join but vote with their
+        // smaller side, so the weighted median still lands on the true ratio.
+        let fit = StepsCounter.fitTicksPerStep([
+            tick(1970, 5837), tick(2242, 8823), tick(9676, 4615), tick(11578, 5350),
+        ])
+        XCTAssertNotNil(fit)
+        XCTAssertEqual(fit!.coefficient, 2.096641386782232, accuracy: 1e-12)
+        XCTAssertEqual(fit!.sampleDays, 4)
+    }
+
+    func testTickFitNeedsThreeUsableDays() {
+        let pts = [tick(9676, 4615), tick(11578, 5350)]
+        XCTAssertNil(StepsCounter.fitTicksPerStep(pts))
+        XCTAssertEqual(StepsCounter.usableTickCalibrationDays(pts), 2)
+    }
+
+    func testTickFitFiltersCoverageArtifacts() {
+        // A strap barely worn (50 ticks) and a phone barely present (100 steps) both fall below the
+        // fit floor, leaving the three honest 2.0× days to drive the fit alone.
+        let pts = [
+            tick(8000, 4000), tick(12000, 6000), tick(6000, 3000),
+            tick(50, 9000), tick(9000, 100),
+        ]
+        XCTAssertEqual(StepsCounter.usableTickCalibrationDays(pts), 3)
+        XCTAssertEqual(StepsCounter.fitTicksPerStep(pts)?.coefficient ?? 0, 2.0, accuracy: 1e-12)
+    }
+
+    func testTickFitClampsToManualRange() {
+        // An all-50× window clamps to the stepper ceiling; an all-0.1× window clamps to the floor —
+        // a fit can never write a divisor the Settings UI itself rejects.
+        let hi = [tick(10000, 200), tick(15000, 300), tick(20000, 400)]
+        XCTAssertEqual(StepsCounter.fitTicksPerStep(hi)?.coefficient ?? 0, 30.0, accuracy: 1e-12)
+        let lo = [tick(200, 2000), tick(300, 3000), tick(400, 4000)]
+        XCTAssertEqual(StepsCounter.fitTicksPerStep(lo)?.coefficient ?? 0, 0.5, accuracy: 1e-12)
+    }
+
+    func testTickFitDampensCoverageOutliers() {
+        // A phone-left-home day (ratio 33×) and a strap-off afternoon (ratio 0.03×) vote with their
+        // SMALLER side — 300 and 210 vs the honest days' thousands — so the median lands on 2.0.
+        let pts = [
+            tick(8000, 4000), tick(12000, 6000), tick(9000, 4500),
+            tick(10000, 300), tick(210, 7000),
+        ]
+        XCTAssertEqual(StepsCounter.usableTickCalibrationDays(pts), 5)
+        XCTAssertEqual(StepsCounter.fitTicksPerStep(pts)?.coefficient ?? 0, 2.0, accuracy: 1e-12)
+    }
 }

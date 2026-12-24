@@ -930,6 +930,13 @@ final class IntelligenceEngine: ObservableObject {
         // Nightly values harvested in pass 1, keyed by day, to seed the pass-2 baseline.
         var nightlyHrvByDay: [String: Double?] = [:]
         var nightlyRhrByDay: [String: Double?] = [:]
+        // Raw @57 locomotion ticks per scored day (divisor-independent — `DayResult.stepTicks`),
+        // carried in-memory into the ticks-per-step auto-fit below, which pairs them with the
+        // phone's step count for the same day. A day-scan cache hit still yields the true total:
+        // the day key fingerprints the whole stream set (stepSample included), so a day whose
+        // ticks moved is re-scored, and a reused DayResult's stepTicks is the value analyzeDay
+        // folded the last time the streams stood still.
+        var stepTicksByDay: [String: Int] = [:]
         // On-device RSA respiration + wear-gated skin-temp means (baseline-independent), harvested to
         // seed resp/skin-temp baselines the same way avgHrv seeds the HRV baseline.
         var nightlyRespByDay: [String: Double?] = [:]
@@ -1861,6 +1868,7 @@ final class IntelligenceEngine: ObservableObject {
             let res = scan.result
             readOwnerByDay[res.daily.day] = (scan.readOwner, scan.hrRows)
             resolvedScoreOwnerByDay[res.daily.day] = scan.readOwner
+            if let ticks = res.stepTicks { stepTicksByDay[res.daily.day] = ticks }
             nightlyHrvByDay[res.daily.day] = res.daily.avgHrv
             nightlyRhrByDay[res.daily.day] = res.daily.restingHr.map(Double.init)
             nightlyRespByDay[res.daily.day] = res.daily.respRateBpm
@@ -2699,6 +2707,31 @@ final class IntelligenceEngine: ObservableObject {
                 profile.stepsCalibrationConfidence = 0
                 profile.stepsCalibrationManual = false
             }
+        }
+
+        // ── @57 ticks-per-step auto-calibration (the "steps run high" report) ────────────────
+        // The strap's @57 counter emits motion TICKS, not validated steps — left at the 1.0 raw
+        // pass-through it systematically overcounts (the 5/MG counter runs ~2×/step for a real
+        // user, worse unclassed). The Settings divisor exists to correct exactly this, so fit it
+        // from days carrying BOTH a strap tick total and a phone step count — the same overlap-fit
+        // pattern as the steps estimate above — making the correction the DEFAULT rather than a
+        // knob the user must discover. A hand-set divisor is never overwritten
+        // (`stepTicksPerStepManual`); `stepTicksPerStep` sits in the day-cache config signature, so
+        // a fitted value rescales every scored day on the next pass exactly like a manual edit.
+        // Kotlin twin: IntelligenceEngine.kt's stepsCal block, same `stepTicksByDay` inputs.
+        let tickPoints = stepTicksByDay.compactMap { (day, ticks) -> StepsCounter.TickCalibrationPoint? in
+            guard let s = refStepsByDay[day] else { return nil }
+            return StepsCounter.TickCalibrationPoint(ticks: Double(ticks), steps: s)
+        }
+        profile.stepTicksPerStepSampleDays = StepsCounter.usableTickCalibrationDays(tickPoints)
+        if !profile.stepTicksPerStepManual, let fit = StepsCounter.fitTicksPerStep(tickPoints) {
+            if abs(fit.coefficient - profile.stepTicksPerStep) > 0.0005 {
+                profile.stepTicksPerStep = fit.coefficient
+            }
+            // Stamp the flag explicitly: the init-migration seeds `manual` from a non-default
+            // stored divisor, which an auto-fitted value would otherwise masquerade as on the next
+            // launch and freeze the fit.
+            profile.stepTicksPerStepManual = false
         }
 
         // Drop any freshly-detected session that overlaps a night the user has already hand-corrected.

@@ -2538,6 +2538,15 @@ class WhoopBleClient(
                             profileStore.stepsCalibrationConfidence = cal.confidence
                             profileStore.stepsCalibrationManual = cal.manual
                         },
+                        // @57 ticks-per-step auto-fit — same ProfileStore mirror as AppViewModel's calls.
+                        stepScaleManual = profileStore.stepTicksPerStepManual,
+                        persistStepTickScale = { k, days ->
+                            profileStore.stepTicksPerStepSampleDays = days
+                            if (k != null && !profileStore.stepTicksPerStepManual) {
+                                profileStore.stepTicksPerStep = k
+                                profileStore.stepTicksPerStepManual = false
+                            }
+                        },
                         // Persisted steps-calibration motion folds. The analytics layer is Context-free, so
                         // the payload is read and written here; without it the sixty-day fold is re-paid in
                         // full after every relaunch. A derived cache — a missing or unreadable payload just

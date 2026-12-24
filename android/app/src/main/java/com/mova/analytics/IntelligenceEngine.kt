@@ -349,6 +349,15 @@ object IntelligenceEngine {
         // screen. Both default to no-op so existing callers / tests are unaffected.
         manualStepCoefficient: Double? = null,
         persistStepsCalibration: (StepsEstimateEngine.Calibration) -> Unit = {},
+        // @57 ticks-per-step auto-calibration (the "steps run high" report). [stepScaleManual] is the
+        // persisted "user set the divisor by hand" flag — while false the engine may fit the divisor
+        // from days carrying BOTH strap ticks and a phone step count, the same overlap-fit pattern as
+        // the steps estimate. [persistStepTickScale] receives (fittedCoefficient or null, usableDays)
+        // once per pass so the Context-aware caller mirrors it into ProfileStore for the Settings
+        // screen; the coefficient is null when the flag is manual or too few days exist to fit.
+        // Defaults keep existing callers / tests unaffected.
+        stepScaleManual: Boolean = false,
+        persistStepTickScale: (Double?, Int) -> Unit = { _, _ -> },
         // Manual "Recalibrate baseline" anchor (mova.hrvBaselineEpoch, epoch SECONDS; 0 = none). The
         // analytics layer is Context-free, so the caller reads it from SharedPreferences and passes it
         // down to the HRV foldHistory. Default 0.0 → no recalibration, so other callers are unaffected.
@@ -425,7 +434,8 @@ object IntelligenceEngine {
                 }
             }
             val (out, healed) = analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride,
-                nowSeconds, ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch,
+                nowSeconds, ownerSource, manualStepCoefficient, persistStepsCalibration,
+                stepScaleManual, persistStepTickScale, baselineEpoch,
                 recoveryEpoch, diag, useSleepStagerV2, useMotionAwareWake, deepHrvWindow,
                 spo2CandidateDisplay, effortMethod, dayCycleMode)
             val result = if (healed == 0) out
@@ -435,7 +445,8 @@ object IntelligenceEngine {
             // re-scores the window against the cleaned store; its own heal then finds nothing (the duplicates
             // are gone), so this can never loop. Mirrors the Swift pendingForcedRescore re-arm.
             else analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride,
-                nowSeconds, ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch,
+                nowSeconds, ownerSource, manualStepCoefficient, persistStepsCalibration,
+                stepScaleManual, persistStepTickScale, baselineEpoch,
                 recoveryEpoch, diag, useSleepStagerV2, useMotionAwareWake, deepHrvWindow,
                 spo2CandidateDisplay, effortMethod, dayCycleMode).first
             // Write the pruned cache back, after the heal re-pass so the payload reflects whichever pass ran
@@ -517,6 +528,8 @@ object IntelligenceEngine {
         ownerSource: DayOwnerSource? = null,
         manualStepCoefficient: Double? = null,
         persistStepsCalibration: (StepsEstimateEngine.Calibration) -> Unit = {},
+        stepScaleManual: Boolean = false,
+        persistStepTickScale: (Double?, Int) -> Unit = { _, _ -> },
         baselineEpoch: Double = 0.0,
         recoveryEpoch: Double = 0.0,
         diag: (String) -> Unit = {},
@@ -1468,7 +1481,15 @@ object IntelligenceEngine {
             profile, maxHROverride, effortMethod,
         )
 
+        // Raw @57 locomotion ticks per scored day (divisor-independent — DayResult.stepTicks), carried
+        // in-memory into the ticks-per-step auto-fit below, which pairs them with the phone's step count
+        // for the same day. A day-scan cache hit still yields the true total: the day key fingerprints the
+        // whole stream set (stepSample included), so a day whose ticks moved is re-scored, and a reused
+        // DayResult's stepTicks is the value analyzeDay folded the last time the streams stood still.
+        // Mirror of Swift IntelligenceEngine's stepTicksByDay.
+        val stepTicksByDay = HashMap<String, Int>()
         for (res in scoredNights) {
+            res.stepTicks?.let { stepTicksByDay[res.daily.day] = it }
             // #299: scope the edits to THIS day before folding. A userEdited row / hand-logged nap belongs
             // to exactly ONE day — the day its night ENDS on, matching the daily's end-day bucket
             // (AnalyticsEngine's `matched` filters sleep sessions by end-day). endTs is stable under a
@@ -1733,6 +1754,9 @@ object IntelligenceEngine {
             importedDeviceId = importedDeviceId,
             manualStepCoefficient = manualStepCoefficient,
             persistStepsCalibration = persistStepsCalibration,
+            stepTicksByDay = stepTicksByDay,
+            stepScaleManual = stepScaleManual,
+            persistStepTickScale = persistStepTickScale,
         )
         // DURABILITY GUARD (iOS PR #395 cachedSleepKept): drop any freshly-detected session that
         // time-overlaps a night the user has already hand-corrected. A detected onset can drift
@@ -1866,6 +1890,12 @@ object IntelligenceEngine {
         importedDeviceId: String,
         manualStepCoefficient: Double?,
         persistStepsCalibration: (StepsEstimateEngine.Calibration) -> Unit,
+        // @57 ticks-per-step auto-fit inputs, threaded from analyzeRecent: the raw per-day tick
+        // totals folded in the day loop (divisor-independent), the persisted manual flag, and the
+        // sink the caller uses to mirror the fit into ProfileStore.
+        stepTicksByDay: Map<String, Int>,
+        stepScaleManual: Boolean,
+        persistStepTickScale: (Double?, Int) -> Unit,
     ) {
         // ── Fitness Age (Phase 2) , weekly, keyed to the week's Saturday ──
         val fa7 = dailies.sortedBy { it.day }.takeLast(7)
@@ -2012,6 +2042,22 @@ object IntelligenceEngine {
             // Hand the fit back so the caller mirrors it into ProfileStore for the Settings/Steps screen.
             persistStepsCalibration(stepsCal)
         }
+
+        // ── @57 ticks-per-step auto-calibration (the "steps run high" report) ────────────────
+        // The strap's @57 counter emits motion TICKS, not validated steps — left at the 1.0 raw
+        // pass-through it systematically overcounts (the 5/MG counter runs ~2×/step for a real user,
+        // worse unclassed). The Settings divisor exists to correct exactly this, so fit it from days
+        // carrying BOTH a strap tick total and a phone step count — the same overlap-fit pattern as
+        // the steps estimate above — making the correction the DEFAULT rather than a knob the user
+        // must discover. A hand-set divisor is never overwritten (stepScaleManual); the engine hands
+        // the fit to the caller, which mirrors it into ProfileStore — and `stepTicksPerStep` sits in
+        // the day-cache config signature, so a fitted value rescales every scored day on the next
+        // pass exactly like a manual edit. Mirror of the Swift IntelligenceEngine tick-fit block.
+        val tickPoints = stepTicksByDay.mapNotNull { (day, ticks) ->
+            refStepsByDay[day]?.let { StepsCounter.TickCalibrationPoint(ticks = ticks.toDouble(), steps = it) }
+        }
+        val tickScaleFit = if (stepScaleManual) null else StepsCounter.fitTicksPerStep(tickPoints)
+        persistStepTickScale(tickScaleFit?.coefficient, StepsCounter.usableTickCalibrationDays(tickPoints))
     }
 
     /**

@@ -62,4 +62,58 @@ object StepsCounter {
         }
         return if (total > 0) total else null
     }
+
+    /** One calibration day for the @57 divisor fit: the strap's raw locomotion-tick total (the
+     *  [stepsInWindow] output BEFORE `stepTicksPerStep` divides it) and the phone's measured step
+     *  count for the SAME day. */
+    data class TickCalibrationPoint(val ticks: Double, val steps: Double)
+
+    /** The fitted personal divisor and how many usable overlap days fed it. */
+    data class TickScaleFit(
+        /** Counter ticks per real step — the value `stepTicksPerStep` should carry. */
+        val coefficient: Double,
+        /** How many usable overlap days entered the fit. */
+        val sampleDays: Int,
+    )
+
+    /** A day must bank at least this many locomotion ticks AND this many phone steps for its ratio
+     *  to enter the fit — a strap worn for an hour or a phone left at home yields a coverage
+     *  artifact, not a gait constant. The same floor applies to both sides. */
+    const val MIN_TICKS_FOR_FIT = 200.0
+    const val MIN_STEPS_FOR_FIT = 200.0
+
+    /** The fit may only land inside the same range the manual stepper accepts (ProfileStore clamps
+     *  0.5–30 — a 5/MG counter overcount can reach ~24×), so a degenerate window can never write a
+     *  divisor the UI itself would reject. */
+    const val MIN_FITTED_TICKS_PER_STEP = 0.5
+    const val MAX_FITTED_TICKS_PER_STEP = 30.0
+
+    internal fun isUsableTickPoint(point: TickCalibrationPoint): Boolean =
+        point.ticks >= MIN_TICKS_FOR_FIT && point.steps >= MIN_STEPS_FOR_FIT
+
+    /** How many of [points] have BOTH halves banked well enough to pin a ratio — the fit's input
+     *  count, surfaced so the UI can report progress toward
+     *  [StepsEstimateEngine.MIN_CALIBRATION_DAYS] even when no fit exists yet. */
+    fun usableTickCalibrationDays(points: List<TickCalibrationPoint>): Int =
+        points.count(::isUsableTickPoint)
+
+    /**
+     * Fit the personal ticks-per-step divisor from days carrying BOTH a strap tick total and a
+     * phone step count. Robust like [StepsEstimateEngine.calibrate]: a weighted median of per-day
+     * ticks/steps ratios, so one odd day can't drag the divisor. Each day votes with weight
+     * min(ticks, steps) — the SMALLER side bounds how much overlap the pair actually covers, so a
+     * half-worn-strap day (low ticks) or a phone-left-home day (low steps) pins the ratio weakly
+     * instead of poisoning it. Returns null under [StepsEstimateEngine.MIN_CALIBRATION_DAYS]
+     * usable days — the caller keeps the divisor already in force. Byte-for-byte twin of Swift
+     * `StepsCounter.fitTicksPerStep`.
+     */
+    fun fitTicksPerStep(points: List<TickCalibrationPoint>): TickScaleFit? {
+        val usable = points.filter(::isUsableTickPoint)
+        if (usable.size < StepsEstimateEngine.MIN_CALIBRATION_DAYS) return null
+        val ratios = usable.map { it.ticks / it.steps }
+        val weights = usable.map { minOf(it.ticks, it.steps) }
+        val k = StepsEstimateEngine.weightedMedian(ratios, weights)
+        if (k <= 0) return null
+        return TickScaleFit(k.coerceIn(MIN_FITTED_TICKS_PER_STEP, MAX_FITTED_TICKS_PER_STEP), usable.size)
+    }
 }
