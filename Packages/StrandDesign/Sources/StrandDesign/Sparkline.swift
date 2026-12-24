@@ -76,6 +76,26 @@ public struct Sparkline: View {
     }
 
     public var body: some View {
+        if NeoDesign.enabled { neoBody } else { classicBody }
+    }
+    @ViewBuilder private var neoBody: some View {
+        let shown = NeoGraph.thin(values.map { $0 }, to: 24)
+        let hue = NeoHue.closest(to: headColor)
+        let scale = range ?? NeoGraph.scale(values)
+        Canvas { ctx, size in
+            let step = size.width / CGFloat(max(1, shown.count)), bar = min(16, step * 0.72)
+            for (i, value) in shown.enumerated() {
+                guard let value else { continue }
+                let tall = max(min(bar, size.height), size.height * NeoGraph.fraction(value, in: scale))
+                let rect = CGRect(x: CGFloat(i) * step + (step - bar) / 2, y: size.height - tall, width: bar, height: tall)
+                ctx.fill(Path(roundedRect: rect, cornerRadius: bar / 2),
+                         with: .color(showsHead && i == shown.count - 1 ? hue.strong : hue.mid))
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(axSummary))
+    }
+    @ViewBuilder private var classicBody: some View {
         GeometryReader { geo in
             let pts = points(in: geo.size)
             ZStack {

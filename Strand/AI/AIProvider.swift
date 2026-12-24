@@ -17,6 +17,7 @@ enum AIProvider: String, CaseIterable, Identifiable {
     case anthropic
     case gemini
     case custom
+    case appleIntelligence
 
     var id: String { rawValue }
 
@@ -26,6 +27,7 @@ enum AIProvider: String, CaseIterable, Identifiable {
         case .anthropic: return "Anthropic"
         case .gemini:    return "Google Gemini"
         case .custom:    return "Custom (OpenAI-compatible)"
+        case .appleIntelligence: return "Apple Intelligence"
         }
     }
 
@@ -35,7 +37,17 @@ enum AIProvider: String, CaseIterable, Identifiable {
         case .anthropic: return "claude-sonnet-4-6"
         case .gemini:    return "gemini-flash-latest"   // stable alias → current Flash, no version churn (#400)
         case .custom:    return ""   // the user picks the model their server serves
+        case .appleIntelligence: return AppleCoachModel.onDevice.rawValue
         }
+    }
+
+    /// Whether this provider is reached with the user's own API key.
+    var usesKey: Bool { self != .appleIntelligence }
+
+    /// The name shown for a model id. Apple's two have one; everyone else's id is the name.
+    func modelName(_ id: String) -> String {
+        guard self == .appleIntelligence, let model = AppleCoachModel(rawValue: id) else { return id }
+        return model.displayName
     }
 
     /// Models offered in the picker. A "Custom…" path in the UI lets the user pick any id beyond
@@ -81,8 +93,15 @@ enum AIProvider: String, CaseIterable, Identifiable {
             ]
         case .custom:
             return []   // populated from the server's /models (refreshModels) or typed in
+        case .appleIntelligence:
+            let models: [AppleCoachModel] = AppleIntelligence.privateServersAvailable
+                ? [.onDevice, .privateServers] : [.onDevice]
+            return models.map(\.rawValue)
         }
     }
+
+    /// Apple's models are reached through the system, not a URL, so theirs is never requested.
+    private static let noURL = URL(string: "about:blank")!
 
     var endpoint: URL {
         switch self {
@@ -90,6 +109,7 @@ enum AIProvider: String, CaseIterable, Identifiable {
         case .anthropic: return URL(string: "https://api.anthropic.com/v1/messages")!
         case .gemini:    return URL(string: "https://generativelanguage.googleapis.com/v1beta/models")!
         case .custom:    return AIProvider.customURL(path: "/chat/completions")
+        case .appleIntelligence: return Self.noURL
         }
     }
 
@@ -110,6 +130,8 @@ enum AIProvider: String, CaseIterable, Identifiable {
                 && !specialized.contains { base.contains($0) }
         case .anthropic, .gemini, .custom:
             return !id.isEmpty
+        case .appleIntelligence:
+            return AppleCoachModel(rawValue: id) != nil
         }
     }
 
@@ -119,6 +141,7 @@ enum AIProvider: String, CaseIterable, Identifiable {
         case .anthropic: return URL(string: "https://api.anthropic.com/v1/models")!
         case .gemini:    return URL(string: "https://generativelanguage.googleapis.com/v1beta/models")!
         case .custom:    return AIProvider.customURL(path: "/models")
+        case .appleIntelligence: return Self.noURL
         }
     }
 
@@ -144,6 +167,7 @@ enum AIProvider: String, CaseIterable, Identifiable {
         case .anthropic: return AnthropicClient()
         case .gemini:    return GeminiClient()
         case .custom:    return CustomClient()
+        case .appleIntelligence: return AppleIntelligenceClient()
         }
     }
 

@@ -22,12 +22,26 @@ struct RootTabView: View {
     /// attached and would otherwise keep posting AI notifications for a feature the wearer switched off.
     @AppStorage("mova.coachEnabled") private var coachEnabled = true
     @AppStorage("mova.bottomBarAutoHide") private var bottomBarAutoHide = false
+    /// Observed so flipping Settings → Look → App design re-runs `body` and every `NeoDesign.enabled`
+    /// read downstream (the More index, the tab roots) picks the other design live.
+    @AppStorage(NeoDesign.storageKey) private var neoDesign = true
 
     /// The live gym session, owned at the app root — see `LiftSessionController`.
     @EnvironmentObject private var liftSession: LiftSessionController
     /// External entry points must wait until the mandatory first-run gates have completed. The root owns
     /// that state; keeping it explicit here prevents this shell's window-level sheet from covering a gate.
     let homeScreenQuickActionsEnabled: Bool
+
+    init(homeScreenQuickActionsEnabled: Bool) {
+        _ = Self.flatCanvasByDefault
+        self.homeScreenQuickActionsEnabled = homeScreenQuickActionsEnabled
+    }
+
+    /// On iPhone the page is a flat canvas until the wearer turns the day-cycle background on. Registering
+    /// the default here, before any page or the Settings switch reads it, keeps them all agreeing; a choice
+    /// already saved wins over it.
+    private static let flatCanvasByDefault: Void =
+        UserDefaults.standard.register(defaults: [SceneBackgroundPrefs.enabledKey: false])
 
     @EnvironmentObject private var repo: Repository
     /// Cross-screen navigation requests (e.g. Live → "Manage devices"). Devices isn't a tab — it lives
@@ -327,7 +341,7 @@ struct RootTabView: View {
                 case .liveSession: LiquidTodayView()
                 // .journal opens through the quick-action Journal sheet (handled above); this keeps the
                 // switch exhaustive and falls back to the journal's Insights host if it ever reaches here.
-                case .journal: InsightsView()
+                case .journal: JournalPage()
                 // .coach presents through this sheet host (it lives under the More tab — the
                 // morning-brief tap-through and the #1862 launcher both arrive that way, the launcher's
                 // question riding on `AICoachEngine.pendingPrompt`).
@@ -373,14 +387,12 @@ struct RootTabView: View {
                     withAnimation(Self.sheetEase) { quickAction = picked }
                 }
             }
-            .presentationDetents([.height(344)])
-            .presentationDragIndicator(.hidden)
         case .live:
             quickScreen(LiveView())
         case .workout:
             quickScreen(WorkoutsView())
         case .journal:
-            quickScreen(InsightsView())
+            quickScreen(JournalPage())
         case .breathe:
             quickScreen(BreathingView())
         }
@@ -456,6 +468,31 @@ struct RootTabView: View {
     // rows in a single grouped MovaCard with hairline dividers — the same row idiom Settings/Health use.
     private func moreTab(path: Binding<NavigationPath>, scrollSignal: Int) -> some View {
         NavigationStack(path: path) {
+            moreContent(path: path)
+            // The rows push MoreDestination VALUES so a re-tap of the More tab can pop them off the
+            // bound path (#135/#198). Each destination keeps the per-screen wrapper the rows used to
+            // apply inline (surfaceBase background, inline title bar, hidden bar background):
+            // #1027 — a pushed sky-scaffold screen (Live, Workouts, Health, …) draws a full-bleed liquid
+            // sky; an opaque surfaceBase nav-bar band sat over it and clipped the top on scroll. A hidden
+            // bar background keeps the sky edge-to-edge. On the flat (no-sky) screens this is visually
+            // identical at rest — the destination's own surfaceBase background shows through the bar.
+                .navigationDestination(for: MoreDestination.self) { route in
+                    route.destination
+                        .background(StrandPalette.surfaceBase.ignoresSafeArea())
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbarBackground(.hidden, for: .navigationBar)
+                }
+        }
+        // Scroll the More index to the top on an at-root re-tap (#198 follow-up); read by its ScreenScaffold.
+        .environment(\.scrollToTopSignal, scrollSignal)
+        .tabItem { Label("More", systemImage: "ellipsis") }
+    }
+
+    @ViewBuilder
+    private func moreContent(path: Binding<NavigationPath>) -> some View {
+        if NeoDesign.enabled {
+            MorePage(openSettings: { path.wrappedValue.append(MoreDestination.settings) })
+        } else {
             ScreenScaffold(title: "More", subtitle: "Everything else, one tap away",
                            onRefresh: { await repo.refresh() },
                            topBackground: liquidScaffoldSky()) {
@@ -519,23 +556,7 @@ struct RootTabView: View {
                     MoreRow("Settings", "gearshape.fill", .settings)
                 }
             }
-            // The rows push MoreDestination VALUES so a re-tap of the More tab can pop them off the
-            // bound path (#135/#198). Each destination keeps the per-screen wrapper the rows used to
-            // apply inline (surfaceBase background, inline title bar, hidden bar background):
-            // #1027 — a pushed sky-scaffold screen (Live, Workouts, Health, …) draws a full-bleed liquid
-            // sky; an opaque surfaceBase nav-bar band sat over it and clipped the top on scroll. A hidden
-            // bar background keeps the sky edge-to-edge. On the flat (no-sky) screens this is visually
-            // identical at rest — the destination's own surfaceBase background shows through the bar.
-            .navigationDestination(for: MoreDestination.self) { route in
-                route.destination
-                    .background(StrandPalette.surfaceBase.ignoresSafeArea())
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbarBackground(.hidden, for: .navigationBar)
-            }
         }
-        // Scroll the More index to the top on an at-root re-tap (#198 follow-up); read by its ScreenScaffold.
-        .environment(\.scrollToTopSignal, scrollSignal)
-        .tabItem { Label("More", systemImage: "ellipsis") }
     }
 
     /// One titled, COLLAPSIBLE group in the More index (S2): the app's overline (UPPERCASE) becomes a
@@ -625,7 +646,7 @@ private struct WhoopCommunityView: View {
 /// (#198): a closure-destination push would bypass the path and be un-poppable on tab re-tap. The
 /// per-screen chrome the old inline links applied lives at the single `navigationDestination(for:)`
 /// registration in `moreTab`.
-private enum MoreDestination: Hashable {
+enum MoreDestination: Hashable {
     case insightsHub, intelligence, coach, insights, explore, compare, trends, sleep
     case live, workouts, liftLog, health, energy, labBook, stress, breathe, intervals, rhythm
     case fusedRecord, appleHealth, miBand, dataSources, backupSync, shortcutsExport
@@ -666,11 +687,101 @@ private enum MoreDestination: Hashable {
     }
 }
 
+// MARK: - Quick actions (centre FAB)
 
-/// One tappable destination row in the More index. A `NavigationLink` whose label is the standard app row:
-/// the SF Symbol icon tinted `StrandPalette.accent`, the title in the body text colour, a `Spacer`, and a
-/// trailing `chevron.right` in `textTertiary`. ~44pt min height + the card's row insets keep the whole row a
-/// comfortable tap target.
+/// The destinations the centre FAB can present. `.menu` is the action sheet itself; the rest
+/// route to existing screens. `Identifiable` so it drives `.sheet(item:)`.
+private enum QuickAction: Int, Identifiable {
+    case menu, live, workout, journal, breathe
+    var id: Int { rawValue }
+}
+
+/// The quick actions sheet: four big solid tiles that lead to existing screens.
+private struct QuickActionSheet: View {
+    /// Called with the picked destination (the host swaps the menu for that screen).
+    let onPick: (QuickAction) -> Void
+
+    @Environment(\.dynamicTypeSize) private var textSize
+    /// Grows with the text. Past the height of the screen the sheet simply fills it and scrolls.
+    @ScaledMetric(relativeTo: .title2) private var sheetHeight: CGFloat = 372
+    @ScaledMetric(relativeTo: .title3) private var tileHeight: CGFloat = 132
+
+    var body: some View {
+        let across = textSize.isAccessibilitySize ? 1 : 2
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Capsule().fill(NeoHue.plain.mid).frame(width: 44, height: 6)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityHidden(true)
+                Text("Quick actions").font(NeoStyle.headline).foregroundStyle(StrandPalette.textPrimary)
+                    .padding(.horizontal, MovaMetrics.space1)
+                    .accessibilityAddTraits(.isHeader)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MovaMetrics.rowSpacing), count: across),
+                          spacing: MovaMetrics.rowSpacing) {
+                    tile("Live HR", "heart", .heart, .live)
+                    tile("Start workout", "figure.run", .effort, .workout)
+                    tile("Log journal", "text.book.closed", .charge, .journal)
+                    tile("Breathe", "wind", .rest, .breathe)
+                }
+            }
+            .padding(.horizontal, MovaMetrics.space4)
+            .padding(.top, MovaMetrics.space3)
+            .padding(.bottom, MovaMetrics.space4)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents([.height(sheetHeight)])
+        .presentationDragIndicator(.hidden)
+        .presentationCornerRadius(36)
+        .presentationBackground(StrandPalette.surfaceBase)
+    }
+
+    private func tile(_ title: LocalizedStringKey, _ symbol: String, _ hue: NeoHue, _ action: QuickAction) -> some View {
+        let shape = RoundedRectangle(cornerRadius: NeoStyle.heroRadius, style: .continuous)
+        return Button { onPick(action) } label: {
+            VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+                Image(systemName: symbol).font(.system(size: 30, weight: .semibold))
+                    .frame(width: 40, height: 40)
+                    .accessibilityHidden(true)
+                Spacer(minLength: 0)
+                Text(title).font(.system(.title3, weight: .heavy))
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(2).minimumScaleFactor(0.7)
+            }
+            .foregroundStyle(Color.white)
+            .padding(NeoStyle.blockPadding)
+            .frame(maxWidth: .infinity, minHeight: tileHeight, alignment: .leading)
+            .background(hue.solid, in: shape)
+            .contentShape(shape)
+        }
+        .buttonStyle(LiquidPressStyle())
+    }
+}
+
+#endif
+
+/// #1841: apply the iOS 26 tab-bar minimise behaviour, doing nothing on older systems.
+///
+/// The availability branch is deliberately the ONLY branch. `RootTabView` already documents what happens
+/// when a condition that flips at runtime wraps this `TabView`: #519 put two states in separate
+/// `_ConditionalContent` branches, and every navigation rebuilt the whole subtree, resetting `@State`
+/// inside the tab roots — scroll offsets, chart ranges, expanded sections.
+///
+/// So the preference must NOT select between branches. It selects the modifier's ARGUMENT, while the
+/// availability check — fixed for the life of the process — is what picks a branch. Toggling the setting
+/// changes a value, never the view's identity.
+extension View {
+    @ViewBuilder
+    func movaTabBarAutoHide(_ enabled: Bool) -> some View {
+        if #available(iOS 26.0, *) {
+            // `.onScrollDown` minimises to a pill on downward scroll; `.never` pins it fully visible.
+            self.tabBarMinimizeBehavior(enabled ? .onScrollDown : .never)
+        } else {
+            self
+        }
+    }
+}
+#if os(iOS)
+
 private struct MoreRow: View {
     let title: LocalizedStringKey
     let icon: String
@@ -715,107 +826,5 @@ private struct MoreRow: View {
     }
 }
 
-// MARK: - Quick actions (centre FAB)
-
-/// The destinations the centre FAB can present. `.menu` is the action sheet itself; the rest
-/// route to existing screens. `Identifiable` so it drives `.sheet(item:)`.
-private enum QuickAction: Int, Identifiable {
-    case menu, live, workout, journal, breathe
-    var id: Int { rawValue }
-}
-
-/// The bottom sheet of quick actions presented by the centre FAB. Spec bottom sheet: surfaceOverlay
-/// fill, gold hairline top edge, grab handle, three flat action rows that route to existing screens.
-private struct QuickActionSheet: View {
-    /// Called with the picked destination (the host swaps the menu for that screen).
-    let onPick: (QuickAction) -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            // Grab handle (36×4) in the slate hairline tone.
-            Capsule()
-                .fill(StrandPalette.hairlineStrong)
-                .frame(width: 36, height: 4)
-                .padding(.top, 10)
-                .padding(.bottom, 14)
-
-            Text("QUICK ACTIONS")
-                .font(StrandFont.overline)
-                .tracking(1.6)
-                .foregroundStyle(StrandPalette.textTertiary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 10)
-
-            VStack(spacing: 8) {
-                row("Live HR", icon: "waveform.path.ecg", tint: StrandPalette.metricRose) { onPick(.live) }
-                row("Start workout", icon: "figure.run", tint: StrandPalette.effortColor) { onPick(.workout) }
-                row("Log journal", icon: "square.and.pencil", tint: StrandPalette.accent) { onPick(.journal) }
-                row("Breathe", icon: "wind", tint: StrandPalette.restColor) { onPick(.breathe) }
-            }
-            .padding(.horizontal, 16)
-
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(
-            MovaChromeSurface()
-                .overlay(alignment: .top) {
-                    // Gold hairline top edge per the bottom-sheet spec.
-                    Rectangle()
-                        .fill(StrandPalette.gold.opacity(0.35))
-                        .frame(height: 1)
-                }
-                .ignoresSafeArea()
-        )
-    }
-
-    /// One flat action row: hued line-icon tile + title, inset surface, hairline border.
-    private func row(_ title: LocalizedStringKey, icon: String, tint: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 13) {
-                Image(systemName: icon)
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(tint)
-                    .frame(width: 38, height: 38)
-                    .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(StrandPalette.surfaceInset))
-                Text(title)
-                    .font(StrandFont.headline)
-                    .foregroundStyle(StrandPalette.textPrimary)
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(StrandPalette.textTertiary)
-            }
-            .padding(.vertical, 10)
-            .padding(.horizontal, 12)
-            .background(MovaPanelSurface(cornerRadius: 14))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-}
 
 #endif
-
-/// #1841: apply the iOS 26 tab-bar minimise behaviour, doing nothing on older systems.
-///
-/// The availability branch is deliberately the ONLY branch. `RootTabView` already documents what happens
-/// when a condition that flips at runtime wraps this `TabView`: #519 put two states in separate
-/// `_ConditionalContent` branches, and every navigation rebuilt the whole subtree, resetting `@State`
-/// inside the tab roots — scroll offsets, chart ranges, expanded sections.
-///
-/// So the preference must NOT select between branches. It selects the modifier's ARGUMENT, while the
-/// availability check — fixed for the life of the process — is what picks a branch. Toggling the setting
-/// changes a value, never the view's identity.
-extension View {
-    @ViewBuilder
-    func movaTabBarAutoHide(_ enabled: Bool) -> some View {
-        if #available(iOS 26.0, *) {
-            // `.onScrollDown` minimises to a pill on downward scroll; `.never` pins it fully visible.
-            self.tabBarMinimizeBehavior(enabled ? .onScrollDown : .never)
-        } else {
-            self
-        }
-    }
-}

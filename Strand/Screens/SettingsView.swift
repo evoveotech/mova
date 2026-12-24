@@ -15,11 +15,18 @@ import WhoopStore
 import WhoopProtocol
 
 /// Settings — profile (powers zones / calories / recovery), strap connection, and about.
-/// Grouped cards on surface.raised with a two-column form feel.
+/// iOS draws the Neo group pages (StrandiOS/Neo/Settings*.swift) when the Neo design is on, and
+/// falls back to the same grouped cards the Mac shows when it's off.
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var live: LiveState
     @EnvironmentObject var profile: ProfileStore
+    #if os(iOS)
+    /// Opens straight on one group's page instead of the top page.
+    private let section: SettingsGroup?
+
+    init(section: SettingsGroup? = nil) { self.section = section }
+    #endif
 
     /// Profile-photo picker selection (PhotosUI). Cleared back to nil once the bytes are loaded.
     @State private var avatarPickerItem: PhotosPickerItem?
@@ -30,15 +37,8 @@ struct SettingsView: View {
     @State private var backgroundPickerItem: PhotosPickerItem?
     @State private var showBackgroundFileImporter = false
 
-    /// Backup & restore UI state.
-    @State private var backupBusy = false
-    @State private var backupAlertTitle = ""
-    @State private var backupAlertMessage = ""
-    @State private var showBackupAlert = false
-    /// #1807: a restore refused ONLY for size is recoverable, so it gets its own two-button alert rather
-    /// than the shared single-OK one every other backup outcome uses.
-    @State private var showOversizeRestoreConfirm = false
-    @State private var oversizeRestoreMessage = ""
+    /// Backup, restore, the CSV exports and the Charge recalibration, with their alerts.
+    @StateObject private var data = SettingsDataActions()
 
     /// #174: set when the deep-data switch is turned OFF, so the app can OFFER to clear the flags on the
     /// strap instead of silently leaving them set. The switch alone has never written anything in either
@@ -100,7 +100,6 @@ struct SettingsView: View {
     /// for an install that never opens this row. Read by `RootTabView` (the tab), Today (the launcher card)
     /// and `CoachBriefScheduler` (the daily background brief).
     @AppStorage("mova.coachEnabled") private var coachEnabled = true
-    @AppStorage("mova.bottomBarAutoHide") private var bottomBarAutoHide = false
     @AppStorage(ClockFormatPreference.defaultsKey)
     private var clockFormatRaw = ClockFormatPreference.system.rawValue
     @AppStorage(UnitPrefs.systemKey) private var unitSystemRaw = UnitSystem.metric.rawValue
@@ -112,17 +111,13 @@ struct SettingsView: View {
     @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
     @AppStorage(UnitPrefs.trendChartStyleKey) private var trendChartStyleRaw = TrendChartStyle.line.rawValue
     @AppStorage(UnitPrefs.hrvWindowKey) private var hrvWindowRaw = HrvWindow.whole.rawValue
-    // Live-HR Live Activity (Lock Screen + Dynamic Island), iOS only (#336). Default on.
-    @AppStorage(UnitPrefs.liveActivityKey) private var liveActivityEnabled = true
-    // Strap-sync Live Activity, iOS only. Separate from the live-HR one on purpose. Default on.
-    @AppStorage(UnitPrefs.syncLiveActivityKey) private var syncLiveActivityEnabled = true
-    @AppStorage(UnitPrefs.liftLiveActivityKey) private var liftLiveActivityEnabled = true
     @AppStorage(DayCycleMode.storageKey) private var dayCycleModeRaw = DayCycleMode.sleepOnset.rawValue
-    // Alternate app icon (iOS only) — false = Titanium (primary AppIcon), true = Blue Titanium
-    // ("AppIcon-Navy"). Display-only preference; the live switch goes through setAlternateIconName.
-    @AppStorage("appIcon.alt") private var useNavyIcon = false
     // Light/Dark/System theme. Read by both app roots' .preferredColorScheme; default follows the OS.
     @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.system.rawValue
+    #if os(iOS)
+    /// The iPhone-only interface pick — Neo (character-led) or Classic. Always false on macOS.
+    @AppStorage(NeoDesign.storageKey) private var neoDesign = true
+    #endif
     // App-owned copy language. Apple binds a bundle localization at process launch, so this writes the
     // standard AppleLanguages override and takes effect after the user reopens MOVA.
     @AppStorage(AppLanguage.storageKey) private var appLanguageRaw = AppLanguage.system.rawValue
@@ -164,10 +159,6 @@ struct SettingsView: View {
     /// verbatim with the Android twin (SharedPreferences "workoutKeepScreenOn").
     @AppStorage("workoutKeepScreenOn") private var workoutKeepScreenOn = false
 
-    /// Opt-in "Keep screen on while syncing" (default OFF, iOS only). `SyncKeepAwake` holds the screen awake
-    /// for as long as a strap history sync runs while this is on.
-    @AppStorage(ScreenIdle.strapSyncKeepAwakeKey) private var syncKeepScreenOn = false
-
     /// The strap model the user last picked (same key the scan pickers write). Gates the WHOOP 4.0-only
     /// rename control in the strap card — renaming uses the Harvard command set, which a 5/MG doesn't share.
     @AppStorage("selectedWhoopModel") private var selectedWhoopModelRaw = WhoopModel.whoop4.rawValue
@@ -194,11 +185,6 @@ struct SettingsView: View {
     private var distanceSystemBinding: Binding<String> {
         Binding(get: { distanceUnitSystem.rawValue }, set: { distanceSystemRaw = $0 })
     }
-
-    /// Raw-sensor CSV export (power-user diagnostic, #308/#276/#322). Holds the last-written file so
-    /// macOS can "Reveal in Finder" after a share, mirroring the puffin-capture export.
-    @State private var rawCsvBusy = false
-    @State private var lastRawCsvURL: URL?
 
     /// Confirm gate for the "Recalibrate Charge baseline" action (it re-learns the HRV anchor from tonight).
     @State private var showRecalibrateConfirm = false
@@ -233,7 +219,19 @@ struct SettingsView: View {
     /// Persisted so it remembers the user's choice; mirrors the Android `mova.settingsAdvancedOpen` key.
     @AppStorage(SettingsDisclosureDefaults.advancedOpenKey) private var advancedOpen = SettingsDisclosureDefaults.advancedOpenDefault
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled {
+            SettingsRoot(model: model, section: section)
+        } else {
+            classicBody
+        }
+        #else
+        classicBody
+        #endif
+    }
+
+    private var classicBody: some View {
         ScreenScaffold(title: "Settings",
                        subtitle: "Your numbers, your strap, and how MOVA works. All on \(Platform.deviceNounPhrase).",
                        // The day-of-sky liquid backdrop, matching Today / Health / Sleep / Trends / Devices:
@@ -246,14 +244,8 @@ struct SettingsView: View {
                 unitsCard.staggeredAppear(index: 1)
                 appearanceCard.staggeredAppear(index: 2)
                 strapCard.staggeredAppear(index: 3)
-                #if os(iOS)
-                liveNotificationsCard.staggeredAppear(index: 3)
-                #endif
                 streakCard.staggeredAppear(index: 4)
                 featuresCard.staggeredAppear(index: 5)
-                #if os(iOS)
-                syncCard.staggeredAppear(index: 6)
-                #endif
 
                 // Lower-frequency sections collapse behind a single default-closed disclosure so the
                 // screen opens at ~6 sections instead of 11. Nothing is removed; every section here
@@ -275,23 +267,23 @@ struct SettingsView: View {
                 aboutCard.staggeredAppear(index: 7)
             }
         }
-        .alert(backupAlertTitle, isPresented: $showBackupAlert) {
+        .alert(data.alertTitle, isPresented: $data.showAlert) {
             Button("OK", role: .cancel) { }
         } message: {
-            Text(backupAlertMessage)
+            Text(data.alertMessage)
         }
         // Title and buttons reuse catalogue strings that already carry all nine locales, rather than
         // minting new copy that would ship English everywhere until someone translated it. The message
         // below is where the specifics live. (#1807)
-        .alert("Backup problem", isPresented: $showOversizeRestoreConfirm) {
-            Button("Restore") { runImport(allowOversize: true) }
+        .alert("Backup problem", isPresented: $data.showOversizeConfirm) {
+            Button("Restore") { data.runImport(allowOversize: true) }
             Button("Cancel", role: .cancel) { }
         } message: {
-            Text(oversizeRestoreMessage)
+            Text(data.oversizeMessage)
         }
         .confirmationDialog("Recalibrate your Charge baseline?",
                             isPresented: $showRecalibrateConfirm, titleVisibility: .visible) {
-            Button("Recalibrate") { recalibrateHrvBaseline() }
+            Button("Recalibrate") { data.recalibrateCharge(model: model) }
             Button("Cancel", role: .cancel) { }
         } message: {
             Text("This restarts the roughly 4-night build-up for Charge and your HRV baseline. Your history stays. Use it if a bad first week, like wearing it while sick, set your baseline off.")
@@ -1131,6 +1123,22 @@ struct SettingsView: View {
                     .onChangeCompat(of: clockFormatRaw) { _ in AppClock.invalidate() }
                 }
                 rowDivider
+                #if os(iOS)
+                // iPhone-only: the interface itself. Neo is the character-led redesign; Classic is the
+                // shared-screen look the Mac also runs. Flipping it re-reads `NeoDesign.enabled` at the
+                // next body pass — every iOS branch of a shared screen is gated on that read.
+                FormRow(label: "App design") {
+                    Picker("App design", selection: $neoDesign) {
+                        Text("Neo").tag(true)
+                        Text("Classic").tag(false)
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .tint(StrandPalette.accent)
+                    .accessibilityLabel("App design")
+                }
+                rowDivider
+                #endif
                 // The Coach master switch. Offered on BOTH platforms, not only where the bottom bar is: it
                 // does not hide chrome, it turns the AI off, and macOS reaches the same Coach from its
                 // sidebar. With this off the tab (or sidebar row) goes, the Today launcher card goes, and
@@ -1149,22 +1157,6 @@ struct SettingsView: View {
                     // still be looking at AI output on their home screen after turning the AI off.
                     CoachBriefScheduler.applyMasterSwitch(on)
                 }
-                #if os(iOS)
-                rowDivider
-                // #1841: the same preference Android drives its own bar with, by name and meaning. Here
-                // the SYSTEM owns the behaviour — iOS 26 minimises the tab bar to a pill on scroll rather
-                // than sliding it away — so this asks for the platform's reading of the intent rather
-                // than reproducing ours. Below iOS 26 the modifier is inert and the row simply does
-                // nothing, which is why it is not offered there.
-                if #available(iOS 26.0, *) {
-                    FormRow(label: "Hide bar when scrolling") {
-                        Toggle("", isOn: $bottomBarAutoHide)
-                            .labelsHidden()
-                            .tint(StrandPalette.accent)
-                            .accessibilityLabel("Hide bar when scrolling")
-                    }
-                }
-                #endif
                 rowDivider
                 // Theme presets — one-tap bundles coordinating accent + chart world + backdrop + card
                 // opacity. Derived (no stored value): tweaking any control below flips this to Custom.
@@ -1256,20 +1248,6 @@ struct SettingsView: View {
                     .tint(StrandPalette.accent)
                     .accessibilityLabel("Trend chart style")
                 }
-                #if os(iOS)
-                rowDivider   // #79: separator before App icon (inside #if so macOS keeps a single divider)
-                FormRow(label: "App icon") {
-                    Picker("App icon", selection: $useNavyIcon) {
-                        Text("Default").tag(false)
-                        Text("Navy").tag(true)
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .tint(StrandPalette.accent)
-                    .accessibilityLabel("App icon")
-                    .onChangeCompat(of: useNavyIcon) { applyAppIcon($0) }
-                }
-                #endif
 
                 rowDivider
                 // MARK: Reduce motion in MOVA — pose every looping animation still and stop the tilt
@@ -1374,27 +1352,6 @@ struct SettingsView: View {
         }
     }
 
-    #if os(iOS)
-    /// Apply the alternate-icon choice. Runs on the main actor (UIKit requirement) and tolerates the
-    /// no-op cases (already-set, unsupported); on failure it surfaces the error and reverts the toggle
-    /// so the control never disagrees with what's actually on the Home Screen.
-    private func applyAppIcon(_ useNavy: Bool) {
-        Task { @MainActor in
-            let target = useNavy ? "AppIcon-Navy" : nil
-            // No-op if iOS already shows the requested icon (avoids a needless system prompt).
-            guard UIApplication.shared.supportsAlternateIcons,
-                  UIApplication.shared.alternateIconName != target else { return }
-            do {
-                try await UIApplication.shared.setAlternateIconName(target)
-            } catch {
-                useNavyIcon = !useNavy
-                backupAlertTitle = String(localized: "Couldn't change the app icon")
-                backupAlertMessage = error.localizedDescription
-                showBackupAlert = true
-            }
-        }
-    }
-    #endif
 
     // MARK: - Strap
 
@@ -1415,7 +1372,7 @@ struct SettingsView: View {
                     }
                     Spacer(minLength: 0)
                 }
-                Text(strapStatusDetail)
+                Text(live.strapStatusDetail)
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
                 HStack(spacing: MovaMetrics.space3) {
@@ -1433,7 +1390,7 @@ struct SettingsView: View {
                 // MARK: Strap log — a Settings shortcut so people don't have to hunt for it on the Live
                 // screen (#507: couldn't find it on Mac; #509: same on iPhone). Same text as the Live card.
                 HStack(spacing: 12) {
-                    Text("STRAP LOG").font(StrandFont.overline).tracking(StrandFont.overlineTracking)
+                    Text(String(localized: "STRAP LOG").labelCased).font(StrandFont.overline).tracking(StrandFont.overlineTracking)
                         .foregroundStyle(StrandPalette.textSecondary)
                     Spacer()
                     Button("Copy") { PlatformPasteboard.copy(live.exportableLogText()) }
@@ -1514,33 +1471,6 @@ struct SettingsView: View {
         return .critical
     }
 
-    private var strapStatusDetail: String {
-        // encryptedBond, not bonded — see LiveState.connectionStatusLabel. Saying "is paired" for a
-        // live-HR-only link contradicts both LiveView's pill and the buzz/alarm rows on this same screen,
-        // which correctly refuse and explain that they need the full encrypted bond.
-        //
-        // A live-HR link falls through to the pairing hint when one is set, and otherwise to "Finishing
-        // the secure pairing handshake…", which is accurate HERE because this platform still retries the
-        // CLIENT_HELLO on every connect. The #1635 suppression is now ported here too, so once it latches
-        // nothing is finishing any more and the old fall-through would describe a handshake that is no
-        // longer being attempted. The `bonded && connected` arm below is that fix, matching the Android
-        // twin (`SettingsLogic.strapStatusLine`).
-        if live.encryptedBond && live.connected {
-            return String(localized: "Your strap is paired and sending data. Open Live for a real-time heart rate.")
-        }
-        // An actionable hint outranks the generic arm: the suppression hint names the one action that
-        // restores the handshake, which "not fully paired" alone does not.
-        if live.connected, let hint = live.pairingHint { return hint }
-        // Live HR over the UNBONDED standard profile (#69). True whenever the handshake is suppressed or
-        // simply has not landed, and the honest description either way.
-        if live.bonded && live.connected {
-            return String(localized: "Live heart rate is streaming, but your strap is not fully paired. The encrypted pairing is what carries motion, skin temperature, SpO₂ and respiratory rate — without it, sleep is staged from heart rate alone. Buzz, alarms and history sync need it too.")
-        }
-        if live.connected { return String(localized: "Connected. Finishing the secure pairing handshake…") }
-        if live.bonded { return String(localized: "Previously paired but not currently connected. Re-scan to reconnect.") }
-        return String(localized: "No strap connected. Put your WHOOP nearby and tap Re-scan to pair.")
-    }
-
     private func batteryTone(_ pct: Double) -> StrandTone {
         if pct <= 15 { return .critical }
         if pct <= 30 { return .warning }
@@ -1554,47 +1484,6 @@ struct SettingsView: View {
     /// or an early reading that anchored too high). It writes now (epoch SECONDS) to BOTH the
     /// `mova.hrvBaselineEpoch` and `mova.recoveryBaselineEpoch` settings the recovery engine reads, then
     /// kicks a recompute the same way the sleep-edit path does (analyzeRecent → refresh). History stays.
-    #if os(iOS)
-    /// MOVA's live notifications — its Live Activities, on the Lock Screen and in the Dynamic Island — one switch
-    /// each: the live heart rate, a Lift Log session, a strap sync. These three are every Live Activity the app has.
-    /// A switch only decides whether its notification is SHOWN: the heart rate is still measured, recorded and
-    /// scored, a session still runs and buzzes, a sync still runs, with any of them off.
-    private var liveNotificationsCard: some View {
-        SettingsSection(
-            icon: "bell.badge",
-            title: "Live notifications",
-            blurb: "Shown on the Lock Screen and in the Dynamic Island. A switch only hides one: MOVA still measures and records everything."
-        ) {
-            VStack(alignment: .leading, spacing: MovaMetrics.rowSpacing) {
-                liveNotificationSwitch("Live heart rate", isOn: $liveActivityEnabled,
-                                       detail: "While the strap is connected.")
-                rowDivider
-                liveNotificationSwitch("Lift Log session", isOn: $liftLiveActivityEnabled,
-                                       detail: "Your set, rest and heart rate, and the Lock Screen light-up on a double-tap.")
-                rowDivider
-                liveNotificationSwitch("Strap sync", isOn: $syncLiveActivityEnabled,
-                                       detail: "Progress while MOVA pulls history from the strap.")
-            }
-        }
-    }
-
-    private func liveNotificationSwitch(_ title: LocalizedStringKey, isOn: Binding<Bool>,
-                                        detail: LocalizedStringKey) -> some View {
-        VStack(alignment: .leading, spacing: MovaMetrics.space1) {
-            Toggle(isOn: isOn) {
-                Text(title)
-                    .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textPrimary)
-            }
-            .toggleStyle(.switch)
-            .tint(StrandPalette.accent)
-            Text(detail)
-                .font(StrandFont.caption)
-                .foregroundStyle(StrandPalette.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-    #endif
 
     private var recoveryCard: some View {
         SettingsSection(
@@ -1613,23 +1502,6 @@ struct SettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-
-    /// Write the recalibration anchor and trigger a recompute. Re-anchors EVERY baseline that feeds
-    /// Charge — HRV plus resting HR / respiration / skin temp — by writing now (epoch SECONDS) to both
-    /// `mova.hrvBaselineEpoch` and `mova.recoveryBaselineEpoch` via the single cross-platform source of
-    /// truth (`Baselines.recalibrateRecoveryBaselines`). No stored day is deleted; only the day the
-    /// baselines re-learn from moves. Then re-score + refresh so the change is reflected without a
-    /// relaunch (same path as a sleep edit), and Today honestly shows the building/calibrating state.
-    private func recalibrateHrvBaseline() {
-        Baselines.recalibrateRecoveryBaselines()
-        Task {
-            await model.intelligence.analyzeRecent()
-            await model.repo.refresh()
-        }
-        backupAlertTitle = String(localized: "Charge baseline recalibrating")
-        backupAlertMessage = String(localized: "MOVA will re-learn your baseline from tonight's data onward. Your history is kept, and it takes a few nights to settle.")
-        showBackupAlert = true
     }
 
     // MARK: - Features (opt-in trackers)
@@ -1657,12 +1529,6 @@ struct SettingsView: View {
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                #if os(iOS)
-                Text("Also imports water from Apple Health when connected and allowed to read water data. Drinks logged in MOVA are not written to Apple Health.")
-                    .font(StrandFont.caption)
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-                #endif
 
                 rowDivider
 
@@ -1720,35 +1586,6 @@ struct SettingsView: View {
         }
     }
 
-    #if os(iOS)
-    // MARK: - Sync (iOS)
-
-    /// Behaviour while a strap history sync runs. Its own section rather than a row under Features, which holds
-    /// optional trackers. `SyncKeepAwake` reads the same key.
-    private var syncCard: some View {
-        SettingsSection(
-            icon: "arrow.triangle.2.circlepath",
-            title: "Sync",
-            blurb: "How MOVA behaves while it pulls stored history from your strap."
-        ) {
-            VStack(alignment: .leading, spacing: MovaMetrics.space2 + 2) {
-                Toggle(isOn: $syncKeepScreenOn) {
-                    Text("Keep screen on while syncing")
-                        .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                }
-                .toggleStyle(.switch)
-                .tint(StrandPalette.accent)
-                .accessibilityHint("Stops the screen locking while your strap's history syncs")
-
-                Text("Holds the screen awake while MOVA pulls stored history from your strap, so you can watch a long sync finish without the phone locking. Only applies while a sync is running and MOVA is open. The screen sleeps normally the rest of the time. It uses a bit more battery while the screen stays on.")
-                    .font(StrandFont.caption)
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-    #endif
 
     // MARK: - Backup & restore
 
@@ -2009,9 +1846,9 @@ struct SettingsView: View {
                 // MARK: Export raw sensor data (CSV) — a read-only diagnostic over the decoded streams
                 // MOVA already stores (HR, R-R, motion, steps, PPG-HR, SpO₂, skin temp, resp, events).
                 Button {
-                    exportRawSensorCSV()
+                    data.exportRawSensorCSV(repo: model.repo)
                 } label: {
-                    if rawCsvBusy {
+                    if data.rawCsvBusy {
                         HStack(spacing: MovaMetrics.space1 + 2) {
                             ProgressView().controlSize(.small)
                             Text("Exporting…")
@@ -2021,10 +1858,10 @@ struct SettingsView: View {
                     }
                 }
                 .buttonStyle(MovaButtonStyle(.secondary))
-                .disabled(rawCsvBusy)
+                .disabled(data.rawCsvBusy)
 
                 #if os(macOS)
-                if let url = lastRawCsvURL {
+                if let url = data.lastRawCsvURL {
                     MovaButton("Reveal in Finder", systemImage: "folder", kind: .secondary) {
                         NSWorkspace.shared.activateFileViewerSelecting([url])
                     }
@@ -2039,70 +1876,6 @@ struct SettingsView: View {
         }
     }
 
-    /// Export the last 24h of decoded sensor streams for the connected strap to a CSV, then save (macOS
-    /// NSSavePanel) or share (iOS share sheet). This is the only exporter left on this screen: the Puffin
-    /// capture export that shared the shape went with the research card in #2417.
-    ///
-    /// The strap id comes from `repo.deviceId`, NOT `model.deviceId`. The latter is a hardcoded
-    /// `let "my-whoop"`; the former is seeded with it and then re-pointed to the registry's active strap
-    /// once the store opens (`adoptActiveDeviceId`). This read used the hardcoded one, so after a
-    /// remove+re-add — which mints a fresh "whoop-<uuid>" that the Collector writes today's raw under —
-    /// the CSV exported the legacy id's streams rather than the strap being worn, silently, in the file
-    /// people attach to bug reports. That is #814 on the diagnostic path, and the Android twin of it.
-    ///
-    /// Read on the MainActor before the Task hop, as `LiveSessionRunner` does, rather than reaching into
-    /// the actor-isolated repo from inside the task.
-    private func exportRawSensorCSV() {
-        rawCsvBusy = true
-        let strapId = model.repo.deviceId
-        Task {
-            let since = Date().timeIntervalSince1970 - 24 * 60 * 60
-            guard let store = await model.repo.storeHandle() else {
-                await MainActor.run {
-                    rawCsvBusy = false
-                    backupAlertTitle = String(localized: "Export failed")
-                    backupAlertMessage = String(localized: "Couldn't open the local store.")
-                    showBackupAlert = true
-                }
-                return
-            }
-            do {
-                let url = try await store.exportRawCSV(deviceId: strapId, since: since)
-                await MainActor.run {
-                    rawCsvBusy = false
-                    lastRawCsvURL = url
-                    #if os(macOS)
-                    let panel = NSSavePanel()
-                    panel.allowedContentTypes = [.commaSeparatedText]
-                    panel.nameFieldStringValue = url.lastPathComponent
-                    panel.canCreateDirectories = true
-                    guard panel.runModal() == .OK, let dest = panel.url else { return }
-                    let fm = FileManager.default
-                    do {
-                        if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
-                        try fm.copyItem(at: url, to: dest)
-                    } catch {
-                        backupAlertTitle = String(localized: "Export failed")
-                        backupAlertMessage = error.localizedDescription
-                        showBackupAlert = true
-                    }
-                    #else
-                    FileExport.exportFile(at: url)
-                    #endif
-                }
-            } catch {
-                await MainActor.run {
-                    rawCsvBusy = false
-                    backupAlertTitle = String(localized: "Export failed")
-                    backupAlertMessage = error.localizedDescription
-                    showBackupAlert = true
-                }
-            }
-        }
-    }
-
-    #if os(macOS)
-    #endif
 
     private var backupCard: some View {
         SettingsSection(
@@ -2119,31 +1892,31 @@ struct SettingsView: View {
                 // inside this HStack — either would steal a share of the equal-width row. (#188)
                 HStack(spacing: MovaMetrics.space3) {
                     Button {
-                        runExport()
+                        data.runExport(repo: model.repo)
                     } label: {
                         backupButtonLabel(String(localized: "Export…"), systemImage: "square.and.arrow.up")
                     }
                     .buttonStyle(MovaButtonStyle(.primary, fullWidth: true))
-                    .disabled(backupBusy)
+                    .disabled(data.busy)
 
                     Button {
-                        runImport()
+                        data.runImport()
                     } label: {
                         backupButtonLabel(String(localized: "Import…"), systemImage: "square.and.arrow.down")
                     }
                     .buttonStyle(MovaButtonStyle(.secondary, fullWidth: true))
-                    .disabled(backupBusy)
+                    .disabled(data.busy)
 
                     Button {
-                        runCsvExport()
+                        data.runCsvExport(repo: model.repo)
                     } label: {
                         backupButtonLabel(String(localized: "Export CSV…"), systemImage: "tablecells")
                     }
                     .buttonStyle(MovaButtonStyle(.secondary, fullWidth: true))
-                    .disabled(backupBusy)
+                    .disabled(data.busy)
                 }
 
-                if backupBusy {
+                if data.busy {
                     HStack(spacing: MovaMetrics.space2) {
                         ProgressView().controlSize(.small)
                         Text("Working…")
@@ -2208,83 +1981,8 @@ struct SettingsView: View {
     private func backupButtonLabel(_ title: String, systemImage: String) -> some View {
         // The MovaButtonStyle (fullWidth) owns the width + padding; the label just supplies the
         // content and the single-line shrink-to-fit so the 3-up iPhone row never wraps mid-word (#188).
-        #if os(macOS)
         Label(title, systemImage: systemImage)
             .lineLimit(1).minimumScaleFactor(0.7)
-        #else
-        Text(title)
-            .lineLimit(1).minimumScaleFactor(0.6)
-        #endif
-    }
-
-    private func runExport() {
-        backupBusy = true
-        Task {
-            let result = await DataBackup.runExport(checkpoint: { await model.repo.checkpointForBackup() })
-            handleBackup(result)
-        }
-    }
-
-    private func runImport(allowOversize: Bool = false) {
-        backupBusy = true
-        Task {
-            let result = await DataBackup.runImport(allowOversize: allowOversize)
-            handleBackup(result)
-        }
-    }
-
-    private func runCsvExport() {
-        backupBusy = true
-        Task {
-            let result = await CsvExport.run(repo: model.repo)
-            backupBusy = false
-            switch result {
-            case .cancelled:
-                return
-            case .exported(let url):
-                backupAlertTitle = String(localized: "CSV exported")
-                backupAlertMessage = String(localized: "Saved to \(url.lastPathComponent). The zip re-imports into MOVA (Data Sources → WHOOP Export) on any Mac, iPhone, or Android device.")
-                showBackupAlert = true
-            case .failure(let message):
-                backupAlertTitle = String(localized: "Export problem")
-                backupAlertMessage = message
-                showBackupAlert = true
-            }
-        }
-    }
-
-    @MainActor
-    private func handleBackup(_ result: DataBackup.BackupResult) {
-        backupBusy = false
-        switch result {
-        case .cancelled:
-            return
-        case .exported(let url):
-            backupAlertTitle = String(localized: "Backup exported")
-            backupAlertMessage = String(localized: "Saved to \(url.lastPathComponent). Copy this file to your other \(Platform.deviceNoun) and use Import there to restore everything.")
-            showBackupAlert = true
-        case .exportedOversize(let url, let bytes, let limit):
-            // #1807: the file is written and worth keeping — say so first, then say what restoring it
-            // will ask for. The old behaviour said nothing here and refused at restore, which is the
-            // one moment the original is already gone.
-            let size = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
-            let cap = ByteCountFormatter.string(fromByteCount: limit, countStyle: .file)
-            backupAlertTitle = String(localized: "Backup exported")
-            backupAlertMessage = String(localized: "Saved to \(url.lastPathComponent). Your database is \(size), over the \(cap) MOVA restores without asking — the backup is complete and valid, and restoring it will ask you to confirm once.")
-            showBackupAlert = true
-        case .restoreTooLarge(let name, let limit):
-            let cap = ByteCountFormatter.string(fromByteCount: limit, countStyle: .file)
-            oversizeRestoreMessage = String(localized: "\(name) is larger than the \(cap) MOVA restores without asking. That limit guards against a malicious archive expanding to fill this \(Platform.deviceNoun) — a backup you exported yourself is not that. Restoring it needs the space the database will take. You'll be asked to choose the file again.")
-            showOversizeRestoreConfirm = true
-        case .imported:
-            backupAlertTitle = String(localized: "Backup imported")
-            backupAlertMessage = String(localized: "Your data has been restored. Quit and reopen MOVA for it to take effect.")
-            showBackupAlert = true
-        case .failure(let message):
-            backupAlertTitle = String(localized: "Backup problem")
-            backupAlertMessage = message
-            showBackupAlert = true
-        }
     }
 
     // MARK: - About
@@ -2303,7 +2001,7 @@ struct SettingsView: View {
         ) {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 10) {
-                    Text("MOVA")
+                    Text(verbatim: "Neo")
                         .font(StrandFont.title2)
                         .foregroundStyle(StrandPalette.textPrimary)
                     StatePill("v\(bundleVersionString)", tone: .neutral, showsDot: false)
@@ -2583,7 +2281,7 @@ enum StepsCalibrationFormat {
 }
 
 /// One recent day's estimated-vs-phone steps comparison row, for the sheet's accuracy table.
-private struct StepsComparisonRow: Identifiable {
+struct StepsComparisonRow: Identifiable {
     let day: String          // yyyy-MM-dd
     let estimated: Int
     let actual: Int
@@ -2634,7 +2332,22 @@ struct StepsCalibrationSheet: View {
         max(profile.stepsCalibrationCoefficient, profile.stepsManualCoefficient, 50) * 2
     }
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled {
+            SettingsStepsPage(is5MG: is5MG, noMotion: strapHasNoMotion ? (noMotionLead, noMotionAction) : nil,
+                              comparison: comparison, sampleMotion: sampleMotion, sliderMax: sliderMax,
+                              draftManual: $draftManual, onClose: onClose)
+                .task { await loadIfNeeded() }
+        } else {
+            classicBody
+        }
+        #else
+        classicBody
+        #endif
+    }
+
+    private var classicBody: some View {
         VStack(spacing: 0) {
             header
             Divider().overlay(StrandPalette.hairline)
@@ -2648,10 +2361,6 @@ struct StepsCalibrationSheet: View {
                 }
                 .padding(20)
             }
-            #if os(iOS)
-            // #697/#horizontal-swipe parity, see ScreenScaffold.
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            #endif
             Divider().overlay(StrandPalette.hairline)
             footerBar
         }
@@ -2670,7 +2379,7 @@ struct StepsCalibrationSheet: View {
     private var header: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("STEPS ESTIMATE").font(StrandFont.overline)
+                Text(String(localized: "STEPS ESTIMATE").labelCased).font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textTertiary)
                 Text("Calibrate your steps").font(StrandFont.rounded(26, weight: .bold))
@@ -3015,12 +2724,12 @@ struct StepsCalibrationSheet: View {
 
     // MARK: Formatting
 
-    private static func grouped(_ n: Int) -> String {
+    static func grouped(_ n: Int) -> String {
         let f = NumberFormatter(); f.numberStyle = .decimal
         return f.string(from: NSNumber(value: n)) ?? "\(n)"
     }
     /// "yyyy-MM-dd" → "EEE d MMM" for the table's day column.
-    private static func shortDay(_ key: String) -> String {
+    static func shortDay(_ key: String) -> String {
         let inF = DateFormatter(); inF.locale = Locale(identifier: "en_US_POSIX"); inF.dateFormat = "yyyy-MM-dd"
         guard let d = inF.date(from: key) else { return key }
         let outF = DateFormatter(); outF.dateFormat = "EEE d MMM"
@@ -3048,6 +2757,204 @@ private struct FormRow<Control: View>: View {
     }
 }
 
+// MARK: - Data actions
+
+/// The Settings actions that work on stored data, and what they say afterwards. The Mac page and the iPhone
+/// pages share it, so both run the same steps and show the same messages.
+@MainActor
+final class SettingsDataActions: ObservableObject {
+    @Published var busy = false
+    @Published var alertTitle = ""
+    @Published var alertMessage = ""
+    @Published var showAlert = false
+    /// #1807: a restore refused ONLY for size is recoverable, so it gets its own two-button alert rather
+    /// than the shared single-OK one every other backup outcome uses.
+    @Published var showOversizeConfirm = false
+    @Published var oversizeMessage = ""
+
+    /// Raw-sensor CSV export (#308/#276/#322). Holds the last-written file so macOS can "Reveal in Finder".
+    @Published var rawCsvBusy = false
+    @Published var lastRawCsvURL: URL?
+
+    /// Write the recalibration anchor and trigger a recompute. Re-anchors EVERY baseline that feeds
+    /// Charge — HRV plus resting HR / respiration / skin temp — by writing now (epoch SECONDS) to both
+    /// `mova.hrvBaselineEpoch` and `mova.recoveryBaselineEpoch` via the single cross-platform source of
+    /// truth (`Baselines.recalibrateRecoveryBaselines`). No stored day is deleted; only the day the
+    /// baselines re-learn from moves. Then re-score + refresh so the change is reflected without a
+    /// relaunch (same path as a sleep edit), and Today honestly shows the building/calibrating state.
+    func recalibrateCharge(model: AppModel) {
+        Baselines.recalibrateRecoveryBaselines()
+        Task {
+            await model.intelligence.analyzeRecent()
+            await model.repo.refresh()
+        }
+        alertTitle = String(localized: "Charge baseline recalibrating")
+        alertMessage = String(localized: "MOVA will re-learn your baseline from tonight's data onward. Your history is kept, and it takes a few nights to settle.")
+        showAlert = true
+    }
+
+    /// Export the last 24h of decoded sensor streams for the connected strap to a CSV, then save (macOS
+    /// NSSavePanel) or share (iOS share sheet). This is the only exporter left on this screen: the Puffin
+    /// capture export that shared the shape went with the research card in #2417.
+    ///
+    /// The strap id comes from `repo.deviceId`, NOT `model.deviceId`. The latter is a hardcoded
+    /// `let "my-whoop"`; the former is seeded with it and then re-pointed to the registry's active strap
+    /// once the store opens (`adoptActiveDeviceId`). This read used the hardcoded one, so after a
+    /// remove+re-add — which mints a fresh "whoop-<uuid>" that the Collector writes today's raw under —
+    /// the CSV exported the legacy id's streams rather than the strap being worn, silently, in the file
+    /// people attach to bug reports. That is #814 on the diagnostic path, and the Android twin of it.
+    ///
+    /// Read on the MainActor before the Task hop, as `LiveSessionRunner` does, rather than reaching into
+    /// the actor-isolated repo from inside the task.
+    func exportRawSensorCSV(repo: Repository) {
+        rawCsvBusy = true
+        let strapId = repo.deviceId
+        Task {
+            let since = Date().timeIntervalSince1970 - 24 * 60 * 60
+            guard let store = await repo.storeHandle() else {
+                await MainActor.run {
+                    rawCsvBusy = false
+                    alertTitle = String(localized: "Export failed")
+                    alertMessage = String(localized: "Couldn't open the local store.")
+                    showAlert = true
+                }
+                return
+            }
+            do {
+                let url = try await store.exportRawCSV(deviceId: strapId, since: since)
+                await MainActor.run {
+                    rawCsvBusy = false
+                    lastRawCsvURL = url
+                    #if os(macOS)
+                    let panel = NSSavePanel()
+                    panel.allowedContentTypes = [.commaSeparatedText]
+                    panel.nameFieldStringValue = url.lastPathComponent
+                    panel.canCreateDirectories = true
+                    guard panel.runModal() == .OK, let dest = panel.url else { return }
+                    let fm = FileManager.default
+                    do {
+                        if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
+                        try fm.copyItem(at: url, to: dest)
+                    } catch {
+                        alertTitle = String(localized: "Export failed")
+                        alertMessage = error.localizedDescription
+                        showAlert = true
+                    }
+                    #else
+                    FileExport.exportFile(at: url)
+                    #endif
+                }
+            } catch {
+                await MainActor.run {
+                    rawCsvBusy = false
+                    alertTitle = String(localized: "Export failed")
+                    alertMessage = error.localizedDescription
+                    showAlert = true
+                }
+            }
+        }
+    }
+
+    func runExport(repo: Repository) {
+        busy = true
+        Task {
+            let result = await DataBackup.runExport(checkpoint: { await repo.checkpointForBackup() })
+            handleBackup(result)
+        }
+    }
+
+    func runImport(allowOversize: Bool = false) {
+        busy = true
+        Task {
+            let result = await DataBackup.runImport(allowOversize: allowOversize)
+            handleBackup(result)
+        }
+    }
+
+    func runCsvExport(repo: Repository) {
+        busy = true
+        Task {
+            let result = await CsvExport.run(repo: repo)
+            busy = false
+            switch result {
+            case .cancelled:
+                return
+            case .exported(let url):
+                alertTitle = String(localized: "CSV exported")
+                alertMessage = String(localized: "Saved to \(url.lastPathComponent). The zip re-imports into MOVA (Data Sources → WHOOP Export) on any Mac, iPhone, or Android device.")
+                showAlert = true
+            case .failure(let message):
+                alertTitle = String(localized: "Export problem")
+                alertMessage = message
+                showAlert = true
+            }
+        }
+    }
+
+    private func handleBackup(_ result: DataBackup.BackupResult) {
+        busy = false
+        switch result {
+        case .cancelled:
+            return
+        case .exported(let url):
+            alertTitle = String(localized: "Backup exported")
+            alertMessage = String(localized: "Saved to \(url.lastPathComponent). Copy this file to your other \(Platform.deviceNoun) and use Import there to restore everything.")
+            showAlert = true
+        case .exportedOversize(let url, let bytes, let limit):
+            // #1807: the file is written and worth keeping — say so first, then say what restoring it
+            // will ask for. The old behaviour said nothing here and refused at restore, which is the
+            // one moment the original is already gone.
+            let size = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+            let cap = ByteCountFormatter.string(fromByteCount: limit, countStyle: .file)
+            alertTitle = String(localized: "Backup exported")
+            alertMessage = String(localized: "Saved to \(url.lastPathComponent). Your database is \(size), over the \(cap) MOVA restores without asking — the backup is complete and valid, and restoring it will ask you to confirm once.")
+            showAlert = true
+        case .restoreTooLarge(let name, let limit):
+            let cap = ByteCountFormatter.string(fromByteCount: limit, countStyle: .file)
+            oversizeMessage = String(localized: "\(name) is larger than the \(cap) MOVA restores without asking. That limit guards against a malicious archive expanding to fill this \(Platform.deviceNoun) — a backup you exported yourself is not that. Restoring it needs the space the database will take. You'll be asked to choose the file again.")
+            showOversizeConfirm = true
+        case .imported:
+            alertTitle = String(localized: "Backup imported")
+            alertMessage = String(localized: "Your data has been restored. Quit and reopen MOVA for it to take effect.")
+            showAlert = true
+        case .failure(let message):
+            alertTitle = String(localized: "Backup problem")
+            alertMessage = message
+            showAlert = true
+        }
+    }
+}
+
+extension LiveState {
+    /// What the strap connection means for the wearer, and what to do next.
+    var strapStatusDetail: String {
+        // encryptedBond, not bonded — see LiveState.connectionStatusLabel. Saying "is paired" for a
+        // live-HR-only link contradicts both LiveView's pill and the buzz/alarm rows on this same screen,
+        // which correctly refuse and explain that they need the full encrypted bond.
+        //
+        // A live-HR link falls through to the pairing hint when one is set, and otherwise to "Finishing
+        // the secure pairing handshake…", which is accurate HERE because this platform still retries the
+        // CLIENT_HELLO on every connect. The #1635 suppression is now ported here too, so once it latches
+        // nothing is finishing any more and the old fall-through would describe a handshake that is no
+        // longer being attempted. The `bonded && connected` arm below is that fix, matching the Android
+        // twin (`SettingsLogic.strapStatusLine`).
+        if encryptedBond && connected {
+            return String(localized: "Your strap is paired and sending data. Open Live for a real-time heart rate.")
+        }
+        // An actionable hint outranks the generic arm: the suppression hint names the one action that
+        // restores the handshake, which "not fully paired" alone does not.
+        if connected, let hint = pairingHint { return hint }
+        // Live HR over the UNBONDED standard profile (#69). True whenever the handshake is suppressed or
+        // simply has not landed, and the honest description either way.
+        if bonded && connected {
+            return String(localized: "Live heart rate is streaming, but your strap is not fully paired. The encrypted pairing is what carries motion, skin temperature, SpO₂ and respiratory rate — without it, sleep is staged from heart rate alone. Buzz, alarms and history sync need it too.")
+        }
+        if connected { return String(localized: "Connected. Finishing the secure pairing handshake…") }
+        if bonded { return String(localized: "Previously paired but not currently connected. Re-scan to reconnect.") }
+        return String(localized: "No strap connected. Put your WHOOP nearby and tap Re-scan to pair.")
+    }
+}
+
 // MARK: - Preview
 
 #if DEBUG
@@ -3070,7 +2977,7 @@ private struct FormRow<Control: View>: View {
 
 // MARK: - Custom accent colour bridge
 
-private extension Color {
+extension Color {
     /// sRGB hex (`#RRGGBB`) for persisting a `ColorPicker` selection into `AccentColor.customHexKey`.
     /// Falls back to nil if the colour can't resolve to sRGB (the caller then keeps the default).
     var movaAccentHex: String? {

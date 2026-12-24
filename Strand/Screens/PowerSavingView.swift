@@ -21,6 +21,9 @@ struct PowerSavingView: View {
     @AppStorage(PuffinFlags.lowRefreshKey) private var lowRefreshEnabled = false
 
     var body: some View {
+        #if os(iOS)
+        PowerSavingPage()
+        #else
         ScreenScaffold(title: "Power saving",
                        subtitle: "Ease the load on your strap when its battery is running low.") {
             VStack(alignment: .leading, spacing: MovaMetrics.sectionSpacing) {
@@ -101,6 +104,7 @@ struct PowerSavingView: View {
                 }
             }
         }
+        #endif
     }
 
     private var rowDivider: some View {

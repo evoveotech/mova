@@ -69,8 +69,16 @@ struct WorkoutDetailView: View {
     /// import). nil = not an on-foot sport, or no step source had data for the window.
     private struct StepReadout { let count: Int; let fromStrap: Bool }
     @State private var steps: StepReadout?
+    #if os(iOS)
+    @State private var showFullMap = false
+    @Environment(\.dynamicTypeSize) private var textSize
+    #endif
 
     var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled {
+        neoPage.task { await load() }
+        } else {
         ScreenScaffold(title: "\(WorkoutSource.displaySport(row.sport))",
                        subtitle: "\(dateLabel(row.startTs))",
                        // PERF: chart/map-heavy column (a MapKit route map, the session HR curve, the
@@ -100,7 +108,262 @@ struct WorkoutDetailView: View {
             }
         }
         .task { await load() }
+        }
+        #else
+        ScreenScaffold(title: "\(WorkoutSource.displaySport(row.sport))",
+                       subtitle: "\(dateLabel(row.startTs))",
+                       // PERF: chart/map-heavy column (a MapKit route map, the session HR curve, the
+                       // zone-split chart and the effort card). The LazyVStack path builds the off-screen
+                       // ones on demand — byte-identical layout — so a tall detail doesn't materialise the
+                       // map + both charts before the header is even on screen.
+                       lazy: true,
+                       // The day-of-sky liquid backdrop, matching the Workouts list this detail opens from
+                       // and every other liquid screen. Fixed and full-bleed; it does not scroll. This
+                       // screen is presented in a sheet wrapped in a NavigationStack by WorkoutsView, so it
+                       // needs no extra macOS NavigationStack of its own.
+                       topBackground: liquidScaffoldSky()) {
+            headerCard
+            statStrip
+            routeCard
+            hrCurveCard
+            zonesCard
+            heartRateRecoveryCard
+            if let strain = row.strain {
+                effortCard(strain: strain)
+            }
+        }
+        .toolbar {
+            // A Done affordance for the sheet on both platforms (iOS gets the grabber too).
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Done") { dismiss() }
+            }
+        }
+        .task { await load() }
+        #endif
     }
+
+    #if os(iOS)
+    // MARK: - iPhone page
+
+    private var hasRoute: Bool { route.count >= 2 }
+
+    private var neoPage: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                neoHeader
+                VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                    if let strain = row.strain {
+                        let shown = UnitFormatter.effortDisplay(strain, scale: effortScale)
+                        WorkoutDetailEffort(
+                            value: shown, outOf: effortScale == .whoop ? "of 21" : "of 100",
+                            fraction: max(0, min(1, UnitFormatter.effortValue(strain, scale: effortScale)
+                                                    / (effortScale == .whoop ? 21 : 100))),
+                            spoken: String(localized: "Effort \(shown) \(effortScale == .whoop ? "of 21" : "of 100")"))
+                    }
+                    neoHeart
+                    if let z = zoneMinutes, z.count == 5, z.reduce(0, +) > 0 {
+                        NeoSectionTitle("Time in zones",
+                                          note: String(localized: "\(Int(z.reduce(0, +).rounded()))m in zone"))
+                        WorkoutDetailZones(minutes: z, note: zonesFromImport
+                            ? "WHOOP's imported per-zone split for this session."
+                            : "Time in each %HRmax zone, derived from the strap's heart rate over this window (approximate).")
+                    }
+                    if let recovery = heartRateRecovery {
+                        NeoSectionTitle("Heart rate recovery", note: String(localized: "From \(recovery.endHR) bpm"))
+                        WorkoutDetailRecovery(end: recovery.endHR, drops: [recovery.after1Minute, recovery.after2Minutes,
+                                                                           recovery.after5Minutes])
+                    }
+                    if hasRoute { neoExport }
+                }
+                .padding(.horizontal, MovaMetrics.screenHPadding)
+            }
+            .padding(.bottom, MovaMetrics.space10)
+        }
+        .ignoresSafeArea(edges: .top)
+        .background(StrandPalette.surfaceBase.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+        .fullScreenCover(isPresented: $showFullMap) {
+            WorkoutDetailFullMap(points: route, spoken: routeAccessibilityLabel)
+        }
+    }
+
+    /// The map, when there is one, with the white card and the character standing on its edge.
+    private var neoHeader: some View {
+        let figure = NeoTopper.size(128)
+        return VStack(spacing: 0) {
+            ZStack(alignment: .top) {
+                if hasRoute {
+                    WorkoutDetailMap(points: route).frame(height: 400).accessibilityHidden(true)
+                    Button { showFullMap = true } label: { Color.clear.contentShape(Rectangle()) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(routeAccessibilityLabel)
+                        .accessibilityHint("Opens the full map")
+                }
+                HStack {
+                    NeoIconButton(symbol: "chevron.left", label: "Back") { dismiss() }
+                    Spacer()
+                    if hasRoute { neoExportButton }
+                }
+                .padding(.horizontal, MovaMetrics.screenHPadding)
+                .padding(.top, MovaMetrics.space8)
+            }
+            .frame(height: hasRoute ? 400 : 150, alignment: .top)
+            neoSummary
+                .overlay(alignment: .topTrailing) {
+                    NeoTopper(mood: .train).frame(width: figure.width, height: figure.height)
+                        .offset(x: -14, y: 9 - figure.height)
+                        .allowsHitTesting(false)
+                }
+                .padding(.top, hasRoute ? -56 : 0)
+        }
+    }
+
+    private var neoExportButton: some View {
+        Button { showRouteExport = true } label: {
+            Text("Export route").font(NeoStyle.button).foregroundStyle(StrandPalette.textPrimary)
+                .padding(.horizontal, 18)
+                .frame(minHeight: NeoStyle.minHitTarget)
+                .background(StrandPalette.surfaceRaised, in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .confirmationDialog("Export route", isPresented: $showRouteExport, titleVisibility: .visible) {
+            Button("GPX — Strava, Garmin, most apps") { exportRoute(.gpx) }
+            Button("FIT — Garmin Connect") { exportRoute(.fit) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Save this route as a standard file you can import into Strava, Garmin Connect, and other apps.")
+        }
+    }
+
+    private var neoSummary: some View {
+        let distance = (row.distanceM ?? 0) > 0 ? split(distanceLabel(row.distanceM)) : nil
+        let active = (row.durationS ?? 0) > 0 ? durationLabel(row.durationS) : nil
+        let columns = Array(repeating: GridItem(.flexible(), spacing: MovaMetrics.space2, alignment: .leading),
+                            count: textSize.isAccessibilitySize ? 1 : 3)
+        return VStack(alignment: .leading, spacing: MovaMetrics.space4) {
+            VStack(alignment: .leading, spacing: 2) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: MovaMetrics.space3) { neoSport.lineLimit(1); neoSource }
+                    VStack(alignment: .leading, spacing: 4) { neoSport; neoSource }
+                }
+                Text("\(dateLabel(row.startTs)), \(neoTimes)").font(NeoStyle.body)
+                    .foregroundStyle(StrandPalette.textSecondary)
+            }
+            HStack(alignment: .lastTextBaseline, spacing: MovaMetrics.space2) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(distance?.0 ?? active ?? "–").font(.system(size: 68, weight: .heavy)).monospacedDigit()
+                        if let unit = distance?.1 { Text(unit).font(NeoStyle.tileNumber) }
+                    }
+                    // Without a distance the time is the headline, and has to say so.
+                    if distance == nil {
+                        Text("Active").font(NeoStyle.label).foregroundStyle(StrandPalette.textSecondary)
+                    }
+                }
+                Spacer(minLength: 0)
+                if paceLabel != "–", hasRoute || WorkoutCatalog.isOnFoot(row.sport) {
+                    let pace = split(paceLabel)
+                    VStack(alignment: .trailing, spacing: 0) {
+                        NeoNumber(pace.0, unit: pace.1, font: NeoStyle.tileNumber)
+                        Text("Average pace").font(NeoStyle.label).foregroundStyle(StrandPalette.textSecondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            LazyVGrid(columns: columns, alignment: .leading, spacing: MovaMetrics.space4) {
+                if distance != nil { WorkoutDetailFigure(title: "Active", value: active) }
+                WorkoutDetailFigure(title: "Average HR", value: row.avgHr.map { "\($0)" }, unit: String(localized: "bpm"))
+                WorkoutDetailFigure(title: "Max HR", value: row.maxHr.map { "\($0)" }, unit: String(localized: "bpm"))
+                WorkoutDetailFigure(title: "Calories", value: row.energyKcal.map { grouped($0) }, unit: String(localized: "kcal"))
+                if WorkoutCatalog.isOnFoot(row.sport) {
+                    WorkoutDetailFigure(title: steps.map { $0.fromStrap ? "Steps, strap" : "Steps, phone" } ?? "Steps",
+                                        value: steps.map { grouped(Double($0.count)) })
+                }
+                if hasRoute { WorkoutDetailFigure(title: "Map points", value: grouped(Double(route.count))) }
+            }
+        }
+        .foregroundStyle(StrandPalette.textPrimary)
+        .padding(.horizontal, MovaMetrics.space5)
+        .padding(.vertical, 22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(StrandPalette.surfaceRaised, in: RoundedRectangle(cornerRadius: 34, style: .continuous))
+    }
+
+    private var neoSport: some View {
+        Text(WorkoutSource.displaySport(row.sport)).font(NeoStyle.screenTitle)
+            .foregroundStyle(StrandPalette.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var neoSource: some View {
+        LiftTag(text: Text(sourceLook(row.source).0), fill: NeoHue.effort.pale)
+    }
+
+    private var neoTimes: String {
+        row.endTs > row.startTs ? String(localized: "\(timeLabel(row.startTs)) to \(timeLabel(row.endTs))")
+                                : timeLabel(row.startTs)
+    }
+
+    /// "5.2 km" as its number and its unit.
+    private func split(_ text: String) -> (String, String?) {
+        guard let space = text.lastIndex(where: { $0.isWhitespace }) else { return (text, nil) }
+        return (String(text[..<space]), String(text[text.index(after: space)...]))
+    }
+
+    @ViewBuilder private var neoHeart: some View {
+        if hrPoints.count > 1 {
+            let values = hrPoints.map(\.value)
+            let low = Int((values.min() ?? 0).rounded()), peak = row.maxHr ?? Int((values.max() ?? 0).rounded())
+            let average = row.avgHr.map { "\($0)" } ?? "–"
+            NeoSectionTitle("Heart rate", note: String(localized: "Beats per minute"))
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                WorkoutDetailHeart(
+                    slots: WorkoutDetailHeart.slots(hrPoints, from: row.startTs, to: row.endTs, zones: profile.hrZoneSet,
+                                                    time: { Self.tooltipTime.string(from: $0) }),
+                    average: row.avgHr,
+                    axis: [timeLabel(row.startTs), timeLabel((row.startTs + row.endTs) / 2), timeLabel(row.endTs)],
+                    spoken: String(localized: "Heart rate during \(WorkoutSource.displaySport(row.sport))"))
+                LiftButtonPair {
+                    Text("Low \(low)").frame(maxWidth: .infinity, alignment: .leading)
+                    Text("Average \(average)").frame(maxWidth: .infinity, alignment: textSize.isAccessibilitySize ? .leading : .center)
+                    Text("Peak \(peak)").frame(maxWidth: .infinity, alignment: textSize.isAccessibilitySize ? .leading : .trailing)
+                }
+                .font(NeoStyle.name)
+                .foregroundStyle(StrandPalette.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                if avgHrEditedDisclosure(traceMean: values.reduce(0, +) / Double(values.count)) {
+                    LiftCaption("The average above was edited. The graph, zones and Effort stay from the recorded session.")
+                }
+            }
+            .neoBlock(.heart)
+        } else if loaded {
+            NeoSectionTitle("Heart rate")
+            LiftEmptyBlock(text: "No heart-rate samples were recorded over this session's window.")
+        }
+    }
+
+    private var neoExport: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Take the route with you").font(NeoStyle.name)
+                Text(routeOriginLabel).font(NeoStyle.unit)
+                Text("\(routeDescription) \(String(localized: "Save this route as a standard file you can import into Strava, Garmin Connect, and other apps."))")
+                    .font(NeoStyle.body).fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(StrandPalette.textPrimary)
+            LiftButtonPair {
+                WorkoutDetailExportTile(format: "GPX", apps: "Strava, Garmin, most apps") { exportRoute(.gpx) }
+                WorkoutDetailExportTile(format: "FIT", apps: "Garmin Connect") { exportRoute(.fit) }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .neoBlock(.oxygen)
+    }
+    #endif
 
     // MARK: - Load
 
@@ -350,7 +613,7 @@ struct WorkoutDetailView: View {
 
     private func routeStat(_ title: String, _ value: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title.uppercased()).strandOverline()
+            Text(title.labelCased).strandOverline()
             Text(value)
                 .font(StrandFont.number(15))
                 .foregroundStyle(tint)
@@ -580,17 +843,19 @@ struct WorkoutDetailView: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
+    private func sourceLook(_ source: String) -> (String, Color) {
+        switch WorkoutSource.classify(source) {
+        case .whoop:    return (String(localized: "Whoop"), StrandPalette.accent)
+        case .apple:    return (String(localized: "Apple"), StrandPalette.metricCyan)
+        case .detected: return (String(localized: "Detected"), StrandPalette.metricPurple)
+        case .manual:   return (String(localized: "Manual"), StrandPalette.statusWarning)
+        case .lifting:  return (String(localized: "Lifting"), StrandPalette.zone2)
+        case .activityFile: return (String(localized: "File"), StrandPalette.metricAmber)
+        }
+    }
+
     private func sourceBadge(_ source: String) -> some View {
-        let (label, tint): (String, Color) = {
-            switch WorkoutSource.classify(source) {
-            case .whoop:    return (String(localized: "Whoop"), StrandPalette.accent)
-            case .apple:    return (String(localized: "Apple"), StrandPalette.metricCyan)
-            case .detected: return (String(localized: "Detected"), StrandPalette.metricPurple)
-            case .manual:   return (String(localized: "Manual"), StrandPalette.statusWarning)
-            case .lifting:  return (String(localized: "Lifting"), StrandPalette.zone2)
-            case .activityFile: return (String(localized: "File"), StrandPalette.metricAmber)
-            }
-        }()
+        let (label, tint) = sourceLook(source)
         return SourceBadge("\(label)", tint: tint)
     }
 

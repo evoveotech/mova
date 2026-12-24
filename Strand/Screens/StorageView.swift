@@ -17,7 +17,21 @@ struct StorageView: View {
     @State private var cleaning = false
     @State private var lastCleanedSummary: String?
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled {
+            SettingsStoragePage(report: report, loading: loading, cleaning: cleaning, lastCleaned: lastCleanedSummary,
+                                cleanUp: { Task { await cleanUp() } })
+                .task { await load() }
+        } else {
+            classicBody
+        }
+        #else
+        classicBody
+        #endif
+    }
+
+    private var classicBody: some View {
         ScreenScaffold(title: "Storage",
                        subtitle: "Where MOVA's on-device space is going, and a one-tap clean-up.") {
             VStack(alignment: .leading, spacing: MovaMetrics.sectionSpacing) {

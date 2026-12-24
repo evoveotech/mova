@@ -34,8 +34,8 @@ public enum MovaButtonKind: Sendable {
 public enum MovaButtonMetrics {
     /// Standard control height (48) — also the source for the min hit target floor.
     public static let height: CGFloat = MovaMetrics.controlHeight
-    /// Corner radius (14) — softer than a card, not a pill.
-    public static let cornerRadius: CGFloat = 14
+    /// Corner radius: a capsule in the Neo design, softer than a card (14) in the classic design.
+    public static var cornerRadius: CGFloat { NeoDesign.enabled ? height / 2 : 14 }
     /// Horizontal label inset.
     public static let hPadding: CGFloat = 18
     /// Spacing between a leading icon and the label.
@@ -60,6 +60,24 @@ struct MovaButtonAppearance {
     let border: Color?        // nil = no hairline edge
     let usesPanelSurface: Bool
 
+    init(_ kind: MovaButtonKind, on surface: NeoHue?) {
+        border = nil
+        usesPanelSurface = false
+        switch kind {
+        case .primary:
+            fill = StrandPalette.textPrimary
+            label = StrandPalette.surfaceRaised
+        case .secondary:
+            fill = NeoHue.controlFill(on: surface)
+            label = StrandPalette.textPrimary
+        case .tertiary:
+            fill = nil
+            label = StrandPalette.textPrimary
+        case .destructive:
+            fill = NeoHue.heart.solid
+            label = .white
+        }
+    }
     init(_ kind: MovaButtonKind) {
         switch kind {
         case .primary:
@@ -126,6 +144,9 @@ public struct MovaButtonStyle: ButtonStyle {
     }
 
     public func makeBody(configuration: Configuration) -> some View {
+        if NeoDesign.enabled {
+        MovaButtonFace(configuration: configuration, kind: kind, fullWidth: fullWidth)
+        } else {
         let appearance = MovaButtonAppearance(kind)
         let pressed = configuration.isPressed
         // Reduce Motion: no scale, dim only. Otherwise subtle scale + dim.
@@ -148,6 +169,37 @@ public struct MovaButtonStyle: ButtonStyle {
             .clipShape(RoundedRectangle(cornerRadius: MovaButtonMetrics.cornerRadius, style: .continuous))
             .opacity(isEnabled ? opacity : MovaButtonMetrics.disabledOpacity)
             .scaleEffect(scale)
+            .animation(reduceMotion ? nil : StrandMotion.interactive, value: pressed)
+        }
+    }
+}
+
+/// The iPhone button's look, as a view so every house button style can share it and still read the environment.
+struct MovaButtonFace: View {
+    let configuration: ButtonStyleConfiguration
+    let kind: MovaButtonKind
+    let fullWidth: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.neoSurfaceHue) private var surface
+
+    var body: some View {
+        let look = MovaButtonAppearance(kind, on: surface), pressed = configuration.isPressed
+        configuration.label
+            .labelStyle(.titleAndIcon)
+            .font(NeoStyle.button)
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
+            .minimumScaleFactor(0.75)
+            .foregroundStyle(look.label)
+            .frame(maxWidth: fullWidth ? .infinity : nil)
+            .padding(.horizontal, MovaButtonMetrics.hPadding)
+            .padding(.vertical, MovaMetrics.space2)
+            .frame(minHeight: MovaButtonMetrics.height)
+            .background(look.fill ?? .clear, in: Capsule())
+            .contentShape(Capsule())
+            .opacity(!isEnabled ? MovaButtonMetrics.disabledOpacity : pressed ? MovaButtonMetrics.pressedOpacity : 1)
+            .scaleEffect(pressed && !reduceMotion ? MovaButtonMetrics.pressedScale : 1)
             .animation(reduceMotion ? nil : StrandMotion.interactive, value: pressed)
     }
 }

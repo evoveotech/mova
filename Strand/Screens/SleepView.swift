@@ -138,7 +138,37 @@ struct SleepView: View {
 
     /// The analytical cards to render, in saved order minus the hidden set.
     private var sleepVisibleSections: [SleepSection] {
-        SleepLayoutPrefs.visibleOrder(orderRaw: sleepSectionOrderRaw, hiddenRaw: sleepHiddenSectionsRaw)
+        #if os(iOS)
+        let hidden = Set(SleepLayoutPrefs.decodeHidden(sleepHiddenSectionsRaw))
+        return SleepSection.screenOrder(sleepSectionOrderRaw).filter { !hidden.contains($0) }
+        #else
+        return SleepLayoutPrefs.visibleOrder(orderRaw: sleepSectionOrderRaw, hiddenRaw: sleepHiddenSectionsRaw)
+        #endif
+    }
+
+    @ViewBuilder private func classicSections(_ resolved: SleepModel) -> some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.sectionSpacing) {
+            if let sleepUndo { sleepUndoBanner(sleepUndo) }
+            SleepFreshnessNote(latestWakeTs: resolved.night.session.endTs)
+            if resultNoticeVisible {
+                DataPendingNote(title: "Sleep result updated",
+                                message: "This night's sleep times or total asleep changed by at least five minutes.",
+                                symbol: "checkmark.circle")
+            }
+            // Bleed past ScreenScaffold's 16/24 gutters so the hero column is edge-to-edge
+            // in the upper band; the night scene itself is the fixed topBackground.
+            // Customize sits at the end of the hero (not floating in a blank band).
+            restHero(resolved)
+                .padding(.horizontal, -16)
+                .padding(.top, -24)
+                .staggeredAppear(index: 0)
+            alarmsEntry
+            // #sleep-layout: the analytical cards render in the user's saved order minus the
+            // hidden set, below the pinned Rest hero. Reordered via the Arrange sheet.
+            ForEach(Array(sleepVisibleSections.enumerated()), id: \.element) { idx, section in
+                sleepSectionView(section, resolved).staggeredAppear(index: idx + 1)
+            }
+        }
     }
 
     var body: some View {
@@ -163,35 +193,26 @@ struct SleepView: View {
                        // re-evaluates this heavy body.
                        onRefresh: { await repo.refresh() },
                        lazy: true,
-                       topBackground: resolved == nil ? nil : AnyView(sleepNightTopBackground)) {
+                       topBackground: topBackground(hasNight: resolved != nil)) {
             Group {
                 if let resolved {
                     // Each top-level section fades + rises in sequence on first appear (Reduce-Motion safe).
-                    VStack(alignment: .leading, spacing: MovaMetrics.sectionSpacing) {
-                        if let sleepUndo { sleepUndoBanner(sleepUndo) }
-                        SleepFreshnessNote(latestWakeTs: resolved.night.session.endTs)
-                        if resultNoticeVisible {
-                            DataPendingNote(title: "Sleep result updated",
-                                            message: "This night's sleep times or total asleep changed by at least five minutes.",
-                                            symbol: "checkmark.circle")
-                        }
-                        // Bleed past ScreenScaffold's 16/24 gutters so the hero column is edge-to-edge
-                        // in the upper band; the night scene itself is the fixed topBackground.
-                        // Customize sits at the end of the hero (not floating in a blank band).
-                        restHero(resolved)
-                            .padding(.horizontal, -16)
-                            .padding(.top, -24)
-                            .staggeredAppear(index: 0)
-                        alarmsEntry
-                        // #sleep-layout: the analytical cards render in the user's saved order minus the
-                        // hidden set, below the pinned Rest hero. Reordered via the Arrange sheet.
-                        ForEach(Array(sleepVisibleSections.enumerated()), id: \.element) { idx, section in
-                            sleepSectionView(section, resolved).staggeredAppear(index: idx + 1)
-                        }
+                    #if os(iOS)
+                    if NeoDesign.enabled {
+                        phonePage(resolved)
+                    } else {
+                        classicSections(resolved)
                     }
+                    #else
+                    classicSections(resolved)
+                    #endif
                 } else {
                     emptyState
+                    #if os(iOS)
+                    if NeoDesign.enabled { SleepAlarmsRow { router.openAlarms() } } else { alarmsEntry }
+                    #else
                     alarmsEntry
+                    #endif
                 }
             }
             // LiquidScoreGauge owns its own count-up animation (same as Home heroes).
@@ -465,6 +486,11 @@ struct SleepView: View {
     /// the Today Rest score reads), keyed by the wake-day (sleep is filed under the day you woke) so
     /// a navigated past night reads ITS OWN score, never last night's. nil when that day has no score.
     private func performanceScore(for night: Night) -> Double? {
+        Self.performanceScore(for: night, in: repo)
+    }
+
+    /// The one resolver for a night's score, shared with the iPhone Sleep tab.
+    static func performanceScore(for night: Night, in repo: Repository) -> Double? {
         let wakeDay = Repository.localDayKey(Date(timeIntervalSince1970: TimeInterval(night.session.endTs)))
         if let p = repo.importedSleep[wakeDay]?.performancePct { return p }
         guard let daily = repo.days.last(where: { $0.day == wakeDay }) else { return nil }
@@ -589,6 +615,186 @@ struct SleepView: View {
         }
         .frame(maxWidth: .infinity)
     }
+
+    private func topBackground(hasNight: Bool) -> AnyView? {
+        #if os(iOS)
+        if NeoDesign.enabled { return liquidScaffoldSky() }
+        return hasNight ? AnyView(sleepNightTopBackground) : nil
+        #else
+        return hasNight ? AnyView(sleepNightTopBackground) : nil
+        #endif
+    }
+
+    #if os(iOS)
+    // MARK: - The iPhone page
+
+    /// The night the page is on. A night whose stages cannot be read keeps its own times and shows no
+    /// stages, so another night is never drawn under its date. (#160, #940)
+    private func shownNight(_ model: SleepModel) -> Night {
+        if nightOffset == 0, !model.isStubNight { return model.night }
+        if let navNight { return navNight }
+        guard let session = sessionRow(at: nightOffset) else { return model.night }
+        return Night(session: session, stages: Stages(awake: 0, light: 0, deep: 0, rem: 0),
+                     sourceBlocks: dayBlocks(at: nightOffset), habitualMidsleepSec: habitualMidsleepSec)
+    }
+
+    private func phonePage(_ model: SleepModel) -> some View {
+        let night = shownNight(model), score = performanceScore(for: night), sections = sleepVisibleSections
+        return VStack(alignment: .leading, spacing: MovaMetrics.space6) {
+            SleepPageHeader(relative: nightRelativeLabel, dates: night.spanLabel,
+                            onAlarms: { router.openAlarms() }, onCustomize: { showSleepCustomize = true })
+            if let sleepUndo { phoneUndo(sleepUndo) }
+            SleepFreshnessNote(latestWakeTs: model.night.session.endTs)
+            if resultNoticeVisible {
+                DataPendingNote(title: "Sleep result updated",
+                                message: "This night's sleep times or total asleep changed by at least five minutes.",
+                                symbol: "checkmark.circle")
+            }
+            SleepNightCard(night: night, showsStages: sections.contains(.stages), score: score,
+                           word: score.map(sleepScoreWord), scoreSource: heroSource(for: night),
+                           nightSource: nightSource(night),
+                           onOlder: nightOffset < navDays.count - 1 ? { nightOffset += 1 } : nil,
+                           onNewer: nightOffset > 0 ? { nightOffset -= 1 } : nil,
+                           onEdit: night.editTarget.map { target in { editTimes(target, edited: target.userEdited) } },
+                           reason: mainSleepReasonText(night))
+            ForEach(sections, id: \.self) { phoneSection($0, model, night) }
+            SleepAlarmsRow { router.openAlarms() }
+        }
+    }
+
+    @ViewBuilder
+    private func phoneSection(_ section: SleepSection, _ model: SleepModel, _ night: Night) -> some View {
+        switch section {
+        case .sleepMarks:      SleepMarkCard()
+        case .stages:
+            SleepThroughNight(night: night)
+            phoneNaps(night)
+        case .bodyClock:       bodyClockDial(model)
+        case .nightDetail:     NightDetailCard(model: model, night: night, isNewest: nightOffset == 0, links: true)
+        case .sleepDebt:       SleepDebtLedgerCard(model: model)
+        case .stagesVsTypical: StagesVsTypicalCard(model: model, night: night)
+        case .asleepDuration:  durationTrend(model)
+        }
+    }
+
+    private func editTimes(_ block: CachedSleepSession, edited: Bool) {
+        wakeEdit = WakeEdit(detectedStartTs: block.startTs, bedTs: block.effectiveStartTs, wakeTs: block.endTs,
+                            stagesJSON: block.stagesJSON, userEdited: edited)
+    }
+
+    private func phoneUndo(_ banner: SleepUndoBanner) -> some View {
+        HStack(spacing: MovaMetrics.space3) {
+            // Only a detected night is kept from coming back, so only that one says so. (#65)
+            Text(banner.snapshot.session.userEdited
+                 ? String(localized: "Sleep deleted.")
+                 : String(localized: "Sleep deleted. MOVA won't detect sleep between \(clockTime(banner.displayStart)) and \(clockTime(banner.windowEnd)) again."))
+                .font(NeoStyle.body).foregroundStyle(StrandPalette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button("Undo") { Task { await undoSleepDelete(banner) } }
+                .buttonStyle(NeoButtonStyle())
+                .accessibilityLabel("Undo sleep deletion")
+        }
+        .neoBlock(.rest)
+        .transition(.opacity)
+    }
+
+    private func phoneNaps(_ night: Night) -> some View {
+        // The same split as `napSection`: only blocks outside the bridged main night are naps. (#555)
+        let mainStarts = night.mainGroupStarts
+        let naps = night.sourceBlocks.filter { !mainStarts.contains($0.startTs) }
+            .sorted { $0.effectiveStartTs < $1.effectiveStartTs }
+        let mainMin = night.stages.total
+        let napMin = naps.reduce(0.0) { $0 + Double($1.endTs - $1.effectiveStartTs) / 60.0 }
+        return VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: MovaMetrics.space3) {
+                    napsTitle(empty: naps.isEmpty)
+                    Spacer(minLength: 0)
+                    addNapButton(night)
+                }
+                VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                    napsTitle(empty: naps.isEmpty)
+                    addNapButton(night)
+                }
+            }
+            if !naps.isEmpty {
+                SleepCells([("Main sleep", mainMin > 0 ? durationText(mainMin) : "–"),
+                            ("Nap(s)", durationText(napMin)),
+                            ("Total", mainMin > 0 ? durationText(mainMin + napMin) : "–")])
+                ForEach(naps, id: \.startTs) { phoneNap($0) }
+            }
+        }
+        .neoBlock()
+    }
+
+    private func napsTitle(empty: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Naps").font(NeoStyle.cardTitle).foregroundStyle(StrandPalette.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            if empty {
+                Text("No naps recorded for this day.").font(NeoStyle.caption)
+                    .foregroundStyle(StrandPalette.textSecondary)
+            }
+        }
+    }
+
+    private func addNapButton(_ night: Night) -> some View {
+        Button("Add a nap") { addNap = AddNapSeed(forNight: night) }.buttonStyle(NeoButtonStyle())
+    }
+
+    private func phoneNap(_ nap: CachedSleepSession) -> some View {
+        let explained = napWhyStartTs == nap.startTs
+        return VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+            HStack(spacing: MovaMetrics.space2) {
+                NeoSpot("powersleep", hue: .rest, size: 40)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(durationText(Double(nap.endTs - nap.effectiveStartTs) / 60.0))
+                        .font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary)
+                    Text(napWindowText(nap)).font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
+                }
+                .accessibilityElement(children: .combine)
+                Spacer(minLength: 0)
+                napButton("info.circle", "Why this is logged as a nap") {
+                    napWhyStartTs = explained ? nil : nap.startTs
+                }
+                napButton(nap.userEdited ? "pencil.circle.fill" : "pencil",
+                          nap.userEdited ? "Edit nap times (edited)" : "Edit nap times") {
+                    // A nap row is never detected again, so deleting it leaves nothing to suppress.
+                    editTimes(nap, edited: true)
+                }
+            }
+            if explained {
+                Text("Logged as a nap. Wrong? Tap Edit to adjust your sleep and wake times.")
+                    .font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func napButton(_ symbol: String, _ label: LocalizedStringKey, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(NeoStyle.button).foregroundStyle(StrandPalette.textPrimary)
+                .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
+                .background(NeoStyle.track, in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    /// The line under the stages: time in bed, efficiency, and how the stages were made.
+    static func stageSubtitle(_ night: Night, in repo: Repository) -> String {
+        let bed = NeoText.duration(night.timeInBed)
+        let efficiency = night.efficiencyPct(days: repo.days).map { "\(Int($0.rounded()))%" } ?? "–"
+        guard (night.realSegments?.count ?? 0) >= 2 else {
+            return String(localized: "\(bed) in bed · \(efficiency) efficiency")
+        }
+        let how = repo.activeDeviceIsOura ? String(localized: "raw on-device stages")
+            : String(localized: "stages approximate (on-device)")
+        return String(localized: "\(bed) in bed · \(efficiency) efficiency · \(how)")
+    }
+    #endif
 
     /// Fixed night-scene band behind Sleep scroll content — same ScreenScaffold.topBackground pattern
     /// as Home's sky. Tall enough for safe-area + hero; fades to surfaceBase before the first card.
@@ -1016,6 +1222,10 @@ struct SleepView: View {
     /// reading; a pooled/no-stage or unknown-efficiency night is never flagged (its base tier already
     /// reads honestly). (#H9)
     private func stageStagingIsLowConfidence(_ night: Night) -> Bool {
+        Self.stageStagingIsLowConfidence(night, in: repo)
+    }
+
+    static func stageStagingIsLowConfidence(_ night: Night, in repo: Repository) -> Bool {
         let s = night.stages
         guard let effPct = night.efficiencyPct(days: repo.days) else { return false }
         return SleepView.isStagingLowConfidence(
@@ -1028,6 +1238,10 @@ struct SleepView: View {
     /// REAL stored blocks (each carries the day's value), never the synthetic merged `session`; a nil flag
     /// (imported / pre-migration night) is never flagged.
     private func stageShowsIncompleteNote(_ night: Night) -> Bool {
+        Self.stageShowsIncompleteNote(night)
+    }
+
+    static func stageShowsIncompleteNote(_ night: Night) -> Bool {
         SleepView.stageSparseNoteApplies(
             stagingSparse: night.sourceBlocks.contains { $0.stagingSparse == true },
             asleepMin: night.stages.asleep)
@@ -1067,7 +1281,9 @@ struct SleepView: View {
     /// GROUP via the SAME shared accumulation `analyzeDay` uses, threading the same learned habitual so the
     /// group resolves identically to the hero's — a per-row answer would be the wrong question for a
     /// fragmented night. Mirror in Kotlin.
-    private func stageCoverage(_ night: Night) -> Double? {
+    private func stageCoverage(_ night: Night) -> Double? { Self.stageCoverage(night) }
+
+    static func stageCoverage(_ night: Night) -> Double? {
         let group = SleepView.mainNightGroup(night.sourceBlocks,
                                              habitualMidsleepSec: night.habitualMidsleepSec)
         return HypnogramCoverage.groupFraction(group.isEmpty ? night.sourceBlocks : group)
@@ -1385,7 +1601,9 @@ struct SleepView: View {
     /// breakdown rows, the timeline rows and the stage-bar read-out all print ONE apportionment: they agree
     /// with each other and add up. The bar fills still track the raw `minutes / total` fraction. Falls back
     /// to 0 for a night with no minutes. Twin of Android `stageSharePercent`.
-    private func stageSharePercent(_ stage: SleepStage, _ s: Stages) -> Int {
+    private func stageSharePercent(_ stage: SleepStage, _ s: Stages) -> Int { Self.stageSharePercent(stage, s) }
+
+    static func stageSharePercent(_ stage: SleepStage, _ s: Stages) -> Int {
         guard let p = StagePercentages.wholePercentages([s.awake, s.light, s.deep, s.rem]) else { return 0 }
         switch stage {
         case .awake: return p[0]
@@ -1410,7 +1628,7 @@ struct SleepView: View {
                 .fill(color)
                 .frame(width: 12, height: 12)
                 .accessibilityHidden(true)
-            Text(stage.label.uppercased())
+            Text(stage.label.labelCased)
                 .font(StrandFont.overline)
                 .tracking(StrandFont.overlineTracking)
                 .foregroundStyle(StrandPalette.textPrimary)
@@ -1511,7 +1729,7 @@ struct SleepView: View {
                 Text(durationText(s.asleep))
                     .font(StrandFont.number(26))
                     .foregroundStyle(StrandPalette.textPrimary)
-                Text("HOURS OF SLEEP")
+                Text(String(localized: "HOURS OF SLEEP").labelCased)
                     .font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textTertiary)
@@ -1525,7 +1743,7 @@ struct SleepView: View {
                 Text(durationText(restorative))
                     .font(StrandFont.number(26))
                     .foregroundStyle(StrandPalette.sleepREM)
-                Text("RESTORATIVE SLEEP")
+                Text(String(localized: "RESTORATIVE SLEEP").labelCased)
                     .font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textTertiary)
@@ -1582,7 +1800,11 @@ struct SleepView: View {
     /// plus the mean — WHOOP's "typical range". Pass nil for total asleep. Returns nil below 5
     /// scored nights (honest cold-start: no fabricated range from a few days).
     private func stageTypical(_ stage: SleepStage?) -> (lo: Double, hi: Double, mean: Double)? {
-        let values: [Double] = repo.days.suffix(30).compactMap { d in
+        Self.stageTypical(stage, days: repo.days)
+    }
+
+    static func stageTypical(_ stage: SleepStage?, days: [DailyMetric]) -> (lo: Double, hi: Double, mean: Double)? {
+        let values: [Double] = days.suffix(30).compactMap { d in
             switch stage {
             case nil:     return d.totalSleepMin
             case .light?: return d.lightMin
@@ -1608,8 +1830,10 @@ struct SleepView: View {
     }
 
     /// 30-day mean restorative minutes (deep + REM per scored night).
-    private func restorativeTypical() -> Double? {
-        let values: [Double] = repo.days.suffix(30).compactMap { d in
+    private func restorativeTypical() -> Double? { Self.restorativeTypical(days: repo.days) }
+
+    static func restorativeTypical(days: [DailyMetric]) -> Double? {
+        let values: [Double] = days.suffix(30).compactMap { d in
             guard let deep = d.deepMin, let rem = d.remMin else { return nil }
             let v = deep + rem
             return v > 0 ? v : nil
@@ -1629,7 +1853,7 @@ struct SleepView: View {
         let dimmed = selectedStage != nil && !isSelected
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Text(stage.label.uppercased())
+                Text(stage.label.labelCased)
                     .font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textPrimary)
@@ -2505,7 +2729,41 @@ struct SleepMarkCard: View {
     /// detector — it's persisted to the metric series + strap log. (#461)
     @State private var lastMark: SleepMark?
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoBody } else { classicBody }
+        #else
+        classicBody
+        #endif
+    }
+
+    #if os(iOS)
+    private var neoBody: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            NeoSectionTitle("Sleep marks")
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                Text("Tap when you're heading to bed or when you wake. Each tap is logged with the time. It doesn't change tonight's detected sleep.")
+                    .font(NeoStyle.body).foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: SleepGrid.gap) {
+                    markButton("Going to sleep", "moon.zzz.fill", .rest, .bedtime)
+                        .accessibilityLabel("Log going to sleep")
+                    markButton("I'm awake", "sun.max.fill", .warm, .wake)
+                        .accessibilityLabel("Log waking up")
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                if let lastMark {
+                    Text(lastMark.confirmation).font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary)
+                        .transition(.opacity)
+                }
+            }
+            .neoBlock()
+        }
+        .strandHaptic(.success, trigger: lastMark?.tsMs ?? 0)
+    }
+    #endif
+
+    private var classicBody: some View {
         VStack(alignment: .leading, spacing: MovaMetrics.gap) {
             SectionHeader("Sleep marks", overline: "Tap to log")
             MovaCard(tint: StrandPalette.restColor) {
@@ -2539,6 +2797,22 @@ struct SleepMarkCard: View {
         // app's sparse tactile vocabulary. No-op on macOS.
         .strandHaptic(.success, trigger: lastMark?.tsMs ?? 0)
     }
+
+    #if os(iOS)
+    private func markButton(_ title: LocalizedStringKey, _ symbol: String, _ hue: NeoHue,
+                            _ type: SleepMarkType) -> some View {
+        Button { logMark(type) } label: {
+            VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+                NeoSpot(symbol, hue: hue, size: 40)
+                Text(title).font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary)
+                    .multilineTextAlignment(.leading)
+            }
+            .frame(maxHeight: .infinity, alignment: .topLeading)
+            .neoBlock(hue, radius: NeoStyle.factRadius, padding: 14)
+        }
+        .buttonStyle(LiquidPressStyle())
+    }
+    #endif
 
     /// Persist + log a tapped mark. Optimistically shows the confirmation immediately, fires the
     /// haptic via `lastMark`, appends the human-readable strap-log line, then writes the metric-series
@@ -2583,7 +2857,7 @@ func resolveSleepFreshness(hasCurrentNight: Bool, morningReady: Bool, syncing: B
 
 /// Explicit state for the expected current night. Older sleep can remain available underneath, but it is
 /// never left to impersonate today's result while a sync, calculation, or failed detection is unresolved.
-private struct SleepFreshnessNote: View {
+struct SleepFreshnessNote: View {
     @EnvironmentObject private var live: LiveState
     @EnvironmentObject private var intelligence: IntelligenceEngine
     let latestWakeTs: Int?

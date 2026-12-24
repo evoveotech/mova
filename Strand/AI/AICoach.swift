@@ -5,13 +5,12 @@ import WhoopStore
 import StrandAnalytics
 import StrandImport
 
-// MARK: - AI Coach (the one networked feature, strictly opt-in, bring-your-own-key)
+// MARK: - AI Coach
 //
-// MOVA is offline by design. This file is the single exception: when the user pastes their OWN
-// API key for a provider they choose, MOVA can send a compact text summary of their metrics plus
-// their question to that provider and surface coaching advice. Nothing leaves the device until a
-// key is set AND a question is asked. We never embed our own key, never auto-send, and only ever
-// transmit the small text context built in `buildContext()` + the running chat, no raw streams.
+// Apple's on-device model answers without anything leaving the device. Every other choice is opt-in: a
+// provider the user pastes their OWN API key for, a server they run, or Apple's private servers after a
+// separate yes. Those receive the question, the running chat and, only with data consent, the small text
+// summary built in `buildContext()`. Never our own key, never raw streams.
 //
 // Pure macOS: Foundation + URLSession + Security (Keychain). Compiles on macOS 13, Swift 5.
 // Provider wire formats live in Providers/: OpenAI.swift, Anthropic.swift, Gemini.swift.
@@ -124,13 +123,16 @@ enum AICoachError: LocalizedError {
     case emptyReply(String)   // #1074: verbatim provider-error / empty-reply text (byte-parity with Android emptyReplyMessage)
     case keySaveFailed
     case badCustomURL(String)
+    case apple(AppleCoachFailure, AppleCoachModel)
 
     var errorDescription: String? {
         switch self {
+        case .apple(let failure, let model):
+            return failure.message(on: model)
         case .badCustomURL(let message):
             return message
         case .noKey:
-            return "Add your own API key first to use the coach."
+            return "This provider needs your own API key. Add it to use the coach."
         case .keySaveFailed:
             return "Couldn't save the key to the Keychain. The key was not stored, so try again."
         case .emptyQuestion:
@@ -144,7 +146,7 @@ enum AICoachError: LocalizedError {
             let extra = detail.isEmpty ? "" : " - \(detail)"
             return "The provider returned an error (\(code))\(extra)."
         case .network(let detail):
-            return "Network problem: \(detail). The coach is the only feature that needs the internet."
+            return "Network problem: \(detail). Check your connection and try again."
         case .decode:
             return "Couldn't read the provider's reply. Try again."
         case .emptyReply(let message):
@@ -205,6 +207,7 @@ final class AICoachEngine: ObservableObject {
             // happens. Twin of the Kotlin `selectProvider`.
             errorText = nil
             keyRejected = false
+            offersPrivateServers = false
         }
     }
     @Published private(set) var modelChoice: CoachModelChoice {
@@ -253,6 +256,29 @@ final class AICoachEngine: ObservableObject {
         didSet { UserDefaults.standard.set(multimodalChartEnabled, forKey: Self.multimodalChartKey) }
     }
 
+    /// Whether Apple Intelligence is in use. A key or a server address marks the other providers as set up;
+    /// this one has neither.
+    @Published var appleConnected: Bool {
+        didSet { UserDefaults.standard.set(appleConnected, forKey: Self.appleConnectedKey) }
+    }
+    /// The one-time yes to Apple's private servers. Separate from choosing the on-device model and from
+    /// `dataConsent`, which still decides whether any metrics are included.
+    @Published var privateServersConsent: Bool {
+        didSet {
+            UserDefaults.standard.set(privateServersConsent, forKey: Self.privateServersConsentKey)
+            if !privateServersConsent, model == AppleCoachModel.privateServers.rawValue {
+                modelChoice = CoachModelChoice(id: AppleCoachModel.onDevice.rawValue)
+            }
+        }
+    }
+    /// What the permission question is being asked for. Nil when it is not on screen.
+    @Published var privateServersRequest: PrivateServersRequest?
+    enum PrivateServersRequest { case useModel, askOnce, allowOnly }
+    /// The on-device model just failed at something the private servers could do, so a button may offer them.
+    @Published private(set) var offersPrivateServers = false
+    /// Why the last brief could not be written, when the model said why.
+    private(set) var briefProblem: String?
+
     private let repo: Repository
     private let session: URLSession
 
@@ -261,6 +287,8 @@ final class AICoachEngine: ObservableObject {
     private static let openAIFastModeKey = "ai.openAIFastMode"
     private static let modelChoiceKey = "ai.modelChoice"
     private static let consentKey = "ai.dataConsent"
+    static let appleConnectedKey = "ai.appleConnected"
+    static let privateServersConsentKey = "ai.applePrivateServersConsent"
     private static let customConnectedKey = "ai.customConnected"
     private static let onDeviceSignalsKey = "ai.includeOnDeviceSignals"
     private static let multimodalChartKey = "ai.multimodalChartEnabled"
@@ -377,14 +405,25 @@ final class AICoachEngine: ObservableObject {
         self.session = session
 
         // Restore persisted provider / model (falling back to sane defaults).
-        let storedProvider = UserDefaults.standard.string(forKey: Self.providerKey)
-            .flatMap(AIProvider.init(rawValue:)) ?? .openAI
+        let chosenProvider = UserDefaults.standard.string(forKey: Self.providerKey)
+            .flatMap(AIProvider.init(rawValue:))
+        let customConnected = UserDefaults.standard.bool(forKey: Self.customConnectedKey)
+        let storedProvider = AppleCoachPolicy.startingProvider(
+            stored: chosenProvider, hasKey: AIKeyStore.read() != nil, customConnected: customConnected,
+            onDeviceAvailable: AppleIntelligence.onDeviceProblem == nil)
         self.provider = storedProvider
+        // Someone who starts on Apple's model has nothing to set up, unless they disconnected it.
+        self.appleConnected = UserDefaults.standard.object(forKey: Self.appleConnectedKey) as? Bool
+            ?? (chosenProvider == nil && storedProvider == .appleIntelligence)
+        self.privateServersConsent = UserDefaults.standard.bool(forKey: Self.privateServersConsentKey)
 
         let storedChoice = UserDefaults.standard.dictionary(forKey: Self.modelChoiceKey)
         let storedModel = storedChoice?["id"] as? String ?? UserDefaults.standard.string(forKey: Self.modelKey)
-        let selectedModel = storedModel.flatMap { storedProvider.isCoachModel($0) ? $0 : nil }
-            ?? storedProvider.defaultModel
+        let startingModel = AppleCoachPolicy.startingModel(
+            stored: storedModel, provider: storedProvider,
+            privateServersAvailable: AppleIntelligence.privateServersAvailable)
+        let selectedModel = storedProvider.isCoachModel(startingModel)
+            ? startingModel : storedProvider.defaultModel
         let storedFastMode = storedChoice?["fastMode"] as? Bool
             ?? UserDefaults.standard.bool(forKey: Self.openAIFastModeKey)
         self.modelChoice = CoachModelChoice(
@@ -403,7 +442,7 @@ final class AICoachEngine: ObservableObject {
         self.dataConsent = UserDefaults.standard.bool(forKey: Self.consentKey)
         self.customBaseURL = UserDefaults.standard.string(forKey: AIProvider.customBaseURLKey) ?? ""
         self.customAuthHeader = AIProvider.customAuthHeader
-        self.customConnected = UserDefaults.standard.bool(forKey: Self.customConnectedKey)
+        self.customConnected = customConnected
         self.includeOnDeviceSignals = UserDefaults.standard.bool(forKey: Self.onDeviceSignalsKey)
         self.multimodalChartEnabled = UserDefaults.standard.bool(forKey: Self.multimodalChartKey)
     }
@@ -416,11 +455,22 @@ final class AICoachEngine: ObservableObject {
     /// True once the coach can actually send: a stored key for the cloud providers, or, for the
     /// Custom (local) provider, a committed base URL (a key is optional there, as local servers
     /// usually need none). Gates the setup card vs. the live chat.
-    var isConfigured: Bool { provider == .custom ? customConnected : hasKey }
+    var isConfigured: Bool {
+        switch provider {
+        case .custom:            return customConnected
+        case .appleIntelligence: return appleConnected
+        default:                 return hasKey
+        }
+    }
+
+    /// Every sentence about who answers and where the data goes.
+    var copy: CoachCopy { CoachCopy(provider: provider, model: model, dataConsent: dataConsent) }
 
     /// The key to send with a request: the stored key, or an empty string for the keyless Custom
     /// provider. `nil` means "not configured", the caller surfaces `.noKey`.
     private var resolvedKey: String? {
+        // Apple's models take no key, and must never be handed another provider's.
+        if provider == .appleIntelligence { return appleConnected ? "" : nil }
         if let k = AIKeyStore.read() {
             // Only send the stored key to the provider it was SAVED for, never Bearer one provider's
             // key (e.g. a cloud OpenAI/Anthropic secret) to another provider's endpoint, above all the
@@ -450,11 +500,47 @@ final class AICoachEngine: ObservableObject {
         }
     }
 
+    /// Start using Apple's models.
+    func connectApple() {
+        errorText = nil
+        appleConnected = true
+    }
+
+    /// Pick a model. Apple's private servers wait for their one-time yes before anything is switched.
+    func choose(model id: String) {
+        guard provider == .appleIntelligence, id == AppleCoachModel.privateServers.rawValue,
+              !privateServersConsent else {
+            modelChoice = CoachModelChoice(id: id)
+            return
+        }
+        privateServersRequest = .useModel
+    }
+
+    /// The offer under a failed on-device answer was tapped.
+    func offerAccepted() {
+        guard privateServersConsent else { privateServersRequest = .askOnce; return }
+        Task { await askPrivateServersOnce() }
+    }
+
+    /// The permission question was answered yes.
+    func allowPrivateServers() {
+        let request = privateServersRequest
+        privateServersRequest = nil
+        privateServersConsent = true
+        switch request {
+        case .useModel: modelChoice = CoachModelChoice(id: AppleCoachModel.privateServers.rawValue)
+        case .askOnce:  Task { await askPrivateServersOnce() }
+        case .allowOnly, nil: break
+        }
+    }
+
     /// Disconnect entirely: forget any stored key and un-commit the Custom provider. The base URL is
     /// kept so reconnecting pre-fills it.
     func disconnect() {
         AIKeyStore.clear()
         customConnected = false
+        if provider == .appleIntelligence { appleConnected = false }
+        offersPrivateServers = false
         // Retire the transcript with the connection. Kotlin has done this since the method existed
         // (CoachViewModel.disconnect) and this side never did, so returning to the setup screen on Apple
         // left the whole conversation sitting behind it — including whatever the user had told a coach
@@ -573,7 +659,7 @@ final class AICoachEngine: ObservableObject {
     /// Only the LIST moves. The selected model is never changed underneath the user. Kotlin twin:
     /// `CoachViewModel.refreshModelsIfStale`.
     func refreshModelsIfStale() async {
-        guard provider != .custom, hasKey else { return }
+        guard provider != .custom, provider.usesKey, hasKey else { return }
         let last = UserDefaults.standard.double(forKey: Self.modelsRefreshedKey(provider))
         guard Self.isCatalogueStale(last: last, now: Date().timeIntervalSince1970) else { return }
         await refreshModels(silent: true)
@@ -583,6 +669,8 @@ final class AICoachEngine: ObservableObject {
     /// neither wipe a message the user is still reading nor raise one they never asked for. Kotlin twin:
     /// the `silent` parameter on `CoachViewModel.refreshModels`.
     func refreshModels(silent: Bool = false) async {
+        // Apple publishes no list. What this device can use is all there is.
+        guard provider.usesKey else { availableModels = provider.modelOptions; return }
         guard let key = resolvedKey else {
             if !silent { errorText = AICoachError.noKey.errorDescription }
             return
@@ -719,6 +807,7 @@ final class AICoachEngine: ObservableObject {
     func clearConversation() {
         messages = []
         conversationDay = nil
+        offersPrivateServers = false
         droppedSummary = nil      // K13: reset the summary cache on clear
         droppedSummaryKey = []
         Task { try? await repo.storeHandle()?.clearCoachMessages() }
@@ -788,8 +877,29 @@ final class AICoachEngine: ObservableObject {
         retireStaleConversationIfNeeded()
         conversationDay = Self.localEpochDay()
 
-        errorText = nil
+        // Someone who started on Apple's model without choosing it keeps it from their first question on.
+        if provider == .appleIntelligence {
+            UserDefaults.standard.set(provider.rawValue, forKey: Self.providerKey)
+            UserDefaults.standard.set(true, forKey: Self.appleConnectedKey)
+        }
         appendMessage(ChatMessage(role: .user, text: trimmed))
+        await answerLatestQuestion(key: key, model: model)
+    }
+
+    /// Ask Apple's private servers the question the on-device model just failed at. Only ever from a tap, and
+    /// only for this one question: the chosen model stays the one on the device.
+    private func askPrivateServersOnce() async {
+        guard CoachBriefScheduler.coachMasterEnabled, !sending, provider == .appleIntelligence else { return }
+        retireStaleConversationIfNeeded()
+        if messages.last?.role == .assistant { messages.removeLast() }   // the half answer
+        guard messages.last?.role == .user else { offersPrivateServers = false; return }
+        await answerLatestQuestion(key: "", model: AppleCoachModel.privateServers.rawValue)
+    }
+
+    /// Answer the question at the end of `messages`, streaming the reply in under it.
+    private func answerLatestQuestion(key: String, model: String) async {
+        errorText = nil
+        offersPrivateServers = false
         sending = true
         // K2: persist once the turn is fully settled (success, mid-stream error, or empty-stream
         // removal) — not per streamed chunk, so a long reply doesn't hammer the store.
@@ -799,11 +909,10 @@ final class AICoachEngine: ObservableObject {
         // full running history so follow-ups stay coherent; the context only needs to ride the
         // earliest user message.
         // Include the user's data ONLY with explicit consent; otherwise send a note instead of numbers.
-        let context = dataConsent ? await buildFullContext() : noConsentNote
+        let context = dataConsent ? await requestContext(model: model) : noConsentNote
         // K13: if the conversation overflows the sliding window, summarize the dropped middle so
         // the model retains context continuity. Best-effort; failure degrades to the old gap.
         await summarizeDroppedMiddleIfNeeded(key: key)
-        var wire = wireMessages(context: context)
 
         // K11: If a chart image is pending and the provider is Gemini, attach it to the last
         // user turn as inline_data. Non-Gemini providers can't accept images, so the image is
@@ -816,12 +925,17 @@ final class AICoachEngine: ObservableObject {
         // each update (SwiftUI binds to `messages`). On error mid-stream, keep the partial text and
         // append a "(stream interrupted)" marker — never a crash.
         let placeholder = ChatMessage(role: .assistant, text: "")
-        appendMessage(placeholder)
         var accumulated = ""
 
         do {
+            let wire = provider == .appleIntelligence
+                ? try await appleWire(turns: messages.suffix(Self.maxHistoryMessages).map { ($0.role, $0.text) },
+                                      context: context, model: model)
+                : wireMessages(context: context)
+            appendMessage(placeholder)
             try await streamProvider(key: key, messages: wire, inlineImage: imageBase64,
-                                     choice: modelChoice) { delta in
+                                     choice: CoachModelChoice(
+                                        id: model, fastMode: model == modelChoice.id && modelChoice.fastMode)) { delta in
                 accumulated += delta
                 // Replace the last message's text with the accumulated stream so far.
                 if let lastIdx = self.messages.indices.last,
@@ -854,6 +968,9 @@ final class AICoachEngine: ObservableObject {
             errorText = e.errorDescription
             // Typed, never text-matched: the message is localized and the case is not.
             if case .badKey = e { keyRejected = true } else { keyRejected = false }
+            if case .apple(let failure, .onDevice) = e, failure.biggerModelCouldHelp {
+                offersPrivateServers = AppleIntelligence.privateServersAvailable
+            }
         } catch {
             let partial = accumulated.trimmingCharacters(in: .whitespacesAndNewlines)
             if !partial.isEmpty, let lastIdx = messages.indices.last, messages[lastIdx].role == .assistant {
@@ -879,16 +996,13 @@ final class AICoachEngine: ObservableObject {
         sending = true
         defer { sending = false; persistMessages() }
 
-        let context = await buildFullContext()
-        let wire: [(role: ChatMessage.Role, content: String)] =
-            [(.user, context + "\n\n---\n\n" + Self.briefInstruction)]
-
         let prefix = "Today's brief\n\n"
         let placeholder = ChatMessage(role: .assistant, text: prefix)
-        appendMessage(placeholder)
         var accumulated = ""
 
         do {
+            let wire = try await briefWire()
+            appendMessage(placeholder)
             try await streamProvider(key: key, messages: wire) { delta in
                 accumulated += delta
                 if let lastIdx = self.messages.indices.last,
@@ -959,19 +1073,66 @@ final class AICoachEngine: ObservableObject {
         // the AI switched off.
         guard CoachBriefScheduler.coachMasterEnabled else { return nil }
         guard isConfigured, dataConsent, let key = resolvedKey else { return nil }
-        let context = await buildFullContext()
-        let wire: [(role: ChatMessage.Role, content: String)] =
-            [(.user, context + "\n\n---\n\n" + Self.briefInstruction)]
-        guard let reply = try? await callProvider(key: key, messages: wire) else { return nil }
+        briefProblem = nil
+        let reply: String
+        do {
+            reply = try await callProvider(key: key, messages: try await briefWire())
+        } catch {
+            briefProblem = (error as? AICoachError)?.errorDescription
+            return nil
+        }
         let clean = reply.trimmingCharacters(in: .whitespacesAndNewlines)
         return clean.isEmpty ? nil : clean
     }
 
+    /// The request behind a brief: today's figures, then what to write about them.
+    private func briefWire() async throws -> [(role: ChatMessage.Role, content: String)] {
+        let context = await requestContext(model: model)
+        guard provider == .appleIntelligence else {
+            return [(.user, context + "\n\n---\n\n" + Self.briefInstruction)]
+        }
+        return try await appleWire(turns: [(.user, Self.briefInstruction)], context: context, model: model)
+    }
+
+    /// The figures that go with a request. The on-device model holds far less than the others, so it gets the
+    /// same data over fewer days and workouts.
+    private func requestContext(model: String) async -> String {
+        guard model == AppleCoachModel.onDevice.rawValue, provider == .appleIntelligence else {
+            return await buildFullContext()
+        }
+        return await buildFullContext(days: 6, workouts: 3)
+    }
+
+    /// The conversation cut to what the chosen Apple model can hold.
+    private func appleWire(turns: [(role: ChatMessage.Role, content: String)], context: String,
+                           model: String) async throws -> [(role: ChatMessage.Role, content: String)] {
+        let apple = AppleCoachModel(rawValue: model) ?? .onDevice
+        guard let wire = AppleCoachPolicy.fit(
+            turns: turns, instructions: AppleCoachPolicy.instructions(systemPrompt: systemPrompt),
+            context: context, window: await AppleIntelligence.window(of: apple)) else {
+            throw AICoachError.apple(.tooLong, apple)
+        }
+        return wire
+    }
+
+    /// The last check before any request: Apple's private servers get nothing without their own yes.
+    private func checkPermission(model: String) throws {
+        guard provider == .appleIntelligence, let apple = AppleCoachModel(rawValue: model) else { return }
+        guard AppleCoachPolicy.maySend(to: apple, consent: privateServersConsent) else {
+            throw AICoachError.apple(.needsPermission, apple)
+        }
+    }
+
+    /// The coach instructions, with the fixed rules Apple's smaller models need after them.
+    private var requestInstructions: String {
+        provider == .appleIntelligence ? AppleCoachPolicy.instructions(systemPrompt: systemPrompt) : systemPrompt
+    }
+
     /// Full data context = the metrics summary + recent workouts (+ an OPT-IN on-device-signals summary
     /// when the second consent is on). Used when the user has granted data access.
-    func buildFullContext() async -> String {
-        var ctx = buildContext()
-        ctx += "\n\n" + (await recentWorkoutsBlock())
+    func buildFullContext(days: Int = 14, workouts: Int = 6) async -> String {
+        var ctx = buildContext(days: days)
+        ctx += "\n\n" + (await recentWorkoutsBlock(limit: workouts))
         // Derived stress: a single Baevsky Stress Index summary line over today's R-R, computed the same
         // way StressView does. Gated here under `dataConsent` (the caller only reaches buildFullContext()
         // with consent on), so it rides the SAME consent + text-only channel as the HRV/RHR summary, a
@@ -1061,10 +1222,11 @@ final class AICoachEngine: ObservableObject {
     /// Dispatch to the user's chosen provider client.
     private func callProvider(key: String,
                               messages: [(role: ChatMessage.Role, content: String)]) async throws -> String {
-        try await provider.client.send(
+        try checkPermission(model: model)
+        return try await provider.client.send(
             key: key,
             model: model,
-            systemPrompt: systemPrompt,
+            systemPrompt: requestInstructions,
             messages: messages,
             session: session
         )
@@ -1079,12 +1241,13 @@ final class AICoachEngine: ObservableObject {
                                 inlineImage: String? = nil,
                                 choice: CoachModelChoice? = nil,
                                 onDelta: (String) -> Void) async throws {
+        try checkPermission(model: choice?.id ?? model)
         let client: any AIProviderClient = provider == .openAI
             ? OpenAIClient(fastMode: choice?.fastMode) : provider.client
         try await client.streamWithImage(
             key: key,
             model: choice?.id ?? model,
-            systemPrompt: systemPrompt,
+            systemPrompt: requestInstructions,
             messages: messages,
             inlineImage: inlineImage,
             session: session,
@@ -1158,6 +1321,7 @@ final class AICoachEngine: ObservableObject {
     /// into a single system message. Called before each send when the window would drop messages.
     /// Best-effort: on any failure, leaves `droppedSummary` nil (the old gap behaviour).
     private func summarizeDroppedMiddleIfNeeded(key: String) async {
+        guard provider != .appleIntelligence else { return }   // `AppleCoachPolicy.fit` trims instead
         guard messages.count > Self.maxHistoryMessages + 1,
               let firstUser = messages.firstIndex(where: { $0.role == .user }) else { return }
         let recentStart = messages.count - Self.maxHistoryMessages
@@ -1208,7 +1372,7 @@ final class AICoachEngine: ObservableObject {
     /// Build a compact plain-text summary of the user's recent data: last ~14 days of
     /// recovery/strain/sleep-hours/HRV/restingHR where present, plus 30-day averages, plus a few
     /// recent workouts. Kept well under ~1500 tokens. If there's no data, it says so.
-    func buildContext() -> String {
+    func buildContext(days shown: Int = 14) -> String {
         let days = repo.days // oldest → newest
         var lines: [String] = ["USER BIOMETRIC SUMMARY (the user's own wearable data):"]
 
@@ -1221,7 +1385,7 @@ final class AICoachEngine: ObservableObject {
         }
 
         // Last ~14 days, newest first for readability.
-        let recent = Array(days.suffix(14)).reversed()
+        let recent = Array(days.suffix(shown)).reversed()
         lines.append("")
         lines.append("Recent days (newest first) — charge(0-100), effort(0-100), rest/sleep(h), "
                      + "deep/REM/light(h), eff(%), HRV(ms), RHR(bpm). A dash means NOT MEASURED, not zero:")

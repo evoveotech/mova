@@ -41,6 +41,34 @@ struct AutoWorkoutCard: View {
 
     @ViewBuilder
     private func card(for w: DetectedWorkout) -> some View {
+        #if os(iOS)
+        if NeoDesign.enabled {
+        VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            HStack(alignment: .top, spacing: MovaMetrics.space3) {
+                NeoSpot("figure.run", hue: .effort)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Looks like a workout").font(NeoStyle.cardTitle).foregroundStyle(StrandPalette.textPrimary)
+                    Text(promptText(w)).font(NeoStyle.body).foregroundStyle(StrandPalette.textSecondary)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Button { dismiss(w) } label: {
+                    Image(systemName: "xmark").font(NeoStyle.button).foregroundStyle(StrandPalette.textPrimary)
+                        .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Dismiss this workout suggestion")
+            }
+            HStack(spacing: MovaMetrics.rowSpacing) {
+                Button("Save it") { save(w) }.buttonStyle(WorkoutButtonStyle(kind: .dark))
+                Button("Not a workout") { dismiss(w) }.buttonStyle(WorkoutButtonStyle(kind: .light))
+            }
+            .disabled(saving)
+        }
+        .neoBlock(.effort)
+        .accessibilityElement(children: .contain)
+        } else {
         MovaCard(tint: StrandPalette.accent) {
             VStack(alignment: .leading, spacing: MovaMetrics.space3) {
                 HStack(spacing: MovaMetrics.space2) {
@@ -87,6 +115,55 @@ struct AutoWorkoutCard: View {
             }
         }
         .accessibilityElement(children: .contain)
+        }
+        #else
+        MovaCard(tint: StrandPalette.accent) {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                HStack(spacing: MovaMetrics.space2) {
+                    Image(systemName: "figure.run")
+                        .font(.system(size: 18))
+                        .foregroundStyle(StrandPalette.accent)
+                        .accessibilityHidden(true)
+                    Text("Looks like a workout")
+                        .font(StrandFont.headline)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                    Spacer()
+                    Button {
+                        dismiss(w)
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(StrandPalette.textTertiary)
+                            .padding(MovaMetrics.space1)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Dismiss this workout suggestion")
+                }
+
+                Text(promptText(w))
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                HStack(spacing: MovaMetrics.space3) {
+                    Button {
+                        save(w)
+                    } label: {
+                        Label("Save it", systemImage: "checkmark")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(StrandPalette.accent)
+                    .disabled(saving)
+
+                    Button("Not a workout") { dismiss(w) }
+                        .buttonStyle(.bordered)
+                        .disabled(saving)
+                    Spacer()
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        #endif
     }
 
     /// "Looks like a workout [yesterday ]around 14:05–14:32 (avg HR 148, 27 min). Save it?"

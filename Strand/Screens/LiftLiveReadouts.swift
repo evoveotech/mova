@@ -43,22 +43,36 @@ struct LiftHeartRate: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        let tint = model.bpm == nil ? StrandPalette.textTertiary : StrandPalette.metricRose
+        let tint = model.bpm == nil
+            ? (NeoDesign.enabled ? StrandPalette.textSecondary : StrandPalette.textTertiary)
+            : (NeoDesign.enabled ? NeoHue.heart.strong : StrandPalette.metricRose)
         let value = Text(model.bpm.map(String.init) ?? "—").monospacedDigit()
         switch style {
         case .compact:
             HStack(spacing: 3) {
                 Image(systemName: "heart.fill")
                     .font(.system(size: 10, weight: .semibold))
+                #if os(iOS)
+                if NeoDesign.enabled {
+                value.font(NeoStyle.name)
+                } else {
                 value.font(StrandFont.captionNumber)
+                }
+                #else
+                value.font(StrandFont.captionNumber)
+                #endif
             }
             .foregroundStyle(tint)
             .accessibilityLabel(model.bpm.map { String(localized: "Heart rate \($0)") }
                                 ?? String(localized: "Heart rate"))
         case .plain:
+            #if os(iOS)
+            value
+            #else
             value
                 .font(StrandFont.bodyNumber)
                 .foregroundStyle(tint)
+            #endif
         }
     }
 }

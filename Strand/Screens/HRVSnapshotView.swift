@@ -69,15 +69,7 @@ struct HRVSnapshotView: View {
     private var bonded: Bool { live.bonded }
 
     var body: some View {
-        ScreenScaffold(title: "HRV Reading",
-                       subtitle: "A still, seated snapshot of your heart-rate variability") {
-            statusRow
-            captureCard
-            controlRow
-            if phase == .done, let result { resultCard(result) }
-            methodologyCard
-            if !bonded { notBondedHint }
-        }
+        page
         // rrSeq-keyed: equal consecutive packets both count (see RRPacketObserver.swift).
         .onRRPackets(live) { rr in
             ingest(rr)
@@ -89,6 +81,75 @@ struct HRVSnapshotView: View {
         }
         .onDisappear {
             ScreenIdle.keepAwake(false)
+        }
+    }
+
+    #if os(iOS)
+    // MARK: - iPhone page
+
+    private var neoPage: some View {
+        BreathePage(color: NeoHue.rest.pale) {
+            BreatheHeader(title: "HRV reading") {
+                if let onClose {
+                    NeoIconButton(symbol: "xmark", label: "Close HRV reading") { onClose() }
+                }
+            }
+            HStack(spacing: MovaMetrics.space2) {
+                BreatheTag(phase == .idle ? String(localized: "Ready")
+                           : phase == .capturing ? String(localized: "Capturing") : String(localized: "Reading complete"))
+                BreatheTag(bonded ? String(localized: "Strap live") : String(localized: "Not connected"))
+            }
+            HrvRing(value: phase == .idle ? "–" : phase == .capturing
+                        ? runningRMSSD.map { String(format: "%.0f", $0) } ?? "…"
+                        : result?.rmssd.map { String(format: "%.0f", $0) } ?? "–",
+                    done: phase == .idle ? 0 : phase == .done ? Self.captureSeconds : Self.captureSeconds - secondsRemaining,
+                    seconds: Self.captureSeconds, spoken: dialAccessibilityLabel)
+            if phase == .capturing { HrvCounts(left: secondsRemaining, beats: captureBuffer.count) }
+            // A good reading has its words and buttons on its own card below.
+            if phase != .done || result?.rmssd == nil {
+                Text(instruction).font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+                Button(primaryLabel) { phase == .capturing ? cancel() : start() }
+                    .buttonStyle(BreatheWideStyle(kind: phase == .capturing ? .light : .dark))
+                    .disabled(!bonded && phase != .capturing)
+            }
+        } rest: {
+            if phase == .done, let result {
+                if result.rmssd == nil {
+                    BreatheState(title: "Not enough clean beats",
+                                 message: "Not enough clean beats. Sit still and try again. \(result.nClean) of \(result.nInput) beats survived filtering (need \(HRVAnalyzer.minBeats)).")
+                } else {
+                    HrvResultCard(result: result, saved: saved, canRetake: bonded, save: { save(result) }, again: start)
+                }
+            }
+            if !bonded {
+                BreatheState(title: "Not connected",
+                             message: "An HRV reading needs the live R-R stream. Open the Live screen and connect your strap, then come back.")
+            }
+            HrvMethod(caveat: SpotHrvReading.caveatFor(source))
+        }
+    }
+    #endif
+
+    @ViewBuilder private var page: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoPage } else { classicPage }
+        #else
+        classicPage
+        #endif
+    }
+
+    private var classicPage: some View {
+        ScreenScaffold(title: "HRV Reading",
+                       subtitle: "A still, seated snapshot of your heart-rate variability") {
+            statusRow
+            captureCard
+            controlRow
+            if phase == .done, let result { resultCard(result) }
+            methodologyCard
+            if !bonded { notBondedHint }
         }
     }
 
@@ -179,7 +240,7 @@ struct HRVSnapshotView: View {
                         .animation(.snappy, value: dialValue)
                     Text(dialUnit)
                         .font(StrandFont.footnote)
-                        .tracking(0.8)
+                        .tracking(StrandFont.labelTracking(0.8))
                         .foregroundStyle(StrandPalette.textTertiary)
                     if phase == .capturing {
                         Text("\(secondsRemaining)s left · \(captureBuffer.count) beats")
@@ -218,6 +279,7 @@ struct HRVSnapshotView: View {
     private var dialUnit: String {
         phase == .idle ? "RMSSD" : "MS RMSSD"
     }
+
 
     private var instruction: String {
         switch phase {
@@ -279,6 +341,7 @@ struct HRVSnapshotView: View {
         }
     }
 
+
     private var primaryLabel: String {
         switch phase {
         case .idle:      return String(localized: "Take an HRV reading")
@@ -296,7 +359,7 @@ struct HRVSnapshotView: View {
     private func resultCard(_ result: HRVAnalyzer.HRVResult) -> some View {
         StrandCard(padding: 18, tint: StrandPalette.restColor) {
             VStack(alignment: .leading, spacing: 14) {
-                Text("YOUR READING").strandOverline()
+                Text(String(localized: "YOUR READING").labelCased).strandOverline()
 
                 if result.rmssd == nil {
                     HStack(spacing: 10) {
@@ -322,7 +385,7 @@ struct HRVSnapshotView: View {
 
     private func metricTile(_ label: String, _ value: String, _ unit: String, _ accent: Color) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(label.uppercased()).strandOverline()
+            Text(label.labelCased).strandOverline()
             Spacer(minLength: 6)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value)
@@ -383,6 +446,7 @@ struct HRVSnapshotView: View {
                 .strokeBorder(StrandPalette.statusWarning.opacity(0.25), lineWidth: 1)
         )
     }
+
 
     // MARK: - Capture control
 

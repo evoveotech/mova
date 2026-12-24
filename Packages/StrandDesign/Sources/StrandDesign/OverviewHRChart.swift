@@ -133,11 +133,9 @@ public struct OverviewHRChart: View {
     /// The zoom window captured at the start of a magnify/drag gesture, so the gesture is applied
     /// against a stable anchor instead of compounding each frame.
     @State private var gestureAnchorDomain: ClosedRange<Date>? = nil
-    #if os(iOS)
     /// True while a touch scrub is engaged (the hold completed). Only used to fire the engage haptic
     /// exactly once per scrub — the sequenced gesture can report `.second(true, nil)` more than once.
     @State private var scrubEngaged = false
-    #endif
 
     /// PERF: the 24h HR line can carry hundreds of samples — more than the ~360pt plot has pixels, so most
     /// are sub-pixel pure draw cost. This is the point set actually handed to the line/area marks:
@@ -262,6 +260,46 @@ public struct OverviewHRChart: View {
         return nearestTrendPoint(to: date, in: points)
     }
 
+    private struct Slot: Identifiable {
+        let start: Date, end: Date
+        let low: Double, high: Double
+        let busy: Bool
+        var id: Date { start }
+    }
+
+    /// The readings on screen as low-to-high capsules, one per slot of time. Slots are counted from a fixed
+    /// moment, so panning slides them instead of reshuffling what each one holds. Empty slots draw nothing.
+    private var slots: [Slot] {
+        let from = xDomain.lowerBound.timeIntervalSince1970, to = xDomain.upperBound.timeIntervalSince1970
+        let length = max(1, (to - from) / 44), scale = valueRange.upperBound - valueRange.lowerBound
+        // The shortest capsule still has to look like one.
+        let least = scale * 0.05, busy = valueRange.lowerBound + scale * 0.6
+        var out: [Slot] = []
+        var current: Int?, low = 0.0, high = 0.0
+        func close() {
+            guard let current else { return }
+            let short = max(0, least - (high - low)) / 2, start = Double(current) * length
+            out.append(Slot(start: Date(timeIntervalSince1970: start + length * 0.12),
+                            end: Date(timeIntervalSince1970: start + length * 0.88),
+                            low: low - short, high: high + short, busy: high >= busy))
+        }
+        for p in points {
+            let t = p.date.timeIntervalSince1970
+            if t < from - length { continue }
+            if t > to + length { break }
+            let here = Int((t / length).rounded(.down))
+            if here == current {
+                low = min(low, p.value)
+                high = max(high, p.value)
+            } else {
+                close()
+                (current, low, high) = (here, p.value, p.value)
+            }
+        }
+        close()
+        return out
+    }
+
     // MARK: Mark layers
     //
     // Only lines/bands live as Chart marks. All text labels + workout glyphs are drawn in the
@@ -284,16 +322,26 @@ public struct OverviewHRChart: View {
             .foregroundStyle(StrandPalette.sleepDeep.opacity(0.32))
         }
 
-        ForEach(displayPoints) { p in
-            AreaMark(x: .value("Time", p.date), y: .value("BPM", p.value))
-                .interpolationMethod(.catmullRom)
-                .foregroundStyle(areaFill)
-        }
-        ForEach(displayPoints) { p in
-            LineMark(x: .value("Time", p.date), y: .value("BPM", p.value))
-                .interpolationMethod(.catmullRom)
-                .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                .foregroundStyle(lineStroke)
+        let hue = NeoHue.closest(to: gradient.stops.last?.color)
+        if NeoDesign.enabled {
+            ForEach(slots) { slot in
+                RectangleMark(xStart: .value("From", slot.start), xEnd: .value("To", slot.end),
+                              yStart: .value("Low", slot.low), yEnd: .value("High", slot.high))
+                    .cornerRadius(8)
+                    .foregroundStyle(hue.strong.opacity(slot.busy ? 1 : 0.6))
+            }
+        } else {
+            ForEach(displayPoints) { p in
+                AreaMark(x: .value("Time", p.date), y: .value("BPM", p.value))
+                    .interpolationMethod(.catmullRom)
+                    .foregroundStyle(areaFill)
+            }
+            ForEach(displayPoints) { p in
+                LineMark(x: .value("Time", p.date), y: .value("BPM", p.value))
+                    .interpolationMethod(.catmullRom)
+                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                    .foregroundStyle(lineStroke)
+            }
         }
 
         // Wake divider — the sleep→day boundary. Always shown with a sleep band so the band reads
@@ -379,7 +427,6 @@ public struct OverviewHRChart: View {
         }
     }
 
-    #if os(iOS)
     /// Touch-and-hold-then-drag scrub (#979 spin-off). The stationary hold (0.25 s within 8 pt) is the
     /// gate that separates scrubbing from the pan drag (min 6 pt) and pinch that own immediate movement.
     /// LongPressGesture reports no location, so the crosshair appears from the drag phase's coordinates —
@@ -409,7 +456,6 @@ public struct OverviewHRChart: View {
                 withTransaction(tx) { hoverX = nil }
             }
     }
-    #endif
 
     // MARK: Body
 
@@ -469,16 +515,16 @@ public struct OverviewHRChart: View {
                         }
                     }
                 }
-                #if os(iOS)
                 // #979 spin-off — touch scrub. onContinuousHover above is pointer-only, so on iPhone the
                 // crosshair readout was unreachable (the collapsed a11y summary was the only datum
                 // affordance; cf. CompareView's touch-scrub note). Touch-and-hold claims the touch for
                 // scrubbing, then dragging moves the crosshair; lift clears it. Gating behind the hold is
                 // what keeps zoom/pan untouched: an immediate drag exceeds the hold's max distance and
                 // still pans (ZoomPanModifier), pinch still zooms, double-tap still resets. `.subviews`
-                // masks the gesture entirely on the call sites that don't opt in.
-                .gesture(touchScrubGesture, including: (touchScrub && showsHover) ? .all : .subviews)
-                #endif
+                // masks the gesture entirely on the call sites that don't opt in — including the whole
+                // classic design, where the scrub is a Neo feature.
+                .gesture(touchScrubGesture,
+                         including: (NeoDesign.enabled && touchScrub && showsHover) ? .all : .subviews)
             }
         }
         .frame(height: height)
@@ -493,13 +539,7 @@ public struct OverviewHRChart: View {
         // itself) never flips the hint/Reset row into its "Zoomed in" state.
         .modifier(ZoomPanModifier(
             isActive: zoomBounds != nil,
-            scrubActive: {
-                #if os(iOS)
-                scrubEngaged
-                #else
-                false
-                #endif
-            },
+            scrubActive: { NeoDesign.enabled && scrubEngaged },
             isZoomed: { zoomDomain != nil },
             current: { xDomain },
             bounds: zoomClampBounds,
@@ -633,7 +673,7 @@ private struct WorkoutBadge: View {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
                     .fill(tint)
             )
-            .shadow(color: tint.opacity(0.5), radius: 4, y: 1)
+            .shadow(color: NeoDesign.enabled ? .clear : tint.opacity(0.5), radius: 4, y: 1)
             .allowsHitTesting(false)
     }
 }

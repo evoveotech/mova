@@ -57,6 +57,13 @@ struct StrandiOSApp: App {
         PuffinFlags.migrateContinuousHrvOvernightDefault()
         // noop→mova rebrand: carry stored state from the old `noop*` key names. Idempotent.
         AppModel.migrateNoopKeyNames()
+        // The redesigned iPhone screens are drawn for a light page. Move an existing install to it once,
+        // only while the Neo design is active; Settings still offers Dark and System, and a later choice
+        // there is never touched.
+        if NeoDesign.enabled, !UserDefaults.standard.bool(forKey: "mova.neoLightLookApplied") {
+            UserDefaults.standard.set(true, forKey: "mova.neoLightLookApplied")
+            UserDefaults.standard.set(AppearanceMode.light.rawValue, forKey: AppearanceMode.storageKey)
+        }
         #if DEBUG
         // DEBUG-only promo-screenshot harness: when launched with `--demo-hour <Int>`, pin Today to that
         // hour's day-cycle scene + a per-hour stat frame. No-op (active stays nil) when the arg is absent.

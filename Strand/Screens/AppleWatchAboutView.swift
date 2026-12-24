@@ -19,7 +19,7 @@ import StrandDesign
 
 /// One row of the capability/confidence table: a metric, where the watch sits on it, and a
 /// plain line of why. The confidence drives the row's accent + pill, so a glance reads honestly.
-private struct WatchMetric: Identifiable {
+struct WatchMetric: Identifiable {
     enum Confidence {
         case great        // use it as-is, the watch is strong here
         case good         // solid, with a small caveat
@@ -99,6 +99,9 @@ struct AppleWatchAboutView: View {
     ]
 
     var body: some View {
+        #if os(iOS)
+        DataWatchAbout(metrics: metrics, onStartSetup: onStartSetup)
+        #else
         ScreenScaffold(title: "About Apple Watch data",
                        subtitle: "What your watch is great at, where it's lighter than a chest strap, and how sure MOVA is.",
                        lazy: true) {
@@ -113,6 +116,7 @@ struct AppleWatchAboutView: View {
                 footerNote
             }
         }
+        #endif
     }
 
     // MARK: - Intro
@@ -151,7 +155,7 @@ struct AppleWatchAboutView: View {
     private var capabilityCard: some View {
         MovaCard {
             VStack(alignment: .leading, spacing: 14) {
-                Text("WHAT THE WATCH CAN DO").font(StrandFont.overline)
+                Text(String(localized: "WHAT THE WATCH CAN DO").labelCased).font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textSecondary)
                 Text("Each metric, where your Apple Watch sits on it, and why.")

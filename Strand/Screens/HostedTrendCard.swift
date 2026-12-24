@@ -113,6 +113,14 @@ struct HostedTrendCard: View {
         let resolved = HostedTrendData.resolve(days: days, selected: .month, value: value)
         let pts = resolved.points
         let avg = pts.isEmpty ? nil : pts.map(\.value).reduce(0, +) / Double(pts.count)
+        #if os(iOS)
+        if NeoDesign.enabled {
+        TrendsMetricBlock(title: title, name: "", hue: hue, points: pts, average: avg, unit: unit,
+                          bars: TrendsBars(pts, window: resolved.effective).bars,
+                          scale: hue == .effort ? NeoGraph.scale(pts.map(\.value), fromZero: true) : nil,
+                          format: fmt)
+            .accessibilityElement(children: .combine)
+        } else {
         // The unit rides with the average. The Trends tab carries it in a footer of min/mean/max, which
         // a home-screen card has no room for, so without this the number would appear bare.
         let trailing = avg.map { "\(fmt($0)) \(unit)" }
@@ -135,6 +143,41 @@ struct HostedTrendCard: View {
         // nothing else. Composed rather than interpolated into a localized string, so it needs no new
         // catalog entry for what is a title the app already has plus a formatted value.
         .accessibilityLabel(trailing.map { Text(title) + Text(verbatim: ", \($0)") } ?? Text(title))
+        }
+        #else
+        // The unit rides with the average. The Trends tab carries it in a footer of min/mean/max, which
+        // a home-screen card has no room for, so without this the number would appear bare.
+        let trailing = avg.map { "\(fmt($0)) \(unit)" }
+        ChartCard(title: title, subtitle: nil, trailing: trailing,
+                  height: MovaMetrics.chartHeight, tint: colour) {
+            TrendChart(points: pts,
+                       gradient: Gradient(colors: [colour.opacity(0.35), colour]),
+                       valueRange: HostedTrendData.valueRange(pts, fallback: fallback),
+                       showsArea: true,
+                       // Hover OFF. The card sits inside a NavigationLink, so a scrubbing gesture here
+                       // would compete with the tap that opens the metric — the same conflict that
+                       // keeps the tap-to-log card out of the navigation map. The Trends tab keeps the
+                       // scrub; the Today host mirrors only the display, as the hosted Stages card does.
+                       showsHover: false)
+        }
+        .accessibilityElement(children: .combine)
+        // The average goes into the spoken label, not just the visible corner. `children: .combine`
+        // merges what the card renders, and overriding that with the bare title, as this first did,
+        // silently drops the one number on the card: VoiceOver announced "Heart rate variability" and
+        // nothing else. Composed rather than interpolated into a localized string, so it needs no new
+        // catalog entry for what is a title the app already has plus a formatted value.
+        .accessibilityLabel(trailing.map { Text(title) + Text(verbatim: ", \($0)") } ?? Text(title))
+        #endif
     }
+
+    #if os(iOS)
+    private var hue: NeoHue {
+        switch card {
+        case .trendHRV: return .oxygen
+        case .trendRestingHR: return .heart
+        default: return .effort
+        }
+    }
+    #endif
 
 }

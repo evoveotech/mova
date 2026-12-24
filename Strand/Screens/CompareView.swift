@@ -44,6 +44,19 @@ enum CompareRange: String, CaseIterable, Identifiable {
         }
     }
 
+    #if os(iOS)
+    var word: String {
+        switch self {
+        case .week:    return String(localized: "Week")
+        case .month:   return String(localized: "Month")
+        case .quarter: return String(localized: "3m")
+        case .half:    return String(localized: "6m")
+        case .year:    return String(localized: "Year")
+        case .all:     return String(localized: "All")
+        }
+    }
+    #endif
+
     /// The trailing window length in days; nil = everything.
     var days: Int? {
         switch self {
@@ -81,9 +94,11 @@ enum CompareRange: String, CaseIterable, Identifiable {
 
 /// One selected metric, resolved over the active window: its descriptor, the
 /// windowed (day,value) rows, a stable display color, and its real min/max.
-private struct CompareSeries: Identifiable {
+struct CompareSeries: Identifiable {
     let metric: MetricDescriptor
     let color: Color
+    /// Place in the selection, which picks the colour on the iPhone.
+    let slot: Int
     let rows: [(day: String, value: Double)]
 
     /// Real min/max over the window, computed ONCE at construction. As computed vars
@@ -95,9 +110,10 @@ private struct CompareSeries: Identifiable {
 
     var id: String { metric.id }
 
-    init(metric: MetricDescriptor, color: Color, rows: [(day: String, value: Double)]) {
+    init(metric: MetricDescriptor, color: Color, slot: Int, rows: [(day: String, value: Double)]) {
         self.metric = metric
         self.color = color
+        self.slot = slot
         self.rows = rows
         let values = rows.map(\.value)
         self.realMin = values.min() ?? 0
@@ -171,6 +187,75 @@ struct CompareView: View {
     private var loadTaskID: String { "\(selectionKey)|\(repo.refreshSeq)" }
 
     var body: some View {
+        page
+        .task(id: loadTaskID) {
+            await loadSelected()
+            refreshPairCache(activeSeries)
+        }
+        // Recompute the pairwise scan only when the windowed series content changes,
+        // never on hover/animation/HR-tick re-renders that don't touch these inputs.
+        .onChangeCompat(of: correlationKey(activeSeries)) { _ in
+            refreshPairCache(activeSeries)
+        }
+    }
+
+    @ViewBuilder private var page: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoPage } else { classicPage }
+        #else
+        classicPage
+        #endif
+    }
+    #if os(iOS)
+    @ViewBuilder private var neoPage: some View {
+        let series = activeSeries
+        ScreenScaffold(title: "Compare", subtitle: "Pick 2 to 4 readings and see them side by side.", lazy: true) {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                ComparePicks(series: series, effortScale: effortScale, places: max(0, maxSelection - selected.count),
+                             remove: remove) { label in
+                    Menu { addItems } label: { label }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Add a metric to compare")
+                }
+                TrendsPills(items: CompareRange.allCases, selection: rangeBinding) { $0.word }
+                    .accessibilityLabel("Time range")
+                if selected.count < minSelection {
+                    ComingSoon(what: "Compare needs at least two metrics with history. Import your WHOOP export in Data Sources first.")
+                } else if series.allSatisfy({ $0.rows.isEmpty }) {
+                    ComingSoon(what: loadedOnce
+                        ? "No data for these metrics in \(range.phrase). Widen the range or pick metrics you've logged."
+                        : "Reading your history…")
+                } else {
+                    // A new range or selection starts on its own newest day.
+                    CompareBars(series: series.filter { !$0.rows.isEmpty }, effortScale: effortScale)
+                        .id("\(savedRangeRaw)|\(selectionKey)")
+                    InsightsNote(rangeCaption + ". " + String(localized: "Each reading has its own scale.") + (anyWidened
+                        ? " " + String(localized: "A reading with nothing in \(range.phrase) is widened to a longer range.") : ""))
+                    pairSection(series)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func pairSection(_ series: [CompareSeries]) -> some View {
+        let pairs = pairResults(series)
+        NeoSectionTitle("How they move together",
+                          note: pairs.isEmpty ? "" : pairs.count == 1 ? String(localized: "1 pair") : String(localized: "\(pairs.count) pairs"))
+        if pairs.isEmpty {
+            InsightsText(String(localized: "Not enough overlapping days between these metrics in \(range.phrase). Widen the range."),
+                         font: NeoStyle.body)
+                .neoBlock()
+        } else {
+            InsightsNote(String(localized: "The more the circles overlap, the closer the link. 1.00 is a perfect match. Moving together doesn't mean one causes the other."))
+            ForEach(pairs) { p in
+                ComparePairCard(first: p.a, second: p.b, r: p.r, signed: signedR(p.r),
+                                strength: String(localized: "\(strengthWord(p.r)) \(directionWord(p.r)) correlation"),
+                                days: p.n)
+            }
+        }
+    }
+    #endif
+    private var classicPage: some View {
         ScreenScaffold(title: "Compare", subtitle: "Put two to four readings on one chart to see whether they rise and fall together.",
                        // PERF (scroll): lazy column — byte-identical layout (LazyVStack == eager VStack
                        // alignment/spacing/header). The content is one inner eager VStack; no staggered
@@ -197,15 +282,6 @@ struct CompareView: View {
                     }
                 }
             }
-        }
-        .task(id: loadTaskID) {
-            await loadSelected()
-            refreshPairCache(activeSeries)
-        }
-        // Recompute the pairwise scan only when the windowed series content changes,
-        // never on hover/animation/HR-tick re-renders that don't touch these inputs.
-        .onChangeCompat(of: correlationKey(activeSeries)) { _ in
-            refreshPairCache(activeSeries)
         }
     }
 
@@ -244,6 +320,7 @@ struct CompareView: View {
             return CompareSeries(
                 metric: metric,
                 color: Self.seriesPalette[idx % Self.seriesPalette.count],
+                slot: idx,
                 rows: rows
             )
         }
@@ -385,28 +462,32 @@ struct CompareView: View {
         }
     }
 
+    @ViewBuilder private var addItems: some View {
+        ForEach(MetricCatalog.categories, id: \.self) { category in
+            let metrics = MetricCatalog.inCategory(category)
+            if !metrics.isEmpty {
+                // Section title localized at the render site only; `category` stays the
+                // raw English identifier that `inCategory` filters on.
+                Section(MetricCatalog.categoryDisplayName(category)) {
+                    ForEach(metrics) { metric in
+                        let isOn = selected.contains(metric)
+                        Button {
+                            toggle(metric)
+                        } label: {
+                            Label(metric.title, systemImage: isOn ? "checkmark" : metric.icon)
+                        }
+                        .disabled(!isOn && selected.count >= maxSelection)
+                    }
+                }
+            }
+        }
+    }
+
     /// Grouped "add metric" menu, sectioned by catalog category. Disables already-
     /// picked metrics and the whole control once the cap is reached.
     private var addMenu: some View {
         Menu {
-            ForEach(MetricCatalog.categories, id: \.self) { category in
-                let metrics = MetricCatalog.inCategory(category)
-                if !metrics.isEmpty {
-                    // Section title localized at the render site only; `category` stays the
-                    // raw English identifier that `inCategory` filters on.
-                    Section(MetricCatalog.categoryDisplayName(category)) {
-                        ForEach(metrics) { metric in
-                            let isOn = selected.contains(metric)
-                            Button {
-                                toggle(metric)
-                            } label: {
-                                Label(metric.title, systemImage: isOn ? "checkmark" : metric.icon)
-                            }
-                            .disabled(!isOn && selected.count >= maxSelection)
-                        }
-                    }
-                }
-            }
+            addItems
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "plus.circle.fill")
@@ -502,7 +583,7 @@ struct CompareView: View {
 
     // MARK: - Pairwise correlations card
 
-    private struct PairResult: Identifiable {
+    struct PairResult: Identifiable {
         let id: String
         let a: CompareSeries
         let b: CompareSeries

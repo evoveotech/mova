@@ -254,6 +254,11 @@ enum ChargeBreakdownFormat {
 /// The same legacy R-R explanation on classic and Liquid Today.
 struct ChargeLegacyRRGapNote: View {
     var body: some View {
+        #if os(iOS)
+        InsightsNotice(title: ChargeBreakdownFormat.chargeLegacyRRGapTitle,
+                       text: ChargeBreakdownFormat.chargeLegacyRRGapDetail.replacingOccurrences(of: "MOVA", with: "Neo"),
+                       symbol: "waveform.path.ecg", hue: .charge)
+        #else
         MovaCard(padding: 14, tint: StrandPalette.chargeColor) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "waveform.path.ecg")
@@ -273,6 +278,7 @@ struct ChargeLegacyRRGapNote: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(ChargeBreakdownFormat.chargeLegacyRRGapAccessibility)
+        #endif
     }
 }
 
@@ -289,6 +295,11 @@ struct ConfidenceTierChip: View {
     private var hue: Color { ChargeBreakdownFormat.confidenceDotColor(confidence) }
 
     var body: some View {
+        #if os(iOS)
+        InsightsTag(IntelligenceWords.confidence(confidence))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibility)
+        #else
         HStack(spacing: 6) {
             Circle()
                 .fill(hue)
@@ -306,6 +317,7 @@ struct ConfidenceTierChip: View {
         .overlay(Capsule(style: .continuous).stroke(hue.opacity(0.32), lineWidth: 1))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibility)
+        #endif
     }
 
     private var accessibility: String {
@@ -349,6 +361,9 @@ struct ChargeBreakdownSection: View {
     }
 
     var body: some View {
+        #if os(iOS)
+        IntelligenceBreakdown(drivers: drivers, confidence: confidence, skinTempRel: skinTempRel)
+        #else
         VStack(alignment: .leading, spacing: MovaMetrics.cardInnerSpacing) {
             Divider().overlay(StrandPalette.hairline)
             HStack(alignment: .firstTextBaseline) {
@@ -373,6 +388,7 @@ struct ChargeBreakdownSection: View {
                     .padding(.top, MovaMetrics.space1)
             }
         }
+        #endif
     }
 }
 

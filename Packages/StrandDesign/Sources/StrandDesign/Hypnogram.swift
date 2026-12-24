@@ -226,6 +226,78 @@ public struct Hypnogram: View {
     }
 
     public var body: some View {
+        if NeoDesign.enabled { neoBody } else { classicBody }
+    }
+    @ViewBuilder private var neoBody: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+            GeometryReader { geo in
+                Canvas { ctx, size in drawStages(&ctx, size) }
+                    .contentShape(Rectangle())
+                    .gesture(SpatialTapGesture().onEnded { tap in
+                        let next = intervalIndex(atX: tap.location.x, in: geo.size)
+                        hoverIndex = next == hoverIndex ? nil : next
+                    }, including: showsHover ? .all : .none)
+                    .simultaneousGesture(DragGesture(minimumDistance: 14).onChanged { drag in
+                        guard abs(drag.translation.width) > abs(drag.translation.height) else { return }
+                        hoverIndex = intervalIndex(atX: drag.location.x, in: geo.size)
+                    }.onEnded { _ in hoverIndex = nil }, including: showsHover ? .all : .none)
+            }
+            .frame(height: height)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(axSummary))
+            if showsTimeAxis, nightStart != nil {
+                HStack(spacing: 0) {
+                    Text(timeLabel(origin)).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(timeLabel(origin + span / 2)).frame(maxWidth: .infinity, alignment: .center)
+                    Text(timeLabel(origin + span)).frame(maxWidth: .infinity, alignment: .trailing)
+                }
+                .font(NeoStyle.label)
+                .foregroundStyle(StrandPalette.textSecondary)
+                .accessibilityHidden(true)
+            }
+            if showsStageAxis {
+                NeoKey(stagesTopToBottom.reversed().map { .init($0.label, stageColor($0)) })
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private static func share(_ stage: SleepStage) -> CGFloat {
+        switch stage {
+        case .awake: return NeoHills.Stage.awake.share
+        case .rem:   return NeoHills.Stage.rem.share
+        case .light: return NeoHills.Stage.light.share
+        case .deep:  return NeoHills.Stage.deep.share
+        }
+    }
+
+    private func drawStages(_ ctx: inout GraphicsContext, _ size: CGSize) {
+        let ribbon = !filled && stagePalette != .mova
+        for (i, interval) in intervals.enumerated() {
+            let left = CGFloat((interval.start - origin) / span) * size.width
+            let wide = max(2, CGFloat(interval.duration / span) * size.width)
+            let top = size.height * (1 - Self.share(interval.stage)), round = min(wide / 2, 14)
+            let shape: Path
+            if ribbon {
+                let y = rowY(interval.stage.bandRank, in: size.height)
+                shape = Path(roundedRect: CGRect(x: left, y: y - 12, width: wide, height: 24), cornerRadius: min(wide / 2, 12))
+            } else {
+                shape = Path(roundedRect: CGRect(x: left, y: top, width: wide, height: size.height - top),
+                             cornerRadii: RectangleCornerRadii(topLeading: round, topTrailing: round), style: .continuous)
+            }
+            let receded = highlightedStage.map { $0 != interval.stage } ?? (hoverIndex.map { $0 != i } ?? false)
+            ctx.fill(shape, with: .color(stageColor(interval.stage).opacity(receded ? 0.35 : 1)))
+        }
+        guard let picked = hoverIndex, intervals.indices.contains(picked) else { return }
+        let one = intervals[picked], minutes = Int((one.duration / 60).rounded())
+        let words = ctx.resolve(Text("\(one.stage.label)  \(timeLabel(one.start)) – \(timeLabel(one.end)) · \(minutes)m")
+            .font(.system(size: 13, weight: .bold)).foregroundColor(StrandPalette.surfaceRaised))
+        let w = words.measure(in: size).width + 20
+        let middle = CGFloat((midTime(one) - origin) / span) * size.width, x = min(size.width - w, max(0, middle - w / 2))
+        ctx.fill(Path(roundedRect: CGRect(x: x, y: 0, width: w, height: 26), cornerRadius: 13), with: .color(StrandPalette.textPrimary))
+        ctx.draw(words, at: CGPoint(x: x + w / 2, y: 13))
+    }
+    @ViewBuilder private var classicBody: some View {
         HStack(alignment: .top, spacing: 12) {
             if showsStageAxis { axis }
             VStack(spacing: 6) {

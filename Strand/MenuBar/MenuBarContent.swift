@@ -153,7 +153,7 @@ public struct MenuBarContent: View {
     private var header: some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("MOVA")
+                Text(verbatim: "Neo")
                     .font(StrandFont.headline)
                     .foregroundStyle(StrandPalette.textPrimary)
                 Text("YOUR DATA · OUR CLOUD · YOUR CHOICE")

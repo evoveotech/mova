@@ -23,6 +23,11 @@ struct LiftSessionBar: View {
         // `LiftSessionController.presentation`, the same resolution the Lock Screen renders, so the two
         // cannot word the session differently. Resolved once per render; all three lines read it.
         if let engine = session.engine, let shown = session.presentation(system: unitSystem) {
+            #if os(iOS)
+            LiftMiniBar(exercise: shown.exercise, status: shown.detail.map { "\(shown.status), \($0)" } ?? shown.status,
+                        next: shown.next, resting: isResting(engine),
+                        open: { session.isPresented = true }, advance: { session.advance() }) { bigClock(engine) }
+            #else
             Button {
                 session.isPresented = true
             } label: {
@@ -94,9 +99,16 @@ struct LiftSessionBar: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Open the running session")
+            #endif
         }
     }
 
+    #if os(iOS)
+    private func isResting(_ engine: LiftSessionEngine) -> Bool {
+        if case .resting = engine.stage { return true }
+        return false
+    }
+    #else
     private func tint(_ engine: LiftSessionEngine) -> Color {
         switch engine.stage {
         case .working:  return StrandPalette.statusPositive
@@ -104,6 +116,8 @@ struct LiftSessionBar: View {
         default:        return StrandPalette.effortColor
         }
     }
+
+    #endif
 
     /// Rest counts DOWN (that is the number you act on); everything else counts up. Written as the Lock
     /// Screen writes the same clock — "0:45", "0:00", "1:05:00" — through MOVA's one running-clock format.

@@ -42,6 +42,12 @@ struct WorkoutSelectionScreen: View {
     @State private var query = ""
     @FocusState private var searchFocused: Bool
 
+    #if os(iOS)
+    private static let cardSpacing = MovaMetrics.rowSpacing
+    #else
+    private static let cardSpacing = MovaMetrics.space4
+    #endif
+
     private var trimmedQuery: String { query.trimmingCharacters(in: .whitespaces) }
     private var filtered: [WorkoutCatalog.Sport] { WorkoutCatalog.matching(query) }
     private var recentSports: [WorkoutCatalog.Sport] {
@@ -54,8 +60,12 @@ struct WorkoutSelectionScreen: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: MovaMetrics.space5) {
                     headerCopy
+                    #if os(iOS)
+                    WorkoutFindField(text: $query, prompt: "Search workouts").focused($searchFocused)
+                    #else
                     WorkoutSearchField(query: $query, isFocused: $searchFocused)
                         .padding(.top, MovaMetrics.space1)
+                    #endif
 
                     if showRecent {
                         recentSection
@@ -65,7 +75,7 @@ struct WorkoutSelectionScreen: View {
                         emptyResults
                             .padding(.top, MovaMetrics.space8)
                     } else {
-                        LazyVStack(spacing: MovaMetrics.space4) {
+                        LazyVStack(spacing: Self.cardSpacing) {
                             ForEach(filtered) { sport in
                                 WorkoutSelectionCard(sport: sport, actionVerb: actionVerb) {
                                     select(sport.name)
@@ -89,6 +99,10 @@ struct WorkoutSelectionScreen: View {
             .navigationBarTitleDisplayModeCompat()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailingCompat) {
+                    #if os(iOS)
+                    if NeoDesign.enabled {
+                    NeoIconButton(symbol: "xmark", label: "Close") { dismiss() }
+                    } else {
                     Button { dismiss() } label: {
                         Image(systemName: "xmark")
                             .font(.system(size: 15, weight: .semibold))
@@ -98,6 +112,18 @@ struct WorkoutSelectionScreen: View {
                     }
                     .nativeLiquidGlassWorkoutSelectionControl()
                     .accessibilityLabel(Text("Close"))
+                    }
+                    #else
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(StrandPalette.textPrimary)
+                            .frame(width: 34, height: 34)
+                            .contentShape(Circle())
+                    }
+                    .nativeLiquidGlassWorkoutSelectionControl()
+                    .accessibilityLabel(Text("Close"))
+                    #endif
                 }
             }
         }
@@ -106,7 +132,33 @@ struct WorkoutSelectionScreen: View {
         #endif
     }
 
-    private var headerCopy: some View {
+    #if os(iOS)
+    private var neoHeaderCopy: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            LiveScene(mood: .train, height: 170)
+            VStack(alignment: .leading, spacing: MovaMetrics.space1) {
+                Text(heading).font(NeoStyle.headline).foregroundStyle(StrandPalette.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                Text(explainer).font(NeoStyle.body).foregroundStyle(StrandPalette.textSecondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(NeoStyle.blockPadding)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(NeoHue.plain.pale)
+        .clipShape(RoundedRectangle(cornerRadius: NeoStyle.heroRadius, style: .continuous))
+    }
+    #endif
+
+    @ViewBuilder private var headerCopy: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoHeaderCopy } else { classicHeaderCopy }
+        #else
+        classicHeaderCopy
+        #endif
+    }
+
+    private var classicHeaderCopy: some View {
         VStack(alignment: .leading, spacing: MovaMetrics.space2) {
             Text(heading)
                 .font(StrandFont.rounded(34, weight: .bold))
@@ -123,9 +175,19 @@ struct WorkoutSelectionScreen: View {
 
     private var recentSection: some View {
         VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            #if os(iOS)
+            if NeoDesign.enabled {
+            NeoSectionTitle("Recent")
+            } else {
             Text("Recent")
                 .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
                 .foregroundStyle(StrandPalette.textSecondary)
+            }
+            #else
+            Text("Recent")
+                .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
+                .foregroundStyle(StrandPalette.textSecondary)
+            #endif
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: MovaMetrics.space2) {
                     ForEach(recentSports) { sport in
@@ -138,9 +200,19 @@ struct WorkoutSelectionScreen: View {
 
     private var emptyResults: some View {
         VStack(spacing: MovaMetrics.space3) {
+            #if os(iOS)
+            if NeoDesign.enabled {
+            NeoEmptyMark()
+            } else {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 28, weight: .semibold))
                 .foregroundStyle(StrandPalette.textTertiary)
+            }
+            #else
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundStyle(StrandPalette.textTertiary)
+            #endif
             Text("No workouts found")
                 .font(StrandFont.headline)
                 .foregroundStyle(StrandPalette.textPrimary)
@@ -182,7 +254,33 @@ struct RecentWorkoutChip: View {
 
     private var accent: Color { StrandPalette.effortColor }
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled {
+            let hue = WorkoutLook.hue(sport.name)
+            Button(action: onTap) {
+                HStack(spacing: MovaMetrics.space2) {
+                    Image(systemName: sportSymbol(sport.name)).foregroundStyle(hue.strong)
+                    Text(sport.name).foregroundStyle(StrandPalette.textPrimary).lineLimit(1)
+                }
+                .font(NeoStyle.name)
+                .padding(.horizontal, MovaMetrics.space4)
+                .frame(minHeight: 48)
+                .background(hue.pale, in: Capsule())
+                .contentShape(Capsule())
+            }
+            .buttonStyle(LiquidPressStyle())
+            .accessibilityLabel(Text("\(sport.name) workout"))
+            .accessibilityHint(Text("Double tap to start"))
+        } else {
+            classicBody
+        }
+        #else
+        classicBody
+        #endif
+    }
+
+    private var classicBody: some View {
         Button(action: onTap) {
             HStack(spacing: MovaMetrics.space2) {
                 WorkoutTypeIcon(workoutType: sport.name, size: 18, weight: .semibold, color: accent)
@@ -216,6 +314,23 @@ struct WorkoutSelectionCard: View {
 
     var body: some View {
         Button(action: onSelect) {
+            #if os(iOS)
+            if NeoDesign.enabled {
+            HStack(spacing: MovaMetrics.space3) {
+                NeoSpot(sportSymbol(sport.name), hue: WorkoutLook.hue(sport.name), size: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(sport.name).font(NeoStyle.cardTitle).foregroundStyle(StrandPalette.textPrimary)
+                        .multilineTextAlignment(.leading)
+                    if !meta.isEmpty { WorkoutActivityMetadataView(items: meta) }
+                }
+                Spacer(minLength: MovaMetrics.space2)
+                Text(actionVerb).font(NeoStyle.button).foregroundStyle(StrandPalette.textPrimary)
+                    .padding(.horizontal, MovaMetrics.space4)
+                    .frame(minHeight: NeoStyle.minHitTarget)
+                    .background(NeoStyle.trackOnHue, in: Capsule())
+            }
+            .neoBlock(WorkoutLook.hue(sport.name), radius: NeoStyle.cardRadius, padding: 14)
+            } else {
             HStack(alignment: .center, spacing: MovaMetrics.space4) {
                 WorkoutTypeIcon(workoutType: sport.name, size: 42, weight: .medium, color: accent)
                     .frame(width: 52, height: 52)
@@ -247,6 +362,40 @@ struct WorkoutSelectionCard: View {
                 MovaPanelSurface(tint: accent, cornerRadius: 28, elevated: true)
             }
             .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            }
+            #else
+            HStack(alignment: .center, spacing: MovaMetrics.space4) {
+                WorkoutTypeIcon(workoutType: sport.name, size: 42, weight: .medium, color: accent)
+                    .frame(width: 52, height: 52)
+                    .background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+
+                VStack(alignment: .leading, spacing: MovaMetrics.space1) {
+                    Text(WorkoutSource.displaySport(sport.name))
+                        .font(StrandFont.title2)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !meta.isEmpty {
+                        WorkoutActivityMetadataView(items: meta)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Image(systemName: "play.fill")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(StrandPalette.goldDeepText)
+                    .frame(width: 52, height: 52)
+                    .background(Circle().fill(StrandPalette.accent))
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, MovaMetrics.space5)
+            .padding(.vertical, MovaMetrics.space5)
+            .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading)
+            .background {
+                MovaPanelSurface(tint: accent, cornerRadius: 28, elevated: true)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            #endif
         }
         .buttonStyle(LiquidPressStyle())
         .accessibilityElement(children: .ignore)

@@ -21,6 +21,10 @@ struct SleepDebtLedgerCard: View {
 
     var body: some View {
         let ledger = model.sleepDebtLedger
+        #if os(iOS)
+        SleepDebtBlock(ledger: ledger, headline: debtHeadline(forMagnitudeMin: ledger.magnitudeMin, ledger: ledger),
+                       sentence: debtRead(ledger), balance: debtSigned(ledger.balanceMin))
+        #else
         VStack(alignment: .leading, spacing: MovaMetrics.gap) {
             SectionHeader("Sleep-debt ledger", overline: "Last 14 nights")
             MovaCard(tint: StrandPalette.restColor) {
@@ -65,6 +69,7 @@ struct SleepDebtLedgerCard: View {
                 }
             }
         }
+        #endif
     }
 
     /// The diverging per-night delta strip: each night a bar from the centre line — up

@@ -65,13 +65,30 @@ struct LiftSessionEditSheet: View {
     }
 
     var body: some View {
-        ScreenScaffold(title: "Edit sets",
-                       subtitle: "Fix numbers, or add and remove sets. Sets left at 0 reps stay out of the figures, and only this session changes — not the program.") {
-            VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
-                sessionRpeCard
-                ForEach(exercises.indices, id: \.self) { exerciseCard($0) }
-                footer
+        Group {
+            #if os(iOS)
+            if NeoDesign.enabled {
+            neoPage
+            } else {
+            ScreenScaffold(title: "Edit sets",
+                           subtitle: "Fix numbers, or add and remove sets. Sets left at 0 reps stay out of the figures, and only this session changes — not the program.") {
+                VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
+                    sessionRpeCard
+                    ForEach(exercises.indices, id: \.self) { exerciseCard($0) }
+                    footer
+                }
             }
+            }
+            #else
+            ScreenScaffold(title: "Edit sets",
+                           subtitle: "Fix numbers, or add and remove sets. Sets left at 0 reps stay out of the figures, and only this session changes — not the program.") {
+                VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
+                    sessionRpeCard
+                    ForEach(exercises.indices, id: \.self) { exerciseCard($0) }
+                    footer
+                }
+            }
+            #endif
         }
         #if os(iOS)
         .presentationDragIndicator(.visible)
@@ -90,6 +107,57 @@ struct LiftSessionEditSheet: View {
         }
         .onAppear(perform: fill)
     }
+
+    #if os(iOS)
+    // MARK: - iPhone page
+
+    private var neoPage: some View {
+        LiftPage(title: Text("Edit sets"),
+                 subtitle: Text("Fix numbers, or add and remove sets. Sets left at 0 reps stay out of the figures, and only this session changes, not the program.")) {
+            LiftEffortPicker(text: rpeBinding) {
+                TextField(Self.empty, text: rpeBinding).focused($focused, equals: .sessionRpe)
+            }
+            .neoBlock(.effort, radius: NeoStyle.heroRadius)
+
+            ForEach(exercises.indices, id: \.self) { index in
+                let group = exercises[index]
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(group.name).font(NeoStyle.factNumber).foregroundStyle(StrandPalette.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    LiftSetHeads(weight: weightHeading, ticks: false)
+                    ForEach(Array(group.entries.enumerated()), id: \.element.id) { position, entry in
+                        LiftSetLine(number: position + 1, warmup: entry.form.isWarmup, tone: .done,
+                                    onNumber: { update(index, entry.id) { $0.form.isWarmup.toggle() } }) {
+                            cell(weightHeading, unitSystem == .imperial ? String(localized: "Lb") : String(localized: "Kg"),
+                                 position, .weight(entry.id), binding(index, entry.id, \.weight))
+                            cell("Reps", String(localized: "Reps"), position, .reps(entry.id), binding(index, entry.id, \.reps))
+                            cell("RPE", String(localized: "RPE"), position, .rpe(entry.id), binding(index, entry.id, \.rpe))
+                        } mark: { EmptyView() }
+                    }
+                    LiftSetCount(exercise: group.name,
+                                 canAdd: group.entries.count < LiftSessionEngine.maxSetsPerExercise,
+                                 canRemove: group.entries.count > 1,
+                                 add: { addSet(index) }, remove: { removeSet(index) })
+                }
+                .neoBlock()
+            }
+            LiftFormButtons(action: "Save changes", enabled: !saving && hasChanges,
+                            cancel: { dismiss() }, perform: { Task { await save() } })
+        }
+    }
+
+    private var rpeBinding: Binding<String> {
+        Binding(get: { sessionRpeText },
+                set: { sessionRpeText = $0.replacingOccurrences(of: ",", with: ".") })
+    }
+
+    private func cell(_ heading: LocalizedStringKey, _ name: String, _ position: Int, _ target: Field,
+                      _ text: Binding<String>) -> some View {
+        LiftNumberCell(heading: heading, spoken: String(localized: "\(name), set \(position + 1)"), ghost: Self.empty,
+                       text: text, focus: $focused, field: target, tone: .done)
+    }
+    #endif
+
 
     private var sessionRpeCard: some View {
         MovaCard {
@@ -114,7 +182,7 @@ struct LiftSessionEditSheet: View {
                         .frame(width: LiftSessionView.setColumnWidth, alignment: .center)
                     Text(weightHeading).strandOverline().frame(maxWidth: .infinity, alignment: .leading)
                     Text("Reps").strandOverline().frame(maxWidth: .infinity, alignment: .leading)
-                    Text("RPE").strandOverline().frame(maxWidth: .infinity, alignment: .leading)
+                    Text(String(localized: "RPE").labelCased).strandOverline().frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -194,6 +262,7 @@ struct LiftSessionEditSheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+
     /// A typed comma becomes a point, as on the session sheet: iOS labels the decimal key from the
     /// device's region, and the field reads back in the notation the app displays.
     private func binding(_ exercise: Int, _ id: String,
@@ -266,6 +335,7 @@ struct LiftSessionEditSheet: View {
                 .opacity(saving || !hasChanges ? MovaButtonMetrics.disabledOpacity : 1)
         }
     }
+
 
     private func fill() {
         guard exercises.isEmpty else { return }

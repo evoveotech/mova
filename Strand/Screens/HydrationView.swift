@@ -47,6 +47,100 @@ struct HydrationView: View {
     private var percent: Int { min(100, Int((fraction * 100).rounded(.towardZero))) }
 
     var body: some View {
+        page
+        .task(id: reloadTick) { await reload() }
+        // #798 - edit a logged drink's amount.
+        .sheet(item: $editingEntry) { entry in
+            HydrationAmountSheet(title: "Edit drink", initialML: entry.amountMl) { newML in
+                editingEntry = nil
+                Task { await updateEntry(entry, to: newML) }
+            } onCancel: { editingEntry = nil }
+        }
+        // #798 - set the custom container size.
+        .sheet(isPresented: $showCustomSizeSheet) {
+            HydrationAmountSheet(title: "Custom size", initialML: customSizeML) { newML in
+                customSizeML = newML
+                showCustomSizeSheet = false
+            } onCancel: { showCustomSizeSheet = false }
+        }
+    }
+
+    @ViewBuilder private var page: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoPage } else { classicPage }
+        #else
+        classicPage
+        #endif
+    }
+
+    #if os(iOS)
+    // MARK: - iPhone page
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var neoPage: some View {
+        ScreenScaffold(title: "Hydration", onRefresh: { await reload() }) {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                HydrationTank(level: heroFraction, totalML: totalML, goalML: goalML, percent: percent)
+                    .onChange(of: fraction) { _, _ in raiseWater() }
+                    .onAppear { raiseWater() }
+                if totalML <= 0 {
+                    BreatheNote("No drinks logged yet. Tap Sip, Cup or Bottle to start.", font: NeoStyle.body)
+                }
+
+                NeoSectionTitle("Log a drink")
+                BreatheRow {
+                    HydrationVessel(name: "Sip", ml: HydrationGoal.sipML) { log(HydrationGoal.sipML) }
+                    HydrationVessel(name: "Cup", ml: HydrationGoal.cupML) { log(HydrationGoal.cupML) }
+                    HydrationVessel(name: "Bottle", ml: HydrationGoal.bottleML) { log(HydrationGoal.bottleML) }
+                }
+                HStack(spacing: 10) {
+                    Button("Custom \(customSizeML) ml") { log(customSizeML) }
+                        .buttonStyle(BreatheWideStyle())
+                        .accessibilityLabel("Log custom \(customSizeML) millilitres")
+                    NeoIconButton(symbol: "pencil", label: "Set custom container size") { showCustomSizeSheet = true }
+                }
+
+                // Apple Health's water shows here even with nothing logged, so the total is always explained.
+                if !entries.isEmpty || importedML > 0 { drinks }
+
+                NeoSectionTitle("Last 7 days", note: String(localized: "Litres"))
+                if history.isEmpty {
+                    BreatheNote("No history yet.", font: NeoStyle.body)
+                } else {
+                    HydrationWeek(days: history, goalML: goalML, initial: weekdayInitial)
+                }
+                BreatheNote("A simple goal that adjusts to your effort. General wellness guidance, not medical advice.")
+                BreatheNote("Your fluid intake today, on \(Platform.deviceNounPhrase) only.")
+            }
+        }
+    }
+
+    @ViewBuilder private var drinks: some View {
+        if entries.isEmpty {
+            NeoSectionTitle("Today's drinks")
+        } else {
+            NeoSectionTitle("Today's drinks", note: String(localized: "Tap one to edit"))
+        }
+        VStack(spacing: 0) {
+            let most = max(HydrationGoal.bottleML, entries.map(\.amountMl).max() ?? 0)
+            ForEach(entries) { entry in
+                HydrationRow(time: Self.entryTimeFmt.string(from: entry.loggedAt), ml: entry.amountMl, most: most,
+                             edit: { editingEntry = entry },
+                             delete: { Task { await deleteEntry(entry) } })
+            }
+            if importedML > 0 { HydrationHealthRow(ml: Int(importedML.rounded())) }
+        }
+        .neoBlock()
+    }
+
+    private func log(_ ml: Int) { Task { await add(ml: ml) } }
+
+    private func raiseWater() {
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.9)) { heroFraction = fraction }
+    }
+    #endif
+    private var classicPage: some View {
         ScreenScaffold(title: "Hydration",
                        subtitle: "Your fluid intake today, on \(Platform.deviceNounPhrase) only.",
                        onRefresh: { await reload() },
@@ -72,21 +166,6 @@ struct HydrationView: View {
             .onAppear {
                 withAnimation(.easeOut(duration: 0.9)) { heroFraction = fraction }
             }
-        }
-        .task(id: reloadTick) { await reload() }
-        // #798 - edit a logged drink's amount.
-        .sheet(item: $editingEntry) { entry in
-            HydrationAmountSheet(title: "Edit drink", initialML: entry.amountMl) { newML in
-                editingEntry = nil
-                Task { await updateEntry(entry, to: newML) }
-            } onCancel: { editingEntry = nil }
-        }
-        // #798 - set the custom container size.
-        .sheet(isPresented: $showCustomSizeSheet) {
-            HydrationAmountSheet(title: "Custom size", initialML: customSizeML) { newML in
-                customSizeML = newML
-                showCustomSizeSheet = false
-            } onCancel: { showCustomSizeSheet = false }
         }
     }
 
@@ -274,10 +353,6 @@ struct HydrationView: View {
         }
     }
 
-    /// #1821: routed through AppClock so the Clock format setting reaches this label. Was a `static
-    /// let`, which would have frozen the reader's choice at first use until the app relaunched.
-    private static var entryTimeFmt: DateFormatter { AppClock.hourMinuteFormatter() }
-
     // MARK: - 7-day mini history (flat bars, today on the right)
 
     private var historySection: some View {
@@ -363,6 +438,10 @@ struct HydrationView: View {
 
     // MARK: - Data
 
+    /// #1821: routed through AppClock so the Clock format setting reaches this label. Was a `static
+    /// let`, which would have frozen the reader's choice at first use until the app relaunched.
+    private static var entryTimeFmt: DateFormatter { AppClock.hourMinuteFormatter() }
+
     /// The single-letter weekday for a yyyy-MM-dd key (M T W T F S S), or "·" when unparseable. Mirrors
     /// the Android `weekdayInitial` (EEE → first letter, US locale).
     // #perf: fixed-locale formatters, hoisted to static so the history-bar ForEach doesn't allocate two
@@ -443,7 +522,20 @@ private struct HydrationAmountSheet: View {
 
     static func clamp(_ value: Int) -> Int { min(maxML, max(minML, value)) }
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled {
+            HydrationAmount(title: title, ml: $ml, range: Self.minML...Self.maxML, step: Self.stepML,
+                            cancel: onCancel, save: { onSave(Self.clamp(ml)) })
+        } else {
+            classicBody
+        }
+        #else
+        classicBody
+        #endif
+    }
+
+    private var classicBody: some View {
         VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
             Text(title)
                 .font(StrandFont.title2)
@@ -473,11 +565,5 @@ private struct HydrationAmountSheet: View {
         .padding(MovaMetrics.space5)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(StrandPalette.surfaceBase.ignoresSafeArea())
-        // iOS-only sheet sizing - macOS sheets are free-floating windows and reject detents (see the
-        // shared `movaSheetPresentation` note); the call site stays cross-platform via this guard.
-        #if os(iOS)
-        .presentationDetents([.height(300)])
-        .presentationDragIndicator(.visible)
-        #endif
     }
 }

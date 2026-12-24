@@ -217,6 +217,8 @@ struct LiquidSky: View {
 /// charts/cards below sit on the dark canvas — the redesign's "the options change, not the page"
 /// feel. Non-interactive + accessibility-hidden (pure decoration).
 ///
+/// On iPhone the page is the flat canvas until the wearer switches the day-cycle background on.
+///
 /// Honours the SAME two Appearance gates as Today and the metric-detail screens, so every scaffold
 /// that passes this reads them for free (Trends / Sleep / More / the hub screens previously ignored
 /// both — the sky stayed a fixed band there while Today filled the viewport):
@@ -230,7 +232,11 @@ struct LiquidSky: View {
 /// `fullBleedBackground` pairing.
 struct LiquidScaffoldSky: View {
     var height: CGFloat = 240
+    #if os(iOS)
+    @AppStorage(SceneBackgroundPrefs.enabledKey) private var showDayCycleBackground = false
+    #else
     @AppStorage(SceneBackgroundPrefs.enabledKey) private var showDayCycleBackground = true
+    #endif
     @AppStorage(SkyBehindCardsPrefs.enabledKey) private var skyBehindCards = true
     // The custom-background store (#custom-background). A custom image OVERRIDES the sky and always fills
     // the viewport, so every scaffold that passes `liquidScaffoldSky()` reads the SAME cached image and

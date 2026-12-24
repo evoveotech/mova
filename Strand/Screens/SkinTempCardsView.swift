@@ -53,6 +53,18 @@ private struct PrivacyNote: View {
     }
 }
 
+#if os(iOS)
+/// The awareness-only line and the privacy promise, together wherever a cycle estimate is shown.
+private struct CycleSmallPrint: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space1) {
+            HealthWords(String(localized: "For awareness only. Not a medical device, not contraception, not a substitute for professional care."))
+            HealthWords(skinTempPrivacyLine)
+        }
+    }
+}
+#endif
+
 // MARK: - 1. Cycle awareness card (OPT-IN)
 
 /// Cycle phase awareness from the nightly skin-temperature shift, corroborated by the luteal
@@ -78,54 +90,73 @@ struct CycleAwarenessCard: View {
     private var hue: Color { StrandPalette.restColor }
 
     var body: some View {
-        MovaCard(tint: hue) {
-            VStack(alignment: .leading, spacing: MovaMetrics.gap) {
-                header
+        #if os(iOS)
+        if NeoDesign.enabled { neo } else { classic }
+        #else
+        classic
+        #endif
+    }
 
-                // The headline phase line + cycle-day range.
-                phaseHeadline
-
-                if !curve.isEmpty, curve.count > 1 {
-                    Sparkline(values: curve,
-                              gradient: Gradient(colors: [hue.opacity(0.4), StrandPalette.restBright]),
-                              showsHover: false)
-                        .frame(height: 30)
-                        .accessibilityHidden(true)
+    #if os(iOS)
+    private var neo: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HealthEnds {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Cycle awareness").font(NeoStyle.name)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("From your nightly temperature").font(NeoStyle.caption)
+                        .foregroundStyle(StrandPalette.textSecondary)
                 }
-
-                // Honest one-line status / next-period window.
-                Text(statusLine)
-                    .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                if let window = result.nextPeriodWindow {
-                    nextPeriodRow(window)
-                }
-
-                actions
-
-                Divider().overlay(StrandPalette.hairline)
-
-                // The standing awareness-only legal line (verbatim from the engine) + privacy promise.
-                Text(String(localized: "For awareness only. Not a medical device, not contraception, not a substitute for professional care."))
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-                PrivacyNote()
-
-                // In-place off control (#801): the toggle is now symmetric, it can be turned off
-                // right where it was turned on, not only from Automations. A quiet ghost button so it
-                // sits below the awareness/privacy lines without competing with the primary actions.
-                if let onTurnOff {
-                    Button("Turn off cycle awareness", action: onTurnOff)
-                        .buttonStyle(.movaGhost)
-                        .accessibilityHint("Stops reading a cycle phase from your nightly temperature. You can turn it back on here any time.")
+            } trailing: {
+                HealthTag(confidenceName)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(phaseTitle).font(NeoStyle.tileNumber).fixedSize(horizontal: false, vertical: true)
+                if let lo = result.cycleDayLow, let hi = result.cycleDayHigh {
+                    Text(lo == hi ? "About day \(lo)" : "About day \(lo) to \(hi)").font(NeoStyle.name)
                 }
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(accessibilityHeadline)
+            if curve.count > 1 { NeoMiniBars(curve.map { Optional($0) }, hue: .heart) }
+            HealthWords(healthText(statusLine), font: NeoStyle.body)
+            if let window = result.nextPeriodWindow {
+                HealthWords(String(localized: "A period is likely between \(prettyDay(window.earliestDay)) and \(prettyDay(window.latestDay)) (a window, not a fixed date)."),
+                            font: NeoStyle.body)
+            }
+            SettingsButtons {
+                if let onLogPeriod {
+                    Button("Log period start", action: onLogPeriod).buttonStyle(SettingsButtonStyle())
+                        .accessibilityHint("Optional. Stored only on this device.")
+                }
+                if let onOpenDetail {
+                    Button("View detail", action: onOpenDetail).buttonStyle(SettingsButtonStyle(tone: .white))
+                }
+            }
+            if let onTurnOff {
+                Button(action: onTurnOff) {
+                    Text("Turn off cycle awareness").font(NeoStyle.name)
+                        .frame(maxWidth: .infinity, minHeight: NeoStyle.minHitTarget, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(SettingsPressStyle())
+                .accessibilityHint("Stops reading a cycle phase from your nightly temperature. You can turn it back on here any time.")
+            }
+            CycleSmallPrint()
         }
+        .foregroundStyle(StrandPalette.textPrimary)
+        .neoBlock(.heart)
         .accessibilityElement(children: .contain)
     }
+
+    private var confidenceName: String {
+        switch result.confidence {
+        case .learning: return String(localized: "Learning")
+        case .building: return String(localized: "Building")
+        case .solid:    return String(localized: "Solid")
+        }
+    }
+    #endif
 
     // MARK: pieces
 
@@ -234,6 +265,56 @@ struct CycleAwarenessCard: View {
         }
         return String(localized: "Cycle phase: \(phaseTitle).")
     }
+    private var classic: some View {
+        MovaCard(tint: hue) {
+            VStack(alignment: .leading, spacing: MovaMetrics.gap) {
+                header
+
+                // The headline phase line + cycle-day range.
+                phaseHeadline
+
+                if !curve.isEmpty, curve.count > 1 {
+                    Sparkline(values: curve,
+                              gradient: Gradient(colors: [hue.opacity(0.4), StrandPalette.restBright]),
+                              showsHover: false)
+                        .frame(height: 30)
+                        .accessibilityHidden(true)
+                }
+
+                // Honest one-line status / next-period window.
+                Text(statusLine)
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if let window = result.nextPeriodWindow {
+                    nextPeriodRow(window)
+                }
+
+                actions
+
+                Divider().overlay(StrandPalette.hairline)
+
+                // The standing awareness-only legal line (verbatim from the engine) + privacy promise.
+                Text(String(localized: "For awareness only. Not a medical device, not contraception, not a substitute for professional care."))
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                PrivacyNote()
+
+                // In-place off control (#801): the toggle is now symmetric, it can be turned off
+                // right where it was turned on, not only from Automations. A quiet ghost button so it
+                // sits below the awareness/privacy lines without competing with the primary actions.
+                if let onTurnOff {
+                    Button("Turn off cycle awareness", action: onTurnOff)
+                        .buttonStyle(.movaGhost)
+                        .accessibilityHint("Stops reading a cycle phase from your nightly temperature. You can turn it back on here any time.")
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
 }
 
 // MARK: - Cycle awareness opt-in (empty / disabled states)
@@ -245,6 +326,31 @@ struct CycleAwarenessOptInCard: View {
     var onEnable: () -> Void
 
     var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neo } else { classic }
+        #else
+        classic
+        #endif
+    }
+
+    #if os(iOS)
+    private var neo: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: MovaMetrics.space3) {
+                NeoSpot("drop.degreesign", hue: .heart, size: 44)
+                Text("Cycle awareness").font(NeoStyle.cardTitle).foregroundStyle(StrandPalette.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            HealthWords(settingsText("MOVA can read a coarse menstrual-cycle phase from your nightly skin temperature, entirely on your device. It is awareness only: not contraception, not a fertility predictor, not a medical service."),
+                        font: NeoStyle.body)
+            HealthWords(skinTempPrivacyLine)
+            Button("Turn on cycle awareness", action: onEnable).buttonStyle(SettingsButtonStyle())
+        }
+        .neoBlock(.heart)
+        .accessibilityElement(children: .contain)
+    }
+    #endif
+    private var classic: some View {
         MovaCard(tint: StrandPalette.restColor) {
             VStack(alignment: .leading, spacing: MovaMetrics.gap) {
                 HStack(spacing: 8) {
@@ -269,6 +375,7 @@ struct CycleAwarenessOptInCard: View {
         }
         .accessibilityElement(children: .contain)
     }
+
 }
 
 // MARK: - Menstrual cycle Home card
@@ -296,83 +403,11 @@ struct MenstrualCycleHomeCard: View {
     var body: some View {
         Group {
             if shouldShow {
-                MovaCard(tint: StrandPalette.restColor) {
-                    VStack(alignment: .leading, spacing: MovaMetrics.gap) {
-                        HStack(spacing: MovaMetrics.space2) {
-                            Image(systemName: "drop.degreesign")
-                                .font(.system(size: 16, weight: .semibold))
-                                .foregroundStyle(StrandPalette.restColor)
-                                .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Menstrual Cycle")
-                                    .font(StrandFont.headline)
-                                    .foregroundStyle(StrandPalette.textPrimary)
-                                Text("Private, on-device tracking")
-                                    .font(StrandFont.footnote)
-                                    .foregroundStyle(StrandPalette.textTertiary)
-                            }
-                            Spacer()
-                        }
-
-                        if cycleEnabled {
-                            HStack(alignment: .firstTextBaseline) {
-                                Text(model.cyclePhase.map { phaseTitle($0.phase) }
-                                     ?? String(localized: "Learning your pattern"))
-                                    .font(StrandFont.title2)
-                                    .foregroundStyle(StrandPalette.textPrimary)
-                                Spacer()
-                                if let result = model.cyclePhase,
-                                   let lo = result.cycleDayLow,
-                                   let hi = result.cycleDayHigh {
-                                    // Return `Text` from each branch so the literal is a LocalizedStringKey
-                                    // (`~day %lld` / `~day %lld-%lld`); a ternary of Strings would take the
-                                    // verbatim `Text(_:)` init and ship English regardless of locale.
-                                    (lo == hi ? Text("~day \(lo)") : Text("~day \(lo)-\(hi)"))
-                                        .font(StrandFont.bodyNumber)
-                                        .foregroundStyle(StrandPalette.textSecondary)
-                                }
-                            }
-                        } else {
-                            Text("Log period starts locally and use them to anchor optional cycle estimates.")
-                                .font(StrandFont.subhead)
-                                .foregroundStyle(StrandPalette.textSecondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-
-                        HStack {
-                            Text("Latest period start")
-                                .font(StrandFont.subhead)
-                                .foregroundStyle(StrandPalette.textSecondary)
-                            Spacer()
-                            Text(starts.last.map(prettyDay) ?? String(localized: "No period starts logged yet."))
-                                .font(StrandFont.bodyNumber)
-                                .foregroundStyle(starts.isEmpty ? StrandPalette.textTertiary : StrandPalette.textPrimary)
-                                .multilineTextAlignment(.trailing)
-                        }
-
-                        HStack(spacing: MovaMetrics.space2) {
-                    Button(cycleEnabled
-                           ? String(localized: "Open tracker")
-                           : String(localized: "Set up cycle tracking")) {
-                                openTracker()
-                            }
-                            .buttonStyle(.movaSecondary)
-
-                            if cycleEnabled {
-                                Button(starts.contains(Repository.localDayKey(Date()))
-                                       ? String(localized: "Logged today")
-                                       : String(localized: "Log today")) {
-                                    logToday()
-                                }
-                                .buttonStyle(.movaGhost)
-                                .disabled(starts.contains(Repository.localDayKey(Date())))
-                            }
-                        }
-
-                        PrivacyNote()
-                    }
-                }
-                .accessibilityElement(children: .contain)
+                #if os(iOS)
+                if NeoDesign.enabled { neo } else { classic }
+                #else
+                classic
+                #endif
             }
         }
         .task(id: repo.cycleTrackingSeq) {
@@ -391,6 +426,56 @@ struct MenstrualCycleHomeCard: View {
             }
         }
     }
+
+    #if os(iOS)
+    private var neo: some View {
+        let loggedToday = starts.contains(Repository.localDayKey(Date()))
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: MovaMetrics.space3) {
+                NeoSpot("drop.degreesign", hue: .heart, size: 44)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Menstrual Cycle").font(NeoStyle.name).accessibilityAddTraits(.isHeader)
+                    Text("Private, on-device tracking").font(NeoStyle.caption)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                }
+            }
+            if cycleEnabled {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(model.cyclePhase.map { phaseTitle($0.phase) } ?? String(localized: "Learning your pattern"))
+                        .font(NeoStyle.tileNumber).fixedSize(horizontal: false, vertical: true)
+                    if let result = model.cyclePhase, let lo = result.cycleDayLow, let hi = result.cycleDayHigh {
+                        Text(lo == hi ? "About day \(lo)" : "About day \(lo) to \(hi)").font(NeoStyle.name)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            } else {
+                HealthWords(String(localized: "Log period starts locally and use them to anchor optional cycle estimates."),
+                            font: NeoStyle.body)
+            }
+            HealthEnds(alignment: .firstTextBaseline) {
+                Text("Latest period start").font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
+            } trailing: {
+                Text(starts.last.map(prettyDay) ?? String(localized: "No period starts logged yet.")).font(NeoStyle.name)
+            }
+            .accessibilityElement(children: .combine)
+            SettingsButtons {
+                Button(cycleEnabled ? String(localized: "Open tracker") : String(localized: "Set up cycle tracking")) {
+                    openTracker()
+                }
+                .buttonStyle(SettingsButtonStyle())
+                if cycleEnabled {
+                    Button(loggedToday ? String(localized: "Logged today") : String(localized: "Log today")) { logToday() }
+                        .buttonStyle(SettingsButtonStyle(tone: .white))
+                        .disabled(loggedToday)
+                }
+            }
+            HealthWords(skinTempPrivacyLine)
+        }
+        .foregroundStyle(StrandPalette.textPrimary)
+        .neoBlock(.heart)
+        .accessibilityElement(children: .contain)
+    }
+    #endif
 
     private func openTracker() {
         cycleEnabled = true
@@ -428,6 +513,86 @@ struct MenstrualCycleHomeCard: View {
         guard let date = parser.date(from: day) else { return day }
         return date.formatted(date: .abbreviated, time: .omitted)
     }
+    private var classic: some View {
+        MovaCard(tint: StrandPalette.restColor) {
+            VStack(alignment: .leading, spacing: MovaMetrics.gap) {
+                HStack(spacing: MovaMetrics.space2) {
+                    Image(systemName: "drop.degreesign")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(StrandPalette.restColor)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Menstrual Cycle")
+                            .font(StrandFont.headline)
+                            .foregroundStyle(StrandPalette.textPrimary)
+                        Text("Private, on-device tracking")
+                            .font(StrandFont.footnote)
+                            .foregroundStyle(StrandPalette.textTertiary)
+                    }
+                    Spacer()
+                }
+
+                if cycleEnabled {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(model.cyclePhase.map { phaseTitle($0.phase) }
+                             ?? String(localized: "Learning your pattern"))
+                            .font(StrandFont.title2)
+                            .foregroundStyle(StrandPalette.textPrimary)
+                        Spacer()
+                        if let result = model.cyclePhase,
+                           let lo = result.cycleDayLow,
+                           let hi = result.cycleDayHigh {
+                            // Return `Text` from each branch so the literal is a LocalizedStringKey
+                            // (`~day %lld` / `~day %lld-%lld`); a ternary of Strings would take the
+                            // verbatim `Text(_:)` init and ship English regardless of locale.
+                            (lo == hi ? Text("~day \(lo)") : Text("~day \(lo)-\(hi)"))
+                                .font(StrandFont.bodyNumber)
+                                .foregroundStyle(StrandPalette.textSecondary)
+                        }
+                    }
+                } else {
+                    Text("Log period starts locally and use them to anchor optional cycle estimates.")
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                HStack {
+                    Text("Latest period start")
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                    Spacer()
+                    Text(starts.last.map(prettyDay) ?? String(localized: "No period starts logged yet."))
+                        .font(StrandFont.bodyNumber)
+                        .foregroundStyle(starts.isEmpty ? StrandPalette.textTertiary : StrandPalette.textPrimary)
+                        .multilineTextAlignment(.trailing)
+                }
+
+                HStack(spacing: MovaMetrics.space2) {
+            Button(cycleEnabled
+                   ? String(localized: "Open tracker")
+                   : String(localized: "Set up cycle tracking")) {
+                        openTracker()
+                    }
+                    .buttonStyle(.movaSecondary)
+
+                    if cycleEnabled {
+                        Button(starts.contains(Repository.localDayKey(Date()))
+                               ? String(localized: "Logged today")
+                               : String(localized: "Log today")) {
+                            logToday()
+                        }
+                        .buttonStyle(.movaGhost)
+                        .disabled(starts.contains(Repository.localDayKey(Date())))
+                    }
+                }
+
+                PrivacyNote()
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
 }
 
 // MARK: - Cycle tracker detail
@@ -452,31 +617,12 @@ struct CycleTrackerView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
-                    SectionHeader("Cycle tracker", overline: "Period-start history")
-                    statusCard
-                    logCard
-                    historyCard
-                    VStack(alignment: .leading, spacing: MovaMetrics.gap) {
-                        Text(String(localized: "For awareness only. Not a medical device, not contraception, not a substitute for professional care."))
-                            .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.textTertiary)
-                        PrivacyNote()
-                    }
-                }
-                .padding(MovaMetrics.screenPadding)
-            }
+            Group {
             #if os(iOS)
-            // #697/#horizontal-swipe parity, see ScreenScaffold.
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            if NeoDesign.enabled { neo } else { classic }
+            #else
+            classic
             #endif
-            .background(StrandPalette.surfaceBase)
-            .navigationTitle("Cycle tracker")
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
             }
             .task(id: repo.cycleTrackingSeq) { starts = await repo.periodStarts() }
             .confirmationDialog("Delete all logged period starts?",
@@ -498,6 +644,92 @@ struct CycleTrackerView: View {
                minHeight: MovaMetrics.detailSheetMinHeight)
         #endif
     }
+
+    #if os(iOS)
+    private var neo: some View {
+        ScreenScaffold(title: "Cycle tracker", trailing: {
+            NeoIconButton(symbol: "xmark", label: "Done") { dismiss() }
+        }) {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Current estimate").font(NeoStyle.name)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(phaseTitle).font(NeoStyle.blockNumber).fixedSize(horizontal: false, vertical: true)
+                        if let lo = result.cycleDayLow, let hi = result.cycleDayHigh {
+                            Text(lo == hi ? "About day \(lo)" : "About day \(lo) to \(hi)").font(NeoStyle.name)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    if curve.count > 1 {
+                        NeoPillars(NeoGraph.thin(curve.map { Optional($0) }, to: 28).map { NeoBar("", $0) },
+                                     hue: .heart, height: 120, format: { String(format: "%+.1f", $0) })
+                            .accessibilityHidden(true)
+                        HealthWords(String(localized: "Your nightly pattern, oldest to newest."))
+                    }
+                    HealthWords(healthText(localizedCycleStatus(result)), font: NeoStyle.body)
+                    if let window = result.nextPeriodWindow {
+                        HealthWords(String(localized: "Likely period window: \(prettyDay(window.earliestDay))-\(prettyDay(window.latestDay)). This is a range, not a fixed date."),
+                                    font: NeoStyle.body)
+                    }
+                }
+                .neoBlock(.heart)
+                VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                    Text("Log a period start").font(NeoStyle.cardTitle).accessibilityAddTraits(.isHeader)
+                    DatePicker("Period started on", selection: $selectedDate, in: ...Date(), displayedComponents: .date)
+                        .font(NeoStyle.body)
+                        .tint(NeoHue.heart.strong)
+                    Button(alreadyLogged ? String(localized: "Already logged") : String(localized: "Log period start")) {
+                        Task {
+                            await repo.logPeriodStart(day: selectedDay)
+                            await model.refreshV5Signals()
+                        }
+                    }
+                    .buttonStyle(SettingsButtonStyle())
+                    .disabled(alreadyLogged)
+                    HealthWords(String(localized: "This optional date anchors cycle day 1 and is checked against your nightly temperature pattern."))
+                }
+                .neoBlock()
+                neoHistory
+                CycleSmallPrint().padding(.horizontal, 6)
+            }
+            .foregroundStyle(StrandPalette.textPrimary)
+        }
+    }
+
+    private var neoHistory: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space1) {
+            HStack {
+                Text("Logged starts").font(NeoStyle.cardTitle).accessibilityAddTraits(.isHeader)
+                Spacer()
+                if !starts.isEmpty {
+                    Button("Delete all") { confirmDeleteAll = true }
+                        .font(NeoStyle.name)
+                        .foregroundStyle(NeoHue.heart.strong)
+                        .frame(minHeight: NeoStyle.minHitTarget)
+                }
+            }
+            if starts.isEmpty { HealthWords(String(localized: "No period starts logged yet."), font: NeoStyle.body) }
+            ForEach(starts.reversed(), id: \.self) { day in
+                HStack(spacing: MovaMetrics.space3) {
+                    Circle().fill(NeoHue.heart.strong).frame(width: 11, height: 11).accessibilityHidden(true)
+                    Text(prettyDay(day)).font(NeoStyle.name)
+                    Spacer()
+                    Button {
+                        Task {
+                            await repo.deletePeriodStart(day: day)
+                            await model.refreshV5Signals()
+                        }
+                    } label: { HealthBin() }
+                        .buttonStyle(SettingsPressStyle())
+                        .accessibilityLabel("Delete \(prettyDay(day))")
+                }
+                .frame(minHeight: 52)
+                if day != starts.first { Rectangle().fill(NeoStyle.track).frame(height: 1) }
+            }
+        }
+        .neoBlock()
+    }
+    #endif
 
     private var statusCard: some View {
         MovaCard(tint: StrandPalette.restColor) {
@@ -614,6 +846,31 @@ struct CycleTrackerView: View {
         case .learning: return String(localized: "Learning your pattern")
         }
     }
+    private var classic: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
+                SectionHeader("Cycle tracker", overline: "Period-start history")
+                statusCard
+                logCard
+                historyCard
+                VStack(alignment: .leading, spacing: MovaMetrics.gap) {
+                    Text(String(localized: "For awareness only. Not a medical device, not contraception, not a substitute for professional care."))
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                    PrivacyNote()
+                }
+            }
+            .padding(MovaMetrics.screenPadding)
+        }
+        .background(StrandPalette.surfaceBase)
+        .navigationTitle("Cycle tracker")
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done") { dismiss() }
+            }
+        }
+    }
+
 }
 
 // MARK: - 2. Body Clock card
@@ -627,50 +884,64 @@ struct BodyClockCard: View {
     var plan: CircadianEngine.JetLagPlan? = nil
     /// Opens the body-clock detail / jet-lag planner. nil makes the card non-navigating.
     var onOpenPlanner: (() -> Void)? = nil
+    /// The last sleep as clock hours, drawn behind the low on iPhone. nil leaves the drawing out.
+    var sleepWindow: (bed: Double, wake: Double)? = nil
 
     // The body clock reads in the cool Rest world — calm, sleep-adjacent, non-valenced.
     private var hue: Color { StrandPalette.restColor }
 
     var body: some View {
-        MovaCard(tint: hue) {
-            VStack(alignment: .leading, spacing: MovaMetrics.gap) {
-                header
+        #if os(iOS)
+        if NeoDesign.enabled { neo } else { classic }
+        #else
+        classic
+        #endif
+    }
 
-                offsetHeadline
-
-                Text(localizedBodyClockNote(estimate))
-                    .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                // The estimated temperature-minimum clock time — the canonical phase marker.
-                HStack(spacing: 6) {
-                    Image(systemName: "moon.stars")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(hue)
-                        .accessibilityHidden(true)
-                    Text("Estimated body-clock low around \(clockString(estimate.tempMinHour))")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+    #if os(iOS)
+    private var neo: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HealthEnds {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Body clock").font(NeoStyle.name).accessibilityAddTraits(.isHeader)
+                    Text("Light + sleep timing only").font(NeoStyle.caption)
+                        .foregroundStyle(StrandPalette.textSecondary)
                 }
-                .accessibilityElement(children: .combine)
-
-                if let plan, plan.direction != .none, let firstDay = plan.days.first {
-                    Divider().overlay(StrandPalette.hairline)
-                    planSummary(plan, firstDay: firstDay)
-                }
-
-                if let onOpenPlanner {
-                    Button(plan == nil
-                           ? String(localized: "Plan a trip or shift")
-                           : String(localized: "View the full plan"), action: onOpenPlanner)
-                        .buttonStyle(.movaGhost)
-                        .padding(.top, 2)
-                }
+            } trailing: {
+                HealthTag(confidenceName)
+            }
+            Text(offsetTitle).font(NeoStyle.tileNumber).fixedSize(horizontal: false, vertical: true)
+            HealthWords(localizedBodyClockNote(estimate), font: NeoStyle.body)
+            if let sleepWindow, estimate.confidence != .unreadable {
+                HealthClockBand(bed: sleepWindow.bed, wake: sleepWindow.wake, low: estimate.tempMinHour)
+            }
+            HealthWords(String(localized: "Estimated body-clock low around \(clockString(estimate.tempMinHour))"))
+            if let plan, plan.direction != .none, let firstDay = plan.days.first {
+                Rectangle().fill(NeoStyle.trackOnHue).frame(height: 2)
+                Text("\(plan.estimatedDays)-day plan").font(NeoStyle.name)
+                HealthWords(String(localized: "Day 1: bright light \(clockString(firstDay.brightLightStartHour))-\(clockString(firstDay.brightLightEndHour)), lights-out around \(clockString(firstDay.targetSleepHour))."),
+                            font: NeoStyle.body)
+                HealthWords(localizedPlanNote(plan))
+            }
+            if let onOpenPlanner {
+                Button(plan == nil ? String(localized: "Plan a trip or shift") : String(localized: "View the full plan"),
+                       action: onOpenPlanner)
+                    .buttonStyle(SettingsButtonStyle(tone: .white))
             }
         }
+        .foregroundStyle(StrandPalette.textPrimary)
+        .neoBlock(.breath)
         .accessibilityElement(children: .contain)
     }
+
+    private var confidenceName: String {
+        switch estimate.confidence {
+        case .unreadable: return String(localized: "Calibrating")
+        case .wide:       return String(localized: "Building")
+        case .solid:      return String(localized: "Solid")
+        }
+    }
+    #endif
 
     // MARK: pieces
 
@@ -761,6 +1032,47 @@ struct BodyClockCard: View {
         guard let date = components.date else { return "\(hh):\(String(format: "%02d", mm))" }
         return AppClock.hourMinute(date)   // #1821
     }
+    private var classic: some View {
+        MovaCard(tint: hue) {
+            VStack(alignment: .leading, spacing: MovaMetrics.gap) {
+                header
+
+                offsetHeadline
+
+                Text(localizedBodyClockNote(estimate))
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                // The estimated temperature-minimum clock time — the canonical phase marker.
+                HStack(spacing: 6) {
+                    Image(systemName: "moon.stars")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(hue)
+                        .accessibilityHidden(true)
+                    Text("Estimated body-clock low around \(clockString(estimate.tempMinHour))")
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                }
+                .accessibilityElement(children: .combine)
+
+                if let plan, plan.direction != .none, let firstDay = plan.days.first {
+                    Divider().overlay(StrandPalette.hairline)
+                    planSummary(plan, firstDay: firstDay)
+                }
+
+                if let onOpenPlanner {
+                    Button(plan == nil
+                           ? String(localized: "Plan a trip or shift")
+                           : String(localized: "View the full plan"), action: onOpenPlanner)
+                        .buttonStyle(.movaGhost)
+                        .padding(.top, 2)
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
 }
 
 // MARK: - 3. Heads-Up card (illness early-warning, confounder-suppressed)
@@ -777,52 +1089,53 @@ struct HeadsUpCard: View {
     var distance: IllnessDistance.Result? = nil
 
     var body: some View {
-        MovaCard(padding: 14, tint: hue) {
-            VStack(alignment: .leading, spacing: MovaMetrics.gap) {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: glyph)
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(hue)
-                        .frame(width: 30, height: 30)
-                        .background(hue.opacity(0.16), in: Circle())
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(title)
-                            .font(StrandFont.headline)
-                            .foregroundStyle(StrandPalette.textPrimary)
-                        Text(localizedIllnessCopy(result))
-                            .font(StrandFont.subhead)
-                            .foregroundStyle(StrandPalette.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
-                }
-
-                // The visible "why": which signals fired. Explainability is what earns trust.
-                if !result.firedSignals.isEmpty {
-                    whyRow(label: "Signals up", values: result.firedSignals, tint: hue)
-                }
-                // ...and what was ruled out (the differentiating part vs a black-box warning).
-                if !result.suppressedBy.isEmpty {
-                    let reasons = result.suppressionReasons.isEmpty
-                        ? result.suppressedBy.map(localizedConfounder)
-                        : result.suppressionReasons.map(localizedConfounder)
-                    whyRow(label: "Explained by", values: reasons,
-                           tint: StrandPalette.textTertiary)
-                }
-                // Optional confidence read from the parallel Mahalanobis distance, only when the level is
-                // raised. Subtle by design: it augments, never gates (the engine already decided to raise).
-                if let confidence = confidenceLine {
-                    Text(confidence)
-                        .font(StrandFont.caption)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title). \(localizedIllnessCopy(result))")
+        #if os(iOS)
+        if NeoDesign.enabled { neo } else { classic }
+        #else
+        classic
+        #endif
     }
+
+    #if os(iOS)
+    /// Only a raised signal gets the solid colour; the calmer levels stay pale so they never alarm.
+    private var neo: some View {
+        let raised = result.level == .raised
+        let ink = raised ? Color.white : StrandPalette.textPrimary
+        let hue: NeoHue = raised ? .effort : result.level == .alreadyUnwell ? .warm : .rest
+        let chip = raised ? Color.white : StrandPalette.surfaceRaised
+        let chipInk = raised ? NeoStyle.onScene : StrandPalette.textPrimary
+        let reasons = result.suppressedBy.isEmpty ? [] : result.suppressionReasons.isEmpty
+            ? result.suppressedBy.map(localizedConfounder) : result.suppressionReasons.map(localizedConfounder)
+        return VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            HStack(alignment: .top, spacing: MovaMetrics.space3) {
+                Text(title).font(NeoStyle.blockNumber).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Image(systemName: glyph).font(NeoStyle.factNumber).padding(.top, 6).accessibilityHidden(true)
+            }
+            if !result.firedSignals.isEmpty { chips("Signals up", result.firedSignals, chip, chipInk) }
+            if !reasons.isEmpty { chips("Explained by", reasons, chip, chipInk) }
+            HealthWords(healthText(localizedIllnessCopy(result)), font: NeoStyle.bodyStrong, color: ink)
+            if let confidence = confidenceLine { HealthWords(confidence, color: ink) }
+        }
+        .foregroundStyle(ink)
+        .padding(NeoStyle.blockPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(raised ? hue.solid : hue.pale,
+                    in: RoundedRectangle(cornerRadius: NeoStyle.heroRadius, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel([title, healthText(localizedIllnessCopy(result)), confidenceLine ?? ""].joined(separator: ". "))
+    }
+
+    private func chips(_ label: LocalizedStringKey, _ values: [String], _ fill: Color, _ ink: Color) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label).font(NeoStyle.label)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) { ForEach(values, id: \.self) { HealthTag($0, fill: fill, ink: ink) } }
+                VStack(alignment: .leading, spacing: 6) { ForEach(values, id: \.self) { HealthTag($0, fill: fill, ink: ink) } }
+            }
+        }
+    }
+    #endif
 
     private func whyRow(label: LocalizedStringKey, values: [String], tint: Color) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -876,6 +1189,54 @@ struct HeadsUpCard: View {
               let d = distance else { return nil }
         return String(localized: "Confidence: \(IllnessConfidence.band(d.distance)) (distance \(IllnessConfidence.formatted(d.distance)))")
     }
+    private var classic: some View {
+        MovaCard(padding: 14, tint: hue) {
+            VStack(alignment: .leading, spacing: MovaMetrics.gap) {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: glyph)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(hue)
+                        .frame(width: 30, height: 30)
+                        .background(hue.opacity(0.16), in: Circle())
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(title)
+                            .font(StrandFont.headline)
+                            .foregroundStyle(StrandPalette.textPrimary)
+                        Text(localizedIllnessCopy(result))
+                            .font(StrandFont.subhead)
+                            .foregroundStyle(StrandPalette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                }
+
+                // The visible "why": which signals fired. Explainability is what earns trust.
+                if !result.firedSignals.isEmpty {
+                    whyRow(label: "Signals up", values: result.firedSignals, tint: hue)
+                }
+                // ...and what was ruled out (the differentiating part vs a black-box warning).
+                if !result.suppressedBy.isEmpty {
+                    let reasons = result.suppressionReasons.isEmpty
+                        ? result.suppressedBy.map(localizedConfounder)
+                        : result.suppressionReasons.map(localizedConfounder)
+                    whyRow(label: "Explained by", values: reasons,
+                           tint: StrandPalette.textTertiary)
+                }
+                // Optional confidence read from the parallel Mahalanobis distance, only when the level is
+                // raised. Subtle by design: it augments, never gates (the engine already decided to raise).
+                if let confidence = confidenceLine {
+                    Text(confidence)
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(title). \(localizedIllnessCopy(result))")
+    }
+
 }
 
 // MARK: - Illness confidence band (shared wording, mirrored byte-for-byte on Android)
@@ -967,7 +1328,7 @@ private func localizedBodyClockNote(_ estimate: CircadianEngine.PhaseEstimate) -
     return String(localized: "Your body clock looks aligned with your schedule.")
 }
 
-private func localizedPlanNote(_ plan: CircadianEngine.JetLagPlan) -> String {
+func localizedPlanNote(_ plan: CircadianEngine.JetLagPlan) -> String {
     let hours = String(format: "%.1f", locale: AppLanguage.activeLocale, plan.totalShiftHours)
     switch plan.direction {
     case .advance:

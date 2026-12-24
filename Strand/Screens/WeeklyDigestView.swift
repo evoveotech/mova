@@ -499,7 +499,10 @@ struct WeeklyDigestContent: View {
         return s.metric.unit.isEmpty ? "\(v)" : "\(v) \(s.metric.unit)"
     }
 
-    private func deltaText(_ s: WeeklyMetricSummary) -> String {
+    private func deltaText(_ s: WeeklyMetricSummary) -> String { Self.deltaText(s) }
+
+    /// Shared with the iPhone's week in review, so both word a change the same way.
+    static func deltaText(_ s: WeeklyMetricSummary) -> String {
         guard s.weekOverWeek.current.n > 0, s.weekOverWeek.previous.n > 0 else { return String(localized: "new") }
         // Always speak in percent so the chip's ↑/↓ + sign reads as a delta. A sub-1% mover
         // used to fall back to a bare "0.1" which, once the card prepended "−", looked like a
@@ -524,7 +527,7 @@ struct WeeklyDigestContent: View {
         }
     }
 
-    private func rowAccessibility(_ s: WeeklyMetricSummary, effortScale: EffortScale) -> String {
+    func rowAccessibility(_ s: WeeklyMetricSummary, effortScale: EffortScale) -> String {
         let mean = meanText(s, effortScale: effortScale)
         guard s.weekOverWeek.current.n > 0, s.weekOverWeek.previous.n > 0 else {
             return String(localized: "\(s.metric.localizedName): \(mean) this week, no comparison.")
@@ -643,7 +646,7 @@ private struct DigestScoreCard: View {
                 Text(summary.metric.localizedName)
                     .font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)
-                    .textCase(.uppercase)
+                    .labelCase()
                     .foregroundStyle(domain.color)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                     .multilineTextAlignment(.center)
@@ -701,7 +704,7 @@ private struct DigestScoreCard: View {
         Text(summary.metric.localizedName)
             .font(StrandFont.overline)
             .tracking(StrandFont.overlineTracking)
-            .textCase(.uppercase)
+            .labelCase()
             .foregroundStyle(domain.color)
     }
 

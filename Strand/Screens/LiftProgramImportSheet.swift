@@ -27,41 +27,80 @@ struct LiftProgramImportSheet: View {
     @State private var importing = false
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: MovaMetrics.gap) {
-                    if let parsed {
-                        preview(parsed)
-                    } else {
-                        intro
+        Group {
+            #if os(iOS)
+            if NeoDesign.enabled {
+            neoPage
+            } else {
+            NavigationStack {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: MovaMetrics.gap) {
+                        if let parsed {
+                            preview(parsed)
+                        } else {
+                            intro
+                        }
+                        if let failure {
+                            MovaCard {
+                                Text(failure)
+                                    .font(StrandFont.footnote)
+                                    .foregroundStyle(StrandPalette.statusCritical)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
                     }
-                    if let failure {
-                        MovaCard {
-                            Text(failure)
-                                .font(StrandFont.footnote)
-                                .foregroundStyle(StrandPalette.statusCritical)
-                                .fixedSize(horizontal: false, vertical: true)
+                    .padding(MovaMetrics.screenPadding)
+                }
+                .background(StrandPalette.surfaceBase)
+                .navigationTitle("Import a program")
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        if let parsed, !parsed.programs.isEmpty {
+                            Button("Import") { Task { await performImport(parsed) } }
+                                .disabled(importing)
                         }
                     }
                 }
-                .padding(MovaMetrics.screenPadding)
             }
-            .background(StrandPalette.surfaceBase)
-            .navigationTitle("Import a program")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+            }
+            #else
+            NavigationStack {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: MovaMetrics.gap) {
+                        if let parsed {
+                            preview(parsed)
+                        } else {
+                            intro
+                        }
+                        if let failure {
+                            MovaCard {
+                                Text(failure)
+                                    .font(StrandFont.footnote)
+                                    .foregroundStyle(StrandPalette.statusCritical)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                    .padding(MovaMetrics.screenPadding)
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    if let parsed, !parsed.programs.isEmpty {
-                        Button("Import") { Task { await performImport(parsed) } }
-                            .disabled(importing)
+                .background(StrandPalette.surfaceBase)
+                .navigationTitle("Import a program")
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        if let parsed, !parsed.programs.isEmpty {
+                            Button("Import") { Task { await performImport(parsed) } }
+                                .disabled(importing)
+                        }
                     }
                 }
             }
+            #endif
         }
         .fileImporter(isPresented: $picking,
                       allowedContentTypes: Self.acceptedTypes,
@@ -77,6 +116,71 @@ struct LiftProgramImportSheet: View {
         if let xlsx = UTType(filenameExtension: "xlsx") { types.insert(xlsx, at: 0) }
         return types
     }()
+
+    #if os(iOS)
+    private var neoPage: some View {
+        LiftPage(title: Text("Import a program")) {
+            if let parsed {
+                ForEach(Array(parsed.programs.enumerated()), id: \.offset) { _, program in
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(program.name).font(NeoStyle.factNumber).foregroundStyle(StrandPalette.textPrimary)
+                        LiftCaption("\(program.lines.count) exercises")
+                        ForEach(Array(program.lines.enumerated()), id: \.offset) { _, line in
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(line.exercise).font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary)
+                                if !summary(line).isEmpty { LiftCaption(verbatim: summary(line)) }
+                            }
+                            .padding(.top, MovaMetrics.space3)
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                    .neoBlock()
+                }
+                if !parsed.warnings.isEmpty {
+                    VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+                        Text("Worth checking").font(NeoStyle.cardTitle).foregroundStyle(StrandPalette.textPrimary)
+                        ForEach(Array(parsed.warnings.enumerated()), id: \.offset) { _, warning in
+                            LiftCaption(verbatim: warning)
+                        }
+                        LiftCaption("These lines still import. Anything unclassified can be set in the app.")
+                    }
+                    .neoBlock(.warm)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+                    Image(systemName: "tablecells").font(.system(size: 34, weight: .semibold))
+                        .foregroundStyle(NeoHue.effort.strong).accessibilityHidden(true)
+                    Text("Fill it in on a computer").font(NeoStyle.factNumber)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                    LiftCaption("Download the template from the MOVA repository, fill in one row per exercise, then bring the file here. Excel, Numbers, Google Sheets and LibreOffice all work, as .xlsx or .csv.")
+                    LiftCaption("Only the exercise name is required. Anything you leave blank can be filled in later, or during the session.")
+                }
+                .neoBlock(.effort)
+            }
+            if let failure {
+                Text(failure).font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .neoBlock(.heart)
+            }
+            if let parsed {
+                Button { choose() } label: { Label("Choose a different file", systemImage: "arrow.triangle.2.circlepath") }
+                    .buttonStyle(LiftButtonStyle(kind: .light))
+                LiftFormButtons(action: "Import", enabled: !parsed.programs.isEmpty && !importing,
+                                cancel: { dismiss() }, perform: { Task { await performImport(parsed) } })
+            } else {
+                LiftFormButtons(action: "Choose a file", enabled: true, cancel: { dismiss() }, perform: choose)
+            }
+        }
+        .presentationDragIndicator(.visible)
+    }
+
+    private func choose() {
+        failure = nil
+        parsed = nil
+        picking = true
+    }
+    #endif
+
 
     private var intro: some View {
         VStack(alignment: .leading, spacing: MovaMetrics.gap) {
@@ -166,6 +270,7 @@ struct LiftProgramImportSheet: View {
             .buttonStyle(MovaButtonStyle(.secondary))
         }
     }
+
 
     /// "3 x 10 · 50 kg · RPE ≤8 · 90s", skipping whatever the sheet left blank.
     private func summary(_ line: ImportedProgramLine) -> String {

@@ -20,10 +20,21 @@ struct NightDetailCard: View {
     // Explicit at each host: nil means the selected night has no decoded stages.
     let night: Night?
     @EnvironmentObject var repo: Repository
+    #if os(iOS)
+    var isNewest = true
+    /// On where each reading may open its own page.
+    var links = false
+    #endif
 
     private let tileColumns = [GridItem(.adaptive(minimum: 168), spacing: MovaMetrics.gap)]
 
     var body: some View {
+        #if os(iOS)
+        VStack(alignment: .leading, spacing: MovaMetrics.space6) {
+            SleepOvernight(night: night ?? model.night, respiratory: model.respiratory, isNewest: isNewest, links: links)
+            SleepQuality(model: model)
+        }
+        #else
         // Daily history for sparklines and typical means. Efficiency's value follows the displayed night.
         // All seven series are computed ONCE in the model build (each is a full pass over
         // repo.days/repo.sleeps) — here we only read the memoized results.
@@ -38,18 +49,18 @@ struct NightDetailCard: View {
         VStack(alignment: .leading, spacing: MovaMetrics.gap) {
             SectionHeader("Night detail", overline: "Metrics")
 
-            #if os(iOS)
-            // On iOS, Sleep Debt is the actionable summary for the section, so it leads at the
-            // full two-column width. The remaining six peer metrics keep the established 2 × 3 grid.
-            StatTile(
-                label: "Sleep Debt",
-                value: debt.latest.map { durationText($0) } ?? "—",
-                caption: nightDetailDebtCaption(debt.latest, fromWhoop: model.sleepDebtFromWhoop),
-                accent: nightDetailDebtColor(debt.latest),
-                sparkline: spark(debt.series),
-                sparkColor: StrandPalette.metricRose)
-                .frame(maxWidth: .infinity)
-            #endif
+            if !NeoDesign.enabled {
+                // Classic design only: Sleep Debt leads as the actionable summary at full width;
+                // the Neo grid keeps every peer metric uniform.
+                StatTile(
+                    label: "Sleep Debt",
+                    value: debt.latest.map { durationText($0) } ?? "—",
+                    caption: nightDetailDebtCaption(debt.latest, fromWhoop: model.sleepDebtFromWhoop),
+                    accent: nightDetailDebtColor(debt.latest),
+                    sparkline: spark(debt.series),
+                    sparkColor: StrandPalette.metricRose)
+                    .frame(maxWidth: .infinity)
+            }
 
             LazyVGrid(columns: tileColumns, alignment: .leading, spacing: MovaMetrics.gap) {
 
@@ -107,9 +118,6 @@ struct NightDetailCard: View {
                     sparkline: spark(resp.series),
                     sparkColor: StrandPalette.metricPurple)
 
-                #if !os(iOS)
-                // macOS keeps the original adaptive dashboard instead of stretching one
-                // phone-width summary tile across an unbounded desktop detail pane.
                 StatTile(
                     label: "Sleep Debt",
                     value: debt.latest.map { durationText($0) } ?? "—",
@@ -117,9 +125,9 @@ struct NightDetailCard: View {
                     accent: nightDetailDebtColor(debt.latest),
                     sparkline: spark(debt.series),
                     sparkColor: StrandPalette.metricRose)
-                #endif
             }
         }
+        #endif
     }
 
     // MARK: - Tile formatting (verbatim lift of the metricGrid-only SleepView helpers)

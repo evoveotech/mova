@@ -2,16 +2,11 @@ import SwiftUI
 import MarkdownUI
 import StrandDesign
 
-/// Coach, the one feature in MOVA that talks to the network.
+
+/// Coach: the conversation, and the setup card before anyone is there to answer.
 ///
-/// It is strictly opt-in and bring-your-own-key: the user pastes their own OpenAI
-/// or Anthropic API key (stored in the macOS Keychain by `AICoachEngine`), and only
-/// a compact text summary of their metrics plus their question ever leaves the Mac.
-/// Nothing is sent until a key is saved and a question asked.
-///
-/// This screen compiles against `AICoachEngine`'s public API (the macos-core agent's
-/// contract): `hasKey`, `provider` / `provider.modelOptions`, `model`, `messages`,
-/// `sending`, `errorText`, `setKey(_:)`, `clearKey()`, and `send(_:)`.
+/// The iPhone has its own layout in `CoachPage`. Both are thin views over `AICoachEngine`, which holds every
+/// rule about what is sent, to whom, and when.
 struct CoachView: View {
     @EnvironmentObject var coach: AICoachEngine
     /// K8: used by "Save to Journal" — saves the coach advice as a journal entry with the text
@@ -43,18 +38,20 @@ struct CoachView: View {
     /// rather than a push.
     @State private var showSettings = false
 
-    // K4: on-device voice input for the composer (iOS only). macOS gets a no-op stub via
-    // `#if os(iOS)` guards — the shared file keeps compiling for both targets.
-    #if os(iOS)
-    @StateObject private var voiceInput = CoachVoiceInput()
-    #endif
-
     /// Contextual suggestion chips, derived from today's bands by `AICoachEngine.suggestions`
     /// (→ `CoachSuggestions`). Falls back to a stable generic set when there is no data. Recomputed
     /// on each body evaluation so a fresh sync immediately updates the chips.
     private var suggestions: [String] { coach.suggestions.map(CoachPrompts.localized) }
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { CoachPage() } else { classicBody }
+        #else
+        classicBody
+        #endif
+    }
+
+    private var classicBody: some View {
         ScreenScaffold(title: "Coach",
                        subtitle: "Ask about your charge, effort, rest and workouts, grounded in your own numbers.",
                        // Liquid finish: the same full-bleed day-of-sky backdrop Today + the other liquid
@@ -66,6 +63,9 @@ struct CoachView: View {
                 transcript
                 if let error = coach.errorText, !error.isEmpty {
                     errorBanner(error)
+                    if coach.offersPrivateServers {
+                        MovaButton("Ask Apple's bigger model", systemImage: "sparkles", kind: .secondary) { coach.offerAccepted() }
+                    }
                 }
                 if coach.keyRejected || showKeyEditor { keyRepairPanel }
                 // K7: show follow-up chips after each assistant reply (when the transcript is
@@ -87,20 +87,15 @@ struct CoachView: View {
                 setupCard
             }
         }
-        // macOS only. On iOS these actions live in `connectionMenu` instead, because this bar is hidden for
-        // a primary tab root and VISIBLE in the pillar sheet, so leaving them here would render nothing
-        // on the Coach tab and a duplicate of the menu in the sheet. One control per platform, reachable
-        // in both of iOS's presentations. The `#if` sits on the CHAIN rather than inside the builder:
-        // `ToolbarContentBuilder` is not relied on to accept an empty body, and the one other
-        // conditional toolbar here (CoupledView) always yields an item on both platforms. (#2206)
-        #if os(macOS)
         .toolbar {
             if coach.isConfigured {
                 ToolbarItem {
-                    Button {
-                        toggleKeyEditor()
-                    } label: {
-                        Label("Update key", systemImage: "key.fill")
+                    if coach.provider.usesKey {
+                        Button {
+                            toggleKeyEditor()
+                        } label: {
+                            Label("Update key", systemImage: "key.fill")
+                        }
                     }
                 }
                 // K2: wipe the persisted + in-memory conversation. Confirmed, since it's destructive.
@@ -121,12 +116,11 @@ struct CoachView: View {
                     } label: {
                         Label("Disconnect", systemImage: "gearshape")
                     }
-                    .help("Forget the saved key and disconnect")
+                    .help(coach.provider.usesKey ? "Forget the saved key and disconnect" : "Use another provider")
                     .accessibilityLabel("Disconnect provider")
                 }
             }
         }
-        #endif
         // #2243: coach settings. `repo` rides along because the scaffold's environment is not
         // inherited by a sheet's own view tree.
         .sheet(isPresented: $showSettings) {
@@ -134,6 +128,7 @@ struct CoachView: View {
                 .environmentObject(coach)
                 .environmentObject(repo)
         }
+        .asksForPrivateServers(coach, active: !showSettings)
         .confirmationDialog(
             "Clear conversation?",
             isPresented: $showClearConfirm,
@@ -177,12 +172,6 @@ struct CoachView: View {
         .onChangeCompat(of: draft) { newValue in
             UserDefaults.standard.set(newValue, forKey: Self.draftKey)
         }
-        // K14: haptic feedback when a reply arrives (sending goes true → false).
-        .onChangeCompat(of: coach.sending) { isSending in
-            if !isSending && !coach.messages.isEmpty {
-                triggerReplyHaptic()
-            }
-        }
         // A consent toggle AFTER the initial load re-checks the brief (the original `.task(id:)`
         // behaviour); the guard inside `startBriefIfNeeded` (messages.isEmpty) keeps this a no-op once
         // a conversation exists.
@@ -192,6 +181,12 @@ struct CoachView: View {
     }
 
     // MARK: - Setup (no key yet)
+
+    private var setupProblem: String? {
+        if let error = coach.errorText { return error }
+        guard coach.provider == .appleIntelligence else { return nil }
+        return AppleIntelligence.onDeviceProblem?.message(on: .onDevice)
+    }
 
     private var setupCard: some View {
         StrandCard(padding: 20) {
@@ -205,7 +200,7 @@ struct CoachView: View {
                         .foregroundStyle(StrandPalette.textPrimary)
                 }
 
-                Text("Coach uses your own API key. Pick a provider, paste a key, and choose a model. Your key is stored securely in the Keychain and never leaves \(Platform.deviceNounPhrase) except as the request you make.")
+                Text(coach.copy.setup)
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -238,7 +233,7 @@ struct CoachView: View {
                                 .strokeBorder(StrandPalette.hairline, lineWidth: 1))
                             .disableAutocorrection(true)
                             .accessibilityLabel("Server URL")
-                        Text("Any OpenAI-compatible server: Ollama, LM Studio, llama.cpp, or your own gateway. Stays on your network; nothing leaves \(Platform.deviceNounPhrase).")
+                        Text(CoachCopy.serverNote)
                             .font(StrandFont.footnote)
                             .foregroundStyle(StrandPalette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -265,7 +260,7 @@ struct CoachView: View {
                 modelSelector
 
                 // Key
-                VStack(alignment: .leading, spacing: 6) {
+                if coach.provider.usesKey { VStack(alignment: .leading, spacing: 6) {
                     Text(coach.provider == .custom ? "API key (optional)" : "API key").strandOverline()
                     SecureField(coach.provider == .custom
                                 ? "Only if your server requires one"
@@ -280,10 +275,13 @@ struct CoachView: View {
                             .strokeBorder(StrandPalette.hairline, lineWidth: 1))
                         .onSubmit { coach.provider == .custom ? connectCustom() : saveKey() }
                         .accessibilityLabel("API key")
-                }
+                } }
 
                 HStack {
-                    if coach.provider == .custom {
+                    if coach.provider == .appleIntelligence {
+                        MovaButton("Use Apple Intelligence", systemImage: "sparkles", kind: .primary) { coach.connectApple() }
+                            .disabled(AppleIntelligence.onDeviceProblem != nil)
+                    } else if coach.provider == .custom {
                         MovaButton("Connect", systemImage: "link", kind: .primary, action: connectCustom)
                             .disabled(coach.customBaseURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     } else {
@@ -298,7 +296,7 @@ struct CoachView: View {
                 // the provider turned away, a Connect to a server that wants auth. The wearer saw a
                 // button do nothing. No repair affordance beside it, unlike the chat: the key field is
                 // already on screen, which is the whole point of the card.
-                if let error = coach.errorText, !error.isEmpty {
+                if let error = setupProblem, !error.isEmpty {
                     errorBanner(error)
                 }
 
@@ -315,7 +313,7 @@ struct CoachView: View {
             HStack {
                 Text("Model").strandOverline()
                 Spacer()
-                Button {
+                if coach.provider.usesKey { Button {
                     Task { await coach.refreshModels() }
                 } label: {
                     Label("Refresh models", systemImage: "arrow.clockwise")
@@ -327,14 +325,17 @@ struct CoachView: View {
                 .disabled(!coach.hasKey)
                 .help("Fetch the available models from \(coach.provider.displayName) using your saved key")
                 .accessibilityLabel("Refresh models from provider")
+                }
             }
 
             Picker("Model", selection: modelPickerSelection) {
                 ForEach(coach.modelChoices, id: \.self) { choice in
                     Text(choice.displayName).tag(Optional(choice))
                 }
-                Divider()
-                Text("Custom…").tag(nil as CoachModelChoice?)
+                if coach.provider.usesKey {
+                    Divider()
+                    Text("Custom…").tag(nil as CoachModelChoice?)
+                }
             }
             .labelsHidden()
             .pickerStyle(.menu)
@@ -346,7 +347,7 @@ struct CoachView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            if customModel {
+            if customModel, coach.provider.usesKey {
                 HStack(spacing: 8) {
                     TextField("Enter a model id", text: $customModelDraft)
                         .textFieldStyle(.plain)
@@ -371,7 +372,7 @@ struct CoachView: View {
 
     private var modelPickerSelection: Binding<CoachModelChoice?> {
         Binding(
-            get: { customModel ? nil : coach.modelChoice },
+            get: { customModel && coach.provider.usesKey ? nil : coach.modelChoice },
             set: { newValue in
                 if let newValue {
                     customModel = false
@@ -410,70 +411,8 @@ struct CoachView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Coach settings"))
-            #if os(iOS)
-            connectionMenu
-            #endif
         }
     }
-
-    #if os(iOS)
-    /// #2206: the same connection actions the toolbar above carries, drawn where iPhone can reach them.
-    ///
-    /// `RootTabView.tab(...)` wraps every primary tab root in a NavigationStack and applies
-    /// `.toolbar(.hidden, for: .navigationBar)`, because each screen draws its own in-content header.
-    /// So Clear conversation and Disconnect were being placed into a bar this platform never shows, and
-    /// rendered nowhere. At the time, Disconnect was the only route back to the setup card: `isConfigured`
-    /// gates that card away the moment a key is saved. The
-    /// result was a key that could be set once and then never changed, with reinstalling the app the
-    /// only way out, which on an offline-first app costs the wearer their entire history.
-    ///
-    /// macOS keeps the toolbar and does not get this, so its behaviour is untouched. On iOS the toolbar
-    /// route is withdrawn rather than kept alongside: CoachView is presented twice on this platform, as
-    /// a primary tab whose bar is hidden and as a pillar sheet whose bar is NOT (it draws a Done button
-    /// and only hides the bar's background). Keeping both would render nothing on the tab and two of
-    /// everything in the sheet. One control, reachable in both presentations.
-    ///
-    /// A menu rather than a bare button because it needs two taps to reach a destructive action,
-    /// matching the protection the toolbar's separation gives, and because both actions belong to the
-    /// same connection.
-    ///
-    /// Worth knowing before changing `disconnect()`: neither `hasKey` nor `isConfigured` is published,
-    /// since `hasKey` reads the Keychain on each evaluation. The setup card reappears because
-    /// `disconnect()` ALSO assigns the published `messages`, which is what re-evaluates the body. A
-    /// future disconnect that stopped clearing the transcript would clear the key and leave this screen
-    /// showing a chat for a connection that no longer exists. macOS has depended on the same coupling
-    /// since its toolbar button existed, so this is a latent edge being written down, not a new one.
-    private var connectionMenu: some View {
-        Menu {
-            Button {
-                toggleKeyEditor()
-            } label: {
-                Label("Update key", systemImage: "key.fill")
-            }
-            Button {
-                showClearConfirm = true
-            } label: {
-                Label("Clear conversation", systemImage: "trash")
-            }
-            .disabled(coach.messages.isEmpty)
-            Button(role: .destructive) {
-                coach.disconnect()
-                keyDraft = ""
-            } label: {
-                Label("Disconnect", systemImage: "gearshape")
-            }
-        } label: {
-            // Same affordance DevicesView uses for its per-device menu, headline size included. The
-            // size is not decoration here: the report this came from was that the option could not be
-            // FOUND, so a control that matches the one the wearer has already learned, at a size worth
-            // aiming at, is doing part of the work.
-            Image(systemName: "ellipsis.circle")
-                .font(StrandFont.headline)
-                .foregroundStyle(StrandPalette.textSecondary)
-        }
-        .accessibilityLabel("Connection")
-    }
-    #endif
 
     private var transcript: some View {
         StrandCard(padding: 16) {
@@ -495,14 +434,6 @@ struct CoachView: View {
                         .padding(.vertical, 2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    // #697 parity: this screen builds its OWN ScrollView rather than going through
-                    // ScreenScaffold, so it never inherited the scaffold's horizontal-bounce suppression and
-                    // could still rubber-band left-right on a purely vertical scroll. Same modifier, same
-                    // guard. `.basedOnSize` permits horizontal bounce only when content genuinely overflows
-                    // the width, so nothing that is meant to scroll sideways is affected. (#1532 follow-up)
-                    #if os(iOS)
-                    .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                    #endif
                     .frame(minHeight: 220, maxHeight: 460)
                     .onChangeCompat(of: coach.messages.count) { _ in
                         scrollToEnd(proxy)
@@ -520,7 +451,7 @@ struct CoachView: View {
             Text("Ask your first question")
                 .font(StrandFont.headline)
                 .foregroundStyle(StrandPalette.textPrimary)
-            Text("Coach reads a summary of your last two weeks plus 30-day averages and recent workouts, then answers in plain language. Try a suggestion below.")
+            Text(coach.copy.firstQuestion)
                 .font(StrandFont.subhead)
                 .foregroundStyle(StrandPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -563,12 +494,7 @@ struct CoachView: View {
                     // K8: Copy / Share / Save context menu on assistant replies.
                     .contextMenu {
                         Button {
-                            #if os(macOS)
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(message.text, forType: .string)
-                            #else
-                            UIPasteboard.general.string = message.text
-                            #endif
+                            PlatformPasteboard.copy(message.text)
                         } label: {
                             Label("Copy", systemImage: "doc.on.doc")
                         }
@@ -771,11 +697,6 @@ struct CoachView: View {
                 .onSubmit { send(draft) }
                 .accessibilityLabel("Question")
 
-            // K4: on-device voice input (iOS only). macOS compiles this section out entirely.
-            #if os(iOS)
-            micButton
-            #endif
-
             // Docked icon-only send affordance: a crisp accent-filled square sized to the
             // composer row (not the full 48pt control height), so it routes through the same
             // token fill/label colours as the button system without overpowering the field.
@@ -805,87 +726,9 @@ struct CoachView: View {
             .strokeBorder(StrandPalette.hairline, lineWidth: 1))
     }
 
-    // MARK: - K4: Voice input (iOS only)
-
-    #if os(iOS)
-    /// Mic button: starts/stops on-device speech recognition. Disabled when the locale lacks
-    /// on-device support or permission is denied; tapping when permission is not yet determined
-    /// triggers the system prompt.
-    private var micButton: some View {
-        Button {
-            toggleVoice()
-        } label: {
-            Group {
-                if voiceInput.isRecording {
-                    Image(systemName: "stop.circle.fill")
-                        .font(.system(size: 18, weight: .medium))
-                        .foregroundStyle(StrandPalette.statusCritical)
-                } else {
-                    Image(systemName: "mic.fill")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(canUseVoice ? StrandPalette.textSecondary : StrandPalette.textTertiary)
-                }
-            }
-            .frame(width: 36, height: 38)
-            .background(StrandPalette.surfaceInset,
-                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(StrandPalette.hairline, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-        .disabled(!micButtonEnabled)
-        .help(voiceInput.statusMessage ?? "Ask out loud")
-        .accessibilityLabel(voiceInput.isRecording ? "Stop voice input" : "Voice input")
-        .accessibilityHint(voiceInput.statusMessage ?? "Transcribes your question on-device")
-        .task {
-            // Pre-check on appear so the button reflects the right state without a tap.
-            if voiceInput.authorization == .notDetermined {
-                voiceInput.requestAuthorization { _ in }
-            }
-        }
-    }
-
-    /// Whether the mic button is tappable: not while sending, and only if voice is either
-    /// already usable or permission hasn't been asked yet (first tap triggers the prompt).
-    private var canUseVoice: Bool { voiceInput.canUseVoice }
-    private var micButtonEnabled: Bool {
-        !coach.sending && (canUseVoice || voiceInput.authorization == .notDetermined)
-    }
-
-    private func toggleVoice() {
-        if voiceInput.isRecording {
-            voiceInput.stopTranscribing { finalText in
-                let trimmed = finalText.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !trimmed.isEmpty {
-                    // Append to the draft (not replace) so a user can speak into existing text.
-                    draft = draft.isEmpty ? trimmed : "\(draft) \(trimmed)"
-                }
-            }
-        } else {
-            // First tap with undetermined permission triggers the system prompt; if granted,
-            // start transcribing immediately on the next tap. If already authorized, start now.
-            if voiceInput.authorization == .notDetermined {
-                voiceInput.requestAuthorization { state in
-                    if state == .authorized {
-                        voiceInput.startTranscribing { partial in
-                            draft = partial
-                        }
-                    }
-                }
-            } else {
-                voiceInput.startTranscribing { partial in
-                    draft = partial
-                }
-            }
-        }
-    }
-    #endif
-
     private var privacyFootnote: some View {
         Label {
-            Text(coach.provider == .custom
-                 ? "Coach talks only to the server URL you set. Point it at a local model (Ollama, LM Studio, llama.cpp) to keep everything on your own machine. Nothing is sent until you ask."
-                 : "This is the only feature that leaves \(Platform.deviceNounPhrase). It sends a summary of your metrics to \(coach.provider.displayName) using your own key. Nothing is sent until you ask.")
+            Text(coach.copy.privacy)
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -923,15 +766,6 @@ struct CoachView: View {
         Task { await coach.send(trimmed) }
     }
 
-    /// K14: Trigger a subtle haptic when the Coach reply arrives. On iOS, a light impact feedback.
-    /// macOS doesn't have an equivalent simple API, so it's a no-op there.
-    private func triggerReplyHaptic() {
-        #if os(iOS)
-        let generator = UIImpactFeedbackGenerator(style: .light)
-        generator.impactOccurred()
-        #endif
-    }
-
     /// K8: Save a coach reply to the journal as a note, so it appears alongside other journal
     /// entries in Insights and can be reviewed later. Uses the existing journal API with a
     /// fixed question ("Coach advice") and the reply text in the notes field.
@@ -957,3 +791,4 @@ struct CoachView: View {
         }
     }
 }
+

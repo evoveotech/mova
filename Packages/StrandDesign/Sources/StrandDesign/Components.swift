@@ -22,7 +22,7 @@ public enum MovaMetrics {
     public static let detailSheetMinWidth: CGFloat = 520
     public static let detailSheetMinHeight: CGFloat = 620
     /// Canonical compact provenance-chip height; shared with overlays that align the chip to a border.
-    public static let sourceBadgeHeight: CGFloat = 18
+    public static var sourceBadgeHeight: CGFloat { NeoDesign.enabled ? 24 : 18 }
     public static let hypnogramBandMinThickness: CGFloat = 14  // floor so short stages read as bars, not ticks
     public static let tabBarClearance: CGFloat = 76  // iOS: extra bottom scroll room so the last card clears the floating tab bar
     /// Canonical diameter for compact circular controls in dense header chrome.
@@ -150,6 +150,7 @@ public struct MovaCard<Content: View>: View {
         #if os(macOS)
             .onHover { hover = $0 }
         #endif
+            .environment(\.neoSurfaceHue, NeoHue.closest(to: tint))
     }
 
     // Touch can't hover, so iOS renders only the static resting frosted surface — no
@@ -177,7 +178,36 @@ public struct SectionHeader: View {
     public init(_ title: LocalizedStringKey, overline: LocalizedStringKey? = nil, trailing: String? = nil) {
         self.title = title; self.overline = overline; self.trailing = trailing
     }
+    /// The quiet line at the right: the caller's note, else the small label the Mac prints above the title.
+    private var note: Text? {
+        switch (overline, trailing) {
+        case let (over?, note?): return Text(over) + Text(verbatim: " · \(note)")
+        case let (over?, nil):   return Text(over)
+        case let (nil, note?):   return Text(note)
+        case (nil, nil):         return nil
+        }
+    }
+
     public var body: some View {
+        if NeoDesign.enabled { neoBody } else { classicBody }
+    }
+    @ViewBuilder private var neoBody: some View {
+        HStack(alignment: .firstTextBaseline, spacing: MovaMetrics.space2) {
+            Text(title).font(NeoStyle.sectionTitle).foregroundStyle(StrandPalette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            if let note {
+                note.font(NeoStyle.label).foregroundStyle(StrandPalette.textSecondary)
+                    .multilineTextAlignment(.trailing)
+                    .lineLimit(2).minimumScaleFactor(0.8)
+            }
+        }
+        .padding(.horizontal, MovaMetrics.space1)
+        .padding(.top, MovaMetrics.space2)
+    }
+    @ViewBuilder private var classicBody: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 if let overline { Text(overline).strandOverline() }
@@ -216,7 +246,47 @@ public struct StatTile<Accessory: View>: View {
         self.accessory = accessory
     }
 
+    /// The block's colour: the value's own colour, else the little graph's.
+    private var hue: NeoHue {
+        let own = NeoHue.closest(to: accent)
+        return own == .plain && (sparkline?.count ?? 0) > 1 ? NeoHue.closest(to: sparkColor) : own
+    }
+
     public var body: some View {
+        if NeoDesign.enabled { neoBody } else { classicBody }
+    }
+    @ViewBuilder private var neoBody: some View {
+        let parts = NeoReadout.split(value)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: MovaMetrics.space1) {
+                Text(label).font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary)
+                    .lineLimit(2).minimumScaleFactor(0.75)
+                Spacer(minLength: 0)
+                accessory()
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                NeoNumber(parts.number, unit: parts.unit, font: NeoStyle.tileNumber)
+                Spacer(minLength: 0)
+                if let delta { TrendChip(text: delta, color: deltaColor) }
+            }
+            Spacer(minLength: MovaMetrics.space1)
+            if let sparkline, sparkline.count > 1 {
+                NeoMiniBars(sparkline.map { $0 }, hue: hue)
+            }
+            if let caption {
+                Text(caption).font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
+                    .lineLimit(2).minimumScaleFactor(0.8)
+                    .padding(.top, MovaMetrics.space1)
+            }
+        }
+        .environment(\.neoSurfaceHue, hue)
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: MovaMetrics.tileHeight, maxHeight: .infinity, alignment: .topLeading)
+        .background(hue.pale, in: RoundedRectangle(cornerRadius: NeoStyle.readingRadius, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: NeoStyle.readingRadius, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+    @ViewBuilder private var classicBody: some View {
         // The tile borrows its accent as a faint card wash, so each metric tile reads as
         // part of its colour world while staying legible on the deep blue-black.
         MovaCard(padding: 14, tint: accent) {
@@ -263,6 +333,18 @@ public struct StatTile<Accessory: View>: View {
     }
 }
 
+/// Splits a ready-made reading such as "52 bpm" or "97%" so the unit can be drawn small.
+/// A compound reading ("7h 42m", "12 / 20") has digits after the first gap and stays whole.
+public enum NeoReadout {
+    public static func split(_ text: String) -> (number: String, unit: String?) {
+        guard let end = text.lastIndex(where: \.isNumber) else { return (text, nil) }
+        let cut = text.index(after: end)
+        let number = String(text[..<cut]), unit = text[cut...].trimmingCharacters(in: .whitespaces)
+        guard !unit.isEmpty, !number.contains(where: { $0.isLetter || $0.isWhitespace }) else { return (text, nil) }
+        return (number, unit)
+    }
+}
+
 // Backward-compatible convenience: a StatTile with NO accessory (the common case) — every existing
 // call site keeps working unchanged, and the type defaults `Accessory` to `EmptyView`.
 public extension StatTile where Accessory == EmptyView {
@@ -295,7 +377,18 @@ public struct TrendChip: View {
         // glyph. Previously this fell to "minus", whose leading dash read as a negative ("-874 kcal" — #41).
         return nil
     }
+    @Environment(\.neoSurfaceHue) private var surface
     public var body: some View {
+        if NeoDesign.enabled {
+        HStack(spacing: 3) {
+            if let symbol { Image(systemName: symbol).font(NeoStyle.noteStrong).imageScale(.small) }
+            Text(text).font(NeoStyle.noteStrong).monospacedDigit().lineLimit(1)
+        }
+        .foregroundStyle(StrandPalette.textPrimary)
+        .padding(.horizontal, 8).padding(.vertical, 3)
+        .background(NeoHue.closest(to: color).chipFill(on: surface), in: Capsule())
+        .accessibilityHidden(true)
+        } else {
         HStack(spacing: 3) {
             if let symbol { Image(systemName: symbol).font(.system(size: 8, weight: .bold)) }
             // One line, always: a long chip (e.g. a workout's kcal) truncates rather than wraps, so
@@ -306,6 +399,7 @@ public struct TrendChip: View {
         .padding(.horizontal, 6).padding(.vertical, 2)
         .background(color.opacity(0.14), in: Capsule(style: .continuous))
         .accessibilityHidden(true)
+        }
     }
 }
 
@@ -329,6 +423,32 @@ public struct ChartCard<ChartBody: View, Footer: View>: View {
     }
 
     public var body: some View {
+        if NeoDesign.enabled { neoBody } else { classicBody }
+    }
+    @ViewBuilder private var neoBody: some View {
+        MovaCard(padding: NeoStyle.blockPadding, tint: tint) {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title).font(NeoStyle.cardTitle).foregroundStyle(StrandPalette.textPrimary)
+                            .accessibilityAddTraits(.isHeader)
+                        if let subtitle {
+                            Text(subtitle).font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
+                        }
+                    }
+                    Spacer(minLength: MovaMetrics.space2)
+                    if let trailing {
+                        let parts = NeoReadout.split(trailing)
+                        NeoNumber(parts.number, unit: parts.unit, font: NeoStyle.factNumber)
+                    }
+                }
+                chart().frame(height: height)
+                let f = footer()
+                if !(f is EmptyView) { f }
+            }
+        }
+    }
+    @ViewBuilder private var classicBody: some View {
         MovaCard(tint: tint) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline) {
@@ -354,15 +474,33 @@ public struct ChartCard<ChartBody: View, Footer: View>: View {
 public struct ChartFooter: View {
     let items: [(LocalizedStringKey, String)]
     public init(_ items: [(LocalizedStringKey, String)]) { self.items = items }
+    @Environment(\.neoSurfaceHue) private var surface
     public var body: some View {
+        if NeoDesign.enabled {
+        HStack(spacing: MovaMetrics.space2) {
+            ForEach(Array(items.enumerated()), id: \.offset) { _, it in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(it.0).font(NeoStyle.label).foregroundStyle(StrandPalette.textSecondary)
+                    Text(it.1).font(NeoStyle.rowNumber).monospacedDigit().foregroundStyle(StrandPalette.textPrimary)
+                }
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .padding(.horizontal, 10).padding(.vertical, MovaMetrics.space2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(NeoHue.controlFill(on: surface),
+                            in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .accessibilityElement(children: .combine)
+            }
+        }
+        } else {
         HStack(spacing: 0) {
             ForEach(Array(items.enumerated()), id: \.offset) { _, it in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(it.0).textCase(.uppercase).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+                    Text(it.0).labelCase().font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
                     Text(it.1).font(StrandFont.captionNumber).foregroundStyle(StrandPalette.textSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+        }
         }
     }
 }
@@ -392,9 +530,16 @@ public struct InsightCard: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(category).strandOverline()
                     .padding(.trailing, titleTrailingInset)
+                if NeoDesign.enabled {
+                // The block carries the status colour, so the words stay ink and readable.
+                Text(status).font(NeoStyle.headline).foregroundStyle(StrandPalette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.trailing, titleTrailingInset)
+                } else {
                 Text(status).font(StrandFont.rounded(28, weight: .bold)).foregroundStyle(statusColor)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.trailing, titleTrailingInset)
+                }
                 Text(detail).font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -419,6 +564,7 @@ public struct SegmentedPillControl<T: Hashable>: View {
     let fillsAvailableWidth: Bool
     @Binding var selection: T
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.neoSurfaceHue) private var surface
     public init(_ items: [T], selection: Binding<T>, adaptsToAvailableWidth: Bool = false,
                 fillsAvailableWidth: Bool = false,
                 label: @escaping (T) -> String) {
@@ -439,6 +585,61 @@ public struct SegmentedPillControl<T: Hashable>: View {
     }
     @ViewBuilder
     public var body: some View {
+        if NeoDesign.enabled {
+            neoBody
+        } else {
+            classicBody
+        }
+    }
+
+    @ViewBuilder private var neoBody: some View {
+        if dynamicTypeSize > .xLarge && !fillsAvailableWidth {
+            ViewThatFits(in: .horizontal) {
+                pills(equalWidth: false)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    pills(equalWidth: false).fixedSize(horizontal: true, vertical: false)
+                }
+            }
+        } else if fillsAvailableWidth || adaptsToAvailableWidth {
+            pills(equalWidth: true)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                pills(equalWidth: false)
+                pills(equalWidth: true)
+            }
+        }
+    }
+
+    /// One capsule track with a solid ink pill on the chosen segment. Each segment is the full 44 points tall.
+    private func pills(equalWidth: Bool) -> some View {
+        HStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                let chosen = item == selection, enabled = isEnabled(item)
+                Button {
+                    guard selection != item else { return }
+                    StrandHaptic.selection.play()
+                    withAnimation(StrandMotion.interactive) { selection = item }
+                } label: {
+                    Text(label(item)).font(NeoStyle.label).monospacedDigit()
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .foregroundStyle(chosen ? StrandPalette.surfaceRaised
+                                                : StrandPalette.textPrimary.opacity(enabled ? 1 : 0.3))
+                        .padding(.horizontal, equalWidth ? 3 : MovaMetrics.space3)
+                        .frame(maxWidth: equalWidth ? .infinity : nil, minHeight: 36)
+                        .background { if chosen { Capsule().fill(StrandPalette.textPrimary) } }
+                        .padding(.vertical, 4)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!enabled)
+                .accessibilityAddTraits(chosen ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, 4)
+        .background(NeoHue.controlFill(on: surface), in: Capsule())
+    }
+
+    @ViewBuilder private var classicBody: some View {
         if fillsAvailableWidth {
             track(equalWidth: true)
         } else if adaptsToAvailableWidth {
@@ -544,7 +745,22 @@ public struct SegmentedPillControl<T: Hashable>: View {
 public struct SourceBadge: View {
     let text: LocalizedStringKey; var tint: Color = StrandPalette.accent
     public init(_ text: LocalizedStringKey, tint: Color = StrandPalette.accent) { self.text = text; self.tint = tint }
+    @Environment(\.neoSurfaceHue) private var surface
     public var body: some View {
+        if NeoDesign.enabled {
+        if NeoDesign.enabled { neoBody } else { classicBody }
+        } else {
+        classicBody
+        }
+    }
+    @ViewBuilder private var neoBody: some View {
+        Text(text).font(NeoStyle.noteStrong).foregroundStyle(StrandPalette.textPrimary)
+            .lineLimit(1).minimumScaleFactor(0.8)
+            .padding(.horizontal, 10)
+            .frame(minHeight: MovaMetrics.sourceBadgeHeight)
+            .background(NeoHue.closest(to: tint).chipFill(on: surface), in: Capsule())
+    }
+    @ViewBuilder private var classicBody: some View {
         // `.frame(height:)` centres its content by default, so the label sits mid-capsule for free. Noted
         // because the Android twin pinned the same 18 with `heightIn` applied to the label itself, which
         // top-aligns — same number, different render. That one is matched to this, not the reverse.
@@ -603,9 +819,12 @@ public extension View {
 /// Primary call-to-action: gold-gradient fill, dark gold-deep ink (700), rounded 13.
 public struct MovaPrimaryButtonStyle: ButtonStyle {
     public init() {}
-    public func makeBody(configuration: Configuration) -> some View {
+    @ViewBuilder public func makeBody(configuration: Configuration) -> some View {
+        if NeoDesign.enabled {
+            MovaButtonFace(configuration: configuration, kind: .primary, fullWidth: true)
+        } else {
         let pressed = configuration.isPressed
-        return configuration.label
+        configuration.label
             .font(StrandFont.body.weight(.bold))
             .foregroundStyle(StrandPalette.goldDeepText)
             .padding(.vertical, 11).padding(.horizontal, 18)
@@ -621,16 +840,20 @@ public struct MovaPrimaryButtonStyle: ButtonStyle {
             .scaleEffect(pressed ? 0.98 : 1)
             .animation(StrandMotion.interactive, value: pressed)
             .contentShape(Rectangle())
+        }
     }
 }
 
 /// Secondary: inset well + 1px white-12 border + primary text. Quieter than gold.
 public struct MovaSecondaryButtonStyle: ButtonStyle {
     public init() {}
-    public func makeBody(configuration: Configuration) -> some View {
+    @ViewBuilder public func makeBody(configuration: Configuration) -> some View {
+        if NeoDesign.enabled {
+            MovaButtonFace(configuration: configuration, kind: .secondary, fullWidth: true)
+        } else {
         let pressed = configuration.isPressed
         let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
-        return configuration.label
+        configuration.label
             .font(StrandFont.body.weight(.semibold))
             .foregroundStyle(StrandPalette.textPrimary)
             .padding(.vertical, 11).padding(.horizontal, 18)
@@ -641,16 +864,20 @@ public struct MovaSecondaryButtonStyle: ButtonStyle {
             .scaleEffect(pressed ? 0.98 : 1)
             .animation(StrandMotion.interactive, value: pressed)
             .contentShape(Rectangle())
+        }
     }
 }
 
 /// Ghost / gold: transparent + 1px gold@.3 hairline + gold text. Tertiary CTA.
 public struct MovaGhostButtonStyle: ButtonStyle {
     public init() {}
-    public func makeBody(configuration: Configuration) -> some View {
+    @ViewBuilder public func makeBody(configuration: Configuration) -> some View {
+        if NeoDesign.enabled {
+            MovaButtonFace(configuration: configuration, kind: .tertiary, fullWidth: true)
+        } else {
         let pressed = configuration.isPressed
         let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
-        return configuration.label
+        configuration.label
             .font(StrandFont.body.weight(.semibold))
             .foregroundStyle(StrandPalette.gold)
             .padding(.vertical, 11).padding(.horizontal, 18)
@@ -660,6 +887,7 @@ public struct MovaGhostButtonStyle: ButtonStyle {
             .scaleEffect(pressed ? 0.98 : 1)
             .animation(StrandMotion.interactive, value: pressed)
             .contentShape(Rectangle())
+        }
     }
 }
 
@@ -716,7 +944,25 @@ public struct ScoreStatePill: View {
     public init(_ state: ScoreState, text: LocalizedStringKey? = nil) {
         self.state = state; self.text = text
     }
+    @Environment(\.neoSurfaceHue) private var surface
     public var body: some View {
+        if NeoDesign.enabled {
+        if NeoDesign.enabled { neoBody } else { classicBody }
+        } else {
+        classicBody
+        }
+    }
+    @ViewBuilder private var neoBody: some View {
+        HStack(spacing: 6) {
+            Circle().fill(state.color).frame(width: 8, height: 8)
+            Text(text ?? state.label).font(NeoStyle.label).foregroundStyle(StrandPalette.textPrimary)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 6)
+        .background(NeoHue.closest(to: state.color).chipFill(on: surface), in: Capsule())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text ?? state.label)
+    }
+    @ViewBuilder private var classicBody: some View {
         let hue = state.color
         return HStack(spacing: 6) {
             PulseDot(color: hue, pulsing: state.pulsing, size: 7)

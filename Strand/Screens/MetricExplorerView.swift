@@ -492,7 +492,7 @@ struct MetricExplorerView: View {
         // iOS: Explore is pushed INSIDE the More tab's NavigationStack. A nested NavigationStack made
         // tapping a metric bounce straight back to the More list (#199) — so use the ambient stack; the
         // rows push their detail with a direct closure-based NavigationLink (#38).
-        exploreScaffold
+        ExplorePage(emptyByID: emptyByID, probing: probing)
             .task(id: repo.refreshSeq) { await probeEmptiness(refreshSeq: repo.refreshSeq) }
         #endif
     }
@@ -955,7 +955,22 @@ struct MetricDetailView: View {
 
     // MARK: Body
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled {
+            neoPage
+                .navigationTitle(metric.title)
+                .task(id: loadTaskID) { await load() }
+                .onChangeCompat(of: range) { _ in recomputeCorrelations() }
+        } else {
+            classicPage
+        }
+        #else
+        classicPage
+        #endif
+    }
+
+    private var classicPage: some View {
         // Compute the heavy window derivations ONCE per body eval, then hand them to
         // the subviews — instead of every subview re-deriving `effectiveRange` /
         // `windowed` (each of which re-parses + re-filters the full history).
@@ -1040,14 +1055,6 @@ struct MetricDetailView: View {
             .padding(MovaMetrics.screenPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        // #697 parity: this screen builds its OWN ScrollView rather than going through
-        // ScreenScaffold, so it never inherited the scaffold's horizontal-bounce suppression and
-        // could still rubber-band left-right on a purely vertical scroll. Same modifier, same
-        // guard. `.basedOnSize` permits horizontal bounce only when content genuinely overflows
-        // the width, so nothing that is meant to scroll sideways is affected. (#1532 follow-up)
-        #if os(iOS)
-        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-        #endif
         // Day-cycle-aware backdrop (#430 parity): the top sky band every liquid screen uses when the
         // setting is on — or the FULL-viewport sky with the softer settle when "Sky behind cards" is also
         // on (the LiquidTodayView treatment, so the transparent cards reveal it the whole way down); the
@@ -1074,7 +1081,6 @@ struct MetricDetailView: View {
         // cached scan rather than letting `correlationCard` run it inside body.
         .onChangeCompat(of: range) { _ in recomputeCorrelations() }
     }
-
     /// Two phases, because the screen used to wait for data it does not draw.
     ///
     /// PERF: `loaded` gates the ENTIRE screen — hero, chart, stat tiles, readings table — and it used to be
@@ -1295,7 +1301,7 @@ struct MetricDetailView: View {
                 // Category + title on their OWN full-width row so a long title ("Heart Rate Variability")
                 // is never crushed into a letter-per-line column by the range pill (2026-07-02).
                 if !isStepsDetail { VStack(alignment: .leading, spacing: 2) {
-                    Text(MetricCatalog.categoryDisplayName(metric.category).uppercased()).strandOverline()
+                    Text(MetricCatalog.categoryDisplayName(metric.category).labelCased).strandOverline()
                     Text(metric.title)
                         .font(StrandFont.title2)
                         .foregroundStyle(StrandPalette.textPrimary)
@@ -1411,7 +1417,7 @@ struct MetricDetailView: View {
                                    windowFellBack: windowFellBack)
         return VStack(alignment: .leading, spacing: 8) {
             if !isStepsDetail { VStack(alignment: .leading, spacing: 2) {
-                Text(MetricCatalog.categoryDisplayName(metric.category).uppercased()).strandOverline()
+                Text(MetricCatalog.categoryDisplayName(metric.category).labelCased).strandOverline()
                 Text(metric.title)
                     .font(StrandFont.title2)
                     .foregroundStyle(StrandPalette.textPrimary)
@@ -1426,6 +1432,7 @@ struct MetricDetailView: View {
                 .accessibilityLabel(caption)
         }
     }
+
 
     /// "N readings · <range>" near the control, flagging an auto-widen when one happened.
     /// Whole-phrase variants per count so translators never see a stitched plural.
@@ -1575,35 +1582,6 @@ struct MetricDetailView: View {
         let deltaCaption = hasDelta ? String(localized: "vs prev \(effectiveRange.name)")
             : (effectiveRange == .all ? String(localized: "all history") : String(localized: "no prior \(effectiveRange.name)"))
 
-        #if os(iOS)
-        return VStack(alignment: .leading, spacing: MovaMetrics.gap) {
-            // On iOS, Average summarizes the selected range, so it leads at the full
-            // two-column width.
-            StatTile(label: "Average", value: fmt(s.mean),
-                     caption: statisticCountCaption(count: s.n, effectiveRange: effectiveRange),
-                     accent: accent,
-                     sparkline: windowValues.count > 1 ? windowValues : nil,
-                     sparkColor: accent)
-                .frame(maxWidth: .infinity)
-
-            LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 168), spacing: MovaMetrics.gap)],
-                alignment: .leading,
-                spacing: MovaMetrics.gap
-            ) {
-                StatTile(label: "Min", value: fmt(s.min),
-                         accent: StrandPalette.textPrimary)
-                StatTile(label: "Max", value: fmt(s.max),
-                         accent: StrandPalette.textPrimary)
-                StatTile(label: "Δ vs prev", value: deltaText ?? "—",
-                         caption: deltaCaption, accent: StrandPalette.textPrimary,
-                         delta: cmp.pctChange.map { "\($0 >= 0 ? "+" : "")\(String(format: "%.1f", $0))%" },
-                         deltaColor: deltaColor)
-                StatTile(label: "Latest", value: latestPoint.map { fmt($0.value) } ?? "—",
-                         caption: latestCaption(windowed: windowed, effectiveRange: effectiveRange), accent: accent)
-            }
-        }
-        #else
         // macOS keeps its adaptive multi-column dashboard. Promoting one tile to the
         // unbounded screen width would turn a phone-specific hierarchy into an oversized
         // desktop card and could leave the remaining adaptive row uneven.
@@ -1628,7 +1606,6 @@ struct MetricDetailView: View {
                      delta: cmp.pctChange.map { "\($0 >= 0 ? "+" : "")\(String(format: "%.1f", $0))%" },
                      deltaColor: deltaColor)
         }
-        #endif
     }
 
     private func latestCaption(windowed: [(day: String, value: Double)],
@@ -1641,6 +1618,7 @@ struct MetricDetailView: View {
         guard let d = parseDay(day) else { return nil }
         return longDate(d)
     }
+
 
     private func statisticCountCaption(count: Int, effectiveRange: ExploreRange) -> String {
         guard isStepsDetail else {
@@ -1737,6 +1715,7 @@ struct MetricDetailView: View {
         default:              return StrandPalette.statusPositive
         }
     }
+
 
     // MARK: Correlations
 
@@ -1851,6 +1830,7 @@ struct MetricDetailView: View {
         .accessibilityLabel("\(row.metric.title), correlation \(String(format: "%.2f", row.r)), \(row.n) days")
     }
 
+
     // MARK: Helpers
 
     private func signed(_ delta: Double) -> String {
@@ -1864,6 +1844,325 @@ struct MetricDetailView: View {
         return base.opacity(0.55 + 0.45 * min(abs(r), 1.0))
     }
 }
+
+#if os(iOS)
+// MARK: - The iPhone page
+
+extension MetricDetailView {
+    private typealias Series = [(day: String, value: Double)]
+
+    private var neoPage: some View {
+        let shown = effectiveRange, fellBack = shown != range
+        let win = presentedSeries(for: shown)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                NeoPageHeader(title: "\(metric.title)") { EmptyView() }
+                if !loaded {
+                    picker(shown, win, fellBack)
+                    ComingSoon(what: "Reading your \(metric.title.lowercased())…")
+                } else if win.isEmpty {
+                    picker(shown, win, fellBack)
+                    emptyState
+                } else {
+                    newest(shown, win)
+                    picker(shown, win, fellBack)
+                    if let skinTempNote {
+                        Text(skinTempNote).font(NeoStyle.body).foregroundStyle(StrandPalette.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .neoBlock(.warm, radius: NeoStyle.factRadius)
+                    }
+                    facts(shown, win)
+                    // Steps are drawn in weeks or months over long ranges, but listed as the days they came from.
+                    everyReading(isStepsDetail ? slice(for: shown) : win)
+                    if let words = metric.explanation {
+                        NeoSectionTitle("What it means")
+                        Text(words).font(NeoStyle.body).foregroundStyle(StrandPalette.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .neoBlock()
+                    }
+                    movesWith
+                }
+            }
+            .padding(.horizontal, MovaMetrics.screenHPadding)
+            .padding(.top, 24)
+            .padding(.bottom, MovaMetrics.tabBarClearance)
+        }
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .background(alignment: .top) {
+            ZStack(alignment: .top) {
+                StrandPalette.surfaceBase
+                // The wearer's own picture wins over the sky.
+                if backgroundStore.isActive {
+                    BackgroundImageBackdrop()
+                } else if showDayCycleBackground {
+                    LiquidSkyStatic(hour: nil, settleStrength: skyBehindCards ? 0.78 : 1)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: skyBehindCards ? nil : 240, alignment: .top)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .ignoresSafeArea()
+        }
+        .neoPage()
+    }
+
+    @ViewBuilder private var emptyState: some View {
+        if metric.key == "fitness_age" {
+            // Worked out on the phone, so an import would not fill it.
+            ComingSoon(what: "\(fitnessReadyLeadCopy(rhrDays: repo.days.suffix(7).compactMap { $0.restingHr }.count, hasAge: profile.age > 0, hasSex: !profile.sex.isEmpty))", symbol: "figure.run")
+            Button {
+                guard !refreshing else { return }
+                refreshing = true
+                Task {
+                    _ = await intelligence.recomputeFitnessAgeOnly()
+                    await load()
+                    refreshing = false
+                }
+            } label: {
+                HStack(spacing: MovaMetrics.space2) {
+                    if refreshing { ProgressView().controlSize(.small).tint(StrandPalette.surfaceRaised) }
+                    Text("Refresh Fitness Age")
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(NeoButtonStyle())
+            .disabled(refreshing)
+        } else {
+            ComingSoon(what: "Import your history first. A WHOOP export in Data Sources fills every metric you can explore here in about a minute.")
+        }
+        if let words = metric.explanation {
+            NeoSectionTitle("What it means")
+            Text(words).font(NeoStyle.body).foregroundStyle(StrandPalette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .neoBlock()
+        }
+    }
+
+    // MARK: The newest reading
+
+    private func newest(_ shown: ExploreRange, _ win: Series) -> some View {
+        let last = latest(in: win), hue = metric.neoHue
+        let parts = last.map { NeoReadout.split(fmt($0.value)) }
+        let resolution = MetricDetailSteps.resolution(for: shown)
+        let state = learnedBaseline
+        // Local midnights, so the axis and the touched date name the day the reading belongs to.
+        let ids = metric.key == "vo2max_est" ? vo2MaxTrendSegmentIds(days: win.map(\.day), sourceByDay: sourceByDay)
+            : Array(repeating: "default", count: win.count)
+        let points: [TrendPoint] = zip(win, ids).compactMap { row, id in
+            Self.localDay.date(from: row.day).map { TrendPoint(date: $0, value: row.value, segment: id) }
+        }
+        return VStack(alignment: .leading, spacing: MovaMetrics.space1) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(last.map { whenLabel($0.day, resolution) } ?? "–").font(NeoStyle.name)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                    Spacer(minLength: MovaMetrics.space2)
+                    Text(MetricCatalog.categoryDisplayName(metric.category)).font(NeoStyle.label)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                }
+                NeoNumber(parts?.number, unit: parts?.unit, font: NeoStyle.heroNumber)
+                if let last, let words = meaning(last.value, win, state) {
+                    Text(words).font(NeoStyle.body).foregroundStyle(StrandPalette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            TrendChart(
+                points: points,
+                valueRange: valueRange(win.map(\.value)),
+                showsBars: isStepsDetail,
+                baselineValue: ["hrv", "rhr"].contains(metric.key) && state?.trusted == true ? state?.baseline : nil,
+                height: 230,
+                valueFormat: { isStepsDetail ? MetricDetailSteps.valueLabel($0, resolution: resolution) : fmt($0) },
+                dateFormat: { date in
+                    isStepsDetail ? MetricDetailSteps.periodLabel(day: Self.localDay.string(from: date), resolution: resolution)
+                        : TrendChart.defaultDateString(date)
+                },
+                accessibilityLabel: isStepsDetail
+                    ? MetricDetailSteps.presentation(readings: series, range: shown).accessibilitySummary : metric.title,
+                yAxisStep: isStepsDetail ? 5000 : nil,
+                showsBarValues: isStepsDetail && (shown == .week || shown == .twoWeeks)
+            )
+            .standing(hue: hue, topperSize: NeoTopper.size(96)) { NeoTopper(mood: mood(last?.value)) }
+            if metric.key == "vo2max_est", vo2MaxTrendHasBreak(days: win.map(\.day), sourceByDay: sourceByDay) {
+                Text("The way this is estimated changed, or was not recorded, during this range. Compare across the change with care.")
+                    .font(NeoStyle.note).foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .neoBlock(hue, radius: NeoStyle.heroRadius)
+    }
+
+    private static let localDay: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        f.dateFormat = "yyyy-MM-dd"
+        // Some places have days without a midnight.
+        f.isLenient = true
+        return f
+    }()
+
+    private func mood(_ value: Double?) -> CharacterMood {
+        if metric.key == "recovery" { return .forCharge(value) }
+        return metric.category == "Rest" ? .asleep : .steady
+    }
+
+    private func whenLabel(_ day: String, _ resolution: MetricDetailSteps.Resolution) -> String {
+        if isStepsDetail { return MetricDetailSteps.periodLabel(day: day, resolution: resolution) }
+        if day == Repository.localDayKey(Date()) {
+            return metric.isOvernight ? String(localized: "Last night") : String(localized: "Today")
+        }
+        return parseDay(day).map(longDate) ?? day
+    }
+
+    /// What the wearer's own nights say is normal: the baseline Charge and the Sleep page use for the strap,
+    /// and the same fold over its own history for any other source.
+    private var learnedBaseline: BaselineState? {
+        let own: BaselineState?, cfg: MetricCfg
+        switch metric.key {
+        case "hrv": (own, cfg) = (repo.chargeBaselines?.hrv, Baselines.hrvCfg)
+        case "rhr": (own, cfg) = (repo.chargeBaselines?.restingHR, Baselines.restingHRCfg)
+        case "resp_rate": (own, cfg) = (repo.chargeBaselines?.resp, Baselines.respCfg)
+        default: return nil
+        }
+        return metric.source == "my-whoop" ? own : Baselines.foldHistory(series.map { $0.value }, cfg: cfg)
+    }
+
+    private func meaning(_ value: Double, _ win: Series, _ state: BaselineState?) -> String? {
+        func number(_ v: Double) -> String { NeoReadout.split(fmt(v)).number }
+        if metric.key == "spo2" {
+            return DetailUsual.sentence(value, in: 95...100, ownRange: false, decimals: metric.decimals, print: number)
+        }
+        if let usual = DetailUsual.range(state) {
+            return DetailUsual.sentence(value, in: usual, ownRange: true, decimals: metric.decimals, print: number)
+        }
+        guard win.count >= 3 else { return String(localized: "Still learning your usual") }
+        return DetailUsual.sentence(value, average: ComparisonEngine.stat(win.map(\.value)).mean, print: fmt)
+    }
+
+    // MARK: Range
+
+    private func picker(_ shown: ExploreRange, _ win: Series, _ fellBack: Bool) -> some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+            SegmentedPillControl(ExploreRange.allCases, selection: selectionBinding,
+                                 adaptsToAvailableWidth: true, isEnabled: isUnlocked) { $0.label }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(rangeCaption(effectiveRange: shown, windowed: win, windowFellBack: fellBack))
+                if hasLockedRanges { Text("Longer ranges unlock as more history builds.") }
+            }
+            .font(NeoStyle.note)
+            .foregroundStyle(StrandPalette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, MovaMetrics.space1)
+        }
+    }
+
+    // MARK: Figures
+
+    private func facts(_ shown: ExploreRange, _ win: Series) -> some View {
+        let values = win.map(\.value), s = ComparisonEngine.stat(values)
+        let cmp = ComparisonEngine.compare(current: values,
+                                           previous: previousWindow(effectiveRange: shown, windowed: win).map(\.value))
+        let known = cmp.current.n > 0 && cmp.previous.n > 0
+        let percent = known ? cmp.pctChange.map { "\($0 >= 0 ? "+" : "")\(String(format: "%.1f", $0))%" } : nil
+        let better = known && cmp.direction != 0 ? metric.higherIsBetter.map { $0 == (cmp.direction > 0) } : nil
+        let against = known ? String(localized: "vs prev \(shown.name)")
+            : shown == .all ? String(localized: "all history") : String(localized: "no prior \(shown.name)")
+        func fact(_ title: LocalizedStringKey, _ value: Double) -> NeoFact {
+            let parts = NeoReadout.split(fmt(value))
+            return NeoFact(title, value: parts.number, unit: parts.unit)
+        }
+        return VStack(alignment: .leading, spacing: 10) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { fact("Average", s.mean); fact("Lowest", s.min); fact("Highest", s.max) }
+                VStack(spacing: 10) { fact("Average", s.mean); fact("Lowest", s.min); fact("Highest", s.max) }
+            }
+            if isStepsDetail {
+                Text(statisticCountCaption(count: s.n, effectiveRange: shown)).font(NeoStyle.note)
+                    .foregroundStyle(StrandPalette.textSecondary).padding(.horizontal, MovaMetrics.space1)
+            }
+            HStack(alignment: .center, spacing: MovaMetrics.space3) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Change").font(NeoStyle.label).foregroundStyle(StrandPalette.textPrimary)
+                    Text(against).font(NeoStyle.note).foregroundStyle(StrandPalette.textSecondary)
+                }
+                Spacer(minLength: MovaMetrics.space2)
+                VStack(alignment: .trailing, spacing: 2) {
+                    let parts = known ? NeoReadout.split(signed(cmp.delta)) : nil
+                    NeoNumber(parts?.number, unit: parts?.unit, font: NeoStyle.factNumber)
+                    if let percent {
+                        Text(better == nil ? percent : better == true ? String(localized: "\(percent), better")
+                             : String(localized: "\(percent), worse"))
+                            .font(NeoStyle.noteStrong)
+                            .foregroundStyle(StrandPalette.textPrimary)
+                    }
+                }
+            }
+            .neoBlock(better == false ? .heart : better == true ? .charge : .plain,
+                        radius: NeoStyle.factRadius, padding: 14)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    // MARK: Every reading
+
+    private func everyReading(_ rows: Series) -> some View {
+        let readings = rows.reversed().map {
+            VitalReading(day: $0.day, value: $0.value,
+                         source: sourceByDay[$0.day]
+                             ?? (metric.key == "skin_temp" ? FusionSource.localCache.rawValue : metric.source))
+        }
+        let sources = Set(Set(readings.map(\.source)).map {
+            TodayView.provenanceDisplayLabel(rawSource: $0, deviceId: repo.deviceId)
+        })
+        let one = sources.count == 1 ? sources.first : nil
+        let scale = NeoGraph.scale(rows.map(\.value)), hue = metric.neoHue, deviceId = repo.deviceId
+        return VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            NeoSectionTitle("Every reading", note: one ?? "")
+            // Lazy, because years of days can sit here.
+            LazyVStack(spacing: 0) {
+                // By position: a source can hold two readings for one day.
+                ForEach(readings.indices, id: \.self) { i in
+                    let reading = readings[i]
+                    VStack(spacing: 0) {
+                        if i > 0 {
+                            Rectangle().fill(StrandPalette.hairline).frame(height: 1)
+                        }
+                        DetailReadingRow(reading: reading, fraction: NeoGraph.fraction(reading.value, in: scale),
+                                         hue: hue, deviceId: deviceId, namesSource: one == nil, format: fmt)
+                    }
+                }
+            }
+            .padding(.vertical, -MovaMetrics.space2)
+            .neoBlock()
+        }
+    }
+
+    // MARK: What moves with it
+
+    private var movesWith: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            NeoSectionTitle("What correlates")
+            VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+                if !correlationsLoaded {
+                    StatePill("Scanning the catalog…", tone: .accent)
+                } else if correlationCache.isEmpty {
+                    Text("Nothing in the catalog moves clearly with \(metric.title.lowercased()) over this window. Widen the range to surface relationships.")
+                        .font(NeoStyle.body).foregroundStyle(StrandPalette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    ForEach(correlationCache) { DetailLinkRow(metric: $0.metric, r: $0.r, days: $0.n) }
+                }
+                Text("Pearson r over the visible window · |r| ≥ 0.30, n ≥ 10")
+                    .font(NeoStyle.note).foregroundStyle(StrandPalette.textSecondary)
+            }
+            .neoBlock()
+        }
+    }
+}
+#endif
 
 // MARK: - Preview
 

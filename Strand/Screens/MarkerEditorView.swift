@@ -51,6 +51,199 @@ struct MarkerEditorView: View {
     @FocusState private var focused: Field?
 
     var body: some View {
+        page
+        #if os(iOS)
+        .presentationDragIndicator(.visible)
+        #else
+        // A FIXED frame (not minWidth/minHeight): a macOS sheet hosting a ScrollView needs a definite
+        // height, otherwise the scaffold's height stays ambiguous and every row collapses to the top,
+        // rendering the title/fields/catalog on top of each other. Matches the other editor sheets.
+        .frame(width: 520, height: 720)
+        #endif
+        .background(StrandPalette.surfaceBase)
+        .keyboardDoneToolbar($focused)
+    }
+
+    #if os(iOS)
+    private var neoPage: some View {
+        ScreenScaffold(title: "Add a reading",
+                       subtitle: "Type in a number from your own report. It stays on \(Platform.deviceNounPhrase).") {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                neoMarker
+                if selection != nil || addingCustom { neoReading }
+                HealthWords(String(localized: "Lab Book keeps your own numbers. It doesn't test, read, or judge them, and it's not medical advice. Everything stays on \(Platform.deviceNounPhrase)."))
+                    .neoBlock(.warm)
+                SettingsButtons {
+                    Button("Cancel") { dismiss() }.buttonStyle(SettingsButtonStyle(tone: .white))
+                    Button("Save") { save() }.buttonStyle(SettingsButtonStyle())
+                        .disabled(drafts.isEmpty || saving)
+                        .accessibilityLabel("Save reading")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var neoMarker: some View {
+        if addingCustom {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                LabBookField(title: String(localized: "Name"), fill: NeoStyle.track) {
+                    TextField("e.g. Magnesium", text: $customName)
+                        .focused($focused, equals: .customName)
+                        .accessibilityLabel("Custom marker name")
+                }
+                LabBookField(title: String(localized: "Unit"), fill: NeoStyle.track) {
+                    TextField("e.g. mmol/L", text: $customUnit)
+                        .focused($focused, equals: .customUnit)
+                        .accessibilityLabel("Custom marker unit")
+                }
+                Button("Back to the marker list") { addingCustom = false }
+                    .buttonStyle(SettingsButtonStyle(tone: .grey))
+            }
+            .neoBlock()
+        } else if let selection {
+            HealthEnds(alignment: .center) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(selection.displayName).font(NeoStyle.sectionTitle).foregroundStyle(StrandPalette.textPrimary)
+                    Text(selection.category.displayName).font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
+                }
+                .accessibilityElement(children: .combine)
+            } trailing: {
+                Button("Change") { reset() }
+                    .buttonStyle(SettingsButtonStyle(tone: .grey, wide: false))
+                    .accessibilityLabel("Change marker")
+            }
+            .neoBlock()
+        } else {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                HStack(spacing: 10) {
+                    Image(systemName: "magnifyingglass").font(NeoStyle.button)
+                        .foregroundStyle(StrandPalette.textSecondary).accessibilityHidden(true)
+                    TextField("Search markers (e.g. LDL, ferritin)", text: $search)
+                        .textFieldStyle(.plain)
+                        .autocorrectionDisabled()
+                        .foregroundStyle(StrandPalette.textPrimary)
+                        .accessibilityLabel("Search markers")
+                    if !search.isEmpty {
+                        Button { search = "" } label: {
+                            Image(systemName: "xmark").font(NeoStyle.unit).foregroundStyle(StrandPalette.textPrimary)
+                                .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(SettingsPressStyle())
+                        .accessibilityLabel("Clear search")
+                    }
+                }
+                .padding(.leading, 14)
+                .frame(minHeight: 50)
+                .background(NeoStyle.track, in: Capsule())
+                neoCatalog
+                Button("Add a custom marker") {
+                    addingCustom = true
+                    focused = .customName
+                }
+                .buttonStyle(SettingsButtonStyle(tone: .grey))
+            }
+            .neoBlock()
+        }
+    }
+
+    private var neoCatalog: some View {
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                ForEach(filteredCatalog, id: \.key) { def in
+                    Button { choose(def) } label: {
+                        HStack(spacing: 10) {
+                            Circle().fill(LabBookLook.hue(def.category).strong).frame(width: 11, height: 11)
+                            SettingsWords(title: def.displayName, note: def.category.displayName)
+                            Text(def.canonicalUnit).font(NeoStyle.unit).foregroundStyle(StrandPalette.textSecondary)
+                        }
+                        .padding(.vertical, 6)
+                        .frame(minHeight: 52)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(SettingsPressStyle())
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(def.displayName), \(def.canonicalUnit)")
+                    .accessibilityAddTraits(.isButton)
+                }
+                if filteredCatalog.isEmpty {
+                    HealthWords(String(localized: "No match. Add it as a custom marker below."), font: NeoStyle.body)
+                }
+            }
+        }
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .frame(maxHeight: 320)
+    }
+
+    private var neoReading: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space4) {
+            if isBloodPressure {
+                HealthPair {
+                    LabBookField(title: String(localized: "Systolic")) {
+                        neoNumber(String(localized: "e.g. 120"), $valueText, "mmHg", .value,
+                                    String(localized: "Systolic blood pressure in mmHg"))
+                    }
+                    LabBookField(title: String(localized: "Diastolic")) {
+                        neoNumber(String(localized: "e.g. 80"), $diastolicText, "mmHg", .diastolic,
+                                    String(localized: "Diastolic blood pressure in mmHg"))
+                    }
+                }
+                HealthWords(String(localized: "Entered together; stored as two markers so each lines up cleanly against your signals."))
+            } else {
+                LabBookField(title: String(localized: "Value")) {
+                    neoNumber(String(localized: "e.g. 3.1"), $valueText, activeUnit, .value, String(localized: "Value"))
+                }
+                if unitOptions.count > 1 {
+                    LabBookPills(label: "Unit", options: unitOptions.indices.map { ($0, unitOptions[$0]) },
+                                 selection: $unitChoice, track: StrandPalette.surfaceRaised)
+                    HealthWords(String(localized: "Stored as \(MarkerUnits.canonicalUnit(for: markerKey, fallback: unit)). \(conversionNote)"))
+                }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Date taken").font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary)
+                DatePicker("", selection: $takenAt, in: ...Date(), displayedComponents: [.date, .hourAndMinute])
+                    .labelsHidden()
+                    .tint(NeoHue.oxygen.strong)
+                    .accessibilityLabel("Date and time taken")
+            }
+            LabBookField(title: String(localized: "Note (optional)")) {
+                TextField("e.g. fasting, morning draw", text: $note)
+                    .focused($focused, equals: .note)
+                    .accessibilityLabel("Optional note")
+            }
+            LabBookField(title: String(localized: "Reference range from my report (optional)")) {
+                TextField("e.g. 2.0-5.0 (your report's own range)", text: $referenceText)
+                    .focused($focused, equals: .reference)
+                    .accessibilityLabel("Reference range from your own report, optional")
+            }
+            HealthWords(settingsText("MOVA never fills this in. It only shows back exactly what you type from your own report."))
+        }
+        .neoBlock(.oxygen)
+    }
+
+    private func neoNumber(_ prompt: String, _ text: Binding<String>, _ unit: String, _ field: Field,
+                             _ spoken: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            TextField(prompt, text: text)
+                .font(NeoStyle.tileNumber)
+                .monospacedDigit()
+                .numericKeyboard()
+                .focused($focused, equals: field)
+                .accessibilityLabel(spoken)
+            Text(unit).font(NeoStyle.unit).foregroundStyle(StrandPalette.textSecondary)
+        }
+    }
+    #endif
+
+    @ViewBuilder private var page: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoPage } else { classicPage }
+        #else
+        classicPage
+        #endif
+    }
+
+    private var classicPage: some View {
         ScreenScaffold(title: "Add a reading",
                        subtitle: "Type in a number from your own report. It stays on \(Platform.deviceNounPhrase) unless you sign in to sync.") {
             VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
@@ -62,16 +255,6 @@ struct MarkerEditorView: View {
                 footer
             }
         }
-        #if os(iOS)
-        .presentationDragIndicator(.visible)
-        #else
-        // A FIXED frame (not minWidth/minHeight): a macOS sheet hosting a ScrollView needs a definite
-        // height, otherwise the scaffold's height stays ambiguous and every row collapses to the top,
-        // rendering the title/fields/catalog on top of each other. Matches the other editor sheets.
-        .frame(width: 520, height: 720)
-        #endif
-        .background(StrandPalette.surfaceBase)
-        .keyboardDoneToolbar($focused)
     }
 
     // MARK: - Marker picker

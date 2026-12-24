@@ -45,22 +45,48 @@ struct LiftSessionDetailSheet: View {
     }
 
     var body: some View {
-        ScreenScaffold(title: "Session", subtitle: subtitle) {
-            VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
-                if !loaded {
-                    ComingSoon(what: "Reading the session…", symbol: "dumbbell")
-                } else {
-                    figuresSection
-                    exercisesSection
-                    if !performed.isEmpty {
-                        muscleSection
-                        rpeSection
+        Group {
+            #if os(iOS)
+            if NeoDesign.enabled {
+            neoPage
+            } else {
+            ScreenScaffold(title: "Session", subtitle: subtitle) {
+                VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
+                    if !loaded {
+                        ComingSoon(what: "Reading the session…", symbol: "dumbbell")
+                    } else {
+                        figuresSection
+                        exercisesSection
+                        if !performed.isEmpty {
+                            muscleSection
+                            rpeSection
+                        }
+                        footnote
+                        MovaButton("Edit sets", systemImage: "pencil", kind: .secondary) { editing = true }
+                        deleteSection
                     }
-                    footnote
-                    MovaButton("Edit sets", systemImage: "pencil", kind: .secondary) { editing = true }
-                    deleteSection
                 }
             }
+            }
+            #else
+            ScreenScaffold(title: "Session", subtitle: subtitle) {
+                VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
+                    if !loaded {
+                        ComingSoon(what: "Reading the session…", symbol: "dumbbell")
+                    } else {
+                        figuresSection
+                        exercisesSection
+                        if !performed.isEmpty {
+                            muscleSection
+                            rpeSection
+                        }
+                        footnote
+                        MovaButton("Edit sets", systemImage: "pencil", kind: .secondary) { editing = true }
+                        deleteSection
+                    }
+                }
+            }
+            #endif
         }
         #if os(iOS)
         .presentationDragIndicator(.visible)
@@ -83,6 +109,111 @@ struct LiftSessionDetailSheet: View {
         row.sessionRpe = sessionRpe
         return row
     }
+
+    #if os(iOS)
+    // MARK: - iPhone page
+
+    private var neoPage: some View {
+        let date = Date(timeIntervalSince1970: TimeInterval(session.startTs))
+        let name = session.programName ?? ""
+        return LiftPage(title: Text(name.isEmpty ? String(localized: "Session") : name),
+                        subtitle: Text(date.formatted(date: .complete, time: .shortened)), closes: true) {
+            if !loaded {
+                ComingSoon(what: "Reading the session…", symbol: "dumbbell")
+            } else {
+                LiftSessionFigures(
+                    volume: LiftMetrics.volumeLoadKg(performed).map { LiftFormat.weight($0, system: unitSystem) },
+                    volumeNote: String(localized: "\(workingSetCount) working sets. Compare when you repeat this program."),
+                    load: sessionLoadText == "—" ? nil : sessionLoadText, loadNote: sessionLoadCaption,
+                    effort: workout?.strain.map { LiftFormat.trim($0) })
+
+                NeoSectionTitle("Exercises", note: String(localized: "As performed"))
+                if performed.isEmpty {
+                    LiftEmptyBlock(text: "No sets were performed. Discarded sets stay under Edit sets as zeros you can fill in.")
+                }
+                ForEach(LiftMetrics.perExercise(performed), id: \.exercise) { neoExercise($0) }
+
+                if !performed.isEmpty {
+                    neoMuscles
+                    neoRpe
+                }
+                LiftHeartNote("Lifting figures are worked out from the sets above. Effort stays measured from heart rate and is never derived from weights and reps.")
+                Button { editing = true } label: { Label("Edit sets", systemImage: "pencil") }
+                    .buttonStyle(LiftButtonStyle(height: 56))
+                LiftDeleteButton(title: "Delete session") { confirmingDelete = true }
+                    .disabled(deleting)
+                    .confirmationDialog("Delete this session?", isPresented: $confirmingDelete,
+                                        titleVisibility: .visible) {
+                        Button("Delete", role: .destructive) { Task { await deleteSession() } }
+                        Button("Cancel", role: .cancel) { }
+                    } message: {
+                        Text("\(performed.count) recorded sets will be removed, and so will the workout this session created. This cannot be undone.")
+                    }
+            }
+        }
+    }
+
+    private func neoExercise(_ summary: LiftMetrics.ExerciseSummary) -> some View {
+        let rows = performed.filter { $0.exercise == summary.exercise }.sorted { $0.ord < $1.ord }
+        return VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(summary.exercise).font(NeoStyle.factNumber).foregroundStyle(StrandPalette.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                if let first = rows.first {
+                    LiftCaption(verbatim: LiftMuscleSummary.line(primary: first.primaryMuscle,
+                                                                 secondaries: first.secondaryMuscles))
+                }
+            }
+            ForEach(rows, id: \.id) { row in
+                LiftPerformedSet(mark: row.isWarmup ? String(localized: "W") : "\(row.setIndex)", warmup: row.isWarmup,
+                                 value: setValueText(row),
+                                 rpe: row.rpe.map { String(localized: "RPE \(LiftFormat.trim($0))") },
+                                 rest: row.restSec.map { String(localized: "\(LiftFormat.duration($0)) rest") })
+            }
+            LiftButtonPair {
+                LiftSummaryCell(title: "Best set", value: bestSetText(summary),
+                                note: summary.bestEstimatedOneRepMaxKg.map {
+                                    String(localized: "≈ \(LiftFormat.weight($0, system: unitSystem)) estimated 1RM")
+                                })
+                LiftSummaryCell(title: "Volume", value: LiftFormat.weight(summary.volumeKg, system: unitSystem),
+                                note: volumeDeltaText(summary))
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .neoBlock()
+    }
+
+    @ViewBuilder private var neoMuscles: some View {
+        let counts = LiftMetrics.muscleCounts(performed)
+        let ordered = LiftMuscle.ordered.filter { (counts.fractional[$0] ?? 0) > 0 }
+        let slots = LiftPlates.slots(for: ordered.map { counts.fractional[$0] ?? 0 })
+        NeoSectionTitle("Sets per muscle", note: String(localized: "Estimated"))
+        if ordered.isEmpty {
+            LiftEmptyBlock(text: "None of these exercises has a muscle group yet. Add one on the exercise and every future session counts toward it.")
+        } else {
+            VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+                ForEach(ordered, id: \.self) { muscle in
+                    let sets = counts.fractional[muscle] ?? 0
+                    LiftPlates(name: muscle.displayName, sets: sets, slots: slots,
+                               spoken: "\(muscle.displayName): \(LiftFormat.trim(sets)), \(componentText(counts, muscle))",
+                               note: componentText(counts, muscle))
+                }
+                LiftCaption("Counted from the muscles you assigned each exercise. Direct sets count once, indirect ones count as a half, the method the reference figures were derived under. An estimate from your own labels, not something measured off your body.")
+            }
+            .neoBlock()
+        }
+    }
+
+    @ViewBuilder private var neoRpe: some View {
+        let p = LiftMetrics.rpeProfile(performed)
+        NeoSectionTitle("How hard it felt", note: String(localized: "RPE"))
+        LiftFeltBlock(mean: p.mean, meanText: p.mean.map { LiftFormat.trim($0) },
+                      hard: String(localized: "Sets at RPE \(LiftFormat.trim(p.threshold)) or above"),
+                      hardCount: p.setsAtOrAboveThreshold,
+                      note: p.unratedSets > 0
+                          ? String(localized: "\(p.unratedSets) working sets weren't rated, so the mean is drawn from \(p.ratedSets).") : nil)
+    }
+    #endif
 
     /// Remove a session that should not have been recorded — a mis-tap, or a test.
     ///
@@ -153,7 +284,7 @@ struct LiftSessionDetailSheet: View {
                      sessionLoadCaption)
 
                 tile(String(localized: "Effort"),
-                     workout?.strain.map { LiftFormat.trim($0) } ?? "—",
+                     workout?.strain.map { UnitFormatter.effortDisplay($0, scale: UnitPrefs.resolveEffortScale(UserDefaults.standard.string(forKey: UnitPrefs.effortScaleKey) ?? "")) } ?? "—",
                      String(localized: "measured from heart rate"))
             }
         }

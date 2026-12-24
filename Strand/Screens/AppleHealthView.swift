@@ -193,6 +193,80 @@ struct AppleHealthView: View {
     }
 
     var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoBody } else { classicBody }
+        #else
+        classicBody
+        #endif
+    }
+    #if os(iOS)
+    private var neoBody: some View {
+        DataPage(title: "Apple Health", onRefresh: { await repo.refresh() }) {
+            AppleHealthSyncBlock(enable: { runSync(asking: true) }, sync: { runSync(asking: false) })
+            if !loaded {
+                DataLoadingBlock(text: settingsText("Reading your Apple Health history…"))
+            } else if !hasAnyData {
+                DataEmptyBlock(title: settingsText("Nothing here yet"),
+                               text: health.auth == .entitlementMissing
+                                ? settingsText("Import a Health export .zip in Data sources, or turn on Shortcuts export to bring your strap data into Health.")
+                                : settingsText("Enable Apple Health above to read your data live, or import a Health export .zip in Data sources.")) {
+                    if health.auth != .entitlementMissing {
+                        NavigationLink("Data sources", value: MoreDestination.dataSources)
+                            .buttonStyle(SettingsButtonStyle(tone: .white))
+                    }
+                }
+            } else {
+                SettingsPills(label: settingsText("Range"), options: RangeWindow.allCases.map { ($0, $0.label) },
+                              selection: $range)
+                SettingsNote([spanSubtitle, widenedNote].compactMap { $0 }.joined(separator: ". "))
+                AppleHealthCharts(all: readings)
+            }
+        }
+        .task(id: AppleHealthLoadKey(seq: repo.refreshSeq, dayKey: Repository.localDayKey(Date()))) { await load(allowCache: true) }
+        .onChangeCompat(of: range) { _ in rebuildWindowCache() }
+    }
+
+    private var widenedNote: String? {
+        Self.seriesKeys.contains { !raw($0).isEmpty && effectiveRange($0) != range }
+            ? String(localized: "Some sparse readings use a longer range") : nil
+    }
+
+    private func runSync(asking: Bool) {
+        Task {
+            if asking { await health.requestAuthorization() }
+            await HealthSyncRefreshCoordinator.run(
+                sync: { await health.sync() },
+                refresh: { await model.refreshAfterAppleHealthSync(authorized: health.auth == .authorized) }
+            )
+            await load()
+        }
+    }
+
+    private var readings: AppleHealthReadings {
+        AppleHealthReadings(
+            restingHR: reading("resting_hr", "Resting heart rate", .heart) { "\(Int($0.rounded())) bpm" },
+            hrv: reading("hrv", "Heart rate variability", .charge) { "\(Int($0.rounded())) ms" },
+            oxygen: reading("spo2", "Blood oxygen", .oxygen) { String(format: "%.1f%%", $0) },
+            breathing: reading("resp_rate", "Respiratory rate", .breath) { String(format: "%.1f rpm", $0) },
+            steps: reading("steps", "Steps", .effort, fromZero: true) { intString($0) },
+            energy: reading("active_kcal", "Active energy", .effort, fromZero: true) { "\(intString($0)) kcal" },
+            vo2: reading("vo2max", "VO₂ max", .plain) { String(format: "%.1f ml/kg", $0) },
+            weight: reading("weight", "Weight", .warm) { massLabel($0) },
+            lean: reading("lean_mass", "Lean body mass", .warm) { massLabel($0) },
+            fat: reading("body_fat", "Body fat", .warm) { String(format: "%.1f%%", $0) },
+            bmi: reading("bmi", "BMI", .plain) { String(format: "%.1f", $0) },
+            asleep: reading("asleep_min", "Asleep", .rest, fromZero: true) { durationString($0) },
+            workouts: workoutCount)
+    }
+
+    private func reading(_ key: String, _ name: LocalizedStringKey, _ hue: NeoHue, fromZero: Bool = false,
+                         format: @escaping (Double) -> String) -> DataReading {
+        DataReading(name: name, hue: hue,
+                    points: resolvedWindow(key).compactMap { row in date(row.day).map { .init(day: $0, value: row.value) } },
+                    note: rangeNote(forKey: key), widened: effectiveRange(key) != range, fromZero: fromZero, format: format)
+    }
+    #endif
+    private var classicBody: some View {
         ScreenScaffold(title: "Apple Health", subtitle: spanSubtitle.map { "\($0)" },
                        onRefresh: { await repo.refresh() },
                        // PERF: chart-heavy column (the tile grid plus the heart / activity / body / sleep
@@ -203,29 +277,11 @@ struct AppleHealthView: View {
                        // promoted to direct children — kept as one node here to stay pixel-identical.
                        lazy: true) {
             if loaded && !hasAnyData {
-                #if os(iOS)
-                // No data yet, but iOS can grant live access right here — keep the Enable card above
-                // the (now live-aware) empty-state copy so the richer path isn't hidden behind a
-                // manual .zip export.
-                VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
-                    liveSyncCard
-                    // #348 — when the build can't carry the HealthKit entitlement there's no "Enable"
-                    // button to tap, so the empty-state copy must point at the file/Shortcuts path
-                    // instead of telling the user to tap a control that isn't shown.
-                    ComingSoon(what: health.auth == .entitlementMissing
-                               ? "Nothing here yet. This sideloaded install can't read Apple Health directly. Import a Health export .zip in Data Sources, or turn on Shortcuts Export to bring your strap data into Health."
-                               : "Nothing here yet. Tap Enable Apple Health above to read your data live, or import a Health export .zip in Data Sources.")
-                }
-                #else
                 ComingSoon(what: "Nothing imported yet. On an iPhone: Health app, tap your photo, Export All Health Data, then import the .zip here in Data Sources.")
-                #endif
             } else if !loaded {
                 loadingState
             } else {
                 VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
-                    #if os(iOS)
-                    liveSyncCard
-                    #endif
                     rangeControl
                     tileGrid
                     heartSection
@@ -359,126 +415,6 @@ struct AppleHealthView: View {
             }
         }
     }
-
-    // MARK: - Live Apple Health (iOS only)
-    //
-    // The opt-in entry point for the two-way HealthKitBridge. macOS has no HealthKit, so this whole
-    // card — and every `health.*` reference — is `#if os(iOS)`-gated. Tapping "Enable Apple Health"
-    // shows the system permission sheet (rationale strings ship in the iOS target's Info.plist), then
-    // runs the first read + write-back and refreshes this screen. Once authorized, a "Sync now"
-    // control and last-synced/status line take its place.
-    #if os(iOS)
-    @ViewBuilder
-    private var liveSyncCard: some View {
-        StrandCard(padding: 20, tint: StrandPalette.metricCyan) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 10) {
-                    Image(systemName: "heart.text.square.fill")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(StrandPalette.metricCyan)
-                        .frame(width: 30, height: 30)
-                        .background(StrandPalette.metricCyan.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                        .accessibilityHidden(true)
-                    Text("Apple Health (Live)")
-                        .font(StrandFont.headline)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                    Spacer()
-                    if health.auth == .authorized {
-                        StatePill(health.syncing ? "Syncing" : "Connected",
-                                  tone: .positive, pulsing: health.syncing)
-                    }
-                }
-
-                switch health.auth {
-                case .unavailable:
-                    Text("Apple Health isn't available on \(Platform.deviceNounPhrase).")
-                        .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                case .entitlementMissing:
-                    // #348 / #930: the sideload was re-signed WITHOUT the HealthKit entitlement (free
-                    // Apple IDs always lack it; some paid reseller certs do too), so "Enable Apple Health"
-                    // can never work and the app can never appear under Settings › Health › Data Access
-                    // & Devices. Give the honest path instead of impossible Settings instructions: bring
-                    // data in via a file import or the HealthKit-free Shortcuts export.
-                    Text("This install can't connect to Apple Health directly. It was signed with a profile that doesn't include Apple's Health permission, so there's nothing to enable, and MOVA won't appear under Settings › Health.")
-                        .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("To get your Apple Health data in anyway: import a Health export .zip in Data Sources, or turn on Shortcuts Export to feed your strap data into Health without the entitlement. (A build installed from the App Store or signed with a paid Apple Developer account connects directly.)")
-                        .font(StrandFont.caption)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                case .unknown, .denied:
-                    Text("Read your heart rate, HRV, blood oxygen, respiratory rate, sleep, steps and energy straight from Apple Health, and write MOVA's strap data back: sleep with full stages, continuous heart rate, workouts, and nightly vitals. Sync to our cloud is opt-in — everything stays on \(Platform.deviceNounPhrase) until you sign in.")
-                        .font(StrandFont.caption)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Button {
-                        Task {
-                            await health.requestAuthorization()
-                            await HealthSyncRefreshCoordinator.run(
-                                sync: { await health.sync() },
-                                refresh: {
-                                    await model.refreshAfterAppleHealthSync(
-                                        authorized: health.auth == .authorized)
-                                }
-                            )
-                            await load()
-                        }
-                    } label: {
-                        Label("Enable Apple Health", systemImage: "heart.fill")
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(StrandPalette.metricCyan)
-                    if health.auth == .denied {
-                        Text("If you don't see the prompt, enable MOVA under Settings › Health › Data Access & Devices.")
-                            .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.textTertiary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                case .authorized:
-                    if let last = health.lastSync {
-                        Text("Last synced \(relativeAgo(last.timeIntervalSince1970)).")
-                            .font(StrandFont.subhead)
-                            .foregroundStyle(StrandPalette.textSecondary)
-                    } else {
-                        Text("Connected. New strap data is written automatically, with periodic background refresh when iOS allows it.")
-                            .font(StrandFont.subhead)
-                            .foregroundStyle(StrandPalette.textSecondary)
-                    }
-                    Button {
-                        Task {
-                            await HealthSyncRefreshCoordinator.run(
-                                sync: { await health.sync() },
-                                refresh: {
-                                    await model.refreshAfterAppleHealthSync(
-                                        authorized: health.auth == .authorized)
-                                }
-                            )
-                            await load()
-                        }
-                    } label: {
-                        Label("Sync now", systemImage: "arrow.triangle.2.circlepath")
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(StrandPalette.metricCyan)
-                    .disabled(health.syncing)
-                }
-
-                if let err = health.lastError {
-                    Text(err)
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.statusCritical)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-    }
-    #endif
 
     // MARK: - Metric tiles (uniform 104pt StatTiles in an adaptive grid)
 

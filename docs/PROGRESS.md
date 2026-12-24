@@ -19,6 +19,28 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
 
 ## Log
 
+- 2026-12-24 — Neo iPhone design ported from upstream noop#3005 on
+  `devin/ios-neo-redesign` (not a numbered spec — a design port). Runtime toggle
+  `NeoDesign.enabled` (`mova.neoDesign`, default ON, iOS-only) selects Neo vs
+  classic per screen; macOS always takes classic. Verified: `xcodebuild` macOS
+  Strand + iOS MOVAiOS builds green, StrandTests 2298 pass, StrandDesignTests
+  147 pass, i18n audit `--ci main` clean (new literals baselined pending catalog
+  extraction). Deliberate divergences and the Android parity note live in
+  [NEO_DESIGN.md](NEO_DESIGN.md). Open: no on-device visual verification yet;
+  Neo strings are English-source until the String Catalog absorbs them.
+- 2026-12-24 — Neo follow-ups on the same branch: reverted the upstream-only
+  surfaces the port reintroduced and MOVA's `8d0073fcf0` cleanup had deleted
+  (SettingsAbout update checker, SettingsIPhonePage/sideload copy,
+  SettingsExpiry, Diagnostics, `.movaLimitations` tile + view), and restored
+  the account/hosted-sync entry points in Neo idiom — "MOVA account" row on
+  Settings home + "Account & sync" on the You page (both open the shared
+  `HostedSyncView`), a Neo `TodayAccountUpsell`, and the Evoveo Tech
+  direction tagline as the settings footer. Onboarding's `.account` step and
+  the background sync schedulers were already shared/wired. iOS build green;
+  installed on iPhone 17 Pro sim + `MOVA Staging.app` on macOS for user
+  testing. Caveat: Apple sign-in can't fully exercise on a simulator (no
+  iCloud account); Google/email depend on `MOVA_GOOGLE_CLIENT_ID` +
+  backend reachability.
 - 2026-12-24 — Spec-driven workflow adopted (`specs/`, this tracker,
   `docs/DEVELOPMENT.md`, `docs/ROADMAP.md`). Spec 001 branched as
   `devin/001-polar-pmd-live-source`.

@@ -32,7 +32,11 @@ struct JournalReminderCard: View {
     var body: some View {
         Group {
             if reminderEnabled, let logged = loggedDays {
+                #if os(iOS)
+                JournalTodayBlock(logged: logged) { router.openJournal(day: $0) }
+                #else
                 card(logged)
+                #endif
             }
         }
         // Re-read whenever a sync bumps refreshSeq or the toggle flips (mirrors AutoWorkoutCard's task id),
@@ -40,6 +44,11 @@ struct JournalReminderCard: View {
         .task(id: JournalReminderLoadKey(seq: repo.refreshSeq, enabled: reminderEnabled)) {
             await reload()
         }
+        #if os(iOS)
+        .onReceive(NotificationCenter.default.publisher(for: JournalDay.answersChanged)) { _ in
+            Task { await reload() }
+        }
+        #endif
     }
 
     private func card(_ logged: Set<String>) -> some View {

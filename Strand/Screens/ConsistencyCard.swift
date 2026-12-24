@@ -20,6 +20,9 @@ struct ConsistencyCard: View {
     let model: SleepModel
 
     var body: some View {
+        #if os(iOS)
+        SleepMetricTile(name: "Consistency", metric: model.consistency, hue: .rest)
+        #else
         // The metric (latest %, typical mean, history series) is computed ONCE in the model build and
         // read here — the same memoized result the Night-detail grid reads for its tile.
         let cons = model.consistency
@@ -38,6 +41,7 @@ struct ConsistencyCard: View {
                 sparkColor: StrandPalette.metricCyan)
                 .frame(maxWidth: .infinity)
         }
+        #endif
     }
 
     // MARK: - Tile formatting (verbatim lift of the NightDetailCard "Consistency" tile helpers)

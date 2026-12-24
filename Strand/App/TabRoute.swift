@@ -35,6 +35,9 @@ enum TabRoute: Hashable {
     case health
     case hydration
     case coupled
+    /// Calories eaten vs burned per day — the Energy screen Liquid Today's classic tile tapped through
+    /// to via a closure link; the Neo readings grid needs a value route for the same tap.
+    case energy
 }
 
 extension View {
@@ -71,6 +74,7 @@ extension View {
             case .health: HealthView()
             case .hydration: HydrationView()
             case .coupled: CoupledView()
+            case .energy: EnergyView()
             }
         }
     }

@@ -167,6 +167,8 @@ enum PuffinFlags {
     /// Read at the staging call site (Repository). Mirrors the Android `PuffinFlags.KEY_SLEEP_STAGER_V2`.
     /// The stored key literal is pinned for existing installs.
     static let sleepStagerV2Key = "movaExperimentalSleepV2"
+    /// Upstream's name for `sleepStagerV2Key`; the Neo iPhone pages were written against it.
+    static let experimentalSleepV2Key = sleepStagerV2Key
 
     /// Default ON when the key is unset (mirrors the Android `getBoolean(KEY, true)`): a `bool(forKey:)` alone
     /// reads a missing key as false, so an absent preference must resolve to the promoted V2 default explicitly.

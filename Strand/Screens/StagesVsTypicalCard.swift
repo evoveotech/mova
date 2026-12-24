@@ -16,6 +16,12 @@ import WhoopStore
 /// per-stage means from the shared [SleepModel].
 struct StagesVsTypicalCard: View {
     let model: SleepModel
+    #if os(iOS)
+    /// The night the Sleep tab is on. nil shows the newest one.
+    var night: Night?
+
+    var body: some View { SleepStageCompare(night: night ?? model.night, model: model) }
+    #else
 
     var body: some View {
         let s = model.night.stages
@@ -37,6 +43,8 @@ struct StagesVsTypicalCard: View {
             }
         }
     }
+
+    #endif
 
     /// One stage row, WHOOP sleep-detail style: a colour swatch + UPPERCASE stage + the share-of-night %
     /// (in the stage colour), then a bar that reads "solid = you, hatch = the context" — a diagonal-hatch
@@ -61,7 +69,7 @@ struct StagesVsTypicalCard: View {
                     .fill(color)
                     .frame(width: 12, height: 12)
                     .accessibilityHidden(true)
-                Text(label.uppercased())
+                Text(label.labelCased)
                     .font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textPrimary)

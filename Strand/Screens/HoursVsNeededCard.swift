@@ -19,6 +19,9 @@ struct HoursVsNeededCard: View {
     let model: SleepModel
 
     var body: some View {
+        #if os(iOS)
+        SleepMetricTile(name: "Hours vs Needed", metric: model.hoursVsNeeded, hue: .rest)
+        #else
         // The metric (latest %, typical mean, history series) is computed ONCE in the model build and
         // read here — the same memoized result the Night-detail grid reads for its tile.
         let need = model.hoursVsNeeded
@@ -37,6 +40,7 @@ struct HoursVsNeededCard: View {
                 sparkColor: StrandPalette.restColor)
                 .frame(maxWidth: .infinity)
         }
+        #endif
     }
 
     // MARK: - Tile formatting (verbatim lift of the NightDetailCard "Hours vs Needed" tile helpers)

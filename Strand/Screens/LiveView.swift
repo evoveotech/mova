@@ -108,6 +108,56 @@ struct LiveView: View {
     @State private var showHRVSnapshot = false
 
     var body: some View {
+        console
+        .onAppear { refreshLiveSession(); consumeActiveWorkoutRequest() }
+        .onDisappear { model.stopRealtimeHR() }
+        // A fresh bond/connection re-arms the BLE stream (Apple must re-send startRealtime on a new
+        // connection) WITHOUT bumping the ref-count — `refreshLiveSession`'s `startRealtimeHR` already
+        // counted this screen once on `.onAppear`, balanced by the single `stopRealtimeHR` above.
+        // Re-counting here (multiple bonded/connected events per appearance, one disappear) would leave
+        // the stream stuck armed after leaving Live (#681 ref-count balance).
+        .onChangeCompat(of: live.bonded) { _ in reconnectLiveSession() }
+        .onChangeCompat(of: live.connected) { _ in reconnectLiveSession() }
+        // Live workout mode (#238): open the in-exercise screen the moment a workout starts.
+        .onChangeCompat(of: model.activeWorkout != nil) { active in if active { showLiveWorkout = true } }
+        .sheet(isPresented: $showLiveWorkout) {
+            LiveWorkoutView(onClose: { showLiveWorkout = false })
+                .environmentObject(model)
+                .environmentObject(live)
+        }
+        // Pick a named sport before starting (#519) — the live workout view then opens
+        // off the activeWorkout change above, so no extra navigation is needed here.
+        .workoutSelectionCover(isPresented: $showStartSport) {
+            StartWorkoutSheet { name in model.startWorkout(sport: name) }
+        }
+        // Manual HRV snapshot (#127) — a still, seated 60s R-R reading.
+        .sheet(isPresented: $showHRVSnapshot) {
+            // Tell the reading where its R-R is coming from so the caveat is honest (#537): a WHOOP 5/MG
+            // derives R-R from the optical pulse signal (noisier) while a WHOOP 4 / chest strap is
+            // electrical R-R. Driven off the picked strap model, mirroring the Android twin.
+            HRVSnapshotView(onClose: { showHRVSnapshot = false }, source: hrvSnapshotSource)
+                .environmentObject(model)
+                .environmentObject(live)
+        }
+        .alert("End this workout?", isPresented: $confirmingEndWorkout) {
+            Button("Cancel", role: .cancel) { }
+            Button("End workout", role: .destructive) {
+                model.endWorkout()
+            }
+        } message: {
+            Text("This stops recording and saves what's captured so far. It can't be resumed.")
+        }
+    }
+
+    @ViewBuilder private var console: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoPage } else { classicPage }
+        #else
+        classicPage
+        #endif
+    }
+
+    private var classicPage: some View {
         ScreenScaffold(title: "Live",
                        subtitle: "Your heart rate and other readings right now, how well the strap is reading them, and controls to record what it sends.",
                        topBackground: liquidScaffoldSky()) {
@@ -159,44 +209,6 @@ struct LiveView: View {
                 manageDevicesRow
                 LiveLogCard()
             }
-        }
-        .onAppear { refreshLiveSession(); consumeActiveWorkoutRequest() }
-        .onDisappear { model.stopRealtimeHR() }
-        // A fresh bond/connection re-arms the BLE stream (Apple must re-send startRealtime on a new
-        // connection) WITHOUT bumping the ref-count — `refreshLiveSession`'s `startRealtimeHR` already
-        // counted this screen once on `.onAppear`, balanced by the single `stopRealtimeHR` above.
-        // Re-counting here (multiple bonded/connected events per appearance, one disappear) would leave
-        // the stream stuck armed after leaving Live (#681 ref-count balance).
-        .onChangeCompat(of: live.bonded) { _ in reconnectLiveSession() }
-        .onChangeCompat(of: live.connected) { _ in reconnectLiveSession() }
-        // Live workout mode (#238): open the in-exercise screen the moment a workout starts.
-        .onChangeCompat(of: model.activeWorkout != nil) { active in if active { showLiveWorkout = true } }
-        .sheet(isPresented: $showLiveWorkout) {
-            LiveWorkoutView(onClose: { showLiveWorkout = false })
-                .environmentObject(model)
-                .environmentObject(live)
-        }
-        // Pick a named sport before starting (#519) — the live workout view then opens
-        // off the activeWorkout change above, so no extra navigation is needed here.
-        .workoutSelectionCover(isPresented: $showStartSport) {
-            StartWorkoutSheet { name in model.startWorkout(sport: name) }
-        }
-        // Manual HRV snapshot (#127) — a still, seated 60s R-R reading.
-        .sheet(isPresented: $showHRVSnapshot) {
-            // Tell the reading where its R-R is coming from so the caveat is honest (#537): a WHOOP 5/MG
-            // derives R-R from the optical pulse signal (noisier) while a WHOOP 4 / chest strap is
-            // electrical R-R. Driven off the picked strap model, mirroring the Android twin.
-            HRVSnapshotView(onClose: { showHRVSnapshot = false }, source: hrvSnapshotSource)
-                .environmentObject(model)
-                .environmentObject(live)
-        }
-        .alert("End this workout?", isPresented: $confirmingEndWorkout) {
-            Button("Cancel", role: .cancel) { }
-            Button("End workout", role: .destructive) {
-                model.endWorkout()
-            }
-        } message: {
-            Text("This stops recording and saves what's captured so far. It can't be resumed.")
         }
     }
 
@@ -797,6 +809,232 @@ struct LiveView: View {
     }
 }
 
+// MARK: - iPhone page
+
+#if os(iOS)
+extension LiveView {
+    private var neoPage: some View {
+        ScreenScaffold(title: "Live") {
+            // Pairing trouble first: nothing below can fix it.
+            if let guide = live.reconnectGuide {
+                LiveNotice("exclamationmark.triangle.fill", hue: .warm,
+                           title: String(localized: "Can't connect: your strap's pairing was reset"), detail: guide)
+            }
+            if let hint = live.pairingHint {
+                LiveNotice("exclamationmark.triangle.fill", hue: .warm,
+                           title: String(localized: "Live HR works. Free the strap to unlock buzz, alarms & sync"),
+                           detail: hint)
+            }
+            LiveHero(name: model.activeWorkout.map { WorkoutSource.displaySport($0.sport) } ?? String(localized: "Heart rate"),
+                     caption: heroCaption, status: linkStatus.text, statusHue: linkStatus.hue,
+                     syncing: live.backfilling ? String(localized: "Syncing \(live.syncChunksThisSession)") : nil,
+                     showsTrace: activeConnection || ringStreaming, workout: model.activeWorkout)
+            if activeIsWhoop, !live.connected { neoConnect }
+            if activeIsOura, ringPhase != .authenticated { neoRingConnect }
+            if Self.shouldShowStandardHRNote(live.standardHRMode) {
+                LiveNotice("antenna.radiowaves.left.and.right", hue: .oxygen,
+                           title: String(localized: "Standard HR mode (low bandwidth)"),
+                           detail: (live.standardHRMode ?? "") + "\n"
+                               + String(localized: "Other metrics (R-R, frames, battery, history) need a full sync."))
+            }
+            neoSession
+            neoDevice
+            NeoSectionTitle("Live physiology")
+            LivePhysiology(activeIsWhoop: activeIsWhoop)
+            NeoSectionTitle("Signal trust")
+            LiveSignalTrustRail(activeConnection: activeConnection, activeIsWhoop: activeIsWhoop)
+            NeoSectionTitle("Strap log")
+            LiveLogCard()
+        }
+    }
+
+    private var linkStatus: (text: String, hue: NeoHue) {
+        if activeConnection && live.encryptedBond { return (String(localized: "Bonded · streaming"), .charge) }
+        if activeConnection { return (String(localized: "Live HR (not fully paired)"), .warm) }
+        if ringStreaming { return (String(localized: "Streaming"), .charge) }
+        if live.connected { return (String(localized: "Connected"), .warm) }
+        if live.encryptedBond { return (String(localized: "Paired · idle"), .warm) }
+        return (String(localized: "Disconnected"), .heart)
+    }
+
+    /// What the number above can be trusted for. A workout has its own figures below instead.
+    private var heroCaption: String {
+        if activeConnection && live.encryptedBond { return "" }
+        if activeConnection { return String(localized: "Live heart rate is flowing; full strap controls need an encrypted bond.") }
+        // The ring's callout already says its phase, so it is not said twice.
+        if activeIsOura {
+            return ringPhase == .authenticated ? LiveRingCopy.status(ringPhase, streaming: ringStreaming) : ""
+        }
+        if live.connected { return String(localized: "Connected, waiting for a streaming state.") }
+        return String(localized: "Live heart rate appears here once a strap is connected.")
+    }
+
+    // MARK: Not connected
+
+    private var neoConnect: some View {
+        LiveNotice("antenna.radiowaves.left.and.right", hue: .charge, title: String(localized: "Start a live stream"),
+                   detail: String(localized: "Scan connects to \(activeDeviceName). To pair or switch bands, open Devices.")) {
+            neoModelPicker
+            neoScan("Scan & connect")
+        }
+    }
+
+    private var neoRingConnect: some View {
+        LiveNotice("antenna.radiowaves.left.and.right", hue: .charge,
+                   title: LiveRingCopy.status(ringPhase, streaming: false),
+                   detail: String(localized: "Reconnect drops the current link, if any, and connects to the ring again. To pair or switch bands, open Devices.")) {
+            neoRingReconnect(.dark)
+        }
+    }
+
+    private func neoScan(_ title: LocalizedStringKey) -> some View {
+        Button { model.scan(model: selectedModel) } label: { Label(title, systemImage: "antenna.radiowaves.left.and.right") }
+            .buttonStyle(WorkoutButtonStyle(kind: .dark))
+    }
+
+    private func neoRingReconnect(_ kind: WorkoutButtonStyle.Kind) -> some View {
+        Button { model.reconnectOuraRing() } label: { Label("Reconnect ring", systemImage: "arrow.clockwise") }
+            .buttonStyle(WorkoutButtonStyle(kind: kind))
+    }
+
+    private var neoModelPicker: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.rowSpacing) {
+            SegmentedPillControl(
+                WhoopModel.allCases,
+                selection: Binding(
+                    get: { selectedModel },
+                    set: { newModel in
+                        guard newModel.rawValue != selectedModelRaw else { return }
+                        selectedModelRaw = newModel.rawValue
+                        // Drops the previous strap's bond, so the next scan looks for the new family.
+                        model.prepareStrapSwitch()
+                    }
+                ),
+                fillsAvailableWidth: true,
+                label: { $0.displayName }
+            )
+            .accessibilityLabel(Text("Strap"))
+            if selectedModel == .whoop5mg {
+                Text("WHOOP 5.0/MG pairs with one app at a time. If a scan finds nothing, unpair it in the official WHOOP app and fully close that app, then Scan again.")
+                    .font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    // MARK: Session
+
+    @ViewBuilder private var neoSession: some View {
+        if let workout = model.activeWorkout {
+            LiveWorkoutFigures(workout: workout, effortScale: effortScale)
+            VStack(spacing: MovaMetrics.rowSpacing) {
+                HStack(spacing: MovaMetrics.rowSpacing) {
+                    Button("End workout") { confirmingEndWorkout = true }
+                        .buttonStyle(WorkoutButtonStyle(kind: .heart))
+                    neoHRV
+                }
+                HStack(spacing: MovaMetrics.rowSpacing) {
+                    Button(workout.isPaused ? "Resume" : "Pause") { model.toggleWorkoutPause() }
+                        .buttonStyle(WorkoutButtonStyle(kind: .light))
+                    Button("Open live view") { showLiveWorkout = true }
+                        .buttonStyle(WorkoutButtonStyle(kind: .light))
+                }
+            }
+        } else {
+            VStack(alignment: .leading, spacing: MovaMetrics.rowSpacing) {
+                HStack(spacing: MovaMetrics.rowSpacing) {
+                    Button("Start workout") { showStartSport = true }
+                        .buttonStyle(WorkoutButtonStyle(kind: activeConnection ? .heart : .light))
+                        .disabled(!activeConnection)
+                    neoHRV
+                }
+                Text(activeConnection
+                     ? "Start a workout when the stream matters. MOVA records the interval, HR, peak, average and effort from the same live feed."
+                     : "Connect the strap first, then mark a workout from the live stream.")
+                    .font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, MovaMetrics.space1)
+                if let last = model.lastWorkout { neoSaved(last) }
+            }
+        }
+    }
+
+    private var neoHRV: some View {
+        Button("HRV reading") { showHRVSnapshot = true }
+            .buttonStyle(WorkoutButtonStyle(kind: .light))
+            .disabled(!activeConnection)
+            .accessibilityHint(activeConnection
+                ? Text("Take a 60-second seated HRV reading from the live R-R stream.")
+                : Text("Connect your strap first. The reading needs the live R-R stream."))
+    }
+
+    private func neoSaved(_ row: WorkoutRow) -> some View {
+        let parts = [NeoText.duration((row.durationS ?? 0) / 60), row.avgHr.map { String(localized: "\($0) avg bpm") }]
+            .compactMap { $0 }.joined(separator: ", ")
+        return LiveRow(symbol: "checkmark", hue: .effort, title: String(localized: "Workout saved"), detail: parts,
+                       value: row.strain.map { UnitFormatter.effortDisplay($0, scale: effortScale) })
+            .neoBlock(.effort, radius: NeoStyle.cardRadius, padding: MovaMetrics.space3)
+    }
+
+    // MARK: The strap or ring
+
+    private var neoDevice: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            HStack(spacing: MovaMetrics.space2) {
+                LiveRow(symbol: "battery.75percent", hue: .plain, title: deviceLine, detail: deviceDetail, value: nil)
+                if activeIsWhoop {
+                    // The confirmed one-shot buzz (#921), not a bare pattern write.
+                    Button("Buzz") { model.buzzStrapOnce() }
+                        .buttonStyle(LiveSmallButtonStyle())
+                        .disabled(!activeConnection)
+                        .accessibilityLabel(Text("Buzz strap"))
+                }
+            }
+            if activeIsWhoop, live.connected, !activeConnection { neoModelPicker }
+            if activeIsWhoop, live.connected {
+                neoScan("Re-scan")
+                HStack(spacing: MovaMetrics.rowSpacing) {
+                    Button("Refresh") { model.getBattery() }
+                        .buttonStyle(WorkoutButtonStyle(kind: .onTrack)).disabled(!activeConnection)
+                        .accessibilityHint(Text("Refresh strap battery and connection state."))
+                    Button("Disconnect") { model.disconnect() }
+                        .buttonStyle(WorkoutButtonStyle(kind: .onTrack))
+                }
+            } else if activeIsOura, ringPhase == .authenticated {
+                neoRingReconnect(.onTrack)
+            }
+            Divider().overlay(NeoStyle.track)
+            Button { router.openDevices() } label: {
+                HStack(spacing: MovaMetrics.space3) {
+                    LiveRow(symbol: "badge.plus.radiowaves.right", hue: .charge, title: String(localized: "Manage devices"),
+                            detail: manageDevicesDetail, value: nil)
+                    Image(systemName: "chevron.right").font(NeoStyle.label).foregroundStyle(StrandPalette.textSecondary)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(LiquidPressStyle())
+            .accessibilityLabel(Text("Manage devices"))
+            .accessibilityHint(Text("Opens the Devices screen, where you pair and switch bands."))
+        }
+        .neoBlock()
+    }
+
+    private var deviceLine: String {
+        let battery = LiveConsoleReadout.batteryPercent(activeIsWhoop: activeIsWhoop, whoopPct: live.batteryPct,
+                                                        ringPct: live.ouraBatteryPct)
+        return battery.map { "\(activeDeviceName), \($0)%" } ?? activeDeviceName
+    }
+
+    private var deviceDetail: String {
+        if activeConnection && live.encryptedBond { return String(localized: "Full strap stream is active.") }
+        if activeConnection || ringStreaming { return String(localized: "Heart rate stream is active.") }
+        if live.connected { return String(localized: "Radio connected, stream not yet trusted.") }
+        return String(localized: "No live stream.")
+    }
+}
+#endif
+
 // MARK: - Live leaves (each owns LiveState so a 1 Hz notify re-renders only the leaf — the Today pattern)
 
 /// The header stats strip (device / battery / worn / last sync). Owns LiveState so battery + wear + sync
@@ -845,7 +1083,7 @@ private struct LiveHeaderStats: View {
 
     private func stat(_ title: String, _ value: String) -> some View {
         VStack(alignment: .trailing, spacing: 1) {
-            Text(title.uppercased())
+            Text(title.labelCased)
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
             Text(value)
@@ -899,7 +1137,7 @@ private struct LiveHeartReadout: View {
     var body: some View {
         let tint = hrTint
         return VStack(alignment: .center, spacing: MovaMetrics.space2) {
-            Text("HEART RATE")
+            Text(String(localized: "HEART RATE").labelCased)
                 .font(StrandFont.overline)
                 .tracking(StrandFont.overlineTracking)
                 .foregroundStyle(StrandPalette.textSecondary)
@@ -980,10 +1218,63 @@ private struct LivePhysiology: View {
     private var ringStreaming: Bool { live.connected && live.streamingLiveHR }
 
     var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled {
+        neoBody
+        } else {
+        consoleBody
+        }
+        #else
+        consoleBody
+        #endif
+    }
+
+    #if os(iOS)
+    private var neoBody: some View {
+        let values = Array(live.rrRecent.suffix(18)).map(Double.init)
+        let spans = zip(values, values.dropFirst()).map { NeoCapsules.Span($0, $1) }
+        return VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+                Text("RMSSD").font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary)
+                NeoNumber(rollingRMSSD.map { "\(Int($0.rounded()))" }, unit: String(localized: "ms"))
+                if !spans.isEmpty {
+                    NeoCapsules(spans, hue: .breath, height: 84,
+                                  accessibilityLabel: String(localized: "Recent R-R intervals"))
+                }
+                Text(values.isEmpty
+                     ? String(localized: "Waiting for R-R intervals.")
+                     : String(localized: "Recent intervals: \(values.suffix(5).map { String(Int($0)) }.joined(separator: " · ")) ms"))
+                    .font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
+            }
+            .neoBlock(.breath)
+            HStack(spacing: MovaMetrics.rowSpacing) {
+                proof("R-R", live.rr.last.map { "\($0) ms" })
+                proof("Frame", live.lastFrameType)
+                proof("Event", live.lastEvent)
+            }
+        }
+    }
+
+    private func proof(_ title: LocalizedStringKey, _ value: String?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(NeoStyle.label).foregroundStyle(StrandPalette.textSecondary)
+            Text(activeConnection ? value ?? "–" : String(localized: "Offline"))
+                .font(NeoStyle.name).monospacedDigit()
+                .foregroundStyle(activeConnection ? StrandPalette.textPrimary : StrandPalette.textSecondary)
+                .lineLimit(2).minimumScaleFactor(0.6)
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .neoBlock(radius: NeoStyle.factRadius, padding: 14)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+    }
+    #endif
+
+    private var consoleBody: some View {
         VStack(alignment: .leading, spacing: MovaMetrics.space4) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("LIVE PHYSIOLOGY")
+                    Text(String(localized: "LIVE PHYSIOLOGY").labelCased)
                         .font(StrandFont.overline)
                         .tracking(StrandFont.overlineTracking)
                         .foregroundStyle(StrandPalette.textSecondary)
@@ -1049,7 +1340,7 @@ private struct LivePhysiology: View {
     /// broken live readout. The callers pass a word ("Offline") instead of a bare em-dash in that case.
     private func proofMetric(_ label: String, _ value: String, _ tint: Color, offline: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label.uppercased())
+            Text(label.labelCased)
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
             Text(value)
@@ -1122,6 +1413,19 @@ private struct LiveSignalTrustRail: View {
     }
 
     var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled {
+        let hues: [NeoHue] = [.heart, .breath, .charge, .oxygen, .warm, .effort], tiles = signalTiles
+        VStack(spacing: 0) {
+            ForEach(Array(tiles.enumerated()), id: \.element.id) { idx, tile in
+                if idx > 0 { Divider().overlay(NeoStyle.track) }
+                // Grey until there is a reading behind it.
+                LiveRow(symbol: tile.icon, hue: tile.frac == nil ? .plain : hues[idx % hues.count],
+                        title: tile.title, detail: tile.detail, value: tile.value)
+            }
+        }
+        .neoBlock(padding: MovaMetrics.space4)
+        } else {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 168), spacing: MovaMetrics.gap)],
                   spacing: MovaMetrics.gap) {
             ForEach(Array(signalTiles.enumerated()), id: \.element.id) { idx, tile in
@@ -1129,6 +1433,16 @@ private struct LiveSignalTrustRail: View {
                     .staggeredAppear(index: idx)
             }
         }
+        }
+        #else
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 168), spacing: MovaMetrics.gap)],
+                  spacing: MovaMetrics.gap) {
+            ForEach(Array(signalTiles.enumerated()), id: \.element.id) { idx, tile in
+                SignalTrustTile(tile: tile)
+                    .staggeredAppear(index: idx)
+            }
+        }
+        #endif
     }
 
     private var connectionModeColor: Color {
@@ -1236,7 +1550,7 @@ private struct ActiveWorkoutLive: View {
 
     private func stat(_ title: String, _ value: String, tint: Color = StrandPalette.textPrimary) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title.uppercased()).font(StrandFont.overline).tracking(StrandFont.overlineTracking)
+            Text(title.labelCased).font(StrandFont.overline).tracking(StrandFont.overlineTracking)
                 .foregroundStyle(StrandPalette.textSecondary)
             Text(value).font(StrandFont.number(17))
                 .foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.6)
@@ -1280,9 +1594,29 @@ private struct LiveLogCard: View {
     private var cardOpacity: Double { max(0, min(1, Double(cardOpacityPercent) / 100)) }
 
     var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled {
+        VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            HStack(spacing: MovaMetrics.rowSpacing) {
+                Button("Copy") { copyStrapLog() }.buttonStyle(LiveSmallButtonStyle())
+                Button("Save…") { saveStrapLog() }.buttonStyle(LiveSmallButtonStyle())
+            }
+            // Same height in the background, so coming back does not shift the page.
+            if scenePhase == .background { Color.clear.frame(height: 200) } else { logScroller }
+        }
+        .neoBlock()
+        } else {
+        consoleCard
+        }
+        #else
+        consoleCard
+        #endif
+    }
+
+    private var consoleCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
-                Text("STRAP LOG").font(StrandFont.overline).tracking(StrandFont.overlineTracking)
+                Text(String(localized: "STRAP LOG").labelCased).font(StrandFont.overline).tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textSecondary)
                 Spacer()
                 // Export the log so people can attach it to a bug report (issue #17 — macOS users
@@ -1408,7 +1742,7 @@ private struct SignalTrustTile: View {
                 LiquidVessel(value: tile.frac, tint: tile.tint, animated: false)
                     .frame(width: 22, height: 22)
                     .accessibilityHidden(true)
-                Text(tile.title.uppercased())
+                Text(tile.title.labelCased)
                     .font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textSecondary)

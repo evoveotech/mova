@@ -120,7 +120,7 @@ public enum StrandPalette {
     public static let heroBorder = Color(light: "0000001A", dark: "FFFFFF1C")
 
     // MARK: Glow — ambient bloom behind heroes / charts (additive on dark; faint warm on light)
-    public static let glowAmbient    = MovaVisualStyle.mintGlow.opacity(0.28)
+    public static var glowAmbient: Color { (NeoDesign.enabled ? MovaVisualStyle.brandGlow : MovaVisualStyle.mintGlow).opacity(0.28) }
 
     // MARK: Accent — chrome anchor (links, selection, focus, generic accent). USER-SELECTABLE (mint /
     // WHOOP blue / custom) via `accentChoice` below, default mint (#1068). Only the chrome accent is
@@ -155,13 +155,19 @@ public enum StrandPalette {
     static let cRecovery000 = Color(light: "#CB3A2F", dark: "#E5483B")
     static let cRecovery030 = Color(light: "#D87328", dark: "#EE8B3C")
     static let cRecovery055 = Color(light: "#CFA528", dark: "#F2C53D")
-    static let cRecovery078 = Color(light: "#74A53A", dark: "#A6D04E")
-    static let cRecovery100 = Color(light: "#2E9E4F", dark: "#46B45A")
-    static let cRecoveryStops: [Gradient.Stop] = [
-        .init(color: cRecovery000, location: 0.00), .init(color: cRecovery030, location: 0.30),
-        .init(color: cRecovery055, location: 0.55), .init(color: cRecovery078, location: 0.78),
-        .init(color: cRecovery100, location: 1.00),
-    ]
+    static var cRecovery078: Color { NeoDesign.enabled ? Color(light: "#7E93B8", dark: "#A9BEDD") : Color(light: "#74A53A", dark: "#A6D04E") }
+    static var cRecovery100: Color { NeoDesign.enabled ? Color(light: "#2E92B4", dark: "#3FA9C9") : Color(light: "#2E9E4F", dark: "#46B45A") }
+    static var cRecoveryStops: [Gradient.Stop] {
+        NeoDesign.enabled ? [
+            .init(color: cRecovery000, location: 0.00), .init(color: cRecovery030, location: 0.30),
+            .init(color: cRecovery055, location: 0.64), .init(color: cRecovery078, location: 0.67),
+            .init(color: cRecovery100, location: 1.00),
+        ] : [
+            .init(color: cRecovery000, location: 0.00), .init(color: cRecovery030, location: 0.30),
+            .init(color: cRecovery055, location: 0.55), .init(color: cRecovery078, location: 0.78),
+            .init(color: cRecovery100, location: 1.00),
+        ]
+    }
     // Strain: the classic light→deep blue cardiovascular ramp.
     static let cStrain000 = Color(light: "#5E92D6", dark: "#7FB2E8")
     static let cStrain033 = Color(light: "#3A74C4", dark: "#4A90E2")
@@ -178,33 +184,39 @@ public enum StrandPalette {
     static let cSleepREM   = Color(light: "#6A4FC0", dark: "#8E6FD6")
     // HR zones: grey → green → yellow → orange → red.
     static let cZone1 = Color(light: "#828D9B", dark: "#9AA7B5")
-    static let cZone2 = Color(light: "#2E9E4F", dark: "#46B45A")
+    static var cZone2: Color { NeoDesign.enabled ? Color(light: "#2E92B4", dark: "#3FA9C9") : Color(light: "#2E9E4F", dark: "#46B45A") }
     static let cZone3 = Color(light: "#CFA528", dark: "#F2C53D")
     static let cZone4 = Color(light: "#D87328", dark: "#EE8B3C")
     static let cZone5 = Color(light: "#CB3A2F", dark: "#E5483B")
-    // Stress: calm green → amber → red.
-    static let cStressStops: [Gradient.Stop] = [
-        .init(color: Color(light: "#2E9E4F", dark: "#46B45A"), location: 0.0),
+    // Stress: calm green → amber → red; the Neo design uses sky for calm.
+    static var cStressStops: [Gradient.Stop] { [
+        .init(color: NeoDesign.enabled ? Color(light: "#2E92B4", dark: "#3FA9C9") : Color(light: "#2E9E4F", dark: "#46B45A"), location: 0.0),
         .init(color: Color(light: "#CFA528", dark: "#F2C53D"), location: 0.5),
         .init(color: Color(light: "#CB3A2F", dark: "#E5483B"), location: 1.0),
-    ]
+    ] }
 
     // MARK: WHOOP score colours — value-based recovery, blue strain, slate sleep.
     public static let recovery000 = Color(light: "#C0392B", dark: "#E0463C")
     public static let recovery030 = Color(light: "#C0392B", dark: "#E0463C")
     public static let recovery055 = Color(light: "#C99A00", dark: "#F9DF4A")
-    public static let recovery078 = Color(light: "#0F9D62", dark: "#03E095")
-    public static let recovery100 = Color(light: "#0F9D62", dark: "#03E095")
+    public static var recovery078: Color { NeoDesign.enabled ? Color(light: "#6FA5E3", dark: "#8FC2FF") : Color(light: "#0F9D62", dark: "#03E095") }
+    public static var recovery100: Color { NeoDesign.enabled ? Color(light: "#2F7DE1", dark: "#5AA9FF") : Color(light: "#0F9D62", dark: "#03E095") }
 
     public static var recoveryStops: [Gradient.Stop] {
-        isClassic ? cRecoveryStops : [
+        isClassic ? cRecoveryStops : (NeoDesign.enabled ? [
+            .init(color: recovery000, location: 0.00),
+            .init(color: recovery030, location: 0.30),
+            .init(color: recovery055, location: 0.64),
+            .init(color: recovery078, location: 0.67),
+            .init(color: recovery100, location: 1.00),
+        ] : [
             .init(color: recovery000, location: 0.00),
             .init(color: recovery030, location: 0.33),
             .init(color: recovery055, location: 0.34),
             .init(color: recovery055, location: 0.66),
             .init(color: recovery078, location: 0.67),
             .init(color: recovery100, location: 1.00),
-        ]
+        ])
     }
     public static var recoveryGradient: Gradient { Gradient(stops: recoveryStops) }
 
@@ -222,10 +234,10 @@ public enum StrandPalette {
     public static var strainGradient: Gradient { Gradient(stops: strainStops) }
 
     // WHOOP stage colours: awake grey, light slate-blue, deep purple, REM lilac.
-    public static var sleepAwake: Color { isClassic ? cSleepAwake : Color(light: "#8E949E", dark: "#C9CCD6") }
-    public static var sleepLight: Color { isClassic ? cSleepLight : Color(light: "#6483A0", dark: "#83A0B8") }
-    public static var sleepDeep: Color { isClassic ? cSleepDeep : Color(light: "#7653A8", dark: "#A06CE0") }
-    public static var sleepREM: Color { isClassic ? cSleepREM : Color(light: "#9474C8", dark: "#B69AE8") }
+    public static var sleepAwake: Color { isClassic ? cSleepAwake : (NeoDesign.enabled ? NeoStyle.stageAwake : Color(light: "#8E949E", dark: "#C9CCD6")) }
+    public static var sleepLight: Color { isClassic ? cSleepLight : (NeoDesign.enabled ? NeoStyle.stageLight : Color(light: "#6483A0", dark: "#83A0B8")) }
+    public static var sleepDeep: Color { isClassic ? cSleepDeep : (NeoDesign.enabled ? NeoStyle.stageDeep : Color(light: "#7653A8", dark: "#A06CE0")) }
+    public static var sleepREM: Color { isClassic ? cSleepREM : (NeoDesign.enabled ? NeoStyle.stageREM : Color(light: "#9474C8", dark: "#B69AE8")) }
 
     // MARK: HR zones — Titanium cool→warm (no green), or the Classic grey→green→yellow→orange→red.
     public static var zone1: Color { isClassic ? cZone1 : Color(light: "#3A80D6", dark: "#4A90E2") }
@@ -238,7 +250,11 @@ public enum StrandPalette {
     public static var hrZones: [Color] { [zone1, zone1, zone2, zone3, zone4, zone5] }
 
     // MARK: Status — Titanium gold/amber/orange, or the Classic green/amber/red.
-    public static var statusPositive: Color { isClassic ? Color(light: "#2E9E4F", dark: "#46B45A") : Color(light: "#1F8A5B", dark: "#03E095") }
+    public static var statusPositive: Color {
+        isClassic
+            ? (NeoDesign.enabled ? Color(light: "#2E92B4", dark: "#3FA9C9") : Color(light: "#2E9E4F", dark: "#46B45A"))
+            : (NeoDesign.enabled ? Color(light: "#2F7DE1", dark: "#5AA9FF") : Color(light: "#1F8A5B", dark: "#03E095"))
+    }
     public static var statusWarning:  Color { isClassic ? Color(light: "#CFA528", dark: "#F2C53D") : Color(light: "#C2792E", dark: "#F0A020") }
     public static var statusCritical: Color { isClassic ? Color(light: "#CB3A2F", dark: "#E5483B") : Color(light: "#C84E1E", dark: "#E0662F") }
 
@@ -260,25 +276,25 @@ public enum StrandPalette {
     // full red→green / blue / green→red in Classic regardless of these.
 
     /// Charge (recovery) — gold world / Classic green.
-    public static var chargeColor: Color  { isClassic ? Color(light: "#2E9E4F", dark: "#46B45A") : Color(light: "#0F9D62", dark: "#03E095") }
-    public static var chargeDeep: Color    { isClassic ? Color(light: "#207A3C", dark: "#2E9E4F") : Color(light: "#0B7A4A", dark: "#0B9D62") }
-    public static var chargeBright: Color  { isClassic ? Color(light: "#5FBE6E", dark: "#86D98E") : Color(light: "#5FD89A", dark: "#6BF0B4") }
-    public static var chargeGlow: Color    { isClassic ? Color(light: "#2E9E4F", dark: "#46B45A") : Color(light: "#0F9D62", dark: "#03E095") }
+    public static var chargeColor: Color  { isClassic ? (NeoDesign.enabled ? Color(light: "#2E92B4", dark: "#3FA9C9") : Color(light: "#2E9E4F", dark: "#46B45A")) : (NeoDesign.enabled ? Color(light: "#2F7DE1", dark: "#5AA9FF") : Color(light: "#0F9D62", dark: "#03E095")) }
+    public static var chargeDeep: Color    { isClassic ? (NeoDesign.enabled ? Color(light: "#226F89", dark: "#2E92B4") : Color(light: "#207A3C", dark: "#2E9E4F")) : (NeoDesign.enabled ? Color(light: "#1F5FB8", dark: "#2F7DE1") : Color(light: "#0B7A4A", dark: "#0B9D62")) }
+    public static var chargeBright: Color  { isClassic ? (NeoDesign.enabled ? Color(light: "#5CB4D2", dark: "#7CCBE6") : Color(light: "#5FBE6E", dark: "#86D98E")) : (NeoDesign.enabled ? Color(light: "#7DB8F7", dark: "#9CCBFF") : Color(light: "#5FD89A", dark: "#6BF0B4")) }
+    public static var chargeGlow: Color    { chargeColor }
     /// Diagonal accent pair for the Charge card wash + gauge stroke (deep → bright).
     public static var chargeGradient: Gradient { Gradient(colors: [chargeDeep, chargeBright]) }
 
     /// Effort (strain) — amber world / Classic blue.
-    public static var effortColor: Color   { isClassic ? Color(light: "#3A74C4", dark: "#4A90E2") : Color(light: "#2A78C8", dark: "#4090E0") }
-    public static var effortDeep: Color    { isClassic ? Color(light: "#284F9C", dark: "#2F6FCB") : Color(light: "#1E5B96", dark: "#2A6FB0") }
-    public static var effortBright: Color  { isClassic ? Color(light: "#5E92D6", dark: "#7FB2E8") : Color(light: "#5AA0E0", dark: "#74B6F0") }
-    public static var effortGlow: Color    { isClassic ? Color(light: "#3A74C4", dark: "#4A90E2") : Color(light: "#2A78C8", dark: "#4090E0") }
+    public static var effortColor: Color   { isClassic ? Color(light: "#3A74C4", dark: "#4A90E2") : (NeoDesign.enabled ? Color(light: "#D9682A", dark: "#FF9057") : Color(light: "#2A78C8", dark: "#4090E0")) }
+    public static var effortDeep: Color    { isClassic ? Color(light: "#284F9C", dark: "#2F6FCB") : (NeoDesign.enabled ? Color(light: "#A84C1B", dark: "#C96331") : Color(light: "#1E5B96", dark: "#2A6FB0")) }
+    public static var effortBright: Color  { isClassic ? Color(light: "#5E92D6", dark: "#7FB2E8") : (NeoDesign.enabled ? Color(light: "#F09560", dark: "#FFB48A") : Color(light: "#5AA0E0", dark: "#74B6F0")) }
+    public static var effortGlow: Color    { effortColor }
     public static var effortGradient: Gradient { Gradient(colors: [effortDeep, effortBright]) }
 
     /// Rest (sleep) — blue world / Classic indigo.
-    public static var restColor: Color     { isClassic ? Color(light: "#3A80D6", dark: "#6FA8E8") : Color(light: "#5E7896", dark: "#83A0B8") }
-    public static var restDeep: Color      { isClassic ? Color(light: "#203E73", dark: "#2A4C8F") : Color(light: "#234F9E", dark: "#2F6FCB") }
-    public static var restBright: Color    { isClassic ? Color(light: "#6A4FC0", dark: "#8E6FD6") : Color(light: "#5790DA", dark: "#6FA8E8") }
-    public static var restGlow: Color      { isClassic ? Color(light: "#3A80D6", dark: "#6FA8E8") : Color(light: "#3A80D6", dark: "#4A90E2") }
+    public static var restColor: Color     { isClassic ? Color(light: "#3A80D6", dark: "#6FA8E8") : (NeoDesign.enabled ? NeoStyle.rest : Color(light: "#5E7896", dark: "#83A0B8")) }
+    public static var restDeep: Color      { isClassic ? Color(light: "#203E73", dark: "#2A4C8F") : (NeoDesign.enabled ? Color(light: "#4A3BA8", dark: "#6A57D5") : Color(light: "#234F9E", dark: "#2F6FCB")) }
+    public static var restBright: Color    { isClassic ? Color(light: "#6A4FC0", dark: "#8E6FD6") : (NeoDesign.enabled ? Color(light: "#8D84E0", dark: "#B0A6F7") : Color(light: "#5790DA", dark: "#6FA8E8")) }
+    public static var restGlow: Color      { isClassic ? Color(light: "#3A80D6", dark: "#6FA8E8") : (NeoDesign.enabled ? Color(light: "#6A57D5", dark: "#9A8CF0") : Color(light: "#3A80D6", dark: "#4A90E2")) }
     /// The Rest family's most legible LINE colour — for strokes that must read on a busy or translucent
     /// surface, such as the body-clock dial's arcs over a custom background image.
     ///
@@ -293,7 +309,7 @@ public enum StrandPalette {
 
     /// Stress — blue→gold→orange world / Classic green→amber→red.
     public static var stressColor: Color   { isClassic ? Color(light: "#CFA528", dark: "#F2C53D") : Color(light: "#C7891A", dark: "#F0A020") }
-    public static var stressDeep: Color    { isClassic ? Color(light: "#2E9E4F", dark: "#46B45A") : Color(light: "#3A80D6", dark: "#4A90E2") }
+    public static var stressDeep: Color    { isClassic ? (NeoDesign.enabled ? Color(light: "#2E92B4", dark: "#3FA9C9") : Color(light: "#2E9E4F", dark: "#46B45A")) : Color(light: "#3A80D6", dark: "#4A90E2") }
     public static var stressBright: Color  { isClassic ? Color(light: "#CB3A2F", dark: "#E5483B") : Color(light: "#C84E1E", dark: "#E0662F") }
     public static var stressGlow: Color    { isClassic ? Color(light: "#CFA528", dark: "#F2C53D") : Color(light: "#C7891A", dark: "#F0A020") }
     /// 3-stop gauge ramp: calm → balanced → high.
@@ -676,7 +692,7 @@ extension Color {
 @ViewBuilder
 private func swatchRow(_ title: String, _ items: [(String, Color)]) -> some View {
     VStack(alignment: .leading, spacing: 8) {
-        Text(title.uppercased())
+        Text(title.labelCased)
             .font(.caption)
             .foregroundStyle(StrandPalette.textTertiary)
         HStack(spacing: 10) {

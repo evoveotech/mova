@@ -80,7 +80,7 @@ struct WhatsNewView: View {
     private var expectationsCard: some View {
         MovaCard(tint: StrandPalette.accent) {
             VStack(alignment: .leading, spacing: 14) {
-                Text("WHAT TO EXPECT").font(StrandFont.overline)
+                Text(String(localized: "WHAT TO EXPECT").labelCased).font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textSecondary)
                 ForEach(AppChangelog.expectations) { e in

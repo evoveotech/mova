@@ -45,6 +45,26 @@ public struct MotionTrace: View {
     static func peak(of epochs: [Double]) -> Double { max(epochs.max() ?? 0, 0) }
 
     public var body: some View {
+        if NeoDesign.enabled { neoBody } else { classicBody }
+    }
+    @ViewBuilder private var neoBody: some View {
+        let shown = NeoGraph.thin(epochs.map { max(0, $0) }, to: 48).compactMap { $0 }
+        let top = Self.peak(of: shown), hue = NeoHue.closest(to: tint)
+        Canvas { ctx, size in
+            let step = size.width / CGFloat(max(1, shown.count)), bar = min(10, step * 0.68)
+            for (i, value) in shown.enumerated() {
+                let share = top > 0 ? value / top : 0
+                let tall = max(min(bar, size.height), size.height * share)
+                let rect = CGRect(x: CGFloat(i) * step + (step - bar) / 2, y: size.height - tall, width: bar, height: tall)
+                ctx.fill(Path(roundedRect: rect, cornerRadius: bar / 2), with: .color(share > 0.5 ? hue.strong : hue.mid))
+            }
+        }
+        .frame(height: height)
+        .accessibilityElement()
+        .accessibilityLabel(Text("Movement during sleep"))
+        .accessibilityValue(Text(Self.accessibilitySummary(epochs: epochs, peak: Self.peak(of: epochs))))
+    }
+    @ViewBuilder private var classicBody: some View {
         GeometryReader { geo in
             let w = geo.size.width
             let h = geo.size.height

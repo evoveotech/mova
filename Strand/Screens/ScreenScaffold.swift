@@ -1,5 +1,8 @@
 import SwiftUI
 import StrandDesign
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// Standard scrollable screen container: title + dark surface + content column.
 struct ScreenScaffold<Content: View, Trailing: View>: View {
@@ -122,6 +125,8 @@ struct ScreenScaffold<Content: View, Trailing: View>: View {
         .onChange(of: scrollToTopSignal) { _, _ in
             withAnimation(.easeOut(duration: 0.35)) { proxy.scrollTo(screenScaffoldTopAnchorID, anchor: .top) }
         }
+        // A screen that brings its own header keeps the system bar, so it keeps a way back.
+        .neoPage(drawsHeader: title != nil)
         #endif
         }
     }
@@ -144,13 +149,30 @@ struct ScreenScaffold<Content: View, Trailing: View>: View {
         }
     }
 
-    private var header: some View {
+    #if os(iOS)
+    private var neoHeader: some View {
+        NeoPageHeader(title: title, subtitle: subtitle, trailing: trailing)
+    }
+    #endif
+
+    @ViewBuilder private var header: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoHeader } else { classicHeader }
+        #else
+        classicHeader
+        #endif
+    }
+
+    private var classicHeader: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 if let title {
                     // Match the liquid home's title face (SF Rounded 28) so every page's header reads
                     // identically (2026-07-02 cohesion pass).
-                    Text(title).font(StrandFont.rounded(28)).foregroundStyle(StrandPalette.textPrimary)
+                    Text(title)
+                        .font(StrandFont.rounded(28))
+                        .foregroundStyle(StrandPalette.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
                 }
                 if let subtitle {
                     Text(subtitle).font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
@@ -194,10 +216,21 @@ struct ComingSoon: View {
     var symbol: String = "sparkles"
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
+            #if os(iOS)
+            if NeoDesign.enabled {
+            NeoEmptyMark()
+            } else {
             Image(systemName: symbol)
                 .font(StrandFont.headline)
                 .foregroundStyle(StrandPalette.accent)
                 .accessibilityHidden(true)
+            }
+            #else
+            Image(systemName: symbol)
+                .font(StrandFont.headline)
+                .foregroundStyle(StrandPalette.accent)
+                .accessibilityHidden(true)
+            #endif
             VStack(alignment: .leading, spacing: 8) {
                 Text("Coming together")
                     .font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
@@ -206,8 +239,22 @@ struct ComingSoon: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(20).frame(maxWidth: .infinity, alignment: .leading)
-        .frostedCardSurface()
+        .modifier(ComingSoonSurface())
+    }
+}
+
+/// Neo surfaces empty-state copy in a warm-tinted block; classic keeps the frosted card.
+private struct ComingSoonSurface: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if NeoDesign.enabled {
+            content.neoBlock(.warm)
+        } else {
+            content.padding(20).frame(maxWidth: .infinity, alignment: .leading).frostedCardSurface()
+        }
+        #else
+        content.padding(20).frame(maxWidth: .infinity, alignment: .leading).frostedCardSurface()
+        #endif
     }
 }
 
@@ -276,6 +323,19 @@ struct DataPendingNote: View {
     var onDismiss: (() -> Void)? = nil
 
     var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled {
+        HStack(alignment: .top, spacing: MovaMetrics.space3) {
+            NeoSpot(symbol, hue: .charge, size: 40)
+            VStack(alignment: .leading, spacing: MovaMetrics.space1) {
+                Text(title).font(NeoStyle.cardTitle).foregroundStyle(StrandPalette.textPrimary)
+                Text(message).font(NeoStyle.body).foregroundStyle(StrandPalette.textSecondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .neoBlock(.charge)
+        .accessibilityElement(children: .combine)
+        } else {
         StrandCard(padding: 20) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: symbol)
@@ -298,8 +358,165 @@ struct DataPendingNote: View {
                 }
             }
         }
+        }
+        #else
+        StrandCard(padding: 20) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: symbol)
+                    .font(StrandFont.headline)
+                    .foregroundStyle(StrandPalette.accent)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(title)
+                        .font(StrandFont.headline)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(message)
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let onDismiss {
+                    Spacer(minLength: 4)
+                    CardDismissButton(action: onDismiss)
+                }
+            }
+        }
+        #endif
     }
 }
+
+#if os(iOS)
+// MARK: - The iPhone page header
+
+/// A page's title row. On a page someone opened from another one, the round back button leads it.
+struct NeoPageHeader<Trailing: View>: View {
+    let title: LocalizedStringKey?
+    var subtitle: LocalizedStringKey? = nil
+    @ViewBuilder var trailing: () -> Trailing
+    @Environment(\.neoShowsBack) private var showsBack
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+            HStack(alignment: .center, spacing: MovaMetrics.space3) {
+                if showsBack { NeoIconButton(symbol: "chevron.left", label: "Back") { dismiss() } }
+                if let title {
+                    Text(title).font(showsBack ? NeoStyle.headline : NeoStyle.screenTitle)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                Spacer(minLength: 0)
+                trailing()
+            }
+            .frame(minHeight: NeoStyle.minHitTarget)
+            if let subtitle {
+                Text(subtitle).font(NeoStyle.body).foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.top, showsBack ? -MovaMetrics.space3 : 0)
+    }
+}
+
+private struct NeoShowsBackKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// True when the page's own header has to offer the way back.
+    var neoShowsBack: Bool {
+        get { self[NeoShowsBackKey.self] }
+        set { self[NeoShowsBackKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// Swaps the system bar for the page's own header on pages pushed onto a stack. The first page of a
+    /// sheet, and any pushed page with bar buttons of its own, keep the system bar.
+    func neoPage(drawsHeader: Bool = true) -> some View { modifier(NeoPageChrome(drawsHeader: drawsHeader)) }
+}
+
+private struct NeoPageChrome: ViewModifier {
+    let drawsHeader: Bool
+    @Environment(\.isPresented) private var isPresented
+    /// Nil until the page is on its stack; until then a presented page is taken to be a pushed one.
+    @State private var ownsHeader: Bool?
+
+    func body(content: Content) -> some View {
+        let own = drawsHeader && (ownsHeader ?? isPresented)
+        content
+            .environment(\.neoShowsBack, own)
+            .toolbar(own ? .hidden : .automatic, for: .navigationBar)
+            .background(NeoStackReader { ownsHeader = $0 }.frame(width: 0, height: 0))
+    }
+}
+
+/// Reports whether the page it sits in was pushed onto a navigation stack and has no bar buttons to lose.
+private struct NeoStackReader: UIViewControllerRepresentable {
+    let found: (Bool) -> Void
+
+    func makeUIViewController(context: Context) -> Reader { Reader(found) }
+    func updateUIViewController(_ reader: Reader, context: Context) {}
+
+    final class Reader: UIViewController {
+        private let found: (Bool) -> Void
+        private var last: Bool?
+
+        init(_ found: @escaping (Bool) -> Void) {
+            self.found = found
+            super.init(nibName: nil, bundle: nil)
+        }
+
+        @available(*, unavailable) required init?(coder: NSCoder) { fatalError("not from a storyboard") }
+
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            report()
+        }
+
+        // Bar buttons can arrive after the page is on its stack, so look again once it has settled.
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            report()
+        }
+
+        override func didMove(toParent parent: UIViewController?) {
+            super.didMove(toParent: parent)
+            if parent != nil { report() }
+        }
+
+        private func report() {
+            var page: UIViewController? = self
+            while let next = page?.parent, !(next is UINavigationController) { page = next }
+            guard let page, let nav = page.parent as? UINavigationController else { return send(false) }
+            // With the bar hidden the system stops the swipe from the left edge; this turns it back on.
+            nav.interactivePopGestureRecognizer?.delegate = NeoSwipeBack.shared
+            let item = page.navigationItem
+            let hasButtons = !(item.rightBarButtonItems ?? []).isEmpty || !(item.leftBarButtonItems ?? []).isEmpty
+            send(nav.viewControllers.first !== page && !hasButtons)
+        }
+
+        private func send(_ value: Bool) {
+            guard value != last else { return }
+            last = value
+            DispatchQueue.main.async { [found] in found(value) }
+        }
+    }
+}
+
+/// Lets the edge swipe go back whenever there is a page to go back to, and never on a stack's first page,
+/// where letting it start would freeze the stack.
+private final class NeoSwipeBack: NSObject, UIGestureRecognizerDelegate {
+    static let shared = NeoSwipeBack()
+
+    func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+        guard let nav = gesture.view?.next as? UINavigationController else { return false }
+        return nav.viewControllers.count > 1 && nav.transitionCoordinator == nil
+    }
+}
+#endif
 
 // MARK: - Scroll-to-top signal (#198 follow-up)
 

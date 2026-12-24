@@ -24,7 +24,8 @@ struct BodyClockDialCard: View {
 
     // One hue for both arcs, told apart by dash and weight rather than by a second colour. Two blues
     // competed with the background image; a single legible one plus a dashed, lighter reference does not.
-    private var hue: Color { StrandPalette.restLine }
+    private var hue: Color { NeoDesign.enabled ? NeoHue.rest.strong : StrandPalette.restLine }
+    private var trackColour: Color { NeoDesign.enabled ? NeoStyle.trackOnHue : StrandPalette.surfaceInset }
 
     /// The night's length, taken the long way round the clock when it crosses midnight.
     private var durationHours: Double {
@@ -46,6 +47,9 @@ struct BodyClockDialCard: View {
         // that makes `sweep` wrap to 24 h and draw the actual arc as a complete ring. Rendering a full
         // circle with no ideal arc beside it would state something false about the night, so the card
         // stands down instead. Twin of the Kotlin guard.
+        #if os(iOS)
+        if let ideal { phoneCard(ideal) }
+        #else
         if ideal != nil {
             MovaCard(tint: hue) {
                 VStack(alignment: .leading, spacing: MovaMetrics.gap) {
@@ -70,7 +74,39 @@ struct BodyClockDialCard: View {
             }
             .accessibilityElement(children: .contain)
         }
+        #endif
     }
+
+    #if os(iOS)
+    private func phoneCard(_ ideal: (bedHour: Double, wakeHour: Double)) -> some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            NeoSectionTitle("Body clock", note: String(localized: "Last night against your clock"))
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                dial.frame(maxWidth: .infinity)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("Body clock dial"))
+                legend
+                Text(alignmentText).font(NeoStyle.cardTitle).foregroundStyle(StrandPalette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Your clock suits about \(clock(ideal.bedHour)) to \(clock(ideal.wakeHour))")
+                    if let chronotype = CircadianEngine.chronotype(estimate) { Text(chronotypeText(chronotype)) }
+                }
+                .font(NeoStyle.body).foregroundStyle(StrandPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .neoBlock(.rest)
+        }
+    }
+
+    /// A clock hour as a time, to the nearest five minutes like the sentence above it.
+    private func clock(_ hour: Double) -> String {
+        let minutes = (Int((hour * 12).rounded()) * 5) % (24 * 60)
+        let day = Calendar.current.startOfDay(for: Date())
+        let time = Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: day)
+        return AppClock.hourMinute(time ?? day)
+    }
+    #endif
 
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
@@ -164,7 +200,7 @@ struct BodyClockDialCard: View {
     private func drawTrack(_ ctx: GraphicsContext, _ g: DialGeometry) {
         let trackRect = CGRect(x: g.centre.x - g.night, y: g.centre.y - g.night,
                                width: g.night * 2, height: g.night * 2)
-        ctx.stroke(Path(ellipseIn: trackRect), with: .color(StrandPalette.surfaceInset),
+        ctx.stroke(Path(ellipseIn: trackRect), with: .color(trackColour),
                    style: StrokeStyle(lineWidth: 9, lineCap: .round))
         let rimRect = CGRect(x: g.centre.x - g.outer, y: g.centre.y - g.outer,
                              width: g.outer * 2, height: g.outer * 2)

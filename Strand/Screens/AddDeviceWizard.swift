@@ -35,6 +35,8 @@ struct AddDeviceWizard: View {
         var id: Self { self }
 
         var isWhoop: Bool { self == .whoop4 || self == .whoop5mg }
+        /// MOVA's add-device list carries no experimental type today (upstream gates an Oura ring here).
+        var isExperimental: Bool { false }
         var whoopModel: WhoopModel? {
             switch self {
             case .whoop4:   return .whoop4
@@ -87,6 +89,29 @@ struct AddDeviceWizard: View {
     }
 
     var body: some View {
+        layout
+        // Stop whichever scan is live whenever the sheet goes away (belt-and-braces alongside the
+        // per-transition stops below) so neither central keeps scanning after dismiss.
+        .onDisappear { stopAllScans() }
+        // After adding, offer to make the new device active.
+        .alert("Make this your active device?",
+               isPresented: $askMakeActive) {
+            Button("Not now", role: .cancel) { finishAdd(makeActive: false) }
+            Button("Make active") { finishAdd(makeActive: true) }
+        } message: {
+            Text("Make \(confirmName) your active device now? It will provide your live data. You can change this any time.")
+        }
+    }
+
+    @ViewBuilder private var layout: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { pageLayout } else { sheetLayout }
+        #else
+        sheetLayout
+        #endif
+    }
+
+    private var sheetLayout: some View {
         VStack(spacing: 0) {
             header
             Divider().overlay(StrandPalette.hairline)
@@ -102,24 +127,9 @@ struct AddDeviceWizard: View {
                 .padding(20)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            #if os(iOS)
-            // #697/#horizontal-swipe parity, see ScreenScaffold.
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            #endif
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(StrandPalette.surfaceBase)
-        // Stop whichever scan is live whenever the sheet goes away (belt-and-braces alongside the
-        // per-transition stops below) so neither central keeps scanning after dismiss.
-        .onDisappear { stopAllScans() }
-        // After adding, offer to make the new device active.
-        .alert("Make this your active device?",
-               isPresented: $askMakeActive) {
-            Button("Not now", role: .cancel) { finishAdd(makeActive: false) }
-            Button("Make active") { finishAdd(makeActive: true) }
-        } message: {
-            Text("Make \(confirmName) your active device now? It will provide your live data. You can change this any time.")
-        }
     }
 
     // MARK: Header
@@ -180,6 +190,65 @@ struct AddDeviceWizard: View {
         }
     }
 
+    // MARK: iPhone layout
+    //
+    // The same steps, scans and gates as above. Only what each step looks like lives in DeviceAddPage.
+
+    #if os(iOS)
+    private var stepIndex: Int {
+        switch step {
+        case .type:    return 0
+        case .prep:    return 1
+        case .pick:    return 2
+        case .confirm: return 3
+        }
+    }
+
+    private var pageLayout: some View {
+        DeviceAddPage(step: stepIndex, onBack: showBack ? { goBack() } : nil,
+                      onClose: { stopAllScans(); onClose() }) {
+            stepPage
+        }
+    }
+
+    @ViewBuilder private var stepPage: some View {
+        switch step {
+        case .type:
+            DeviceAddHeading(step: 0, title: "What are you adding?", note: String(localized: "Tap one to start."))
+            DeviceTypePicker(chosen: type) { choose($0) }
+        case .prep:
+            if let type { prepPage(type) }
+        case .pick:
+            DeviceAddHeading(step: 2, title: "Pick your device", note: String(localized: "Tap the one that's yours."))
+            pickStep
+        case .confirm:
+            DeviceAddHeading(step: 3, title: "Name and confirm", note: String(localized: "You can rename it later."))
+            DeviceNameBlock(found: confirmAdvertisedName, brand: confirmBrand, rssi: confirmRSSI,
+                            name: $nameDraft) { askMakeActive = true }
+        }
+    }
+
+    @ViewBuilder private func prepPage(_ type: DeviceType) -> some View {
+        DeviceAddHeading(step: 1, title: "Get it ready", note: typeTitle(type))
+        if type.isWhoop {
+            SettingsWarning(title: String(localized: "Your WHOOP only talks to one phone at a time."),
+                            text: String(localized: "Force-quit the official WHOOP app first, or pairing may fail."),
+                            symbol: "exclamationmark.triangle")
+        }
+        DevicePrepBlock(steps: prepInstructions(type), scan: "Scan",
+                        spoken: String(localized: "Scan for \(typeTitle(type))")) {
+            startScan(for: type)
+            step = .pick
+        }
+        if type == .whoop5mg {
+            SettingsNote(String(localized: "WHOOP 5.0 / MG supports live data and strap history."))
+        } else if type.isExperimental {
+            SettingsNote(String(localized: "Experimental, best-effort support. We're still testing these, so they might not connect on every device. They never make up data, and they'll tell you honestly when live isn't possible."))
+        }
+    }
+
+    #endif
+
     // MARK: Step 1 — type picker
 
     @ViewBuilder private var typeStep: some View {
@@ -203,9 +272,7 @@ struct AddDeviceWizard: View {
 
     private func typeRow(_ t: DeviceType, icon: String, title: String, subtitle: String) -> some View {
         Button {
-            type = t
-            nameDraft = ""
-            step = .prep
+            choose(t)
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: icon)
@@ -231,6 +298,12 @@ struct AddDeviceWizard: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(title). \(subtitle)")
+    }
+
+    private func choose(_ t: DeviceType) {
+        type = t
+        nameDraft = ""
+        step = .prep
     }
 
     // MARK: Step 2 — type-specific prep + guidance
@@ -614,7 +687,20 @@ private struct WhoopPickList: View {
     let onSelect: ((uuid: String, name: String, rssi: Int)) -> Void
     let onRescan: () -> Void
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled {
+            DeviceFinder(searching: true, found: ble.discoveredWhoops.map { strap in
+                DeviceFound(id: strap.uuid, name: strap.name.isEmpty ? "WHOOP" : strap.name, note: "WHOOP",
+                            rssi: strap.rssi) { onSelect(strap) }
+            }, hint: String(localized: "Not showing up? The official WHOOP app may still be holding it. Force-quit that app, then tap Rescan."),
+                         onRescan: onRescan)
+        } else { classicBody }
+        #else
+        classicBody
+        #endif
+    }
+    private var classicBody: some View {
         VStack(alignment: .leading, spacing: MovaMetrics.gap) {
             ScanStatusBar(searching: true, onRescan: onRescan)
             let found = ble.discoveredWhoops.sorted { $0.rssi > $1.rssi }
@@ -640,7 +726,19 @@ private struct HRPickList: View {
     let onSelect: (StandardHRSource.DiscoveredStrap) -> Void
     let onRescan: () -> Void
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled {
+            DeviceFinder(searching: scanner.scanning, found: scanner.discovered.map { strap in
+                DeviceFound(id: strap.id.uuidString, name: strap.name, note: brandGuess(from: strap.name),
+                            rssi: strap.rssi) { onSelect(strap) }
+            }, onRescan: onRescan)
+        } else { classicBody }
+        #else
+        classicBody
+        #endif
+    }
+    private var classicBody: some View {
         VStack(alignment: .leading, spacing: MovaMetrics.gap) {
             ScanStatusBar(searching: scanner.scanning, onRescan: onRescan)
             if scanner.discovered.isEmpty {
@@ -669,7 +767,19 @@ private struct FTMSPickList: View {
     let onSelect: (FTMSSource.DiscoveredMachine) -> Void
     let onRescan: () -> Void
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled {
+            DeviceFinder(searching: scanner.scanning, found: scanner.discovered.map { machine in
+                DeviceFound(id: machine.id.uuidString, name: machine.name, note: String(localized: "Gym equipment"),
+                            rssi: machine.rssi) { onSelect(machine) }
+            }, onRescan: onRescan)
+        } else { classicBody }
+        #else
+        classicBody
+        #endif
+    }
+    private var classicBody: some View {
         VStack(alignment: .leading, spacing: MovaMetrics.gap) {
             ScanStatusBar(searching: scanner.scanning, onRescan: onRescan)
             if scanner.discovered.isEmpty {

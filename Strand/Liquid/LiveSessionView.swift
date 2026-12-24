@@ -53,32 +53,7 @@ struct LiveSessionView: View {
     private let ringDiameter: CGFloat = 250
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-                .padding(.top, MovaMetrics.space6)
-            Spacer()
-            ring
-            Text(guardianLine)
-                .font(StrandFont.subhead)
-                .foregroundStyle(StrandPalette.textSecondary)
-                .multilineTextAlignment(.center)
-                .padding(.top, MovaMetrics.space6)
-                .padding(.horizontal, MovaMetrics.space6)
-            chargeSentence
-                .padding(.top, MovaMetrics.space3)
-                .padding(.horizontal, MovaMetrics.space6)
-            Spacer()
-            MovaButton("End session", systemImage: "stop.fill", kind: .destructive, fullWidth: true) {
-                endSession()
-            }
-        }
-        .screenPadding()
-        .padding(.vertical, MovaMetrics.space6)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(StrandPalette.surfaceBase.ignoresSafeArea())
-        #if os(macOS)
-        .frame(minWidth: 480, minHeight: 640)
-        #endif
+        screen
         .onAppear {
             runner.start(model: model, repo: repo, ble: model.ble, profile: profile)
         }
@@ -106,17 +81,173 @@ struct LiveSessionView: View {
         }
     }
 
+    @ViewBuilder private var screen: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoScreen } else { classicScreen }
+        #else
+        classicScreen
+        #endif
+    }
+
+    #if os(iOS)
+    // MARK: - iPhone page
+
+    /// The character stands in for the breathing ring: its pose says in band, below or above, in place of
+    /// an animation that never ends.
+    private var neoScreen: some View {
+        VStack(spacing: MovaMetrics.space4) {
+            header
+            VStack(spacing: 0) {
+                neoScene
+                VStack(spacing: MovaMetrics.space3) {
+                    Text(positionWord).font(NeoStyle.headline).foregroundStyle(StrandPalette.textPrimary)
+                        .multilineTextAlignment(.center)
+                    if showBpm {
+                        NeoNumber(runner.output?.smoothedBpm.map { "\(Int($0.rounded()))" },
+                                    unit: String(localized: "bpm"), font: NeoStyle.heroNumber)
+                    }
+                    bandTrack
+                    heldRow
+                }
+                .padding(NeoStyle.blockPadding)
+            }
+            .background(NeoHue.plain.pale)
+            .clipShape(RoundedRectangle(cornerRadius: NeoStyle.heroRadius, style: .continuous))
+            .contentShape(Rectangle())
+            .onLongPressGesture { showBpm.toggle() }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Text(ringAccessibilityLabel))
+            .accessibilityHint(Text("Long press to show or hide your heart rate."))
+            .accessibilityAction(named: Text("Show or hide heart rate")) { showBpm.toggle() }
+            Text(guardianLine).font(NeoStyle.body).foregroundStyle(StrandPalette.textPrimary)
+                .multilineTextAlignment(.center)
+            chargeSentence
+            Spacer(minLength: 0)
+            Button("End session") { endSession() }.buttonStyle(WorkoutButtonStyle(kind: .heart))
+        }
+        .padding(.horizontal, MovaMetrics.screenHPadding)
+        .padding(.vertical, MovaMetrics.space6)
+        .frame(maxWidth: 700, maxHeight: .infinity)
+        .frame(maxWidth: .infinity)
+        .background(StrandPalette.surfaceBase.ignoresSafeArea())
+    }
+
+    private var hasReading: Bool { runner.output?.smoothedBpm != nil }
+
+    private var neoScene: some View {
+        LiveScene(mood: !hasReading ? .asleep : runner.output?.position == .above ? .low
+                    : runner.output?.position == .inBand ? .train : .steady, height: 190)
+    }
+
+    private var positionWord: String {
+        guard hasReading, let out = runner.output else { return String(localized: "Coaching is paused") }
+        switch out.position {
+        case .inBand: return String(localized: "In band")
+        case .below:  return String(localized: "Below band")
+        case .above:  return String(localized: "Above band")
+        }
+    }
+
+    /// Where the engine's reading sits, from 20 below the floor to 20 above the ceiling.
+    @ViewBuilder private var bandTrack: some View {
+        if let band = runner.output?.band ?? runner.baseBand, band.ceilingBpm > band.floorBpm {
+            let span = band.ceilingBpm - band.floorBpm + 40
+            VStack(spacing: 4) {
+                GeometryReader { geo in
+                    let w = geo.size.width
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(NeoStyle.track)
+                        Capsule().fill(NeoHue.oxygen.mid).frame(width: w * (span - 40) / span).offset(x: w * 20 / span)
+                        Circle().fill(bandColor).frame(width: 26, height: 26)
+                            .offset(x: min(w - 26, max(0, w * ringFraction - 13)))
+                            .opacity(runner.output == nil ? 0 : 1)
+                    }
+                }
+                .frame(height: 26)
+                HStack {
+                    Text("\(Int(band.floorBpm.rounded()))")
+                    Spacer()
+                    Text("\(Int(band.ceilingBpm.rounded()))")
+                }
+                .font(NeoStyle.label).monospacedDigit().foregroundStyle(StrandPalette.textSecondary)
+                .padding(.horizontal, MovaMetrics.space6)
+            }
+        }
+    }
+
+    private var bandColor: Color {
+        guard hasReading, let position = runner.output?.position else { return NeoHue.plain.mid }
+        switch position {
+        case .inBand: return NeoHue.oxygen.strong
+        case .below:  return NeoHue.oxygen.mid
+        case .above:  return NeoHue.heart.strong
+        }
+    }
+
+    /// Time held in band, filling toward an hour.
+    private var heldRow: some View {
+        HStack(spacing: MovaMetrics.rowSpacing) {
+            Text("Time in band").font(NeoStyle.label).foregroundStyle(StrandPalette.textSecondary)
+            NeoCompareBar(heldFraction, color: NeoHue.oxygen.strong, height: 12)
+            Text(LiveSessionSummarySheet.clock(runner.output?.inBandSeconds ?? 0))
+                .font(NeoStyle.name).monospacedDigit().foregroundStyle(StrandPalette.textPrimary)
+        }
+    }
+    #endif
+    private var classicScreen: some View {
+        VStack(spacing: 0) {
+            header
+                .padding(.top, MovaMetrics.space6)
+            Spacer()
+            ring
+            Text(guardianLine)
+                .font(StrandFont.subhead)
+                .foregroundStyle(StrandPalette.textSecondary)
+                .multilineTextAlignment(.center)
+                .padding(.top, MovaMetrics.space6)
+                .padding(.horizontal, MovaMetrics.space6)
+            chargeSentence
+                .padding(.top, MovaMetrics.space3)
+                .padding(.horizontal, MovaMetrics.space6)
+            Spacer()
+            MovaButton("End session", systemImage: "stop.fill", kind: .destructive, fullWidth: true) {
+                endSession()
+            }
+        }
+        .screenPadding()
+        .padding(.vertical, MovaMetrics.space6)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(StrandPalette.surfaceBase.ignoresSafeArea())
+        #if os(macOS)
+        .frame(minWidth: 480, minHeight: 640)
+        #endif
+    }
+
     // MARK: - Header
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("SILENT GUARDIAN")
-                .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
-                .foregroundStyle(StrandPalette.metricCyan)
+            #if os(iOS)
+            if NeoDesign.enabled {
+                Text("Silent guardian").font(NeoStyle.label).foregroundStyle(StrandPalette.textSecondary)
+            } else {
+                guardianLabel
+            }
+            #else
+            guardianLabel
+            #endif
             Text("Live Session")
-                .font(StrandFont.title1).foregroundStyle(StrandPalette.textPrimary)
+                .font(NeoDesign.enabled ? NeoStyle.screenTitle : StrandFont.title1)
+                .foregroundStyle(StrandPalette.textPrimary)
+                .accessibilityAddTraits(NeoDesign.enabled ? .isHeader : [])
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var guardianLabel: some View {
+        Text(String(localized: "SILENT GUARDIAN").labelCased)
+            .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
+            .foregroundStyle(StrandPalette.metricCyan)
     }
 
     // MARK: - Ring
@@ -290,9 +421,80 @@ struct LiveSessionSummarySheet: View {
     private var cardOpacity: Double { max(0, min(1, Double(cardOpacityPercent) / 100)) }
 
     var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoBody } else { classicBody }
+        #else
+        classicBody
+        #endif
+    }
+    #if os(iOS)
+    @ViewBuilder private var neoBody: some View {
+        let hero: CharacterMood = row.inBandSec + row.belowSec + row.aboveSec < 300 ? .steady
+            : row.inBandSec >= max(row.belowSec, row.aboveSec) ? .party : .steady
+        let most = max(row.inBandSec, row.belowSec, row.aboveSec, 1)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: MovaMetrics.space4) {
+                Text("Session summary").font(NeoStyle.screenTitle).foregroundStyle(StrandPalette.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 0) {
+                    LiveScene(mood: hero, height: 190)
+                    Text(Self.verdict(row: row)).font(NeoStyle.cardTitle).foregroundStyle(StrandPalette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(NeoStyle.blockPadding)
+                }
+                .background(NeoHue.plain.pale)
+                .clipShape(RoundedRectangle(cornerRadius: NeoStyle.heroRadius, style: .continuous))
+                VStack(spacing: MovaMetrics.space3) {
+                    neoBand("In band", row.inBandSec, most, NeoHue.oxygen.strong)
+                    neoBand("Below band", row.belowSec, most, NeoHue.oxygen.mid)
+                    neoBand("Above band", row.aboveSec, most, NeoHue.heart.strong)
+                }
+                .neoBlock(.oxygen)
+                VStack(spacing: MovaMetrics.space3) {
+                    neoLine("Cues sent", cueLine)
+                    Divider().overlay(NeoStyle.track)
+                    neoLine("Band", "\(Int(row.floorBpm.rounded()))–\(Int(row.ceilingBpm.rounded())) bpm")
+                }
+                .neoBlock()
+                if let n = guardedCount, n > 0 {
+                    Text(n == 1 ? String(localized: "1 session guarded") : String(localized: "\(n) sessions guarded"))
+                        .font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
+                        .frame(maxWidth: .infinity)
+                }
+                Button("Done") { onDone() }.buttonStyle(WorkoutButtonStyle(kind: .dark))
+            }
+            .padding(.horizontal, MovaMetrics.screenHPadding)
+            .padding(.vertical, MovaMetrics.space6)
+        }
+        .background(StrandPalette.surfaceBase.ignoresSafeArea())
+    }
+
+    private func neoBand(_ name: LocalizedStringKey, _ seconds: Double, _ most: Double, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(name)
+                Spacer()
+                Text(Self.clock(seconds)).monospacedDigit()
+            }
+            .font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary)
+            NeoCompareBar(seconds / most, color: color, track: NeoStyle.trackOnHue, height: 20)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func neoLine(_ name: LocalizedStringKey, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(name).font(NeoStyle.body).foregroundStyle(StrandPalette.textSecondary)
+            Spacer(minLength: MovaMetrics.space3)
+            Text(value).font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary).multilineTextAlignment(.trailing)
+        }
+        .accessibilityElement(children: .combine)
+    }
+    #endif
+    private var classicBody: some View {
         VStack(alignment: .leading, spacing: MovaMetrics.sectionSpacing) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("LIVE SESSION")
+                Text(String(localized: "LIVE SESSION").labelCased)
                     .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.metricCyan)
                 Text("Session summary")

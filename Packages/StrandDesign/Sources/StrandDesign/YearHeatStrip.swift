@@ -130,6 +130,45 @@ public struct YearHeatStrip: View {
     private let rowLabels = ["Mon", "", "Wed", "", "Fri", "", "Sun"]
 
     public var body: some View {
+        if NeoDesign.enabled { neoBody } else { classicBody }
+    }
+    @ViewBuilder private var neoBody: some View {
+        let grid = CGSize(width: gridOriginX + CGFloat(weeks.count) * (cellSize + spacing) - spacing,
+                          height: gridOriginY + 7 * (cellSize + spacing) - spacing)
+        Canvas { ctx, _ in
+            func words(_ text: String) -> Text {
+                Text(text).font(.system(size: 9, weight: .semibold)).foregroundColor(StrandPalette.textSecondary)
+            }
+            for (row, label) in rowLabels.enumerated() where !label.isEmpty {
+                ctx.draw(words(label), at: CGPoint(x: gutterWidth, y: cellCenter(week: 0, row: row).y), anchor: .trailing)
+            }
+            for (w, week) in weeks.enumerated() {
+                if showsMonthLabels, let label = week.monthLabel, !label.isEmpty {
+                    ctx.draw(words(label), at: CGPoint(x: cellCenter(week: w, row: 0).x - cellSize / 2, y: monthLabelHeight / 2),
+                             anchor: .leading)
+                }
+                for (row, day) in week.cells.enumerated() {
+                    guard let day else { continue }
+                    let at = cellCenter(week: w, row: row)
+                    let dot = CGRect(x: at.x - cellSize / 2, y: at.y - cellSize / 2, width: cellSize, height: cellSize)
+                    ctx.fill(Path(ellipseIn: dot), with: .color(day.score.map(NeoStyle.charge) ?? NeoStyle.track))
+                    if isHovered(w, row) {
+                        ctx.stroke(Path(ellipseIn: dot.insetBy(dx: -1.5, dy: -1.5)), with: .color(StrandPalette.textPrimary), lineWidth: 2)
+                    }
+                }
+            }
+        }
+        .frame(width: grid.width, height: grid.height)
+        .overlay(hoverOverlay(weeks: weeks, gridSize: grid))
+        .contentShape(Rectangle())
+        .gesture(SpatialTapGesture().onEnded { tap in
+            let next = cellIndex(at: tap.location, weekCount: weeks.count)
+            hoverCell = next.map { isHovered($0.week, $0.row) } == true ? nil : next
+        }, including: showsHover ? .all : .none)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(axSummary))
+    }
+    @ViewBuilder private var classicBody: some View {
         // `weeks` is the layout built ONCE in init (see the stored property), not rebuilt per body eval.
         // Total drawn size, so the hover overlay can be laid over the grid and
         // a tooltip can be clamped within bounds.
@@ -254,11 +293,13 @@ public struct YearHeatStrip: View {
            let day = weeks[h.week].cells[h.row], let score = day.score {
             let center = cellCenter(week: h.week, row: h.row)
             ZStack(alignment: .topLeading) {
-                // subtle highlight ring on the hovered cell
-                RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    .stroke(StrandPalette.hairlineStrong, lineWidth: 1.5)
-                    .frame(width: cellSize + 3, height: cellSize + 3)
-                    .position(center)
+                if !NeoDesign.enabled {
+                    // subtle highlight ring on the hovered cell
+                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        .stroke(StrandPalette.hairlineStrong, lineWidth: 1.5)
+                        .frame(width: cellSize + 3, height: cellSize + 3)
+                        .position(center)
+                }
                 PositionedTooltip(
                     anchor: center,
                     container: gridSize,

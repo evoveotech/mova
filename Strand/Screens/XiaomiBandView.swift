@@ -110,7 +110,87 @@ struct XiaomiBandView: View {
         }
     }
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoBody } else { classicBody }
+        #else
+        classicBody
+        #endif
+    }
+
+    #if os(iOS)
+    private var neoBody: some View {
+        DataPage(title: "Mi Band", onRefresh: { await repo.refresh() }) {
+            if !loaded {
+                DataLoadingBlock(text: settingsText("Reading your Mi Band history…"))
+            } else if !hasAnyData {
+                DataEmptyBlock(title: settingsText("Nothing imported yet"),
+                               text: settingsText("In Data sources, choose your Mi Fitness export (a .zip of the Mi Fitness app folder from the Files app) to bring in your steps, heart rate, sleep stages, SpO₂ and stress.")) {
+                    NavigationLink("Data sources", value: MoreDestination.dataSources)
+                        .buttonStyle(SettingsButtonStyle(tone: .white))
+                }
+            } else {
+                if let spanSubtitle { SettingsNote(settingsText("\(spanSubtitle), imported from Mi Fitness")) }
+                SettingsPills(label: settingsText("Range"), options: RangeWindow.allCases.map { ($0, $0.label) },
+                              selection: $range)
+                SettingsNote(rangeSummaryCaption)
+                MiBandCharts(all: readings, night: lastNight, duration: durationString)
+            }
+        }
+        .task(id: repo.refreshSeq) { await load() }
+        .onChangeCompat(of: range) { _ in rebuildWindowCache() }
+    }
+
+    private var readings: MiBandReadings {
+        MiBandReadings(
+            steps: reading("steps", "Steps", .effort, fromZero: true) { intString($0) },
+            distance: reading("distance_m", "Distance", .plain, fromZero: true) {
+                UnitFormatter.distanceFromMeters($0, system: distanceUnitSystem)
+            },
+            energy: reading("energy_kcal", "Active energy", .plain, fromZero: true) { "\(intString($0)) kcal" },
+            intensity: reading("intensity_min", "Intensity", .plain, fromZero: true) { "\(Int($0.rounded())) min" },
+            restingHR: reading("rhr", "Resting heart rate", .heart) { "\(Int($0.rounded())) bpm" },
+            averageHR: reading("avg_hr", "Average heart rate", .heart) { "\(Int($0.rounded())) bpm" },
+            peakHR: reading("max_hr", "Peak heart rate", .heart) { "\(Int($0.rounded())) bpm" },
+            oxygen: reading("spo2", "Blood oxygen", .oxygen) { String(format: "%.0f%%", $0) },
+            asleep: reading("sleep_total_min", "Time asleep", .rest, fromZero: true) { durationString($0) },
+            deep: reading("sleep_deep_min", "Deep sleep", .rest, fromZero: true) { durationString($0) },
+            rem: reading("sleep_rem_min", "REM sleep", .rest, fromZero: true) { durationString($0) },
+            light: reading("sleep_light_min", "Light sleep", .rest, fromZero: true) { durationString($0) },
+            score: reading("sleep_score", "Sleep score", .rest) { "\(Int($0.rounded()))" },
+            stress: reading("stress", "Stress average", .warm) { "\(Int($0.rounded()))" },
+            vitality: reading("vitality", "Vitality", .breath) { "\(Int($0.rounded()))" })
+    }
+
+    private func reading(_ key: String, _ name: LocalizedStringKey, _ hue: NeoHue, fromZero: Bool = false,
+                         format: @escaping (Double) -> String) -> DataReading {
+        DataReading(name: name, hue: hue,
+                    points: resolvedWindow(key).compactMap { row in date(row.day).map { .init(day: $0, value: row.value) } },
+                    note: rangeNote(forKey: key), widened: effectiveRange(key) != range, fromZero: fromZero, format: format)
+    }
+
+    private var lastNight: MiBandNight? {
+        guard let night = sleeps.last(where: { ($0.stagesJSON?.count ?? 0) > 2 }),
+              let decoded = decodeStages(night.stagesJSON, sessionStart: night.startTs),
+              decoded.intervals.count >= 2 else { return nil }
+        let runs = decoded.intervals.map { interval -> NeoHills.Run in
+            let stage: NeoHills.Stage
+            switch interval.stage {
+            case .awake: stage = .awake
+            case .light: stage = .light
+            case .deep: stage = .deep
+            case .rem: stage = .rem
+            }
+            return .init(stage, minutes: (interval.end - interval.start) / 60)
+        }
+        return MiBandNight(date: Self.nightFormatter.string(from: Date(timeIntervalSince1970: TimeInterval(night.startTs))),
+                           start: night.startTs, end: night.endTs, efficiency: night.efficiency, runs: runs,
+                           rem: decoded.stages.rem, deep: decoded.stages.deep,
+                           light: decoded.stages.light, awake: decoded.stages.awake)
+    }
+    #endif
+
+    private var classicBody: some View {
         ScreenScaffold(title: "Mi Band", subtitle: spanSubtitle.map { "\($0)" },
                        onRefresh: { await repo.refresh() }, lazy: loaded && hasAnyData) {
             if loaded && !hasAnyData {

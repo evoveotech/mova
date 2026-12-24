@@ -43,6 +43,9 @@ struct SmartAlarmView: View {
     private static let weekdayOrder = [2, 3, 4, 5, 6, 7, 1]
 
     var body: some View {
+        #if os(iOS)
+        iPhonePage
+        #else
         // #766: retitled to "Alarms" because it now holds BOTH the strap's silent wake-alarm and the
         // evening wind-down reminder, so naming it "Wind-Down" undersold it. One surface, clearly labelled.
         ScreenScaffold(title: "Alarms",
@@ -61,7 +64,62 @@ struct SmartAlarmView: View {
         } message: {
             Text("Turn on notifications for MOVA in Settings to get your wind-down reminder.")
         }
+        #endif
     }
+
+    #if os(iOS)
+    /// The iPhone layout, in `AlarmsPage`. State, arming and the next-alarm funnel all stay here.
+    private var iPhonePage: some View {
+        let refusing = alarmRejectStreak >= 2
+        return AlarmsPage(
+            alarmOn: $behavior.smartAlarmEnabled,
+            alarmMinutes: behavior.smartAlarmMinutes,
+            alarmTime: alarmTimeBinding,
+            alarmDays: behavior.smartAlarmWeekdays,
+            toggleDay: { behavior.smartAlarmWeekdays = Self.alarmToggledWeekday($0, in: behavior.smartAlarmWeekdays) },
+            weekdays: Self.weekdayOrder.map {
+                AlarmWeekday(id: $0, name: Self.weekdayName($0), short: Self.alarmWeekdayShort($0),
+                             initial: Self.alarmWeekdayInitial($0))
+            },
+            strap: !behavior.smartAlarmEnabled ? .notArmed : model.whoop5Detected ? .experimental : .whoop4,
+            refusing: refusing,
+            // A strap that keeps refusing the time will not buzz, so nothing here may count down to it.
+            nextAlarm: { refusing ? nil : nextStrapAlarm(from: $0) },
+            checkStrap: { model.ble.getStrapAlarm() },
+            windDownOn: $windDownOn,
+            wakeMinutes: wakeMinutes,
+            wakeTime: wakeBinding,
+            perDayOn: $perDayOn,
+            overrides: overrides,
+            dayTime: { overrideBinding($0, effective: overrides[$0] ?? wakeMinutes) },
+            setDay: { weekday, minutes in
+                WindDownNudge.setWakeOverride(weekday: weekday, minutes: minutes)
+                overrides[weekday] = minutes
+                model.applySmartAlarm()
+            },
+            notificationsDenied: $showNotifDeniedAlert,
+            openNotificationSettings: Self.openNotificationSettings)
+        .onChangeCompat(of: behavior.smartAlarmEnabled) { _ in model.applySmartAlarm() }
+        .onChangeCompat(of: behavior.smartAlarmMinutes) { _ in model.applySmartAlarm() }
+        .onChangeCompat(of: behavior.smartAlarmWeekdays) { _ in model.applySmartAlarm() }
+        .onChangeCompat(of: windDownOn) { on in
+            WindDownNudge.setEnabled(on) { outcome in
+                if outcome == .denied {
+                    windDownOn = false
+                    showNotifDeniedAlert = true
+                }
+            }
+        }
+        .onChangeCompat(of: perDayOn) { on in
+            // Off clears every day's own time. On only shows the editor.
+            if !on {
+                for weekday in 1...7 { WindDownNudge.setWakeOverride(weekday: weekday, minutes: nil) }
+                overrides = [:]
+                model.applySmartAlarm()
+            }
+        }
+    }
+    #endif
 
     /// Deep-link to the OS notification settings so a user who denied can flip it back on — the system
     /// permission dialog only appears once, so Settings is the only recovery path.

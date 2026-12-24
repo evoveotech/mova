@@ -1,6 +1,7 @@
 import SwiftUI
 import StrandDesign
 
+
 /// The compact Coach launcher opened from the optional Today card (#1862).
 ///
 /// Coach is otherwise reachable only through More/Insights, which makes it easy to miss and means
@@ -21,7 +22,15 @@ struct CoachLauncherSheet: View {
 
     @State private var draft = ""
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { CoachLauncherPage() } else { classicBody }
+        #else
+        classicBody
+        #endif
+    }
+
+    private var classicBody: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
@@ -36,18 +45,12 @@ struct CoachLauncherSheet: View {
             }
             .background(StrandPalette.surfaceBase.ignoresSafeArea())
             .navigationTitle(Text("Coach"))
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
             }
         }
-        #if os(iOS)
-        .presentationDetents([.medium, .large])
-        #endif
     }
 
     // MARK: Configured — suggestions + a compact composer
@@ -101,9 +104,8 @@ struct CoachLauncherSheet: View {
 
     @ViewBuilder
     private var unconfigured: some View {
-        // The SAME explanation the Coach screen shows, so the bring-your-own-key model is described
-        // once. The button routes to that screen, which stays the only place a key is entered.
-        Text("Coach uses your own API key. Pick a provider, paste a key, and choose a model. Your key is stored securely in the Keychain and never leaves \(Platform.deviceNounPhrase) except as the request you make.")
+        // The same explanation the Coach screen shows. The button routes there, the only place to set up.
+        Text(coach.copy.setup)
             .font(StrandFont.footnote)
             .foregroundStyle(StrandPalette.textTertiary)
 
@@ -144,3 +146,4 @@ struct CoachLauncherSheet: View {
         router.openCoach()
     }
 }
+

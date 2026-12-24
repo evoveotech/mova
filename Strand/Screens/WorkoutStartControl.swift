@@ -18,18 +18,13 @@ struct WorkoutStartControl: View {
     @EnvironmentObject var model: AppModel
     @State private var showLiveWorkout = false
     @State private var showStartSport = false
+    #if os(iOS)
+    /// Opens the form for a workout tracked elsewhere, offered from the same button on iPhone.
+    var onAdd: () -> Void = {}
+    #endif
 
     var body: some View {
-        MovaButton(model.activeWorkout == nil ? "Start workout" : "View active workout",
-                   systemImage: model.activeWorkout == nil ? "figure.run" : "timer",
-                   kind: .primary,
-                   fullWidth: true) {
-            // No active session → pick a named sport first (#519), then the sheet's onStart begins it
-            // and opens the in-exercise view. Already active → jump straight back into the live view.
-            if model.activeWorkout == nil { showStartSport = true }
-            else { showLiveWorkout = true }
-        }
-        .accessibilityLabel(model.activeWorkout == nil ? "Start a workout" : "View the active workout")
+        control
         // #459: the in-exercise view, presented when Start Workout is tapped here (same screen LiveView
         // shows). activeWorkout is global on AppModel, so ending it from either surface stays in sync.
         .sheet(isPresented: $showLiveWorkout) {
@@ -46,5 +41,37 @@ struct WorkoutStartControl: View {
                 showLiveWorkout = true
             }
         }
+    }
+
+    @ViewBuilder private var control: some View {
+        #if os(iOS)
+        if model.activeWorkout == nil {
+            Menu {
+                Button { showStartSport = true } label: { Label("Start a workout", systemImage: "figure.run") }
+                Button(action: onAdd) { Label("Add a workout", systemImage: "plus") }
+            } label: {
+                Text("Start or add a workout")
+            }
+            .menuStyle(.button)
+            .buttonStyle(WorkoutButtonStyle(kind: .dark))
+        } else {
+            HStack(spacing: MovaMetrics.rowSpacing) {
+                Button("View active workout") { showLiveWorkout = true }
+                    .buttonStyle(WorkoutButtonStyle(kind: .heart))
+                Button("Add a workout", action: onAdd).buttonStyle(WorkoutButtonStyle(kind: .light))
+            }
+        }
+        #else
+        MovaButton(model.activeWorkout == nil ? "Start workout" : "View active workout",
+                   systemImage: model.activeWorkout == nil ? "figure.run" : "timer",
+                   kind: .primary,
+                   fullWidth: true) {
+            // No active session → pick a named sport first (#519), then the sheet's onStart begins it
+            // and opens the in-exercise view. Already active → jump straight back into the live view.
+            if model.activeWorkout == nil { showStartSport = true }
+            else { showLiveWorkout = true }
+        }
+        .accessibilityLabel(model.activeWorkout == nil ? "Start a workout" : "View the active workout")
+        #endif
     }
 }

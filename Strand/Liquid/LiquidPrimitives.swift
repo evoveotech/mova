@@ -270,6 +270,11 @@ enum LiquidRender {
         // 60fps TimelineView, so building it per stroke walked the whole series twice a frame for two
         // identical paths.
         let line = curve()
+        #if os(iOS)
+        ctx.stroke(line, with: .color(tint), style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+        let end = CGPoint(x: px(n - 1), y: py(values[n - 1]))
+        ctx.fill(Path(ellipseIn: CGRect(x: end.x - 6, y: end.y - 6, width: 12, height: 12)), with: .color(tint))
+        #else
         ctx.stroke(line, with: .color(tint.opacity(0.9)), style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
         // Travelling glint. The dash pattern restarts at each subpath, so a day broken into several runs
         // shows a tick per run rather than one glint travelling the whole line. Cosmetic, and the honest
@@ -282,6 +287,7 @@ enum LiquidRender {
         let pr = 3 + sin(now * 6) * 1.1
         ctx.fill(Path(ellipseIn: CGRect(x: ex - pr - 4, y: ey - pr - 4, width: (pr + 4) * 2, height: (pr + 4) * 2)), with: .color(tint.opacity(0.15)))
         ctx.fill(Path(ellipseIn: CGRect(x: ex - pr, y: ey - pr, width: pr * 2, height: pr * 2)), with: .color(tint))
+        #endif
     }
 }
 
@@ -339,7 +345,12 @@ struct LiquidVessel: View {
     }
 
     var body: some View {
+        #if os(iOS)
+        // The iPhone's gauge is a plain ring that Core Animation fills once: no frame loop, no Canvas.
+        FlatRing(fraction: value ?? 0, tint: tint, fills: animated && !motion.poseStill(reduceMotion))
+        #else
         if animated && !motion.poseStill(reduceMotion) { gauge } else { staticGauge }
+        #endif
     }
 
     /// The live gauge: the fill eases in from empty and to each new value, then the ring holds still.
@@ -424,7 +435,11 @@ struct LiquidTube: View {
     @State private var sim = LiquidSim(target: 0)
 
     var body: some View {
+        #if os(iOS)
+        FlatBar(fraction: frac, tint: tint, height: height)
+        #else
         if animated && !motion.poseStill(reduceMotion) { liveTube } else { staticTube }
+        #endif
     }
 
     private var liveTube: some View {
@@ -452,6 +467,55 @@ struct LiquidTube: View {
     }
 }
 
+#if os(iOS)
+/// A flat progress ring, filled clockwise from the top.
+struct FlatRing: View {
+    let fraction: Double
+    let tint: Color
+    /// Fill from empty on first appearance, and ease to new values. Off, it is simply drawn full.
+    var fills = false
+    @State private var shown = 0.0
+
+    private var target: Double { min(1, max(0, fraction)) }
+
+    var body: some View {
+        GeometryReader { geo in
+            let line = max(4, min(geo.size.width, geo.size.height) * 0.13)
+            ZStack {
+                Circle().stroke(NeoStyle.track, lineWidth: line)
+                Circle().trim(from: 0, to: fills ? shown : target)
+                    .stroke(tint, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .opacity(target > 0 ? 1 : 0)
+            }
+            .padding(line / 2)
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .contentShape(Circle())
+        .onAppear { if fills { withAnimation(.easeOut(duration: 0.8)) { shown = target } } }
+        .onChange(of: target) { _, new in if fills { withAnimation(.easeOut(duration: 0.5)) { shown = new } } }
+    }
+}
+
+/// A flat progress bar.
+struct FlatBar: View {
+    let fraction: Double
+    let tint: Color
+    var height: CGFloat = NeoStyle.barHeight
+
+    var body: some View {
+        let tall = max(height, 10)
+        Capsule().fill(NeoStyle.track)
+            .overlay(alignment: .leading) {
+                GeometryReader { geo in
+                    if fraction > 0 { Capsule().fill(tint).frame(width: max(tall, geo.size.width * min(1, fraction))) }
+                }
+            }
+            .frame(height: tall)
+    }
+}
+#endif
+
 /// The live heart-rate thread. `bpm` is the recent series (any length ≥ 2).
 struct LiquidThread: View {
     let bpm: [Double]
@@ -467,7 +531,12 @@ struct LiquidThread: View {
     @ObservedObject private var motion = MovaMotionState.shared
 
     var body: some View {
+        #if os(iOS)
+        // Redrawn when a new beat arrives, not 60 times a second in between.
+        staticThread
+        #else
         if animated && !motion.poseStill(reduceMotion) { liveThread } else { staticThread }
+        #endif
     }
 
     private var liveThread: some View {
@@ -603,7 +672,9 @@ struct LiquidScoreGauge: View {
                 }
             }
             .foregroundStyle(numberColor)
+            #if os(macOS)
             .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
+            #endif
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .allowsHitTesting(false)

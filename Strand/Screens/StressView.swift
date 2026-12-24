@@ -43,7 +43,7 @@ struct StressView: View {
     @State private var storedSeries: [(day: String, value: Double)] = []
     @State private var loaded = false
     /// Trend window for the chart (W/M/3M/6M/1Y/ALL).
-    @State private var range: ExploreRange = .month
+    @State private var range: ExploreRange = NeoDesign.enabled ? .week : .month
 
     /// Today's intraday stress read (hourly timeline + sustained-high flag), computed
     /// from the day's banked HR + R-R via the SAME 0–3 proxy the daily score uses. Nil
@@ -73,6 +73,34 @@ struct StressView: View {
     @State private var modelSignature: StressInputs?
 
     var body: some View {
+        screen
+            .onAppear { rebuildModelIfNeeded() }
+            .onChangeCompat(of: repo.days) { _ in rebuildModelIfNeeded() }
+            .task(id: repo.refreshSeq) { await load() }
+    }
+
+    @ViewBuilder private var screen: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoScreen } else { classicScreen }
+        #else
+        classicScreen
+        #endif
+    }
+    #if os(iOS)
+    private var neoScreen: some View {
+        ScreenScaffold(title: "Stress", topBackground: liquidScaffoldSky()) {
+            if let model {
+                StressPage(model: model, daytime: daytime, usesPersonalBaseline: daytimeUsesPersonalBaseline,
+                           stressIndex: stressIndex, freqHRV: freqHRV, range: $range, showBreathe: $showBreathe)
+            } else if !loaded {
+                ComingSoon(what: "Reading your heart-rate variability and resting heart rate…")
+            } else {
+                emptyState
+            }
+        }
+    }
+    #endif
+    private var classicScreen: some View {
         ScreenScaffold(title: "Stress", subtitle: "How stressed your body seemed while you were awake, judged from your heart rate and heart-rate variability.",
                        // PERF (scroll): lazy column — byte-identical layout (LazyVStack == eager VStack
                        // alignment/spacing/header). The content is one inner eager VStack, so the staggered
@@ -90,9 +118,6 @@ struct StressView: View {
                 emptyState
             }
         }
-        .onAppear { rebuildModelIfNeeded() }
-        .onChangeCompat(of: repo.days) { _ in rebuildModelIfNeeded() }
-        .task(id: repo.refreshSeq) { await load() }
     }
 
     private func load() async {
@@ -787,9 +812,9 @@ enum StressRamp {
     /// Band anchors, lifted from the shared palette (no hard-coded hex). These are the
     /// blue / green / amber the totals legend and band dots use, kept in lock-step with
     /// the gauge gradient below.
-    static let calm    = StrandPalette.accent         // #60A0E0 — calm WHOOP blue
-    static let steady  = StrandPalette.statusPositive // #03E095 — balanced WHOOP green
-    static let tense   = StrandPalette.statusWarning  // #F0A020 — high WHOOP amber
+    static var calm: Color   { NeoDesign.enabled ? NeoHue.charge.strong : StrandPalette.accent }
+    static var steady: Color { NeoDesign.enabled ? NeoHue.warm.strong : StrandPalette.statusPositive }
+    static var tense: Color  { NeoDesign.enabled ? NeoHue.effort.strong : StrandPalette.statusWarning }
 
     /// The 3-stop gauge ramp, evenly spaced (blue → green → amber).
     static let stops: [Gradient.Stop] = [
@@ -1034,7 +1059,18 @@ struct DaytimeLoadLine: View {
 
     private let chartHeight: CGFloat = 78
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled {
+            StressHourBars(hours: hours)
+        } else {
+            classicBody
+        }
+        #else
+        classicBody
+        #endif
+    }
+    private var classicBody: some View {
         GeometryReader { geo in
             let w = geo.size.width
             let h = geo.size.height

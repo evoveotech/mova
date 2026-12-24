@@ -498,6 +498,56 @@ struct TrendsReportSheet: View {
     }
 
     var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoBody } else { classicBody }
+        #else
+        classicBody
+        #endif
+    }
+    #if os(iOS)
+    @ViewBuilder private var neoBody: some View {
+        let rpt = report
+        ScrollView {
+            VStack(alignment: .leading, spacing: MovaMetrics.gap) {
+                HStack(alignment: .top, spacing: MovaMetrics.space3) {
+                    Text("Export trends report").font(NeoStyle.headline)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 0)
+                    NeoIconButton(symbol: "xmark", label: "Close") { dismiss() }
+                }
+                Text("A clean, shareable one-page PDF of your recovery, sleep, HRV, resting heart rate and strain over a date range. Saved on your \(Platform.deviceNoun). Nothing leaves the device.")
+                    .font(NeoStyle.body)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                TrendsPills(items: ReportRange.allCases, selection: $range) { $0.label }
+                NeoSectionTitle("Preview", note: range.longName)
+                page(for: rpt)
+                    .scaleEffect(0.5, anchor: .topLeading)
+                    .frame(width: TrendsReportPage.pageWidth * 0.5, height: 380, alignment: .topLeading)
+                    .clipShape(RoundedRectangle(cornerRadius: NeoStyle.factRadius, style: .continuous))
+                    .frame(maxWidth: .infinity)
+                    .neoBlock(padding: MovaMetrics.space3)
+                Button { export(rpt) } label: {
+                    Text(exporting ? "Preparing…" : "Export PDF").frame(maxWidth: .infinity, minHeight: 50)
+                }
+                .buttonStyle(NeoButtonStyle())
+                .disabled(exporting)
+                Text("Tip: the share sheet can save the PDF to Files, AirDrop it, or send it on.")
+                    .font(NeoStyle.caption)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .screenPadding()
+            .padding(.vertical, MovaMetrics.space6)
+        }
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .background(StrandPalette.surfaceBase)
+        .movaSheetPresentation(largeFirst: true)
+        .task { await loadStress() }
+    }
+    #endif
+    @ViewBuilder private var classicBody: some View {
         let rpt = report
         ScrollView {
             VStack(alignment: .leading, spacing: MovaMetrics.sectionSpacing) {
@@ -564,10 +614,12 @@ struct TrendsReportSheet: View {
         #endif
         // Load the stored daily stress series for the Stress row (#457). The same
         // "my-whoop" series the Stress screen prioritises; the report never re-derives it.
-        .task {
-            let pts = await repo.series(key: "stress", source: "my-whoop")
-            stressByDay = Dictionary(pts.map { ($0.day, $0.value) }, uniquingKeysWith: { _, b in b })
-        }
+        .task { await loadStress() }
+    }
+
+    private func loadStress() async {
+        let pts = await repo.series(key: "stress", source: "my-whoop")
+        stressByDay = Dictionary(pts.map { ($0.day, $0.value) }, uniquingKeysWith: { _, b in b })
     }
 
     @MainActor

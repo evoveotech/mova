@@ -50,6 +50,7 @@ public struct PipBar: View {
         self.height = height
     }
 
+    @Environment(\.neoSurfaceHue) private var surface
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     // Keep the fill sweep on the same gate as count-up text: an in-app Reduce Motion choice
     // or Low Power Mode must suppress the decorative transition even when the OS flag is off.
@@ -79,6 +80,14 @@ public struct PipBar: View {
     private var pipCount: Int { max(1, segments) }
 
     public var body: some View {
+        if NeoDesign.enabled { neoBody } else { classicBody }
+    }
+    @ViewBuilder private var neoBody: some View {
+        NeoCompareBar(targetFraction, color: tint, track: NeoHue.controlFill(on: surface), height: max(height, 14))
+            .accessibilityElement(children: .ignore)
+            .accessibilityValue(Text(axValue))
+    }
+    @ViewBuilder private var classicBody: some View {
         // Gap scales with height so the bar reads consistently at any size; pips stay rounded (rx ~2.5).
         let gap: CGFloat = max(2, height * 0.28)
         let corner: CGFloat = 2.5
@@ -109,9 +118,6 @@ public struct PipBar: View {
         .accessibilityValue(Text(axValue))
     }
 
-    /// The fill for a single segment, derived from the one animated fraction.
-    ///
-    /// Each pip owns the sub-range `[index/N, (index+1)/N]`. As `animatedFraction` sweeps up it crosses
     /// these edges left→right, so segments fill in sequence. Within a pip the fill ramps over its own
     /// span (so the *leading* pip fades in smoothly rather than snapping), then we add a small brightness
     /// lift to whichever pip currently holds the lead edge — the "last filled segment is a touch brighter".
@@ -153,7 +159,6 @@ public struct PipBar: View {
     private func brighten(_ color: Color) -> Color {
         StrandPalette.interpolate(color, Self.white, 0.22)
     }
-
     private var axValue: String {
         // Report the raw value in its range, rounded for speech.
         let v = (value * 10).rounded() / 10
@@ -208,7 +213,7 @@ public struct PipBarRow: View {
             Text(label)
                 .font(StrandFont.overline)
                 .tracking(StrandFont.overlineTracking)
-                .textCase(.uppercase)
+                .labelCase()
                 .foregroundStyle(StrandPalette.textSecondary)
 
             // Big white value + smaller-weight unit suffix.

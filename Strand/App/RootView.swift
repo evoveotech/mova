@@ -412,7 +412,7 @@ struct RootView: View {
             // In-app logo: the open recovery-ring mark so the wordmark reads as a true lockup
             // (README logo system — mark + "MOVA"). Flat gold gradient, low glow per the v3 restraint.
             BrandMark(size: 22)
-            Text("MOVA")
+            Text(verbatim: "Neo")
                 .font(StrandFont.rounded(20, weight: .bold))
                 .foregroundStyle(StrandPalette.textPrimary)
             Spacer()

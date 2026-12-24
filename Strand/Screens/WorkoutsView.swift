@@ -177,51 +177,7 @@ struct WorkoutsView: View {
         let resolved = effectiveRange
         let unscopedRows = sessions(for: resolved)
         let trendRows = recoveryTrendRows(from: unscopedRows)
-        return ScreenScaffold(title: "Workouts", subtitle: "All your workouts in one place, recorded by your strap or imported.",
-                       onRefresh: { await repo.refresh() },
-                       // PERF: the column ends in the full "All Sessions" log (the breakdown grid, the
-                       // zones card, and a row-per-session table). On a large imported history the eager
-                       // VStack built every section + the whole table up-front; the LazyVStack path (which
-                       // is byte-identical layout) builds the off-screen sections/rows on demand instead.
-                       lazy: true,
-                       // The day-of-sky liquid backdrop, matching Today / Health / Sleep / Trends: a fixed,
-                       // full-bleed time-of-day sky behind the scroll content (it does not scroll).
-                       topBackground: liquidScaffoldSky()) {
-            if allRows.isEmpty {
-                VStack(alignment: .leading, spacing: MovaMetrics.space4) {
-                    ComingSoon(what: loaded
-                        ? "No workouts yet. They come from your WHOOP and Apple Health history. Import in Data Sources to bring them in, or add one you tracked elsewhere."
-                        : "Loading your sessions…")
-                    if loaded {
-                        workoutActionRow
-                    }
-                }
-            } else {
-                // Compute the per-sport groups ONCE per body evaluation, then thread them into every
-                // section — same idea as `unscopedRows` above, applied to the rest of the fan-out
-                // (rows → sportGroups → …) that used to rebuild several times per render.
-                // Current / Archived applies to what the LIST and its summaries show. `unscopedRows`
-                // itself stays unscoped so the HR-recovery trend and the auto-widen probe keep seeing the
-                // whole window.
-                let windowRows = Self.scopedRows(unscopedRows, scope: scope)
-                let groups = sportGroups(from: windowRows)
-                let zonesSummary = WorkoutZones.summary(from: windowRows)
-
-                workoutActionRow
-                scopeBar
-                rangeBar(rows: windowRows, effectiveRange: resolved)
-                if let postLogNote { postLogBanner(postLogNote) }
-                effortHero(rows: windowRows, effectiveRange: resolved, groups: groups)
-                summarySection(rows: windowRows, effectiveRange: resolved, groups: groups)
-                heatmapSection()
-                breakdownSection(groups: groups, rows: windowRows)
-                if let z = zonesSummary {
-                    zonesSection(z, totalSessions: windowRows.count)
-                }
-                recoveryTrendSection
-                sessionsSection(rows: windowRows)
-            }
-        }
+        return page(resolved: resolved, unscopedRows: unscopedRows)
         .task(id: repo.refreshSeq) {
             guard !usesPreviewRows else { return }
             // #797: read only the currently-loaded window (bounded on first paint), not the whole history.
@@ -300,6 +256,62 @@ struct WorkoutsView: View {
                               subtitle: String(localized: "These sessions have no sport label yet. Pick one for the merged session."),
                               actionVerb: String(localized: "Merge")) { name in
                 performMerge(target.rows, sport: name)
+            }
+        }
+    }
+
+    @ViewBuilder private func page(resolved: Range, unscopedRows: [WorkoutRow]) -> some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoPage(range: resolved, unscopedRows: unscopedRows) } else { classicPage(resolved: resolved, unscopedRows: unscopedRows) }
+        #else
+        classicPage(resolved: resolved, unscopedRows: unscopedRows)
+        #endif
+    }
+
+    private func classicPage(resolved: Range, unscopedRows: [WorkoutRow]) -> some View {
+        ScreenScaffold(title: "Workouts", subtitle: "All your workouts in one place, recorded by your strap or imported.",
+                       onRefresh: { await repo.refresh() },
+                       // PERF: the column ends in the full "All Sessions" log (the breakdown grid, the
+                       // zones card, and a row-per-session table). On a large imported history the eager
+                       // VStack built every section + the whole table up-front; the LazyVStack path (which
+                       // is byte-identical layout) builds the off-screen sections/rows on demand instead.
+                       lazy: true,
+                       // The day-of-sky liquid backdrop, matching Today / Health / Sleep / Trends: a fixed,
+                       // full-bleed time-of-day sky behind the scroll content (it does not scroll).
+                       topBackground: liquidScaffoldSky()) {
+            if allRows.isEmpty {
+                VStack(alignment: .leading, spacing: MovaMetrics.space4) {
+                    ComingSoon(what: loaded
+                        ? "No workouts yet. They come from your WHOOP and Apple Health history. Import in Data Sources to bring them in, or add one you tracked elsewhere."
+                        : "Loading your sessions…")
+                    if loaded {
+                        workoutActionRow
+                    }
+                }
+            } else {
+                // Compute the per-sport groups ONCE per body evaluation, then thread them into every
+                // section — same idea as `unscopedRows` above, applied to the rest of the fan-out
+                // (rows → sportGroups → …) that used to rebuild several times per render.
+                // Current / Archived applies to what the LIST and its summaries show. `unscopedRows`
+                // itself stays unscoped so the HR-recovery trend and the auto-widen probe keep seeing the
+                // whole window.
+                let windowRows = Self.scopedRows(unscopedRows, scope: scope)
+                let groups = sportGroups(from: windowRows)
+                let zonesSummary = WorkoutZones.summary(from: windowRows)
+
+                workoutActionRow
+                scopeBar
+                rangeBar(rows: windowRows, effectiveRange: resolved)
+                if let postLogNote { postLogBanner(postLogNote) }
+                effortHero(rows: windowRows, effectiveRange: resolved, groups: groups)
+                summarySection(rows: windowRows, effectiveRange: resolved, groups: groups)
+                heatmapSection()
+                breakdownSection(groups: groups, rows: windowRows)
+                if let z = zonesSummary {
+                    zonesSection(z, totalSessions: windowRows.count)
+                }
+                recoveryTrendSection
+                sessionsSection(rows: windowRows)
             }
         }
     }
@@ -782,7 +794,7 @@ struct WorkoutsView: View {
         let displayValue = UnitFormatter.effortValue(avgStrain, scale: effortScale)
         let fraction = max(0, min(1, displayValue / scaleMax))
         VStack(spacing: 18) {
-            Text("TYPICAL EFFORT")
+            Text(String(localized: "TYPICAL EFFORT").labelCased)
                 .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
                 .foregroundStyle(StrandPalette.effortColor)
             if hasData {
@@ -856,7 +868,7 @@ struct WorkoutsView: View {
 
     private func heroStat(_ title: String, _ value: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title.uppercased())
+            Text(title.labelCased)
                 .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
                 .foregroundStyle(StrandPalette.textSecondary)
             Text(value).font(StrandFont.number(20))
@@ -870,7 +882,7 @@ struct WorkoutsView: View {
     private func heroCountStat(_ title: String, value: Double,
                                format: @escaping (Double) -> String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title.uppercased())
+            Text(title.labelCased)
                 .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
                 .foregroundStyle(StrandPalette.textSecondary)
             CountUpText(value: value, format: format, font: StrandFont.number(20), color: tint)
@@ -1864,6 +1876,317 @@ struct WorkoutsView: View {
         static let action: CGFloat = 36   // trailing "•••" per-row actions menu
     }
 }
+
+// MARK: - iPhone page
+
+#if os(iOS)
+extension WorkoutsView {
+    private func neoPage(range shown: Range, unscopedRows: [WorkoutRow]) -> some View {
+        ScreenScaffold(title: "Workouts", onRefresh: { await repo.refresh() }, lazy: true) {
+            if allRows.isEmpty {
+                neoEmpty
+            } else {
+                let rows = Self.scopedRows(unscopedRows, scope: scope)
+                let groups = sportGroups(from: rows)
+                neoWeek.equatable()
+                WorkoutStartControl(onAdd: { sheet = WorkoutSheetTarget(editing: nil) })
+                if let postLogNote {
+                    LiveNotice("chart.line.uptrend.xyaxis", hue: .effort, title: String(localized: "Your pattern"), detail: postLogNote)
+                        .transition(.opacity)
+                }
+                neoSports(groups, rows: rows, shown: shown)
+                neoTotals(rows, groups: groups, shown: shown)
+                if let zones = WorkoutZones.summary(from: rows) { neoZones(zones, sessions: rows.count) }
+                neoRecovery
+                neoCalories
+                neoSessions(rows)
+            }
+        }
+    }
+
+    private var neoEmpty: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space4) {
+            VStack(alignment: .leading, spacing: 0) {
+                LiveScene(mood: .steady)
+                Text(loaded
+                     ? "No workouts yet. They come from your WHOOP and Apple Health history. Import in Data Sources to bring them in, or add one you tracked elsewhere."
+                     : "Loading your sessions…")
+                    .font(NeoStyle.body).foregroundStyle(StrandPalette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(NeoStyle.blockPadding)
+            }
+            .background(NeoHue.plain.pale)
+            .clipShape(RoundedRectangle(cornerRadius: NeoStyle.heroRadius, style: .continuous))
+            if loaded { WorkoutStartControl(onAdd: { sheet = WorkoutSheetTarget(editing: nil) }) }
+        }
+    }
+
+    // MARK: Week
+
+    /// The seven days ending today, whatever the range and filters below are set to.
+    private var neoWeek: WorkoutWeekBlock {
+        let cal = Calendar.current, today = cal.startOfDay(for: Date())
+        let days = (0..<7).compactMap { cal.date(byAdding: .day, value: $0 - 6, to: today) }
+        let first = Int((days.first ?? today).timeIntervalSince1970)
+        let week = allRows.filter { $0.startTs >= first }
+        let byDay = Dictionary(grouping: week) { cal.startOfDay(for: Date(timeIntervalSince1970: TimeInterval($0.startTs))) }
+        let bars = days.map { day -> NeoBar in
+            let seconds = (byDay[day] ?? []).compactMap(\.durationS).reduce(0, +)
+            return NeoBar(day.formatted(.dateTime.weekday(.narrow)), seconds > 0 ? seconds / 60 : nil,
+                            detail: day.formatted(.dateTime.weekday(.abbreviated).day()))
+        }
+        let time = week.compactMap(\.durationS).reduce(0, +)
+        let kcal = week.compactMap(\.energyKcal).reduce(0, +)
+        let metres = week.compactMap(\.distanceM).filter { $0 > 0 }.reduce(0, +)
+        var parts = [week.count == 1 ? String(localized: "1 workout") : String(localized: "\(week.count) workouts")]
+        if kcal > 0 { parts.append(String(localized: "\(grouped(kcal)) kcal")) }
+        if metres > 0 { parts.append(distanceLabel(metres)) }
+        return WorkoutWeekBlock(total: time > 0 ? durationLabel(time) : nil,
+                                detail: week.isEmpty ? String(localized: "No workouts in the last 7 days.") : parts.joined(separator: ", "),
+                                bars: bars)
+    }
+
+    // MARK: What you did
+
+    private func neoSports(_ groups: [SportGroup], rows: [WorkoutRow], shown: Range) -> some View {
+        let widened = shown != range
+        let caption = rangeCaption(rows: rows, effectiveRange: shown, fellBack: widened)
+        return VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            NeoSectionTitle("What you did", note: groups.count == 1 ? String(localized: "1 sport")
+                                : String(localized: "\(groups.count) sports"))
+            SegmentedPillControl(Range.allCases, selection: $range, fillsAvailableWidth: true) { $0.label }
+            Text(caption).font(NeoStyle.caption)
+                .foregroundStyle(widened ? NeoHue.warm.strong : StrandPalette.textSecondary)
+                .padding(.horizontal, MovaMetrics.space1)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: MovaMetrics.rowSpacing)],
+                      spacing: MovaMetrics.rowSpacing) {
+                ForEach(groups) { g in
+                    WorkoutSportTile(sport: g.sport, time: g.totalTimeS > 0 ? durationLabel(g.totalTimeS) : nil,
+                                     lines: sportLines(g),
+                                     zones: WorkoutZones.summary(from: rows.filter { $0.sport == g.sport })?.minutes)
+                }
+            }
+        }
+    }
+
+    private func sportLines(_ g: SportGroup) -> [String] {
+        var lines = [g.count == 1 ? String(localized: "1 session") : String(localized: "\(g.count) sessions")]
+        if g.totalKcal > 0 { lines.append(String(localized: "\(grouped(g.totalKcal)) kcal")) }
+        if g.count > 1, g.totalTimeS > 0 { lines.append(String(localized: "About \(durationLabel(g.avgTimePerSessionMin * 60)) each")) }
+        return lines
+    }
+
+    // MARK: Totals
+
+    private func neoTotals(_ rows: [WorkoutRow], groups: [SportGroup], shown: Range) -> some View {
+        let strains = rows.compactMap(\.strain)
+        let typical = strains.isEmpty ? nil : strains.reduce(0, +) / Double(strains.count)
+        let time = rows.compactMap(\.durationS).reduce(0, +), kcal = rows.compactMap(\.energyKcal).reduce(0, +)
+        let metres = rows.compactMap(\.distanceM).filter { $0 > 0 }.reduce(0, +)
+        let top = modalSport(from: groups)
+        return VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            NeoSectionTitle("Totals", note: shown.caption)
+            VStack(alignment: .leading, spacing: MovaMetrics.rowSpacing) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Typical effort").font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary)
+                    Spacer()
+                    NeoNumber(typical.map { UnitFormatter.effortDisplay($0, scale: effortScale) },
+                                unit: String(localized: "of \(UnitFormatter.effortScaleMax(effortScale))"),
+                                font: NeoStyle.tileNumber)
+                }
+                NeoCompareBar((typical ?? 0) / 100, color: NeoHue.effort.strong, track: NeoStyle.trackOnHue)
+            }
+            .neoBlock(.effort)
+            .accessibilityElement(children: .combine)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: MovaMetrics.rowSpacing)],
+                      spacing: MovaMetrics.rowSpacing) {
+                NeoFact("Total time", value: time > 0 ? durationLabel(time) : nil)
+                NeoFact("Workouts", value: "\(rows.count)")
+                NeoFact("Calories", value: kcal > 0 ? grouped(kcal) : nil, unit: String(localized: "kcal"))
+                NeoFact("Distance", value: metres > 0 ? distanceLabel(metres) : nil)
+            }
+            if top.count > 0 {
+                LiveRow(symbol: sportSymbol(top.sport), hue: WorkoutLook.hue(top.sport),
+                        title: WorkoutSource.displaySport(top.sport), detail: String(localized: "Most active"),
+                        value: top.count == 1 ? String(localized: "1 session") : String(localized: "\(top.count) sessions"))
+                    .neoBlock(radius: NeoStyle.factRadius, padding: MovaMetrics.space3)
+            }
+        }
+    }
+
+    // MARK: Zones, recovery, calories
+
+    private func neoZones(_ z: WorkoutZones.Summary, sessions: Int) -> some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            NeoSectionTitle("Heart rate zones", note: sessions == 1
+                ? String(localized: "\(z.sessionsWithZones) of 1 session")
+                : String(localized: "\(z.sessionsWithZones) of \(sessions) sessions"))
+            WorkoutZoneBars(rows: (0..<5).map { i in
+                .init(zone: i + 1, amount: z.minutes[i], value: NeoText.duration(z.minutes[i]),
+                      detail: "\(Int((z.minutes[i] / max(z.totalMinutes, 0.001) * 100).rounded()))%")
+            }, note: String(localized: "Share of imported zone time, duration-weighted across sessions (approximate)."))
+        }
+    }
+
+    @ViewBuilder private var neoRecovery: some View {
+        if !recoveryTrend.isEmpty {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                NeoSectionTitle("Recovery trend", note: recoveryTrendCaption)
+                WorkoutRecoveryBlock(points: recoveryTrend.map {
+                    .init(date: Date(timeIntervalSince1970: TimeInterval($0.startTs)), one: $0.result.after1Minute,
+                          two: $0.result.after2Minutes, five: $0.result.after5Minutes)
+                })
+            }
+        }
+    }
+
+    @ViewBuilder private var neoCalories: some View {
+        let today = todayDayString(), grid = ActivityHeatmap.build(values: dailyKcal, today: today)
+        if !grid.isEmpty {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                NeoSectionTitle("Active calories", note: String(localized: "Last 13 weeks"))
+                WorkoutCalorieBlock(grid: grid, total: grouped(grid.total), today: today)
+            }
+        }
+    }
+
+    // MARK: All workouts
+
+    private func neoSessions(_ rows: [WorkoutRow]) -> some View {
+        LazyVStack(alignment: .leading, spacing: MovaMetrics.rowSpacing) {
+            NeoSectionTitle("All workouts", note: String(localized: "\(rows.count) total"))
+            SegmentedPillControl(Scope.allCases, selection: $scope, fillsAvailableWidth: true) {
+                $0 == .current ? String(localized: "Current") : String(localized: "Archived")
+            }
+            HStack(spacing: MovaMetrics.space2) {
+                neoFilter
+                if filter.isActive {
+                    Button("Clear") { sportFilter = nil; sourceFilter = nil; searchText = "" }
+                        .buttonStyle(NeoButtonStyle(filled: false))
+                        .accessibilityLabel(Text("Clear filters"))
+                }
+                Spacer(minLength: 0)
+                if rows.contains(where: WorkoutMerge.isMergeable) {
+                    Button(selectionMode ? "Done" : "Select") {
+                        selectionMode.toggle()
+                        if !selectionMode { selected.removeAll() }
+                    }
+                    .buttonStyle(NeoButtonStyle(filled: selectionMode))
+                    .accessibilityLabel(selectionMode ? Text("Finish selecting") : Text("Select sessions to merge or delete"))
+                }
+            }
+            WorkoutFindField(text: $searchText, prompt: "Search sport")
+            if selectionMode { neoSelection(rows) }
+            if rows.isEmpty {
+                Text(scope == .archived && !filter.isActive
+                     ? "Nothing archived yet. Current holds your 10 most recent workouts."
+                     : "No workouts match here.")
+                    .font(NeoStyle.body).foregroundStyle(StrandPalette.textSecondary)
+                    .neoBlock()
+            }
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in neoRow(row) }
+        }
+    }
+
+    private var neoFilter: some View {
+        let chosen = [sportFilter, sourceFilter.map(Self.sourceFilterLabel)].compactMap { $0 }
+        return Menu {
+            Picker("Sport", selection: $sportFilter) {
+                Text("All sports").tag(String?.none)
+                ForEach(availableSports, id: \.self) { Text($0).tag(String?.some($0)) }
+            }
+            .pickerStyle(.menu)
+            Picker("Source", selection: $sourceFilter) {
+                Text("All sources").tag(WorkoutSource?.none)
+                ForEach(Self.sourceFilterOptions, id: \.self) { Text(Self.sourceFilterLabel($0)).tag(WorkoutSource?.some($0)) }
+            }
+            .pickerStyle(.menu)
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "line.3.horizontal.decrease")
+                Text(chosen.isEmpty ? String(localized: "Filter") : chosen.joined(separator: ", ")).lineLimit(1)
+            }
+            .font(NeoStyle.button)
+            .foregroundStyle(chosen.isEmpty ? StrandPalette.textPrimary : Color.white)
+            .padding(.horizontal, MovaMetrics.space4)
+            .frame(minHeight: NeoStyle.minHitTarget)
+            .background(chosen.isEmpty ? NeoHue.plain.pale : NeoHue.effort.solid, in: Capsule())
+            .contentShape(Capsule())
+        }
+        .accessibilityLabel(Text("Filter by sport or source"))
+        .accessibilityValue(Text(chosen.isEmpty ? String(localized: "All workouts") : chosen.joined(separator: ", ")))
+    }
+
+    private func neoSelection(_ rows: [WorkoutRow]) -> some View {
+        let chosen = rows.filter { selected.contains(selectionKey($0)) }
+        return VStack(spacing: MovaMetrics.rowSpacing) {
+            HStack(spacing: MovaMetrics.rowSpacing) {
+                Button("Merge (\(chosen.count))") { beginMerge(chosen) }
+                    .buttonStyle(WorkoutButtonStyle(kind: .dark))
+                    .disabled(!WorkoutMerge.canMerge(chosen))
+                Button("Delete (\(chosen.count))") {
+                    selectionMode = false; selected.removeAll()
+                    Task { await repo.bulkDeleteWorkouts(chosen); await reload() }
+                }
+                .buttonStyle(WorkoutButtonStyle(kind: .heart))
+                .disabled(chosen.isEmpty)
+            }
+            Button("Cancel") { selectionMode = false; selected.removeAll() }
+                .buttonStyle(WorkoutButtonStyle(kind: .light))
+        }
+        .neoBlock(.effort)
+    }
+
+    private func neoRow(_ row: WorkoutRow) -> some View {
+        let selectable = WorkoutMerge.isMergeable(row), picked = selected.contains(selectionKey(row))
+        let source = Self.sourceFilterLabel(WorkoutSource.classify(row.source))
+        return Button {
+            if !selectionMode { openDetail(row) } else if selectable { toggleSelection(row) }
+        } label: {
+            WorkoutSessionRow(sport: row.sport, when: "\(dayLabel(row.startTs)), \(timeRangeLabel(row.startTs, row.endTs))",
+                              detail: (rowFigures(row) + [source]).joined(separator: ", "),
+                              effort: Self.effortCellLabel(strain: row.strain, scale: effortScale),
+                              mark: !selectionMode ? .none : !selectable ? .locked : picked ? .picked : .open)
+                // Room for the actions button, which sits outside this one so it keeps its own taps (#318).
+                .padding(.trailing, selectionMode ? 0 : 34)
+                .neoBlock(WorkoutLook.hue(row.sport), radius: NeoStyle.cardRadius, padding: 14)
+        }
+        .buttonStyle(LiquidPressStyle())
+        .contextMenu { if !selectionMode { rowMenu(row) } }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(compactRowAccessibilityLabel(row, selectable: selectable, isSelected: picked) + ", " + source)
+        .accessibilityHint(selectionMode
+            ? (selectable ? String(localized: "Double-tap to select") : String(localized: "Imported history can't be merged"))
+            : String(localized: "Opens workout detail"))
+        .overlay(alignment: .trailing) {
+            if !selectionMode {
+                Menu { rowMenu(row) } label: {
+                    Image(systemName: "ellipsis").font(NeoStyle.cardTitle).foregroundStyle(StrandPalette.textPrimary)
+                        .frame(width: NeoStyle.minHitTarget, height: 60)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(Text("Actions for \(WorkoutSource.displaySport(row.sport)), \(dayLabel(row.startTs))"))
+            }
+        }
+    }
+
+    private func rowFigures(_ row: WorkoutRow) -> [String] {
+        var parts: [String] = []
+        if let d = durationLabelOrNil(row.durationS) { parts.append(d) }
+        if let hr = row.avgHr { parts.append(String(localized: "\(hr) bpm")) }
+        if let k = row.energyKcal, k > 0 { parts.append(String(localized: "\(grouped(k)) kcal")) }
+        if let d = row.distanceM, d > 0 { parts.append(distanceLabel(d)) }
+        return parts
+    }
+
+    private func dayLabel(_ ts: Int) -> String {
+        let date = Date(timeIntervalSince1970: TimeInterval(ts)), cal = Calendar.current
+        if cal.isDateInToday(date) { return String(localized: "Today") }
+        if cal.isDateInYesterday(date) { return String(localized: "Yesterday") }
+        return dateLabel(ts)
+    }
+}
+#endif
 
 /// Three raw-bpm HRR lines on one shared axis (#516). Unlike Compare's normalized overlay, these values
 /// share a unit and scale, so their vertical distance remains meaningful. Point marks keep a single eligible

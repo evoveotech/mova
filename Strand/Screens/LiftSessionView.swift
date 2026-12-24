@@ -106,6 +106,22 @@ struct LiftSessionView: View {
     private func sheet(_ engine: LiftSessionEngine) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
+                #if os(iOS)
+                if NeoDesign.enabled {
+                    neoSheet(engine)
+                } else {
+                    VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
+                        header(engine)
+                        ForEach(Array(engine.plan.enumerated()), id: \.offset) { index, item in
+                            exerciseCard(engine, index: index, item: item)
+                        }
+                        addExerciseRow(engine)
+                        Color.clear.frame(height: 8)
+                    }
+                    .padding(.horizontal, MovaMetrics.screenPadding)
+                    .padding(.top, 18)
+                }
+                #else
                 VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
                     header(engine)
                     ForEach(Array(engine.plan.enumerated()), id: \.offset) { index, item in
@@ -116,6 +132,7 @@ struct LiftSessionView: View {
                 }
                 .padding(.horizontal, MovaMetrics.screenPadding)
                 .padding(.top, 18)
+                #endif
             }
             .onChange(of: engine.currentSlot) { slot in
                 // Follow the session down the sheet, but only when it moves on its own — scrolling
@@ -137,6 +154,181 @@ struct LiftSessionView: View {
             }
         }
     }
+
+    #if os(iOS)
+    // MARK: - iPhone page
+
+    private func neoSheet(_ engine: LiftSessionEngine) -> some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(session.programName ?? String(localized: "Session")).font(NeoStyle.screenTitle)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                Text("\(engine.completedWorkingSets) of \(engine.plannedWorkingSets) sets done").font(NeoStyle.name)
+                    .foregroundStyle(StrandPalette.textSecondary)
+            }
+            .padding(.horizontal, MovaMetrics.space1)
+            LiftProgressTrack(done: engine.completedWorkingSets, total: engine.plannedWorkingSets)
+            ForEach(Array(engine.plan.enumerated()), id: \.offset) { index, item in
+                neoExercise(engine, index: index, item: item)
+            }
+            let canAdd = engine.plan.count < LiftSessionEngine.maxExercises
+            Button { addingExercise = true } label: { Label("Add exercise", systemImage: "plus") }
+                .buttonStyle(LiftButtonStyle(kind: .light))
+                .disabled(!canAdd)
+            LiftCaption("Grey numbers are your targets or last time. Tap a set number to make it a warm-up. Tap a tick to redo a set.")
+                .padding(.horizontal, MovaMetrics.space1)
+        }
+        .padding(.horizontal, MovaMetrics.screenHPadding)
+        .padding(.top, MovaMetrics.space8)
+        .padding(.bottom, MovaMetrics.space5)
+    }
+
+    private func neoExercise(_ engine: LiftSessionEngine, index: Int, item: LiftPlanItem) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(item.exercise).font(NeoStyle.factNumber).foregroundStyle(StrandPalette.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                LiftCaption(verbatim: LiftMuscleSummary.line(primary: item.primaryMuscle,
+                                                             secondaries: item.secondaryMuscles))
+            }
+            .padding(.horizontal, 6)
+            if let note = item.note, !note.isEmpty {
+                Text(note).font(NeoStyle.caption).foregroundStyle(StrandPalette.textPrimary).lineLimit(4)
+                    .padding(MovaMetrics.space3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(NeoHue.warm.pale, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .padding(.horizontal, 6)
+            }
+            LiftSetHeads(weight: weightHeading).padding(.top, 6)
+            ForEach(engine.slots(forExercise: index), id: \.self) { slot in
+                neoSet(engine, slot: slot)
+                if isRestingAfter(engine, slot: slot) {
+                    LiftRestBand(total: item.restSec) { engine.restRemaining(now: $0) ?? 0 }
+                }
+            }
+            LiftSetCount(exercise: item.exercise,
+                         canAdd: item.targetSets < LiftSessionEngine.maxSetsPerExercise,
+                         canRemove: engine.canRemoveSet(fromExercise: index),
+                         add: { session.addSet(toExercise: index) },
+                         remove: { session.removeSet(fromExercise: index) })
+        }
+        .neoBlock(padding: 12)
+        .id(index)
+    }
+
+    private func neoSet(_ engine: LiftSessionEngine, slot: LiftSlot) -> some View {
+        let tone: LiftSetTone = engine.stage == .working(slot) ? .working
+            : engine.recordedSet(for: slot) != nil ? .done : .pending
+        return LiftSetLine(number: slot.setIndex, warmup: isWarmup(slot), tone: tone,
+                           onNumber: { toggleWarmup(slot) }) {
+            neoCell(weightHeading, unitSystem == .imperial ? String(localized: "Lb") : String(localized: "Kg"),
+                      slot, .weight(slot), weightBinding(slot), ghostWeight(slot), tone)
+            neoCell("Reps", String(localized: "Reps"), slot, .reps(slot), repsBinding(slot), ghostReps(slot), tone)
+            neoCell("RPE", String(localized: "RPE"), slot, .rpe(slot), rpeBinding(slot),
+                      ghostRpe(engine, slot: slot), tone)
+        } mark: {
+            LiftTick(tone: tone) { session.start(slot) }
+        }
+    }
+
+    private func neoCell(_ heading: LocalizedStringKey, _ name: String, _ slot: LiftSlot, _ field: FocusTarget,
+                           _ text: Binding<String>, _ ghost: String, _ tone: LiftSetTone) -> some View {
+        LiftNumberCell(heading: heading, spoken: String(localized: "\(name), set \(slot.setIndex)"), ghost: ghost,
+                       text: text, focus: $focused, field: field, tone: tone)
+    }
+
+    private func neoControlBar(_ engine: LiftSessionEngine) -> some View {
+        LiftControlBar(action: actionLabel(engine), canUndo: engine.canUndo, undo: { session.undo() },
+                       advance: { session.advance() }, finish: openFinish) {
+            LiftBarFigure(label: "Session") { LiftRunningClock { $0 - engine.startTs } }
+            switch engine.stage {
+            case .working:
+                LiftBarFigure(label: "This set") { LiftRunningClock { $0 - engine.stageStartedAt } }
+            case .resting:
+                LiftBarFigure(label: "Rest period") { LiftRunningClock { engine.restRemaining(now: $0) ?? 0 } }
+            case .warmup, .finished:
+                LiftBarFigure(label: "Warm-up") { LiftRunningClock { $0 - engine.stageStartedAt } }
+            }
+            LiftBarFigure(label: "Heart rate") { LiftHeartRate(style: .plain) }
+        }
+    }
+
+    private func openFinish() {
+        unfinishedChoice = nil
+        programChoice = nil
+        setCountChanges = []
+        showingFinish = true
+    }
+
+    private var neoFinishSheet: some View {
+        let unfinished = session.unfinishedSlots.count
+        let added = addedExercises
+        let asksAboutProgram = !setCountChanges.isEmpty || !added.isEmpty
+        let answered = (unfinished == 0 || unfinishedChoice != nil)
+            && (!asksAboutProgram || programChoice != nil)
+        return LiftPage(title: Text("Finish session"),
+                        subtitle: Text("One number for the whole session, so a leg day can be compared with a run.")) {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                LiftEffortPicker(text: $sessionRpeText) {
+                    TextField("–", text: $sessionRpeText).focused($focused, equals: .sessionRpe)
+                }
+                LiftCaption("This is session RPE. Multiplied by the session's length it gives session load, the one figure that compares across completely different training.")
+            }
+            .neoBlock(.effort, radius: NeoStyle.heroRadius)
+
+            if unfinished > 0 {
+                LiftUnfinishedBlock(count: unfinished, savesNothing: unfinishedChoice == .discard
+                    && !LiftSessionController.anyPerformed(session.setsToSave(completingUnfinished: false))) {
+                    LiftChoice(label: "Unfinished sets",
+                               options: [(UnfinishedChoice.complete, "Complete them"), (.discard, "Discard them")],
+                               selection: $unfinishedChoice)
+                }
+            }
+            if asksAboutProgram {
+                VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Program").font(NeoStyle.name)
+                        Text(programQuestion(countsChanged: !setCountChanges.isEmpty, exercisesAdded: !added.isEmpty))
+                            .font(NeoStyle.body).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .foregroundStyle(StrandPalette.textPrimary)
+                    ForEach(setCountChanges, id: \.itemId) {
+                        LiftProgramChange(exercise: $0.exercise, before: $0.from, after: $0.to)
+                    }
+                    ForEach(Array(added.enumerated()), id: \.offset) { _, line in
+                        LiftProgramChange(exercise: line.exercise, before: nil, after: line.targetSets)
+                    }
+                    LiftChoice(label: "Program",
+                               options: [(ProgramChoice.update, "Update program"), (.keep, "Keep as it was")],
+                               selection: $programChoice)
+                }
+                .neoBlock()
+            }
+
+            Button("Save session") { Task { await save() } }
+                .buttonStyle(LiftButtonStyle(height: 58))
+                .disabled(saving || !answered)
+            if !answered { LiftCaption("Choose an option above to save.").padding(.horizontal, MovaMetrics.space1) }
+
+            LiftDeleteButton(title: "Discard session") { confirmingDiscard = true }
+                .disabled(saving)
+                .confirmationDialog("Discard this session?", isPresented: $confirmingDiscard,
+                                    titleVisibility: .visible) {
+                    Button("Discard", role: .destructive) {
+                        session.discard()
+                        showingFinish = false
+                    }
+                    Button("Keep going", role: .cancel) { }
+                } message: {
+                    Text("\(engine?.completedWorkingSets ?? 0) recorded sets will be thrown away. Nothing is saved and no workout is created.")
+                }
+        }
+        .presentationDragIndicator(.visible)
+        .keyboardDoneToolbar($focused)
+        .task { await loadSetCountChanges() }
+    }
+    #endif
 
     /// Add an exercise the program does not have — at the END of the sheet, after everything planned,
     /// because that is where it goes: the program's lines keep their order, and the new one is tapped to
@@ -270,6 +462,7 @@ struct LiftSessionView: View {
         .padding(.horizontal, 8)
     }
 
+
     /// Width of the set-number column, shared by the heading and every row so the number sits
     /// directly under its label.
     ///
@@ -289,12 +482,13 @@ struct LiftSessionView: View {
                 .frame(width: Self.setColumnWidth, alignment: .center)
             Text(weightHeading).strandOverline().frame(maxWidth: .infinity, alignment: .leading)
             Text("Reps").strandOverline().frame(maxWidth: .infinity, alignment: .leading)
-            Text("RPE").strandOverline().frame(maxWidth: .infinity, alignment: .leading)
+            Text(String(localized: "RPE").labelCased).strandOverline().frame(maxWidth: .infinity, alignment: .leading)
             Color.clear.frame(width: Self.tickColumnWidth)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.8)
     }
+
 
     private var weightHeading: LocalizedStringKey {
         unitSystem == .imperial ? "Lb" : "Kg"
@@ -360,6 +554,7 @@ struct LiftSessionView: View {
                     in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
+
     /// Warm-up state lives in the controller, so a mark survives the sheet being minimised and
     /// applies however the set was closed out — button, strap, or the minimised bar.
     private func isWarmup(_ slot: LiftSlot) -> Bool { session.isWarmup(slot) }
@@ -378,6 +573,7 @@ struct LiftSessionView: View {
         if done { return StrandPalette.surfaceRaised.opacity(0.5) }
         return .clear
     }
+
 
     private func isRestingAfter(_ engine: LiftSessionEngine, slot: LiftSlot) -> Bool {
         if case .resting(let s, _) = engine.stage { return s == slot }
@@ -425,6 +621,7 @@ struct LiftSessionView: View {
             .focused($focused, equals: field)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
+
 
     // MARK: - Ghost values
     //
@@ -532,7 +729,15 @@ struct LiftSessionView: View {
 
     // MARK: - The control bar
 
-    private func controlBar(_ engine: LiftSessionEngine) -> some View {
+    @ViewBuilder private func controlBar(_ engine: LiftSessionEngine) -> some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoControlBar(engine) } else { classicControlBar(engine) }
+        #else
+        classicControlBar(engine)
+        #endif
+    }
+
+    private func classicControlBar(_ engine: LiftSessionEngine) -> some View {
         VStack(spacing: MovaMetrics.rowSpacing) {
             HStack(spacing: 14) {
                 clock(String(localized: "Session"), tint: StrandPalette.textPrimary) { $0 - engine.startTs }
@@ -623,6 +828,7 @@ struct LiftSessionView: View {
         }
     }
 
+
     private func actionLabel(_ engine: LiftSessionEngine) -> LocalizedStringKey {
         switch engine.stage {
         case .warmup:   return "Start first set"
@@ -634,7 +840,15 @@ struct LiftSessionView: View {
 
     // MARK: - Finish
 
-    private var finishSheet: some View {
+    @ViewBuilder private var finishSheet: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoFinishSheet } else { classicFinishSheet }
+        #else
+        classicFinishSheet
+        #endif
+    }
+
+    private var classicFinishSheet: some View {
         let unfinished = session.unfinishedSlots.count
         let asksAboutProgram = !setCountChanges.isEmpty || !addedExercises.isEmpty
         let answered = (unfinished == 0 || unfinishedChoice != nil)
@@ -698,11 +912,7 @@ struct LiftSessionView: View {
                 }
             }
         }
-        #if os(iOS)
-        .presentationDragIndicator(.visible)
-        #else
         .frame(width: 460, height: 420)
-        #endif
         .background(StrandPalette.surfaceBase)
         .keyboardDoneToolbar($focused)
         .task { await loadSetCountChanges() }
@@ -742,6 +952,7 @@ struct LiftSessionView: View {
         }
     }
 
+
     /// Exercises added during the session, which the program does not have yet.
     private var addedExercises: [LiftPlanItem] {
         session.engine?.plan.filter(\.addedInSession) ?? []
@@ -777,6 +988,7 @@ struct LiftSessionView: View {
             }
         }
     }
+
 
     /// The program question, worded for what actually changed.
     private func programQuestion(countsChanged: Bool, exercisesAdded: Bool) -> LocalizedStringKey {

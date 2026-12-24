@@ -149,6 +149,16 @@ struct InsightsView: View {
 
     @State private var outcome: Outcome = .recovery
 
+    #if os(iOS)
+    private enum NeoTab: CaseIterable, Hashable {
+        case log, findings
+        var title: String {
+            self == .log ? String(localized: "Log today") : String(localized: "What it shows")
+        }
+    }
+    @State private var tab: NeoTab = .log
+    #endif
+
     // MARK: Personal-experiment state (LOCAL ONLY, UserDefaults-backed, single user)
     //
     // A running n-of-1 plan: one behaviour, one outcome, a short window. All five
@@ -221,6 +231,42 @@ struct InsightsView: View {
     @State private var currentDayKey = Repository.localDayKey(Date())
 
     var body: some View {
+        page
+        // #860 item 4: key on the data-refresh seq AND today's day-key, so the journal re-loads both on a
+        // data change and the moment the calendar day rolls over (driven by the foreground/appear refresh
+        // of `currentDayKey` below), so yesterday's answers leave "Today" and the new day starts fresh.
+        .task(id: InsightsLoadKey(seq: repo.refreshSeq, dayKey: currentDayKey)) { await load(allowCache: true) }
+        // Recompute the cached ranking only when the outcome selection changes.
+        // (behaviours / outcomeByKey change only at load, which calls
+        //  recomputeRanked() directly, so keying on `outcome` is sufficient.)
+        .onChangeCompat(of: outcome) { _ in recomputeRanked() }
+        // Refresh the day anchor on appear and whenever the app returns to the foreground; if the date has
+        // advanced this bumps the `.task(id:)` key and the journal reloads for the new logical day (#860).
+        .onAppear {
+            refreshCurrentDayKey()
+            // #656: honour a day the Today journal widget deep-linked to (tapping a bar opens the journal
+            // at THAT day). Consumed once on arrival, then cleared. Reload explicitly — setting the offset
+            // here doesn't run the pill's onChanged, and the `.task` keys on the day-key, not the offset.
+            if let day = router.pendingJournalDayOffset {
+                journalDayOffset = day
+                router.pendingJournalDayOffset = nil
+                Task { await load() }
+            }
+        }
+        .onChangeCompat(of: scenePhase) { phase in
+            if phase == .active { refreshCurrentDayKey() }
+        }
+    }
+
+    @ViewBuilder private var page: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoPage } else { classicPage }
+        #else
+        classicPage
+        #endif
+    }
+
+    private var classicPage: some View {
         ScreenScaffold(title: "Insights", subtitle: "Whether the habits you log, like alcohol or late meals, go with better or worse scores, and which readings move together.",
                        // PERF (scroll): lazy column, byte-identical layout (LazyVStack == eager VStack
                        // alignment/spacing/header). The content is one inner eager VStack, so any nested
@@ -270,30 +316,6 @@ struct InsightsView: View {
                 }
             }
         }
-        // #860 item 4: key on the data-refresh seq AND today's day-key, so the journal re-loads both on a
-        // data change and the moment the calendar day rolls over (driven by the foreground/appear refresh
-        // of `currentDayKey` below), so yesterday's answers leave "Today" and the new day starts fresh.
-        .task(id: InsightsLoadKey(seq: repo.refreshSeq, dayKey: currentDayKey)) { await load(allowCache: true) }
-        // Recompute the cached ranking only when the outcome selection changes.
-        // (behaviours / outcomeByKey change only at load, which calls
-        //  recomputeRanked() directly, so keying on `outcome` is sufficient.)
-        .onChangeCompat(of: outcome) { _ in recomputeRanked() }
-        // Refresh the day anchor on appear and whenever the app returns to the foreground; if the date has
-        // advanced this bumps the `.task(id:)` key and the journal reloads for the new logical day (#860).
-        .onAppear {
-            refreshCurrentDayKey()
-            // #656: honour a day the Today journal widget deep-linked to (tapping a bar opens the journal
-            // at THAT day). Consumed once on arrival, then cleared. Reload explicitly — setting the offset
-            // here doesn't run the pill's onChanged, and the `.task` keys on the day-key, not the offset.
-            if let day = router.pendingJournalDayOffset {
-                journalDayOffset = day
-                router.pendingJournalDayOffset = nil
-                Task { await load() }
-            }
-        }
-        .onChangeCompat(of: scenePhase) { phase in
-            if phase == .active { refreshCurrentDayKey() }
-        }
     }
 
     /// Re-stamp `currentDayKey` to today's local calendar day. A no-op while the day is unchanged; when the
@@ -303,6 +325,127 @@ struct InsightsView: View {
         let key = Repository.localDayKey(Date())
         if key != currentDayKey { currentDayKey = key }
     }
+
+    #if os(iOS)
+    // MARK: - iPhone layout
+
+    private var neoPage: some View {
+        ScreenScaffold(title: "Insights", subtitle: "Find out what affects what.") {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                SettingsPills(label: String(localized: "Insights"), options: NeoTab.allCases.map { ($0, $0.title) },
+                              selection: $tab)
+                if !loaded {
+                    ComingSoon(what: "Reading your journal and outcomes…")
+                } else if tab == .log {
+                    JournalLogCard(importedQuestions: importedQuestions, answers: dayAnswers,
+                                   numericAnswers: dayNumeric, dayOffset: $journalDayOffset,
+                                   onChanged: { Task { await load() } })
+                    MindSection()
+                    CaffeineLogCard()
+                } else {
+                    findings
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var findings: some View {
+        InsightsMovesLink { router.openInsightsHub() }
+        if let plan = activeExperimentSnapshot {
+            NeoSectionTitle("Your experiment",
+                              note: plan.daysElapsed >= plan.durationDays
+                                ? String(localized: "Complete, \(plan.durationDays) days")
+                                : String(localized: "Day \(plan.daysElapsed) of \(plan.durationDays)"))
+            InsightsExperimentBlock(plan: neoExperiment(plan),
+                                    done: { Task { await markExperimentToday(true) } },
+                                    skip: { Task { await markExperimentToday(false) } },
+                                    end: endExperiment)
+        } else {
+            NeoSectionTitle("Your experiment")
+            InsightsExperimentSetup(habits: experimentCandidates, habit: experimentBehaviourBinding,
+                                    outcomes: Outcome.allCases.map { ($0.rawValue, $0.label) },
+                                    outcome: Binding(get: { experimentOutcomeBinding.wrappedValue.rawValue },
+                                                     set: { experimentOutcomeRaw = $0 }),
+                                    lengths: ExperimentLength.allCases.map(\.rawValue),
+                                    length: Binding(get: { experimentLengthBinding.wrappedValue.rawValue },
+                                                    set: { experimentDurationDays = $0 }),
+                                    start: startExperiment)
+        }
+        NeoSectionTitle("With and without")
+        if behaviours.isEmpty {
+            InsightsNotice(title: String(localized: "Nothing here yet"),
+                           text: String(localized: "Log a few habits first. After a few days of answers, Neo ranks how each one goes with your Charge, HRV and Rest. Importing a WHOOP export, which includes its journal, backfills your history instantly."),
+                           symbol: "square.and.pencil", hue: .charge)
+        } else {
+            TrendsPills(items: Outcome.allCases, selection: $outcome) { $0.outcomeName }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Outcome metric")
+            if ranked.isEmpty {
+                InsightsNotice(title: String(localized: "Not ready yet"),
+                               text: String(localized: "Not enough overlap between your journal answers and \(outcome.outcomeName.lowercased()) to measure an effect yet. Keep logging. Effects need days both with and without each behaviour."),
+                               symbol: "hourglass")
+            } else {
+                InsightsEffects(effects: ranked, higherIsBetter: outcome.higherIsBetter,
+                                outOfHundred: outcome == .recovery || outcome == .sleep,
+                                format: { formatOutcome($0) })
+            }
+        }
+        NeoSectionTitle("What each activity costs you")
+        if !activityCosts.isEmpty { InsightsCosts(costs: activityCosts, symbol: sportSymbol) }
+        InsightsNote(settingsText("Tag a few sessions of the same activity and MOVA will learn its personal recovery cost."))
+        NeoSectionTitle("Readings that move together")
+        if relationships.isEmpty {
+            InsightsNotice(title: String(localized: "Not ready yet"),
+                           text: String(localized: "Not enough overlapping history to correlate your metrics yet."),
+                           symbol: "hourglass")
+        } else {
+            InsightsLinks(links: relationships.map { rel in
+                InsightsLink(id: rel.id, title: neoTitle(rel), blurb: rel.blurb, r: rel.corr.r, n: rel.corr.n,
+                             clear: rel.corr.pApprox < 0.05)
+            })
+        }
+        InsightsNote(String(localized: "Patterns in your own data: association, not cause."))
+    }
+
+    private func neoTitle(_ rel: Relationship) -> String {
+        switch rel.id {
+        case "sleep-rec": return String(localized: "Rest and Charge")
+        case "hrv-rec":   return String(localized: "HRV and Charge")
+        case "rhr-rec":   return String(localized: "Resting HR and Charge")
+        case "rec-lag":   return String(localized: "Charge and the next day")
+        default:          return rel.title
+        }
+    }
+
+    private func neoExperiment(_ s: ExperimentSnapshot) -> InsightsExperiment {
+        let start = Self.dateFromDayKey(s.startDay)
+        let today = Repository.localDayKey(Date()), kept = behaviours[s.behavior] ?? []
+        let days: [InsightsExperiment.Day] = (0..<s.durationDays).map { i in
+            guard let start, let date = Calendar.current.date(byAdding: .day, value: i, to: start) else { return .ahead }
+            let key = Repository.localDayKey(date)
+            return kept.contains(key) ? .kept : key == today ? .today : key > today ? .ahead : .missed
+        }
+        let full = s.outcome == .recovery || s.outcome == .sleep
+            ? 100 : max(s.baselineMean ?? 0, s.interventionMean ?? 0, 1) * 1.1
+        func side(_ mean: Double?, _ count: Int) -> (value: String, fraction: Double, days: Int) {
+            (mean.map { formatOutcome($0, as: s.outcome) } ?? "–", (mean ?? 0) / full, count)
+        }
+        return InsightsExperiment(
+            habit: s.behavior,
+            question: s.outcome.higherIsBetter
+                ? String(localized: "Does it go with a higher \(s.outcome.outcomeName)?")
+                : String(localized: "Does it go with a lower \(s.outcome.outcomeName)?"),
+            started: start?.formatted(.dateTime.day().month(.abbreviated)) ?? s.startDay,
+            days: days,
+            without: side(s.baselineMean, s.baselineCount),
+            with: side(s.interventionMean, s.interventionCount),
+            reading: experimentReading(s),
+            change: s.delta == nil ? nil : formatExperimentDelta(s.delta, outcome: s.outcome),
+            kept: Int(s.compliance.rounded()),
+            signal: s.confidence.word,
+            loggedToday: s.loggedToday)
+    }
+    #endif
 
     /// The deep-link row into the v5 "What moves you" hub.
     private var whatMovesYouLink: some View {
@@ -872,12 +1015,13 @@ struct InsightsView: View {
                                       compliance: Double) -> ExperimentConfidence {
         let pairedCount = min(baselineCount, interventionCount)
         if pairedCount >= 10, compliance >= 0.65 {
-            return .init(label: String(localized: "STRONGER SIGNAL"), tone: .positive)
+            return .init(label: String(localized: "STRONGER SIGNAL"), tone: .positive,
+                         word: String(localized: "Stronger"))
         }
         if pairedCount >= 5 {
-            return .init(label: String(localized: "EARLY SIGNAL"), tone: .accent)
+            return .init(label: String(localized: "EARLY SIGNAL"), tone: .accent, word: String(localized: "Early"))
         }
-        return .init(label: String(localized: "LOW SIGNAL"), tone: .warning)
+        return .init(label: String(localized: "LOW SIGNAL"), tone: .warning, word: String(localized: "Low"))
     }
 
     private func experimentReading(_ snapshot: ExperimentSnapshot) -> String {
@@ -984,6 +1128,8 @@ struct InsightsView: View {
     private struct ExperimentConfidence {
         let label: String
         let tone: StrandTone
+        /// The same reading in one word, for the iPhone's small tile.
+        let word: String
     }
 
     // MARK: - Behaviour effects section

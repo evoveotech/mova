@@ -38,6 +38,19 @@ struct InsightsHubView: View {
     @State private var outcome: InsightsHubViewModel.Outcome = .recovery
 
     var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled {
+        ScreenScaffold(title: "What moves you",
+                       subtitle: "Patterns in your own data: association, not cause.") {
+            if model.loaded {
+                InsightsMovesPage(model: model, outcome: $outcome)
+            } else {
+                ComingSoon(what: "Reading your journal and outcomes…")
+            }
+        }
+        .task(id: repo.refreshSeq) { await model.load(repo: repo) }
+        .onChangeCompat(of: outcome) { model.rankFor($0) }
+        } else {
         ScreenScaffold(title: "Insights",
                        subtitle: "Patterns in your own data: association, not cause.",
                        // PERF (scroll): lazy column — byte-identical layout (LazyVStack == eager VStack
@@ -56,6 +69,27 @@ struct InsightsHubView: View {
         }
         .task(id: repo.refreshSeq) { await model.load(repo: repo) }
         .onChangeCompat(of: outcome) { model.rankFor($0) }
+        }
+        #else
+        ScreenScaffold(title: "Insights",
+                       subtitle: "Patterns in your own data: association, not cause.",
+                       // PERF (scroll): lazy column — byte-identical layout (LazyVStack == eager VStack
+                       // alignment/spacing/header). The content is one inner eager VStack, so the staggered
+                       // mover reveal is unchanged; this only defers building that stack until it scrolls in.
+                       lazy: true) {
+            if !model.loaded {
+                ComingSoon(what: "Reading your journal and outcomes…")
+            } else {
+                VStack(alignment: .leading, spacing: MovaMetrics.sectionSpacing) {
+                    moversSection
+                    doseSection
+                    methodNote
+                }
+            }
+        }
+        .task(id: repo.refreshSeq) { await model.load(repo: repo) }
+        .onChangeCompat(of: outcome) { model.rankFor($0) }
+        #endif
     }
 
     // MARK: - What moves your Charge (ranked, lag-aware)
@@ -542,6 +576,8 @@ final class InsightsHubViewModel: ObservableObject {
     @Published private(set) var loaded = false
     @Published private(set) var ranked: [RankedEffect] = []
     @Published private(set) var doseCards: [DoseCard] = []
+    /// Habits logged at least once whose effect on the chosen outcome cannot be read yet. Names only.
+    @Published private(set) var waiting: [String] = []
 
     // MARK: Loaded inputs (kept so the outcome segmented control can re-rank cheaply)
 
@@ -626,6 +662,7 @@ final class InsightsHubViewModel: ObservableObject {
                                    controls: controls,
                                    outcomeByDay: outcomeDays,
                                    outcome: outcome.outcomeName)
+        waiting = Set(behaviours.keys).subtracting(ranked.map(\.behavior)).sorted()
     }
 
     // MARK: Static shaping helpers

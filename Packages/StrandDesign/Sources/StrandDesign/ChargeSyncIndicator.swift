@@ -162,7 +162,7 @@ public struct ChargeSyncIndicator: View {
             // read and only the app happening to carry the same key makes this look translated. Every
             // other string in StrandDesign passes `.module` for that reason (see `Package.swift`).
             //
-            // `overline` supplies the face and weight, but NOT its `.tracking(1.4)` — the letter-spacing
+            // `overline` supplies the face and weight, but NOT its `.tracking(StrandFont.labelTracking(1.4))` — the letter-spacing
             // is what makes an overline read as one, and this is sentence-case status copy.
             Text(label, bundle: .module)
                 .font(StrandFont.overline)

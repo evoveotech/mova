@@ -78,7 +78,15 @@ struct FusedRecordView: View {
     /// single-WHOOP user sees a plain record, not a manufactured multi-source experience.
     private var isMultiSource: Bool { record.contributingSourceCount > 1 }
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { DataFusedPage(record: record, dayLabel: dayLabel, isMultiSource: isMultiSource) } else { classicBody }
+        #else
+        classicBody
+        #endif
+    }
+
+    private var classicBody: some View {
         ScreenScaffold(
             title: "Your Data, Fused",
             subtitle: subtitle

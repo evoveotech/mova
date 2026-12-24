@@ -26,6 +26,37 @@ struct BackupSyncView: View {
     @State private var pendingRestore: FolderBackup.Snapshot?
     @State private var confirmRestore = false
 
+    #if os(iOS)
+    @Environment(\.scenePhase) private var scenePhase
+    /// Nil until the folder has been read.
+    @State private var inFolder: [FolderBackup.Snapshot]?
+
+    var body: some View {
+        BackupPage(
+            folder: folderLabel, usesOwnFolder: FolderBackup.useInternalFolder, lastMs: lastMs, busy: busy,
+            snapshots: inFolder, auto: $auto, keep: $keep, dateText: absoluteTime, agoText: relativeTime,
+            chooseFolder: chooseFolder, useOwnFolder: useMovaFolder, backUpNow: backupNow,
+            restore: { snap in pendingRestore = snap; confirmRestore = true }
+        )
+        .onChangeCompat(of: auto) { on in FolderBackup.autoEnabled = on }
+        .onChangeCompat(of: keep) { n in FolderBackup.keepCount = n }
+        .task(id: "\(folderLabel ?? "") \(lastMs) \(scenePhase == .active)") {
+            // The folder can be a cloud one, so it is read off the main thread.
+            inFolder = await Task.detached(priority: .userInitiated) { FolderBackup.listSnapshots() }.value
+        }
+        .alert(alertTitle.neoNamed, isPresented: $showAlert) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(alertMessage.neoNamed) }
+        .alert("Restore this backup?", isPresented: $confirmRestore, presenting: pendingRestore) { snap in
+            Button("Replace all data", role: .destructive) { runRestore(snap) }
+            Button("Cancel", role: .cancel) { pendingRestore = nil }
+        } message: { snap in
+            Text(snap.timeMs > 0
+                ? "Replace all current data with the backup from \(absoluteTime(snap.timeMs))? This cannot be undone."
+                : "Replace all current data with the backup \(snap.name)? This cannot be undone.")
+        }
+    }
+    #else
     var body: some View {
         ScreenScaffold(
             title: "Backup & Sync",
@@ -60,6 +91,7 @@ struct BackupSyncView: View {
                 : "Replace all current data with the backup \(snap.name)? This cannot be undone.")
         }
     }
+    #endif
 
     // MARK: - Cards
 

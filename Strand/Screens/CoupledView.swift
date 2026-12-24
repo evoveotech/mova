@@ -40,6 +40,9 @@ struct CoupledView: View {
     /// The Charge breakdown sheet, the hero ring's tap target. Its body builds LAZILY on presentation
     /// (the #819 pattern), reading drivers derived from the same displayed row the ring shows.
     @State private var showChargeBreakdown = false
+    #if os(iOS)
+    @State private var showMethod = false
+    #endif
 
     /// The learned habitual midsleep (local time-of-day seconds), loaded once so the bed→wake span
     /// resolves the SAME main-night pick the Sleep tab hero and the daily total use (#294). nil under
@@ -127,7 +130,136 @@ struct CoupledView: View {
         #endif
     }
 
-    private var scaffold: some View {
+    #if os(iOS)
+    private var neoScaffold: some View {
+        ScreenScaffold(title: "Day", subtitle: subtitleText) {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                Button { showChargeBreakdown = true } label: {
+                    CoupledHero(word: TodayView.readinessWord(readinessLevel), mood: heroMood,
+                                recovery: recovery, strain: dayStrain21, sleep: sleepPerformance,
+                                best: Self.optimalStrainRange(recovery: recovery),
+                                bestText: Self.optimalStrainRangeText(recovery: recovery), state: heroState)
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint("See what shaped your Charge")
+                InsightsRow(spacing: 10) {
+                    NeoFact("Day strain", value: strainBandWord, hue: .effort)
+                    NeoFact("Calories", value: day?.activeKcalEst.map { "\(Int($0.rounded()))" }, unit: "kcal", hue: .effort)
+                    NeoFact("Workouts", value: "\(workoutsToday)", hue: .effort)
+                }
+                NavigationLink { SleepView() } label: {
+                    CoupledNight(asleep: day?.totalSleepMin.flatMap { $0 > 0 ? $0 : nil }, need: sleepNeedForDay,
+                                 span: bedWakeSpanText)
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint("Open Sleep")
+                CoupledWeek(days: week)
+                NeoSectionTitle("What shaped your Charge")
+                shaped(inSheet: false)
+                InsightsNote(String(localized: "A classic one-glance read of Neo's own scores. Same data, different lens."))
+            }
+        }
+        .sheet(isPresented: $showChargeBreakdown) { chargeBreakdownSheet }
+        .task(id: repo.refreshSeq) {
+            habitualMidsleepSec = await repo.habitualMidsleepSec()
+            workoutsToday = day?.exerciseCount ?? 0
+        }
+    }
+
+    private var heroMood: CharacterMood {
+        switch readinessLevel {
+        case .primed:                  return .ready
+        case .balanced, .insufficient: return .steady
+        case .strained, .rundown:      return .low
+        }
+    }
+
+    private var heroState: String? {
+        if isCarryingRecovery, let prior = carriedRecoveryDay {
+            return TodayView.carriedCaption(priorDayKey: prior.day, todayKey: todayKey)
+        }
+        guard recovery == nil, let banked = calibrationNights else { return nil }
+        return ChargeBreakdownFormat.calibrationProgress(banked: banked, seed: Baselines.minNightsSeed)
+    }
+
+    /// The last seven days from the rows already in memory, each read the way today's own three are.
+    private var week: [CoupledWeek.Day] {
+        let today = Repository.logicalDay(Date()), calendar = Calendar.current
+        let keys = Dictionary(repo.days.suffix(14).map { ($0.day, $0) }, uniquingKeysWith: { _, new in new })
+        let name = DateFormatter()
+        name.locale = AppLanguage.activeLocale
+        name.setLocalizedDateFormatFromTemplate("EEEdMMM")
+        return (0..<7).reversed().compactMap { back in
+            guard let date = calendar.date(byAdding: .day, value: -back, to: today) else { return nil }
+            let key = Repository.localDayKey(date)
+            let row = back == 0 ? day : keys[key]
+            return CoupledWeek.Day(id: key, letter: calendar.veryShortWeekdaySymbols[calendar.component(.weekday, from: date) - 1],
+                                   name: name.string(from: date), recovery: row?.recovery,
+                                   strain: row?.strain.map { UnitFormatter.effortValue($0, scale: strainScale) },
+                                   sleep: row.flatMap { repo.importedSleep[$0.day]?.performancePct ?? AnalyticsEngine.Rest.composite(daily: $0) })
+        }
+    }
+
+    /// What moved the Charge on show, or why there is nothing to take apart yet, then the way to the method.
+    @ViewBuilder private func shaped(inSheet: Bool) -> some View {
+        let breakdown = chargeBreakdown()
+        if let breakdown, !breakdown.drivers.isEmpty {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text(isCarryingRecovery ? "Points up or down" : "Points up or down today").font(NeoStyle.cardTitle)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                    Spacer(minLength: MovaMetrics.space2)
+                    InsightsTag(IntelligenceWords.confidence(breakdown.confidence), .white)
+                }
+                if isCarryingRecovery, let heroState { InsightsText(heroState) }
+                IntelligenceDrivers(drivers: breakdown.drivers)
+                if let rel = RecoveryScorer.skinTempRelative(deviationC: breakdownRow?.skinTempDevC) {
+                    InsightsRule(color: NeoStyle.trackOnHue)
+                    IntelligenceSkinTemp(rel: rel)
+                }
+            }
+            .neoBlock(.charge)
+        } else if let banked = calibrationNights {
+            CoupledCalibration(
+                countdown: ChargeBreakdownFormat.calibrationCountdown(nightsRemaining: max(1, Baselines.minNightsSeed - banked)),
+                unlock: ChargeBreakdownFormat.calibrationUnlockCopy(scoreName: String(localized: "Charge")),
+                progress: ChargeBreakdownFormat.calibrationProgress(banked: banked, seed: Baselines.minNightsSeed),
+                restarted: ChargeBreakdownFormat.currentCalibrationRestartCause())
+        } else {
+            InsightsNotice(title: String(localized: "No Charge breakdown yet"),
+                           text: String(localized: "Wear the strap overnight to score a night first."), symbol: "bolt", hue: .charge)
+        }
+        if inSheet {
+            NavigationLink {
+                ScoringGuideView(initialSection: .charge, onClose: { showChargeBreakdown = false })
+            } label: { methodLabel }
+            .buttonStyle(.plain)
+        } else {
+            Button { showMethod = true } label: { methodLabel }
+                .buttonStyle(.plain)
+                .sheet(isPresented: $showMethod) {
+                    ScoringGuideView(initialSection: .charge, onClose: { showMethod = false })
+                }
+        }
+    }
+
+    private var methodLabel: some View {
+        InsightsLinkLabel(symbol: "lightbulb", title: String(localized: "How Charge is calculated"),
+                          note: String(localized: "The method behind the score, not today's values."))
+    }
+    #endif
+
+    @ViewBuilder private var scaffold: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoScaffold } else { classicScaffold }
+        #else
+        classicScaffold
+        #endif
+    }
+
+    private var classicScaffold: some View {
         ScreenScaffold(title: "Day", subtitle: subtitleText,
                        // The day-of-sky liquid backdrop, matching Today / Health / Sleep / Trends: a fixed,
                        // full-bleed time-of-day sky behind the scroll content (does not scroll).
@@ -160,6 +292,7 @@ struct CoupledView: View {
             workoutsToday = day?.exerciseCount ?? 0
         }
     }
+
 
     // MARK: Header subtitle, "Today, d MMM"
 
@@ -230,7 +363,7 @@ struct CoupledView: View {
                     .foregroundStyle(.white)
                     .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
             }
-            Text("RECOVERY")
+            Text(String(localized: "RECOVERY").labelCased)
                 .font(StrandFont.overline)
                 .tracking(StrandFont.overlineTracking)
                 .foregroundStyle(sampled)
@@ -270,7 +403,7 @@ struct CoupledView: View {
     /// Today hero pill chrome. Reuses TodayView's word + level colour so the read stays consistent.
     private func readinessPill(_ word: String) -> some View {
         let tint = readinessTint(readinessLevel)
-        return Text(word.uppercased())
+        return Text(word.labelCased)
             .font(StrandFont.overline)
             .tracking(StrandFont.overlineTracking)
             .foregroundStyle(tint)
@@ -356,7 +489,7 @@ struct CoupledView: View {
     /// 0–21 axis (Charge world). A calibrating / unscored day shows a dash and an empty tube.
     private var optimalStat: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("OPTIMAL")
+            Text(String(localized: "OPTIMAL").labelCased)
                 .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
                 .foregroundStyle(StrandPalette.textSecondary)
             Text(Self.optimalStrainRangeText(recovery: recovery))
@@ -379,7 +512,7 @@ struct CoupledView: View {
     /// number. Reproduced here so the coupled stat stack reads identically to the Workouts hero stats.
     private func heroStat(_ title: String, _ value: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title.uppercased())
+            Text(title.labelCased)
                 .font(StrandFont.overline).tracking(StrandFont.overlineTracking)
                 .foregroundStyle(StrandPalette.textSecondary)
             Text(value).font(StrandFont.number(20))
@@ -537,6 +670,9 @@ struct CoupledView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
+                    #if os(iOS)
+                    shaped(inSheet: true)
+                    #else
                     // One chargeBreakdown() call per sheet body eval: drivers + confidence share the same
                     // baseline folds (see chargeBreakdown's PERF note).
                     let breakdown = chargeBreakdown()
@@ -591,6 +727,7 @@ struct CoupledView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("How Charge is calculated. The method behind the score.")
+                    #endif
                 }
                 .padding(MovaMetrics.screenPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)

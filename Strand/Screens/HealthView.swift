@@ -23,7 +23,15 @@ struct HealthView: View {
 
     // MARK: - Body
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { HealthPage() } else { classicBody }
+        #else
+        classicBody
+        #endif
+    }
+
+    private var classicBody: some View {
         ScreenScaffold(title: "Health Monitor",
                        subtitle: "Live vitals, streamed from the strap.",
                        // PERF (scroll): lazy column — byte-identical layout (LazyVStack == eager VStack
@@ -45,6 +53,283 @@ struct HealthView: View {
                 // full section stack directly without observing the HR stream.
                 HealthSectionsStack()
             }
+        }
+    }
+}
+
+// MARK: - Shared readings
+
+/// How a live heart rate is read, shared by the Mac hero and the iPhone page.
+enum HealthHeart {
+    /// The spike-filtered median when there is one, else the reported value, else one worked out from R-R.
+    static func shown(median: Int?, reported: Int?, rr: [Int]) -> Int? {
+        if let hr = median, hr > 0 { return hr }
+        if let hr = reported, hr > 0 { return hr }
+        if let last = rr.last, last > 0 { return Int((60_000.0 / Double(last)).rounded()) }
+        return nil
+    }
+
+    /// HR as a fraction of HR-max (0…1).
+    static func fraction(_ hr: Int?, of hrMax: Int) -> Double {
+        guard let hr, hrMax > 0 else { return 0 }
+        return min(max(Double(hr) / Double(hrMax), 0), 1)
+    }
+
+    /// Current zone 1…5 from %HR-max (WHOOP/Karvonen-style bands: 50/60/70/80/90).
+    static func zone(_ fraction: Double) -> Int {
+        switch fraction {
+        case ..<0.60: return 1
+        case ..<0.70: return 2
+        case ..<0.80: return 3
+        case ..<0.90: return 4
+        default:      return 5
+        }
+    }
+
+    /// Adds this second's reading to a strict rolling three minutes. Nothing is banked without a believable value.
+    static func bank(_ hr: Int?, at now: Date, into history: inout [LiveHRSample]) {
+        guard let hr, (30...220).contains(hr) else { return }
+        history.append(LiveHRSample(date: now, bpm: Double(hr)))
+        if history.count > 180 { history.removeFirst(history.count - 180) }
+    }
+
+    /// A short, time-stamped HR series for the hero chart (newest last).
+    /// Prefers the accumulated live-HR time-series — that's what a "live" graph should show, and it
+    /// keeps growing even when the strap streams HR but sparse R-R (#105). Falls back to R-R-derived
+    /// beats, then a flat line at the current HR. The R-R / flat fallbacks have no real per-sample
+    /// timestamps, so we synthesise a 1 Hz trailing window ending "now" — the x-axis still reads as
+    /// clock time and scrolls, matching the live buffer's behaviour (#198).
+    static func series(_ history: [LiveHRSample], rr: [Int], shown hr: Int?) -> [LiveHRSample] {
+        if history.count > 1 { return history }
+        let beats = rr.suffix(60).compactMap { rr -> Double? in
+            rr > 0 ? 60_000.0 / Double(rr) : nil
+        }
+        if beats.count > 1 { return synthesise(beats) }
+        if let hr { return synthesise([Double(hr), Double(hr)]) }
+        return []
+    }
+
+    /// Wrap a bare value series in trailing 1 Hz timestamps ending at `Date()`, so the
+    /// fallbacks (R-R-derived beats, flat line) chart on the same time x-axis as the live buffer.
+    private static func synthesise(_ values: [Double]) -> [LiveHRSample] {
+        let now = Date()
+        let n = values.count
+        return values.enumerated().map { i, v in
+            LiveHRSample(date: now.addingTimeInterval(Double(i - (n - 1))), bpm: v)
+        }
+    }
+}
+
+/// What stands behind today's Charge: the latest night's readings against the mean of the nights before it.
+struct ChargeContributors {
+    /// One contributor row's resolved read-out: its 0–100 strength, the qualitative word,
+    /// the metric hue, and the right-aligned raw value.
+    struct Item {
+        let key: String
+        let label: LocalizedStringKey
+        let strength: Double?      // 0…100, nil while calibrating / no value
+        let word: String
+        let detail: String         // right-aligned raw reading ("64 ms")
+        let tint: Color
+    }
+
+    let priorCount: Int
+    /// A contributor needs at least the recovery seed depth of prior nights to score against
+    /// a baseline; below that the bars stay unfilled.
+    let ready: Bool
+    let items: [Item]
+
+    init(days: [DailyMetric]) {
+        priorCount = days.dropLast().compactMap(\.avgHrv).filter { $0 > 0 }.count
+        ready = priorCount >= Baselines.minNightsSeed
+        items = Self.build(days)
+    }
+
+    /// Resolve each contributor from the latest day against the baseline mean of prior nights.
+    /// HRV and Sleep score higher when above baseline; Resting HR and Respiratory score higher
+    /// when at/below baseline (lower is better). Strength is a centred 0–100 (baseline ≈ 70).
+    private static func build(_ days: [DailyMetric]) -> [Item] {
+        let latest = days.last
+        func baseline(_ key: (DailyMetric) -> Double?) -> Double? { Self.baseline(days, key) }
+        let hrvBase  = baseline { $0.avgHrv }
+        let rhrBase  = baseline { $0.restingHr.map(Double.init) }
+        let sleepBase = baseline { $0.totalSleepMin }
+        let respBase = baseline { $0.respRateBpm }
+
+        return [
+            Item(
+                key: "hrv", label: "HRV",
+                strength: higherIsBetter(latest?.avgHrv, base: hrvBase),
+                word: word(higherIsBetter(latest?.avgHrv, base: hrvBase)),
+                detail: latest?.avgHrv.map { "\(Int($0.rounded())) ms" } ?? "—",
+                tint: StrandPalette.metricCyan),       // HRV = teal
+            Item(
+                key: "rhr", label: "Resting HR",
+                strength: lowerIsBetter(latest?.restingHr.map(Double.init), base: rhrBase),
+                word: word(lowerIsBetter(latest?.restingHr.map(Double.init), base: rhrBase)),
+                detail: latest?.restingHr.map { "\($0) bpm" } ?? "—",
+                tint: StrandPalette.chargeColor),       // recovery contributor = WHOOP green
+            Item(
+                key: "sleep", label: "Sleep",
+                strength: higherIsBetter(latest?.totalSleepMin, base: sleepBase),
+                word: word(higherIsBetter(latest?.totalSleepMin, base: sleepBase)),
+                detail: latest?.totalSleepMin.map { sleepText($0) } ?? "—",
+                tint: StrandPalette.sleepLight),       // sleep = blue
+            Item(
+                key: "resp", label: "Respiratory",
+                strength: lowerIsBetter(latest?.respRateBpm, base: respBase),
+                word: word(lowerIsBetter(latest?.respRateBpm, base: respBase)),
+                detail: latest?.respRateBpm.map { String(format: "%.1f rpm", $0) } ?? "—",
+                tint: StrandPalette.sleepLight),       // respiratory shares the blue world
+        ]
+    }
+
+    /// Mean of a per-day column across prior nights (excludes the latest day so "vs baseline"
+    /// compares the latest reading against history). nil until enough nights exist.
+    private static func baseline(_ days: [DailyMetric], _ key: (DailyMetric) -> Double?) -> Double? {
+        let prior = days.dropLast().compactMap(key).filter { $0 > 0 }
+        guard prior.count >= Baselines.minNightsSeed else { return nil }
+        return prior.reduce(0, +) / Double(prior.count)
+    }
+
+    /// Centre a "higher is better" reading on a 0…100 strength: at baseline → 70, scaling up to
+    /// 100 by ~+30% above and down to 0 by ~-40% below. nil inputs return nil (no bar fill).
+    private static func higherIsBetter(_ value: Double?, base: Double?) -> Double? {
+        guard let value, let base, base > 0 else { return nil }
+        let ratio = value / base
+        return clampStrength(70 + (ratio - 1) * 100)
+    }
+    /// Centre a "lower is better" reading (RHR, respiratory) — at baseline → 70, better as it falls.
+    private static func lowerIsBetter(_ value: Double?, base: Double?) -> Double? {
+        guard let value, let base, base > 0 else { return nil }
+        let ratio = value / base
+        return clampStrength(70 - (ratio - 1) * 200)
+    }
+    private static func clampStrength(_ v: Double) -> Double { min(100, max(0, v)) }
+
+    /// The qualitative word under the bar's right edge — banded like the contributor strengths.
+    private static func word(_ strength: Double?) -> String {
+        guard let s = strength else { return "—" }
+        switch s {
+        case ..<40:  return String(localized: "Low")
+        case ..<60:  return String(localized: "Fair")
+        case ..<78:  return String(localized: "Good")
+        default:     return String(localized: "Strong")
+        }
+    }
+
+    private static func sleepText(_ minutes: Double) -> String {
+        let m = max(0, Int(minutes.rounded()))
+        return "\(m / 60)h \(m % 60)m"
+    }
+}
+
+/// The weekly Fitness Age and the VO₂max beside it, as every screen that shows them reads them.
+struct FitnessAgeReading {
+    /// Stored weekly values, oldest first, each keyed to its week's Saturday.
+    var weeks: [(day: String, value: Double)] = []
+    var vo2max: Double?
+    /// The estimator recorded with that value. nil is an honest unknown, never inferred from today's waist.
+    var vo2maxEstimator: Vo2MaxEstimator?
+
+    var age: Double? { weeks.last?.value }
+
+    @MainActor static func load(_ repo: Repository) async -> FitnessAgeReading {
+        var out = FitnessAgeReading()
+        out.weeks = await repo.exploreSeries(key: "fitness_age", source: "my-whoop")
+        let vo2 = await repo.resolvedSeries(key: "vo2max_est", source: "my-whoop")
+        if let latest = vo2.points.last {
+            out.vo2max = latest.value
+            let tag = await repo.scoreProvenanceTag(
+                resolvedSource: latest.source, day: latest.day, metricKey: "vo2max_est")
+            out.vo2maxEstimator = tag.flatMap { Vo2MaxEstimator(rawValue: $0) }
+        }
+        return out
+    }
+
+    /// Build the readiness verdict from the same signals IntelligenceEngine feeds the engine: the last 7
+    /// computed/imported days give the resting-HR + activity coverage counts; the profile gives the rest.
+    @MainActor static func readiness(days: [DailyMetric], profile: ProfileStore) -> FitnessAgeReadiness {
+        let last7 = days.suffix(7)
+        let rhrDays = last7.compactMap { $0.restingHr }.count
+        let activityDays = last7.compactMap { $0.strain }.count
+        return FitnessAgeEngine.assessReadiness(
+            hasAge: profile.age > 0,
+            hasSex: !profile.sex.isEmpty,
+            rhrDays: rhrDays,
+            activityDays: activityDays,
+            hasHeightWeight: profile.heightCm > 0 && profile.weightKg > 0,
+            hasWaist: profile.waistCm > 0)
+    }
+
+    /// The younger/older-than-your-age subtitle as whole-phrase variants per count and direction, so
+    /// translators see complete sentences (never a stitched plural or direction fragment).
+    static func deltaLine(years: Int, younger: Bool, bound: String = "") -> String {
+        // A bounded reading can only be stated as a direction, never as a distance: the true age is at
+        // or beyond the bound, so a plain "N years younger" would present a floor as a measurement.
+        // "At least N" is the same number said truthfully, and where there is no safe distance to give
+        // (a chronological age at or inside the bound) the line states the bound on its own.
+        if bound == "≤" {
+            if younger && years == 1 { return String(localized: "At least 1 year younger than your age") }
+            if younger && years > 1 { return String(localized: "At least \(years) years younger than your age") }
+            return String(localized: "\(Int(FitnessAgeEngine.minAge)) or younger")
+        }
+        if bound == "≥" {
+            if !younger && years == 1 { return String(localized: "At least 1 year older than your age") }
+            if !younger && years > 1 { return String(localized: "At least \(years) years older than your age") }
+            return String(localized: "\(Int(FitnessAgeEngine.maxAge)) or older")
+        }
+        if years == 0 { return String(localized: "About the same as your age") }
+        switch (younger, years == 1) {
+        case (true, true):   return String(localized: "1 year younger than your age")
+        case (true, false):  return String(localized: "\(years) years younger than your age")
+        case (false, true):  return String(localized: "1 year older than your age")
+        case (false, false): return String(localized: "\(years) years older than your age")
+        }
+    }
+}
+
+/// The weekly Vitality score and Body Age, with what moved them.
+struct VitalityReading {
+    var vitality: Double?
+    var bodyAge: Double?
+
+    @MainActor static func load(_ repo: Repository) async -> VitalityReading {
+        VitalityReading(vitality: (await repo.exploreSeries(key: "vitality", source: "my-whoop")).last?.value,
+                        bodyAge: (await repo.exploreSeries(key: "body_age", source: "my-whoop")).last?.value)
+    }
+
+    @MainActor static func contributions(days: [DailyMetric], age: Int) -> [VitalityEngine.Contribution] {
+        let last7 = days.suffix(7)
+        let nights = last7.compactMap { $0.totalSleepMin }.map { Double($0) / 60.0 }.filter { $0 > 0 }
+        let hrvs = last7.compactMap { $0.avgHrv }
+        let rhrs = last7.compactMap { $0.restingHr }.map(Double.init)
+        let steps = last7.compactMap { $0.steps }.map(Double.init)
+        func mean(_ a: [Double]) -> Double? { a.isEmpty ? nil : a.reduce(0, +) / Double(a.count) }
+        // Aggregate EXACTLY as the stored headline does (IntelligenceEngine), so this "what's driving it"
+        // breakdown reconciles with the Vitality / Body Age number it explains rather than being recomputed
+        // on different statistics: resting HR + HRV are MEDIANED (robust to one outlier night), sleep +
+        // steps are MEANED. Using the mean for all four let a single bad RHR/HRV reading drift the breakdown
+        // out of step with the median-based headline (code review).
+        return VitalityEngine.contributions(.init(
+            chronoAge: Double(age),
+            restingHR: rhrs.isEmpty ? nil : IntelligenceEngine.medianOf(rhrs),
+            sleepHours: mean(nights),
+            sleepConsistency: VitalityEngine.sleepConsistency(nightlyHours: nights),
+            rmssd: hrvs.isEmpty ? nil : IntelligenceEngine.medianOf(hrvs),
+            rmssdNorm: VitalityEngine.rmssdNorm(forAge: Double(age)),
+            steps: mean(steps)))
+    }
+
+    /// The Body Age delta as whole-phrase variants per count and direction, so translators see
+    /// complete phrases (never a stitched plural or direction fragment).
+    static func deltaLine(yrs: Int, younger: Bool) -> String {
+        if yrs == 0 { return String(localized: "about your age") }
+        switch (younger, yrs == 1) {
+        case (true, true):   return String(localized: "1 yr younger")
+        case (true, false):  return String(localized: "\(yrs) yrs younger")
+        case (false, true):  return String(localized: "1 yr older")
+        case (false, false): return String(localized: "\(yrs) yrs older")
         }
     }
 }
@@ -101,10 +386,7 @@ private struct HealthFirstRunContent: View {
     /// HR to display: the spike-filtered median (model.bpm, #39) when available, else the reported
     /// value, else R-R-derived (the strap streams R-R even when its HR field reads 0).
     private var displayHR: Int? {
-        if let hr = model.bpm, hr > 0 { return hr }
-        if let hr = live.heartRate, hr > 0 { return hr }
-        if let last = live.rr.last, last > 0 { return Int((60_000.0 / Double(last)).rounded()) }
-        return nil
+        HealthHeart.shown(median: model.bpm, reported: live.heartRate, rr: live.rr)
     }
     private var hasLiveHR: Bool { displayHR != nil }
 
@@ -130,7 +412,7 @@ private struct HealthFirstRunContent: View {
 /// copy explains itself when no strap is connected; while a sync runs it shows the in-progress pill +
 /// the live chunk count (never a fabricated percent — total pending is unknowable from the protocol);
 /// otherwise it shows when history last synced.
-private struct SyncStatusSection: View {
+struct SyncStatusSection: View {
     @EnvironmentObject var live: LiveState
     @EnvironmentObject var model: AppModel
 
@@ -140,7 +422,26 @@ private struct SyncStatusSection: View {
     /// completed a handshake, so this enabled itself and beginBackfill then declined it silently.
     private var canSync: Bool { live.connected && live.bonded && live.historyReady && !live.backfilling }
 
-    var body: some View {
+    private var syncHint: LocalizedStringKey {
+        canSync ? "Pulls your strap's stored history immediately, without waiting for the next automatic sync."
+            : live.backfilling ? "A sync is already in progress." : "Connect your strap first."
+    }
+
+    @ViewBuilder var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoBody } else { classicBody }
+        #else
+        classicBody
+        #endif
+    }
+
+    #if os(iOS)
+    private var neoBody: some View {
+        HealthSyncBlock(live: live, helper: helperText, canSync: canSync, hint: syncHint) { model.ble.syncNow() }
+    }
+    #endif
+
+    private var classicBody: some View {
         VStack(alignment: .leading, spacing: MovaMetrics.gap) {
             SectionHeader("Sync", overline: "Strap history",
                           trailing: live.connected ? (live.bonded ? String(localized: "Connected") : String(localized: "Pairing…")) : String(localized: "Offline"))
@@ -161,9 +462,7 @@ private struct SyncStatusSection: View {
                     }
                     .disabled(!canSync)
                     .accessibilityLabel("Sync now")
-                    .accessibilityHint(canSync
-                        ? "Pulls your strap's stored history immediately, without waiting for the next automatic sync."
-                        : (live.backfilling ? "A sync is already in progress." : "Connect your strap first."))
+                    .accessibilityHint(syncHint)
 
                     Text(helperText)
                         .font(StrandFont.footnote)
@@ -219,7 +518,7 @@ private struct SyncStatusSection: View {
 
 /// Live HR hero, split into its own view so the ~1Hz HR stream only re-renders this
 /// subtree — the static vitals grid does not. Depends on `live` and `profile` only.
-private struct HeartRateSection: View {
+struct HeartRateSection: View {
     @EnvironmentObject var live: LiveState
     @EnvironmentObject var profile: ProfileStore
     @EnvironmentObject var model: AppModel
@@ -246,66 +545,44 @@ private struct HeartRateSection: View {
     /// carries PPG harmonic spikes (real ~92 read as 170+); AppModel.bpm's doc mandates "every screen
     /// should show THIS". Falls back to the reported value, then R-R-derived, only until the median has a sample.
     private var displayHR: Int? {
-        if let hr = model.bpm, hr > 0 { return hr }
-        if let hr = live.heartRate, hr > 0 { return hr }
-        if let last = live.rr.last, last > 0 { return Int((60_000.0 / Double(last)).rounded()) }
-        return nil
+        HealthHeart.shown(median: model.bpm, reported: live.heartRate, rr: live.rr)
     }
     private var hrIsDerived: Bool { (live.heartRate ?? 0) <= 0 && !live.rr.isEmpty }
-
-    /// HR as a fraction of HR-max (0…1).
-    private func hrFraction(_ hr: Int?) -> Double {
-        guard let hr = hr, profile.hrMax > 0 else { return 0 }
-        return min(max(Double(hr) / Double(profile.hrMax), 0), 1)
-    }
-
-    /// Current zone 1…5 from %HR-max (WHOOP/Karvonen-style bands: 50/60/70/80/90).
-    private func hrZone(_ fraction: Double) -> Int {
-        switch fraction {
-        case ..<0.60: return 1
-        case ..<0.70: return 2
-        case ..<0.80: return 3
-        case ..<0.90: return 4
-        default:      return 5
-        }
-    }
-
-    /// A short, time-stamped HR series for the hero chart (newest last).
-    /// Prefers the accumulated live-HR time-series — that's what a "live" graph should show, and it
-    /// keeps growing even when the strap streams HR but sparse R-R (#105). Falls back to R-R-derived
-    /// beats, then a flat line at the current HR. The R-R / flat fallbacks have no real per-sample
-    /// timestamps, so we synthesise a 1 Hz trailing window ending "now" — the x-axis still reads as
-    /// clock time and scrolls, matching the live buffer's behaviour (#198).
-    private func hrSeries(_ hr: Int?) -> [LiveHRSample] {
-        if hrHistory.count > 1 { return hrHistory }
-        let beats = live.rr.suffix(60).compactMap { rr -> Double? in
-            rr > 0 ? 60_000.0 / Double(rr) : nil
-        }
-        if beats.count > 1 { return Self.synthesiseSeries(beats) }
-        if let hr = hr { return Self.synthesiseSeries([Double(hr), Double(hr)]) }
-        return []
-    }
-
-    /// Wrap a bare value series in trailing 1 Hz timestamps ending at `Date()`, so the
-    /// fallbacks (R-R-derived beats, flat line) chart on the same time x-axis as the live buffer.
-    private static func synthesiseSeries(_ values: [Double]) -> [LiveHRSample] {
-        let now = Date()
-        let n = values.count
-        return values.enumerated().map { i, v in
-            LiveHRSample(date: now.addingTimeInterval(Double(i - (n - 1))), bpm: v)
-        }
-    }
 
     var body: some View {
         // Compute the derived live values ONCE per body pass and thread them into the
         // subviews, instead of re-evaluating heavy computed properties multiple times.
         let displayHR = self.displayHR
         let hasLiveHR = displayHR != nil
-        let fraction = hrFraction(displayHR)
-        let zone = hrZone(fraction)
-        let series = hrSeries(displayHR)
+        let fraction = HealthHeart.fraction(displayHR, of: profile.hrMax)
+        let zone = HealthHeart.zone(fraction)
+        let series = HealthHeart.series(hrHistory, rr: live.rr, shown: displayHR)
 
-        return VStack(alignment: .leading, spacing: MovaMetrics.gap) {
+        return Group {
+            #if os(iOS)
+            if NeoDesign.enabled {
+                HealthHeartHeader(bpm: displayHR, derived: hrIsDerived, fraction: fraction, zone: zone,
+                                  hrMax: profile.hrMax, samples: series)
+            } else {
+                hero(displayHR: displayHR, hasLiveHR: hasLiveHR, fraction: fraction, zone: zone, series: series)
+            }
+            #else
+            hero(displayHR: displayHR, hasLiveHR: hasLiveHR, fraction: fraction, zone: zone, series: series)
+            #endif
+        }
+        .onReceive(sampleTimer) { now in
+            // Bank the CURRENT spike-filtered HR once a second, stamped with the tick's real wall-clock
+            // time: this feeds the time x-axis (#198) and the #105 trace without the phantom ramp that
+            // on-change sampling drew through steady stretches (#941). The 30...220 physiological guard
+            // mirrors the Android chart's existing range check; nil banks nothing (disconnect clears the
+            // median on both platforms), so a stale value never flat-lines a dead trace.
+            HealthHeart.bank(displayHR, at: now, into: &hrHistory)
+        }
+    }
+
+    private func hero(displayHR: Int?, hasLiveHR: Bool, fraction: Double, zone: Int,
+                      series: [LiveHRSample]) -> some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.gap) {
             SectionHeader("Heart Rate", overline: "Live", trailing: hrIsDerived ? String(localized: "from R-R") : nil)
 
             // The live HR hero is a flat WHOOP card tinted rose — heart-rate's metric accent.
@@ -327,16 +604,6 @@ private struct HeartRateSection: View {
                     ("State", hasLiveHR ? String(localized: "STREAMING") : String(localized: "IDLE")),
                 ])
             }
-        }
-        .onReceive(sampleTimer) { now in
-            // Bank the CURRENT spike-filtered HR once a second, stamped with the tick's real wall-clock
-            // time: this feeds the time x-axis (#198) and the #105 trace without the phantom ramp that
-            // on-change sampling drew through steady stretches (#941). The 30...220 physiological guard
-            // mirrors the Android chart's existing range check; nil banks nothing (disconnect clears the
-            // median on both platforms), so a stale value never flat-lines a dead trace.
-            guard let v = displayHR, (30...220).contains(v) else { return }
-            hrHistory.append(LiveHRSample(date: now, bpm: Double(v)))
-            if hrHistory.count > 180 { hrHistory.removeFirst(hrHistory.count - 180) }
         }
         // A live-HR surface arms the realtime stream while it is on screen, ref-counted with Live, workouts
         // and Breathe. Without it this card sat on "Awaiting strap" unless another surface had armed the
@@ -552,23 +819,9 @@ private struct LiveTimeChart: View {
 private struct RecoveryContributorsSection: View {
     @EnvironmentObject var repo: Repository
 
-    /// One contributor row's resolved read-out: its 0–100 strength, the qualitative word,
-    /// the metric hue, and the right-aligned raw value.
-    private struct Contributor {
-        let label: LocalizedStringKey
-        let strength: Double?      // 0…100, nil while calibrating / no value
-        let word: String
-        let detail: String         // right-aligned raw reading ("64 ms")
-        let tint: Color
-    }
-
     var body: some View {
-        let latest = repo.days.last
-        // A contributor needs at least the recovery seed depth of prior nights to score against
-        // a baseline; below that we show CALIBRATING and leave the bars unfilled but honest.
-        let priorCount = repo.days.dropLast().compactMap(\.avgHrv).filter { $0 > 0 }.count
-        let ready = priorCount >= Baselines.minNightsSeed
-        let contributors = buildContributors(latest)
+        let resolved = ChargeContributors(days: repo.days)
+        let priorCount = resolved.priorCount, ready = resolved.ready, contributors = resolved.items
 
         VStack(alignment: .leading, spacing: MovaMetrics.gap) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -596,81 +849,6 @@ private struct RecoveryContributorsSection: View {
         }
     }
 
-    /// Resolve each contributor from the latest day against the baseline mean of prior nights.
-    /// HRV and Sleep score higher when above baseline; Resting HR and Respiratory score higher
-    /// when at/below baseline (lower is better). Strength is a centred 0–100 (baseline ≈ 70).
-    private func buildContributors(_ latest: DailyMetric?) -> [Contributor] {
-        let hrvBase  = baseline { $0.avgHrv }
-        let rhrBase  = baseline { $0.restingHr.map(Double.init) }
-        let sleepBase = baseline { $0.totalSleepMin }
-        let respBase = baseline { $0.respRateBpm }
-
-        return [
-            Contributor(
-                label: "HRV",
-                strength: higherIsBetter(latest?.avgHrv, base: hrvBase),
-                word: word(higherIsBetter(latest?.avgHrv, base: hrvBase)),
-                detail: latest?.avgHrv.map { "\(Int($0.rounded())) ms" } ?? "—",
-                tint: StrandPalette.metricCyan),       // HRV = teal
-            Contributor(
-                label: "Resting HR",
-                strength: lowerIsBetter(latest?.restingHr.map(Double.init), base: rhrBase),
-                word: word(lowerIsBetter(latest?.restingHr.map(Double.init), base: rhrBase)),
-                detail: latest?.restingHr.map { "\($0) bpm" } ?? "—",
-                tint: StrandPalette.chargeColor),       // recovery contributor = WHOOP green
-            Contributor(
-                label: "Sleep",
-                strength: higherIsBetter(latest?.totalSleepMin, base: sleepBase),
-                word: word(higherIsBetter(latest?.totalSleepMin, base: sleepBase)),
-                detail: latest?.totalSleepMin.map { sleepText($0) } ?? "—",
-                tint: StrandPalette.sleepLight),       // sleep = blue
-            Contributor(
-                label: "Respiratory",
-                strength: lowerIsBetter(latest?.respRateBpm, base: respBase),
-                word: word(lowerIsBetter(latest?.respRateBpm, base: respBase)),
-                detail: latest?.respRateBpm.map { String(format: "%.1f rpm", $0) } ?? "—",
-                tint: StrandPalette.sleepLight),       // respiratory shares the blue world
-        ]
-    }
-
-    /// Mean of a per-day column across prior nights (excludes the latest day so "vs baseline"
-    /// compares the latest reading against history). nil until enough nights exist.
-    private func baseline(_ key: (DailyMetric) -> Double?) -> Double? {
-        let prior = repo.days.dropLast().compactMap(key).filter { $0 > 0 }
-        guard prior.count >= Baselines.minNightsSeed else { return nil }
-        return prior.reduce(0, +) / Double(prior.count)
-    }
-
-    /// Centre a "higher is better" reading on a 0…100 strength: at baseline → 70, scaling up to
-    /// 100 by ~+30% above and down to 0 by ~-40% below. nil inputs return nil (no bar fill).
-    private func higherIsBetter(_ value: Double?, base: Double?) -> Double? {
-        guard let value, let base, base > 0 else { return nil }
-        let ratio = value / base
-        return clampStrength(70 + (ratio - 1) * 100)
-    }
-    /// Centre a "lower is better" reading (RHR, respiratory) — at baseline → 70, better as it falls.
-    private func lowerIsBetter(_ value: Double?, base: Double?) -> Double? {
-        guard let value, let base, base > 0 else { return nil }
-        let ratio = value / base
-        return clampStrength(70 - (ratio - 1) * 200)
-    }
-    private func clampStrength(_ v: Double) -> Double { min(100, max(0, v)) }
-
-    /// The qualitative word under the bar's right edge — banded like the contributor strengths.
-    private func word(_ strength: Double?) -> String {
-        guard let s = strength else { return "—" }
-        switch s {
-        case ..<40:  return String(localized: "Low")
-        case ..<60:  return String(localized: "Fair")
-        case ..<78:  return String(localized: "Good")
-        default:     return String(localized: "Strong")
-        }
-    }
-
-    private func sleepText(_ minutes: Double) -> String {
-        let m = max(0, Int(minutes.rounded()))
-        return "\(m / 60)h \(m % 60)m"
-    }
 }
 
 /// One README "zone / stage bar": a label + qualitative word on top, the signature liquid `LiquidTube`
@@ -759,20 +937,7 @@ private struct FitnessAgeSection: View {
     /// The catalog descriptor backing the trend sheet + accent.
     private var fitnessAgeMetric: MetricDescriptor? { MetricCatalog.all.first { $0.key == "fitness_age" } }
 
-    /// Build the readiness verdict from the same signals IntelligenceEngine feeds the engine: the last 7
-    /// computed/imported days give the resting-HR + activity coverage counts; the profile gives the rest.
-    private var readiness: FitnessAgeReadiness {
-        let last7 = repo.days.suffix(7)
-        let rhrDays = last7.compactMap { $0.restingHr }.count
-        let activityDays = last7.compactMap { $0.strain }.count
-        return FitnessAgeEngine.assessReadiness(
-            hasAge: profile.age > 0,
-            hasSex: !profile.sex.isEmpty,
-            rhrDays: rhrDays,
-            activityDays: activityDays,
-            hasHeightWeight: profile.heightCm > 0 && profile.weightKg > 0,
-            hasWaist: profile.waistCm > 0)
-    }
+    private var readiness: FitnessAgeReadiness { FitnessAgeReading.readiness(days: repo.days, profile: profile) }
 
     /// The not-ready card's lead — delegates to the file-scope `fitnessReadyLeadCopy(rhrDays:hasAge:hasSex:)`,
     /// shared with the Today card's `MetricDetailView` tap-through so both surfaces show the SAME countdown.
@@ -847,32 +1012,6 @@ private struct FitnessAgeSection: View {
         return max(0.05, min(1, (hi - age) / (hi - lo)))
     }
 
-    /// The younger/older-than-your-age subtitle as whole-phrase variants per count and direction, so
-    /// translators see complete sentences (never a stitched plural or direction fragment).
-    private func ageDeltaLine(years: Int, younger: Bool, bound: String = "") -> String {
-        // A bounded reading can only be stated as a direction, never as a distance: the true age is at
-        // or beyond the bound, so a plain "N years younger" would present a floor as a measurement.
-        // "At least N" is the same number said truthfully, and where there is no safe distance to give
-        // (a chronological age at or inside the bound) the line states the bound on its own.
-        if bound == "≤" {
-            if younger && years == 1 { return String(localized: "At least 1 year younger than your age") }
-            if younger && years > 1 { return String(localized: "At least \(years) years younger than your age") }
-            return String(localized: "\(Int(FitnessAgeEngine.minAge)) or younger")
-        }
-        if bound == "≥" {
-            if !younger && years == 1 { return String(localized: "At least 1 year older than your age") }
-            if !younger && years > 1 { return String(localized: "At least \(years) years older than your age") }
-            return String(localized: "\(Int(FitnessAgeEngine.maxAge)) or older")
-        }
-        if years == 0 { return String(localized: "About the same as your age") }
-        switch (younger, years == 1) {
-        case (true, true):   return String(localized: "1 year younger than your age")
-        case (true, false):  return String(localized: "\(years) years younger than your age")
-        case (false, true):  return String(localized: "1 year older than your age")
-        case (false, false): return String(localized: "\(years) years older than your age")
-        }
-    }
-
     /// The shown-value hero: a scenic Charge-world backdrop, the big Fitness Age number, a
     /// younger/older-than-your-age subtitle, the optional VO₂max, the ±band disclaimer, and the two
     /// affordances (tap-through to the trend + the "How accurate is this?" disclosure).
@@ -924,7 +1063,7 @@ private struct FitnessAgeSection: View {
                     }
                     VStack(alignment: .leading, spacing: MovaMetrics.space1) {
                         Text("Fitness Age").strandOverline()
-                        Text(ageDeltaLine(years: years, younger: younger, bound: bound))
+                        Text(FitnessAgeReading.deltaLine(years: years, younger: younger, bound: bound))
                             .font(StrandFont.subhead)
                             .foregroundStyle(younger ? StrandPalette.statusPositive : StrandPalette.statusWarning)
                     }
@@ -953,7 +1092,7 @@ private struct FitnessAgeSection: View {
             .buttonStyle(LiquidPressStyle())
             .accessibilityElement(children: .ignore)
             // The spoken label carries the bound too, so a screen reader is not told a floored reading is exact.
-            .accessibilityLabel("Fitness Age \(bound)\(shown), \(ageDeltaLine(years: years, younger: younger, bound: bound)). Tap to see the trend.")
+            .accessibilityLabel("Fitness Age \(bound)\(shown), \(FitnessAgeReading.deltaLine(years: years, younger: younger, bound: bound)). Tap to see the trend.")
 
             // At a bound the age has stopped carrying information: every model output past the end of
             // the scale banks as the same number, so someone still improving sees nothing move (#2184).
@@ -1017,18 +1156,10 @@ private struct FitnessAgeSection: View {
     /// "my-whoop" (the Repository merges the computed "-mova" rows under any real import). Takes the
     /// freshest point — the weekly value is keyed to the week's Saturday and refines through the week.
     private func load() async {
-        let faPts = await repo.exploreSeries(key: "fitness_age", source: "my-whoop")
-        let vo2Resolution = await repo.resolvedSeries(key: "vo2max_est", source: "my-whoop")
-        fitnessAge = faPts.last?.value
-        if let latest = vo2Resolution.points.last {
-            vo2max = latest.value
-            let tag = await repo.scoreProvenanceTag(
-                resolvedSource: latest.source, day: latest.day, metricKey: "vo2max_est")
-            vo2maxEstimator = tag.flatMap { Vo2MaxEstimator(rawValue: $0) }
-        } else {
-            vo2max = nil
-            vo2maxEstimator = nil
-        }
+        let reading = await FitnessAgeReading.load(repo)
+        fitnessAge = reading.age
+        vo2max = reading.vo2max
+        vo2maxEstimator = reading.vo2maxEstimator
         loaded = true
     }
 }
@@ -1210,25 +1341,7 @@ private struct VitalitySection: View {
     @State private var loaded = false
 
     private var contributions: [VitalityEngine.Contribution] {
-        let last7 = repo.days.suffix(7)
-        let nights = last7.compactMap { $0.totalSleepMin }.map { Double($0) / 60.0 }.filter { $0 > 0 }
-        let hrvs = last7.compactMap { $0.avgHrv }
-        let rhrs = last7.compactMap { $0.restingHr }.map(Double.init)
-        let steps = last7.compactMap { $0.steps }.map(Double.init)
-        func mean(_ a: [Double]) -> Double? { a.isEmpty ? nil : a.reduce(0, +) / Double(a.count) }
-        // Aggregate EXACTLY as the stored headline does (IntelligenceEngine), so this "what's driving it"
-        // breakdown reconciles with the Vitality / Body Age number it explains rather than being recomputed
-        // on different statistics: resting HR + HRV are MEDIANED (robust to one outlier night), sleep +
-        // steps are MEANED. Using the mean for all four let a single bad RHR/HRV reading drift the breakdown
-        // out of step with the median-based headline (code review).
-        return VitalityEngine.contributions(.init(
-            chronoAge: Double(profile.age),
-            restingHR: rhrs.isEmpty ? nil : IntelligenceEngine.medianOf(rhrs),
-            sleepHours: mean(nights),
-            sleepConsistency: VitalityEngine.sleepConsistency(nightlyHours: nights),
-            rmssd: hrvs.isEmpty ? nil : IntelligenceEngine.medianOf(hrvs),
-            rmssdNorm: VitalityEngine.rmssdNorm(forAge: Double(profile.age)),
-            steps: mean(steps)))
+        VitalityReading.contributions(days: repo.days, age: profile.age)
     }
 
     var body: some View {
@@ -1281,7 +1394,7 @@ private struct VitalitySection: View {
                                 format: { "\(Int($0.rounded()))" },
                                 font: StrandFont.number(34),
                                 color: StrandPalette.textPrimary)
-                    Text(bodyAgeDeltaLine(yrs: yrs, younger: younger))
+                    Text(VitalityReading.deltaLine(yrs: yrs, younger: younger))
                         .font(StrandFont.footnote)
                         .foregroundStyle(younger ? StrandPalette.statusPositive : StrandPalette.statusWarning)
                 }
@@ -1310,21 +1423,10 @@ private struct VitalitySection: View {
         .clipShape(RoundedRectangle(cornerRadius: MovaMetrics.cardRadius, style: .continuous))
     }
 
-    /// The Body Age delta as whole-phrase variants per count and direction, so translators see
-    /// complete phrases (never a stitched plural or direction fragment).
-    private func bodyAgeDeltaLine(yrs: Int, younger: Bool) -> String {
-        if yrs == 0 { return String(localized: "about your age") }
-        switch (younger, yrs == 1) {
-        case (true, true):   return String(localized: "1 yr younger")
-        case (true, false):  return String(localized: "\(yrs) yrs younger")
-        case (false, true):  return String(localized: "1 yr older")
-        case (false, false): return String(localized: "\(yrs) yrs older")
-        }
-    }
-
     private func load() async {
-        vitality = (await repo.exploreSeries(key: "vitality", source: "my-whoop")).last?.value
-        bodyAge = (await repo.exploreSeries(key: "body_age", source: "my-whoop")).last?.value
+        let reading = await VitalityReading.load(repo)
+        vitality = reading.vitality
+        bodyAge = reading.bodyAge
         loaded = true
     }
 }
@@ -1333,7 +1435,7 @@ private struct VitalitySection: View {
 
 /// Static vitals grid, split into its own view so it depends only on `repo` and is
 /// not re-rendered by the ~1Hz live HR stream.
-private struct VitalsSection: View {
+struct VitalsSection: View {
     @EnvironmentObject var repo: Repository
 
     // Temperature display preference (D#103). Skin temp is stored in °C (absolute or a ±deviation); the
@@ -1360,6 +1462,36 @@ private struct VitalsSection: View {
             hrvOverCountByDay: hrvOverCountByDay,
             skinTempPreferred: SkinTempDisplay.Kind(rawValue: skinTempDisplayRaw) ?? .absolute   // #1846
         )
+        Group {
+            #if os(iOS)
+            if NeoDesign.enabled { HealthVitals(readings: readings) } else { grid(readings) }
+            #else
+            grid(readings)
+            #endif
+        }
+        .task(id: PuffinFlags.spo2CandidateDisplayEnabled) {
+            // #1118: load the per-night HRV over-count flags (always — no toggle) so the HRV tile can
+            // caption an over-counted 4.0 night's reading "unverified". The engine writes "hrv_rr_overcount"
+            // (1/0) under the "-noop" computed device ID; `exploreSeries` with source "my-whoop" reads it
+            // from the computed metricSeries. Absent/0 on a clean or imported night → no caveat.
+            let ocPts = await repo.exploreSeries(key: "hrv_rr_overcount", source: "my-whoop", days: 14)
+            hrvOverCountByDay = Dictionary(ocPts.map { ($0.day, $0.value) }, uniquingKeysWith: { a, _ in a })
+            // #103/queue-11a: load the SpO₂ candidate nightly means from metricSeries when the toggle is
+            // ON. The engine writes "spo2_candidate" under the "-noop" computed device ID; `exploreSeries`
+            // with source "my-whoop" reads it from Layer 2 (computed metricSeries) — "my-whoop" is the
+            // generic active-strap sentinel, resolved through `computedReadIds`, so this already covers
+            // an Oura ring's own computed id. Empty when the toggle is OFF (the engine writes nothing) or
+            // the owner has no in-band reading for its device.
+            guard PuffinFlags.spo2CandidateDisplayEnabled else {
+                spo2CandidateByDay = [:]
+                return
+            }
+            let pts = await repo.exploreSeries(key: "spo2_candidate", source: "my-whoop", days: 14)
+            spo2CandidateByDay = Dictionary(pts.map { ($0.day, $0.value) }, uniquingKeysWith: { a, _ in a })
+        }
+    }
+
+    private func grid(_ readings: [BodyVitalReading]) -> some View {
         VStack(alignment: .leading, spacing: MovaMetrics.gap) {
             SectionHeader("Vital Signs", overline: "Latest", trailing: BodyVitalSigns.latestDayLabel(readings))
             LazyVGrid(
@@ -1381,26 +1513,6 @@ private struct VitalsSection: View {
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
-        }
-        .task(id: PuffinFlags.spo2CandidateDisplayEnabled) {
-            // #1118: load the per-night HRV over-count flags (always — no toggle) so the HRV tile can
-            // caption an over-counted 4.0 night's reading "unverified". The engine writes "hrv_rr_overcount"
-            // (1/0) under the "-mova" computed device ID; `exploreSeries` with source "my-whoop" reads it
-            // from the computed metricSeries. Absent/0 on a clean or imported night → no caveat.
-            let ocPts = await repo.exploreSeries(key: "hrv_rr_overcount", source: "my-whoop", days: 14)
-            hrvOverCountByDay = Dictionary(ocPts.map { ($0.day, $0.value) }, uniquingKeysWith: { a, _ in a })
-            // #103/queue-11a: load the SpO₂ candidate nightly means from metricSeries when the toggle is
-            // ON. The engine writes "spo2_candidate" under the "-mova" computed device ID; `exploreSeries`
-            // with source "my-whoop" reads it from Layer 2 (computed metricSeries) — "my-whoop" is the
-            // generic active-strap sentinel, resolved through `computedReadIds`, so this already covers
-            // an Oura ring's own computed id. Empty when the toggle is OFF (the engine writes nothing) or
-            // the owner has no in-band reading for its device.
-            guard PuffinFlags.spo2CandidateDisplayEnabled else {
-                spo2CandidateByDay = [:]
-                return
-            }
-            let pts = await repo.exploreSeries(key: "spo2_candidate", source: "my-whoop", days: 14)
-            spo2CandidateByDay = Dictionary(pts.map { ($0.day, $0.value) }, uniquingKeysWith: { a, _ in a })
         }
     }
 }
@@ -1485,7 +1597,7 @@ private struct LiquidVitalTile: View {
 /// result the analytics pass computed and `AppModel` publishes. Honest throughout: the heads-up only
 /// shows when the engine returns a non-quiet level; cycle awareness shows the opt-in card until the user
 /// turns it on (default OFF); the body clock shows nil-state copy until it can read a rhythm.
-private struct SkinTempSection: View {
+struct SkinTempSection: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var repo: Repository
 
@@ -1503,7 +1615,15 @@ private struct SkinTempSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MovaMetrics.gap) {
+            #if os(iOS)
+            if NeoDesign.enabled {
+                NeoSectionTitle("Skin temperature", note: String(localized: "From your nightly sensor"))
+            } else {
+                SectionHeader("Skin temperature", overline: "From your nightly sensor")
+            }
+            #else
             SectionHeader("Skin temperature", overline: "From your nightly sensor")
+            #endif
 
             // 1. Illness heads-up — only when the engine returned something worth surfacing.
             if let illness = model.illnessSignal, illness.level != .quiet {
@@ -1512,7 +1632,15 @@ private struct SkinTempSection: View {
 
             // 2. Body clock — shows nil-state copy via the engine's own confidence handling.
             if let phase = model.circadianPhase {
+                #if os(iOS)
+                if NeoDesign.enabled {
+                    HealthBodyClock(estimate: phase, lastSleep: repo.sleeps.last)
+                } else {
+                    BodyClockCard(estimate: phase)
+                }
+                #else
                 BodyClockCard(estimate: phase)
+                #endif
             }
 
             // 3. Cycle awareness: opt-in, and gated on profile sex (#801). Cycle phase is derived
@@ -1655,18 +1783,26 @@ private struct HealthHubLinksSection: View {
 /// what ships. Reads the same injected `repo`/`profile` environment objects as the live app.
 struct FitnessAgeDemoScreen: View {
     var body: some View {
+        #if os(iOS)
+        FitnessAgePage()
+        #else
         ScreenScaffold(title: "Health Monitor", subtitle: "Fitness Age", onRefresh: {}) {
             FitnessAgeSection()
         }
+        #endif
     }
 }
 
 /// Deterministic render target for `--demo-screen vitality` (pair with `--demo-seed`).
 struct VitalityDemoScreen: View {
     var body: some View {
+        #if os(iOS)
+        FitnessAgePage()
+        #else
         ScreenScaffold(title: "Health Monitor", subtitle: "Vitality", onRefresh: {}) {
             VitalitySection()
         }
+        #endif
     }
 }
 #endif

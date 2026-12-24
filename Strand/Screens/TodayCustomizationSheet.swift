@@ -45,6 +45,15 @@ struct TodayCustomizationSheet: View {
     @State private var detailed: Bool
     @State private var windowDays: Int
 
+    /// The iPhone page also offers the metrics that are off by default, such as Skin Temp.
+    private static var offeredKeyMetrics: [KeyMetric] {
+        #if os(iOS)
+        return KeyMetric.allCases
+        #else
+        return KeyMetric.defaultOrder
+        #endif
+    }
+
     private var currentDestination: TodayCustomizationDestination {
         switch path.last {
         case .keyMetrics: return .keyMetrics
@@ -89,7 +98,7 @@ struct TodayCustomizationSheet: View {
         )
         let metrics = EditableLayoutDraft(
             visible: KeyMetricPrefs.decodeEnabled(keyMetricsRaw.wrappedValue),
-            allItems: KeyMetric.defaultOrder
+            allItems: Self.offeredKeyMetrics
         )
         let cards = EditableLayoutDraft(
             visible: DashboardCardPrefs.decodeEnabled(dashboardCardsRaw.wrappedValue),
@@ -127,6 +136,38 @@ struct TodayCustomizationSheet: View {
     }
 
     var body: some View {
+        #if os(iOS)
+        CustomisePages(
+            destination: currentDestination,
+            sections: $sectionDraft,
+            metrics: $keyMetricDraft,
+            cards: $dashboardDraft,
+            hosted: $hostedDraft,
+            detailed: $detailed,
+            windowDays: $windowDays,
+            open: show,
+            reset: reset,
+            cancel: cancel,
+            save: save
+        )
+        .interactiveDismissDisabled(isDirty)
+        .tint(StrandPalette.accent)
+        #else
+        editorPages
+        #endif
+    }
+
+    #if os(iOS)
+    private func show(_ destination: TodayCustomizationDestination) {
+        switch destination {
+        case .today: path = []
+        case .keyMetrics: path = [.keyMetrics]
+        case .yourCards: path = [.yourCards]
+        case .addedCards: path = [.addedCards]
+        }
+    }
+    #else
+    private var editorPages: some View {
         NavigationStack(path: $path) {
             TodaySectionsCustomizationPage(
                 draft: $sectionDraft,
@@ -172,12 +213,10 @@ struct TodayCustomizationSheet: View {
         }
         .interactiveDismissDisabled(isDirty)
         .tint(StrandPalette.accent)
-        #if os(macOS)
         .frame(
             minWidth: MovaMetrics.editorSheetMinWidth,
             minHeight: MovaMetrics.editorSheetMinHeight
         )
-        #endif
     }
 
     private func openConfiguration(_ section: TodaySection) {
@@ -193,8 +232,11 @@ struct TodayCustomizationSheet: View {
         }
     }
 
-    private func resetCurrentLayout() {
-        switch currentDestination {
+    private func resetCurrentLayout() { reset(currentDestination) }
+    #endif
+
+    private func reset(_ destination: TodayCustomizationDestination) {
+        switch destination {
         case .today:
             sectionDraft = EditableLayoutDraft(
                 visible: TodaySection.defaultOrder,
@@ -203,7 +245,7 @@ struct TodayCustomizationSheet: View {
         case .keyMetrics:
             keyMetricDraft = EditableLayoutDraft(
                 visible: KeyMetric.defaultOrder,
-                allItems: KeyMetric.defaultOrder
+                allItems: Self.offeredKeyMetrics
             )
             detailed = false
             windowDays = 14
@@ -235,6 +277,7 @@ struct TodayCustomizationSheet: View {
         dismiss()
     }
 
+    #if os(macOS)
     @ToolbarContentBuilder
     private func customizationToolbar(showCancel: Bool) -> some ToolbarContent {
         if showCancel {
@@ -246,6 +289,7 @@ struct TodayCustomizationSheet: View {
             Button("Save", action: save)
         }
     }
+    #endif
 }
 
 // MARK: - Editor pages
@@ -274,9 +318,6 @@ private struct TodaySectionsCustomizationPage: View {
             EmptyView()
         }
         .navigationTitle("Customize Today")
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
     }
 
     private func subtitle(for section: TodaySection) -> String? {
@@ -343,9 +384,6 @@ private struct KeyMetricsCustomizationPage: View {
             }
         }
         .navigationTitle("Key Metrics")
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
     }
 }
 
@@ -369,9 +407,6 @@ private struct DashboardCardsCustomizationPage: View {
             EmptyView()
         }
         .navigationTitle(String(localized: "Your cards"))
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
     }
 }
 
@@ -400,11 +435,9 @@ private struct HostedCardsCustomizationPage: View {
             EmptyView()
         }
         .navigationTitle(String(localized: "Added Cards"))
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
     }
 }
+
 
 #if DEBUG
 #Preview("Customize Today") {

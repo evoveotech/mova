@@ -34,6 +34,9 @@ private struct BreathingContent: View {
     /// When the user has Reduce Motion on, the large repeating inhale/exhale orb zoom is
     /// suppressed — the breath is cued by the phase word + haptics instead. (a11y)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if os(iOS)
+    @Environment(\.colorScheme) private var colorScheme
+    #endif
 
     /// The L1/L2 session controller (walks the engines, fires the buzz path). View-owned, created lazily
     /// from the environment model + live state on first appear (a `@StateObject` can't read the
@@ -120,6 +123,11 @@ private struct BreathingContent: View {
 
     /// 0 = fully contracted, 1 = fully expanded. Drives the orb scale.
     @State private var orbProgress: CGFloat = 0
+    #if os(iOS)
+    /// How long the circles take to reach `orbProgress`.
+    @State private var orbSeconds = 0.0
+    @State private var showPaces = false
+    #endif
     @State private var phase: Phase = .inhale
     @State private var phaseLabel: String? = nil
     @State private var stageIndex: Int = 0
@@ -179,21 +187,7 @@ private struct BreathingContent: View {
     }
 
     var body: some View {
-        ScreenScaffold(title: "Breathe",
-                       subtitle: "Haptic-paced breathing · find your pace · calm down",
-                       // Liquid finish: the same full-bleed day-of-sky backdrop Today + the other liquid
-                       // tabs carry, so Breathe sits in one atmosphere.
-                       topBackground: liquidScaffoldSky()) {
-
-            modeSwitch
-            StressCheckInCard(center: nudgeCenter) { startOneMinuteCue() }
-
-            switch mode {
-            case .breathe:   breatheMode
-            case .resonance: ResonanceModeView(controller: controller, live: live, lockedBpm: lockedBpm)
-            case .calm:      CalmModeView(controller: controller, live: live, model: model)
-            }
-        }
+        page
         .onReceive(phaseTimer) { now in
             guard running else { return }
             advance(now: now)
@@ -217,7 +211,11 @@ private struct BreathingContent: View {
             }
         }
         .sheet(isPresented: $showEdu) {
+            #if os(iOS)
+            BreatheAboutSheet(pace: selectedProtocol)
+            #else
             breathEduSheet
+            #endif
         }
         .onChangeCompat(of: mode) { _ in
             // Leaving a mode stops any session it owns so two clocks never run at once.
@@ -235,6 +233,182 @@ private struct BreathingContent: View {
             if audioCues { tonePlayer.activate() }
         }
         .onDisappear { model.stopRealtimeHR(); stop(); controller.stop(); tonePlayer.deactivate() }
+    }
+
+    #if os(iOS)
+    // MARK: - iPhone page
+
+    private var neoPage: some View {
+        BreathePage(color: mode == .breathe ? NeoStyle.scene(.party).sky : mode == .calm ? NeoHue.heart.pale : nil) {
+            Group {
+                BreatheHeader(title: "Breathe") {
+                    if mode == .breathe {
+                        NeoIconButton(symbol: "info.circle", label: "About this pace") { showEdu = true }
+                    }
+                }
+                BreathePills(name: "Breathe mode", values: Mode.allCases, selection: $mode) { $0.label }
+                switch mode {
+                case .breathe:   paceTop
+                case .resonance: EmptyView()
+                case .calm:      BreatheCalmTop(controller: controller, canBuzz: controller.canBuzz)
+                }
+            }
+            // The Breathe tab stands in a scene, which looks the same in light and dark.
+            .environment(\.colorScheme, mode == .breathe ? .light : colorScheme)
+        } rest: {
+            StressCheckInCard(center: nudgeCenter) { startOneMinuteCue() }
+            BreatheCueCard(controller: controller)
+            switch mode {
+            case .breathe:   paceRest
+            case .resonance: BreatheResonance(controller: controller, lockedBpm: lockedBpm, bonded: live.bonded)
+            case .calm:      BreatheCalmNotes(controller: controller)
+            }
+        }
+        // A sheet, not a push: a push would count as leaving the page and end the session.
+        .sheet(isPresented: $showPaces) {
+            BreathePacesPage(selected: selectedProtocol?.id) { pace = .catalog($0) }
+        }
+    }
+
+    @ViewBuilder private var paceTop: some View {
+        BreatheCircles(progress: reduceMotion ? 1 : orbProgress, seconds: reduceMotion ? 0 : orbSeconds) {
+            BreatheCharacter(mood: .steady, width: 226)
+        }
+        .padding(.horizontal, -MovaMetrics.screenHPadding)
+        VStack(spacing: 4) {
+            Text(running ? breathWord : pace.label).font(BreatheType.word)
+                .lineLimit(2).minimumScaleFactor(0.5)
+            Text(running ? pace.label : selectedTagline).font(BreatheType.wide)
+        }
+        .foregroundStyle(StrandPalette.textPrimary)
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        if reduceMotion, !isGuided {
+            // The still version: the breath as a bar, with the step under way picked out.
+            let stages = currentStages()
+            BreatheBeat(stages: stages, current: running && !stages.isEmpty ? stageIndex % stages.count : nil, height: 24)
+        }
+        if let caution = selectedProtocol?.shownCaution {
+            BreatheCaution(text: caution).neoBlock(.warm, radius: NeoStyle.factRadius, padding: 14)
+        }
+        if let target = sessionLength.targetSeconds {
+            NeoCompareBar(Double(sessionSeconds) / Double(target), color: NeoHue.rest.strong,
+                            track: NeoHue.rest.pale, height: 14)
+        }
+        HStack {
+            if let target = sessionLength.targetSeconds {
+                Text("\(clock(sessionSeconds)) of \(clock(target))")
+            } else {
+                Text(clock(sessionSeconds))
+            }
+            Spacer(minLength: MovaMetrics.space2)
+            Text("\(breathCount) breaths")
+        }
+        .font(NeoStyle.name).monospacedDigit()
+        .foregroundStyle(StrandPalette.textPrimary)
+        BreatheRow {
+            Button(running ? "Stop session" : "Start session") {
+                if running { stop() } else {
+                    // A check-in's minute must not keep buzzing underneath.
+                    if controller.running { controller.stop() }
+                    start()
+                }
+            }
+            .buttonStyle(BreatheWideStyle())
+            Button("Test buzz") { model.buzz(loops: 1) }
+                .buttonStyle(BreatheWideStyle(kind: .light, fills: false))
+                .disabled(!live.bonded)
+        }
+    }
+
+    @ViewBuilder private var paceRest: some View {
+        BreatheRow {
+            BreatheHeartFact()
+            NeoFact("HRV", value: rmssd.map { String(format: "%.0f", $0) }, unit: "ms")
+            NeoFact("Pace", value: selectedBpm > 0 ? String(format: "%.1f", selectedBpm) : nil,
+                      unit: String(localized: "a min"))
+        }
+        BreatheNote(verbatim: statusLine)
+        if let line = outcomeLine { BreatheOutcome(line: line, change: outcomeTrend?.text) }
+        if !live.bonded {
+            BreatheState(title: "Strap not connected",
+                         message: "Connect your strap for haptic guidance. You'll feel one pulse on the inhale, two on the exhale, so you can breathe with your eyes closed.")
+        }
+        BreatheCoherence(names: [String(localized: "Building"), String(localized: "Settling"),
+                                 String(localized: "Coherent"), String(localized: "Deep calm")],
+                         label: coherenceLabel, percent: Int(coherenceFraction * 100))
+        BreathePacePicker(selected: selectedProtocol?.id, lockedBpm: lockedBpm, lockedStages: resonanceStages(),
+                          pick: { pace = $0.map(PaceSelection.catalog) ?? .resonance },
+                          openMore: { showPaces = true })
+            .equatable()
+        NeoSectionTitle("Session length")
+        BreathePills(name: "Session length", values: SessionLength.allCases, selection: $sessionLength) { $0.label }
+            .disabled(running)
+            .opacity(running ? StrandPalette.disabledOpacity : 1)
+        Toggle(isOn: $audioCues) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Audio cues").font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary)
+                Text("Soft tone on each phase · respects silent mode")
+                    .font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .tint(NeoHue.charge.solid)
+        .neoBlock()
+        BreatheAbout(pace: selectedProtocol)
+    }
+
+    private var breathWord: String {
+        if let phaseLabel, !phaseLabel.isEmpty { return String(localized: String.LocalizationValue(phaseLabel)) }
+        switch phase {
+        case .inhale:   return String(localized: "Breathe in")
+        case .hold:     return String(localized: "Hold")
+        case .exhale:   return String(localized: "Breathe out")
+        case .textOnly: return String(localized: "Follow the cue…")
+        }
+    }
+
+    /// Everything the old status pills and captions said, as one line.
+    private var statusLine: String {
+        var parts = [running ? String(localized: "Session live") : String(localized: "Ready"),
+                     live.bonded ? String(localized: "Haptics on") : String(localized: "Visual only")]
+        if !live.worn { parts.append(String(localized: "Strap not worn")) }
+        parts.append(rrBuffer.isEmpty ? String(localized: "Waiting for R-R")
+                                      : String(localized: "HRV is RMSSD over the last \(rrBuffer.count) beats"))
+        if isGuided { parts.append(String(localized: "Guided timer")) }
+        let line = parts.joined(separator: ". ") + "."
+        return isGuided ? line : line + " " + BreatheBeat.spoken(currentStages())
+    }
+
+    private func clock(_ seconds: Int) -> String { String(format: "%d:%02d", seconds / 60, seconds % 60) }
+    #endif
+
+    @ViewBuilder private var page: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoPage } else { classicPage }
+        #else
+        classicPage
+        #endif
+    }
+
+    private var classicPage: some View {
+        ScreenScaffold(title: "Breathe",
+                       subtitle: "Haptic-paced breathing · find your pace · calm down",
+                       // Liquid finish: the same full-bleed day-of-sky backdrop Today + the other liquid
+                       // tabs carry, so Breathe sits in one atmosphere.
+                       topBackground: liquidScaffoldSky()) {
+
+            modeSwitch
+            StressCheckInCard(center: nudgeCenter) { startOneMinuteCue() }
+
+            switch mode {
+            case .breathe:   breatheMode
+            case .resonance: ResonanceModeView(controller: controller, live: live, lockedBpm: lockedBpm)
+            case .calm:      CalmModeView(controller: controller, live: live, model: model)
+            }
+        }
     }
 
     // MARK: - Mode switch
@@ -255,17 +429,6 @@ private struct BreathingContent: View {
         readoutRow
         coherenceCard
         if !live.bonded { hapticHint }
-    }
-
-    /// Start a one-minute haptic breathing cue at the user's locked resonance pace when "Use my resonance
-    /// pace" is on (else the 5.5 fallback) — the L3 card's "Breathe now" action. Switches to
-    /// Resonance/Breathe context and runs the controller.
-    private func startOneMinuteCue() {
-        if running { stop() }
-        let bpm = BiofeedbackPrefs.checkInLockedPace(useResonance: BiofeedbackPrefs.useResonancePace,
-                                                     locked: lockedBpm) ?? ResonanceEngine.fallbackBpm
-        let cycles = max(1, Int((60.0 * bpm / 60.0).rounded()))   // ~1 minute of breaths
-        controller.startResonanceSession(bpm: bpm, cycles: cycles)
     }
 
     // MARK: - Status row
@@ -308,7 +471,7 @@ private struct BreathingContent: View {
         StrandCard(padding: 24, tint: StrandPalette.restColor) {
             VStack(spacing: 18) {
                 HStack {
-                    Text(pace.label.uppercased()).strandOverline()
+                    Text(pace.label.labelCased).strandOverline()
                     Spacer()
                     Button {
                         showEdu = true
@@ -502,7 +665,7 @@ private struct BreathingContent: View {
                     }
                     Text(String(localized: "BPM"))
                         .font(StrandFont.footnote)
-                        .tracking(0.8)
+                        .tracking(StrandFont.labelTracking(0.8))
                         .foregroundStyle(StrandPalette.textTertiary)
                 }
                 .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
@@ -528,6 +691,20 @@ private struct BreathingContent: View {
             .disabled(!live.bonded)
             .help("Fire a single haptic pulse on the strap (requires a bonded connection)")
         }
+    }
+
+
+    // MARK: - Stress check-in
+
+    /// Start a one-minute haptic breathing cue at the user's locked resonance pace when "Use my resonance
+    /// pace" is on (else the 5.5 fallback) — the L3 card's "Breathe now" action. Switches to
+    /// Resonance/Breathe context and runs the controller.
+    private func startOneMinuteCue() {
+        if running { stop() }
+        let bpm = BiofeedbackPrefs.checkInLockedPace(useResonance: BiofeedbackPrefs.useResonancePace,
+                                                     locked: lockedBpm) ?? ResonanceEngine.fallbackBpm
+        let cycles = max(1, Int((60.0 * bpm / 60.0).rounded()))   // ~1 minute of breaths
+        controller.startResonanceSession(bpm: bpm, cycles: cycles)
     }
 
     // MARK: - Session outcome
@@ -621,7 +798,7 @@ private struct BreathingContent: View {
                              accent: Color, caption: String) -> some View {
         StrandCard(padding: 14, tint: StrandPalette.restColor) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(label.uppercased()).strandOverline()
+                Text(label.labelCased).strandOverline()
                 Spacer(minLength: 6)
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(value)
@@ -670,6 +847,7 @@ private struct BreathingContent: View {
         }
     }
 
+
     private var coherenceFraction: CGFloat {
         guard let r = rmssd else { return 0 }
         return CGFloat(min(max(r / 120.0, 0), 1))
@@ -715,6 +893,7 @@ private struct BreathingContent: View {
         )
     }
 
+
     // MARK: - Session control (catalog stages + guided timer)
 
     private func start() {
@@ -754,10 +933,18 @@ private struct BreathingContent: View {
         if reduceMotion {
             orbProgress = 0
         } else {
-            withAnimation(.easeInOut(duration: 0.8)) {
-                orbProgress = 0
-            }
+            moveOrb(to: 0, over: 0.8)
         }
+    }
+
+    private func moveOrb(to target: CGFloat, over seconds: Double) {
+        #if os(iOS)
+        // The circles animate themselves, so nothing else on the page is dragged along for five seconds.
+        orbSeconds = seconds
+        orbProgress = target
+        #else
+        withAnimation(.easeInOut(duration: seconds)) { orbProgress = target }
+        #endif
     }
 
     private let reducedSteadyOrb: CGFloat = 0.5
@@ -812,12 +999,10 @@ private struct BreathingContent: View {
         if reduceMotion {
             orbProgress = reducedSteadyOrb
         } else {
-            withAnimation(.easeInOut(duration: duration)) {
-                switch mapped {
-                case .inhale: orbProgress = 1.0
-                case .exhale: orbProgress = 0.0
-                case .hold, .textOnly: break // keep current fill
-                }
+            switch mapped {
+            case .inhale: moveOrb(to: 1, over: duration)
+            case .exhale: moveOrb(to: 0, over: duration)
+            case .hold, .textOnly: break // keep current fill
             }
         }
 
@@ -1185,7 +1370,7 @@ private struct ResonanceModeView: View {
     private func rsaCurve(_ scores: [ResonanceEngine.PaceScore]) -> some View {
         let maxRsa = scores.compactMap(\.rsaAmplitude).max() ?? 1
         return VStack(alignment: .leading, spacing: 6) {
-            Text("RSA RESPONSE BY PACE").strandOverline()
+            Text(String(localized: "RSA RESPONSE BY PACE").labelCased).strandOverline()
             ForEach(scores, id: \.bpm) { s in
                 HStack(spacing: 8) {
                     Text(String(format: "%.1f", s.bpm))

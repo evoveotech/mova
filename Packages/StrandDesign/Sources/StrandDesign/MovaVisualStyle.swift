@@ -26,7 +26,15 @@ public enum MovaVisualStyle {
     public static let mintDeep = Color(light: "#0D765C", dark: "#4090E0")
     public static let mintGlow = Color(light: "#38C99E", dark: "#60A0E0")
 
-    public static let cardRadius: CGFloat = 22
+    /// The Neo design's brand blue. Read only where the Neo layout applies; the classic design
+    /// keeps mint.
+    public static let brand = Color(light: "#2F6FDE", dark: "#7DB2FF")
+    public static let brandDeep = Color(light: "#1F55B5", dark: "#4C8DF0")
+    public static let brandGlow = Color(light: "#5B95F0", dark: "#9CC6FF")
+
+    /// Neo cards take the block radius; the classic design keeps its established 22.
+    public static var cardRadius: CGFloat { NeoDesign.enabled ? NeoStyle.blockRadius : 22 }
+    public static let compactCardRadius: CGFloat = NeoStyle.tileRadius
     public static let compactRadius: CGFloat = 16
     public static let pillRadius: CGFloat = 999
     public static let pagePadding: CGFloat = 16
@@ -35,8 +43,63 @@ public enum MovaVisualStyle {
     public static let sectionGap: CGFloat = 26
 }
 
-/// Shared card/panel treatment: a solid surface on iOS, gradient and soft elevation elsewhere.
-/// `tint` is intentionally faint so metric identity never turns the whole card into a coloured tile.
+// MARK: - Tint to block colour
+
+public extension NeoHue {
+    /// The block colour closest to a tint, so callers that name a metric's colour get its coloured block.
+    /// Greys, near-clear tints and nil stay `.plain`.
+    static func closest(to tint: Color?) -> NeoHue {
+        guard let tint else { return .plain }
+        let c = ColorComponentCache.components(of: tint)
+        let high = max(c.r, c.g, c.b), low = min(c.r, c.g, c.b), chroma = high - low
+        guard c.a > 0.02, chroma > 0.15 else { return .plain }
+        var angle = high == c.r ? (c.g - c.b) / chroma : high == c.g ? 2 + (c.b - c.r) / chroma : 4 + (c.r - c.g) / chroma
+        angle *= 60
+        if angle < 0 { angle += 360 }
+        switch angle {
+        case 12..<26:
+            // The palette's rose sits a hair from Effort's orange, but it means heart or alert.
+            let rose = ColorComponentCache.components(of: StrandPalette.metricRose)
+            let same = abs(rose.r - c.r) + abs(rose.g - c.g) + abs(rose.b - c.b) < 0.03
+            return same ? .heart : .effort
+        case 26..<75:   return .warm
+        case 75..<205:  return .oxygen
+        case 205..<232: return .charge
+        case 232..<253: return .rest
+        case 253..<300: return .breath
+        default:        return .heart
+        }
+    }
+}
+
+private struct NeoSurfaceHueKey: EnvironmentKey {
+    static let defaultValue: NeoHue? = nil
+}
+
+extension EnvironmentValues {
+    /// The colour of the card a control sits on, nil on the page itself. White controls turn grey on a
+    /// white card, where they would otherwise disappear.
+    var neoSurfaceHue: NeoHue? {
+        get { self[NeoSurfaceHueKey.self] }
+        set { self[NeoSurfaceHueKey.self] = newValue }
+    }
+}
+
+extension NeoHue {
+    /// A chip's fill: its own pale colour on white or on the page, white on a coloured block.
+    func chipFill(on surface: NeoHue?) -> Color {
+        if let surface, surface != .plain { return StrandPalette.surfaceRaised }
+        return self == .plain ? Self.controlFill(on: surface) : pale
+    }
+
+    /// The quiet fill for a control on a card of the given colour.
+    static func controlFill(on surface: NeoHue?) -> Color {
+        surface == .plain ? NeoStyle.track : StrandPalette.surfaceRaised
+    }
+}
+
+/// Shared card/panel treatment: one solid colour on iOS, gradient and soft elevation elsewhere.
+/// On iOS `tint` picks the coloured block; elsewhere it stays a faint wash.
 public struct MovaPanelSurface: View {
     public var tint: Color?
     public var cornerRadius: CGFloat
@@ -60,6 +123,10 @@ public struct MovaPanelSurface: View {
 
     public var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        if NeoDesign.enabled {
+            // One flat fill, no rim, gradient or shadow: the cheapest thing to composite in a long scroll.
+            shape.fill(NeoHue.closest(to: tint).pale).opacity(surfaceOpacity)
+        } else {
         #if os(iOS)
         if #available(iOS 26.0, *) {
             // Liquid Glass era: every card/panel is a NEUTRAL `.regular` glass surface — the health
@@ -125,6 +192,7 @@ public struct MovaPanelSurface: View {
             )
             .opacity(surfaceOpacity)
         #endif
+        }
     }
 }
 
@@ -134,23 +202,27 @@ public struct MovaChromeSurface: View {
     public init() {}
 
     public var body: some View {
-        #if os(iOS)
-        if #available(iOS 26.0, *) {
-            // Liquid Glass era: sheet/split chrome is a full-bleed glass panel so the page beneath
-            // refracts through the header strip, keeping the bottom divider hairline.
-            Color.clear
-                .glassEffect(.regular, in: .rect)
-                .overlay(alignment: .bottom) {
-                    Rectangle()
-                        .fill(MovaVisualStyle.divider)
-                        .frame(height: 0.5)
-                }
+        if NeoDesign.enabled {
+            MovaVisualStyle.canvas
         } else {
+            #if os(iOS)
+            if #available(iOS 26.0, *) {
+                // Liquid Glass era: sheet/split chrome is a full-bleed glass panel so the page beneath
+                // refracts through the header strip, keeping the bottom divider hairline.
+                Color.clear
+                    .glassEffect(.regular, in: .rect)
+                    .overlay(alignment: .bottom) {
+                        Rectangle()
+                            .fill(MovaVisualStyle.divider)
+                            .frame(height: 0.5)
+                    }
+            } else {
+                legacy
+            }
+            #else
             legacy
+            #endif
         }
-        #else
-        legacy
-        #endif
     }
 
     private var legacy: some View {

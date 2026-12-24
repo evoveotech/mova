@@ -49,6 +49,9 @@ struct AsleepDurationCard: View {
     let data: AsleepDurationData
 
     var body: some View {
+        #if os(iOS)
+        SleepRecentNights(data: data, change: Self.durationTrendChange(data.points))
+        #else
         let pts = data.points
         let avg = data.typicalTotalMin.map { $0 / 60.0 }
         VStack(alignment: .leading, spacing: MovaMetrics.gap) {
@@ -85,6 +88,7 @@ struct AsleepDurationCard: View {
                 }
             )
         }
+        #endif
     }
 
     /// A padded value range so the line isn't flat against the axis (verbatim of `SleepView.trendRange`).
@@ -124,7 +128,7 @@ struct AsleepDurationCard: View {
         }
         VStack(alignment: .leading, spacing: MovaMetrics.spaceHalf) {
             Text("Trend")
-                .textCase(.uppercase)
+                .labelCase()
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
             if let deltaText {

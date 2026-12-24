@@ -34,6 +34,22 @@ public struct ChartTooltip: View {
     }
 
     public var body: some View {
+        if NeoDesign.enabled { neoBody } else { classicBody }
+    }
+    @ViewBuilder private var neoBody: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(value).font(NeoStyle.label).monospacedDigit()
+            if let label { Text(label).font(NeoStyle.note).opacity(0.8) }
+        }
+        .foregroundStyle(StrandPalette.surfaceRaised)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background(StrandPalette.textPrimary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label.map { "\(value), \($0)" } ?? value)
+    }
+    @ViewBuilder private var classicBody: some View {
         HStack(alignment: .center, spacing: 8) {
             if let accent {
                 Circle()

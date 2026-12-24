@@ -27,6 +27,9 @@ struct ProfileAvatarView: View {
     var size: CGFloat
     /// Icon tint for the fallback symbol (defaults to the header's secondary text tone).
     var fallbackTint: Color = StrandPalette.textSecondary
+    #if os(iOS)
+    @AppStorage(NeoCharacter.storageKey) private var characterRaw = NeoCharacter.goose.rawValue
+    #endif
 
     init(imageData: Data?, size: CGFloat, fallbackTint: Color = StrandPalette.textSecondary) {
         self.imageData = imageData
@@ -44,12 +47,31 @@ struct ProfileAvatarView: View {
                 // A faint hairline ring so the photo edge reads cleanly on any card/canvas.
                 .overlay(Circle().strokeBorder(StrandPalette.hairline, lineWidth: 1))
         } else {
+            #if os(iOS)
+            if NeoDesign.enabled {
+                // No photo: the wearer's own character, in place of the old ring logo.
+                CharacterView(.resolve(characterRaw), mood: .steady, lively: false)
+                    .scaleEffect(1.2)
+                    .frame(width: size, height: size)
+                    .background(StrandPalette.surfaceRaised)
+                    .clipShape(Circle())
+                    .accessibilityHidden(true)
+            } else {
+                // Fallback: the MOVA loop BrandMark (the green ring + white core) instead of a generic
+                // person glyph — the default avatar is now on-brand. BrandMark is intrinsically square and
+                // sized off a single edge length, so it fills the same `size` footprint a photo / the old
+                // symbol did, keeping the header and Settings layouts unchanged.
+                BrandMark(size: size)
+                    .frame(width: size, height: size)
+            }
+            #else
             // Fallback: the MOVA loop BrandMark (the green ring + white core) instead of a generic
             // person glyph — the default avatar is now on-brand. BrandMark is intrinsically square and
             // sized off a single edge length, so it fills the same `size` footprint a photo / the old
             // symbol did, keeping the header and Settings layouts unchanged.
             BrandMark(size: size)
                 .frame(width: size, height: size)
+            #endif
         }
     }
 

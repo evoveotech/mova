@@ -78,6 +78,27 @@ struct JournalLogCard: View {
     }
 
     var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled {
+        VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            HStack {
+                Text("Journal").font(NeoStyle.sectionTitle).foregroundStyle(StrandPalette.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                JournalEditButton(editing: $editing)
+            }
+            JournalBlocks(importedQuestions: importedQuestions, answers: answers, numericAnswers: numericAnswers,
+                          dayOffset: $dayOffset, editing: $editing, onChanged: onChanged)
+        }
+        } else {
+        card
+        }
+        #else
+        card
+        #endif
+    }
+
+    private var card: some View {
         VStack(alignment: .leading, spacing: MovaMetrics.gap) {
             HStack(alignment: .center) {
                 SectionHeader("Journal", overline: "Log")
@@ -143,7 +164,7 @@ struct JournalLogCard: View {
             VStack(alignment: .leading, spacing: 8) {
                 Button { toggleCollapsed(group) } label: {
                     HStack(spacing: 6) {
-                        Text(group.title.uppercased())
+                        Text(group.title.labelCased)
                             .font(StrandFont.overline)
                             .tracking(StrandFont.overlineTracking)
                             .foregroundStyle(StrandPalette.textTertiary)
@@ -420,9 +441,6 @@ private struct NumericLogField: View {
             .onAppear { text = value.map(Self.format) ?? "" }
             .onChangeCompat(of: value) { v in text = v.map(Self.format) ?? "" }
             .onSubmit { commit() }
-        #if os(iOS)
-            .keyboardType(.decimalPad)
-        #endif
     }
 
     private func commit() {

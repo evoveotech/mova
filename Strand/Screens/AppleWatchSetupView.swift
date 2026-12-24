@@ -35,6 +35,12 @@ struct AppleWatchSetupView: View {
     @State private var step: Step = .intro
 
     var body: some View {
+        #if os(iOS)
+        DataWatchSetup(asksHealth: step == .permission, auth: health.auth, syncing: health.syncing,
+                       problem: health.lastError, onAllow: { Task { await health.requestAuthorization() } },
+                       onStep: { step = $0 ? .permission : .intro }, onClose: onClose)
+            .movaSheetPresentation(largeFirst: true)
+        #else
         VStack(spacing: 0) {
             header
                 .background(MovaChromeSurface())
@@ -62,6 +68,7 @@ struct AppleWatchSetupView: View {
         .movaSheetPresentation(largeFirst: true)
         #endif
         .background(StrandPalette.surfaceBase)
+        #endif
     }
 
     // MARK: - Header / footer
@@ -69,7 +76,7 @@ struct AppleWatchSetupView: View {
     private var header: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("APPLE WATCH").font(StrandFont.overline)
+                Text(String(localized: "APPLE WATCH").labelCased).font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textTertiary)
                 Text("Use MOVA with your watch").font(StrandFont.rounded(26, weight: .bold))

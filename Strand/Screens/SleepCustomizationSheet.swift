@@ -23,7 +23,7 @@ struct SleepCustomizationSheet: View {
         _sectionOrderRaw = sectionOrderRaw
         _hiddenSectionsRaw = hiddenSectionsRaw
 
-        let fullOrder = SleepLayoutPrefs.decodeOrder(sectionOrderRaw.wrappedValue)
+        let fullOrder = SleepSection.screenOrder(sectionOrderRaw.wrappedValue)
         let hiddenSet = Set(SleepLayoutPrefs.decodeHidden(hiddenSectionsRaw.wrappedValue))
         let d = EditableLayoutDraft(
             visible: fullOrder.filter { !hiddenSet.contains($0) },
@@ -47,8 +47,8 @@ struct SleepCustomizationSheet: View {
                 onConfigure: { _ in },
                 onReset: {
                     draft = EditableLayoutDraft(
-                        visible: SleepSection.defaultOrder,
-                        allItems: SleepSection.defaultOrder
+                        visible: SleepSection.screenOrder(""),
+                        allItems: SleepSection.screenOrder("")
                     )
                 }
             ) {
@@ -89,6 +89,17 @@ struct SleepCustomizationSheet: View {
 // MARK: - Per-card Arrange-sheet metadata (icon + tint), mirroring TodaySection's
 
 extension SleepSection {
+    /// The saved order. With none saved, the iPhone follows its own page design and the Mac keeps the
+    /// shared default.
+    static func screenOrder(_ raw: String) -> [SleepSection] {
+        #if os(iOS)
+        if raw.isEmpty {
+            return [.stagesVsTypical, .nightDetail, .asleepDuration, .sleepDebt, .bodyClock, .stages, .sleepMarks]
+        }
+        #endif
+        return SleepLayoutPrefs.decodeOrder(raw)
+    }
+
     /// SF Symbol shown beside the card's name in the Arrange sheet.
     var customizationIcon: String {
         switch self {

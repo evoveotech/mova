@@ -86,7 +86,7 @@ private struct WorkoutTimeAxisModifier: ViewModifier {
                     AxisGridLine().foregroundStyle(StrandPalette.hairline.opacity(0.4))
                     AxisValueLabel {
                         if let date = value.as(Date.self) {
-                            Text(elapsedLabel(date, start: range.lowerBound))
+                            Text(Self.elapsedLabel(date, start: range.lowerBound))
                         }
                     }
                     .foregroundStyle(StrandPalette.textTertiary)
@@ -98,7 +98,7 @@ private struct WorkoutTimeAxisModifier: ViewModifier {
         }
     }
 
-    private func elapsedLabel(_ date: Date, start: Date) -> String {
+    static func elapsedLabel(_ date: Date, start: Date) -> String {
         let elapsed = max(0, Int(date.timeIntervalSince(start)))
         let minutes = elapsed / 60
         if minutes >= 60 { return String(format: "%d:%02d", minutes / 60, minutes % 60) }
@@ -221,8 +221,15 @@ public struct TrendChart: View {
 
         // The point set handed to the marks: full resolution up to the threshold, else min/max-bucketed
         // to ~the plot pixel width (pixel-identical line, far fewer GPU vertices). Computed once here.
-        self.displayPoints = ChartDownsample.minMaxBucketed(sorted, threshold: ChartDownsample.markThreshold,
-                                                            targetCount: ChartDownsample.targetVertices)
+        // NeoDesign chooses which point set the marks draw from; the unused side stays empty.
+        if NeoDesign.enabled {
+            self.slots = TrendSlots(sorted, window: workoutTimeAxis)
+            self.displayPoints = []
+        } else {
+            self.slots = TrendSlots([], window: workoutTimeAxis)
+            self.displayPoints = ChartDownsample.minMaxBucketed(sorted, threshold: ChartDownsample.markThreshold,
+                                                                targetCount: ChartDownsample.targetVertices)
+        }
 
         // VoiceOver one-liner: count + mean + range — formatted with the SAME valueFormat the
         // tooltip uses, so units match. Computed once here, not per render.
@@ -234,6 +241,24 @@ public struct TrendChart: View {
             self.a11ySummary = String(localized: "\(sorted.count) points, mean \(valueFormat(avg)), range \(valueFormat(lo)) to \(valueFormat(hi))", bundle: .module)
         }
     }
+
+    private let slots: TrendSlots
+    private var ownHue: NeoHue?
+    private var topper: AnyView?
+    private var topperSize = CGSize.zero
+
+    /// Draws the whole chart in one hue, with `topper` standing on the newest bar.
+    public func standing<Topper: View>(hue: NeoHue, topperSize: CGSize, @ViewBuilder topper: () -> Topper) -> TrendChart {
+        var copy = self
+        copy.ownHue = hue
+        copy.topperSize = topperSize
+        copy.topper = AnyView(topper())
+        return copy
+    }
+
+    /// The wearer's own choice of line or bars. Bars until they choose, which is why this has no default.
+    @AppStorage("trend.chart.style") private var chosenStyle: String?
+    @ScaledMetric(relativeTo: .caption) private var axisText: CGFloat = 12
 
     /// The x-position the cursor is hovering, in chart-local coordinates.
     @State private var hoverX: CGFloat? = nil
@@ -306,6 +331,233 @@ public struct TrendChart: View {
     }
 
     public var body: some View {
+        if NeoDesign.enabled { neoBody } else { classicBody }
+    }
+    @ViewBuilder private var neoBody: some View {
+        let selection = selectedPoint.flatMap { picked in nearestTrendPoint(to: picked.date, in: points) }
+        VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+            if largeSelection {
+                let point = selection ?? points.last
+                let parts = point.map { NeoReadout.split(valueFormat($0.value)) }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(point.map { dateFormat($0.date) } ?? "–").font(NeoStyle.name)
+                    NeoNumber(parts?.number, unit: parts?.unit)
+                }
+                .foregroundStyle(StrandPalette.textPrimary)
+            }
+            GeometryReader { geo in
+                Canvas { ctx, size in draw(&ctx, size, selection) }
+                    .overlay(alignment: .topLeading) {
+                        if selection == nil, let spot = topperSpot(geo.size) {
+                            topper.frame(width: topperSize.width, height: topperSize.height)
+                                .offset(x: spot.x, y: spot.y)
+                                .allowsHitTesting(false)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                    .onTapGesture { at in
+                        let next = point(at: at.x, width: geo.size.width)
+                        selectedPoint = next?.date == selection?.date ? nil : next
+                    }
+                    .simultaneousGesture(DragGesture(minimumDistance: 14).onChanged { drag in
+                        guard abs(drag.translation.width) > abs(drag.translation.height) else { return }
+                        selectedPoint = point(at: drag.location.x, width: geo.size.width)
+                    }.onEnded { _ in if !largeSelection { selectedPoint = nil } })
+            }
+            .frame(height: height)
+            // A chart inside a link leaves every touch to the link.
+            .allowsHitTesting(showsHover)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityLabel.map(Text.init) ?? Text("Trend", bundle: .module))
+            .accessibilityValue(Text(a11ySummary))
+            .accessibilityHidden(!showsHover && accessibilityLabel == nil)
+        }
+        .onChange(of: slots.ends) { _ in selectedPoint = nil }
+    }
+    private func point(at x: CGFloat, width: CGFloat) -> TrendPoint? {
+        let bar = slots.barWidth(in: width)
+        let share = min(1, max(0, (x - bar / 2) / max(1, width - bar)))
+        return nearestTrendPoint(to: slots.start.addingTimeInterval(slots.span * share), in: points)
+    }
+
+    /// The bars' scale. A score or a count starts at zero; a narrow band of readings starts just under itself,
+    /// so its bars differ enough to see.
+    private var barScale: ClosedRange<Double> {
+        let known = slots.values.compactMap { $0 }
+        if yAxisStep != nil || resolvedYDomain.lowerBound <= 0 {
+            return min(0, plotYDomain.lowerBound)...max(plotYDomain.upperBound, 0.0001)
+        }
+        var scale = NeoGraph.scale(known)
+        if let baselineValue { scale = min(scale.lowerBound, baselineValue)...max(scale.upperBound, baselineValue) }
+        return scale
+    }
+
+    /// One hue for a gradient that only gets lighter or darker, nil for one whose colours mean different values.
+    private var hue: NeoHue? {
+        if let ownHue { return ownHue }
+        if gradient == StrandPalette.strainGradient { return .effort }
+        let hues = Set(gradient.stops.map { NeoHue.closest(to: $0.color) }).subtracting([.plain])
+        return hues.count > 1 ? nil : hues.first ?? .plain
+    }
+
+    private func ground(_ size: CGSize) -> CGFloat { size.height - axisText - 12 }
+
+    /// Where a value's bar ends, leaving room above the tallest for its number or for the topper.
+    private func level(_ value: Double, _ scale: ClosedRange<Double>, _ size: CGSize) -> CGFloat {
+        let base = ground(size), room = max(26, axisText + 14, topperSize.height)
+        return base - max(min(slots.barWidth(in: size.width), 26), NeoGraph.fraction(value, in: scale) * max(10, base - room))
+    }
+
+    private func topperSpot(_ size: CGSize) -> CGPoint? {
+        guard topper != nil, let i = slots.values.lastIndex(where: { $0 != nil }), let value = slots.values[i] else { return nil }
+        let bar = slots.barWidth(in: size.width), count = slots.values.count
+        let middle = count > 1 ? CGFloat(i) * (size.width - bar) / CGFloat(count - 1) + bar / 2 : bar / 2
+        return CGPoint(x: min(size.width - topperSize.width + 12, max(-12, middle - topperSize.width / 2)),
+                       y: level(value, barScale, size) - topperSize.height + 3)
+    }
+
+    private func draw(_ ctx: inout GraphicsContext, _ size: CGSize, _ selection: TrendPoint?) {
+        guard !points.isEmpty else { return }
+        let lines = !showsBars && chosenStyle == "line"
+        let bar = slots.barWidth(in: size.width), count = slots.values.count
+        let base = ground(size)
+        let scale = barScale, known = slots.values.compactMap { $0 }
+        let step = count > 1 ? (size.width - bar) / CGFloat(count - 1) : 0
+        func middle(_ i: Int) -> CGFloat { CGFloat(i) * step + bar / 2 }
+        func y(_ value: Double) -> CGFloat { level(value, scale, size) }
+        let own = hue, stops = gradient.stops
+        let newest = slots.values.lastIndex { $0 != nil }
+        let picked = selection.map { slots.index(of: $0.date) }
+        // A workout has no "latest day" to single out, so all of it is drawn at full strength.
+        let solid = workoutTimeAxis == nil || picked != nil ? picked ?? newest : nil
+        func color(_ i: Int, _ value: Double) -> Color {
+            let strong = solid == nil || solid == i || lines
+            if let own { return strong ? own.strong : own.mid }
+            let sampled = StrandPalette.sample(stops: stops, at: unit(value))
+            return strong ? sampled : sampled.opacity(0.55)
+        }
+        func text(_ words: String, _ weight: Font.Weight, _ ink: Color, at spot: CGPoint, leading: Bool = false) {
+            let shown = ctx.resolve(Text(words).font(.system(size: axisText, weight: weight)).monospacedDigit().foregroundColor(ink))
+            let half = shown.measure(in: size).width / 2
+            ctx.draw(shown, at: CGPoint(x: leading ? half : min(size.width - half, max(half, spot.x)), y: spot.y))
+        }
+        func rule(_ value: Double, _ ink: Color) {
+            var path = Path()
+            path.move(to: CGPoint(x: 0, y: y(value)))
+            path.addLine(to: CGPoint(x: size.width, y: y(value)))
+            ctx.stroke(path, with: .color(ink), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 7]))
+        }
+
+        if let gap = yAxisStep, gap > 0 {
+            for value in stride(from: gap, through: scale.upperBound, by: gap) {
+                rule(value, StrandPalette.textTertiary.opacity(0.6))
+                text(Self.axisNumberLabel(value), .semibold, StrandPalette.textSecondary,
+                     at: CGPoint(x: 0, y: y(value) - axisText * 0.75), leading: true)
+            }
+        }
+
+        if lines {
+            drawLine(&ctx, middle: middle, y: y, bar: bar, color: color)
+        } else {
+            for (i, value) in slots.values.enumerated() {
+                guard let value else { continue }
+                let rect = CGRect(x: middle(i) - bar / 2, y: y(value), width: bar, height: base - y(value))
+                ctx.fill(Path(roundedRect: rect, cornerRadius: min(bar / 2, 16), style: .continuous),
+                         with: .color(color(i, value)))
+            }
+        }
+        if let baselineValue, scale.contains(baselineValue) { rule(baselineValue, StrandPalette.textSecondary) }
+
+        if picked == nil {
+            // Few bars carry their own number. Many name only the highest, which nothing can overlap.
+            let every = showsBarValues || count <= 8, high = known.max()
+            var named = false
+            for (i, value) in slots.values.enumerated() {
+                guard let value, every || (value == high && !named) else { continue }
+                named = true
+                let words = showsBarValues ? Self.axisNumberLabel(value) : NeoReadout.split(valueFormat(value)).number
+                let wide = ctx.resolve(Text(words).font(.system(size: axisText, weight: .heavy))).measure(in: size).width
+                // A number that fits goes inside its bar, clear of whatever stands on top.
+                if own != nil, !lines, wide <= bar - 6, base - y(value) >= axisText * 1.7 {
+                    text(words, .heavy, solid == nil || solid == i ? StrandPalette.surfaceRaised : StrandPalette.textPrimary,
+                         at: CGPoint(x: middle(i), y: y(value) + axisText * 1.05))
+                    continue
+                }
+                if every, count > 1, wide > step { continue }
+                if topper != nil, let newest, abs(middle(i) - middle(newest)) < (topperSize.width + wide) / 2 { continue }
+                text(words, .heavy, StrandPalette.textPrimary,
+                     at: CGPoint(x: middle(i), y: y(value) - axisText * 0.8 - (lines ? 5 : 0)))
+            }
+        }
+
+        for (date, words) in axisMarks(size.width) {
+            text(words, .semibold, StrandPalette.textSecondary,
+                 at: CGPoint(x: bar / 2 + (size.width - bar) * slots.share(of: date), y: size.height - axisText * 0.6))
+        }
+
+        if let selection, !largeSelection {
+            let words = ctx.resolve(Text("\(dateFormat(selection.date))  \(valueFormat(selection.value))")
+                .font(.system(size: axisText + 1, weight: .bold)).foregroundColor(StrandPalette.surfaceRaised))
+            let box = words.measure(in: size), wide = box.width + 20, tall = box.height + 8
+            let at = bar / 2 + (size.width - bar) * slots.share(of: selection.date)
+            let left = min(size.width - wide, max(0, at - wide / 2))
+            ctx.fill(Path(roundedRect: CGRect(x: left, y: 0, width: wide, height: tall), cornerRadius: tall / 2),
+                     with: .color(StrandPalette.textPrimary))
+            ctx.draw(words, at: CGPoint(x: left + wide / 2, y: tall / 2))
+        }
+    }
+
+    /// The line choice: a fat rounded line with a dot on each reading. It still breaks where the data does.
+    private func drawLine(_ ctx: inout GraphicsContext, middle: (Int) -> CGFloat, y: (Double) -> CGFloat,
+                          bar: CGFloat, color: (Int, Double) -> Color) {
+        let thick = min(8, max(4, bar * 0.4))
+        var last: Int?
+        for (i, value) in slots.values.enumerated() {
+            guard let value else { continue }
+            let here = CGPoint(x: middle(i), y: y(value))
+            if let last, let before = slots.values[last], slots.segments[last] == slots.segments[i] {
+                var path = Path()
+                path.move(to: CGPoint(x: middle(last), y: y(before)))
+                path.addLine(to: here)
+                ctx.stroke(path, with: .color(color(i, value).opacity(0.55)), style: StrokeStyle(lineWidth: thick, lineCap: .round))
+            }
+            last = i
+        }
+        for (i, value) in slots.values.enumerated() {
+            guard let value else { continue }
+            let r = i == slots.values.lastIndex(where: { $0 != nil }) ? thick * 1.3 : thick * 0.85
+            ctx.fill(Path(ellipseIn: CGRect(x: middle(i) - r, y: y(value) - r, width: r * 2, height: r * 2)),
+                     with: .color(color(i, value)))
+        }
+    }
+
+    private func axisMarks(_ width: CGFloat) -> [(Date, String)] {
+        if let window = workoutTimeAxis {
+            return stride(from: 0.0, through: 1.0, by: 0.25).map { share in
+                let date = window.lowerBound.addingTimeInterval(slots.span * share)
+                return (date, WorkoutTimeAxisModifier.elapsedLabel(date, start: window.lowerBound))
+            }
+        }
+        if slots.span < 86_400, slots.span > 0 {
+            return [0, 0.5, 1].map { share in
+                let date = slots.start.addingTimeInterval(slots.span * share)
+                return (date, date.formatted(date: .omitted, time: .shortened))
+            }
+        }
+        let count = slots.values.count
+        if (2...8).contains(count), abs(slots.span / Double(count - 1) - 86_400) < 7_200 {
+            return (0..<count).map { i in
+                let date = slots.start.addingTimeInterval(slots.span * Double(i) / Double(count - 1))
+                return (date, date.formatted(.dateTime.weekday(.narrow)))
+            }
+        }
+        let ends = [slots.start, slots.start.addingTimeInterval(slots.span)]
+        var days = ChartAxisDays.spanning(ends, targetLabels: width < 260 || axisText > 15 ? 3 : 5)
+        if ChartAxisDays.needsYear(days) { days = ChartAxisDays.spanning(ends, targetLabels: 3) }
+        let format = ChartAxisDays.labelFormat(for: days)
+        return days.map { ($0, $0.formatted(format)) }
+    }
+    @ViewBuilder private var classicBody: some View {
         // Resolve against current data so the marker and readout never refer to a removed date.
         let currentSelection = selectedPoint.flatMap { selected in points.first { $0.date == selected.date } }
         // All marks share these styles. Resolve them once per chart update instead of rebuilding
@@ -547,6 +799,71 @@ public struct TrendChart: View {
             holdingBar = false
             hoverX = nil
         }
+    }
+}
+
+// MARK: - Bars from readings (pure)
+
+/// The bars a series becomes: one per reading while they fit, else one per stretch of time holding the
+/// average of its readings. A stretch with no reading stays nil, so a gap is drawn as a gap.
+struct TrendSlots {
+    /// The most bars that still read as bars across a phone.
+    static let limit = 40
+
+    let start: Date
+    let span: TimeInterval
+    let values: [Double?]
+    /// The line segment each slot belongs to, so a line can break where the caller's series does.
+    let segments: [String]
+
+    /// Changes when the series starts, ends or grows. A cheap stand-in for comparing every date.
+    var ends: [Double] { [start.timeIntervalSince1970, span, Double(values.count)] }
+
+    /// - Parameter points: sorted by date.
+    init(_ points: [TrendPoint], window: ClosedRange<Date>? = nil, limit: Int = TrendSlots.limit) {
+        guard let first = points.first, let last = points.last else {
+            start = window?.lowerBound ?? .distantPast
+            span = 0
+            values = []
+            segments = []
+            return
+        }
+        start = window?.lowerBound ?? first.date
+        span = max(0, (window?.upperBound ?? last.date).timeIntervalSince(start))
+        let gaps = zip(points.dropFirst(), points).map { $0.date.timeIntervalSince($1.date) }.filter { $0 > 0 }.sorted()
+        guard span > 0, let usual = gaps.isEmpty ? nil : gaps[gaps.count / 2] else {
+            values = [last.value]
+            segments = [last.segment]
+            return
+        }
+        let count = min(limit, max(2, Int((span / usual).rounded()) + 1))
+        var sums = Array(repeating: 0.0, count: count), n = Array(repeating: 0, count: count)
+        var ids = Array(repeating: "", count: count)
+        for p in points {
+            let i = Self.index(p.date, start: start, span: span, count: count)
+            sums[i] += p.value
+            n[i] += 1
+            ids[i] = p.segment
+        }
+        values = zip(sums, n).map { $1 > 0 ? $0 / Double($1) : nil }
+        segments = ids
+    }
+
+    private static func index(_ date: Date, start: Date, span: TimeInterval, count: Int) -> Int {
+        guard span > 0, count > 1 else { return 0 }
+        return min(count - 1, max(0, Int((date.timeIntervalSince(start) / span * Double(count - 1)).rounded())))
+    }
+
+    func index(of date: Date) -> Int { Self.index(date, start: start, span: span, count: values.count) }
+
+    /// How far along the axis a date sits, 0...1.
+    func share(of date: Date) -> Double {
+        span > 0 ? min(1, max(0, date.timeIntervalSince(start) / span)) : 0.5
+    }
+
+    func barWidth(in width: CGFloat) -> CGFloat {
+        let n = CGFloat(max(1, values.count)), gap: CGFloat = n <= 8 ? 8 : n <= 16 ? 5 : 2.5
+        return min(58, max(1.5, (width - gap * (n - 1)) / n))
     }
 }
 

@@ -46,7 +46,62 @@ struct StressCheckInCard: View {
     /// Start a one-minute breathing cue (the host wires this to the controller at the resonance/5.5 pace).
     var onBreatheNow: () -> Void
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoBody } else { classicBody }
+        #else
+        classicBody
+        #endif
+    }
+
+    #if os(iOS)
+    @ViewBuilder private var neoBody: some View {
+        if let nudge = center.pending {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                HStack(spacing: MovaMetrics.space3) {
+                    NeoSpot("wind", hue: .rest)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Stress check-in").font(NeoStyle.cardTitle).foregroundStyle(StrandPalette.textPrimary)
+                            .accessibilityAddTraits(.isHeader)
+                        Text("Passive").font(NeoStyle.label).foregroundStyle(StrandPalette.textSecondary)
+                    }
+                }
+                Text("Your HRV dipped while you were still. Want a minute to breathe?")
+                    .font(NeoStyle.bodyStrong).foregroundStyle(StrandPalette.textPrimary)
+                if let line = honestLine(nudge) {
+                    Text(line).font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
+                }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: MovaMetrics.space2) { choices }
+                    VStack(alignment: .leading, spacing: MovaMetrics.space2) { choices }
+                }
+                Text("Relaxation guidance from your own numbers: not a health alert, and not a diagnosis. Trends matter more than any single number.")
+                    .font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .neoBlock(.warm)
+            .transition(.opacity)
+        }
+    }
+
+    @ViewBuilder private var choices: some View {
+        Button("Breathe now") {
+            center.dismiss()
+            onBreatheNow()
+        }
+        .buttonStyle(NeoButtonStyle())
+        Button("Not now") { center.dismiss() }
+            .buttonStyle(NeoButtonStyle(filled: false))
+        Button("Turn off") {
+            BiofeedbackPrefs.checkInEnabled = false
+            center.dismiss()
+        }
+        .buttonStyle(NeoButtonStyle(filled: false))
+        .accessibilityHint(Text("Stress check-ins (haptic)"))
+    }
+    #endif
+
+    @ViewBuilder private var classicBody: some View {
         if let nudge = center.pending {
             StrandCard(tint: StrandPalette.restColor) {
                 VStack(alignment: .leading, spacing: MovaMetrics.cardInnerSpacing) {

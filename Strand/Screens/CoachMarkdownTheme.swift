@@ -152,4 +152,36 @@ extension Theme {
                 .padding(.horizontal, 10)
                 .relativeLineSpacing(.em(0.2))
         }
+
+    /// The iPhone's replies: headings sized from the reader's own text size, and numbered steps in circles.
+    static let neo = Theme.strand
+        .strong { FontWeight(.bold) }
+        .code {
+            FontFamilyVariant(.monospaced)
+            FontSize(.em(0.88))
+            BackgroundColor(NeoStyle.track)
+        }
+        .link { ForegroundColor(NeoHue.charge.strong) }
+        .heading1 { neoHeading($0.label, size: 1.2) }
+        .heading2 { neoHeading($0.label, size: 1.2) }
+        .heading3 { neoHeading($0.label, size: 1.1) }
+        .heading4 { neoHeading($0.label, size: 1) }
+        .heading5 { neoHeading($0.label, size: 1) }
+        .heading6 { neoHeading($0.label, size: 1) }
+        .listItem { $0.label.markdownMargin(top: .em(0.5)) }
+        .numberedListMarker { item in
+            Text("\(item.itemNumber)").font(NeoStyle.button)
+                .foregroundStyle(StrandPalette.textPrimary)
+                .frame(minWidth: 28, minHeight: 28)
+                .background(NeoHue.charge.pale, in: Circle())
+        }
+
+    private static func neoHeading(_ label: some View, size: Double) -> some View {
+        label.markdownMargin(top: 12, bottom: 4)
+            .markdownTextStyle {
+                FontWeight(.bold)
+                FontSize(.em(size))
+                ForegroundColor(StrandPalette.textPrimary)
+            }
+    }
 }

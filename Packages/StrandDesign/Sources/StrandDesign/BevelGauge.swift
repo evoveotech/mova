@@ -73,6 +73,8 @@ public struct BevelGauge: View {
 
     private var gradient: Gradient { Gradient(stops: stops) }
 
+    private static var well: Color { NeoDesign.enabled ? NeoStyle.track : StrandPalette.surfaceInset }
+
     public var body: some View {
         ZStack {
             // STATIC BACKDROP: the frosted inner disc + the faint full-span track. Neither depends on
@@ -94,10 +96,10 @@ public struct BevelGauge: View {
     /// The non-animating backdrop: frosted disc behind the arc + the faint full-span track "well".
     private var staticBackdrop: some View {
         ZStack {
-            innerDisc
+            if !NeoDesign.enabled { innerDisc }
             // Faint full-span track — the inset "well" the score arc sits in.
             arcShape(to: 1.0)
-                .stroke(StrandPalette.surfaceInset,
+                .stroke(Self.well,
                         style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
         }
     }
@@ -105,16 +107,22 @@ public struct BevelGauge: View {
     /// The live layer: the filled gradient arc + its clean end-cap dot (both driven by animatedFraction).
     private var animatedArc: some View {
         ZStack {
-            // Filled gradient arc.
-            arcShape(to: animatedFraction)
-                .stroke(
-                    AngularGradient(gradient: gradient, center: .center,
-                                    startAngle: startAngle, endAngle: endAngle),
-                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
-                )
+            if NeoDesign.enabled {
+                arcShape(to: animatedFraction)
+                    .stroke(tipColor, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    .opacity(animatedFraction > 0.001 ? 1 : 0)
+            } else {
+                // Filled gradient arc.
+                arcShape(to: animatedFraction)
+                    .stroke(
+                        AngularGradient(gradient: gradient, center: .center,
+                                        startAngle: startAngle, endAngle: endAngle),
+                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                    )
 
-            // Clean end-cap dot at the arc tip.
-            if animatedFraction > 0.001 { endCap }
+                // Clean end-cap dot at the arc tip.
+                if animatedFraction > 0.001 { endCap }
+            }
         }
     }
 

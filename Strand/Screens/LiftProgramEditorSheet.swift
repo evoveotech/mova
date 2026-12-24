@@ -43,16 +43,36 @@ struct LiftProgramEditorSheet: View {
     }
 
     var body: some View {
-        ScreenScaffold(
-            title: isNew ? "New program" : "Edit program",
-            subtitle: "Your targets for each exercise. What you actually lift is recorded when you run it."
-        ) {
-            VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
-                detailsSection
-                exercisesSection
-                if !isNew { deleteSection }
-                footer
+        Group {
+            #if os(iOS)
+            if NeoDesign.enabled {
+            neoPage
+            } else {
+            ScreenScaffold(
+                title: isNew ? "New program" : "Edit program",
+                subtitle: "Your targets for each exercise. What you actually lift is recorded when you run it."
+            ) {
+                VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
+                    detailsSection
+                    exercisesSection
+                    if !isNew { deleteSection }
+                    footer
+                }
             }
+            }
+            #else
+            ScreenScaffold(
+                title: isNew ? "New program" : "Edit program",
+                subtitle: "Your targets for each exercise. What you actually lift is recorded when you run it."
+            ) {
+                VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
+                    detailsSection
+                    exercisesSection
+                    if !isNew { deleteSection }
+                    footer
+                }
+            }
+            #endif
         }
         #if os(iOS)
         .presentationDragIndicator(.visible)
@@ -71,6 +91,61 @@ struct LiftProgramEditorSheet: View {
             }
         }
     }
+
+    #if os(iOS)
+    // MARK: - iPhone page
+
+    private var neoPage: some View {
+        LiftPage(title: Text(isNew ? "New program" : "Edit program"),
+                 subtitle: Text("Your targets for each exercise. What you actually lift is recorded when you run it.")) {
+            VStack(alignment: .leading, spacing: MovaMetrics.space4) {
+                LiftField(label: "Name", onTap: { focused = .name }) {
+                    TextField("Upper A", text: $name).font(NeoStyle.cardTitle).focused($focused, equals: .name)
+                }
+                LiftField(label: "Note (optional)", onTap: { focused = .note }) {
+                    TextField("Anything you want to remember", text: $note, axis: .vertical)
+                        .font(NeoStyle.body)
+                        .onChange(of: note) { _, new in
+                            if new.count > WhoopStore.maxProgramNoteLength {
+                                note = String(new.prefix(WhoopStore.maxProgramNoteLength))
+                            }
+                        }
+                        .focused($focused, equals: .note)
+                }
+            }
+            .neoBlock()
+
+            NeoSectionTitle("Exercises", note: String(localized: "In order"))
+            if items.isEmpty {
+                LiftEmptyBlock(text: "No exercises yet. Add the first one below. You can type any name you like; MOVA remembers it for next time.")
+            }
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                LiftProgramLine(number: index + 1, item: item, targets: targetParts(item),
+                                canMoveUp: index > 0, canMoveDown: index < items.count - 1,
+                                edit: { editingItem = ItemEditTarget(id: item.id, item: item) },
+                                up: { move(from: index, by: -1) }, down: { move(from: index, by: 1) },
+                                remove: { items.removeAll { $0.id == item.id } })
+            }
+            Button { editingItem = ItemEditTarget(id: "new", item: nil) } label: {
+                Label("Add exercise", systemImage: "plus")
+            }
+            .buttonStyle(LiftButtonStyle(kind: .light))
+
+            LiftFormButtons(action: "Save", spoken: "Save program", enabled: canSave,
+                            cancel: { dismiss() }, perform: { Task { await save() } })
+            if !isNew {
+                LiftDeleteButton(title: "Delete program") { confirmingDelete = true }
+                    .confirmationDialog("Delete this program?", isPresented: $confirmingDelete,
+                                        titleVisibility: .visible) {
+                        Button("Delete", role: .destructive) { Task { await deleteProgram() } }
+                        Button("Cancel", role: .cancel) { }
+                    } message: {
+                        Text("Sessions you already logged from it are kept.")
+                    }
+            }
+        }
+    }
+    #endif
 
     // MARK: - Name + note
 
@@ -191,6 +266,11 @@ struct LiftProgramEditorSheet: View {
 
     /// "4 × 8 · 60 kg · 2:00 rest" — only the parts that were actually filled in.
     private func targetSummary(_ item: LiftProgramItemRow) -> String {
+        let parts = targetParts(item)
+        return parts.isEmpty ? String(localized: "No targets set") : parts.joined(separator: " · ")
+    }
+
+    private func targetParts(_ item: LiftProgramItemRow) -> [String] {
         var parts: [String] = []
         if let sets = item.targetSets {
             if let reps = item.targetRepsLow {
@@ -208,7 +288,7 @@ struct LiftProgramEditorSheet: View {
         if let rest = item.restSec {
             parts.append(String(localized: "\(LiftFormat.duration(rest)) rest"))
         }
-        return parts.isEmpty ? String(localized: "No targets set") : parts.joined(separator: " · ")
+        return parts
     }
 
     // MARK: - Delete
@@ -260,6 +340,7 @@ struct LiftProgramEditorSheet: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+
 
     private func move(from index: Int, by offset: Int) {
         let target = index + offset

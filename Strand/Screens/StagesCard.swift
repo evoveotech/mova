@@ -23,7 +23,25 @@ import WhoopStore
 struct StagesCard: View {
     let model: SleepModel
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoBody } else { classicBody }
+        #else
+        classicBody
+        #endif
+    }
+
+    #if os(iOS)
+    private var neoBody: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            NeoSectionTitle("Stages", note: model.night.whenLabel)
+            if model.night.stages.asleep > 0 { SleepStagesBlock(night: model.night) }
+            SleepThroughNight(night: model.night)
+        }
+    }
+    #endif
+
+    private var classicBody: some View {
         VStack(alignment: .leading, spacing: MovaMetrics.gap) {
             // Read-only header: the night's relative label + span pill — NO ◀/▶ nav controls.
             SectionHeader("Stages", overline: "Last night", trailing: model.night.spanLabel)
@@ -426,7 +444,7 @@ struct StageDetailView: View {
                 .fill(color)
                 .frame(width: 12, height: 12)
                 .accessibilityHidden(true)
-            Text(stage.label.uppercased())
+            Text(stage.label.labelCased)
                 .font(StrandFont.overline)
                 .tracking(StrandFont.overlineTracking)
                 .foregroundStyle(StrandPalette.textPrimary)
@@ -525,7 +543,7 @@ struct StageDetailView: View {
                 Text(durationText(s.asleep))
                     .font(StrandFont.number(26))
                     .foregroundStyle(StrandPalette.textPrimary)
-                Text("HOURS OF SLEEP")
+                Text(String(localized: "HOURS OF SLEEP").labelCased)
                     .font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textTertiary)
@@ -539,7 +557,7 @@ struct StageDetailView: View {
                 Text(durationText(restorative))
                     .font(StrandFont.number(26))
                     .foregroundStyle(StrandPalette.sleepREM)
-                Text("RESTORATIVE SLEEP")
+                Text(String(localized: "RESTORATIVE SLEEP").labelCased)
                     .font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textTertiary)
@@ -643,7 +661,7 @@ struct StageDetailView: View {
         let dimmed = selectedStage != nil && !isSelected
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Text(stage.label.uppercased())
+                Text(stage.label.labelCased)
                     .font(StrandFont.overline)
                     .tracking(StrandFont.overlineTracking)
                     .foregroundStyle(StrandPalette.textPrimary)

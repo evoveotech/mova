@@ -108,6 +108,10 @@ struct TrendsView: View {
         var effective: Range
         var widened: Bool
         var caption: String
+        #if os(iOS)
+        var bars: [NeoBar]
+        var daysPerBar: Int
+        #endif
     }
 
     private struct ResolvedMetrics {
@@ -116,6 +120,12 @@ struct TrendsView: View {
         let rhr: ResolvedMetric
         let strain: ResolvedMetric
         let rest: ResolvedMetric
+        #if os(iOS)
+        let sleep: ResolvedMetric
+        let streak: Int
+        let previousCharge: Double?
+        let year: TrendsYear
+        #endif
     }
 
     /// Repository status publications can redraw Trends without changing its historical data.
@@ -150,11 +160,24 @@ struct TrendsView: View {
     private var resolvedMetrics: ResolvedMetrics {
         resolvedCache.get(repo: repo, range: range, restRevision: sleepPerfRevision,
                           day: Repository.localDayKey(Date()), locale: locale.identifier) {
-            ResolvedMetrics(recovery: resolve { $0.recovery },
+            #if os(iOS)
+            let recovery = resolve { $0.recovery }
+            return ResolvedMetrics(recovery: recovery,
+                                   hrv: resolve { $0.avgHrv },
+                                   rhr: resolve { $0.restingHr.map(Double.init) },
+                                   strain: resolve { $0.strain },
+                                   rest: resolve { sleepPerfByDay[$0.day] },
+                                   sleep: resolve { $0.totalSleepMin },
+                                   streak: TrendsHero.streak(repo.days),
+                                   previousCharge: TrendsHero.previous(repo.days, span: recovery.effective.days),
+                                   year: TrendsYear(repo.days, everything: range == .all && repo.days.count > 365))
+            #else
+            return ResolvedMetrics(recovery: resolve { $0.recovery },
                             hrv: resolve { $0.avgHrv },
                             rhr: resolve { $0.restingHr.map(Double.init) },
                             strain: resolve { $0.strain },
                             rest: resolve { sleepPerfByDay[$0.day] })
+            #endif
         }
     }
 
@@ -165,9 +188,17 @@ struct TrendsView: View {
         // does. Shared rather than copied: the widening fallback is what a wearer with two weeks of
         // history depends on, and a second implementation would drift the moment either side was tuned.
         let r = HostedTrendData.resolve(days: repo.days, selected: range, value: value)
+        #if os(iOS)
+        let laid = TrendsBars(r.points, window: r.effective)
+        return ResolvedMetric(points: r.points, effective: r.effective,
+                              widened: r.effective != range,
+                              caption: caption(count: r.points.count, eff: r.effective),
+                              bars: laid.bars, daysPerBar: laid.daysPerBar)
+        #else
         return ResolvedMetric(points: r.points, effective: r.effective,
                               widened: r.effective != range,
                               caption: caption(count: r.points.count, eff: r.effective))
+        #endif
     }
 
     /// Caption text from an already-resolved count + effective range. Mirrors
@@ -222,7 +253,7 @@ struct TrendsView: View {
                 // Match the neighbouring ChartFooter columns so the delta is self-describing instead
                 // of appearing as an unlabeled pill at the edge of the statistics row.
                 Text("Trend")
-                    .textCase(.uppercase)
+                    .labelCase()
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
                 TrendChip(text: deltaText, color: color)
@@ -263,6 +294,7 @@ struct TrendsView: View {
         }
     }
 
+
     private func name(for r: Range) -> String {
         switch r {
         case .week:    return String(localized: "week")
@@ -289,7 +321,115 @@ struct TrendsView: View {
         #endif
     }
 
-    private var scaffold: some View {
+    #if os(iOS)
+    /// The week in review, rebuilt only when its week, the data or the Effort scale changes.
+    @State private var digestCache = DigestCache()
+
+    @MainActor private final class DigestCache {
+        private var key = ""
+        private var value: WeeklyDigest?
+
+        func get(_ next: String, build: () -> WeeklyDigest) -> WeeklyDigest {
+            if key == next, let value { return value }
+            let result = build()
+            key = next
+            value = result
+            return result
+        }
+    }
+
+    private var neoPage: some View {
+        ScreenScaffold(title: nil, onRefresh: { await repo.refresh() }, lazy: true,
+                       topBackground: liquidScaffoldSky()) {
+            VStack(alignment: .leading, spacing: MovaMetrics.gap) {
+                TrendsHeader(dates: shownDates) { showingReport = true }
+                if repo.days.isEmpty {
+                    ComingSoon(what: repo.loaded
+                        ? "Trends need history to draw. Import your WHOOP export in Data Sources to see weeks, months and years instantly."
+                        : "Loading your history…")
+                } else {
+                    let metrics = resolvedMetrics
+                    TrendsPills(items: Range.allCases, selection: $range) { $0.longLabel }
+                    hero(metrics)
+                    metricBlocks(metrics)
+                    TrainingLoadCard(days: repo.days)
+                    TrendsYearSection(year: metrics.year)
+                    weekSection
+                }
+            }
+        }
+    }
+
+    /// The dates the chosen range covers, whether or not every day in it has a reading.
+    private var shownDates: String? {
+        guard let first = repo.days.first?.day, let today = date(Repository.localDayKey(Date())) else { return nil }
+        return TrendsDays.span(from: TrendsDays.start(of: range, first: date(first), today: today), to: today)
+    }
+
+    private func hero(_ metrics: ResolvedMetrics) -> some View {
+        let charge = metrics.recovery
+        return TrendsHero(points: charge.points, average: mean(charge.points), bars: charge.bars,
+                          streak: metrics.streak, previous: metrics.previousCharge, span: charge.effective.days,
+                          change: periodChange(charge.points), widened: charge.widened ? charge.caption : nil)
+    }
+
+    @ViewBuilder
+    private func metricBlocks(_ metrics: ResolvedMetrics) -> some View {
+        let whole: (Double) -> String = { "\(Int($0.rounded()))" }
+        block("Sleep", name: String(localized: "Sleep"), key: "sleep_total_min", hue: .rest, metrics.sleep,
+              format: NeoText.duration, barFormat: { String(localized: "\(String(format: "%.1f", $0 / 60))h") })
+        block("HRV", name: String(localized: "HRV"), key: "hrv", hue: .oxygen, metrics.hrv,
+              unit: "ms", format: whole)
+        block("Resting HR", name: String(localized: "Resting HR"), key: "rhr", hue: .heart, metrics.rhr,
+              unit: "bpm", format: whole)
+        // The bars stay on the stored 0–100 scale; only the printed numbers follow the Effort-scale choice. (#268)
+        block("Effort", name: String(localized: "Effort"), key: "strain", hue: .effort, metrics.strain,
+              unit: String(localized: "of \(UnitFormatter.effortScaleMax(effortScale))"),
+              scale: NeoGraph.scale(metrics.strain.bars.compactMap(\.value), fromZero: true),
+              format: { UnitFormatter.effortDisplay($0, scale: effortScale) })
+        block("Rest", name: String(localized: "Rest"), key: "sleep_performance", hue: .breath, metrics.rest,
+              scale: 0...100, format: whole)
+        Text(metrics.recovery.daysPerBar > 1
+             ? String(localized: "Big numbers are averages for the range. Second half vs first compares the newer half of the range with the older half. Each bar averages about \(metrics.recovery.daysPerBar) days.")
+             : String(localized: "Big numbers are averages for the range. Second half vs first compares the newer half of the range with the older half."))
+            .font(NeoStyle.caption)
+            .foregroundStyle(StrandPalette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, MovaMetrics.space1)
+    }
+
+    private func block(_ title: LocalizedStringKey, name: String, key: String, hue: NeoHue,
+                       _ metric: ResolvedMetric, unit: String? = nil, scale: ClosedRange<Double>? = nil,
+                       format: @escaping (Double) -> String,
+                       barFormat: ((Double) -> String)? = nil) -> some View {
+        TrendsMetricBlock(title: title, name: name, hue: hue, points: metric.points, average: mean(metric.points),
+                          unit: unit, bars: metric.bars, change: periodChange(metric.points),
+                          widened: metric.widened ? metric.caption : nil, scale: scale, route: .metric(key),
+                          format: format, barFormat: barFormat)
+    }
+
+    private var weekSection: some View {
+        let anchor = weekAnchorDay
+        let digest = digestCache.get("\(repo.refreshSeq)|\(repo.days.count)|\(anchor)|\(effortScaleRaw)") {
+            WeeklyDigestSource.digest(from: repo.days, anchorDay: anchor)
+        }
+        return TrendsWeekSection(digest: digest,
+                                 name: weekOffset == 0 ? String(localized: "This week") : weekOffsetLabel,
+                                 atOldest: weekOffset <= minWeekOffset, atNewest: weekOffset >= 0,
+                                 effortScale: effortScale, shareName: "noop-recap-\(anchor).png",
+                                 step: stepWeek) { showingReport = true }
+    }
+    #endif
+
+    @ViewBuilder private var page: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoPage } else { classicPage }
+        #else
+        classicPage
+        #endif
+    }
+
+    private var classicPage: some View {
         ScreenScaffold(title: "Trends", subtitle: "How your scores and body readings have changed over days, weeks and months.",
                        // PERF (scroll): lazy column — byte-identical layout (LazyVStack == eager VStack
                        // alignment/spacing/header). The content is one inner eager VStack, so the staggered
@@ -337,6 +477,10 @@ struct TrendsView: View {
                 }
             }
         }
+    }
+
+    private var scaffold: some View {
+        page
         // #436 — present the offline trends-report exporter (range picker + PDF export).
         .sheet(isPresented: $showingReport) {
             TrendsReportSheet(days: repo.days)
@@ -472,6 +616,7 @@ struct TrendsView: View {
         .accessibilityElement(children: .contain)
     }
 
+
     /// "Last week" for -1, else the count of weeks back ("3 weeks ago") for the stepper's centre label.
     private var weekOffsetLabel: String {
         let n = -weekOffset
@@ -537,7 +682,7 @@ struct TrendsView: View {
             Text(label)
                 .font(StrandFont.overline)
                 .tracking(StrandFont.overlineTracking)
-                .textCase(.uppercase)
+                .labelCase()
                 .foregroundStyle(StrandPalette.textSecondary)
             HStack(spacing: MovaMetrics.space3) {
                 // Static (posed) vessel — a small liquid gauge, not a live 60fps canvas, so the three
@@ -858,6 +1003,22 @@ struct TrendsView: View {
             .background(MovaPanelSurface(cornerRadius: 12))
     }
 }
+
+#if os(iOS)
+extension TrendsView.Range {
+    /// The words on the iPhone's range picker, where the Mac shows single letters.
+    var longLabel: String {
+        switch self {
+        case .week:    return String(localized: "Week")
+        case .month:   return String(localized: "Month")
+        case .quarter: return String(localized: "3 months")
+        case .half:    return String(localized: "6 months")
+        case .year:    return String(localized: "Year")
+        case .all:     return String(localized: "All")
+        }
+    }
+}
+#endif
 
 #if DEBUG
 @MainActor

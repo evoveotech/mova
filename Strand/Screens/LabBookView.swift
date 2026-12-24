@@ -50,34 +50,7 @@ struct LabBookView: View {
     @State private var csvFailed = false
 
     var body: some View {
-        ScreenScaffold(
-            title: "Lab Book",
-            subtitle: "Your bloods, BP and body numbers. Kept private, on \(Platform.deviceNounPhrase).",
-            onRefresh: { await load() },
-            // PERF: the column ends in one `categorySection` per marker category (bloods / BP / body / …),
-            // each carrying its own sparkline-bearing cards. The LazyVStack path builds the off-screen
-            // categories on demand — byte-identical layout — so a logbook with many categories doesn't
-            // render every section + sparkline up-front.
-            lazy: true,
-            // Liquid finish: the day-of-sky backdrop, so Lab Book sits in the same liquid atmosphere as
-            // Today and the other analysis screens.
-            topBackground: liquidScaffoldSky()
-        ) {
-            VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
-                headerCard
-                importCard
-                if !loaded {
-                    ComingSoon(what: "Reading your logbook…", symbol: "books.vertical")
-                } else if markers.isEmpty {
-                    emptyState
-                } else {
-                    ForEach(orderedCategories, id: \.self) { category in
-                        categorySection(category)
-                    }
-                }
-                disclaimerNote
-            }
-        }
+        page
         .task(id: repo.refreshSeq) { await load() }
         .sheet(isPresented: $showingEditor) {
             MarkerEditorView { drafts in
@@ -102,6 +75,205 @@ struct LabBookView: View {
                 if let url = urls.first { importMarkersCsv(url: url) }
             case .failure(let error):
                 NSLog("Import: markers CSV picker failed - \(error.localizedDescription)")
+            }
+        }
+    }
+
+    #if os(iOS)
+    private var neoPage: some View {
+        ScreenScaffold(title: "Lab Book", onRefresh: { await load() }, lazy: true, trailing: {
+            NeoIconButton(symbol: "info.circle", label: "What Lab Book is (and isn't)") { showingDisclaimer = true }
+        }) {
+            LazyVStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                neoTop
+                if !loaded {
+                    ComingSoon(what: "Reading your logbook…", symbol: "books.vertical")
+                } else if markers.isEmpty {
+                    neoEmpty
+                } else {
+                    ForEach(orderedCategories.filter { !Self.wordCategories.contains($0) && $0 != .other }, id: \.self) { neoCategory($0) }
+                    neoWordTiles
+                    if orderedCategories.contains(.other) { neoCategory(.other) }
+                }
+                neoImport
+                neoDisclaimer
+            }
+        }
+    }
+
+    /// Imaging and notes are usually words, so they sit as tiles instead of rows with a graph.
+    private static let wordCategories: [LabMarkerCategory] = [.imaging, .appointmentNote]
+
+    private var neoTop: some View {
+        let keys = Set(markers.map(\.markerKey)).count
+        return VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            if loaded {
+                HStack(alignment: .top, spacing: 26) {
+                    LabBookCount(count: keys, words: keys == 1 ? String(localized: "marker tracked")
+                                                               : String(localized: "markers tracked"))
+                    LabBookCount(count: markers.count, words: markers.count == 1 ? String(localized: "reading")
+                                                                                 : String(localized: "readings"))
+                }
+                .padding(.horizontal, MovaMetrics.space1)
+            }
+            Button("Add a reading") { showingEditor = true }
+                .buttonStyle(SettingsButtonStyle())
+                .accessibilityLabel("Add a marker reading")
+            HStack(alignment: .top, spacing: MovaMetrics.space3) {
+                Image(systemName: "lock").font(NeoStyle.button).foregroundStyle(StrandPalette.textPrimary)
+                    .accessibilityHidden(true)
+                HealthWords(String(localized: "All stays on \(Platform.deviceNounPhrase). Nothing is sent anywhere.") + " "
+                            + settingsText("It's a notebook, not a lab. MOVA lines up the numbers you enter. It doesn't test, read, or judge them. Not medical advice."))
+            }
+            .padding(.horizontal, 10)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private var neoEmpty: some View {
+        HStack(alignment: .top, spacing: MovaMetrics.space3) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Keep your own numbers here").font(NeoStyle.cardTitle).foregroundStyle(StrandPalette.textPrimary)
+                HealthWords(healthText(String(localized: "Type in a blood-pressure reading or a cholesterol value from your last appointment. It stays on \(Platform.deviceNounPhrase), and over time you'll see how it lines up with your sleep, heart rate and recovery.")),
+                            font: NeoStyle.body)
+            }
+            NeoEmptyMark()
+        }
+        .neoBlock(.oxygen)
+    }
+
+    private func neoCategory(_ category: LabMarkerCategory) -> some View {
+        let keys = markerKeys(in: category), hue = LabBookLook.hue(category)
+        return VStack(alignment: .leading, spacing: MovaMetrics.space1) {
+            HealthEnds(alignment: .firstTextBaseline) {
+                Text(category.displayName).font(NeoStyle.sectionTitle).foregroundStyle(StrandPalette.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+            } trailing: {
+                Text(keys.count == 1 ? "1 marker" : "\(keys.count) markers").font(NeoStyle.label)
+                    .foregroundStyle(StrandPalette.textSecondary)
+            }
+            ForEach(keys, id: \.self) { key in
+                let series = readings(for: key), latest = series.last
+                Button { detailKey = key } label: {
+                    LabBookRow(name: displayName(for: key), when: latest.map { LabBookFormat.day($0.takenAt) } ?? "",
+                               values: series.compactMap(\.value),
+                               value: latest?.value.map { LabBookFormat.value($0, key: key) },
+                               unit: latest?.unit ?? "", words: latest?.valueText, hue: hue)
+                }
+                .buttonStyle(SettingsPressStyle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spokenRow(key, series))
+                .accessibilityAddTraits(.isButton)
+            }
+        }
+        .neoBlock(hue)
+    }
+
+    private func spokenRow(_ key: String, _ series: [LabMarkerRow]) -> String {
+        String(localized: "\(displayName(for: key)), latest \(latestLabel(series.last, key: key)), \(series.count) readings")
+    }
+
+    @ViewBuilder private var neoWordTiles: some View {
+        let found = orderedCategories.filter { Self.wordCategories.contains($0) }
+            .flatMap { category in markerKeys(in: category).map { (category: category, key: $0) } }
+        if !found.isEmpty {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: MovaMetrics.space3, alignment: .top)],
+                      spacing: MovaMetrics.space3) {
+                ForEach(found, id: \.key) { item in
+                    let series = readings(for: item.key)
+                    Button { detailKey = item.key } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.category.displayName).font(NeoStyle.caption)
+                                .foregroundStyle(StrandPalette.textSecondary)
+                            Text(displayName(for: item.key)).font(NeoStyle.name)
+                            Text(healthText(latestLabel(series.last, key: item.key))).font(NeoStyle.body)
+                            if let latest = series.last {
+                                Text(LabBookFormat.day(latest.takenAt)).font(NeoStyle.caption)
+                                    .foregroundStyle(StrandPalette.textSecondary)
+                            }
+                        }
+                        .foregroundStyle(StrandPalette.textPrimary)
+                        .multilineTextAlignment(.leading)
+                        .neoBlock(radius: NeoStyle.cardRadius, padding: 14)
+                    }
+                    .buttonStyle(LiquidPressStyle())
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(spokenRow(item.key, series))
+                    .accessibilityAddTraits(.isButton)
+                }
+            }
+        }
+    }
+
+    private var neoImport: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            HealthEnds(alignment: .center) {
+                Text("Import readings").font(NeoStyle.cardTitle).foregroundStyle(StrandPalette.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+            } trailing: {
+                Button { presentCsvImporter() } label: {
+                    HStack(spacing: MovaMetrics.space2) {
+                        if csvImporting { ProgressView() }
+                        Text(csvImporting ? "Importing…" : "Choose CSV")
+                    }
+                }
+                .buttonStyle(SettingsButtonStyle(tone: .grey, wide: false))
+                .disabled(csvImporting)
+                .accessibilityLabel("Choose a markers CSV file to import")
+            }
+            HealthWords(String(localized: "Bring in a markers CSV (date, marker, value, unit). Names that match the catalog fold onto your existing markers; anything else comes in as a custom marker. Rows that can't be read are skipped and counted, never guessed. Everything you import stays on \(Platform.deviceNounPhrase)."))
+            if let csvSummary {
+                HStack(spacing: 10) {
+                    NeoSpot(csvFailed ? "exclamationmark" : "checkmark", hue: csvFailed ? .effort : .charge, size: 32)
+                    HealthWords(LabBookLook.plain(csvSummary), font: NeoStyle.bodyStrong, color: StrandPalette.textPrimary)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .neoBlock()
+    }
+
+    private var neoDisclaimer: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space1) {
+            HealthWords(settingsText("Lab Book is a private notebook, not a medical service. MOVA stores and lines up the numbers you enter. It doesn't test, read, diagnose, or advise. Your records never leave \(Platform.deviceNounPhrase); there's no account or cloud, so it isn't \"HIPAA-covered.\" Always rely on your doctor or pharmacist to interpret results."))
+            Button { showingDisclaimer = true } label: { HealthGo(String(localized: "Read the full note")) }
+                .buttonStyle(SettingsPressStyle())
+                .accessibilityLabel("Read the full Lab Book note")
+        }
+        .neoBlock(.warm)
+    }
+    #endif
+
+    @ViewBuilder private var page: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoPage } else { classicPage }
+        #else
+        classicPage
+        #endif
+    }
+
+    private var classicPage: some View {
+        ScreenScaffold(
+            title: "Lab Book",
+            subtitle: "Your bloods, BP and body numbers. Kept private, on \(Platform.deviceNounPhrase).",
+            onRefresh: { await load() },
+            // PERF: the LazyVStack path builds off-screen category sections and their sparklines on demand.
+            lazy: true,
+            topBackground: liquidScaffoldSky()
+        ) {
+            VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
+                headerCard
+                importCard
+                if !loaded {
+                    ComingSoon(what: "Reading your logbook…", symbol: "books.vertical")
+                } else if markers.isEmpty {
+                    emptyState
+                } else {
+                    ForEach(orderedCategories, id: \.self) { category in
+                        categorySection(category)
+                    }
+                }
+                disclaimerNote
             }
         }
     }
@@ -611,6 +783,11 @@ private struct MarkerDetailView: View {
     @State private var pairs: [WindowedPair] = []
     @State private var correlation: Correlation?
     @State private var computing = false
+    #if os(iOS)
+    @AppStorage(UnitPrefs.systemKey) private var unitSystemRaw = UnitSystem.metric.rawValue
+    @AppStorage(UnitPrefs.temperatureKey) private var temperatureRaw = ""
+    @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
+    #endif
 
     private var displayName: String {
         MarkerCatalog.definition(for: markerKey)?.displayName ?? LabBookView.humanise(markerKey)
@@ -619,6 +796,216 @@ private struct MarkerDetailView: View {
     private var numericReadings: [LabMarkerRow] { readings.filter { $0.value != nil } }
 
     var body: some View {
+        page
+        #if os(iOS)
+        .presentationDragIndicator(.visible)
+        #else
+        // Fixed frame — a macOS sheet around a ScrollView needs a definite height or its rows
+        // collapse to the top and overlap (the "Add a reading" layout bug).
+        .frame(width: 520, height: 720)
+        #endif
+        .background(StrandPalette.surfaceBase)
+    }
+
+    #if os(iOS)
+    private var neoPage: some View {
+        ScreenScaffold(title: LocalizedStringKey(displayName), lazy: true, trailing: {
+            NeoIconButton(symbol: "xmark", label: "Close") { dismiss() }
+        }) {
+            LazyVStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                neoTrend
+                if !numericReadings.isEmpty { neoCompare }
+                neoHistory
+                SettingsNote(settingsText("These are your own numbers shown back to you. MOVA doesn't decide whether any value is normal, high or low."))
+            }
+        }
+    }
+
+    private var neoTrend: some View {
+        let rows = numericReadings, step = max(1, Int((Double(rows.count) / 5).rounded(.up)))
+        let bars = rows.enumerated().map { i, row in
+            // Counted back from the newest, so the latest date is always one of those named.
+            NeoBar((rows.count - 1 - i) % step == 0 ? LabBookLook.shortDay(row.day) : "", row.value,
+                     detail: LabBookFormat.dayFromKey(row.day))
+        }
+        return VStack(alignment: .leading, spacing: 10) {
+            HealthEnds {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Latest").font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary)
+                    if let latest = readings.last {
+                        if let value = latest.value {
+                            NeoNumber(LabBookFormat.value(value, key: markerKey), unit: latest.unit, font: NeoStyle.heroNumber)
+                        } else {
+                            Text(latest.valueText ?? "–").font(NeoStyle.tileNumber)
+                                .foregroundStyle(StrandPalette.textPrimary)
+                        }
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            } trailing: {
+                HealthTag(readings.count == 1 ? String(localized: "1 reading") : String(localized: "\(readings.count) readings"))
+            }
+            if bars.count > 1 {
+                NeoPillars(bars, hue: .oxygen, format: { LabBookFormat.value($0, key: markerKey) })
+            }
+            HealthWords(LabBookLook.plain(trendSentence), font: NeoStyle.body)
+            if let ref = latestReferenceText { HealthWords(String(localized: "From your report: \(ref)")) }
+        }
+        .neoBlock(.oxygen)
+    }
+
+    private var neoCompare: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            NeoSectionTitle("Compare with a signal")
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                HealthEnds(alignment: .center) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Next to").font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
+                        Text(signal?.title ?? String(localized: "No signal yet")).font(NeoStyle.cardTitle)
+                            .foregroundStyle(StrandPalette.textPrimary)
+                    }
+                    .accessibilityElement(children: .combine)
+                } trailing: {
+                    HStack(spacing: MovaMetrics.space2) {
+                        neoSignalMenu
+                        if signal != nil {
+                            Button { signal = nil } label: {
+                                Image(systemName: "xmark").font(NeoStyle.button)
+                                    .foregroundStyle(StrandPalette.textPrimary)
+                                    .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
+                                    .background(NeoStyle.track, in: Circle())
+                                    .contentShape(Circle())
+                            }
+                            .buttonStyle(SettingsPressStyle())
+                            .accessibilityLabel("Clear")
+                        }
+                    }
+                }
+                LabBookPills(label: "Trailing window", options: LabWindow.allCases.map { ($0, $0.phrase) }, selection: $window)
+                if signal == nil {
+                    HealthWords(settingsText("Pick a wearable signal (resting HR, HRV, sleep, Charge, weight…) to line it up against this marker. MOVA averages the signal over the \(window.phrase) before each reading."),
+                                font: NeoStyle.body)
+                } else {
+                    neoResult
+                }
+            }
+            .neoBlock()
+        }
+        .task(id: "\(signal?.id ?? "")|\(window.rawValue)|\(repo.refreshSeq)") { await recompute() }
+    }
+
+    private var neoSignalMenu: some View {
+        Menu {
+            ForEach(LabBookSignals.options) { metric in
+                Button { signal = metric } label: {
+                    Label(metric.title, systemImage: signal?.id == metric.id ? "checkmark" : metric.icon)
+                }
+            }
+        } label: {
+            Text(signal == nil ? "Choose" : "Change").font(NeoStyle.button)
+                .foregroundStyle(StrandPalette.surfaceRaised)
+                .padding(.horizontal, MovaMetrics.space4)
+                .frame(minHeight: NeoStyle.minHitTarget)
+                .background(StrandPalette.textPrimary, in: Capsule())
+                .contentShape(Capsule())
+        }
+        .accessibilityLabel("Choose a wearable signal to compare")
+    }
+
+    @ViewBuilder private var neoResult: some View {
+        let n = pairs.count
+        if computing {
+            HealthWords(String(localized: "Lining them up…"), font: NeoStyle.body)
+        } else {
+            if n > 0 { neoPairs }
+            if n == 0 {
+                HealthWords(String(localized: "No overlap yet between this marker and \(signal?.title.lowercased() ?? String(localized: "that signal")). Log a few more readings (and keep wearing your strap)."),
+                            font: NeoStyle.body)
+            } else if n < LabBookSignals.floor {
+                HealthWords(n == 1
+                    ? settingsText("1 reading lines up so far, not enough to read a trend yet (MOVA waits for \(LabBookSignals.floor)).")
+                    : settingsText("\(n) readings line up so far, not enough to read a trend yet (MOVA waits for \(LabBookSignals.floor))."),
+                            font: NeoStyle.body)
+            } else if let c = correlation {
+                VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+                    HealthEnds(alignment: .center) {
+                        Text(LabBookSignals.insightSentence(markerName: displayName, signalName: signal?.title ?? "the signal", r: c.r))
+                            .font(NeoStyle.cardTitle)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } trailing: {
+                        VStack(alignment: .trailing, spacing: 0) {
+                            Text(LabBookSignals.signedR(c.r)).font(NeoStyle.tileNumber).monospacedDigit().fixedSize()
+                            Text("r value").font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
+                        }
+                    }
+                    HealthWords(LabBookLook.plain(String(localized: "\(n) readings used · \(LabBookSignals.strengthWord(c.r)) \(LabBookSignals.directionWord(c.r)) association. This is your own data sitting side by side. It's not a medical finding, and it shows association, not cause."))
+                        .replacingOccurrences(of: "  ", with: " "))
+                }
+                .foregroundStyle(StrandPalette.textPrimary)
+                .accessibilityElement(children: .combine)
+            } else {
+                HealthWords(String(localized: "\(n) readings line up, but there isn't enough variation to compute a relationship."),
+                            font: NeoStyle.body)
+            }
+        }
+    }
+
+    @ViewBuilder private var neoPairs: some View {
+        let shown = Array(pairs.suffix(5)), name = signal?.title ?? ""
+        LabBookPairs(pairs: shown, marker: { LabBookFormat.value($0, key: markerKey) }, signal: signalNumber)
+        NeoKey([.init(displayName, NeoHue.oxygen.solid),
+                  .init(String(localized: "\(name), \(window.phrase) before"), NeoHue.heart.mid)])
+        if pairs.count > shown.count {
+            HealthWords(String(localized: "The bars show your latest \(shown.count). The comparison uses all \(pairs.count)."))
+        }
+    }
+
+    /// The signal in the wearer's own units, without the unit so it fits on its bar.
+    private func signalNumber(_ value: Double) -> String {
+        guard let signal else { return "" }
+        let system = UnitSystem(rawValue: unitSystemRaw) ?? .metric
+        let temperature = UnitPrefs.resolveTemperature(system: system, override: temperatureRaw)
+        let text = signal.format(value, system: system, temperature: temperature,
+                                 effortScale: UnitPrefs.resolveEffortScale(effortScaleRaw))
+        return text.split(separator: " ").first.map(String.init) ?? text
+    }
+
+    private var neoHistory: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("History").font(NeoStyle.cardTitle).foregroundStyle(StrandPalette.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(readings.reversed(), id: \.id) { row in
+                HStack(spacing: MovaMetrics.space3) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        if let value = row.value {
+                            NeoNumber(LabBookFormat.value(value, key: markerKey), unit: row.unit, font: NeoStyle.rowNumber)
+                        } else {
+                            Text(row.valueText ?? "–").font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary)
+                        }
+                        HealthWords([LabBookFormat.dayFromKey(row.day), row.note ?? ""].filter { !$0.isEmpty }.joined(separator: ". "))
+                    }
+                    .accessibilityElement(children: .combine)
+                    Button { Task { await onDelete(row.id) } } label: { HealthBin() }
+                        .buttonStyle(SettingsPressStyle())
+                        .accessibilityLabel("Delete this reading")
+                }
+                .padding(.vertical, MovaMetrics.space2)
+                if row.id != readings.first?.id { Rectangle().fill(NeoStyle.track).frame(height: 1) }
+            }
+        }
+        .neoBlock()
+    }
+    #endif
+
+    @ViewBuilder private var page: some View {
+        #if os(iOS)
+        if NeoDesign.enabled { neoPage } else { classicPage }
+        #else
+        classicPage
+        #endif
+    }
+
+    private var classicPage: some View {
         ScreenScaffold(title: LocalizedStringKey(displayName),
                        // Whole-phrase variants per count (never a stitched plural).
                        subtitle: readings.count == 1 ? "1 reading · your own entries"
@@ -638,14 +1025,6 @@ private struct MarkerDetailView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        #if os(iOS)
-        .presentationDragIndicator(.visible)
-        #else
-        // Fixed frame — a macOS sheet around a ScrollView needs a definite height or its rows
-        // collapse to the top and overlap (the "Add a reading" layout bug).
-        .frame(width: 520, height: 720)
-        #endif
-        .background(StrandPalette.surfaceBase)
     }
 
     // MARK: - Trend (descriptive arithmetic, never interpretation)
@@ -1007,7 +1386,19 @@ enum LabBookSignals {
 private struct LabBookDisclaimerView: View {
     @Environment(\.dismiss) private var dismiss
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        #if os(iOS)
+        if NeoDesign.enabled {
+            neo.presentationDragIndicator(.visible)
+        } else {
+            classicBody
+        }
+        #else
+        classicBody
+        #endif
+    }
+
+    private var classicBody: some View {
         ScreenScaffold(title: "About Lab Book", subtitle: "A private notebook, not a medical service.") {
             VStack(alignment: .leading, spacing: MovaMetrics.gap) {
                 bullet(String(localized: "MOVA stores and lines up the numbers you enter yourself. It does not test you, read your results, give medical advice, or diagnose anything."))
@@ -1020,13 +1411,37 @@ private struct LabBookDisclaimerView: View {
                     .padding(.top, 4)
             }
         }
-        #if os(iOS)
-        .presentationDragIndicator(.visible)
-        #else
+        #if os(macOS)
         .frame(width: 480, height: 560)
         #endif
         .background(StrandPalette.surfaceBase)
     }
+
+    #if os(iOS)
+    private var neo: some View {
+        let points = [
+            String(localized: "MOVA stores and lines up the numbers you enter yourself. It does not test you, read your results, give medical advice, or diagnose anything."),
+            String(localized: "Anything you see here (including any side-by-side trend) is your own information shown back to you. It's an association, never a cause, and never a medical finding."),
+            String(localized: "MOVA never decides whether a value is \"normal,\" \"high,\" or \"low.\" Any reference range shown is exactly what you typed from your own report."),
+            String(localized: "Your records never leave \(Platform.deviceNounPhrase). There's no account, no cloud, no MOVA server. Because MOVA is an independent app you run yourself (not a healthcare provider), it isn't \"HIPAA-covered,\" and that protection doesn't apply here; the safety comes from the data being local-only and yours."),
+            String(localized: "Always rely on your doctor, pharmacist, or a qualified professional to interpret results and make decisions. If a number worries you, talk to them, not to an app.")
+        ]
+        let hues: [NeoHue] = [.warm, .rest, .oxygen, .charge, .heart]
+        return ScreenScaffold(title: "About Lab Book", subtitle: "A private notebook, not a medical service.") {
+            VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+                ForEach(Array(points.enumerated()), id: \.offset) { i, text in
+                    HStack(alignment: .firstTextBaseline, spacing: MovaMetrics.space4) {
+                        Text("\(i + 1)").font(NeoStyle.blockNumber).accessibilityHidden(true)
+                        HealthWords(text.neoNamed, font: NeoStyle.body)
+                    }
+                    .foregroundStyle(StrandPalette.textPrimary)
+                    .neoBlock(hues[i], radius: NeoStyle.readingRadius)
+                }
+                Button("Got it") { dismiss() }.buttonStyle(SettingsButtonStyle()).padding(.top, MovaMetrics.space1)
+            }
+        }
+    }
+    #endif
 
     private func bullet(_ text: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
