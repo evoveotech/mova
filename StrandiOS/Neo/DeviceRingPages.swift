@@ -15,7 +15,7 @@ struct DeviceRingGate: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MovaMetrics.space4) {
             VStack(alignment: .leading, spacing: MovaMetrics.space1) {
-                Text("Beta. Read this first.").font(NeoStyle.cardTitle).accessibilityAddTraits(.isHeader)
+                Text("Read this first.").font(NeoStyle.cardTitle).accessibilityAddTraits(.isHeader)
                 Text(settingsText("Local Oura support is new and we cannot test every ring here. It may not connect on your ring, and it can change between updates. MOVA never makes up a number. If something does not work, it will tell you plainly."))
                     .font(NeoStyle.body)
             }
@@ -129,7 +129,7 @@ struct DeviceRingConfirm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MovaMetrics.space3) {
             DataHead(symbol: "circle.circle", hue: .rest, title: ring) {
-                DataTag(String(localized: "Beta"), fill: NeoHue.warm.mid)
+                DataTag(String(localized: "Limited"), fill: NeoHue.warm.mid)
             }
             CustomiseFlow(spacing: 6) {
                 ForEach(reads.filter { $0.mark != "-" }, id: \.label) { read in
@@ -143,7 +143,7 @@ struct DeviceRingConfirm: View {
             .foregroundStyle(StrandPalette.textPrimary)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .combine)
-            SettingsBody(String(localized: "Beta. * is an on-device estimate. Skin temp is a trend versus your own baseline, steps are a raw motion count, and HRV needs you to be still. No Oura Readiness or SpO2 percentage comes off the ring (import an Oura file for those)."))
+            SettingsBody(String(localized: "* is an on-device estimate. Skin temp is a trend versus your own baseline, steps are a raw motion count, and HRV needs you to be still. No Oura Readiness or SpO2 percentage comes off the ring (import an Oura file for those)."))
         }
         .neoBlock(.rest)
         VStack(alignment: .leading, spacing: MovaMetrics.space4) {

@@ -110,7 +110,7 @@ private struct DeviceStateTags: View {
         let word = String(localized: String.LocalizationValue(state.label))
         HStack(spacing: MovaMetrics.space1) {
             if card.device.sourceKind == .oura {
-                DataTag(String(localized: "Beta"), fill: NeoHue.warm.mid)
+                DataTag(String(localized: "Limited"), fill: NeoHue.warm.mid)
             }
             switch state.tone {
             case .warning, .critical: DataTag(word, fill: NeoHue.warm.mid)
