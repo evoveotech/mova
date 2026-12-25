@@ -284,6 +284,9 @@ class SyncHttpClient(
             auth.accessToken = it.accessToken
             auth.refreshToken = it.refreshToken
             auth.emailVerified = it.emailVerified
+            // `isConfigured` needs a resolvable URL beside the tokens — persist the
+            // endpoint that produced them ("saved for real on sign-in").
+            auth.serverUrl = config.serverUrl
             it.email?.let { e -> auth.userEmail = e }
             it.userId?.let { id -> auth.userId = id }
             it.displayName?.let { n -> auth.displayName = n }
