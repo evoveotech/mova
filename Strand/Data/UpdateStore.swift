@@ -135,9 +135,8 @@ final class UpdateStore: ObservableObject {
     }
 
     private static func isInformational(_ kind: UpdateItem.Kind) -> Bool {
-        // `.newVersion` is informational: it dedupes and is evictable like the others. It cannot spam on
-        // its own (UpdateAvailability posts once per version), but a user who ignores several releases
-        // should not have them crowd out the actionable rows.
+        // `.newVersion` is informational: it dedupes and is evictable like the others. The kind survives
+        // for stored-inbox decode compatibility after the release-check feature was removed.
         kind == .reading || kind == .whatsNew || kind == .newVersion
     }
 
