@@ -23,15 +23,10 @@ set -u
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 
-# Under `git push`, git exports GIT_* (GIT_DIR, GIT_INDEX_FILE, GIT_WORK_TREE,
-# object/quarantine paths) into the hook environment — and this script is that
-# hook's child. Any leg or test that shells out to `git` in a SCRATCH dir
-# (e.g. the parity-governance fixtures' `git init`/`git commit` in temp dirs)
-# would then silently operate on THIS repository: init marked .git bare, and
-# "base"/"candidate"/"upstream" fixture commits landed on main twice. Scrub
-# every GIT_* var so the only repo git ever sees is the one cwd resolves.
-for _v in $(env | sed -n 's/^\(GIT_[A-Z_]*\)=.*/\1/p'); do unset "$_v"; done
-unset _v
+# Hooks export repository selectors that override a fixture's working directory.
+# Clear Git's repository-local environment, but preserve transport and prompt settings.
+repo_vars=$(git rev-parse --local-env-vars) || exit 1
+for var in $repo_vars; do unset "$var"; done
 
 # ---------- args ----------
 MODE=changed

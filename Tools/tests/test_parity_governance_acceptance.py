@@ -17,12 +17,6 @@ TOOLS = Path(__file__).resolve().parents[1]
 REPOSITORY = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
 
-# Fixture `git` calls must never inherit a parent's GIT_* env: git exports
-# GIT_DIR & friends into hook environments, and under `git push` (check.sh runs
-# from .githooks/pre-push) they redirected these temp-repo commands at the real
-# repository — fixture "base" commits landed on main and .git was marked bare.
-GIT_SUBPROCESS_ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-
 import issue_ref  # noqa: E402
 import parity_ledger  # noqa: E402
 import parity_ratchet  # noqa: E402
@@ -297,11 +291,18 @@ class RepositoryBaselineTests(unittest.TestCase):
 
 class GovernanceRatchetTests(unittest.TestCase):
     def setUp(self) -> None:
+        # Isolate nested Git reads in parity_ratchet as well as fixture writes.
+        env = mock.patch.dict(os.environ)
+        env.start()
+        self.addCleanup(env.stop)
+        for key in list(os.environ):
+            if key.startswith("GIT_"):
+                del os.environ[key]
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
-        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True, env=GIT_SUBPROCESS_ENV)
-        subprocess.run(["git", "config", "user.email", "tests@example.invalid"], cwd=self.root, check=True, env=GIT_SUBPROCESS_ENV)
-        subprocess.run(["git", "config", "user.name", "Tests"], cwd=self.root, check=True, env=GIT_SUBPROCESS_ENV)
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        subprocess.run(["git", "config", "user.email", "tests@example.invalid"], cwd=self.root, check=True)
+        subprocess.run(["git", "config", "user.name", "Tests"], cwd=self.root, check=True)
 
     def tearDown(self) -> None:
         self.temp.cleanup()
@@ -312,9 +313,9 @@ class GovernanceRatchetTests(unittest.TestCase):
         path.write_text(json.dumps(value), encoding="utf-8")
 
     def commit(self) -> str:
-        subprocess.run(["git", "add", "."], cwd=self.root, check=True, env=GIT_SUBPROCESS_ENV)
-        subprocess.run(["git", "commit", "-qm", "base"], cwd=self.root, check=True, env=GIT_SUBPROCESS_ENV)
-        return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.root, text=True, env=GIT_SUBPROCESS_ENV).strip()
+        subprocess.run(["git", "add", "."], cwd=self.root, check=True)
+        subprocess.run(["git", "commit", "-qm", "base"], cwd=self.root, check=True)
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.root, text=True).strip()
 
     def experimental_registry(self, identity: str, issue: str = "evoveotech/mova#78") -> dict:
         return {"schema_version": 1, "dispositions": [{
@@ -844,15 +845,15 @@ class GovernanceRatchetTests(unittest.TestCase):
         marker = self.root / "marker"
         marker.write_text("common\n", encoding="utf-8")
         common = self.commit()
-        subprocess.run(["git", "checkout", "-qb", "candidate"], cwd=self.root, check=True, env=GIT_SUBPROCESS_ENV)
+        subprocess.run(["git", "checkout", "-qb", "candidate"], cwd=self.root, check=True)
         marker.write_text("candidate\n", encoding="utf-8")
-        subprocess.run(["git", "commit", "-qam", "candidate"], cwd=self.root, check=True, env=GIT_SUBPROCESS_ENV)
-        subprocess.run(["git", "checkout", "-qb", "upstream", common], cwd=self.root, check=True, env=GIT_SUBPROCESS_ENV)
+        subprocess.run(["git", "commit", "-qam", "candidate"], cwd=self.root, check=True)
+        subprocess.run(["git", "checkout", "-qb", "upstream", common], cwd=self.root, check=True)
         marker.write_text("upstream\n", encoding="utf-8")
-        subprocess.run(["git", "commit", "-qam", "upstream"], cwd=self.root, check=True, env=GIT_SUBPROCESS_ENV)
-        upstream = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.root, text=True, env=GIT_SUBPROCESS_ENV).strip()
-        subprocess.run(["git", "update-ref", "refs/remotes/origin/main", upstream], cwd=self.root, check=True, env=GIT_SUBPROCESS_ENV)
-        subprocess.run(["git", "checkout", "-q", "candidate"], cwd=self.root, check=True, env=GIT_SUBPROCESS_ENV)
+        subprocess.run(["git", "commit", "-qam", "upstream"], cwd=self.root, check=True)
+        upstream = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.root, text=True).strip()
+        subprocess.run(["git", "update-ref", "refs/remotes/origin/main", upstream], cwd=self.root, check=True)
+        subprocess.run(["git", "checkout", "-q", "candidate"], cwd=self.root, check=True)
 
         self.assertEqual(upstream, parity_ratchet.resolve_base(self.root, None))
 
