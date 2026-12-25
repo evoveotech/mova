@@ -279,7 +279,7 @@ struct HydrationAmount: View {
         Button { change(by: amount) } label: {
             Image(systemName: symbol).font(.system(size: 20, weight: .semibold))
                 .frame(width: 56, height: 56)
-                .background(StrandPalette.surfaceRaised, in: Circle())
+                .movaGlassIconDisc { Circle().fill(StrandPalette.surfaceRaised) }
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

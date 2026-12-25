@@ -151,6 +151,7 @@ enum NeoText {
     }
 
     static func chargeNote(_ charge: LiquidTodayView.ChargeDisplay) -> String {
+        if let caption = charge.carriedCaption { return caption }
         guard case .scored(let pct) = charge else { return charge.stateLabel }
         return pct < 34 ? String(localized: "Low") : pct < 67 ? String(localized: "Medium") : String(localized: "High")
     }
@@ -186,7 +187,7 @@ struct NeoIconButton: View {
             Image(systemName: symbol).font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(StrandPalette.textPrimary)
                 .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
-                .background(StrandPalette.surfaceRaised, in: Circle())
+                .movaGlassIconDisc { Circle().fill(StrandPalette.surfaceRaised) }
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

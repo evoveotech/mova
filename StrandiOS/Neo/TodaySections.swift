@@ -139,9 +139,9 @@ struct TodayHeader<Battery: View>: View {
                 Button(action: onProfile) {
                     ProfileAvatarView(imageData: avatar, size: NeoStyle.minHitTarget)
                         .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
-                        .background(StrandPalette.surfaceRaised, in: Circle())
                         .contentShape(Circle())
                 }
+                .nativeLiquidGlassCircleFinish()
                 .buttonStyle(.plain)
                 .accessibilityLabel("Profile and settings")
                 NeoIconButton(symbol: "plus", label: "Quick actions", action: onAdd)

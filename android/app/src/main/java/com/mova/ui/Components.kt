@@ -214,16 +214,7 @@ fun DataPendingNote(
     modifier: Modifier = Modifier,
     onDismiss: (() -> Unit)? = null,
 ) {
-    // mova keeps the dismiss affordance: when set, the shared × overlays the card's top-right corner —
-    // the same place Today's dismissible cards put it (upstream's private TodayCardDismissButton idiom).
-    if (onDismiss == null) {
-        DesignStateMessage(DesignMessageKind.Partial, title, body = body, modifier = modifier)
-    } else {
-        Box(modifier) {
-            DesignStateMessage(DesignMessageKind.Partial, title, body = body)
-            CardDismissButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd))
-        }
-    }
+    DesignStateMessage(DesignMessageKind.Partial, title, body = body, modifier = modifier, onDismiss = onDismiss)
 }
 
 // MARK: - SyncingHistoryNote — pulsing "history sync in progress" line (#77)
@@ -335,6 +326,7 @@ fun DesignStateMessage(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    onDismiss: (() -> Unit)? = null,
 ) {
     require((actionLabel == null) == (onAction == null)) {
         "actionLabel and onAction must be supplied together"
@@ -358,7 +350,9 @@ fun DesignStateMessage(
                         .clip(CircleShape)
                         .background(kind.color),
                 )
-                Text(title, style = MovaType.headline, color = Palette.textPrimary)
+                Text(title, style = MovaType.headline, color = Palette.textPrimary,
+                    modifier = if (onDismiss != null) Modifier.weight(1f) else Modifier)
+                if (onDismiss != null) CardDismissButton(onClick = onDismiss)
             }
             if (!body.isNullOrBlank()) {
                 Text(body, style = MovaType.body, color = Palette.textSecondary)

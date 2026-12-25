@@ -16,6 +16,7 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
 | [008 Avatar sync](../specs/008-avatar-sync.md) | — | DRAFT | — | — | — | Spec review; server migration + upload path design |
 | [009 Per-strap calibration sync](../specs/009-per-strap-calibration-sync.md) | — | DRAFT | — | — | — | Spec review; blocked on strap-identity design |
 | [010 E2E encryption](../specs/010-e2e-encryption.md) | — | DRAFT | — | — | — | Spec review; key-management UX is the open question |
+| [021 Today visual parity](../specs/021-today-visual-parity.md) | `devin/021-today-visual-parity` | IMPLEMENTING | `Tools/check.sh --quick` green; `assembleFullDebug` + `testFullDebugUnitTest` green; `xcodebuild` MOVAiOS + Strand builds green; targeted StrandTests pass; widget rings shrink-to-column | Not exercised on device (UI states verified at source level only) | Pending | Device walkthrough of AC-01..AC-08 both designs; commit + PR |
 
 ## Log
 

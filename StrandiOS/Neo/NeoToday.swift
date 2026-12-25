@@ -194,11 +194,18 @@ struct ScoreTile: View {
     let note: String
     let hue: NeoHue
     let metric: String
+    let pendingIcon: String
+    var nights: Int? = nil
+    var carried = false
     let onGuide: () -> Void
 
     var body: some View {
         NavigationLink(value: TabRoute.metric(metric)) {
-            NeoScoreTile(title, value: value, note: note, hue: hue)
+            NeoScoreTile(title, value: value, note: note, hue: hue, pendingIcon: pendingIcon,
+                         progress: nights.map { ($0, Baselines.minNightsSeed) }, carried: carried,
+                         pendingSpoken: nights.map {
+                             String(localized: "Learning your baseline, \($0) of \(Baselines.minNightsSeed) nights.")
+                         })
         }
         .buttonStyle(LiquidPressStyle())
         .overlay(alignment: .topTrailing) {
