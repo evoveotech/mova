@@ -53,6 +53,23 @@ class ProfileStoreAgeMigrationTest {
         assertEquals("1990-05-12", profile.dateOfBirthIso)
         assertEquals("1990-05-12", prefs.getString("date_of_birth_iso", null))
         assertTrue("legacy millis key must be dropped after migration", !prefs.contains("date_of_birth"))
+        assertEquals("the user-visible derived age must not change across the migration",
+            ProfileStore.yearsFromDob(millis), profile.age)
+    }
+
+    @Test
+    fun migrationAndReadsStampNoPhantomEdit() {
+        // Seamless-upgrade guarantee (spec 022): lazily re-writing the DOB as ISO must not stamp
+        // fieldTimestamps — a phantom "local edit" could otherwise win the next merge and
+        // overwrite a newer remote DOB.
+        val prefs = FakeSharedPreferences()
+        prefs.edit().putLong("date_of_birth", ProfileStore.isoDayToMillis("1990-05-12")).apply()
+        val profile = ProfileStore(prefs)
+        profile.dateOfBirthIso   // trigger the lazy migration
+        profile.age              // derived read
+        profile.dateOfBirthDay   // adapter read
+        assertNull("migration must not stamp a local edit",
+            prefs.getString("profile.fieldTimestamps", null))
     }
 
     @Test

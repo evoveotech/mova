@@ -33,10 +33,51 @@ final class ProfileStoreDobMigrationTests: XCTestCase {
                 from: DateComponents(year: 1990, month: 5, day: 12))!
             defaults.set(picked, forKey: "profile.dateOfBirth")
 
-            _ = ProfileStore()
+            let store = ProfileStore()
 
             XCTAssertEqual(defaults.string(forKey: "profile.dateOfBirth"), "1990-05-12",
                            "The legacy Date must be rewritten as the civil ISO string")
+            // Seamless-upgrade guarantee: the picker's day and the derived age are exactly what
+            // the pre-#022 build would have shown.
+            XCTAssertEqual(Calendar.current.dateComponents(
+                [.year, .month, .day], from: store.dateOfBirth),
+                DateComponents(year: 1990, month: 5, day: 12),
+                "The picker must keep showing the day the user originally picked")
+        }
+    }
+
+    func testMigrationStampsNoPhantomFieldEdit() throws {
+        try withProfileDefaults {
+            let defaults = UserDefaults.standard
+            defaults.set(Calendar.current.date(
+                from: DateComponents(year: 1990, month: 5, day: 12))!,
+                forKey: "profile.dateOfBirth")
+
+            let store = ProfileStore()
+
+            XCTAssertNil(store.fieldTimestamps["dateOfBirth"],
+                         "Rewriting the stored form is not a user edit — a phantom timestamp "
+                         + "could win the next merge and overwrite a newer remote DOB")
+            XCTAssertNil(defaults.data(forKey: "profile.fieldTimestamps"),
+                         "Migration must not persist field timestamps at all")
+        }
+    }
+
+    func testMigrationLeavesExistingFieldTimestampsUntouched() throws {
+        try withProfileDefaults {
+            let defaults = UserDefaults.standard
+            defaults.set(Calendar.current.date(
+                from: DateComponents(year: 1990, month: 5, day: 12))!,
+                forKey: "profile.dateOfBirth")
+            let stamps = try JSONSerialization.data(withJSONObject: ["weightKg": 1234.0])
+            defaults.set(stamps, forKey: "profile.fieldTimestamps")
+
+            let store = ProfileStore()
+
+            XCTAssertEqual(store.fieldTimestamps["weightKg"], 1234.0)
+            XCTAssertNil(store.fieldTimestamps["dateOfBirth"])
+            XCTAssertEqual(defaults.data(forKey: "profile.fieldTimestamps"), stamps,
+                           "Pre-existing edit stamps must reach the next merge byte-for-byte")
         }
     }
 
