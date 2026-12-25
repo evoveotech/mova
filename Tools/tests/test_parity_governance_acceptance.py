@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -290,6 +291,13 @@ class RepositoryBaselineTests(unittest.TestCase):
 
 class GovernanceRatchetTests(unittest.TestCase):
     def setUp(self) -> None:
+        # Isolate nested Git reads in parity_ratchet as well as fixture writes.
+        env = mock.patch.dict(os.environ)
+        env.start()
+        self.addCleanup(env.stop)
+        for key in list(os.environ):
+            if key.startswith("GIT_"):
+                del os.environ[key]
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)

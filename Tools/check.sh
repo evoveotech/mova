@@ -23,6 +23,11 @@ set -u
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 
+# Hooks export repository selectors that override a fixture's working directory.
+# Clear Git's repository-local environment, but preserve transport and prompt settings.
+repo_vars=$(git rev-parse --local-env-vars) || exit 1
+for var in $repo_vars; do unset "$var"; done
+
 # ---------- args ----------
 MODE=changed
 SKIPS=""
