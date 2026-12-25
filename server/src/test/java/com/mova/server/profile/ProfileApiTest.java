@@ -392,6 +392,51 @@ class ProfileApiTest extends BaseIntegrationTest {
         }
     }
 
+    // == Concurrent merges serialize per account ==
+
+    @Test
+    void put_waitsOnAccountRowLock_soConcurrentMergesNeverDropFields() throws Exception {
+        String email = uniqueEmail("prof-race@mova.app");
+        String token = registerAndGetToken(email);
+        UUID userId = userIdFor(email);
+
+        // Seed the profile row first: with a row present the PUT's upsert is a
+        // pure UPDATE (no FK FOR KEY SHARE on user_account), so the ONLY thing
+        // serializing two concurrent merges is ProfileService.put's own lock.
+        // (A first-insert PUT would block on the FK check regardless.)
+        assertEquals(200, putProfile(token,
+                Map.of("fields", Map.of("sex", "female"))).getResponse().getStatus());
+
+        // Hold the same user_account row lock ProfileService.put takes before
+        // read-merge-upsert: a concurrent PUT must BLOCK on it, not read a
+        // pre-merge snapshot and clobber the other writer's field on commit.
+        try (Connection conn = DriverManager.getConnection(JDBC_URL, JDBC_USER, JDBC_PASSWORD)) {
+            conn.setAutoCommit(false);
+            conn.createStatement().execute(
+                    "SELECT 1 FROM user_account WHERE id = '" + userId + "' FOR UPDATE");
+
+            var done = new java.util.concurrent.CountDownLatch(1);
+            var worker = new Thread(() -> {
+                try {
+                    putProfile(token, Map.of("fields", Map.of("weightKg", 80.0)));
+                } catch (Exception ignored) {
+                }
+                done.countDown();
+            });
+            worker.start();
+
+            assertFalse(done.await(2, java.util.concurrent.TimeUnit.SECONDS),
+                    "PUT returned while the account row lock was held — merge not serialized");
+            conn.commit();
+            worker.join(15_000);
+            assertEquals(0L, done.getCount(), "PUT did not finish after the lock was released");
+        }
+
+        mvc.perform(get("/api/v1/profile").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fields.weightKg").value(80.0));
+    }
+
     // == GDPR export coverage ==
 
     @Test
