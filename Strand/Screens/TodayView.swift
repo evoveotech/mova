@@ -3457,7 +3457,7 @@ struct TodayView: View {
                      format: { effortScale == .whoop ? String(format: "%.1f", locale: AppLanguage.activeLocale, $0) : "\(Int($0.rounded()))" },
                      color: StrandPalette.effortColor, diameter: diameter, lineWidth: diameter * 0.10)
         } else {
-            pendingScoreSlot(diameter: diameter, icon: "bolt.fill", tint: StrandPalette.effortColor,
+            Self.pendingScoreSlot(diameter: diameter, icon: "bolt.fill", tint: StrandPalette.effortColor,
                              state: "No data")
         }
     }
@@ -3486,10 +3486,10 @@ struct TodayView: View {
             // reading as broken. When a Charge IS present for the day but Rest is absent, say WHY honestly
             // instead. We do NOT fabricate a Rest number , an aggregate genuinely has no scored night. A day
             // with no Charge either (truly empty) still falls through to "No data". Mirrors Android.
-            pendingScoreSlot(diameter: diameter, icon: "moon.stars.fill", tint: StrandPalette.restColor,
+            Self.pendingScoreSlot(diameter: diameter, icon: "moon.stars.fill", tint: StrandPalette.restColor,
                              state: "Calibrating", caption: "needs a tracked night")
         } else {
-            pendingScoreSlot(diameter: diameter, icon: "moon.stars.fill", tint: StrandPalette.restColor,
+            Self.pendingScoreSlot(diameter: diameter, icon: "moon.stars.fill", tint: StrandPalette.restColor,
                              state: "No data")
         }
     }
@@ -3500,7 +3500,7 @@ struct TodayView: View {
     /// when a score lands or drops out. The glyph is the domain's Key-Metric icon at a soft tint, the same
     /// identity the tile grid uses.
     @ViewBuilder
-    private func pendingScoreSlot(diameter: CGFloat, icon: String, tint: Color,
+    static func pendingScoreSlot(diameter: CGFloat, icon: String, tint: Color,
                                   state: LocalizedStringKey, caption: LocalizedStringKey? = nil,
                                   nightsBanked: Int? = nil) -> some View {
         VStack(spacing: 7) {
@@ -3520,7 +3520,7 @@ struct TodayView: View {
                 Text(state)
                     .font(StrandFont.footnote.weight(.semibold))
                     .foregroundStyle(StrandPalette.textSecondary)
-                    .lineLimit(1).minimumScaleFactor(0.7).fixedSize()
+                    .lineLimit(1).minimumScaleFactor(0.7)
                 if let n = nightsBanked {
                     // A tick per required night — the banked ones tinted — so calibration progress reads
                     // as something FILLING rather than as another empty circle.
@@ -3531,11 +3531,14 @@ struct TodayView: View {
                                 .frame(width: 9, height: 3.5)
                         }
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("Learning your baseline, \(n) of \(Baselines.minNightsSeed) nights."))
                 } else if let caption {
                     Text(caption)
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textTertiary)
-                        .lineLimit(1).minimumScaleFactor(0.6).fixedSize()
+                        .lineLimit(2).minimumScaleFactor(0.7)
+                        .multilineTextAlignment(.center)
                 }
             }
         }
@@ -3547,10 +3550,10 @@ struct TodayView: View {
     @ViewBuilder
     private func chargePendingSlot(diameter: CGFloat) -> some View {
         if let n = recoveryCalibration {
-            pendingScoreSlot(diameter: diameter, icon: "heart.fill", tint: StrandPalette.chargeColor,
+            Self.pendingScoreSlot(diameter: diameter, icon: "heart.fill", tint: StrandPalette.chargeColor,
                              state: "Calibrating", nightsBanked: n)
         } else {
-            pendingScoreSlot(diameter: diameter, icon: "heart.fill", tint: StrandPalette.chargeColor,
+            Self.pendingScoreSlot(diameter: diameter, icon: "heart.fill", tint: StrandPalette.chargeColor,
                              state: "No data")
         }
     }

@@ -223,18 +223,58 @@ public struct NeoScoreTile: View {
     let note: String
     let hue: NeoHue
 
-    public init(_ title: LocalizedStringKey, value: String?, note: String, hue: NeoHue) {
+    let pendingIcon: String?
+    let progress: (completed: Int, total: Int)?
+    let carried: Bool
+    /// Spoken in place of the pending icon/ticks (which are decorative); nil leaves the visible text as is.
+    let pendingSpoken: String?
+
+    public init(_ title: LocalizedStringKey, value: String?, note: String, hue: NeoHue,
+                pendingIcon: String? = nil, progress: (completed: Int, total: Int)? = nil,
+                carried: Bool = false, pendingSpoken: String? = nil) {
         self.title = title
         self.value = value
         self.note = note
         self.hue = hue
+        self.pendingIcon = pendingIcon
+        self.progress = progress
+        self.carried = carried
+        self.pendingSpoken = pendingSpoken
     }
 
     public var body: some View {
+        if let pendingSpoken {
+            tile.accessibilityValue(pendingSpoken)
+        } else {
+            tile
+        }
+    }
+
+    private var tile: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title).font(NeoStyle.name)
-            Text(value ?? "–").font(NeoStyle.blockNumber).monospacedDigit()
+            if value == nil, let pendingIcon {
+                // Measure with the score font so a first score does not resize the value slot.
+                Text("0").font(NeoStyle.blockNumber).hidden()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .leading) {
+                        HStack(spacing: 3) {
+                            Image(systemName: pendingIcon)
+                            if let progress {
+                                ForEach(0..<progress.total, id: \.self) { night in
+                                    Capsule().frame(maxWidth: 8, maxHeight: 4)
+                                        .opacity(night < progress.completed ? 1 : 0.3)
+                                }
+                            }
+                        }
+                    }
+                    .accessibilityHidden(true)
+            } else {
+                Text(value ?? "–").font(NeoStyle.blockNumber).monospacedDigit()
+                    .opacity(carried ? 0.8 : 1)
+            }
             Text(note).font(NeoStyle.label)
+                .lineLimit(pendingIcon == nil ? 1 : 2, reservesSpace: pendingIcon != nil)
         }
         .foregroundStyle(Color.white)
         .lineLimit(1)

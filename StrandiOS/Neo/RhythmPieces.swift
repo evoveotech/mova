@@ -133,7 +133,7 @@ struct RhythmShare: View {
             Image(systemName: "square.and.arrow.up").font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(StrandPalette.textPrimary)
                 .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
-                .background(StrandPalette.surfaceRaised, in: Circle())
+                .movaGlassIconDisc { Circle().fill(StrandPalette.surfaceRaised) }
                 .contentShape(Circle())
         }
         .accessibilityLabel("Share")

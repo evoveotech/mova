@@ -3079,18 +3079,18 @@ private fun ScoreHeroRow(
                                 animated = heroVesselsAnimated,
                                 onTap = onChargeTap,
                             )
-                        } else {
+                        } else if (recovery != null) {
                             HeroScoreVessel(
-                                fraction = (recovery ?: 0.0) / 100.0,
-                                value = recovery ?: 0.0,
-                                tint = Palette.recoveryColor(recovery ?: 0.0),
+                                fraction = recovery / 100.0,
+                                value = recovery,
+                                tint = Palette.recoveryColor(recovery),
                                 diameter = ring,
-                                showsValue = recovery != null,
+                                showsValue = true,
                                 animated = heroVesselsAnimated,
                                 onTap = onChargeTap,
                             )
-                            // Empty ring + calibrating / no-data overlay (the carried case is above).
-                            if (recovery == null) RingEmptyOverlay(recoveryCalibration, diameter = ring)
+                        } else {
+                            PendingScoreSlot(ring, Icons.Filled.Favorite, Palette.chargeColor, nights = recoveryCalibration)
                         }
                         // No in-ring tap cue: the single tap affordance is the CHARGE-label chevron below
                         // the ring (HeroRingColumn), matching iOS where the in-ring cue was removed.
@@ -3115,25 +3115,18 @@ private fun ScoreHeroRow(
                             null
                         },
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
+                        if (restScore != null) {
                             HeroScoreVessel(
-                                fraction = (restScore ?: 0.0) / 100.0,
-                                value = restScore ?: 0.0,
-                                tint = if (ChartStylePrefs.style == ChartStyle.CLASSIC) Palette.recoveryColor(restScore ?: 0.0) else Palette.restColor,
+                                fraction = restScore / 100.0,
+                                value = restScore,
+                                tint = if (ChartStylePrefs.style == ChartStyle.CLASSIC) Palette.recoveryColor(restScore) else Palette.restColor,
                                 diameter = ring,
-                                showsValue = restScore != null,
+                                showsValue = true,
                                 animated = heroVesselsAnimated,
                                 onTap = restRingTap,
                             )
-                            if (restScore == null) {
-                                // #898: an aggregate-import user (a daily HRV/RHR import, no in-bed session) gets a
-                                // Charge from WatchRecovery but NO sleep_performance, so Rest used to read a bare
-                                // "No Data" next to a lit Charge , reading as broken. When a Charge IS present for the
-                                // day but Rest is absent, say WHY honestly ("Needs a tracked night") instead. We do
-                                // NOT fabricate a Rest number , an aggregate genuinely has no scored night. A day with
-                                // no Charge either (truly empty) keeps the plain "No Data". Mirrors iOS restRing.
-                                if (recovery != null) RingNeedsTrackedNight() else RingNoData(diameter = ring)
-                            }
+                        } else {
+                            PendingScoreSlot(ring, Icons.Filled.Bedtime, Palette.restColor, needsNight = recovery != null)
                         }
                     }
 
@@ -3149,7 +3142,7 @@ private fun ScoreHeroRow(
                         uiString(R.string.today_metric_effort),
                     ),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
+                    if (strain != null) {
                         // Show the optimal strain range as a gray segment in the Effort ring.
                         // The range is derived from recovery (Charge) and shows where the current effort
                         // should ideally fall. Returned as a 0..1 fraction (independent of the user's selected scale).
@@ -3157,15 +3150,16 @@ private fun ScoreHeroRow(
                         HeroScoreVessel(
                             fraction = if (effortOutOf > 0) effortVal / effortOutOf else 0.0,
                             value = effortVal,
-                            tint = if (ChartStylePrefs.style == ChartStyle.CLASSIC) Palette.effortTint((strain ?: 0.0) / 100.0) else Palette.effortColor,
+                            tint = if (ChartStylePrefs.style == ChartStyle.CLASSIC) Palette.effortTint(strain / 100.0) else Palette.effortColor,
                             diameter = ring,
-                            showsValue = strain != null,
+                            showsValue = true,
                             format = { if (effortScale == EffortScale.WHOOP) String.format(Locale.getDefault(), "%.1f", it) else it.toInt().toString() },
                             animated = heroVesselsAnimated,
                             onTap = effortRingTap,
                             targetRange = targetFraction,
                         )
-                        if (strain == null) RingNoData(diameter = ring)
+                    } else {
+                        PendingScoreSlot(ring, Icons.Filled.Bolt, Palette.effortColor)
                     }
                 }
 
@@ -3616,66 +3610,39 @@ private fun ReadinessHeroPill(word: String, level: ReadinessEngine.Level, onTap:
     }
 }
 
-/** Honest overlay shown over the Charge ring when today's recovery is null: either the calibrating count
- *  or No data. The carried last-scored Charge case is NOT handled here anymore: it's intercepted earlier
- *  and drawn as a dimmed FILLED ring in the carried branch (matching iOS chargeRing), so this overlay only
- *  covers the calibrating and no-data cases. Mirrors iOS TodayView.ringEmptyOverlay. */
 @Composable
-@Suppress("UNUSED_PARAMETER")
-private fun RingEmptyOverlay(
-    calibratingNights: Int?,
+private fun PendingScoreSlot(
     diameter: Dp,
+    icon: ImageVector,
+    tint: Color,
+    nights: Int? = null,
+    needsNight: Boolean = false,
 ) {
-    if (calibratingNights != null) {
-        Text(
-            uiString(R.string.l10n_today_screen_calibratingnights_of_baselines_minnightsseed_3b76e55c, calibratingNights, Baselines.minNightsSeed),
-            style = MovaType.footnote,
-            color = Palette.textSecondary,
-            modifier = Modifier.width(diameter * 0.78f),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
-    } else {
-        RingNoData(diameter = diameter)
-    }
-}
-
-@Composable
-private fun RingNoData(diameter: Dp) {
-    Box(modifier = Modifier.size(diameter), contentAlignment = Alignment.Center) {
-        Text(
-            text = uiString(R.string.today_no_data),
-            style = MovaType.headline,
-            color = Palette.textTertiary,
-            modifier = Modifier.width(diameter * 0.78f),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            maxLines = 2,
-            softWrap = true,
-            overflow = TextOverflow.Clip,
-        )
-    }
-}
-
-/** #898: the Rest ring's overlay when a Charge exists for the day but there's no scored sleep (the
- *  aggregate-import case , a daily HRV/RHR import carries no in-bed session). Says WHY Rest is blank
- *  instead of a bare "No Data", without fabricating a number. Mirrors iOS restRing's needs-a-night branch. */
-@Composable
-private fun RingNeedsTrackedNight() {
-    // AutoSizeValue (not plain Text): the subtext "needs a tracked night" is wider than the narrow ring,
-    // so a maxLines=1 Text filled the width and left-aligned + clipped the tail (#1168). Shrink-to-fit and
-    // let the centering Column place the content-sized line — the Android mirror of iOS ringNeedsTrackedNight's
-    // .minimumScaleFactor + centred VStack.
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        modifier = Modifier.size(diameter),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Metrics.space4, Alignment.CenterVertically),
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(diameter * 0.25f))
         AutoSizeValue(
-            uiString(R.string.l10n_today_screen_calibrating_37c2c9bd),
-            style = MovaType.headline,
-            color = Palette.textTertiary,
-            minScale = 0.7f,
+            if (nights != null || needsNight) uiString(R.string.l10n_today_screen_calibrating_37c2c9bd)
+            else uiString(R.string.today_no_data),
+            style = MovaType.headline, color = Palette.textTertiary, minScale = 0.7f,
         )
-        AutoSizeValue(
-            uiString(R.string.l10n_today_screen_needs_a_tracked_night_ccfd532a),
-            style = MovaType.footnote,
-            color = Palette.textSecondary,
-        )
+        if (needsNight) {
+            AutoSizeValue(uiString(R.string.l10n_today_screen_needs_a_tracked_night_ccfd532a),
+                style = MovaType.footnote, color = Palette.textSecondary)
+        }
+        if (nights != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                repeat(Baselines.minNightsSeed) { index ->
+                    Box(Modifier.size(9.dp, 4.dp).background(
+                        if (index < nights) tint else Palette.textTertiary.copy(alpha = 0.35f),
+                        RoundedCornerShape(50),
+                    ))
+                }
+            }
+        }
     }
 }
 

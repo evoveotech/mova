@@ -78,18 +78,21 @@ struct MOVAWidgetView: View {
     /// publish fixes itself), or a plain "can't reach" when the group did not survive re-signing and
     /// no publish can ever arrive on this install.
     private var needsPublishBody: some View {
-        VStack(spacing: 6) {
-            headerRow
-            Spacer(minLength: 0)
-            Text(WidgetSnapshot.groupProvisioned
+        let instruction = Text(WidgetSnapshot.groupProvisioned
                  ? "Open MOVA once — your scores will appear here."
                  : "This widget can't reach MOVA on this install — reinstall the app to use widgets.")
-                .font(.caption)
-                .foregroundStyle(StrandPalette.textSecondary)
-                .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity)
-            Spacer(minLength: 0)
+            .font(.caption)
+            .foregroundStyle(StrandPalette.textSecondary)
+            .multilineTextAlignment(.center)
+        return ViewThatFits(in: .vertical) {
+            VStack(spacing: 6) {
+                // Before the first snapshot the connection state is unknown.
+                Text("MOVA").font(.caption.bold()).frame(maxWidth: .infinity, alignment: .leading)
+                Spacer(minLength: 0)
+                instruction.fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            instruction.minimumScaleFactor(0.7)
         }
         .padding(10)
     }
@@ -280,7 +283,9 @@ struct MOVAWidgetView: View {
     /// The Today hero trio as static score rings (widget-safe: no draw-in animation / onAppear race).
     /// Order matches TodayView: Charge · Effort · Rest. Each cell is honest-null ("–") until scored.
     private func scoreRings(diameter: CGFloat, lineWidth: CGFloat, labelFont: Font) -> some View {
-        HStack(alignment: .top, spacing: 0) {
+        // Spaced thirds: the rings fit their column exactly, so spacing 0 put adjacent rings flush
+        // against each other (the overlap seen on the small widget).
+        HStack(alignment: .top, spacing: 8) {
             WidgetScoreRing(
                 text: snap.recovery.map(String.init),
                 fraction: snap.recovery.map { Double($0) / 100 },
@@ -437,7 +442,12 @@ private struct WidgetScoreRing: View {
                     .minimumScaleFactor(0.5)
                     .padding(.horizontal, lineWidth + 2)
             }
-            .frame(width: diameter, height: diameter)
+            // Fit within whatever width the column offers, capped at the nominal diameter, instead of
+            // pinning width/height to `diameter`: a container narrower than 3x that size let each ring
+            // overflow its third and draw over its neighbours. aspectRatio(.fit) takes min(column,
+            // available height) and never exceeds it.
+            .aspectRatio(1, contentMode: .fit)
+            .frame(maxWidth: diameter)
             Text(label)
                 .font(labelFont)
                 .foregroundStyle(StrandPalette.textTertiary)

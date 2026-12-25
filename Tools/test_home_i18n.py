@@ -259,10 +259,12 @@ class HomeLocalizationTest(unittest.TestCase):
         self.assertIn(".fillMaxWidth().padding(horizontal = Metrics.space14)", cell)
         self.assertIn("textAlign = androidx.compose.ui.text.style.TextAlign.Center", cell)
         self.assertNotIn("maxLines = 1", cell.split("if (caption != null)", 1)[0])
+        # An unscored hero cell is a fixed-size icon + state slot (the #021 parity contract),
+        # shrink-fitted for localized copy rather than an empty-ring overlay.
+        self.assertIn("private fun PendingScoreSlot(", source)
         self.assertIn("minScale = 0.7f", source)
-        self.assertIn("private fun RingNoData(diameter: Dp)", source)
-        self.assertIn("maxLines = 2", source)
-        self.assertIn("overflow = TextOverflow.Clip", source)
+        self.assertIn("repeat(Baselines.minNightsSeed)", source)
+        self.assertIn("l10n_today_screen_needs_a_tracked_night_ccfd532a", source)
         self.assertNotIn("Text(domainLabel.uppercase()", source)
         self.assertNotIn("private fun RingNoData()", source)
 

@@ -538,6 +538,7 @@ struct LiquidTodayView: View {
             .frame(width: viewportWidth > 0 ? viewportWidth : .infinity)
             #endif
         }
+        .movaSoftScrollEdgeEffect()
         .coordinateSpace(name: Self.pullSpace)
         #if os(iOS)
         // #697 parity: ScreenScaffold already stops a vertical scroll from drifting/bouncing the
@@ -728,13 +729,23 @@ struct LiquidTodayView: View {
         VStack(alignment: .leading, spacing: MovaMetrics.space3) {
             TodayHeader(date: dateLine, title: dayTitle, avatar: profile.avatarImageData,
                         picking: $showDayPicker, picked: dayPickerBinding, latest: Repository.logicalDay(Date()),
-                        onProfile: { showSettings = true }, onAdd: { router.requestQuickActions() },
+                        onProfile: openProfileSettings, onAdd: { router.requestQuickActions() },
                         onCustomise: { customizationDestination = .today }) { LiquidBatteryButton() }
             NeoHero(charge: chargeDisplay, advice: advice, isToday: selectedDayOffset == 0,
                       startSession: liveSessionsEnabled ? { showLiveSession = true } : nil)
         }
     }
     #endif
+    private func openProfileSettings() {
+        #if os(iOS)
+        if !ProcessInfo.processInfo.isiOSAppOnMac {
+            showSettings = true
+            return
+        }
+        #endif
+        router.openSettings()
+    }
+
     private var classicScene: some View {
         VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topTrailing) {
@@ -776,17 +787,7 @@ struct LiquidTodayView: View {
                     // Settings sidebar pane, and an iOS build running on Mac routes to the More tab's
                     // Settings push — a floating iPhone sheet renders as a cramped, mostly-empty modal
                     // panel on a Mac window in both cases.
-                    Button {
-                        #if os(iOS)
-                        if ProcessInfo.processInfo.isiOSAppOnMac {
-                            router.openSettings()
-                        } else {
-                            showSettings = true
-                        }
-                        #else
-                        router.openSettings()
-                        #endif
-                    } label: {
+                    Button(action: openProfileSettings) {
                         Color.clear.frame(
                             width: MovaMetrics.compactControlSize,
                             height: MovaMetrics.compactControlSize
@@ -884,13 +885,14 @@ struct LiquidTodayView: View {
             NeoScoreRow {
                 ScoreTile(title: "Charge", value: chargeDisplay.pct.map { "\(Int($0.rounded()))" },
                           note: NeoText.chargeNote(chargeDisplay), hue: .charge, metric: HeroRingMetric.charge,
-                          onGuide: { guideSection = .charge })
+                          pendingIcon: "heart.fill", nights: chargeDisplay.nightsBanked,
+                          carried: chargeDisplay.carriedCaption != nil, onGuide: { guideSection = .charge })
                 ScoreTile(title: "Effort", value: effortStrain(displayDay).map { UnitFormatter.effortDisplay($0, scale: effortScale) },
                           note: effortStrain(displayDay) == nil ? TodayText.noData
                               : TodayText.effort(isToday: selectedDayOffset == 0),
-                          hue: .effort, metric: HeroRingMetric.effort, onGuide: { guideSection = .effort })
+                          hue: .effort, metric: HeroRingMetric.effort, pendingIcon: "bolt.fill", onGuide: { guideSection = .effort })
                 ScoreTile(title: "Rest", value: restScore.map { "\(Int($0.rounded()))" }, note: restNote,
-                          hue: .rest, metric: HeroRingMetric.rest, onGuide: { guideSection = .rest })
+                          hue: .rest, metric: HeroRingMetric.rest, pendingIcon: "moon.stars.fill", onGuide: { guideSection = .rest })
             }
             if let sourceLabel = heroSourceLabel {
                 Text("Source: \(sourceLabel)").font(NeoStyle.note).foregroundStyle(StrandPalette.textSecondary)
@@ -900,7 +902,16 @@ struct LiquidTodayView: View {
     }
     #endif
     private var classicHeroCard: some View {
-        HStack(alignment: .top, spacing: 4) {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 4) { classicScoreCells }
+            VStack(spacing: MovaMetrics.space4) { classicScoreCells }
+        }
+        .padding(.vertical, MovaMetrics.space4)
+        .padding(.horizontal, MovaMetrics.space3)
+        .background(MovaPanelSurface(cornerRadius: 26, elevated: true, surfaceOpacity: cardOpacity))
+    }
+
+    @ViewBuilder private var classicScoreCells: some View {
             // #543 carry: an unscored today shows the last scored night's REAL Charge (labelled as prior by
             // the state pill) rather than an empty vessel, matching the classic Today, the widget/watch/Live
             // Activity (`Repository.widgetAnchor`) and Android. Effort deliberately does NOT carry — it is
@@ -908,7 +919,8 @@ struct LiquidTodayView: View {
             HeroScoreCell(label: String(localized: "Charge"), score: chargeDisplay.pct,
                           tint: chargeDisplay.pct.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.chargeColor,
                           animated: dataLoaded, onGuide: { guideSection = .charge },
-                          detailRoute: .metric(HeroRingMetric.charge))
+                          detailRoute: .metric(HeroRingMetric.charge), pendingIcon: "heart.fill",
+                          nights: chargeDisplay.nightsBanked, carriedCaption: chargeDisplay.carriedCaption)
             // #45: the hero Effort must honour the user's Effort scale like every other Effort read-out.
             // Show the value on the chosen scale (0–100 or WHOOP 0–21) with the matching vessel max, and
             // one decimal on the compressed 0–21 axis to match the app-wide `effortDisplay` convention
@@ -919,10 +931,11 @@ struct LiquidTodayView: View {
                           onGuide: { guideSection = .effort },
                           maxValue: effortScale == .whoop ? 21 : 100,
                           decimals: effortScale == .whoop ? 1 : 0,
-                          detailRoute: .metric(HeroRingMetric.effort))
+                          detailRoute: .metric(HeroRingMetric.effort), pendingIcon: "bolt.fill")
             HeroScoreCell(label: String(localized: "Rest"), score: restScore, tint: StrandPalette.restColor,
                           animated: dataLoaded, onGuide: { guideSection = .rest },
-                          detailRoute: .metric(HeroRingMetric.rest))
+                          detailRoute: .metric(HeroRingMetric.rest), pendingIcon: "moon.stars.fill",
+                          needsNight: displayDay?.recovery != nil)
                 .overlay(alignment: .top) {
                     if let sourceLabel = heroSourceLabel {
                         SourceBadge("\(sourceLabel)", tint: StrandPalette.textSecondary)
@@ -934,10 +947,6 @@ struct LiquidTodayView: View {
                             .accessibilityLabel(Text("Source: \(sourceLabel)"))
                     }
                 }
-        }
-        .padding(.vertical, MovaMetrics.space4)
-        .padding(.horizontal, MovaMetrics.space3)
-        .background(MovaPanelSurface(cornerRadius: 26, elevated: true, surfaceOpacity: cardOpacity))
     }
 
     // MARK: - Heart rate
@@ -1388,6 +1397,9 @@ struct LiquidTodayView: View {
                     .background(Capsule().strokeBorder(StrandPalette.chargeColor.opacity(0.3), lineWidth: 1))
                 }
                 .fixedSize(horizontal: true, vertical: false)   // pills keep their natural width — no "Calibrating" wrap
+                .movaGlassCapsuleChrome(tint: StrandPalette.chargeColor) {
+                    Capsule().strokeBorder(StrandPalette.chargeColor.opacity(0.3), lineWidth: 1)
+                }
             }
             .padding(.horizontal, 2)
             .padding(.top, 4)
@@ -1396,6 +1408,10 @@ struct LiquidTodayView: View {
                 card {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
+                            Image(systemName: "brain.head.profile")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(StrandPalette.chargeColor)
+                                .accessibilityHidden(true)
                             sectionTitle("SYNTHESIS")
                             Spacer()
                             Text(synthesisExpanded
@@ -2490,7 +2506,7 @@ private extension LiquidTodayView {
     // MARK: Notes
 
     var restNote: String {
-        restScore == nil ? TodayText.noData
+        restScore == nil ? (displayDay?.recovery != nil ? String(localized: "needs a tracked night") : TodayText.noData)
             : displayDay?.totalSleepMin.map(NeoText.duration) ?? TodayText.night(isToday: isToday)
     }
 
@@ -2772,6 +2788,10 @@ private struct HeroScoreCell: View {
     /// the same score land on the identical dossier rather than diverging. The LABEL keeps its own job:
     /// it opens the scoring guide, which is this screen's only route to that explainer.
     var detailRoute: TabRoute? = nil
+    let pendingIcon: String
+    var nights: Int? = nil
+    var needsNight = false
+    var carriedCaption: String? = nil
 
     /// The gauge, linked when there is somewhere to go.
     ///
@@ -2779,7 +2799,23 @@ private struct HeroScoreCell: View {
     /// as three stacked elements rather than a branch.
     @ViewBuilder
     private var gaugeView: some View {
-        let gauge = LiquidScoreGauge(
+        if let detailRoute {
+            NavigationLink(value: detailRoute) { scoreContent }
+                .buttonStyle(LiquidPressStyle())
+                .accessibilityLabel(Text("\(label), \(spokenScore)"))
+                .accessibilityHint(Text("Opens the trend and readings"))
+        } else {
+            scoreContent
+        }
+    }
+
+    @ViewBuilder private var scoreContent: some View {
+        if score == nil {
+            TodayView.pendingScoreSlot(diameter: Self.vesselDiameter, icon: pendingIcon, tint: tint,
+                                       state: nights != nil || needsNight ? "Calibrating" : "No data",
+                                       caption: needsNight ? "needs a tracked night" : nil, nightsBanked: nights)
+        } else {
+            LiquidScoreGauge(
             score: score,
             tint: tint,
             diameter: Self.vesselDiameter,
@@ -2787,23 +2823,15 @@ private struct HeroScoreCell: View {
             maxValue: maxValue,
             decimals: decimals,
             tapPassesThrough: detailRoute != nil
-        )
-        if let detailRoute {
-            NavigationLink(value: detailRoute) { gauge }
-                .buttonStyle(LiquidPressStyle())
-                // The ring is what shows the NUMBER, so its spoken label carries the number too. Without
-                // this a VoiceOver user hears only the metric name on the element displaying the value,
-                // while the label below it reads the score, which is backwards.
-                .accessibilityLabel(Text("\(label), \(spokenScore)"))
-                .accessibilityHint(Text("Opens the trend and readings"))
-        } else {
-            gauge
+            )
+            .opacity(carriedCaption == nil ? 1 : 0.8)
         }
     }
 
     /// The score as VoiceOver should say it, matching the label row's own phrasing.
     private var spokenScore: String {
-        guard let score else { return String(localized: "no data yet") }
+        if let nights { return String(localized: "Learning your baseline, \(nights) of \(Baselines.minNightsSeed) nights.") }
+        guard let score else { return needsNight ? String(localized: "needs a tracked night") : String(localized: "no data yet") }
         return decimals > 0
             ? String(format: "%.\(decimals)f", locale: AppLanguage.activeLocale, score)
             : String(Int(score.rounded()))
@@ -2826,6 +2854,9 @@ private struct HeroScoreCell: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("\(label), \(spokenScore). See how it is scored."))
+            if let carriedCaption {
+                Text(carriedCaption).font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
+            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -3311,6 +3342,16 @@ extension LiquidTodayView {
         case calibrating(nights: Int)
         /// Nothing honest to show — no score, no prior night, and not calibrating.
         case noData
+
+        var nightsBanked: Int? {
+            guard case .calibrating(let nights) = self else { return nil }
+            return nights
+        }
+
+        var carriedCaption: String? {
+            guard case .carried(_, let caption) = self else { return nil }
+            return caption
+        }
 
         /// The number the hero vessel draws, or nil for the honest empty state. A carry draws the REAL
         /// prior value; the empty states draw nothing rather than a fabricated zero.
