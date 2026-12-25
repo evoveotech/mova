@@ -1284,14 +1284,6 @@
     ],
     [
       "Strand/Screens/RhythmView.swift",
-      "Experimental"
-    ],
-    [
-      "Strand/Screens/RhythmView.swift",
-      "Experimental wellness visualization: not a diagnosis, not an ECG, and not a medical device. It cannot detect any heart condition. Beat-to-beat variation has many ordinary, benign causes. If you feel unwell or are worried, contact a qualified professional; in an emergency, your local emergency service. Everything is computed on your device."
-    ],
-    [
-      "Strand/Screens/RhythmView.swift",
       "I understand this is a wellness feature, not a medical device or a diagnosis."
     ],
     [
@@ -1356,35 +1348,11 @@
     ],
     [
       "Strand/Screens/SettingsView.swift",
-      "Replaces the Today tab with the redesigned dashboard. Turn it off any time to return to the classic dashboard. Reads the same live data from your strap."
-    ],
-    [
-      "Strand/Screens/SettingsView.swift",
       "We're not seeing motion from your WHOOP 5.0 / MG yet. Keep MOVA connected and let strap history finish syncing; the R22 flags are not required. Account or Apple Health imports do not contain the raw strap motion this estimate needs."
-    ],
-    [
-      "Strand/Screens/SkinTempCardsView.swift",
-      "About day \\(lo)"
-    ],
-    [
-      "Strand/Screens/SkinTempCardsView.swift",
-      "About day \\(lo) to \\(hi)"
-    ],
-    [
-      "Strand/Screens/SkinTempCardsView.swift",
-      "Your nightly pattern, oldest to newest."
-    ],
-    [
-      "Strand/Screens/SkinTempCardsView.swift",
-      "\\(plan.estimatedDays)-day plan"
     ],
     [
       "Strand/Screens/SleepModel.swift",
       "\\(Night.spanFmt.string(from: onsetDay)) → \\(Night.dateFmt.string(from: wakeDay))"
-    ],
-    [
-      "Strand/Screens/SmartAlarmView.swift",
-      "Armed on the strap with a 5/MG command. Strap-driven wakes have been reported on 5.0 and MG, but are not guaranteed. Keep a backup alarm for anything you cannot miss."
     ],
     [
       "Strand/Screens/TrendsReportView.swift",
@@ -1705,10 +1673,6 @@
     [
       "StrandiOS/Neo/AutomationsPage.swift",
       "Quiet in between"
-    ],
-    [
-      "StrandiOS/Neo/AutomationsPage.swift",
-      "Rhythm picture (experimental)"
     ],
     [
       "StrandiOS/Neo/AutomationsPage.swift",
@@ -4184,10 +4148,6 @@
     ],
     [
       "StrandiOS/Neo/RhythmPieces.swift",
-      "I understand this is an experimental wellness feature, not a medical device or a diagnosis."
-    ],
-    [
-      "StrandiOS/Neo/RhythmPieces.swift",
       "Next beat"
     ],
     [
@@ -4808,10 +4768,6 @@
     ],
     [
       "StrandiOS/Neo/TodaySections.swift",
-      "Beta. Your strap buzzes when you drift off today's effort."
-    ],
-    [
-      "StrandiOS/Neo/TodaySections.swift",
       "Compared with your usual"
     ],
     [
@@ -4853,10 +4809,6 @@
     [
       "StrandiOS/Neo/TodaySections.swift",
       "So far"
-    ],
-    [
-      "StrandiOS/Neo/TodaySections.swift",
-      "Start a live session. Beta. Silent strap coaching against today's Charge."
     ],
     [
       "StrandiOS/Neo/TodaySections.swift",
