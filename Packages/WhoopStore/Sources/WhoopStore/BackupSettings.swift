@@ -47,6 +47,7 @@ public enum BackupSettings {
     /// The hosted cards' POSITION (the `addedCards` section slot in `today.sectionOrder`) is not carried,
     /// so on restore the set + internal order return but the section sits at its default position.
     public static let whitelist: [String: Kind] = [
+        "profile.dateOfBirth": .string,   // spec 022: exact civil day (YYYY-MM-DD), preferred over `profile.age`
         "profile.age": .int,
         "profile.sex": .string,
         "profile.weightKg": .double,
@@ -73,6 +74,9 @@ public enum BackupSettings {
     /// `profile.hrMax`, which UserDefaults stores as `profile.hrMaxOverride` (see `ProfileStore.K`).
     /// Android maps the same canonical keys onto its own SharedPreferences names.
     public static let appleDefaultsKey: [String: String] = [
+        // `profile.dateOfBirth` is literally the defaults key ProfileStore stores the ISO string
+        // under (spec 022) — no bridging needed.
+        "profile.dateOfBirth": "profile.dateOfBirth",
         "profile.age": "profile.age",
         "profile.sex": "profile.sex",
         "profile.weightKg": "profile.weightKg",
@@ -116,20 +120,21 @@ public enum BackupSettings {
                   let storageKey = appleDefaultsKey[canonical] else { continue }
             defaults.set(coerced, forKey: storageKey)
         }
-        // #146: the whitelist carries an Int `profile.age`, not a Date, so a restore can only bring an
-        // age. Clear any stale `profile.dateOfBirth` on this device whenever an age is applied, so
-        // `ProfileStore` re-derives the date of birth from the RESTORED age on next launch instead of a
-        // pre-existing local DOB silently overriding the restore. (A restore forces a relaunch, so the
-        // re-derivation always runs.) `dobDefaultsKey` is spelled out here rather than added to the
-        // whitelist to keep the cross-platform JSON contract unchanged.
-        if values["profile.age"] != nil {
+        // An age-only restore carries an Int `profile.age`: clear any stored `profile.dateOfBirth`
+        // on this device so `ProfileStore` re-derives the date of birth from the RESTORED age on next
+        // launch instead of a pre-existing local DOB silently overriding the restore. (A restore
+        // forces a relaunch, so the re-derivation always runs.) When the file ALSO carries the exact
+        // `profile.dateOfBirth` (spec 022), it was just written by the mapping above and must be kept —
+        // the exact day wins over the re-anchored age.
+        if values["profile.age"] != nil && values["profile.dateOfBirth"] == nil {
             defaults.removeObject(forKey: dobDefaultsKey)
         }
     }
 
-    /// UserDefaults key `ProfileStore` stores the #146 date of birth under. Not a whitelisted backup
-    /// key (a Date can't ride the Int/Double/String JSON contract) — only cleared on restore so the
-    /// restored Int age re-derives it. Must match `ProfileStore.K.dateOfBirth`.
+    /// UserDefaults key `ProfileStore` stores the date of birth under. Since spec 022 it holds the
+    /// civil `YYYY-MM-DD` string — the same key `profile.dateOfBirth` in the whitelist — and is only
+    /// cleared on an AGE-ONLY restore so the restored Int age re-derives it. Must match
+    /// `ProfileStore.K.dateOfBirth`.
     static let dobDefaultsKey = "profile.dateOfBirth"
 
     // MARK: - JSON codec

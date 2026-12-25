@@ -38,6 +38,7 @@ public class ProfileService {
     @Transactional
     public ProfileDocument put(UUID userId, JsonNode body) {
         ProfileDocument remote = ProfileDocumentValidator.validate(body);
+        repo.lockAccount(userId);
         ProfileDocument local = repo.findPayload(userId)
                 .map(ct -> readStored(userId, ct))
                 .orElse(null);

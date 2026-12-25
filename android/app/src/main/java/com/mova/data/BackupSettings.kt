@@ -48,6 +48,7 @@ object BackupSettingsCodec {
      * needs its own Health Connect grant, and the synced weight itself travels as `profile.weightKg`.
      */
     val WHITELIST: Map<String, Kind> = linkedMapOf(
+        "profile.dateOfBirth" to Kind.STRING,   // spec 022: exact civil day (YYYY-MM-DD), preferred over `profile.age`
         "profile.age" to Kind.INT,
         "profile.sex" to Kind.STRING,
         "profile.weightKg" to Kind.DOUBLE,

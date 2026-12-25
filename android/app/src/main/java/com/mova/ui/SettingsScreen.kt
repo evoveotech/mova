@@ -182,41 +182,76 @@ class ProfileStore(private val prefs: SharedPreferences, private val devicePrefs
     }
 
     /**
-     * Current age in whole years (#146), DERIVED from [dateOfBirthMillis] so it advances on its own
+     * Current age in whole years (#146), DERIVED from [dateOfBirthIso] so it advances on its own
      * instead of going stale until the user bumps a number. Read-only; change age via [setAge] (the
-     * +/- stepper) or [dateOfBirthMillis] directly. Every existing reader (Fitness Age / Vitality /
+     * +/- stepper) or [dateOfBirthDay] directly. Every existing reader (Fitness Age / Vitality /
      * Tanaka) keeps reading `profile.age` unchanged.
      */
     val age: Int
-        get() = yearsFromDob(dateOfBirthMillis).coerceIn(AGE_MIN, AGE_MAX)
+        get() = yearsFromDobIso(dateOfBirthIso).coerceIn(AGE_MIN, AGE_MAX)
 
     /**
-     * Date of birth as epoch millis — the canonical source of truth for [age] (#146). The getter
-     * lazily migrates a pre-#146 stored age (or a restored legacy `age`, see [applyBackup]) into an
-     * anchored DOB the first time it's read, then persists it so the derivation is stable. The setter
-     * mirrors the derived Int age under the legacy [KEY_AGE] so the `.movabak` backup whitelist keeps
-     * exporting an age with no change to the cross-platform contract.
+     * Date of birth as a civil `YYYY-MM-DD` string — the canonical source of truth for [age]
+     * (spec 022 FR-01; the Swift twin stores the same string under `profile.dateOfBirth`). The
+     * pre-#022 build persisted epoch MILLIS at local-midnight under [KEY_DOB], so re-formatting
+     * that instant after a timezone change drifted the exported birthday by a day. The getter
+     * lazily migrates ISO ← legacy millis ← legacy `age` (or a restored `age`, see [applyBackup])
+     * and persists the result so the derivation is stable; the legacy millis key is REMOVED so a
+     * downgrade reads the mirrored Int [KEY_AGE] instead of crashing on a String-under-Long get.
+     * The setter mirrors the derived Int age under [KEY_AGE] so the `.movabak` whitelist keeps
+     * exporting an age for readers of older files.
      */
-    var dateOfBirthMillis: Long
+    var dateOfBirthIso: String
         get() {
-            if (prefs.contains(KEY_DOB)) return prefs.getLong(KEY_DOB, 0L)
-            val legacyAge = (if (prefs.contains(KEY_AGE)) prefs.getInt(KEY_AGE, 30) else 30)
-                .coerceIn(AGE_MIN, AGE_MAX)
-            val dob = dobForAge(legacyAge)
-            prefs.edit().putLong(KEY_DOB, dob).putInt(KEY_AGE, legacyAge).apply()
-            return dob
+            prefs.getString(KEY_DOB_ISO, null)?.takeIf { isValidIsoDay(it) }?.let { return it }
+            val resolved: String = when {
+                // Same conversion assumption the pre-#022 export path made: the millis instant is a
+                // local-midnight, so reading it in the current zone recovers the picked day.
+                prefs.contains(KEY_DOB) ->
+                    java.time.Instant.ofEpochMilli(prefs.getLong(KEY_DOB, 0L))
+                        .atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()
+                else -> {
+                    val legacyAge = (if (prefs.contains(KEY_AGE)) prefs.getInt(KEY_AGE, 30) else 30)
+                        .coerceIn(AGE_MIN, AGE_MAX)
+                    dobForAgeIso(legacyAge)
+                }
+            }
+            prefs.edit()
+                .putString(KEY_DOB_ISO, resolved)
+                .remove(KEY_DOB)
+                .putInt(KEY_AGE, yearsFromDobIso(resolved).coerceIn(AGE_MIN, AGE_MAX))
+                .apply()
+            return resolved
         }
         set(v) {
             stampField(ProfileFields.KEY_DATE_OF_BIRTH)
             prefs.edit()
-                .putLong(KEY_DOB, v)
-                .putInt(KEY_AGE, yearsFromDob(v).coerceIn(AGE_MIN, AGE_MAX))
+                .putString(KEY_DOB_ISO, v)
+                .remove(KEY_DOB)   // a fresh canonical write supersedes any stale legacy millis
+                .putInt(KEY_AGE, yearsFromDobIso(v).coerceIn(AGE_MIN, AGE_MAX))
                 .apply()
+        }
+
+    /** The canonical DOB as a [java.time.LocalDate] — set it to persist an exact calendar day. */
+    var dateOfBirthDay: java.time.LocalDate
+        get() = java.time.LocalDate.parse(dateOfBirthIso)
+        set(v) { dateOfBirthIso = v.toString() }
+
+    /** Compatibility adapter over [dateOfBirthDay]: epoch millis at local midnight in the CURRENT
+     *  zone. New code should use [dateOfBirthDay]/[dateOfBirthIso] — millis reintroduce the
+     *  zone-dependence the ISO canonical was created to remove (spec 022). */
+    var dateOfBirthMillis: Long
+        get() = dateOfBirthDay.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        set(v) {
+            dateOfBirthDay = java.time.Instant.ofEpochMilli(v)
+                .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
         }
 
     /** Set age by anchoring a date of birth `years` before today (the +/- stepper and backup restore
      *  both go through here, so age always flows from a DOB). Clamped to [AGE_MIN]..[AGE_MAX]. */
-    fun setAge(years: Int) { dateOfBirthMillis = dobForAge(years.coerceIn(AGE_MIN, AGE_MAX)) }
+    fun setAge(years: Int) {
+        dateOfBirthDay = java.time.LocalDate.now().minusYears(years.coerceIn(AGE_MIN, AGE_MAX).toLong())
+    }
 
     /** "male" | "female" | "nonbinary" — matches the macOS tag values. */
     var sex: String
@@ -452,10 +487,16 @@ class ProfileStore(private val prefs: SharedPreferences, private val devicePrefs
     /** The user-SET profile fields, keyed canonically, for the backup exporter. */
     fun backupSnapshot(): Map<String, Any> {
         val out = LinkedHashMap<String, Any>()
-        // #146: age is now derived from a DOB; export the current derived Int under the legacy
-        // `profile.age` key (the whitelist carries an Int, not a Date). A never-touched profile
+        // #146: age is derived from a DOB; export the current derived Int under the legacy
+        // `profile.age` key so readers of older files still get it. A never-touched profile
         // (neither key set) still stays out of the snapshot.
-        if (prefs.contains(KEY_DOB) || prefs.contains(KEY_AGE)) out["profile.age"] = age
+        if (prefs.contains(KEY_DOB) || prefs.contains(KEY_DOB_ISO) || prefs.contains(KEY_AGE)) {
+            out["profile.age"] = age
+        }
+        // spec 022: the exact civil day rides `profile.dateOfBirth` alongside the Int age — a
+        // restore prefers it and no longer loses the month/day to the "today minus N years"
+        // re-anchor (the Swift whitelist carries the same canonical key + JSON kind).
+        if (prefs.contains(KEY_DOB_ISO)) out["profile.dateOfBirth"] = dateOfBirthIso
         if (prefs.contains(KEY_SEX)) out["profile.sex"] = sex
         if (prefs.contains(KEY_WEIGHT)) out["profile.weightKg"] = weightKg
         if (prefs.contains(KEY_HEIGHT)) out["profile.heightCm"] = heightCm
@@ -482,6 +523,12 @@ class ProfileStore(private val prefs: SharedPreferences, private val devicePrefs
         isApplyingRemote = true
         try {
             (values["profile.age"] as? Number)?.let { setAge(it.toInt()) }
+            // spec 022: the exact civil day wins over the Int age — applied AFTER `setAge` so a
+            // file carrying both restores the precise birthday, while an age-only legacy file
+            // still re-anchors through `setAge` exactly as before.
+            (values["profile.dateOfBirth"] as? String)?.let {
+                runCatching { dateOfBirthDay = java.time.LocalDate.parse(it) }
+            }
             (values["profile.sex"] as? String)?.let { sex = it }
             (values["profile.weightKg"] as? Number)?.let { weightKg = it.toDouble() }
             (values["profile.heightCm"] as? Number)?.let { heightCm = it.toDouble() }
@@ -572,7 +619,9 @@ class ProfileStore(private val prefs: SharedPreferences, private val devicePrefs
     fun applyMergedProfileDocument(doc: ProfileDocument) {
         isApplyingRemote = true
         try {
-            doc.fields.dateOfBirth?.let { runCatching { dateOfBirthMillis = isoDayToMillis(it) } }
+            doc.fields.dateOfBirth?.let {
+                runCatching { dateOfBirthDay = java.time.LocalDate.parse(it) }
+            }
             doc.fields.sex?.let { sex = it }
             doc.fields.weightKg?.let { weightKg = it }
             doc.fields.heightCm?.let { heightCm = it }
@@ -598,10 +647,9 @@ class ProfileStore(private val prefs: SharedPreferences, private val devicePrefs
         fieldTimestamps = fieldTimestamps + doc.fieldTimestamps
     }
 
-    /** The stored DOB rendered as ISO `YYYY-MM-DD` (device zone — same zone dobForAge uses). */
-    private fun dobIsoString(): String =
-        java.time.Instant.ofEpochMilli(dateOfBirthMillis)
-            .atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()
+    /** The stored DOB rendered as ISO `YYYY-MM-DD` — now literally the canonical civil string, so
+     *  the wire day can no longer drift when the device changes timezone (spec 022). */
+    private fun dobIsoString(): String = dateOfBirthIso
 
     private fun encodeFieldTimestamps(stamps: Map<String, Long>): String {
         val json = JSONObject()
@@ -619,8 +667,12 @@ class ProfileStore(private val prefs: SharedPreferences, private val devicePrefs
 
     companion object {
         internal const val PREFS = "mova_profile"
-        /** Date of birth as epoch millis — the #146 source of truth for [age]. */
+        /** Date of birth as epoch millis — the pre-#022 source of truth for [age], now a legacy
+         *  migration input only; removed from prefs once [dateOfBirthIso] materializes. */
         private const val KEY_DOB = "date_of_birth"
+        /** Date of birth as a civil `YYYY-MM-DD` string — the spec-022 canonical key (the Swift
+         *  twin's `profile.dateOfBirth` holds the same string). */
+        private const val KEY_DOB_ISO = "date_of_birth_iso"
         /** Pre-#146 age key, now kept mirrored from the DOB so the `.movabak` whitelist (Int age)
          *  keeps round-tripping unchanged. */
         private const val KEY_AGE = "age"
@@ -699,6 +751,25 @@ class ProfileStore(private val prefs: SharedPreferences, private val devicePrefs
         fun isoDayToMillis(iso: String): Long =
             java.time.LocalDate.parse(iso)
                 .atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+        /** Whole years between the civil ISO day and today (floor) — parses components, never an
+         *  instant, so the result cannot shift with the device's timezone (spec 022; twin of the
+         *  Apple `ProfileStore.years(fromISO:to:)`). Malformed input → 0. */
+        fun yearsFromDobIso(iso: String): Int = runCatching {
+            java.time.temporal.ChronoUnit.YEARS
+                .between(java.time.LocalDate.parse(iso), java.time.LocalDate.now()).toInt()
+        }.getOrDefault(0)
+
+        /** `dobForAge` rendered straight to the canonical civil string (spec 022). */
+        fun dobForAgeIso(age: Int): String =
+            java.time.LocalDate.now().minusYears(age.toLong()).toString()
+
+        /** Strict `YYYY-MM-DD` existence check — `LocalDate.parse` already rejects bad shapes and
+         *  impossible dates (1990-02-30), matching the server's validator and the Apple
+         *  `ProfileDateStamp.isValidISO` twin. */
+        fun isValidIsoDay(iso: String): Boolean = runCatching {
+            java.time.LocalDate.parse(iso); true
+        }.getOrDefault(false)
 
         /**
          * One increment/decrement of the calibration divisor, snapped to the increment grid and

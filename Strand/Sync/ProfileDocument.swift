@@ -148,4 +148,12 @@ enum ProfileDateStamp {
               (1...12).contains(month), (1...31).contains(day) else { return nil }
         return calendar.date(from: DateComponents(year: year, month: month, day: day))
     }
+
+    /// Strict shape+existence check: `Calendar.date(from:)` is lenient and would normalize
+    /// `1990-02-31` into March, so validity is proven by the components round-tripping through
+    /// the local-midnight Date back to the identical string (spec 022 FR-06).
+    static func isValidISO(_ string: String, calendar: Calendar = .current) -> Bool {
+        guard let d = date(fromISO: string, calendar: calendar) else { return false }
+        return iso(d, calendar: calendar) == string
+    }
 }

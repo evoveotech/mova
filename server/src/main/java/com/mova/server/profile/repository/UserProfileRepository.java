@@ -19,6 +19,22 @@ public class UserProfileRepository {
 
     private final JdbcTemplate jdbc;
 
+    /**
+     * Serializes {@code PUT /api/v1/profile} merges per account (spec 022 FR-04).
+     * The read-merge-upsert in {@code ProfileService.put} is not atomic on its
+     * own: under read-committed isolation two devices editing different fields
+     * can merge against the same stored document, and the second upsert drops
+     * the first's field. Locking the owning {@code user_account} row
+     * (RLS-excluded, always present for an authenticated caller) makes the whole
+     * merge transaction-serial per user — including the first-write race where
+     * no {@code user_profile} row exists yet. Different users take different row
+     * locks and never block each other.
+     */
+    public void lockAccount(UUID userId) {
+        jdbc.query("SELECT 1 FROM user_account WHERE id = ? FOR UPDATE",
+                rs -> null, userId);
+    }
+
     /** The encrypted document, or empty when the user has never stored one. */
     public Optional<byte[]> findPayload(UUID userId) {
         return Optional.ofNullable(jdbc.query(

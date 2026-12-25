@@ -56,7 +56,7 @@ class SyncWorker(
                 }
             }
             runCatching {
-                ProfileSync.syncOnce(http, com.mova.ui.ProfileStore.from(applicationContext))
+                ProfileSync.syncOnce(http, com.mova.ui.ProfileStore.from(applicationContext), auth)
             }
             val summary = coordinator.syncOnce()
             if (summary.errors.isEmpty()) {

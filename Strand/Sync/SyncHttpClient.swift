@@ -283,6 +283,10 @@ actor SyncHttpClient {
         auth.accessToken = parsed.accessToken
         auth.refreshToken = parsed.refreshToken
         auth.emailVerified = parsed.emailVerified ?? false
+        // `isConfigured` needs a resolvable URL beside the tokens; builds without a
+        // baked `MovaDefaultSyncServerURL` have no other source, so persist the
+        // endpoint that produced these tokens ("saved for real on sign-in").
+        auth.serverURL = config.serverURL.absoluteString
         if let email = parsed.email { auth.userEmail = email }
         if let userId = parsed.userId { auth.userId = userId }
         if let displayName = parsed.displayName { auth.displayName = displayName }
