@@ -160,11 +160,11 @@ struct TodaySessionRow: View {
     var body: some View {
         Button(action: action) {
             TodayRow("shield.lefthalf.filled", hue: .charge, title: Text("Start session"),
-                     detail: Text("Beta. Your strap buzzes when you drift off today's effort.")) { TodayChevron() }
+                     detail: Text("Your strap buzzes when you drift off today's effort.")) { TodayChevron() }
                 .neoBlock(.plain, radius: NeoStyle.readingRadius, padding: 14)
         }
         .buttonStyle(LiquidPressStyle())
-        .accessibilityLabel("Start a live session. Beta. Silent strap coaching against today's Charge.")
+        .accessibilityLabel("Start a live session. Silent strap coaching against today's Charge.")
     }
 }
 

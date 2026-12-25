@@ -143,8 +143,8 @@ struct SettingsExtrasPage: View {
                                isOn: $coachEnabled, hue: .effort)
                     // The last brief stays on the widget and in Notification Centre unless it is taken down here.
                     .onChange(of: coachEnabled) { _, on in CoachBriefScheduler.applyMasterSwitch(on) }
-                SettingsSwitch(title: settingsText("Liquid Today (prototype)"),
-                               note: settingsText("Replaces the Today tab with the prototype redesign. Turn it off any time to return to the classic dashboard. Reads the same live data from your strap."),
+                SettingsSwitch(title: "Liquid Today",
+                               note: settingsText("Replaces the Today tab with the redesigned dashboard. Turn it off any time to return to the classic dashboard. Reads the same live data from your strap."),
                                isOn: $liquidTodayEnabled, hue: .effort)
             }
         }
