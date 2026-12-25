@@ -132,7 +132,7 @@ struct SettingsExtrasPage: View {
                 SettingsSwitch(title: settingsText("Keep screen on during a workout"),
                                note: settingsText("Holds the screen awake while you're recording a workout, so your live heart rate stays visible without the device dimming. Only applies during a recording. The screen sleeps normally the rest of the time. Leaving it on does use a bit more battery, and means your unlocked screen stays visible for the whole workout, so flip it off if that's a concern."),
                                isOn: $workoutKeepScreenOn, hue: .effort)
-                SettingsSwitch(title: settingsText("Live Sessions (beta)"),
+                SettingsSwitch(title: settingsText("Live Sessions"),
                                note: settingsText("A one-tap guarded workout: the strap watches your heart rate against a band gated on today's Charge, and only ever buzzes to correct course. Silence means you're on track."),
                                isOn: $liveSessionsEnabled, hue: .effort)
             }

@@ -1332,10 +1332,6 @@
     ],
     [
       "Strand/Screens/SettingsView.swift",
-      "Live Sessions"
-    ],
-    [
-      "Strand/Screens/SettingsView.swift",
       "MOVA platform"
     ],
     [
@@ -2792,10 +2788,6 @@
     ],
     [
       "StrandiOS/Neo/DevicePage.swift",
-      "Beta"
-    ],
-    [
-      "StrandiOS/Neo/DevicePage.swift",
       "Clock set"
     ],
     [
@@ -2857,18 +2849,6 @@
     [
       "StrandiOS/Neo/DevicePage.swift",
       "What it reads"
-    ],
-    [
-      "StrandiOS/Neo/DeviceRingPages.swift",
-      "Beta"
-    ],
-    [
-      "StrandiOS/Neo/DeviceRingPages.swift",
-      "Beta. * is an on-device estimate. Skin temp is a trend versus your own baseline, steps are a raw motion count, and HRV needs you to be still. No Oura Readiness or SpO2 percentage comes off the ring (import an Oura file for those)."
-    ],
-    [
-      "StrandiOS/Neo/DeviceRingPages.swift",
-      "Beta. Read this first."
     ],
     [
       "StrandiOS/Neo/DeviceRingPages.swift",
