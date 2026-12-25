@@ -13,7 +13,7 @@ struct RhythmConsentPage: View {
 
     var body: some View {
         ScreenScaffold(title: "Before you turn on Rhythm",
-                       subtitle: "An experimental picture of your beat-to-beat timing. Please read these first.") {
+                       subtitle: "A wellness visualization of your beat-to-beat timing. Please read these first.") {
             VStack(alignment: .leading, spacing: MovaMetrics.space2) {
                 ForEach(Array(RhythmConsent.points.enumerated()), id: \.offset) { i, point in
                     HStack(alignment: .firstTextBaseline, spacing: MovaMetrics.space4) {
@@ -32,7 +32,7 @@ struct RhythmConsentPage: View {
                     .padding(.vertical, MovaMetrics.space2)
                 VStack(spacing: MovaMetrics.space3) {
                     Toggle(isOn: $checked) {
-                        Text("I understand this is an experimental wellness feature, not a medical device or a diagnosis.")
+                        Text("I understand this is a wellness visualization, not a medical device or a diagnosis.")
                             .font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary)
                             .fixedSize(horizontal: false, vertical: true)
                     }

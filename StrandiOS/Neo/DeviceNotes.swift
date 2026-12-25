@@ -47,7 +47,7 @@ struct DeviceSwitchNote: View {
 
 struct DevicePrimaryNote: View {
     var body: some View {
-        SettingsNote(settingsText("WHOOP is MOVA's primary, fully-supported band. Other heart-rate straps are an early, in-development addition: they stream live heart rate and HRV, but not WHOOP's deeper sleep and recovery data."))
+        SettingsNote(settingsText("WHOOP is MOVA's primary, fully-supported band. Other heart-rate straps have limited support: they stream live heart rate and HRV with limited history sync, but not WHOOP's deeper sleep and recovery data."))
     }
 }
 

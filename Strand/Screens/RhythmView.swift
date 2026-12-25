@@ -375,7 +375,7 @@ struct RhythmView: View {
 
     #if os(iOS)
     private var neo: some View {
-        ScreenScaffold(title: "Rhythm", subtitle: "An experimental picture of your beat-to-beat timing", trailing: {
+        ScreenScaffold(title: "Rhythm", subtitle: "A wellness visualization of your beat-to-beat timing", trailing: {
             HStack(spacing: MovaMetrics.space2) {
                 // The data only, never a verdict (#1298).
                 if !allPoints.isEmpty, let rhythmExportURL { RhythmShare(url: rhythmExportURL) }
@@ -384,7 +384,7 @@ struct RhythmView: View {
         }) {
             VStack(alignment: .leading, spacing: MovaMetrics.space3) {
                 HStack(spacing: MovaMetrics.space2) {
-                    HealthTag(String(localized: "Experimental"), fill: NeoHue.warm.pale)
+                    HealthTag(String(localized: "Wellness"))
                     if !allPoints.isEmpty { HealthTag(confidenceName) }
                 }
                 if allPoints.isEmpty {
@@ -400,7 +400,7 @@ struct RhythmView: View {
                     HealthWords(settingsText("During quiet, still, resting windows, MOVA looks at the timing between your heartbeats (R-R intervals) and draws their Poincaré scatter. From the cloud it computes its short and long axes (SD1, SD2) and a few plain regularity numbers. Movement and noisy windows are skipped, not shown. These are transparent, published descriptive statistics: a picture of your timing, never a clinical measurement."))
                 }
                 .neoBlock()
-                HealthWords(String(localized: "Experimental wellness visualization: not a diagnosis, not an ECG, and not a medical device. It cannot detect any heart condition. Beat-to-beat variation has many ordinary, benign causes. If you feel unwell or are worried, contact a qualified professional; in an emergency, your local emergency service. Everything is computed on your device."))
+                HealthWords(String(localized: "Wellness visualization: not a diagnosis, not an ECG, and not a medical device. It cannot detect any heart condition. Beat-to-beat variation has many ordinary, benign causes. If you feel unwell or are worried, contact a qualified professional; in an emergency, your local emergency service. Everything is computed on your device."))
                     .neoBlock(.warm)
             }
             .task(id: windows.count) { rhythmExportURL = buildRhythmExportURL() }

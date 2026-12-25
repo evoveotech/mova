@@ -334,7 +334,7 @@ struct SmartAlarmView: View {
                     // none. The 4.0 copy was truth-synced once a real 4.0 wake was confirmed (PR #535:
                     // official-app wire capture + on-device buzz by the capture author).
                     if model.whoop5Detected {
-                        Text("Armed on the strap with a 5/MG command. Strap-driven wakes have been reported on 5.0 and MG, but are not guaranteed. Keep a backup alarm for anything you cannot miss.")
+                        Text("Armed on the strap with an unverified 5/MG command. Strap-driven wakes have been reported on 5.0 and MG, but are not guaranteed. Keep a backup alarm for anything you cannot miss.")
                             .font(StrandFont.footnote)
                             .foregroundStyle(StrandPalette.textTertiary)
                             .frame(maxWidth: .infinity, alignment: .leading)

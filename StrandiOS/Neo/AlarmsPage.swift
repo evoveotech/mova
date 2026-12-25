@@ -194,7 +194,7 @@ struct AlarmsPage: View {
                            message: "Your wake time is saved, but the strap is not armed, so it won't buzz. Keep a backup alarm.")
         case .experimental:
             AlarmStateNote(symbol: "flask.fill", title: "WHOOP 5/MG, armed",
-                           message: "Armed on the strap with an experimental 5/MG command. Strap-driven wakes have been reported on 5.0 and MG, but are not guaranteed. Keep a backup alarm for anything you cannot miss.")
+                           message: "Armed on the strap with an unverified 5/MG command. Strap-driven wakes have been reported on 5.0 and MG, but are not guaranteed. Keep a backup alarm for anything you cannot miss.")
         case .whoop4:
             if !refusing {
                 Text("Armed on the strap itself, so it can buzz at your wake time even if your phone is asleep or MOVA is closed. Sends the exact alarm command the official app sends, confirmed buzzing on a real WHOOP 4.0 (community wire capture and on-device test).")

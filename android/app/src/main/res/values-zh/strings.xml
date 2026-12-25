@@ -443,7 +443,7 @@
     <string name="l10n_devices_screen_save_efc007a3">保存</string>
     <string name="l10n_devices_screen_the_whoop_4_0_reboot_frame_690a8ff2">WHOOP 4.0 的重启指令包尚未破译验证 — 目前常规的重启指令可能被它忽略 (#235)。 Send each candidate and watch BOTH the strap log and the strap itself. “no disconnect within 12s” means the strap ignored the frame. A “link dropped” line means the frame reached the strap — but a dropped link alone isn\'t a reboot: a real reboot also switches the strap\'s sensor light off for a few seconds, so if the light stayed on it was just a dropped connection, not a reboot. Non-destructive — your data is kept. Please share the log so we can pin the real frame.</string>
     <string name="l10n_devices_screen_whoop_4_0_reboot_probe_b51fb50f">尝试重启 WHOOP 4.0</string>
-    <string name="l10n_devices_screen_whoop_is_mova_s_primary_fully_1c9e67fd">WHOOP 是 MOVA 首要且完全支持的核心手环。其他心率带是尚在开发中的新增支持：它们可提供实时心率和 HRV 数据流，但不包含 WHOOP 更深层的睡眠与恢复数据。</string>
+    <string name="l10n_devices_screen_whoop_is_mova_s_primary_fully_1c9e67fd">WHOOP 是 MOVA 首要且完全支持的核心手环。其他心率带支持有限：它们可提供实时心率和 HRV 数据流并支持有限的历史同步，但不包含 WHOOP 更深层的睡眠与恢复数据。</string>
     <string name="l10n_devices_screen_you_removed_your_active_strap_choose_2ac91d48">你移除了你的活跃手环。请选择哪一个已配对的手环来提供你的实时数据，或者不设置任何活跃项，稍后再配对一个。</string>
     <string name="l10n_fused_record_screen_contrib_source_displayname_fusionformat_value_contrib_d182dd7f">%1$s, %2$s</string>
     <string name="l10n_fused_record_screen_done_e9b450d1">完成</string>

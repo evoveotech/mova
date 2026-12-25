@@ -611,8 +611,8 @@ private struct AutomationsAlertsTab: View {
                         }
                 }
             }
-            AutomationSwitchRow(title: "Rhythm picture (experimental)",
-                                note: "An experimental picture of your beat-to-beat heart timing. Not an ECG and not a diagnosis. You'll read and accept an experimental note before it shows anything.",
+            AutomationSwitchRow(title: "Rhythm picture",
+                                note: "A wellness visualization of your beat-to-beat heart timing. Not an ECG and not a diagnosis. You'll read and accept a wellness note before it shows anything.",
                                 hue: .rest, isOn: $rhythmEnabled)
             if rhythmEnabled {
                 Button { router.openRhythm() } label: {
