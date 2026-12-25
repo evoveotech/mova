@@ -127,7 +127,7 @@ class HostedSyncController(context: Context) {
     private suspend fun onSignInComplete() {
         runCatching { refreshAccountInfo() }
         runCatching {
-            http?.let { ProfileSync.syncOnce(it, ProfileStore.from(appContext)) }
+            http?.let { ProfileSync.syncOnce(it, ProfileStore.from(appContext), auth) }
         }
     }
 
@@ -221,7 +221,7 @@ class HostedSyncController(context: Context) {
             // GET → merge → apply → PUT) — same order as the Swift `syncNow`, on
             // its own error boundary so a profile failure can never fail sync.
             runCatching { refreshAccountInfo() }
-            profileConfirmed = runCatching { ProfileSync.syncOnce(client, ProfileStore.from(appContext)) }.getOrNull() != null
+            profileConfirmed = runCatching { ProfileSync.syncOnce(client, ProfileStore.from(appContext), auth) }.getOrNull() != null
             val summary = SyncCoordinator(client, cursors, local).syncOnce()
             lastSyncAtMs = System.currentTimeMillis()
             prefs.edit().putLong(KEY_LAST_SYNC, lastSyncAtMs).apply()

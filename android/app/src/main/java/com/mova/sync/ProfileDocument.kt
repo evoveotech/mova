@@ -209,18 +209,31 @@ object ProfileMerge {
 object ProfileSync {
 
     /**
-     * Returns the merge-resolved document, or null when the server was unreachable.
-     * Mirrors the Swift `HostedProfileSync.syncNow` cycle exactly: a 404 fetches
-     * as an empty document so the PUT bootstraps the first device. The server
-     * owns ties; newer edits made during the PUT still win.
+     * Returns the merge-resolved document, or null when the server was unreachable
+     * or the session changed mid-cycle. Mirrors the Swift
+     * `HostedProfileSync.syncNow` cycle exactly: a 404 fetches as an empty
+     * document so the PUT bootstraps the first device. The server owns ties;
+     * newer edits made during the PUT still win.
+     *
+     * Session binding (spec 022 FR-05): the account id is captured up front and
+     * re-verified before each apply/PUT — the same `auth.isConfigured` +
+     * `userId` guards the Swift twin runs, so a sign-out or account switch
+     * mid-cycle can never apply or push a merge under a dead session.
      */
-    suspend fun syncOnce(http: SyncHttpClient, store: com.mova.ui.ProfileStore): ProfileDocument? {
+    suspend fun syncOnce(
+        http: SyncHttpClient,
+        store: com.mova.ui.ProfileStore,
+        auth: SyncAuthManager,
+    ): ProfileDocument? {
+        val accountId = auth.userId
         val remote = http.fetchProfile().getOrElse { return null } ?: ProfileDocument()
+        if (!auth.isConfigured || auth.userId != accountId) return null
         val merged = ProfileMerge.merge(store.exportProfileDocument(), remote)
         // Apply the winners BEFORE pushing so a failed PUT still leaves the
         // locally-correct values on-device (self-heals on the next pass).
         store.applyMergedProfileDocument(merged)
         val stored = http.putProfile(merged).getOrNull() ?: return null
+        if (!auth.isConfigured || auth.userId != accountId) return null
         val resolved = ProfileMerge.merge(stored, store.exportProfileDocument())
         store.applyMergedProfileDocument(resolved)
         return resolved
