@@ -177,6 +177,30 @@ final class BackupSettingsTests: XCTestCase {
                        "No age in the payload → the target's DOB is untouched")
     }
 
+    /// spec 022: a file carrying BOTH `profile.age` and `profile.dateOfBirth` must keep the exact
+    /// civil day the mapping just wrote — the age-only clear must not remove it, and the precise
+    /// day wins over the "today minus N years" re-anchor an age-only restore performs.
+    func testApplyKeepsExactDateOfBirthAlongsideAge() throws {
+        let defaults = try freshDefaults()
+
+        BackupSettings.apply(["profile.age": 44, "profile.dateOfBirth": "1980-11-03"], to: defaults)
+
+        XCTAssertEqual(defaults.object(forKey: "profile.age") as? Int, 44)
+        XCTAssertEqual(defaults.string(forKey: "profile.dateOfBirth"), "1980-11-03",
+                       "The exact civil day rides the whitelist and wins over the age re-anchor")
+    }
+
+    /// spec 022: `profile.dateOfBirth` can restore on its own — no age sibling required.
+    func testApplyExactDateOfBirthAlone() throws {
+        let defaults = try freshDefaults()
+
+        BackupSettings.apply(["profile.dateOfBirth": "1992-02-29"], to: defaults)
+
+        XCTAssertEqual(defaults.string(forKey: "profile.dateOfBirth"), "1992-02-29")
+        XCTAssertNil(defaults.object(forKey: "profile.age"),
+                     "No age in the payload → the target's age key stays untouched")
+    }
+
     func testFullExportImportShapedRoundTripThroughDefaults() throws {
         // Device A: user-set values → snapshot → encode (what export writes into the zip).
         let deviceA = try freshDefaults()

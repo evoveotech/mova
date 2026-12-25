@@ -26,7 +26,8 @@ class ProfileStoreAgeMigrationTest {
         val profile = ProfileStore(prefs)
         assertEquals(30, profile.age)
         // Reading age materialises and persists a DOB so the derivation is stable next launch.
-        assertTrue("a DOB must be persisted after the first read", prefs.contains("date_of_birth"))
+        // Spec 022: the persisted form is the civil ISO string, not millis.
+        assertTrue("a DOB must be persisted after the first read", prefs.contains("date_of_birth_iso"))
     }
 
     @Test
@@ -35,7 +36,66 @@ class ProfileStoreAgeMigrationTest {
         prefs.edit().putInt("age", 40).apply()   // a pre-#146 install: only the legacy Int age exists
         val profile = ProfileStore(prefs)
         assertEquals(40, profile.age)
-        assertTrue("migration persists a derived DOB", prefs.contains("date_of_birth"))
+        assertTrue("migration persists a derived DOB", prefs.contains("date_of_birth_iso"))
+    }
+
+    @Test
+    fun pre022Install_migratesLegacyMillisToIso_andDropsTheMillisKey() {
+        // A #146–#021 install stored the DOB as epoch millis at local midnight under
+        // `date_of_birth`. Spec 022 reads that instant in the current zone (the same assumption the
+        // old export path made), writes the civil string under `date_of_birth_iso`, and REMOVES the
+        // millis key so a downgrade hits the mirrored Int `age` instead of crashing on a String
+        // under a getLong.
+        val prefs = FakeSharedPreferences()
+        val millis = ProfileStore.isoDayToMillis("1990-05-12")
+        prefs.edit().putLong("date_of_birth", millis).putInt("age", 35).apply()
+        val profile = ProfileStore(prefs)
+        assertEquals("1990-05-12", profile.dateOfBirthIso)
+        assertEquals("1990-05-12", prefs.getString("date_of_birth_iso", null))
+        assertTrue("legacy millis key must be dropped after migration", !prefs.contains("date_of_birth"))
+    }
+
+    @Test
+    fun dobIsStoredAsCivilString_unaffectedByInstantRepresentation() {
+        // The core spec-022 guarantee: the wire day is the stored string verbatim, so no zone
+        // conversion can drift it (the old millis path re-anchored the day under a new timezone).
+        val prefs = FakeSharedPreferences()
+        val profile = ProfileStore(prefs)
+        profile.dateOfBirthIso = "1992-02-29"   // a leap day — the day most sensitive to drift
+        assertEquals("1992-02-29", profile.dateOfBirthIso)
+        assertEquals("1992-02-29", prefs.getString("date_of_birth_iso", null))
+        assertEquals(java.time.LocalDate.of(1992, 2, 29), profile.dateOfBirthDay)
+    }
+
+    @Test
+    fun backupRestore_exactDobWinsOverRestoredAge() {
+        // A spec-022 file carries BOTH `profile.age` and `profile.dateOfBirth`: the exact civil day
+        // is applied after the age re-anchor and must win (the twin of the Apple apply keeping the
+        // restored `profile.dateOfBirth` it just wrote).
+        val prefs = FakeSharedPreferences()
+        val profile = ProfileStore(prefs)
+        profile.applyBackup(mapOf("profile.age" to 45, "profile.dateOfBirth" to "1980-11-03"))
+        assertEquals("1980-11-03", profile.dateOfBirthIso)
+        assertEquals(java.time.LocalDate.of(1980, 11, 3), profile.dateOfBirthDay)
+    }
+
+    @Test
+    fun backupRestore_malformedDobFallsBackToAgeReanchor() {
+        val prefs = FakeSharedPreferences()
+        val profile = ProfileStore(prefs)
+        profile.applyBackup(mapOf("profile.age" to 45, "profile.dateOfBirth" to "not-a-date"))
+        assertEquals(45, profile.age)
+        assertEquals(ProfileStore.dobForAgeIso(45), profile.dateOfBirthIso)
+    }
+
+    @Test
+    fun backupSnapshot_exportsExactDobAlongsideAge() {
+        val prefs = FakeSharedPreferences()
+        val profile = ProfileStore(prefs)
+        profile.dateOfBirthDay = java.time.LocalDate.of(1990, 5, 12)
+        val snap = profile.backupSnapshot()
+        assertEquals("1990-05-12", snap["profile.dateOfBirth"])
+        assertEquals(ProfileStore.yearsFromDobIso("1990-05-12"), snap["profile.age"])
     }
 
     @Test

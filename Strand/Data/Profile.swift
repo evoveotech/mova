@@ -9,16 +9,29 @@ import StrandAnalytics
 final class ProfileStore: ObservableObject {
     /// Canonical source of truth for age (#146): a date of birth, so age advances on its own instead
     /// of silently going stale until the user remembers to bump a number. `age` is derived from this.
-    @Published var dateOfBirth: Date {
+    ///
+    /// Spec 022 FR-01: stored as a civil `YYYY-MM-DD` string, NOT a Date/instant. The pre-#022
+    /// build persisted a `Date` (local-midnight at pick time); re-formatting that instant in a
+    /// different timezone shifted the wire day by one — a travelling user's birthday drifted.
+    @Published var dateOfBirthISO: String {
         didSet {
-            d.set(dateOfBirth, forKey: K.dateOfBirth)
+            d.set(dateOfBirthISO, forKey: K.dateOfBirth)
             // Mirror the DERIVED age under the legacy `profile.age` key so the `.movabak` backup
-            // whitelist (which carries an Int age, not a Date) keeps exporting a correct value with no
-            // change to the cross-platform backup contract. `BackupSettings.apply` clears
-            // `profile.dateOfBirth` on restore so a restored Int age re-derives the DOB here.
+            // whitelist (which carries an Int age) keeps exporting a correct value for readers of
+            // older files. `BackupSettings.apply` clears `profile.dateOfBirth` on an age-only
+            // restore so the restored Int age re-derives the DOB here.
             d.set(age, forKey: K.legacyAge)
             stampSyncedEdit("dateOfBirth")
         }
+    }
+
+    /// Date-presentation shim for the pickers (`DatePicker` binds a `Date`): local-midnight on the
+    /// civil day. All reads come FROM the canonical ISO string and all writes go through it, so a
+    /// timezone change can never shift the stored birthday. The `Date` this returns is display
+    /// material only — `syncDocument` serializes `dateOfBirthISO` directly.
+    var dateOfBirth: Date {
+        get { ProfileDateStamp.date(fromISO: dateOfBirthISO) ?? Self.dateOfBirth(forAge: 30) }
+        set { dateOfBirthISO = ProfileDateStamp.iso(newValue) }
     }
     @Published var sex: String { didSet { d.set(sex, forKey: K.sex); stampSyncedEdit("sex") } }          // "male" | "female" | "nonbinary"
     @Published var weightKg: Double { didSet { d.set(weightKg, forKey: K.weight); stampSyncedEdit("weightKg") } }
@@ -138,21 +151,26 @@ final class ProfileStore: ObservableObject {
         // the stored age. Nothing stored → the age-30 default. Deliberately NO equality heuristic: a
         // present DOB is never second-guessed against the mirrored age (doing so would re-freeze age
         // every birthday, the exact staleness #146 fixes).
-        let resolvedDOB: Date
-        if let dob = d.object(forKey: K.dateOfBirth) as? Date {
-            resolvedDOB = dob
+        let resolvedISO: String
+        if let iso = d.string(forKey: K.dateOfBirth), ProfileDateStamp.isValidISO(iso) {
+            resolvedISO = iso
+        } else if let legacy = d.object(forKey: K.dateOfBirth) as? Date {
+            // Pre-#022 stored form: local-midnight instant. Format in the CURRENT calendar — the
+            // same assumption the old export path made — to recover the picked day, then persist
+            // the civil string so it never drifts again (spec 022 FR-06; idempotent re-run).
+            resolvedISO = ProfileDateStamp.iso(legacy)
         } else if let legacyAge = d.object(forKey: K.legacyAge) as? Int {
-            resolvedDOB = Self.dateOfBirth(forAge: legacyAge)
+            resolvedISO = Self.dateOfBirthISO(forAge: legacyAge)
         } else {
-            resolvedDOB = Self.dateOfBirth(forAge: 30)
+            resolvedISO = Self.dateOfBirthISO(forAge: 30)
         }
-        dateOfBirth = resolvedDOB
+        dateOfBirthISO = resolvedISO
         // `didSet` doesn't fire for the initial assignment inside `init`, so persist the resolved DOB
         // and its mirrored age explicitly — otherwise a migrated/derived DOB never reaches storage
-        // until the user next edits it. Written from the LOCAL (not `self.dateOfBirth`, which Swift
+        // until the user next edits it. Written from the LOCAL (not `self.dateOfBirthISO`, which Swift
         // forbids reading before every stored property is initialized).
-        d.set(resolvedDOB, forKey: K.dateOfBirth)
-        d.set(Self.years(from: resolvedDOB, to: Date()), forKey: K.legacyAge)
+        d.set(resolvedISO, forKey: K.dateOfBirth)
+        d.set(Self.years(fromISO: resolvedISO, to: Date()), forKey: K.legacyAge)
         sex = d.string(forKey: K.sex) ?? "male"
         weightKg = d.object(forKey: K.weight) as? Double ?? 75
         heightCm = d.object(forKey: K.height) as? Double ?? 178
@@ -202,20 +220,39 @@ final class ProfileStore: ObservableObject {
     /// nil when 0 (auto-fit), the positive value otherwise.
     var stepsManualOverride: Double? { stepsManualCoefficient > 0 ? stepsManualCoefficient : nil }
 
-    /// Current age in whole years, derived from `dateOfBirth` (#146) rather than a number the user has
-    /// to remember to update. Every existing caller (HR zones, calories, Fitness/Body Age) reads this
-    /// unchanged.
-    var age: Int { Self.years(from: dateOfBirth, to: Date()) }
+    /// Current age in whole years, derived from `dateOfBirthISO` (#146) rather than a number the user
+    /// has to remember to update. Every existing caller (HR zones, calories, Fitness/Body Age) reads
+    /// this unchanged.
+    var age: Int { Self.years(fromISO: dateOfBirthISO, to: Date()) }
 
     /// Whole years elapsed `from`→`to` (floor — a birthday not yet reached this year doesn't count).
     nonisolated static func years(from: Date, to: Date) -> Int {
         Calendar.current.dateComponents([.year], from: from, to: to).year ?? 0
     }
 
+    /// `years(from:to:)` over the canonical ISO day — parsed as components, never as an instant, so
+    /// the result cannot shift with the device's timezone (spec 022).
+    nonisolated static func years(fromISO iso: String, to date: Date) -> Int {
+        let parts = iso.split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.count == 3,
+              let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]) else { return 0 }
+        return Calendar.current.dateComponents(
+            [.year],
+            from: DateComponents(year: year, month: month, day: day),
+            to: Calendar.current.dateComponents([.year, .month, .day], from: date)
+        ).year ?? 0
+    }
+
     /// A date of birth `age` whole years before today, anchored to today's month/day so the derived
     /// age is exactly `age`. Used to migrate a stored manual age and to seed the DOB picker.
     nonisolated static func dateOfBirth(forAge age: Int) -> Date {
         Calendar.current.date(byAdding: .year, value: -age, to: Date()) ?? Date()
+    }
+
+    /// `dateOfBirth(forAge:)` rendered straight to the canonical civil string — the form init and
+    /// the age-restore path persist.
+    nonisolated static func dateOfBirthISO(forAge age: Int) -> String {
+        ProfileDateStamp.iso(dateOfBirth(forAge: age))
     }
 
     /// Bounds for the DOB picker, matching the old 13...100 age `Stepper` range so a pick can't derive
@@ -341,7 +378,7 @@ final class ProfileStore: ObservableObject {
     /// engine outputs, `stepsHasBankedMotion`, display prefs.
     func syncDocument() -> ProfileDocument {
         var fields = ProfileFields()
-        fields.dateOfBirth = ProfileDateStamp.iso(dateOfBirth)
+        fields.dateOfBirth = dateOfBirthISO
         fields.sex = sex
         fields.weightKg = weightKg
         fields.heightCm = heightCm
@@ -366,7 +403,7 @@ final class ProfileStore: ObservableObject {
         if let raw = f.dayCycleMode, let mode = DayCycleMode(rawValue: raw) {
             setDayCycleMode(mode)
         }
-        if let dob = f.dateOfBirth, let parsed = ProfileDateStamp.date(fromISO: dob) { dateOfBirth = parsed }
+        if let dob = f.dateOfBirth, ProfileDateStamp.isValidISO(dob) { dateOfBirthISO = dob }
         if let sex = f.sex { self.sex = sex }
         if let weight = f.weightKg { weightKg = weight }
         if let height = f.heightCm { heightCm = height }
