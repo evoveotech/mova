@@ -3089,4 +3089,6 @@
     <string name="score_input_sleep_efficiency">睡眠 %1$.0f 分钟 · 缺少睡眠效率</string>
     <string name="score_input_sleep">睡眠 %1$.0f 分钟 · 未评分</string>
     <string name="score_input_missing_sleep">需要睡眠数据</string>
+    <string name="settings_today_weather">今天：天气与地点</string>
+    <string name="settings_today_weather_desc">在“今天”页顶部轮播当地天气和你所在的城市，每次显示几秒。MOVA 会在首次使用时请求定位权限；你的大致坐标仅发送给 Open-Meteo 用于获取天气预报——不作其他用途。</string>
 </resources>

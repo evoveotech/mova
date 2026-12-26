@@ -2906,4 +2906,6 @@
     <string name="score_input_sleep_efficiency">%1$.0f min slaap · slaapefficiëntie ontbreekt</string>
     <string name="score_input_sleep">%1$.0f min slaap · geen score</string>
     <string name="score_input_missing_sleep">Slaapgegevens nodig</string>
+    <string name="settings_today_weather">Vandaag: weer &amp; plaats</string>
+    <string name="settings_today_weather_desc">Wisselt in de kop van „Vandaag” af tussen lokaal weer en je stad, elk een paar seconden. MOVA vraagt de eerste keer om je locatie; je geschatte coördinaten worden alleen naar Open-Meteo gestuurd om de verwachting op te halen — niets anders gebruikt ze.</string>
 </resources>

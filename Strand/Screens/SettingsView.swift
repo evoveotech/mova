@@ -1692,6 +1692,9 @@ struct SettingsView: View {
     /// split out the same way (see `spo2CandidateCard`'s comment) — it is NOT WHOOP-5/MG-specific.
     @ViewBuilder private var advancedCards: some View {
         liquidTodayCard
+        #if os(iOS)
+        todayWeatherCard
+        #endif
         liveSessionsCard
         // Everyday Settings no longer carries
         // a second copy; the persisted keys and reversible disable actions remain unchanged here.
@@ -1725,6 +1728,34 @@ struct SettingsView: View {
             }
         }
     }
+
+    #if os(iOS)
+    /// Opt-in Today-header weather + place (iOS only — the top-bar/header rotation it drives lives in
+    /// `todayTopBar` and `TodayHeader`, which macOS doesn't render). The only Today surface that
+    /// touches the network; off by default like every network-bound feature.
+    @AppStorage(HeaderWeather.enabledKey) private var todayHeaderWeather = false
+    private var todayWeatherCard: some View {
+        SettingsSection(
+            icon: "cloud.sun.fill",
+            title: "Today weather & place",
+            blurb: "Rotates local weather and your city into the Today header, a few seconds each."
+        ) {
+            VStack(alignment: .leading, spacing: MovaMetrics.rowSpacing) {
+                Toggle(isOn: $todayHeaderWeather) {
+                    Text("Today weather & place")
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                }
+                .toggleStyle(.switch)
+                .tint(StrandPalette.accent)
+                Text("MOVA asks for location the first time; your approximate coordinates are sent only to Open-Meteo to fetch the forecast — nothing else uses them.")
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+    #endif
 
     /// Live Sessions — the silent-guardian in-workout coach. Default ON; off removes the Start-session
     /// control entirely. Same key the Today entry reads (`LiveSessionPrefs.enabledKey`).

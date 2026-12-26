@@ -62,6 +62,15 @@ import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.AcUnit
+import androidx.compose.material.icons.filled.BlurOn
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Grain
+import androidx.compose.material.icons.filled.NightsStay
+import androidx.compose.material.icons.filled.SevereCold
+import androidx.compose.material.icons.filled.Thunderstorm
+import androidx.compose.material.icons.filled.WbCloudy
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.automirrored.filled.BatteryUnknown
@@ -111,6 +120,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -160,6 +170,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.mova.R
 import com.mova.BuildConfig
 import com.mova.ai.AiKeyStore
+import com.mova.analytics.WeatherCode
+import com.mova.location.HeaderWeather
 import com.mova.analytics.EnergyDay
 import com.mova.analytics.Baselines
 import com.mova.analytics.ChargeBaselines
@@ -534,6 +546,31 @@ fun TodayScreen(
     var showLayoutEditor by remember { mutableStateOf(false) }
     var sectionOrder by remember { mutableStateOf(TodayLayoutPrefs.order(context)) }
     var hiddenSections by remember { mutableStateOf(TodayLayoutPrefs.hidden(context)) }
+    // Opt-in Today-header weather + place (`mova.todayHeaderWeather`, Settings → Appearance —
+    // twin of iOS `HeaderWeather.enabledKey`). The only Today surface that touches the network:
+    // reads once on entry like every other Settings-backed pref, and the permission prompt fires
+    // in this Today context right after the toggle is flipped on. Toggled off / denied / offline
+    // leaves headerWeatherLine null, so the header's date slot simply never rotates.
+    val todayHeaderWeather = remember { MovaPrefs.todayHeaderWeather(context) }
+    var headerWeatherPermitted by remember { mutableStateOf(HeaderWeather.hasLocationPermission(context)) }
+    var headerWeatherLine by remember { mutableStateOf<HeaderWeather.Line?>(null) }
+    val requestHeaderWeatherLocation = rememberRequestLocation { granted ->
+        headerWeatherPermitted = granted
+    }
+    LaunchedEffect(todayHeaderWeather, headerWeatherPermitted) {
+        headerWeatherLine = null
+        if (!todayHeaderWeather) return@LaunchedEffect
+        if (!headerWeatherPermitted) {
+            requestHeaderWeatherLocation()   // re-read lands in the state, refiring this effect
+            return@LaunchedEffect
+        }
+        // Refresh on entry, then on a ~30-min staleness clock — the same cadence iOS's
+        // headerWeather.start() re-arms on.
+        while (isActive) {
+            headerWeatherLine = HeaderWeather.fetch(context)
+            delay(30 * 60 * 1000L)
+        }
+    }
     // #today-layout (hold-to-drag): the hoisted list state (the drag math needs layoutInfo + scrollBy) and
     // the live drag state. The frame loop below runs ONLY while a section is lifted: each frame it retries
     // the swap (so a card held still at a viewport edge keeps reordering as the list scrolls under it —
@@ -1453,6 +1490,7 @@ fun TodayScreen(
             LiquidTodayHeader(
                 dayTitle = dayTitle,
                 humanDate = humanDate,
+                weatherLine = headerWeatherLine,
                 selectedDay = selectedDay,
                 battery = HeaderBatteryDisplay.resolve(
                     activeIsWhoop = activeIsWhoop, connected = liveSnap.connected,
@@ -2537,11 +2575,31 @@ private fun ScoringGuideIntroCard(onOpen: () -> Unit, onDismiss: () -> Unit) {
  *  Single source of truth so a size tweak keeps all three in lockstep. */
 private val HeaderClusterControl = Metrics.minTouchTarget
 
+/** Material glyph for a [WeatherCode.Condition] — pairs with `HeaderWeather.symbol` (SF Symbols)
+ *  on iOS. The condition→icon split is platform-owned; the code→condition table is the shared
+ *  contract in `com.mova.analytics.WeatherCode`. */
+private fun weatherConditionIcon(c: WeatherCode.Condition): ImageVector = when (c) {
+    WeatherCode.Condition.CLEAR_DAY -> Icons.Filled.WbSunny
+    WeatherCode.Condition.CLEAR_NIGHT -> Icons.Filled.Bedtime
+    WeatherCode.Condition.PARTLY_DAY -> Icons.Filled.WbCloudy
+    WeatherCode.Condition.PARTLY_NIGHT -> Icons.Filled.NightsStay
+    WeatherCode.Condition.OVERCAST -> Icons.Filled.Cloud
+    WeatherCode.Condition.FOG -> Icons.Filled.BlurOn
+    WeatherCode.Condition.DRIZZLE -> Icons.Filled.WaterDrop
+    WeatherCode.Condition.FREEZING -> Icons.Filled.SevereCold
+    WeatherCode.Condition.RAIN -> Icons.Filled.Grain
+    WeatherCode.Condition.SNOW -> Icons.Filled.AcUnit
+    WeatherCode.Condition.STORM -> Icons.Filled.Thunderstorm
+}
+
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun LiquidTodayHeader(
     dayTitle: String,
     humanDate: String,
+    /** Opt-in header weather+place readout (`mova.todayHeaderWeather`, iOS `HeaderWeather.Line`
+     *  twin). Null — toggle off, permission unsettled, offline — and the date line just stays put. */
+    weatherLine: HeaderWeather.Line?,
     selectedDay: LocalDate,
     /** What the battery ring shows for the ACTIVE device, resolved by [HeaderBatteryDisplay]: the strap's
      *  charge (or its offline / no-reading-yet glyph) under an active strap, the ring's own charge under an
@@ -2627,11 +2685,41 @@ private fun LiquidTodayHeader(
                 style = MovaType.title1,
                 color = Palette.textPrimary,
             )
-            Text(
-                humanDate,
-                style = MovaType.caption,
-                color = Palette.textSecondary,
-            )
+            // Rotating slot: the human date for ~3s, then the weather+place readout for ~4s when the
+            // opt-in feature produced one — the same rhythm iOS's top bar / TodayHeader keep.
+            var showWeather by remember { mutableStateOf(false) }
+            LaunchedEffect(weatherLine != null) {
+                showWeather = false
+                while (isActive) {
+                    delay(if (showWeather) 4_000L else 3_000L)
+                    showWeather = if (showWeather) false else weatherLine != null
+                }
+            }
+            if (showWeather && weatherLine != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        weatherConditionIcon(weatherLine.condition),
+                        contentDescription = null,
+                        tint = Palette.textSecondary,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Text(
+                        weatherLine.text,
+                        style = MovaType.caption,
+                        color = Palette.textSecondary,
+                        maxLines = 1,
+                    )
+                }
+            } else {
+                Text(
+                    humanDate,
+                    style = MovaType.caption,
+                    color = Palette.textSecondary,
+                )
+            }
         }
 
             MovaButton(uiString(R.string.nav_more), kind = MovaButtonKind.Secondary, onClick = onOpenMore)

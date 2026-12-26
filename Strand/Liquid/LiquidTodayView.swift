@@ -213,6 +213,14 @@ struct LiquidTodayView: View {
     /// Custom background image (#custom-background): when active it overrides the sky in the backdrop below.
     @ObservedObject private var backgroundStore = BackgroundImageStore.shared
 
+    #if os(iOS)
+    /// Opt-in Today-header weather + place (`mova.todayHeaderWeather`, Settings). The provider is a
+    /// no-op while the toggle or location permission is off; the Neo header rotates ~3s date / ~4s
+    /// readout, mirroring the classic top bar and Android's `LiquidTodayHeader`.
+    @AppStorage(HeaderWeather.enabledKey) private var todayHeaderWeather = false
+    @StateObject private var headerWeather = HeaderWeather()
+    #endif
+
     // MARK: - Day navigation (ported from classic Today: swipe + calendar, day-keyed reads)
 
     /// The logical day the selector resolves to (offset 0 = today's logical day, rolls at 04:00).
@@ -726,6 +734,7 @@ struct LiquidTodayView: View {
         VStack(alignment: .leading, spacing: MovaMetrics.space3) {
             TodayHeader(date: dateLine, title: dayTitle, avatar: profile.avatarImageData,
                         picking: $showDayPicker, picked: dayPickerBinding, latest: Repository.logicalDay(Date()),
+                        weather: headerWeather, fahrenheit: temperatureUnit == .fahrenheit,
                         onProfile: openProfileSettings, onAdd: { router.requestQuickActions() },
                         onCustomise: { customizationDestination = .today }) { LiquidBatteryButton() }
             NeoHero(charge: chargeDisplay, advice: advice, isToday: selectedDayOffset == 0,

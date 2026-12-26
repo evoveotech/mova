@@ -986,6 +986,10 @@ fun SettingsScreen(
     // Ring vs vessel gauges on Today (#2311 follow-up), default ON (rings). Unlike quietMotion directly
     // above, this one is NOT live: Today reads it on entry, like the other Today-screen display toggles.
     var todayRingGauges by remember { mutableStateOf(MovaPrefs.todayRingGauges(context)) }
+    // Opt-in Today-header weather + place (`mova.todayHeaderWeather` — twin of iOS
+    // `HeaderWeather.enabledKey`). Default OFF: the only Today surface that touches the network,
+    // so it follows the off-by-default rule for network-bound features. Read once on entry.
+    var todayHeaderWeather by remember { mutableStateOf(MovaPrefs.todayHeaderWeather(context)) }
     // HRV window (#141) — whole-night vs deep-sleep (WHOOP-style). NOT display-only: it changes the computed
     // avgHrv, so a switch clears the analyze watermark to force a re-score + re-baseline on the next pass.
     var hrvWindow by remember { mutableStateOf(UnitPrefs.hrvWindow(context)) }
@@ -2040,6 +2044,22 @@ fun SettingsScreen(
                 onCheckedChange = {
                     todayRingGauges = it
                     MovaPrefs.setTodayRingGauges(context, it)
+                },
+            )
+
+            // Opt-in Today weather + place (twin of iOS `HeaderWeather.enabledKey`): the header's
+            // date line rotates with "icon · temp · city" for a few seconds each. The only row in
+            // this card that can touch the network — approximate coordinates to Open-Meteo — and
+            // the only one that asks for location (on the next Today entry, not here). Read on
+            // entry like the other Today-screen toggles.
+            SettingsRowDivider()
+            SettingsToggleRow(
+                title = uiString(R.string.settings_today_weather),
+                detail = uiString(R.string.settings_today_weather_desc),
+                checked = todayHeaderWeather,
+                onCheckedChange = {
+                    todayHeaderWeather = it
+                    MovaPrefs.setTodayHeaderWeather(context, it)
                 },
             )
 

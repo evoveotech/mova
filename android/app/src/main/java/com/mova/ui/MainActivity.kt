@@ -1042,6 +1042,20 @@ object MovaPrefs {
     // Default ON: the day-cycle sky extends behind the whole scroll out of the box. Still user-toggleable
     // in Settings ("Sky behind cards"); only never-toggled users pick up the new default. Twin of the iOS
     // @AppStorage(SkyBehindCardsPrefs.enabledKey) defaults.
+    /** "Today weather & place" (opt-in, default OFF): rotates local weather + city into the Today
+     *  header's date slot (~3s date / ~4s readout). The only Today surface that touches the
+     *  network — approximate coordinates to Open-Meteo — so it asks for location on first use and
+     *  follows the repo's off-by-default rule for network-bound features. Byte-identical key to
+     *  iOS `HeaderWeather.enabledKey` (@AppStorage). */
+    const val KEY_TODAY_HEADER_WEATHER = "mova.todayHeaderWeather"
+
+    fun todayHeaderWeather(context: Context): Boolean =
+        of(context).getBoolean(KEY_TODAY_HEADER_WEATHER, false)
+
+    fun setTodayHeaderWeather(context: Context, enabled: Boolean) {
+        of(context).edit().putBoolean(KEY_TODAY_HEADER_WEATHER, enabled).apply()
+    }
+
     fun skyBehindCards(context: Context): Boolean =
         of(context).getBoolean(KEY_SKY_BEHIND_CARDS, true)
 

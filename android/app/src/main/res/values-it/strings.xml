@@ -3089,4 +3089,6 @@
     <string name="score_input_sleep_efficiency">%1$.0f min di sonno · manca l’efficienza</string>
     <string name="score_input_sleep">%1$.0f min di sonno · senza punteggio</string>
     <string name="score_input_missing_sleep">Servono dati sul sonno</string>
+    <string name="settings_today_weather">Oggi: meteo e luogo</string>
+    <string name="settings_today_weather_desc">Alterna meteo locale e la tua città nell\'intestazione di «Oggi», per qualche secondo ciascuno. MOVA chiede la posizione la prima volta; le tue coordinate approssimative vengono inviate solo a Open-Meteo per scaricare le previsioni — nient\'altro le usa.</string>
 </resources>
