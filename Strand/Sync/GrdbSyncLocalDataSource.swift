@@ -40,7 +40,10 @@ final class GrdbSyncLocalDataSource: SyncLocalDataSource {
         guard !info.columns.isEmpty else { return [] }
 
         if info.hasSynced {
-            let order = info.columns.first(where: { Self.watermarkColumns.contains($0.name) }).map { " ORDER BY \"\($0.name)\"" } ?? ""
+            // Newest-first: a rate/quota-limited pass always lands the recent
+            // tail before older history. Order is not load-bearing — the flag
+            // drains `synced = 0` rows regardless (see migration v5).
+            let order = info.columns.first(where: { Self.watermarkColumns.contains($0.name) }).map { " ORDER BY \"\($0.name)\" DESC" } ?? ""
             let raw = try await dbWriter.read { db in
                 try Row.fetchAll(
                     db,
@@ -63,8 +66,11 @@ final class GrdbSyncLocalDataSource: SyncLocalDataSource {
         }
 
         // Mutable/day-keyed table: re-upload everything (small, edit-safe).
+        // Newest-first where a day key exists, so a capped read still covers
+        // the recent days instead of an arbitrary insertion-order slice.
+        let order = info.columns.contains(where: { $0.name == "day" }) ? " ORDER BY \"day\" DESC" : ""
         let raw = try await dbWriter.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM \"\(mobile)\" LIMIT ?", arguments: [limit])
+            try Row.fetchAll(db, sql: "SELECT * FROM \"\(mobile)\"\(order) LIMIT ?", arguments: [limit])
         }
         return raw.map { SyncNameMap.toWireRow(dictionary(from: $0)) }
     }

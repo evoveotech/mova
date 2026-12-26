@@ -77,7 +77,7 @@ final class HostedSyncLiveE2ETests: XCTestCase {
                 """)
         }
         let coordA = Self.coordinator(client: clientA, db: dbA, suite: "e2eA_\(stamp)")
-        let summaryA = await coordA.syncOnce()
+        let summaryA = await coordA.syncOnce(deep: true)
         XCTAssertTrue(summaryA.errors.isEmpty, "upload errors: \(summaryA.errors)")
         XCTAssertEqual(summaryA.uploaded["hr_sample"], 2)
         XCTAssertEqual(summaryA.uploaded["daily_metric"], 1)
@@ -98,7 +98,7 @@ final class HostedSyncLiveE2ETests: XCTestCase {
         XCTAssertEqual(login.email, email)
 
         let coordB = Self.coordinator(client: clientB, db: dbB, suite: "e2eB_\(stamp)")
-        let summaryB = await coordB.syncOnce()
+        let summaryB = await coordB.syncOnce(deep: true)
         // The server pull budget is 30/min per user (RateLimitFilter) and this
         // test burns device A's pass + a status probe already, so device B's
         // tail-end tables may be throttled — tolerate 429s but nothing else.
@@ -123,7 +123,7 @@ final class HostedSyncLiveE2ETests: XCTestCase {
         XCTAssertEqual(Self.int(daily, "steps"), 4321)
 
         // ── 5. Second pass is a no-op (highwaters + watermarks hold) ─────
-        let again = await coordB.syncOnce()
+        let again = await coordB.syncOnce(deep: true)
         XCTAssertNil(again.pulled["hr_sample"])
         XCTAssertNil(again.uploaded["hr_sample"])
 

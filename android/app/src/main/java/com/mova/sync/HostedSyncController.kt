@@ -222,7 +222,10 @@ class HostedSyncController(context: Context) {
             // its own error boundary so a profile failure can never fail sync.
             runCatching { refreshAccountInfo() }
             profileConfirmed = runCatching { ProfileSync.syncOnce(client, ProfileStore.from(appContext), auth) }.getOrNull() != null
-            val summary = SyncCoordinator(client, cursors, local).syncOnce()
+            // The only caller is the account screen's "Sync now" — explicit
+            // user intent, so the deep pass is allowed even on battery
+            // (Swift twin: `syncNow(deep: true)` on the manual button).
+            val summary = SyncCoordinator(client, cursors, local).syncOnce(deep = true)
             lastSyncAtMs = System.currentTimeMillis()
             prefs.edit().putLong(KEY_LAST_SYNC, lastSyncAtMs).apply()
             lastUploaded = summary.uploaded.values.sum()

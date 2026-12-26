@@ -53,12 +53,13 @@ struct SyncOAuthFlow: View {
         VStack(alignment: .leading, spacing: MovaMetrics.space3) {
             attestRow
             #if canImport(AuthenticationServices)
-            if attested && Self.appleSignInEntitled {
+            if attested && Self.appleSignInEntitled && !store.isBusy {
                 // The native button must never carry `.disabled`/`.opacity` —
                 // wrapping it in enable-state modifiers breaks the underlying
                 // ASAuthorizationController on some iOS versions and the sheet
                 // fails with `AuthorizationError 1000` before any network call.
-                // Gate by rendering the real button only once consent is on.
+                // Gate by rendering the real button only when consent is on and
+                // no sign-in is in flight — never by disabling it.
                 SignInWithAppleButton(.continue) { request in
                     request.requestedScopes = [.email, .fullName]
                 } onCompletion: { result in
@@ -68,7 +69,6 @@ struct SyncOAuthFlow: View {
                 .frame(height: MovaMetrics.controlHeight)
                 .frame(maxWidth: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .disabled(store.isBusy)
             } else {
                 MovaButton("Continue with Apple", systemImage: "apple.logo",
                            kind: .secondary, fullWidth: true) {}
