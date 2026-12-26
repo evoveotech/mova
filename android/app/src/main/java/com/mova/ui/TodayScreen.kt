@@ -924,7 +924,7 @@ fun TodayScreen(
         val healthConnect = viewModel.repo.appleDaily("health-connect", selectedDayKey, selectedDayKey)
         importedStepsForDay = stepsForDay(apple, healthConnect, selectedDayKey)
         importedAverageHr = (apple + healthConnect).firstNotNullOfOrNull { it.avgHr }
-        val sources = listOf(WhoopRepository.APPLE_HEALTH_SOURCE, WhoopRepository.HEALTH_CONNECT_SOURCE) +
+        val sources = listOf(WhoopRepository.APPLE_HEALTH_SOURCE, WhoopRepository.HEALTH_CONNECT_SOURCE, "oura-api") +
             WearableExportImporter.Brand.values().map { it.sourceId }
         scoreImports = sources.flatMap { viewModel.repo.dailyMetrics(it, selectedDayKey, selectedDayKey) }
     }
