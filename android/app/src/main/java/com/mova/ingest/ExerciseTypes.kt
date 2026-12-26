@@ -152,6 +152,16 @@ object ExerciseTypes {
         // Polo: as Horseback riding already does.
         "Polo" to EX.EXERCISE_TYPE_OTHER_WORKOUT,
         "Skydiving" to EX.EXERCISE_TYPE_OTHER_WORKOUT,
+        // Life-activity batch (spec 023): WHOOP-journal-style activities beyond sport. No dedicated
+        // HC type for any of these except Dog walking, which genuinely is a walk; the rest ride
+        // OTHER_WORKOUT rather than overstating the match. All keep their own label, GPS off.
+        "Sex" to EX.EXERCISE_TYPE_OTHER_WORKOUT,
+        "Commuting" to EX.EXERCISE_TYPE_OTHER_WORKOUT,
+        "Housework" to EX.EXERCISE_TYPE_OTHER_WORKOUT,
+        "Yard work" to EX.EXERCISE_TYPE_OTHER_WORKOUT,
+        "Dog walking" to EX.EXERCISE_TYPE_WALKING,
+        "Ice bath" to EX.EXERCISE_TYPE_OTHER_WORKOUT,
+        "Sauna" to EX.EXERCISE_TYPE_OTHER_WORKOUT,
     )
 
     /** Types where a route makes sense -> GPS defaults on. */

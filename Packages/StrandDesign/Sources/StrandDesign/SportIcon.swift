@@ -117,6 +117,15 @@ public enum KnownWorkoutType: String, CaseIterable, Sendable {
     case wheelchair = "Wheelchair"
     case gaming = "Gaming"
     case motorRacing = "Motor racing"
+    // Life-activity batch (spec 023). Raw values byte-identical to WorkoutCatalog / Android
+    // WorkoutSport. Icons are distinct SF Symbols available on iOS 17 / macOS 13 (with fallbacks).
+    case sex = "Sex"
+    case commuting = "Commuting"
+    case housework = "Housework"
+    case yardWork = "Yard work"
+    case dogWalking = "Dog walking"
+    case iceBath = "Ice bath"
+    case sauna = "Sauna"
     case other = "Other"
 
     /// Case-insensitive exact match against a stored/free-typed sport label.
@@ -389,6 +398,16 @@ public enum WorkoutTypeIconography {
         case .wheelchair:           return .system("figure.roll")
         case .gaming:               return .system("gamecontroller.fill")
         case .motorRacing:          return .system("steeringwheel")
+        // Life-activity batch (spec 023): each needs a glyph no other sport uses
+        // (testCatalogueSportsHaveUniqueWorkoutTypeIcons enforces it).
+        case .sex:                  return .system("heart.fill")
+        case .commuting:            return .system("tram.fill")
+        case .housework:            return .system("house.fill")
+        case .yardWork:             return .system("leaf.fill")
+        // Dog walking: dog.fill is SF Symbols 5 (iOS 17); pawprint covers older systems.
+        case .dogWalking:           return systemOrCustom("dog.fill", fallbackSystem: "pawprint.fill")
+        case .iceBath:              return .system("snowflake")
+        case .sauna:                return .system("thermometer.sun.fill")
         case .other:
             return .system("figure.mixed.cardio")
         }

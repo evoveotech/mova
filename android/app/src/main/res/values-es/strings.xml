@@ -3042,4 +3042,18 @@
 <string name="alpha_import_history_error">No se pudo leer el entrenamiento guardado.</string>
     <string name="alpha_import_source">Fuente: Alpha Progression</string>
     <string name="alpha_import_timestamp">%1$s · %2$s</string>
+<string name="l10n_workouts_screen_last_24_hours_99d63362">Últimas 24 horas</string>
+<string name="l10n_workouts_screen_detected_activity_save_it_before_9960ff08">Actividad detectada: guárdala antes de que caduque</string>
+<string name="l10n_workouts_screen_detected_activity_870e4abb">Actividad detectada</string>
+<string name="l10n_workouts_screen_review_caption_today_c5b4037a">%1$s–%2$s · FC media %3$d · %4$d min</string>
+<string name="l10n_workouts_screen_review_caption_yesterday_3ad2cf12">Ayer %1$s–%2$s · FC media %3$d · %4$d min</string>
+<string name="l10n_workouts_screen_review_caption_date_141895d4">%1$s %2$s–%3$s · FC media %4$d · %5$d min</string>
+<string name="l10n_workouts_screen_save_by_s_e3650db8">Guardar antes de %1$s</string>
+<string name="l10n_workouts_screen_save_by_tomorrow_s_d58148b3">Guardar antes de mañana %1$s</string>
+<string name="l10n_workouts_screen_save_detected_activity_daa9113d">Guardar actividad detectada</string>
+<string name="l10n_workouts_screen_pick_the_activity_it_becomes_802dcb4e">Elige la actividad: será el deporte de esta sesión.</string>
+<string name="l10n_settings_screen_off_e3de5ab0">Desactivado</string>
+<string name="l10n_settings_screen_review_e29a79fe">Revisar</string>
+<string name="l10n_settings_screen_mova_saves_e3473814">MOVA guarda</string>
+<string name="l10n_settings_screen_mova_looks_over_your_recent_33747339">MOVA revisa tu frecuencia cardíaca reciente en busca de actividad elevada sostenida y puede añadir tramos válidos a Entrenamientos → Últimas 24 horas, donde cada uno puede guardarse durante 24 horas tras terminar. Nada aparece de repente y nada se guarda hasta que tú lo eliges, salvo que dejes que MOVA guarde los entrenamientos claros por sí misma (llevan la insignia MOVA y lo dudoso sigue esperando en la estantería). Desactivado detiene la detección; los entrenamientos ya guardados permanecen.</string>
 </resources>

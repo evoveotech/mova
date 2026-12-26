@@ -2861,4 +2861,18 @@
     <string name="trends_next_reading">ค่าการอ่านถัดไป</string>
     <string name="trends_score_unit">/100</string>
     <string name="trends_recovery_history_daily">ประวัติการฟื้นตัว</string>
+<string name="l10n_workouts_screen_last_24_hours_99d63362">24 ชั่วโมงที่ผ่านมา</string>
+<string name="l10n_workouts_screen_detected_activity_save_it_before_9960ff08">กิจกรรมที่ตรวจพบ — บันทึกก่อนหมดอายุ</string>
+<string name="l10n_workouts_screen_detected_activity_870e4abb">กิจกรรมที่ตรวจพบ</string>
+<string name="l10n_workouts_screen_review_caption_today_c5b4037a">%1$s–%2$s · HR เฉลี่ย %3$d · %4$d นาที</string>
+<string name="l10n_workouts_screen_review_caption_yesterday_3ad2cf12">เมื่อวาน %1$s–%2$s · HR เฉลี่ย %3$d · %4$d นาที</string>
+<string name="l10n_workouts_screen_review_caption_date_141895d4">%1$s %2$s–%3$s · HR เฉลี่ย %4$d · %5$d นาที</string>
+<string name="l10n_workouts_screen_save_by_s_e3650db8">บันทึกก่อน %1$s</string>
+<string name="l10n_workouts_screen_save_by_tomorrow_s_d58148b3">บันทึกก่อนพรุ่งนี้ %1$s</string>
+<string name="l10n_workouts_screen_save_detected_activity_daa9113d">บันทึกกิจกรรมที่ตรวจพบ</string>
+<string name="l10n_workouts_screen_pick_the_activity_it_becomes_802dcb4e">เลือกกิจกรรม — จะกลายเป็นประเภทกีฬาของเซสชันนี้</string>
+<string name="l10n_settings_screen_off_e3de5ab0">ปิด</string>
+<string name="l10n_settings_screen_review_e29a79fe">ตรวจสอบ</string>
+<string name="l10n_settings_screen_mova_saves_e3473814">MOVA บันทึก</string>
+<string name="l10n_settings_screen_mova_looks_over_your_recent_33747339">MOVA จะตรวจอัตราการเต้นหัวใจล่าสุดของคุณเพื่อหากิจกรรมที่สูงขึ้นอย่างต่อเนื่อง และสามารถเพิ่มช่วงที่เข้าเกณฑ์ไปที่ การออกกำลังกาย → 24 ชั่วโมงที่ผ่านมา ซึ่งแต่ละรายการสามารถบันทึกได้ภายใน 24 ชั่วโมงหลังสิ้นสุด ไม่มีอะไรเด้งขึ้นมาและไม่มีอะไรถูกบันทึกจนกว่าคุณจะเลือก — เว้นแต่คุณจะให้ MOVA บันทึกเซสชันที่มั่นใจด้วยตัวเอง (รายการเหล่านั้นจะมีตรา MOVA และรายการที่ไม่แน่ใจยังรออยู่บนชั้น) ปิดจะหยุดการตรวจจับ แต่การออกกำลังกายที่บันทึกไว้แล้วยังคงอยู่</string>
 </resources>

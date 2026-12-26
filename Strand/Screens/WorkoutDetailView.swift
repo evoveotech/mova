@@ -649,7 +649,7 @@ struct WorkoutDetailView: View {
         // audit checks locale coverage OF catalog entries, not that a `String(localized:)` literal has one.
         // It would have read English on every non-English device while the gate stayed green.
         case .apple, .whoop, .lifting, .activityFile: return "Imported"
-        case .detected, .manual: return "Recorded on device"
+        case .detected, .manual, .movaAuto: return "Recorded on device"
         }
     }
 
@@ -660,7 +660,7 @@ struct WorkoutDetailView: View {
         // string opens with, which is the part that was untrue for a route another app collected.
         case .apple, .whoop, .lifting, .activityFile:
             return String(localized: "This stays on your device unless you sign in to sync.")
-        case .detected, .manual:
+        case .detected, .manual, .movaAuto:
             return String(localized: "Your GPS route for this session, recorded and stored on your device. It only leaves it if you sign in to sync.")
         }
     }
@@ -848,6 +848,7 @@ struct WorkoutDetailView: View {
         case .whoop:    return (String(localized: "Whoop"), StrandPalette.accent)
         case .apple:    return (String(localized: "Apple"), StrandPalette.metricCyan)
         case .detected: return (String(localized: "Detected"), StrandPalette.metricPurple)
+        case .movaAuto: return (String(localized: "MOVA"), StrandPalette.metricPurple)
         case .manual:   return (String(localized: "Manual"), StrandPalette.statusWarning)
         case .lifting:  return (String(localized: "Lifting"), StrandPalette.zone2)
         case .activityFile: return (String(localized: "File"), StrandPalette.metricAmber)

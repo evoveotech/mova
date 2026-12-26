@@ -50,7 +50,6 @@ APPLE_HOME_FILES = {
     "Strand/Screens/TodayCustomizationMetadata.swift",
     "Packages/StrandDesign/Sources/StrandDesign/DayNavBar.swift",
     "StrandiOS/System/HomeScreenQuickActions.swift",
-    "Strand/Screens/AutoWorkoutCard.swift",
     "Strand/Screens/JournalReminderCard.swift",
     "Strand/Screens/SkinTempCardsView.swift",
     "Strand/Screens/HealthAlertBanner.swift",
@@ -88,8 +87,10 @@ ANDROID_INDIRECT_COPY_FILES = {
 ANDROID_INDIRECT_NON_UI_LITERALS = {
     # Engine keys, metric units and numeric format specs.
     "hrv", "rhr", "respRate", "acwr", "monotony", "ms", "bpm", "rpm", "%.1f",
-    # Auto-workout source/wire values. Workout is the persisted generic sport tag, not rendered copy.
+    # Auto-workout source/wire values. Workout and the classifier's mapped labels are persisted
+    # sport tags (stored data, byte-identical to the WorkoutCatalog names), not rendered copy.
     "my-whoop", "Workout", "apple-health", "health-connect", "lifting", "autoDetect",
+    "Walking", "Running", "Strength", "Cycling", "Skiing",
     # Stable KeyMetric raw values + preferences.
     "charge", "effort", "rest", "restingHr", "bloodOxygen", "respiratory", "steps",
     "weight", "calories", "netEnergy", "today.keyMetrics", "today.keyMetricsDetailed",

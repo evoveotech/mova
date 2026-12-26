@@ -1034,6 +1034,10 @@ final class Repository: ObservableObject {
         // and an appended line after the bump is how that invariant quietly stops being true.
         self.exploreAllCache = nil
         self.refreshSeq += 1
+
+        // Spec 023 Auto mode: silently-commit decisions belong to the data pipeline, not a screen, so
+        // a fresh publish kicks the (idempotent, self-gated) processor with no UI open.
+        Task { await self.processAutoWorkouts() }
     }
 
     /// Per-source coverage counts for the Freshness Pipeline card. Pure over the rows already read.
@@ -3074,6 +3078,14 @@ final class Repository: ObservableObject {
     /// active strap id.
     func deleteWorkout(_ row: WorkoutRow) async {
         if WorkoutSource.classify(row.source) == .detected { await dismissDetected(row); return }
+        if WorkoutSource.classify(row.source) == .movaAuto { await deleteMovaAutoWorkout(row); return }
+        await deleteWorkoutRowByKey(row)
+    }
+
+    /// The raw namespace-sweep delete behind `deleteWorkout(_:)` — no classify routing. Merge retire
+    /// calls this directly for `movaAuto` originals: their span is covered by the merged row that now
+    /// owns it, so no tombstone should outlive the merge.
+    private func deleteWorkoutRowByKey(_ row: WorkoutRow) async {
         guard let store = await ensureStore() else { return }
         // Sweep every STRAP namespace, not just the active one. A manual row banked under a retained
         // strap or a computed sibling is shown by `workoutRows` and was previously undeletable: the
@@ -3133,6 +3145,9 @@ final class Repository: ObservableObject {
             switch WorkoutSource.classify(r.source) {
             case .detected: await dismissDetected(r)
             case .manual:   await deleteWorkout(r)
+            // The merged row now owns this span — a tombstone would be wrong (it could shadow a later,
+            // genuinely different bout in the same window), so skip straight to the raw delete.
+            case .movaAuto: await deleteWorkoutRowByKey(r)
             case .whoop, .apple, .lifting, .activityFile:
                 // Defensive: canMerge already excludes imported rows; never rewrite imported history.
                 continue
@@ -3158,9 +3173,22 @@ final class Repository: ObservableObject {
             switch WorkoutSource.classify(r.source) {
             case .detected: await dismissDetected(r)
             case .manual:   await deleteWorkout(r)
+            case .movaAuto: await deleteMovaAutoWorkout(r)
             case .whoop, .apple, .lifting, .activityFile: continue
             }
         }
+    }
+
+    /// Delete a MOVA-saved (Auto-mode) row AND tombstone its span (spec 023 FR-18): without the marker
+    /// the still-persisted HR evidence would re-detect the same bout on the next scan and either
+    /// re-prompt it (Review) or silently re-save it (Auto). The marker lands in the same legacy
+    /// `dismissedDetected` store Android's `DismissedWorkout` row feeds, so both platforms suppress
+    /// identically. The single-row `deleteWorkout(_:)` routes here via its classify check.
+    private func deleteMovaAutoWorkout(_ r: WorkoutRow) async {
+        let token = WorkoutSource.dismissedToken(for: r)
+        var spans = dismissedDetectedSpans
+        if !spans.contains(token) { spans.append(token); dismissedDetectedSpans = spans }
+        await deleteWorkoutRowByKey(r)
     }
 
     // MARK: - Auto-detect workouts , the opt-in "Looks like a workout?" Today prompt
@@ -3185,23 +3213,34 @@ final class Repository: ObservableObject {
 
     /// Select the newest published suggestion after applying BOTH durable dismissal contracts. The
     /// suggestion detector historically used exact span tokens; engine-created rows used half-open overlap
-    /// tombstones because a re-score could shift the inferred boundary by a few seconds. Preserve both
-    /// semantics so neither kind of prior dismissal can reappear during the unification.
+    /// tombstones because a re-score could shift the inferred boundary by a few seconds. #023 unified the
+    /// semantics: BOTH stores now match by half-open interval overlap via
+    /// `AutoWorkoutDetector.isSuppressed`, so a re-detected span whose edges drifted across syncs can
+    /// never resurrect a dismissed bout (the reported re-prompt bug).
     nonisolated static func selectAutoDetectCandidate(
         _ candidates: [DetectedWorkout],
         autoDismissedTokens: [String],
         detectedDismissedTokens: [String]
     ) -> DetectedWorkout? {
-        let exact = Set(autoDismissedTokens)
-        let legacy = WorkoutSource.parseDismissedSpans(detectedDismissedTokens)
+        selectAutoDetectCandidates(candidates,
+                                   autoDismissedTokens: autoDismissedTokens,
+                                   detectedDismissedTokens: detectedDismissedTokens).first
+    }
+
+    /// All surviving candidates, newest start first — the review list (spec 023 FR-11) needs every
+    /// eligible bout, not just the newest. Both dismissal stores parse to spans once and go through
+    /// the SAME overlap predicate; malformed tokens never suppress.
+    nonisolated static func selectAutoDetectCandidates(
+        _ candidates: [DetectedWorkout],
+        autoDismissedTokens: [String],
+        detectedDismissedTokens: [String]
+    ) -> [DetectedWorkout] {
+        let dismissed = (WorkoutSource.parseDismissedSpans(autoDismissedTokens)
+            + WorkoutSource.parseDismissedSpans(detectedDismissedTokens))
+            .map { SavedWorkoutSpan(startSec: $0.start, endSec: $0.end) }
         return candidates
-            .filter { candidate in
-                !exact.contains(autoDetectToken(candidate))
-                    && !legacy.contains { span in
-                        candidate.startSec < span.end && span.start < candidate.endSec
-                    }
-            }
-            .max(by: { $0.startSec < $1.startSec })
+            .filter { !AutoWorkoutDetector.isSuppressed(candidate: $0, dismissedSpans: dismissed) }
+            .sorted { $0.startSec > $1.startSec }
     }
 
     /// Hard cap on the dismissed-span list , a backstop so the UserDefaults array can't grow without
@@ -3238,44 +3277,159 @@ final class Repository: ObservableObject {
         return fresh.indices.filter { keepIdx.contains($0) }.map { fresh[$0] }
     }
 
-    /// Run the opt-in detector over the last `daysBack` days of HR and return the single best
-    /// candidate to suggest , newest first , that is NOT already saved and NOT previously dismissed.
-    /// Returns nil when the toggle is off, there's nothing to suggest, or detection finds nothing.
-    /// PURE READ: never writes a workout. The window scans from `daysBack` days ago to now.
-    func autoDetectCandidate(daysBack: Int = 2) async -> DetectedWorkout? {
-        guard PuffinFlags.autoDetectWorkoutsEnabled else { return nil }
-        let now = Int(Date().timeIntervalSince1970)
+    /// The review shelf's expiry window (spec 023 FR-12): a bout stays saveable for 24 h measured from
+    /// when the activity ENDED, not from when its data synced.
+    static let autoDetectReviewWindowSec = 86_400
+
+    /// HR samples inside a sleep block — or in this many seconds AFTER its end — never count as
+    /// detection evidence (FR-09: the wake-up surge that produced the false popup). Mirrored in
+    /// Android `AutoWorkoutNudge.WAKE_GUARD_SEC`.
+    private static let autoDetectWakeGuardSec = 1_800
+
+    /// Confidence floor for Auto-mode silent saves. Below it — or when the classifier abstains
+    /// (`other`) — the bout lands on the review shelf instead of being written. Kotlin twin:
+    /// `AUTO_SAVE_MIN_CONFIDENCE` in AutoWorkoutNudge.
+    static let autoSaveMinConfidence = 0.6
+
+    /// Coarse-class → stored catalogue sport for an Auto-mode save. `.other` maps to nil: when the
+    /// classifier can't name it, the bout goes to review rather than getting a wrong label.
+    /// Kotlin twin: `autoDetectSport` in AutoWorkoutNudge.
+    nonisolated static func autoDetectSport(for cls: CoarseWorkoutClass) -> String? {
+        switch cls {
+        case .walk:     return "Walking"
+        case .run:      return "Running"
+        case .strength: return "Strength"
+        case .cycle:    return "Cycling"
+        case .ski:      return "Skiing"
+        case .other:    return nil
+        }
+    }
+
+    /// One scan of the persisted streams producing EVERY surviving detected bout (newest start first),
+    /// plus the raw streams a caller needs to classify a bout afterwards. Derived, never stored — the
+    /// review shelf is recomputable because every input (HR / gravity / step samples, sleep sessions,
+    /// workout rows, dismissal spans) is durable, so a kill-and-relaunch shows the same shelf with no
+    /// resync. Returns empty when detection is OFF (PuffinFlags.autoWorkoutMode == .off).
+    ///
+    /// Evidence guard (FR-09/10): a sample taken DURING a sleep block or within `autoDetectWakeGuardSec`
+    /// of its end can't form a bout — the wake-up surge never appears in evidence and two bouts can
+    /// never merge across a night. Motion corroboration is fed to the detector (the gravity union →
+    /// per-second intensity points) so an elevated-HR window with no movement drops out.
+    func autoDetectScan(daysBack: Int = 2,
+                        now: Int = Int(Date().timeIntervalSince1970)) async
+        -> (bouts: [DetectedWorkout], hr: [HRSample], gravity: [GravitySample],
+            steps: [StepSample], restingBpm: Int?) {
+        guard PuffinFlags.autoWorkoutMode != .off else { return ([], [], [], [], nil) }
         let from = now - daysBack * 86_400
-        let samples = await hrSamples(from: from, to: now, limit: 200_000)
-        guard samples.count >= 2 else { return nil }
-        let hr = samples.map { (ts: $0.ts, bpm: $0.bpm) }
+        var hr = await hrSamples(from: from, to: now, limit: 200_000)
+        guard hr.count >= 2 else { return ([], [], [], [], nil) }
 
         // Resting HR: most recent nightly RHR in range, else the detector's own default (60).
         let restingBpm = days.last(where: { $0.restingHr != nil })?.restingHr
 
-        // Exclude every already-saved workout window (any source , strap, manual, imported, detected).
+        // Sleep + post-wake evidence guard. Subtracting (not span-excluding) so a bout that genuinely
+        // STARTS outside the guard still counts its qualifying tail; a bout wholly inside the guard
+        // has no evidence left and can't form.
+        let sleepBlocks = await allSleepSessions(days: daysBack + 1)
+        var guarded: [(Int, Int)] = []
+        for s in sleepBlocks {
+            guarded.append((s.effectiveStartTs, s.endTs))
+            guarded.append((s.endTs, s.endTs + Self.autoDetectWakeGuardSec))
+        }
+        if !guarded.isEmpty {
+            hr = hr.filter { t in !guarded.contains { t.ts >= $0.0 && t.ts < $0.1 } }
+        }
+        guard hr.count >= 2 else { return ([], hr, [], [], restingBpm) }
+
+        // Motion corroboration + the classifier's tick input, read off the same physiology unions the
+        // steps engine uses (active strap first, deduped by ts).
+        let gravity = await gravitySamplesUnion(from: from, to: now)
+        let steps = await stepSamplesUnion(from: from, to: now)
+        let motion = AutoWorkoutDetector.motionPoints(gravity)
+
+        // Exclude every already-saved workout window (any source , strap, manual, imported, detected,
+        // MOVA-auto) — the saved row IS the proof the bout is handled.
         let saved = await workoutRows()
         let savedSpans = saved.map { SavedWorkoutSpan(startSec: $0.startTs, endSec: $0.endTs) }
 
-        let candidates = AutoWorkoutDetector.detect(hr: hr, restingBpm: restingBpm,
-                                                    motion: nil, savedSpans: savedSpans)
-        return Self.selectAutoDetectCandidate(
+        let candidates = AutoWorkoutDetector.detect(hr: hr.map { (ts: $0.ts, bpm: $0.bpm) },
+                                                    restingBpm: restingBpm,
+                                                    motion: motion, savedSpans: savedSpans)
+        let bouts = Self.selectAutoDetectCandidates(
             candidates,
             autoDismissedTokens: autoDetectDismissedSpans,
             detectedDismissedTokens: dismissedDetectedSpans)
+        return (bouts, hr, gravity, steps, restingBpm)
     }
 
-    /// SAVE a suggested window as a manual-style "Workout" (generic sport , we don't claim a sport we
-    /// didn't classify). Built through the same `WorkoutSource.buildManualRow` the manual sheet uses, so
-    /// it persists exactly like a hand-entered session under the strap source. After saving, the screen
-    /// re-queries (the new saved span now excludes this window from re-suggestion).
+    /// Step samples over the raw physiology union, deduped by ts (active strap wins) — the same merge
+    /// rule `gravitySamplesUnion` applies. Read for the spec-023 classifier's tick features.
+    private func stepSamplesUnion(from: Int, to: Int, limit: Int = 200_000) async -> [StepSample] {
+        guard let store = await ensureStore() else { return [] }
+        var byTs: [Int: StepSample] = [:]
+        for id in rawPhysiologyReadIds(store: store) {   // active strap FIRST → it wins a shared ts
+            for s in (try? await store.stepSamples(deviceId: id, from: from, to: to, limit: limit)) ?? []
+            where byTs[s.ts] == nil {
+                byTs[s.ts] = s
+            }
+        }
+        return byTs.values.sorted { $0.ts < $1.ts }
+    }
+
+    /// The review shelf's contents (spec 023 FR-11): every surviving bout whose END is still inside
+    /// the rolling 24-hour save window. In AUTO mode the confident bouts are committed first
+    /// (`processAutoWorkouts`), so what remains here is exactly the uncertain remainder.
+    func autoDetectReviewItems(now: Int = Int(Date().timeIntervalSince1970)) async -> [DetectedWorkout] {
+        if PuffinFlags.autoWorkoutMode == .auto { await processAutoWorkouts(now: now) }
+        return (await autoDetectScan(now: now)).bouts.filter {
+            $0.endSec + Self.autoDetectReviewWindowSec > now
+        }
+    }
+
+    /// AUTO mode's silent commit (spec 023 FR-16/17): for every surviving bout that STARTED at or after
+    /// the consent timestamp and already ENDED, extract features and let the heuristic name it. A
+    /// confident, non-abstain prediction is written once as a `mova-auto` row under its catalogue sport;
+    /// anything else is left for the review shelf. Idempotent — a committed bout overlaps a saved row
+    /// and so never scans back in. Called from `refresh` (post-sync, independent of the UI being open)
+    /// and lazily by the review shelf.
+    /// Reentrancy guard for `processAutoWorkouts` — refresh() fires it on every publish and the review
+    /// shelf can request it too; a dropped second run is harmless because the next scan re-derives.
+    private var autoProcessing = false
+
+    func processAutoWorkouts(now: Int = Int(Date().timeIntervalSince1970)) async {
+        guard PuffinFlags.autoWorkoutMode == .auto, !autoProcessing else { return }
+        autoProcessing = true
+        defer { autoProcessing = false }
+        let since = PuffinFlags.autoWorkoutAutoSinceSec
+        let scan = await autoDetectScan(now: now)
+        for bout in scan.bouts where bout.startSec >= since && bout.endSec <= now {
+            guard let features = WorkoutTypeFeatureExtractor.extract(
+                hr: scan.hr, gravity: scan.gravity, steps: scan.steps,
+                start: bout.startSec, end: bout.endSec,
+                restingHR: scan.restingBpm.map { Double($0) }) else { continue }
+            let prediction = WorkoutTypeClassifier.classify(features)
+            guard prediction.confidence >= Self.autoSaveMinConfidence,
+                  let sport = Self.autoDetectSport(for: prediction.predictedClass) else { continue }
+            await saveDetectedWorkout(bout, sport: sport)
+        }
+    }
+
+    /// SAVE a suggested window as a row through the same `WorkoutSource.buildManualRow` the manual
+    /// sheet uses, so it persists exactly like a hand-entered session under the strap source — with
+    /// one deliberate difference: `source` is `movaAutoSource` whether the wearer confirmed it on the
+    /// shelf or Auto mode committed it. That provenance marks "MOVA spotted this" in the list AND
+    /// routes a later delete through the dismissal tombstone (FR-18), so the still-persisted HR
+    /// evidence can never re-surface the bout as a suggestion. After saving, the screen re-queries
+    /// (the new saved span now excludes this window from re-suggestion).
     @discardableResult
-    func saveDetectedWorkout(_ w: DetectedWorkout) async -> Bool {
+    func saveDetectedWorkout(_ w: DetectedWorkout, sport: String = "Workout") async -> Bool {
         let durationMin = max(1, w.durationMin)
         let start = Date(timeIntervalSince1970: TimeInterval(w.startSec))
         guard let row = WorkoutSource.buildManualRow(start: start, durationMin: durationMin,
-                                                     sport: "Workout", avgHr: w.avgBpm,
-                                                     energyKcal: nil) else { return false }
+                                                     sport: sport, avgHr: w.avgBpm,
+                                                     energyKcal: nil,
+                                                     source: WorkoutSource.movaAutoSource)
+        else { return false }
         await saveManualWorkout(row)
         return true
     }

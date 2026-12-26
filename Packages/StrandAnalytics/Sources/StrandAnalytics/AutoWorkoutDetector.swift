@@ -235,4 +235,19 @@ public enum AutoWorkoutDetector {
     static func overlaps(_ aStart: Int, _ aEnd: Int, _ bStart: Int, _ bEnd: Int) -> Bool {
         aStart <= bEnd && bStart <= aEnd
     }
+
+    // MARK: - Dismissed-span suppression (spec 023 FR-01/02)
+
+    /// A candidate is suppressed when it shares ANY second with a dismissed span — the same
+    /// half-open interval rule the legacy `dismissedDetected` tombstones always used:
+    /// `candidate.start < span.end && span.start < candidate.end`. Touching endpoints do NOT
+    /// suppress. The suggestion card's own `"startSec:endSec"` tokens now parse to spans and match
+    /// identically, so a re-detection whose edges drifted across syncs (backfill, an open window
+    /// extending, two spans merging) can never resurrect a dismissed bout.
+    /// Kotlin twin: `AutoWorkoutDetector.isSuppressed`, byte-identical; `SavedWorkoutSpan` is reused
+    /// as the span shape.
+    public static func isSuppressed(candidate: DetectedWorkout,
+                                    dismissedSpans: [SavedWorkoutSpan]) -> Bool {
+        dismissedSpans.contains { candidate.startSec < $0.endSec && $0.startSec < candidate.endSec }
+    }
 }

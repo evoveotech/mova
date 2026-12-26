@@ -1,75 +1,88 @@
 package com.mova.ui
 
-import com.mova.R
-import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsRun
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
+import android.content.Context
 import com.mova.analytics.AutoWorkoutDetector
+import com.mova.analytics.CoarseWorkoutClass
+import com.mova.analytics.WorkoutTypeClassifier
+import com.mova.analytics.WorkoutTypeFeatureExtractor
 import com.mova.data.DailyMetric
+import com.mova.data.GravitySample
+import com.mova.data.HrSample
+import com.mova.data.StepSample
 import com.mova.data.WorkoutRow
 import com.mova.ingest.ActivityFileImporter
 import com.mova.ingest.LiftingImporter
-import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
 
 /**
- * AutoWorkoutNudge — the NON-DESTRUCTIVE "looks like a workout" Today card (MVP auto-detect, opt-in).
+ * AutoWorkoutNudge — the spec-023 auto-detect pipeline (scan → review shelf → Auto commit).
  *
- * Android twin of iOS `AutoWorkoutCard` (Strand/Screens/AutoWorkoutCard.swift), wired to the byte-parity
- * [AutoWorkoutDetector]. Gated on [MovaPrefs.autoDetectWorkouts] (default OFF) — when off, NOTHING runs
- * and nothing renders. When on, after Today appears (and whenever the data refreshes) it scans the last
- * couple of days of strap HR through the pure detector, excludes any window that OVERLAPS a saved workout
- * (any source) or was previously dismissed, and surfaces ONE card — the most recent candidate:
+ * The proactive "Looks like a workout" Today card is RETIRED (FR-06): detection now surfaces only as
+ * the Workouts "Last 24 hours" review shelf ([autoDetectReviewItems]) and, when the user opts in to
+ * AUTO mode, silent classified commits ([processAutoWorkouts]).
  *
- *   "Looks like a workout around <start>–<end> (avg HR <avg>, <dur> min). Save it?"
+ * [autoDetectScan] is DERIVED, never stored: every input (HR / gravity / step samples, sleep sessions,
+ * workout rows, dismissal spans) is durable, so a kill-and-relaunch shows the same shelf with no
+ * resync. Evidence guard (FR-09/10): samples taken during a sleep block — or in the first
+ * [WAKE_GUARD_SEC] after it — can't form a bout, and two bouts can never merge across a night.
+ * The gravity union feeds the detector's motion-corroboration gate, so elevated HR without movement
+ * drops out.
  *
- * SAVE → builds a manual-style "Workout" row over the window (avg HR filled) via the existing
- * [WorkoutEditing.buildManualRow] + [com.mova.data.WhoopRepository.saveManualWorkout] path. DISMISS
- * (× or "Not a workout") → records the exact window in [AutoWorkoutPrefs]; candidate filtering also honors
- * legacy analytics-dismissal markers. It NEVER creates a workout without the user tapping Save.
- *
- * Design-Reset compliant: a flat accent-tinted [MovaCard], MovaMetrics tokens, no gold — matching the
- * other Today cards (matches the iOS source exactly).
+ * Android twin of the Swift `Repository.autoDetectScan` / `autoDetectReviewItems` /
+ * `processAutoWorkouts` block.
  */
 
-/** Generic sport label for a saved auto-detected bout — the user can re-label via Workouts → Edit. */
-private const val AUTO_DETECT_SPORT = "Workout"
+/** The day-bucket a review caption renders (today / yesterday / an explicit date). */
+internal sealed interface AutoWorkoutDay {
+    data object Today : AutoWorkoutDay
+    data object Yesterday : AutoWorkoutDay
+    data class OnDate(val epochSec: Long) : AutoWorkoutDay
+}
 
-/** Days of HR history the scan covers — matches the iOS `autoDetectCandidate(daysBack: 2)`. */
+internal fun autoWorkoutDay(epochSec: Long): AutoWorkoutDay {
+    val zone = ZoneId.systemDefault()
+    val day = Instant.ofEpochSecond(epochSec).atZone(zone).toLocalDate()
+    val today = LocalDate.now(zone)
+    return when (day) {
+        today -> AutoWorkoutDay.Today
+        today.minusDays(1) -> AutoWorkoutDay.Yesterday
+        else -> AutoWorkoutDay.OnDate(epochSec)
+    }
+}
+
+/** Days of HR history the scan covers — matches the iOS `autoDetectScan(daysBack: 2)`. */
 private const val AUTO_DETECT_DAYS_BACK = 2L
+
+/** Review-shelf expiry (FR-12): saveable for 24 h measured from the activity's END. */
+internal const val AUTO_DETECT_REVIEW_WINDOW_SEC = 86_400L
+
+/** HR taken during a sleep block — or this many seconds after it — is never detection evidence. */
+private const val WAKE_GUARD_SEC = 1_800L
+
+/** Confidence floor for Auto-mode silent saves; below it (or an abstain) the bout stays in review. */
+internal const val AUTO_SAVE_MIN_CONFIDENCE = 0.6
+
+/** One scan's output: surviving bouts + the raw streams a caller needs to classify a bout. */
+internal data class AutoDetectScan(
+    val bouts: List<AutoWorkoutDetector.DetectedWorkout>,
+    val hr: List<HrSample>,
+    val gravity: List<GravitySample>,
+    val steps: List<StepSample>,
+    val restingHr: Int?,
+)
+
+/** Coarse-class → stored catalogue sport for an Auto save. `other` → null: an unnamed bout goes to
+ *  review, never a wrong label. Swift twin: `Repository.autoDetectSport(for:)`. */
+internal fun autoDetectSport(cls: CoarseWorkoutClass): String? = when (cls) {
+    CoarseWorkoutClass.WALK -> "Walking"
+    CoarseWorkoutClass.RUN -> "Running"
+    CoarseWorkoutClass.STRENGTH -> "Strength"
+    CoarseWorkoutClass.CYCLE -> "Cycling"
+    CoarseWorkoutClass.SKI -> "Skiing"
+    CoarseWorkoutClass.OTHER -> null
+}
 
 /**
  * Compose the same saved-workout source set the Workouts screen/Swift `workoutRows()` expose, then apply
@@ -88,184 +101,54 @@ internal fun mergeAutoDetectSavedRows(
     whoopRows + computedRows + appleRows + healthConnectRows + liftingRows + activityFileRows,
 )
 
-private sealed interface AutoWorkoutDay {
-    data object Today : AutoWorkoutDay
-    data object Yesterday : AutoWorkoutDay
-    data class OnDate(val epochSec: Long) : AutoWorkoutDay
-}
-
-private fun autoWorkoutDay(epochSec: Long): AutoWorkoutDay {
-    val zone = ZoneId.systemDefault()
-    val day = Instant.ofEpochSecond(epochSec).atZone(zone).toLocalDate()
-    val today = LocalDate.now(zone)
-    return when (day) {
-        today -> AutoWorkoutDay.Today
-        today.minusDays(1) -> AutoWorkoutDay.Yesterday
-        else -> AutoWorkoutDay.OnDate(epochSec)
-    }
-}
-
-@Composable
-fun AutoWorkoutNudgeCard(
-    viewModel: AppViewModel,
-    days: List<DailyMetric>,
-) {
-    val context = LocalContext.current
-    val locale = LocalConfiguration.current.locales[0]
-    // Read once — SharedPreferences isn't reactive; when off, the whole feature is invisible + inert.
-    val enabled = remember { MovaPrefs.autoDetectWorkouts(context) }
-    if (!enabled) return
-
-    // The single surfaced candidate (null = nothing to suggest). Re-scanned whenever the day data grows.
-    var candidate by remember { mutableStateOf<AutoWorkoutDetector.DetectedWorkout?>(null) }
-    // Hide immediately on Save/X without waiting for the next reload (mirrors iOS `handledThisSession`).
-    var handledThisSession by remember { mutableStateOf(false) }
-
-    // Re-scan after Today appears / when the data refreshes (days = the recompute trigger; the Android
-    // analog of the iOS refreshSeq). All reads + detection run off the main thread. Mirrors `reload()`.
-    LaunchedEffect(days, enabled) {
-        val next = runCatching { autoDetectCandidate(viewModel, context, days) }.getOrNull()
-        // A fresh scan that surfaces a DIFFERENT window resets the session guard so a new bout can show.
-        if (next != candidate) handledThisSession = false
-        candidate = next
-    }
-
-    val w = candidate
-    if (handledThisSession || w == null) return
-    val timeFormatter = remember(locale) {
-        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).withZone(ZoneId.systemDefault())
-    }
-    val startTime = timeFormatter.format(Instant.ofEpochSecond(w.startSec))
-    val endTime = timeFormatter.format(Instant.ofEpochSecond(w.endSec))
-    val prompt = when (val day = autoWorkoutDay(w.startSec)) {
-        AutoWorkoutDay.Today -> uiString(R.string.today_auto_workout_prompt_today, startTime, endTime, w.avgBpm, w.durationMin)
-        AutoWorkoutDay.Yesterday -> uiString(R.string.today_auto_workout_prompt_yesterday, startTime, endTime, w.avgBpm, w.durationMin)
-        is AutoWorkoutDay.OnDate -> {
-            val dateFormatter = remember(locale) {
-                DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).withZone(ZoneId.systemDefault())
-            }
-            uiString(
-                R.string.today_auto_workout_prompt_date,
-                dateFormatter.format(Instant.ofEpochSecond(day.epochSec)), startTime, endTime, w.avgBpm, w.durationMin,
-            )
-        }
-    }
-
-    MovaCard(tint = Palette.accent) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.DirectionsRun,
-                        contentDescription = null,
-                        tint = Palette.accent,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(uiString(R.string.l10n_auto_workout_nudge_looks_like_a_workout_e745e403), style = MovaType.headline, color = Palette.textPrimary)
-                }
-                // Standard × dismiss → record the window durably so it never re-prompts.
-                IconButton(
-                    onClick = {
-                        AutoWorkoutPrefs.dismiss(context, w)
-                        handledThisSession = true
-                        candidate = null
-                    },
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .size(Metrics.iconButton)
-                        .semantics { contentDescription = uiString(R.string.l10n_auto_workout_nudge_dismiss_this_workout_suggestion_52ace8f3) },
-                ) {
-                    Icon(
-                        Icons.Filled.Close,
-                        contentDescription = null,
-                        tint = Palette.textTertiary,
-                        modifier = Modifier.size(14.dp),
-                    )
-                }
-            }
-            Text(
-                prompt,
-                style = MovaType.footnote,
-                color = Palette.textSecondary,
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Button(
-                    onClick = {
-                        // Build the manual-style "Workout" row over the detected window (avg HR filled),
-                        // saved via the SAME manual path the Workouts screen uses. buildManualRow is pure.
-                        val durMin = ((w.endSec - w.startSec) / 60L).toInt().coerceAtLeast(1)
-                        val row = WorkoutEditing.buildManualRow(
-                            // Save under the ACTIVE strap id (what the Workouts union reads, #200/#814),
-                            // mirroring iOS `saveDetectedWorkout`. Not the visibility fix (workoutsUnion
-                            // reads "my-whoop" too) but keeps the id consistent with the list + exclusion.
-                            deviceId = viewModel.deviceId,
-                            startSeconds = w.startSec,
-                            durationMin = durMin,
-                            sport = AUTO_DETECT_SPORT,
-                            avgHr = w.avgBpm,
-                            energyKcal = null,
-                        )
-                        // #214 ROOT CAUSE: save on the ViewModel's scope, NOT the card's. Setting
-                        // handledThisSession=true removes this card from composition immediately (see the
-                        // `return` gate above), which CANCELS its rememberCoroutineScope — so the old
-                        // `scope.launch { saveManualWorkout }` was killed before the suspend DB write
-                        // committed. The workout never saved and the card kept re-prompting. viewModel
-                        // .saveManualWorkout runs on viewModelScope (survives) + reloads the list itself.
-                        if (row != null) viewModel.saveManualWorkout(row)
-                        handledThisSession = true
-                        candidate = null
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Palette.accent, contentColor = Palette.surfaceBase,
-                    ),
-                ) { Text(uiString(R.string.l10n_auto_workout_nudge_save_it_01d23661)) }
-
-                OutlinedButton(
-                    onClick = {
-                        AutoWorkoutPrefs.dismiss(context, w)
-                        handledThisSession = true
-                        candidate = null
-                    },
-                ) { Text(uiString(R.string.l10n_auto_workout_nudge_not_a_workout_15c5f784), color = Palette.textSecondary) }
-            }
-        }
-    }
-}
-
 /**
- * Pure read + suggestion path mirroring iOS `Repository.autoDetectCandidate(daysBack:)`. Scans the last
- * [AUTO_DETECT_DAYS_BACK] days of HR, runs the byte-parity detector, excludes saved + dismissed windows,
- * and returns the MOST RECENT surviving candidate (newest first), or null. Never writes anything.
+ * Read the persisted streams and return EVERY surviving detected bout (newest start first) plus the
+ * raw streams needed to classify one. Pure read — never writes. Returns empties when detection is OFF.
  */
-private suspend fun autoDetectCandidate(
+internal suspend fun autoDetectScan(
     viewModel: AppViewModel,
-    context: android.content.Context,
-    days: List<DailyMetric>,
-): AutoWorkoutDetector.DetectedWorkout? {
-    val nowSec = System.currentTimeMillis() / 1000
+    context: Context,
+    nowSec: Long = System.currentTimeMillis() / 1000L,
+): AutoDetectScan {
+    if (MovaPrefs.autoWorkoutMode(context) == MovaPrefs.AUTO_WORKOUT_MODE_OFF) {
+        return AutoDetectScan(emptyList(), emptyList(), emptyList(), emptyList(), null)
+    }
     val fromSec = nowSec - AUTO_DETECT_DAYS_BACK * 86_400L
     val repo = viewModel.repo
 
     // #767/#717: read HR over the ACTIVE-strap UNION, not the hardcoded "my-whoop" id. A live-BLE strap
     // banks its raw under its OWN fresh id ("whoop-<uuid>", #908), so a read pinned to "my-whoop" finds
     // NOTHING and auto-detect goes silent — even though sleep/charge (which read the union) keep working.
-    // Mirrors iOS Repository.autoDetectCandidate(), which reads the hrSamples(from:to:) union.
-    val hr = repo.hrSamplesUnion(viewModel.deviceId, fromSec, nowSec, limit = 200_000)
-    if (hr.size < 2) return null
+    var hr = repo.hrSamplesUnion(viewModel.deviceId, fromSec, nowSec, limit = 200_000)
+    if (hr.size < 2) return AutoDetectScan(emptyList(), emptyList(), emptyList(), emptyList(), null)
 
-    // Resting HR: most recent nightly RHR in history, else the detector's own default (60). Byte-faithful
-    // to iOS `days.last(where: { restingHr != nil })?.restingHr`.
-    val restingHr = days.lastOrNull { it.restingHr != null }?.restingHr
+    // Resting HR: most recent nightly RHR in history, else the detector's own default (60). Same rule
+    // the retired card applied over the Today days list, now read from the merged store directly.
+    val restingHr = repo.daysMerged(viewModel.deviceId).lastOrNull { it.restingHr != null }?.restingHr
 
-    // Exclude EVERY already-saved workout window. The repository unions include the active, canonical and
-    // archived WHOOP ids plus all computed siblings; the explicit sources mirror Swift `workoutRows()` and
-    // add Android's Health Connect lane. Reusing the product's cross-source collapse prevents mirrored
-    // imports from inflating shadow labels while retaining every genuinely distinct activity.
+    // Sleep + post-wake evidence guard: subtract those spans from the HR evidence so a wake-up surge
+    // can't form a bout and two bouts can't merge across a night. Subtraction (not span-exclusion) so
+    // a bout that genuinely STARTS outside the guard still counts its qualifying tail. Swift twin:
+    // the same block in Repository.autoDetectScan.
+    val sleep = repo.allSleepSessionsUnion(viewModel.deviceId, days = (AUTO_DETECT_DAYS_BACK + 1).toInt())
+    if (sleep.isNotEmpty()) {
+        val guarded = ArrayList<Pair<Long, Long>>(sleep.size * 2)
+        for (s in sleep) {
+            guarded += s.effectiveStartTs to s.endTs
+            guarded += s.endTs to (s.endTs + WAKE_GUARD_SEC)
+        }
+        hr = hr.filter { t -> guarded.none { t.ts >= it.first && t.ts < it.second } }
+    }
+    if (hr.size < 2) return AutoDetectScan(emptyList(), hr, emptyList(), emptyList(), restingHr)
+
+    // Motion corroboration (the detector's gate) + the classifier's activity-tick input, read off the
+    // same physiology unions the steps engine uses (active strap first, deduped by ts).
+    val gravity = repo.gravitySamplesUnion(viewModel.deviceId, fromSec, nowSec, limit = 200_000)
+    val steps = repo.stepSamplesUnion(viewModel.deviceId, fromSec, nowSec, limit = 200_000)
+
+    // Exclude EVERY already-saved workout window (any source — strap, manual, imported, detected,
+    // MOVA-auto): the saved row IS the proof the bout is handled. The cross-source collapse mirrors
+    // Swift `workoutRows()` and adds Android's Health Connect lane.
     val savedRows = mergeAutoDetectSavedRows(
         whoopRows = repo.workoutsUnion(viewModel.deviceId, fromSec, nowSec),
         computedRows = repo.detectedWorkoutsUnion(viewModel.deviceId, fromSec, nowSec),
@@ -279,18 +162,75 @@ private suspend fun autoDetectCandidate(
     val candidates = AutoWorkoutDetector.detect(
         hr = hr,
         restingHR = restingHr,
-        gravity = emptyList(), // HR-only MVP (matches iOS passing motion: nil)
+        gravity = gravity,
         savedWorkouts = saved,
     )
-    // Honor BOTH historic dismissal stores. The suggestion MVP wrote exact tokens to SharedPreferences;
-    // the durable analytics path wrote overlap-aware markers under each computed source. Read both active
-    // and archived namespaces so a strap re-pair cannot resurrect a rejected candidate. Card tokens keep
-    // their exact-match contract; legacy engine markers keep their half-open interval-overlap contract.
+    // Honor BOTH historic dismissal stores. Card tokens + legacy engine markers parse to spans and go
+    // through the SAME half-open overlap predicate, so a drifted re-detection can never resurrect a
+    // dismissed bout. Active and archived namespaces are read so a strap re-pair can't either.
     val legacyDismissed = AutoWorkoutPrefs.dismissed(context)
     val detectedDismissed = repo.dismissedDetectedUnion(viewModel.deviceId)
         .map { it.startTs to it.endTs }
         .distinct()
-    return candidates
-        .filterNot { AutoWorkoutPrefs.isDismissed(it, legacyDismissed, detectedDismissed) }
-        .maxByOrNull { it.startSec }
+    val dismissedSpans = legacyDismissed.mapNotNull { AutoWorkoutPrefs.spanFromToken(it) } + detectedDismissed
+    val bouts = candidates
+        .filterNot { AutoWorkoutDetector.isSuppressed(it, dismissedSpans) }
+        .sortedByDescending { it.startSec }
+    return AutoDetectScan(bouts, hr, gravity, steps, restingHr)
+}
+
+/**
+ * The review shelf's contents (FR-11): every surviving bout whose END is still inside the rolling
+ * 24-hour save window. In AUTO mode the confident bouts are committed first ([processAutoWorkouts]),
+ * so what remains here is exactly the uncertain remainder.
+ */
+internal suspend fun autoDetectReviewItems(
+    viewModel: AppViewModel,
+    context: Context,
+    nowSec: Long = System.currentTimeMillis() / 1000L,
+): List<AutoWorkoutDetector.DetectedWorkout> {
+    if (MovaPrefs.autoWorkoutMode(context) == MovaPrefs.AUTO_WORKOUT_MODE_AUTO) {
+        processAutoWorkouts(viewModel, context, nowSec)
+    }
+    return autoDetectScan(viewModel, context, nowSec).bouts
+        .filter { it.endSec + AUTO_DETECT_REVIEW_WINDOW_SEC > nowSec }
+}
+
+/**
+ * AUTO mode's silent commit (FR-16/17): for every surviving bout that STARTED at or after the consent
+ * timestamp and already ENDED, extract features and let the heuristic name it. A confident,
+ * non-abstain prediction is written once as a `mova-auto` row under its catalogue sport; anything else
+ * is left for the review shelf. Idempotent — a committed bout overlaps a saved row and so never scans
+ * back in. Called from the re-score pipeline (post-sync, independent of any screen) and lazily by the
+ * review shelf.
+ */
+internal suspend fun processAutoWorkouts(
+    viewModel: AppViewModel,
+    context: Context,
+    nowSec: Long = System.currentTimeMillis() / 1000L,
+) {
+    if (MovaPrefs.autoWorkoutMode(context) != MovaPrefs.AUTO_WORKOUT_MODE_AUTO) return
+    val since = MovaPrefs.autoWorkoutAutoSinceSec(context)
+    val scan = autoDetectScan(viewModel, context, nowSec)
+    for (bout in scan.bouts) {
+        if (bout.startSec < since || bout.endSec > nowSec) continue
+        val features = WorkoutTypeFeatureExtractor.extract(
+            hr = scan.hr, gravity = scan.gravity, steps = scan.steps,
+            start = bout.startSec, end = bout.endSec,
+            restingHR = scan.restingHr?.toDouble(),
+        ) ?: continue
+        val prediction = WorkoutTypeClassifier.classify(features)
+        if (prediction.confidence < AUTO_SAVE_MIN_CONFIDENCE) continue
+        val sport = autoDetectSport(prediction.predictedClass) ?: continue
+        val durMin = ((bout.endSec - bout.startSec) / 60L).toInt().coerceAtLeast(1)
+        val row = WorkoutEditing.buildManualRow(
+            deviceId = viewModel.deviceId,
+            startSeconds = bout.startSec,
+            durationMin = durMin,
+            sport = sport,
+            avgHr = bout.avgBpm,
+            energyKcal = null,
+        )?.copy(source = WorkoutEditing.MOVA_AUTO_SOURCE) ?: continue
+        viewModel.saveManualWorkout(row)
+    }
 }

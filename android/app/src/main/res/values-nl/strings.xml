@@ -2882,4 +2882,18 @@
     <string name="trends_next_reading">Volgende meetwaarde</string>
     <string name="trends_score_unit">/100</string>
     <string name="trends_recovery_history_daily">Herstelgeschiedenis</string>
+<string name="l10n_workouts_screen_last_24_hours_99d63362">Afgelopen 24 uur</string>
+<string name="l10n_workouts_screen_detected_activity_save_it_before_9960ff08">Gedetecteerde activiteit — sla op voordat deze verloopt</string>
+<string name="l10n_workouts_screen_detected_activity_870e4abb">Gedetecteerde activiteit</string>
+<string name="l10n_workouts_screen_review_caption_today_c5b4037a">%1$s–%2$s · gem. HF %3$d · %4$d min</string>
+<string name="l10n_workouts_screen_review_caption_yesterday_3ad2cf12">Gisteren %1$s–%2$s · gem. HF %3$d · %4$d min</string>
+<string name="l10n_workouts_screen_review_caption_date_141895d4">%1$s %2$s–%3$s · gem. HF %4$d · %5$d min</string>
+<string name="l10n_workouts_screen_save_by_s_e3650db8">Opslaan vóór %1$s</string>
+<string name="l10n_workouts_screen_save_by_tomorrow_s_d58148b3">Opslaan vóór morgen %1$s</string>
+<string name="l10n_workouts_screen_save_detected_activity_daa9113d">Gedetecteerde activiteit opslaan</string>
+<string name="l10n_workouts_screen_pick_the_activity_it_becomes_802dcb4e">Kies de activiteit — die wordt de sport van deze sessie.</string>
+<string name="l10n_settings_screen_off_e3de5ab0">Uit</string>
+<string name="l10n_settings_screen_review_e29a79fe">Beoordelen</string>
+<string name="l10n_settings_screen_mova_saves_e3473814">MOVA slaat op</string>
+<string name="l10n_settings_screen_mova_looks_over_your_recent_33747339">MOVA bekijkt je recente hartslag op aanhoudend verhoogde activiteit en kan geschikte blokken in Workouts → Afgelopen 24 uur plaatsen, waar elk blok tot 24 uur na het einde opslaanbaar blijft. Niets verschijnt vanzelf en niets wordt opgeslagen totdat jij het kiest — tenzij je MOVA duidelijke workouts zelf laat opslaan (die dragen de MOVA-badge; al het twijfelachtige blijft op de plank wachten). Uit stopt de detectie; workouts in je geschiedenis blijven.</string>
 </resources>

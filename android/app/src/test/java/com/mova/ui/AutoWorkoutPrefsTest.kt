@@ -12,7 +12,9 @@ class AutoWorkoutPrefsTest {
     private fun candidate(start: Long = 1_000L, end: Long = 2_000L) =
         AutoWorkoutDetector.DetectedWorkout(start, end, avgBpm = 130, peakBpm = 150, durationMin = 16)
 
-    @Test fun cardDismissalRequiresTheExactPublishedToken() {
+    @Test fun cardDismissalSuppressesExactAndDriftedTokens() {
+        // Spec 023: card tokens match by half-open overlap, so a re-detected span whose edges drifted
+        // across syncs (the reported re-prompt bug) is still suppressed.
         assertTrue(
             AutoWorkoutPrefs.isDismissed(
                 candidate(),
@@ -20,10 +22,28 @@ class AutoWorkoutPrefsTest {
                 detectedSpans = emptyList(),
             ),
         )
-        assertFalse(
+        assertTrue(
             AutoWorkoutPrefs.isDismissed(
                 candidate(start = 990L, end = 2_015L),
                 legacyTokens = setOf("1000:2000"),
+                detectedSpans = emptyList(),
+            ),
+        )
+    }
+
+    @Test fun cardDismissalDoesNotSuppressTouchingOrDisjoint() {
+        assertFalse(
+            "half-open: touching the candidate end is not an overlap",
+            AutoWorkoutPrefs.isDismissed(
+                candidate(),
+                legacyTokens = setOf("2000:3000"),
+                detectedSpans = emptyList(),
+            ),
+        )
+        assertFalse(
+            AutoWorkoutPrefs.isDismissed(
+                candidate(),
+                legacyTokens = setOf("100:900", "2500:3000"),
                 detectedSpans = emptyList(),
             ),
         )

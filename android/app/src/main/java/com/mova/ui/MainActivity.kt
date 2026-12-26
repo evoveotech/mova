@@ -1217,6 +1217,46 @@ object MovaPrefs {
         of(context).edit().putBoolean(KEY_AUTO_DETECT_WORKOUTS, enabled).apply()
     }
 
+    /**
+     * Auto-workout handling mode (spec 023): 0 = OFF (no detection), 1 = REVIEW (eligible bouts sit on
+     * the Workouts "Last 24 hours" shelf; nothing pops up, nothing writes itself), 2 = AUTO (confident
+     * bouts are saved silently, the rest still go to review). Three states can't ride the legacy Bool,
+     * so the Int key is authoritative; when absent, a previously enabled legacy opt-in maps to REVIEW —
+     * never AUTO, because silent writes require a fresh, explicit consent + timestamp.
+     * Swift twin: `PuffinFlags.autoWorkoutMode`.
+     */
+    const val KEY_AUTO_WORKOUT_MODE = "mova.autoWorkoutMode"
+
+    /** Epoch seconds of the most recent switch INTO Auto — the consent boundary. Only bouts that
+     *  STARTED at/after this may auto-save. */
+    const val KEY_AUTO_WORKOUT_AUTO_SINCE = "mova.autoWorkoutAutoSince"
+
+    const val AUTO_WORKOUT_MODE_OFF = 0
+    const val AUTO_WORKOUT_MODE_REVIEW = 1
+    const val AUTO_WORKOUT_MODE_AUTO = 2
+
+    fun autoWorkoutMode(context: Context): Int {
+        if (of(context).contains(KEY_AUTO_WORKOUT_MODE)) {
+            return of(context).getInt(KEY_AUTO_WORKOUT_MODE, AUTO_WORKOUT_MODE_OFF)
+        }
+        return if (autoDetectWorkouts(context)) AUTO_WORKOUT_MODE_REVIEW else AUTO_WORKOUT_MODE_OFF
+    }
+
+    fun autoWorkoutAutoSinceSec(context: Context): Long =
+        of(context).getLong(KEY_AUTO_WORKOUT_AUTO_SINCE, 0L)
+
+    fun setAutoWorkoutMode(context: Context, mode: Int, nowSec: Long = System.currentTimeMillis() / 1000L) {
+        of(context).edit()
+            .putInt(KEY_AUTO_WORKOUT_MODE, mode)
+            // Keep the legacy Bool in lockstep — anything but OFF is ON — so the .movabak whitelist and
+            // every stale consumer read the same truth.
+            .putBoolean(KEY_AUTO_DETECT_WORKOUTS, mode != AUTO_WORKOUT_MODE_OFF)
+            .apply()
+        if (mode == AUTO_WORKOUT_MODE_AUTO) {
+            of(context).edit().putLong(KEY_AUTO_WORKOUT_AUTO_SINCE, nowSec).apply()
+        }
+    }
+
     fun journalReminderEnabled(context: Context): Boolean =
         of(context).getBoolean(KEY_JOURNAL_REMINDER_ENABLED, true)
 

@@ -213,4 +213,18 @@ object AutoWorkoutDetector {
     /** Two closed [aStart, aEnd] / [bStart, bEnd] intervals overlap (touching endpoints count). */
     internal fun overlaps(aStart: Long, aEnd: Long, bStart: Long, bEnd: Long): Boolean =
         aStart <= bEnd && bStart <= aEnd
+
+    // ---- Dismissed-span suppression (spec 023 FR-01/02) ----
+
+    /**
+     * A candidate is suppressed when it shares ANY second with a dismissed span — the same half-open
+     * interval rule the legacy `dismissedDetected` tombstones always used:
+     * `candidate.start < span.end && span.start < candidate.end`. Touching endpoints do NOT suppress.
+     * The suggestion card's own "startSec:endSec" tokens now parse to spans and match identically, so
+     * a re-detection whose edges drifted across syncs (backfill, an open window extending, two spans
+     * merging) can never resurrect a dismissed bout. Swift twin: `AutoWorkoutDetector.isSuppressed`,
+     * byte-identical.
+     */
+    fun isSuppressed(candidate: DetectedWorkout, dismissedSpans: List<Pair<Long, Long>>): Boolean =
+        dismissedSpans.any { candidate.startSec < it.second && it.first < candidate.endSec }
 }

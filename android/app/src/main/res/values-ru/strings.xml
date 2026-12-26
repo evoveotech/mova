@@ -3117,4 +3117,18 @@
 <string name="alpha_import_loaded_set">Подход %1$d · Повторения: %2$d · %3$s %4$s</string>
 <string name="alpha_import_history_error">Не удалось прочитать сохранённую тренировку.</string>
 <string name="alpha_import_timestamp">%1$s · %2$s</string>
-<string name="alpha_import_source">Импорт из Alpha Progression</string></resources>
+<string name="alpha_import_source">Импорт из Alpha Progression</string><string name="l10n_workouts_screen_last_24_hours_99d63362">Последние 24 часа</string>
+<string name="l10n_workouts_screen_detected_activity_save_it_before_9960ff08">Обнаруженная активность — сохраните до истечения срока</string>
+<string name="l10n_workouts_screen_detected_activity_870e4abb">Обнаруженная активность</string>
+<string name="l10n_workouts_screen_review_caption_today_c5b4037a">%1$s–%2$s · ср. пульс %3$d · %4$d мин</string>
+<string name="l10n_workouts_screen_review_caption_yesterday_3ad2cf12">Вчера %1$s–%2$s · ср. пульс %3$d · %4$d мин</string>
+<string name="l10n_workouts_screen_review_caption_date_141895d4">%1$s %2$s–%3$s · ср. пульс %4$d · %5$d мин</string>
+<string name="l10n_workouts_screen_save_by_s_e3650db8">Сохранить до %1$s</string>
+<string name="l10n_workouts_screen_save_by_tomorrow_s_d58148b3">Сохранить до завтра %1$s</string>
+<string name="l10n_workouts_screen_save_detected_activity_daa9113d">Сохранить обнаруженную активность</string>
+<string name="l10n_workouts_screen_pick_the_activity_it_becomes_802dcb4e">Выберите активность — она станет видом спорта этой тренировки.</string>
+<string name="l10n_settings_screen_off_e3de5ab0">Выкл.</string>
+<string name="l10n_settings_screen_review_e29a79fe">Проверка</string>
+<string name="l10n_settings_screen_mova_saves_e3473814">MOVA сохраняет</string>
+<string name="l10n_settings_screen_mova_looks_over_your_recent_33747339">MOVA просматривает ваш недавний пульс на предмет устойчиво повышенной активности и может добавить подходящие отрезки в Тренировки → Последние 24 часа, где каждый можно сохранить в течение 24 часов после окончания. Ничего не всплывает и ничего не сохраняется, пока вы не выберете — если только вы не разрешите MOVA самой сохранять уверенные тренировки (они несут значок MOVA, а сомнительные всё равно ждут на полке). Выкл. останавливает обнаружение; уже сохранённые тренировки остаются.</string>
+</resources>

@@ -42,20 +42,44 @@ object AutoWorkoutPrefs {
     private fun tokenEnd(token: String): Long? = token.substringAfterLast(':', "").toLongOrNull()
 
     /**
-     * Preserve the published semantics of each dismissal store. This card's SharedPreferences entries
-     * suppress only the exact detector token that was dismissed. The analytics detector's durable legacy
-     * markers use half-open interval overlap, so a drifted candidate is suppressed but two spans that only
-     * touch at an endpoint are not treated as the same workout.
+     * Parse one "startSec:endSec" token to a span, mirroring Swift `WorkoutSource.parseDismissedSpans`:
+     * split on ':' omitting empty parts, exactly 2 parts, both parse, end > start. Malformed tokens
+     * return null and never suppress.
+     */
+    internal fun spanFromToken(token: String): Pair<Long, Long>? {
+        val parts = token.split(":").filter { it.isNotEmpty() }
+        if (parts.size != 2) return null
+        val a = parseSwiftInt(parts[0]) ?: return null
+        val b = parseSwiftInt(parts[1]) ?: return null
+        return if (b > a) a to b else null
+    }
+
+    /**
+     * Swift `Int(_:)` accepts an optional '+'/'-' sign then digits and rejects whitespace; Kotlin's
+     * `toLongOrNull` rejects '+'. Byte-parity requires mirroring the Swift grammar exactly.
+     */
+    private fun parseSwiftInt(s: String): Long? {
+        val negative = s.startsWith("-")
+        val digits = if (negative || s.startsWith("+")) s.substring(1) else s
+        if (digits.isEmpty() || digits.any { it !in '0'..'9' }) return null
+        val v = digits.toLongOrNull() ?: return null
+        return if (negative) -v else v
+    }
+
+    /**
+     * Preserve the published semantics of each dismissal store: both now match by HALF-OPEN INTERVAL
+     * OVERLAP via [AutoWorkoutDetector.isSuppressed] (spec 023). The card's SharedPreferences tokens
+     * suppress any candidate sharing a second with a dismissed span — a drifted re-detection cannot
+     * resurrect it — while two spans that only touch at an endpoint are not treated as the same
+     * workout. Malformed card tokens parse to nil and never suppress.
      */
     internal fun isDismissed(
         w: AutoWorkoutDetector.DetectedWorkout,
         legacyTokens: Set<String>,
         detectedSpans: List<Pair<Long, Long>>,
     ): Boolean {
-        if (token(w) in legacyTokens) return true
-        return detectedSpans.any { (start, end) ->
-            w.startSec < end && start < w.endSec
-        }
+        val cardSpans = legacyTokens.mapNotNull { spanFromToken(it) }
+        return AutoWorkoutDetector.isSuppressed(w, cardSpans + detectedSpans)
     }
 
     /**
@@ -85,8 +109,17 @@ object AutoWorkoutPrefs {
      * never grow unbounded. Byte-mirrored in the iOS `Repository.dismissDetectedSuggestion`.
      */
     fun dismiss(ctx: Context, w: AutoWorkoutDetector.DetectedWorkout) {
+        dismissSpan(ctx, w.startSec, w.endSec)
+    }
+
+    /**
+     * Record an explicit span tombstone (spec 023 FR-18): deleting a saved `mova-auto` row routes here
+     * so the still-persisted HR evidence can't resurrect the bout on the next scan — neither as a
+     * review item nor as a new Auto save. Same prune-on-add contract as [dismiss].
+     */
+    fun dismissSpan(ctx: Context, startSec: Long, endSec: Long) {
         val cur = dismissed(ctx).toMutableSet()
-        if (cur.add(token(w))) {
+        if (cur.add("$startSec:$endSec")) {
             // Store a fresh copy — SharedPreferences.getStringSet returns a live instance that must not
             // be mutated in place, so a new set is written back.
             val pruned = prune(cur, System.currentTimeMillis() / 1000L)

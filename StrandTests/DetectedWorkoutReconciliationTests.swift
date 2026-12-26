@@ -24,6 +24,7 @@ final class DetectedWorkoutReconciliationTests: XCTestCase {
             RescoreBackgroundScheduler.lastPassSecondsKey, DayCycleMode.storageKey,
             PuffinFlags.sleepStagerV2Key, PuffinFlags.motionAwareWakeKey,
             PuffinFlags.autoDetectWorkoutsKey,
+            PuffinFlags.autoWorkoutModeKey, PuffinFlags.autoWorkoutAutoSinceKey,
             WorkoutSource.dismissedDefaultsKey,
             "testcentre.active.workouts", "testcentre.active.master",
         ]
@@ -174,7 +175,9 @@ final class DetectedWorkoutReconciliationTests: XCTestCase {
             let repo = Repository(deviceId: deviceId)
             repo.setStoreForTesting(store)
 
-            let candidate = await repo.autoDetectCandidate(daysBack: 1)
+            // The legacy opt-in Bool maps to REVIEW mode, so the scan runs; the shelf's first item
+            // is the same newest-survivor pick the retired card made.
+            let candidate = await repo.autoDetectScan(daysBack: 1).bouts.first
 
             XCTAssertEqual(candidate?.startSec, start)
             XCTAssertEqual(candidate?.durationMin, 13,

@@ -132,6 +132,17 @@ struct WorkoutsView: View {
     /// small confirm sheet asking the user to name the merged session.
     @State private var mergeSportPrompt: MergeSportTarget?
 
+    /// Spec 023: detected bouts still inside their rolling 24-hour save window — the review shelf.
+    /// Derived (never stored) and re-evaluated on every `refreshSeq` publish; empty when detection is
+    /// Off or nothing qualifies.
+    @State private var reviewItems: [DetectedWorkout] = []
+    /// The bout whose Save tapped through to the confirm-and-label sport picker (FR-04).
+    @State private var reviewRelabel: ReviewTarget?
+    private struct ReviewTarget: Identifiable {
+        let bout: DetectedWorkout
+        let id = UUID()
+    }
+
     /// The selection key for a row (its natural key). Stable across a reload so the checkmarks persist.
     private func selectionKey(_ row: WorkoutRow) -> String { "\(row.startTs)|\(row.sport)" }
 
@@ -197,6 +208,9 @@ struct WorkoutsView: View {
             let metrics = await repo.dailyMetrics(fromDay: Self.dayFormatter.string(from: fromDate), toDay: toDay)
             dailyKcal = Dictionary(metrics.compactMap { m in m.activeKcalEst.map { (m.day, $0) } },
                                    uniquingKeysWith: max)
+            // Spec 023: the review shelf re-derives with every publish — in Auto mode this first lets
+            // the confident remainder commit itself, then shows only what's still undecided.
+            reviewItems = await repo.autoDetectReviewItems()
         }
         .onAppear {
             // Preview-seeded rows skip `.task`; still choose a range that has data.
@@ -258,6 +272,20 @@ struct WorkoutsView: View {
                 performMerge(target.rows, sport: name)
             }
         }
+        // Spec 023 FR-04: saving a review item goes through the same named-sport picker as the merge
+        // prompt — the wearer confirms the bout AND names it in one step (default remains their pick).
+        .workoutSelectionCover(item: $reviewRelabel) { target in
+            StartWorkoutSheet(title: String(localized: "Save detected activity"),
+                              subtitle: String(localized: "Pick the activity — it becomes this session's sport."),
+                              actionVerb: String(localized: "Save")) { name in
+                Task {
+                    _ = await repo.saveDetectedWorkout(target.bout, sport: name)
+                    await intelligence.analyzeRecent()
+                    reviewItems.removeAll { $0.startSec == target.bout.startSec }
+                    await reload()
+                }
+            }
+        }
     }
 
     @ViewBuilder private func page(resolved: Range, unscopedRows: [WorkoutRow]) -> some View {
@@ -279,6 +307,7 @@ struct WorkoutsView: View {
                        // The day-of-sky liquid backdrop, matching Today / Health / Sleep / Trends: a fixed,
                        // full-bleed time-of-day sky behind the scroll content (it does not scroll).
                        topBackground: liquidScaffoldSky()) {
+            reviewSection
             if allRows.isEmpty {
                 VStack(alignment: .leading, spacing: MovaMetrics.space4) {
                     ComingSoon(what: loaded
@@ -604,7 +633,7 @@ struct WorkoutsView: View {
 
     /// The origin classes offered in the Source filter (imported + on-device), in a stable menu order.
     private static let sourceFilterOptions: [WorkoutSource] =
-        [.whoop, .apple, .detected, .manual, .lifting, .activityFile]
+        [.whoop, .apple, .detected, .manual, .movaAuto, .lifting, .activityFile]
 
     /// The Source-filter menu label for an origin class (matches the row source badges).
     private static func sourceFilterLabel(_ c: WorkoutSource) -> String {
@@ -613,6 +642,7 @@ struct WorkoutsView: View {
         case .apple:        return String(localized: "Apple")
         case .detected:     return String(localized: "Detected")
         case .manual:       return String(localized: "Manual")
+        case .movaAuto:     return String(localized: "MOVA")
         case .lifting:      return String(localized: "Lifting")
         case .activityFile: return String(localized: "File")
         }
@@ -1644,7 +1674,9 @@ struct WorkoutsView: View {
             Button("Edit details…") { editWorkout(row) }
             Divider()
             Button("Dismiss (not a workout)", role: .destructive) { dismiss(row) }
-        case .manual:
+        // A MOVA-saved row offers the same Edit + Delete menu as a manual one (the delete routes
+        // through the FR-18 tombstone in the repository, not here).
+        case .manual, .movaAuto:
             Button("Edit…") { editWorkout(row) }
             Divider()
             Button("Delete", role: .destructive) { delete(row) }
@@ -1687,6 +1719,7 @@ struct WorkoutsView: View {
             case .whoop:    return (String(localized: "Whoop"), StrandPalette.accent, String(localized: "Source Whoop"))
             case .apple:    return (String(localized: "Apple"), StrandPalette.metricCyan, String(localized: "Source Apple Health"))
             case .detected: return (String(localized: "Detected"), StrandPalette.metricPurple, String(localized: "Source on-device detected"))
+            case .movaAuto: return (String(localized: "MOVA"), StrandPalette.metricPurple, String(localized: "Source saved by MOVA"))
             case .manual:   return (String(localized: "Manual"), StrandPalette.statusWarning, String(localized: "Source manual entry"))
             case .lifting:  return (String(localized: "Lifting"), StrandPalette.zone2, String(localized: "Source imported lifting log"))
             case .activityFile: return (String(localized: "File"), StrandPalette.metricAmber, String(localized: "Source imported activity file"))
@@ -1857,6 +1890,84 @@ struct WorkoutsView: View {
     // overview annotates workouts with the same icons. Thin forwarder keeps call sites.
     private func sportIcon(_ sport: String) -> String { sportSymbol(sport) }
 
+    // MARK: - Last-24h review shelf (spec 023)
+
+    /// The bout's "save by" deadline — its end plus the rolling 24-hour window (FR-12).
+    private static func reviewDeadline(_ item: DetectedWorkout) -> Int {
+        item.endSec + Repository.autoDetectReviewWindowSec
+    }
+
+    /// Span + evidence line for one review item (day-aware, matching the retired card's wording).
+    private func reviewCaption(_ item: DetectedWorkout) -> String {
+        let day = Date(timeIntervalSince1970: TimeInterval(item.startSec))
+        let start = AppClock.hourMinute(unix: item.startSec), end = AppClock.hourMinute(unix: item.endSec)
+        if Calendar.current.isDateInToday(day) {
+            return String(localized: "\(start)–\(end) · avg HR \(item.avgBpm) · \(item.durationMin) min")
+        }
+        if Calendar.current.isDateInYesterday(day) {
+            return String(localized: "Yesterday \(start)–\(end) · avg HR \(item.avgBpm) · \(item.durationMin) min")
+        }
+        let d = day.formatted(.dateTime.day().month(.abbreviated).locale(AppLanguage.activeLocale))
+        return String(localized: "\(d) \(start)–\(end) · avg HR \(item.avgBpm) · \(item.durationMin) min")
+    }
+
+    /// The expiry deadline — always within the next 24 h, so "today"/"tomorrow" wording suffices.
+    private func reviewDeadlineLabel(_ item: DetectedWorkout) -> String {
+        let t = AppClock.hourMinute(unix: Self.reviewDeadline(item))
+        let dl = Date(timeIntervalSince1970: TimeInterval(Self.reviewDeadline(item)))
+        if Calendar.current.isDateInTomorrow(dl) {
+            return String(localized: "Save by tomorrow \(t)")
+        }
+        return String(localized: "Save by \(t)")
+    }
+
+    private func dismissReviewItem(_ item: DetectedWorkout) {
+        repo.dismissDetectedSuggestion(item)
+        reviewItems.removeAll { $0.startSec == item.startSec }
+    }
+
+    /// Classic (macOS + iOS classic) shelf: one card per unexpired bout — no popups, the section is
+    /// simply absent when there's nothing to review.
+    @ViewBuilder private var reviewSection: some View {
+        if !reviewItems.isEmpty {
+            SectionHeader("Last 24 hours",
+                          overline: "Detected activity — save it before it expires")
+            ForEach(reviewItems, id: \.startSec) { item in
+                MovaCard(tint: StrandPalette.metricPurple) {
+                    VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                        HStack(alignment: .top, spacing: MovaMetrics.space3) {
+                            VStack(alignment: .leading, spacing: MovaMetrics.space1) {
+                                Text("Detected activity").font(StrandFont.headline)
+                                Text(reviewCaption(item))
+                                    .font(StrandFont.footnote)
+                                    .foregroundStyle(StrandPalette.textSecondary)
+                                Text(reviewDeadlineLabel(item))
+                                    .font(StrandFont.footnote)
+                                    .foregroundStyle(StrandPalette.textTertiary)
+                            }
+                            Spacer(minLength: 0)
+                            Button { dismissReviewItem(item) } label: {
+                                Image(systemName: "xmark")
+                                    .font(StrandFont.footnote)
+                                    .foregroundStyle(StrandPalette.textTertiary)
+                                    .frame(width: 28, height: 28)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("Dismiss this workout suggestion"))
+                        }
+                        HStack(spacing: MovaMetrics.space3) {
+                            MovaButton("Save it", systemImage: "checkmark", kind: .primary) {
+                                reviewRelabel = ReviewTarget(bout: item)
+                            }
+                            MovaButton("Not a workout", kind: .secondary) { dismissReviewItem(item) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // MARK: - Row + column metrics (uniform)
 
     private enum RowMetrics {
@@ -1883,6 +1994,7 @@ struct WorkoutsView: View {
 extension WorkoutsView {
     private func neoPage(range shown: Range, unscopedRows: [WorkoutRow]) -> some View {
         ScreenScaffold(title: "Workouts", onRefresh: { await repo.refresh() }, lazy: true) {
+            neoReview
             if allRows.isEmpty {
                 neoEmpty
             } else {
@@ -1900,6 +2012,55 @@ extension WorkoutsView {
                 neoRecovery
                 neoCalories
                 neoSessions(rows)
+            }
+        }
+    }
+
+    /// Neo shelf twin of `reviewSection` — same items + actions, Neo card chrome.
+    @ViewBuilder private var neoReview: some View {
+        if !reviewItems.isEmpty {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                NeoSectionTitle("Last 24 hours",
+                                note: String(localized: "Detected activity — save it before it expires"))
+                ForEach(reviewItems, id: \.startSec) { item in
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack(alignment: .top, spacing: 14) {
+                            NeoSpot("figure.run", hue: .effort)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Detected activity").font(NeoStyle.cardTitle)
+                                    .accessibilityAddTraits(.isHeader)
+                                Text(reviewCaption(item)).font(NeoStyle.body)
+                                Text(reviewDeadlineLabel(item)).font(NeoStyle.caption)
+                                    .foregroundStyle(StrandPalette.textSecondary)
+                            }
+                            .foregroundStyle(StrandPalette.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            Button { dismissReviewItem(item) } label: {
+                                Image(systemName: "xmark").font(NeoStyle.name)
+                                    .foregroundStyle(StrandPalette.textSecondary)
+                                    .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .padding(-MovaMetrics.space2)
+                            .accessibilityLabel("Dismiss this workout suggestion")
+                        }
+                        HStack(spacing: 10) {
+                            Button { reviewRelabel = ReviewTarget(bout: item) } label: {
+                                Text("Save it").frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(NeoButtonStyle())
+                            Button { dismissReviewItem(item) } label: {
+                                Text("Not a workout").frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(NeoButtonStyle(filled: false))
+                        }
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .neoBlock(.effort)
+                    .accessibilityElement(children: .contain)
+                }
             }
         }
     }

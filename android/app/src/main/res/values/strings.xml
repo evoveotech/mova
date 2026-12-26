@@ -3126,4 +3126,18 @@
 <string name="alpha_import_set">Set %1$d · Reps: %2$d</string>
 <string name="alpha_import_loaded_set">Set %1$d · Reps: %2$d · %3$s %4$s</string>
 <string name="alpha_import_source">Alpha Progression</string>
-<string name="alpha_import_history_error">Could not read the saved workout.</string></resources>
+<string name="alpha_import_history_error">Could not read the saved workout.</string><string name="l10n_workouts_screen_last_24_hours_99d63362">Last 24 hours</string>
+<string name="l10n_workouts_screen_detected_activity_save_it_before_9960ff08">Detected activity — save it before it expires</string>
+<string name="l10n_workouts_screen_detected_activity_870e4abb">Detected activity</string>
+<string name="l10n_workouts_screen_review_caption_today_c5b4037a">%1$s–%2$s · avg HR %3$d · %4$d min</string>
+<string name="l10n_workouts_screen_review_caption_yesterday_3ad2cf12">Yesterday %1$s–%2$s · avg HR %3$d · %4$d min</string>
+<string name="l10n_workouts_screen_review_caption_date_141895d4">%1$s %2$s–%3$s · avg HR %4$d · %5$d min</string>
+<string name="l10n_workouts_screen_save_by_s_e3650db8">Save by %1$s</string>
+<string name="l10n_workouts_screen_save_by_tomorrow_s_d58148b3">Save by tomorrow %1$s</string>
+<string name="l10n_workouts_screen_save_detected_activity_daa9113d">Save detected activity</string>
+<string name="l10n_workouts_screen_pick_the_activity_it_becomes_802dcb4e">Pick the activity — it becomes this session’s sport.</string>
+<string name="l10n_settings_screen_off_e3de5ab0">Off</string>
+<string name="l10n_settings_screen_review_e29a79fe">Review</string>
+<string name="l10n_settings_screen_mova_saves_e3473814">MOVA saves</string>
+<string name="l10n_settings_screen_mova_looks_over_your_recent_33747339">MOVA looks over your recent heart rate for sustained raised activity and can add eligible bouts to Workouts → Last 24 hours, where each stays saveable for 24 hours after it ends. Nothing pops up and nothing is saved until you choose it — unless you let MOVA save confident workouts itself (those carry the MOVA badge, and anything unsure still waits in the shelf). Off stops detection; workouts already in your history remain.</string>
+</resources>

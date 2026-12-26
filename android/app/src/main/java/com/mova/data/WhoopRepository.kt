@@ -1732,6 +1732,14 @@ class WhoopRepository(
      */
     suspend fun deleteWorkout(row: WorkoutRow) {
         if (row.source.lowercase().endsWith("-mova")) { dismissDetected(row); return }
+        // spec 023 FR-18: a MOVA-auto row deletes like a manual row BUT also leaves a durable dismissal
+        // marker — the still-persisted HR evidence must not re-detect the bout on the next scan and
+        // resurrect it (review shelf or a fresh Auto save).
+        if (row.source.lowercase() == "mova-auto") {
+            dao.insertDismissed(listOf(DismissedWorkout(computedDeviceId(row.deviceId), row.startTs, row.endTs)))
+            dao.deleteWorkoutByKey(row.deviceId, row.startTs, row.sport)
+            return
+        }
         dao.deleteWorkoutByKey(row.deviceId, row.startTs, row.sport)
     }
 
@@ -1755,7 +1763,10 @@ class WhoopRepository(
             if (r.startTs == merged.startTs && r.sport == merged.sport) continue
             when {
                 r.source.lowercase().endsWith("-mova") -> dismissDetected(r)
-                r.source.lowercase() == "manual" -> dao.deleteWorkoutByKey(r.deviceId, r.startTs, r.sport)
+                // The merged row now owns a mova-auto original's span — a tombstone would be wrong, so
+                // this is a plain delete (mirrors Swift mergeWorkouts' movaAuto arm).
+                r.source.lowercase() == "mova-auto" || r.source.lowercase() == "manual" ->
+                    dao.deleteWorkoutByKey(r.deviceId, r.startTs, r.sport)
                 // Defensive: canMerge already excludes imported rows; never rewrite imported history.
                 else -> continue
             }
@@ -1771,6 +1782,11 @@ class WhoopRepository(
         for (r in rows) {
             when {
                 r.source.lowercase().endsWith("-mova") -> dismissDetected(r)
+                r.source.lowercase() == "mova-auto" -> {
+                    // Same tombstone-then-delete as the single-row path (spec 023 FR-18).
+                    dao.insertDismissed(listOf(DismissedWorkout(computedDeviceId(r.deviceId), r.startTs, r.endTs)))
+                    dao.deleteWorkoutByKey(r.deviceId, r.startTs, r.sport)
+                }
                 r.source.lowercase() == "manual" -> dao.deleteWorkoutByKey(r.deviceId, r.startTs, r.sport)
                 else -> continue
             }
@@ -1802,6 +1818,21 @@ class WhoopRepository(
         limit: Int = DEFAULT_LIMIT,
     ): List<GravitySample> = mergeGravityByTs(
         rawWhoopSourceIds(activeDeviceId).map { dao.gravitySamples(it, from, to, limit) },
+    )
+
+    /**
+     * Step samples over the same raw-WHOOP union [gravitySamplesUnion] reads, deduped by timestamp with
+     * the active strap winning. The spec-023 classifier feeds on the per-tick activity class; a re-added
+     * strap's live steps bank under its fresh id, so a canonical-only read would go silent for it.
+     * Swift twin: `Repository.stepSamplesUnion`.
+     */
+    suspend fun stepSamplesUnion(
+        activeDeviceId: String,
+        from: Long,
+        to: Long,
+        limit: Int = DEFAULT_LIMIT,
+    ): List<StepSample> = mergeStepByTs(
+        rawWhoopSourceIds(activeDeviceId).map { dao.stepSamples(it, from, to, limit) },
     )
 
     /** Resolve raw WHOOP telemetry across every registered WHOOP, including archived straps. Registry
@@ -3000,6 +3031,19 @@ class WhoopRepository(
         internal fun mergeGravityByTs(lists: List<List<GravitySample>>): List<GravitySample> {
             if (lists.size == 1) return lists[0]
             val byTs = LinkedHashMap<Long, GravitySample>()
+            for (list in lists) for (s in list) byTs.putIfAbsent(s.ts, s)
+            return byTs.values.sortedBy { it.ts }
+        }
+
+        /**
+         * Step-sample twin of [mergeGravityByTs]: one time-ordered stream, deduped by ts with the FIRST
+         * list (the active strap) winning a tie. A single-id read is returned unchanged. The Swift
+         * counterpart is the merge body inside Repository.stepSamplesUnion (excluded app layer), so
+         * this carries an out-of-scope role-twin disposition rather than a byte-identity claim.
+         */
+        internal fun mergeStepByTs(lists: List<List<StepSample>>): List<StepSample> {
+            if (lists.size == 1) return lists[0]
+            val byTs = LinkedHashMap<Long, StepSample>()
             for (list in lists) for (s in list) byTs.putIfAbsent(s.ts, s)
             return byTs.values.sortedBy { it.ts }
         }

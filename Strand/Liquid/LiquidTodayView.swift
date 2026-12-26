@@ -439,14 +439,9 @@ struct LiquidTodayView: View {
                         case .addedCards: if selectedDayOffset == 0 { hostedCardsSection }
                         }
                     }
-                    // Opt-in "looks like a workout?" suggestion, dropped in the liquid Home rewrite. Its
-                    // Settings toggle (PuffinFlags.autoDetectWorkoutsKey) had no visible effect on the
-                    // DEFAULT screen: the card's only mount was classic TodayView, so a user could switch
-                    // auto-detect on and never be shown a single suggestion. Same position classic uses
-                    // (after the cards block, before Data Sources) and the same leaf Android renders.
-                    // Self-gates on the toggle AND on the detector finding an unsaved, un-dismissed window,
-                    // so it renders nothing by default.
-                    AutoWorkoutCard()
+                    // Spec 023: the proactive "looks like a workout?" card is retired — detection now
+                    // lives on the Workouts "Last 24 hours" review shelf (and Auto-mode saves), never
+                    // as an unsolicited popup.
                     dataSourcesSection
                     }
                     #else
@@ -500,14 +495,9 @@ struct LiquidTodayView: View {
                         case .addedCards: if selectedDayOffset == 0 { hostedCardsSection }
                         }
                     }
-                    // Opt-in "looks like a workout?" suggestion, dropped in the liquid Home rewrite. Its
-                    // Settings toggle (PuffinFlags.autoDetectWorkoutsKey) had no visible effect on the
-                    // DEFAULT screen: the card's only mount was classic TodayView, so a user could switch
-                    // auto-detect on and never be shown a single suggestion. Same position classic uses
-                    // (after the cards block, before Data Sources) and the same leaf Android renders.
-                    // Self-gates on the toggle AND on the detector finding an unsaved, un-dismissed window,
-                    // so it renders nothing by default.
-                    AutoWorkoutCard()
+                    // Spec 023: the proactive "looks like a workout?" card is retired — detection now
+                    // lives on the Workouts "Last 24 hours" review shelf (and Auto-mode saves), never
+                    // as an unsolicited popup.
                     dataSourcesSection
                     #endif
                     Color.clear.frame(height: 90) // floating tab-bar clearance
@@ -2478,7 +2468,8 @@ private extension LiquidTodayView {
             case .addedCards: if isToday { addedCards }
             }
         }
-        TodayDetectedWorkout()
+        // Spec 023: the proactive detected-workout prompt is retired — detection lives on the Workouts
+        // "Last 24 hours" review shelf, never as an unsolicited popup.
         NavigationLink(value: TabRoute.dataSources) { TodayStrapRow() }
             .buttonStyle(LiquidPressStyle())
     }

@@ -929,7 +929,7 @@ fun SettingsScreen(
     var stressAutoNudge by remember { mutableStateOf(BiofeedbackPrefs.autoNudge(context)) }
     var rhythmEnabled by remember { mutableStateOf(RhythmConsent.isEnabled(context)) }
     var coachSignals by remember { mutableStateOf(MovaPrefs.coachSignals(context)) }
-    var autoDetectWorkouts by remember { mutableStateOf(MovaPrefs.autoDetectWorkouts(context)) }
+    var autoWorkoutMode by remember { mutableStateOf(MovaPrefs.autoWorkoutMode(context)) }
     var journalReminder by remember { mutableStateOf(MovaPrefs.journalReminderEnabled(context)) }
     // Keep the screen on during a manual workout recording (#703), default OFF. The live-workout
     // screen reads this same "workoutKeepScreenOn" key. String shared verbatim with the iOS/Mac twin
@@ -3230,14 +3230,35 @@ fun SettingsScreen(
                     },
                 )
                 SettingsRowDivider()
-                SettingsToggleRow(
-                    title = uiString(R.string.l10n_settings_screen_auto_detect_workouts_bed4cf2a),
-                    detail = "After a sync, MOVA looks over your recent heart rate for a sustained, raised stretch that looks like exercise and offers to save it. It only ever suggests. Nothing is saved until you tap Save, and you can dismiss any suggestion. Turning this off stops future suggestions; workouts already in your history remain. Deliberately conservative, so the odd workout may be missed. On this phone only.",
-                    checked = autoDetectWorkouts,
-                    onCheckedChange = {
-                        autoDetectWorkouts = it
-                        MovaPrefs.setAutoDetectWorkouts(context, it)
-                    },
+                // Spec 023: tri-state — Off / review shelf / Auto-save. Written through
+                // `setAutoWorkoutMode`, which stamps the Auto-consent timestamp and keeps the legacy
+                // Bool in lockstep.
+                SettingsFormRow(label = uiString(R.string.l10n_settings_screen_auto_detect_workouts_bed4cf2a)) {
+                    SegmentedPillControl(
+                        items = listOf(
+                            MovaPrefs.AUTO_WORKOUT_MODE_OFF,
+                            MovaPrefs.AUTO_WORKOUT_MODE_REVIEW,
+                            MovaPrefs.AUTO_WORKOUT_MODE_AUTO,
+                        ),
+                        selection = autoWorkoutMode,
+                        label = {
+                            when (it) {
+                                MovaPrefs.AUTO_WORKOUT_MODE_OFF -> uiString(R.string.l10n_settings_screen_off_e3de5ab0)
+                                MovaPrefs.AUTO_WORKOUT_MODE_REVIEW -> uiString(R.string.l10n_settings_screen_review_e29a79fe)
+                                else -> uiString(R.string.l10n_settings_screen_mova_saves_e3473814)
+                            }
+                        },
+                        onSelect = {
+                            autoWorkoutMode = it
+                            MovaPrefs.setAutoWorkoutMode(context, it)
+                        },
+                    )
+                }
+                Text(
+                    uiString(R.string.l10n_settings_screen_mova_looks_over_your_recent_33747339),
+                    style = MovaType.caption,
+                    color = Palette.textTertiary,
+                    modifier = Modifier.padding(horizontal = Metrics.cardPadding, vertical = 4.dp),
                 )
                 SettingsRowDivider()
                 SettingsToggleRow(
