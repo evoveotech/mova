@@ -1191,7 +1191,7 @@ object HealthConnectImporter {
     /**
      * Asleep fraction (0–1) from measured in-bed evidence. Explicit in-bed/session-span time is the best
      * denominator; measured awake minutes are the fallback. When neither exists the answer is null rather
-     * than a perfect-efficiency fabrication. Mirrors Swift `WearableImporter.measuredSleepEfficiency`.
+     * than a perfect-efficiency fabrication. Swift twin: `WearableImporter.measuredSleepEfficiency`.
      */
     internal fun measuredSleepEfficiency(asleepMin: Double?, inBedMin: Double?, awakeMin: Double?): Double? {
         if (asleepMin == null || asleepMin <= 0.0) return null

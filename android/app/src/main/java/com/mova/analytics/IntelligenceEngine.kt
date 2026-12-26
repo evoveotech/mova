@@ -229,7 +229,7 @@ object IntelligenceEngine {
 
     /** Whether a raw-scan owner is an aggregate import source scored by the source-local fold.
      *  These owners may carry both raw/provided streams and daily aggregates; the two views are merged
-     *  only when they are the SAME source id. Mirrors Swift `isAggregateImportOwner`. */
+     *  only when they are the SAME source id. Swift twin: `IntelligenceEngine.isAggregateImportOwner`. */
     private fun isAggregateImportOwner(owner: String): Boolean =
         owner == WhoopRepository.APPLE_HEALTH_SOURCE ||
             owner == WhoopRepository.HEALTH_CONNECT_SOURCE ||
@@ -2234,8 +2234,8 @@ object IntelligenceEngine {
 
     /**
      * Score Effort from the measured HR stream of one import source over exactly the local calendar day.
-     * Sparse coverage stays null through [StrainScorer]; no activity total is substituted. Mirrors Swift
-     * `IntelligenceEngine.importedEffort`.
+     * Sparse coverage stays null through [StrainScorer]; no activity total is substituted.
+     * Swift twin: `IntelligenceEngine.importedEffort`.
      */
     fun importedEffort(
         samples: List<com.mova.data.HrSample>,
@@ -2354,7 +2354,7 @@ object IntelligenceEngine {
     }
 
     /** Fill only absent measurements from another row of the SAME source. Existing values win; callers
-     *  establish same-source ownership before merging. Mirrors Swift `fillingMissingMeasurements`. */
+     *  establish same-source ownership before merging. Swift twin: `DailyMetric.fillingMissingMeasurements`. */
     internal fun DailyMetric.fillingMissingMeasurementsFrom(other: DailyMetric): DailyMetric = copy(
         totalSleepMin = totalSleepMin ?: other.totalSleepMin,
         efficiency = efficiency ?: other.efficiency,
