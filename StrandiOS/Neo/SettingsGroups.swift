@@ -122,21 +122,21 @@ struct SettingsExtrasPage: View {
                                       settingsText("Also imports water from Apple Health when connected and allowed to read water data. Drinks logged in MOVA are not written to Apple Health.")]
                                    .joined(separator: "\n\n"),
                                isOn: $hydrationEnabled, hue: .effort)
-                // Spec 023: tri-state — Off / review shelf / Auto-save. Written through
-                // `PuffinFlags.setAutoWorkoutMode`, which stamps the Auto-consent timestamp and keeps
-                // the legacy Bool in lockstep.
-                SettingsPick(title: settingsText("Auto-detect workouts"),
-                             note: [settingsText("After a sync, MOVA looks over your recent heart rate for sustained raised activity and can add eligible bouts to Workouts → Last 24 hours, where each stays saveable for 24 hours after it ends. Nothing pops up and nothing is saved until you choose it — unless you let MOVA save confident workouts itself (those carry the MOVA badge, and anything unsure still waits in the shelf). Turning this off stops detection but keeps your existing workout history. On \(Platform.deviceNounPhrase) only."),
-                                    settingsText("Skips sessions that overlap a saved or imported workout, including workouts from Apple Health.")]
-                                 .joined(separator: "\n\n"),
-                             options: [(0, settingsText("Off")),
-                                       (1, settingsText("Review before saving")),
-                                       (2, settingsText("Let MOVA save workouts"))],
-                             selection: Binding(
-                                get: { PuffinFlags.autoWorkoutMode.rawValue },
-                                set: { PuffinFlags.setAutoWorkoutMode(
-                                    PuffinFlags.AutoWorkoutMode(rawValue: $0) ?? .off) }))
             }
+            // Spec 023: tri-state — Off / review shelf / Auto-save. Written through
+            // `PuffinFlags.setAutoWorkoutMode`, which stamps the Auto-consent timestamp and keeps
+            // the legacy Bool in lockstep. Pills + note follow the Theme row in SettingsLook:
+            // a SettingsPick capsule cannot hold labels this long next to an explanatory note.
+            NeoSectionTitle("Auto-detect workouts")
+            SettingsPills(label: settingsText("Auto-detect workouts"),
+                          options: [(0, settingsText("Off")),
+                                    (1, settingsText("Review")),
+                                    (2, settingsText("MOVA saves"))],
+                          selection: Binding(
+                            get: { PuffinFlags.autoWorkoutMode.rawValue },
+                            set: { PuffinFlags.setAutoWorkoutMode(
+                                PuffinFlags.AutoWorkoutMode(rawValue: $0) ?? .off) }))
+            SettingsNote(settingsText("After a sync, MOVA looks over your recent heart rate for sustained raised activity and can add eligible bouts to Workouts → Last 24 hours, where each stays saveable for 24 hours after it ends. Nothing pops up and nothing is saved until you choose it — unless you let MOVA save confident workouts itself (those carry the MOVA badge, and anything unsure still waits in the shelf). Turning this off stops detection but keeps your existing workout history. On \(Platform.deviceNounPhrase) only."))
             NeoSectionTitle("During a workout")
             SettingsRows {
                 SettingsSwitch(title: settingsText("Keep screen on during a workout"),
