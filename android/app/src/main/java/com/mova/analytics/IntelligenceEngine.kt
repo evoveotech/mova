@@ -219,10 +219,21 @@ object IntelligenceEngine {
 
     private const val SECONDS_PER_DAY: Long = 86_400L
 
-    /** Imported wearable-export source ids whose DAILY aggregates can be scored for a MOVA Charge/Rest on
-     *  an import-only day (#823). Matches WearableExportImporter.Brand.deviceId. Mirrors the Swift
+    /** Imported wearable source ids whose DAILY aggregates can be scored for a MOVA Charge/Rest on
+     *  an import-only day (#823). The first three match WearableExportImporter.Brand.deviceId; the
+     *  Oura-cloud and Health Connect rows share the same measured aggregate shape. Mirrors the Swift
      *  Repository.wearableImportSources. */
-    private val WEARABLE_IMPORT_SOURCES = listOf("oura-import", "fitbit-import", "garmin-import")
+    private val WEARABLE_IMPORT_SOURCES = listOf(
+        "oura-import", "fitbit-import", "garmin-import", "oura-api", WhoopRepository.HEALTH_CONNECT_SOURCE,
+    )
+
+    /** Whether a raw-scan owner is an aggregate import source scored by the source-local fold.
+     *  These owners may carry both raw/provided streams and daily aggregates; the two views are merged
+     *  only when they are the SAME source id. Mirrors Swift `isAggregateImportOwner`. */
+    private fun isAggregateImportOwner(owner: String): Boolean =
+        owner == WhoopRepository.APPLE_HEALTH_SOURCE ||
+            owner == WhoopRepository.HEALTH_CONNECT_SOURCE ||
+            owner in WEARABLE_IMPORT_SOURCES
 
     /** CAPTURE-B: a day's resolved read owner + the HR-row count read for it, captured in pass 1 and
      *  consumed by pass 2's universal dayOwner emit. */
@@ -1657,67 +1668,84 @@ object IntelligenceEngine {
         // chronologically, so the string range IS a date range. `oldestDay` / `newestDay` are bound above,
         // with the Charge baselines (#2525), which anchor their window on `newestDay`.
 
-        // ── Source-only Charge/Rest fold for imported-only days (#823) ──────────────────────────────────
-        // A user who ONLY imports (Health Connect, or an Oura/Fitbit/Garmin export, or Apple Health) has
-        // DAILY aggregates (HRV + resting HR) but no raw HR stream, so the raw-HR scoring loop above never
-        // touched their days and the import left recovery null , Today/Recovery show a blank Charge. Score it
-        // from the daily aggregate vs the person's own baseline with the [watchRecoveries] engine (which
-        // reuses RecoveryScorer.recovery verbatim), then write the score under the COMPUTED ("-mova") source
-        // so it merges onto Today exactly like a live day. The imported daily row keeps its raw values
-        // untouched; the computed row carries the MOVA-derived Charge + the Rest composite. HONEST DATA: the
-        // engine returns null + calibrating until the HRV baseline is usable, so an import-only day stays
-        // calibrating rather than faking a number. Strap/WHOOP-import days keep winning , we skip any day
-        // already scored this pass. Health Connect writes its DailyMetric rows under the strap source
-        // ("my-whoop"), so importedDeviceId is included; a row already carrying its OWN recovery is left
-        // alone. Mirrors the Swift fold.
-        val importScoredDays = HashSet<String>().apply { addAll(dailies.map { it.day }) }
-        val healthConnectDays = repo.appleDaily(
-            WhoopRepository.HEALTH_CONNECT_SOURCE,
-            oldestDay,
-            newestDay,
-        ).mapTo(HashSet()) { it.day }
-        val importSourceIds = buildList {
-            add(importedDeviceId) // Health Connect imports its DailyMetric rows under the strap source.
-            add(WhoopRepository.APPLE_HEALTH_SOURCE)
-            add(WhoopRepository.HEALTH_CONNECT_SOURCE)
-            addAll(WEARABLE_IMPORT_SOURCES)
-        }.distinct()
-        for (source in importSourceIds) {
-            val rows = repo.dailyMetrics(source, oldestDay, newestDay)
-            // A real export that already carries its OWN recovery WINS , never overwrite a verbatim imported
-            // score; those days also pre-claim the slot so the fold doesn't re-score them.
-            val byDay = rows.associateBy { it.day }
-            for (r in rows) if (r.recovery != null) importScoredDays.add(r.day)
-            for (w in watchRecoveries(rows, importScoredDays)) {
-                val recovery = w.recovery ?: continue
-                val row = byDay[w.day] ?: continue
-                val scored = row.copy(deviceId = computedId, recovery = recovery)
-                dailies.add(scored)
-                importScoredDays.add(w.day)
-                // Health Connect's compatibility DailyMetric row lives under `my-whoop`, while its
-                // AppleDaily row retains the real source. Preserve that provider fact without changing
-                // ingestion or score precedence.
-                resolvedScoreOwnerByDay[w.day] =
-                    if (source == importedDeviceId && w.day in healthConnectDays) {
-                        WhoopRepository.HEALTH_CONNECT_SOURCE
-                    } else {
-                        source
-                    }
-                RestScorer.restFromDaily(scored)?.let { rest ->
-                    restRows.add(MetricSeriesRow(deviceId = computedId, day = w.day, key = "sleep_performance", value = rest))
+        // ── Source-only score fold for imported-only days ──────────────────────────────────────────
+        // Copy an aggregate-import day into the computed source only when at least one score is honestly
+        // derivable from that same source: Charge from its trailing HRV/RHR baseline, Rest from measured
+        // sleep, or Effort from its measured HR stream. Unscoreable rows stay measurement-only evidence;
+        // steps/calories never become an estimated Effort. The helper lives outside the bytecode-budgeted
+        // scoring method. Mirrors the Swift fold.
+        val healthConnectImportDays = repo
+            .appleDaily(WhoopRepository.HEALTH_CONNECT_SOURCE, "0000-01-01", newestDay)
+            .mapTo(HashSet()) { it.day }
+        val scanOwnersByDay = dailies.mapNotNull { daily ->
+            resolvedScoreOwnerByDay[daily.day]?.let { daily.day to it }
+        }.toMap()
+        val importFold = scoreImportedAggregateDays(
+            repo = repo,
+            importSourceIds = buildList {
+                add(WhoopRepository.WHOOP_SOURCE)
+                add(importedDeviceId)
+                add(WhoopRepository.APPLE_HEALTH_SOURCE)
+                add(WhoopRepository.HEALTH_CONNECT_SOURCE)
+                addAll(WEARABLE_IMPORT_SOURCES)
+            }.distinct(),
+            healthConnectDays = healthConnectImportDays,
+            oldestDay = oldestDay,
+            newestDay = newestDay,
+            alreadyScoredDays = run {
+                // A scan row owned by an aggregate import is a partial same-source view, not a final
+                // claim: the fold below may add the aggregate HRV/efficiency inputs the raw scan cannot
+                // see. Other owners remain exclusive claims (invariant I2).
+                val importOwnedScanDays = scanOwnersByDay
+                    .filterValues { isAggregateImportOwner(it) }.keys
+                dailies.mapTo(HashSet()) { it.day }.apply { removeAll(importOwnedScanDays) }
+            },
+            scanOwnersByDay = scanOwnersByDay,
+            computedId = computedId,
+            importedDeviceId = importedDeviceId,
+            maxHROverride = maxHROverride,
+            profile = profile,
+            nightlyRhrByDay = nightlyRhrByDay,
+            tzOffsetSeconds = tzOffsetSeconds.toLong(),
+            effortMethod = effortMethod,
+        )
+        // Merge a same-source aggregate row into an existing raw/provided-stream scan row rather than
+        // appending a duplicate day. Existing scan cells win; only missing measurements and scores are
+        // filled. Different-source rows never merge (the helper has already skipped them).
+        val mergedImportDays = HashSet<String>()
+        for (row in importFold.dailies) {
+            val scanOwner = scanOwnersByDay[row.day]
+            val foldOwner = importFold.owners[row.day]
+            val existingIndex = dailies.indexOfFirst { it.day == row.day }
+            if (existingIndex >= 0 && scanOwner != null && scanOwner == foldOwner) {
+                val merged = dailies[existingIndex].fillingMissingMeasurementsFrom(row)
+                dailies[existingIndex] = merged
+                val outIndex = out.indexOfFirst { it.day == row.day }
+                if (outIndex >= 0) {
+                    out[outIndex] = Computed(
+                        day = row.day,
+                        recovery = merged.recovery,
+                        strain = merged.strain,
+                        sleepMin = merged.totalSleepMin,
+                        hrv = merged.avgHrv,
+                        rhr = merged.restingHr,
+                    )
                 }
-                out.add(
-                    Computed(
-                        day = w.day,
-                        recovery = recovery,
-                        strain = scored.strain,
-                        sleepMin = scored.totalSleepMin,
-                        hrv = scored.avgHrv,
-                        rhr = scored.restingHr,
-                    ),
-                )
+                restRows.removeAll { it.day == row.day && it.key == "sleep_performance" }
+                RestScorer.restFromDaily(merged)?.let {
+                    restRows.add(MetricSeriesRow(deviceId = computedId, day = row.day, key = "sleep_performance", value = it))
+                }
+                mergedImportDays.add(row.day)
+            } else {
+                dailies.add(row)
+                importFold.computed.firstOrNull { it.day == row.day }?.let { out.add(it) }
             }
         }
+        for (rest in importFold.restRows) {
+            if (rest.day !in mergedImportDays) restRows.add(rest)
+        }
+        resolvedScoreOwnerByDay.putAll(importFold.owners)
+
         // Snapshot the persisted/merged daily history BEFORE the delete+re-upsert below rewrites the
         // computed window. This is the accumulated view the readiness card + dashboard read ("N of 7
         // nights"); captured here so the Fitness Age gate (further down) can't be undercut by this pass's
@@ -2195,6 +2223,161 @@ object IntelligenceEngine {
         }
         return out
     }
+
+    /** The rows a source-only import fold added to the computed window. */
+    private data class ImportedAggregateFold(
+        val dailies: List<DailyMetric>,
+        val restRows: List<MetricSeriesRow>,
+        val computed: List<Computed>,
+        val owners: Map<String, String>,
+    )
+
+    /**
+     * Score Effort from the measured HR stream of one import source over exactly the local calendar day.
+     * Sparse coverage stays null through [StrainScorer]; no activity total is substituted. Mirrors Swift
+     * `IntelligenceEngine.importedEffort`.
+     */
+    fun importedEffort(
+        samples: List<com.mova.data.HrSample>,
+        day: String,
+        tzOffsetSeconds: Long,
+        maxHR: Double?,
+        restingHR: Double?,
+        sex: String,
+        method: StrainScorer.Method,
+    ): Double? {
+        val start = AnalyticsEngine.dayStartUtcSeconds(day) - tzOffsetSeconds
+        val end = start + SECONDS_PER_DAY
+        val own = samples.filter { it.ts >= start && it.ts < end }
+        return StrainScorer.strain(
+            own,
+            maxHR = maxHR,
+            restingHR = restingHR ?: StrainScorer.defaultRestingHR,
+            method = method,
+            sex = sex,
+        )
+    }
+
+    /**
+     * Fold source-local aggregate rows into computed rows when at least one score is honestly derivable.
+     * Full trailing history feeds the Charge baseline, but only [oldestDay]…[newestDay] is emitted. A day
+     * already scored from a direct raw owner, or a vendor export carrying its own recovery, is not
+     * re-owned. The first source in [importSourceIds] with a scorable row owns the day (invariant I2).
+     */
+    private suspend fun scoreImportedAggregateDays(
+        repo: WhoopRepository,
+        importSourceIds: List<String>,
+        healthConnectDays: Set<String>,
+        oldestDay: String,
+        newestDay: String,
+        alreadyScoredDays: Set<String>,
+        scanOwnersByDay: Map<String, String>,
+        computedId: String,
+        importedDeviceId: String,
+        maxHROverride: Double?,
+        profile: UserProfile,
+        nightlyRhrByDay: Map<String, Double?>,
+        tzOffsetSeconds: Long,
+        effortMethod: StrainScorer.Method,
+    ): ImportedAggregateFold {
+        val claimed = alreadyScoredDays.toHashSet()
+        val scoredDailies = ArrayList<DailyMetric>()
+        val scoredRestRows = ArrayList<MetricSeriesRow>()
+        val scoredComputed = ArrayList<Computed>()
+        val owners = LinkedHashMap<String, String>()
+        for (source in importSourceIds) {
+            val rows = repo.dailyMetrics(source, "0000-01-01", newestDay).sortedBy { it.day }
+            if (rows.isEmpty()) continue
+            val watchByDay = watchRecoveries(rows, claimed).associateBy { it.day }
+            // Apple Health / Health Connect have no vendor recovery; a recovery there is MOVA-derived.
+            // Other export sources can carry a vendor score, which remains authoritative and uncopied.
+            if (source != WhoopRepository.APPLE_HEALTH_SOURCE && source != WhoopRepository.HEALTH_CONNECT_SOURCE) {
+                for (row in rows) if (row.recovery != null) claimed.add(row.day)
+            }
+            for (row in rows) {
+                if (row.day < oldestDay || row.day > newestDay) continue
+                val rawSource = if ((source == importedDeviceId || source == WhoopRepository.WHOOP_SOURCE) &&
+                    row.day in healthConnectDays) {
+                    WhoopRepository.HEALTH_CONNECT_SOURCE
+                } else {
+                    source
+                }
+                // A raw/provided-stream scan row may merge ONLY with the same source's aggregate row.
+                // A day owned by any other source remains exclusively that source's day.
+                val scanOwner = scanOwnersByDay[row.day]
+                if (scanOwner != null && scanOwner != rawSource) continue
+                if (row.day in claimed) continue
+                val recovery = row.recovery ?: watchByDay[row.day]?.recovery
+                var scored = row.copy(deviceId = computedId, recovery = recovery)
+
+                val start = AnalyticsEngine.dayStartUtcSeconds(row.day) - tzOffsetSeconds
+                val end = start + SECONDS_PER_DAY
+                val samples = if (repo.hasHrInWindow(rawSource, start, end)) {
+                    repo.hrSamplesForDevice(rawSource, start, end, STREAM_LIMIT)
+                } else {
+                    emptyList()
+                }
+                val restingHr = nightlyRhrByDay[row.day] ?: row.restingHr?.toDouble()
+                importedEffort(
+                    samples = samples,
+                    day = row.day,
+                    tzOffsetSeconds = tzOffsetSeconds,
+                    maxHR = maxHROverride,
+                    restingHR = restingHr,
+                    sex = profile.sex,
+                    method = effortMethod,
+                )?.let { scored = scored.copy(strain = it) }
+
+                val rest = RestScorer.restFromDaily(scored)
+                if (scored.recovery == null && scored.strain == null && rest == null) continue
+                scoredDailies.add(scored)
+                claimed.add(row.day)
+                owners[row.day] = rawSource
+                if (rest != null) {
+                    scoredRestRows.add(
+                        MetricSeriesRow(deviceId = computedId, day = row.day, key = "sleep_performance", value = rest),
+                    )
+                }
+                scoredComputed.add(
+                    Computed(
+                        day = row.day,
+                        recovery = scored.recovery,
+                        strain = scored.strain,
+                        sleepMin = scored.totalSleepMin,
+                        hrv = scored.avgHrv,
+                        rhr = scored.restingHr,
+                    ),
+                )
+            }
+        }
+        return ImportedAggregateFold(scoredDailies, scoredRestRows, scoredComputed, owners)
+    }
+
+    /** Fill only absent measurements from another row of the SAME source. Existing values win; callers
+     *  establish same-source ownership before merging. Mirrors Swift `fillingMissingMeasurements`. */
+    internal fun DailyMetric.fillingMissingMeasurementsFrom(other: DailyMetric): DailyMetric = copy(
+        totalSleepMin = totalSleepMin ?: other.totalSleepMin,
+        efficiency = efficiency ?: other.efficiency,
+        deepMin = deepMin ?: other.deepMin,
+        remMin = remMin ?: other.remMin,
+        lightMin = lightMin ?: other.lightMin,
+        disturbances = disturbances ?: other.disturbances,
+        restingHr = restingHr ?: other.restingHr,
+        avgHrv = avgHrv ?: other.avgHrv,
+        recovery = recovery ?: other.recovery,
+        strain = strain ?: other.strain,
+        exerciseCount = exerciseCount ?: other.exerciseCount,
+        spo2Pct = spo2Pct ?: other.spo2Pct,
+        skinTempDevC = skinTempDevC ?: other.skinTempDevC,
+        respRateBpm = respRateBpm ?: other.respRateBpm,
+        steps = steps ?: other.steps,
+        activeKcalEst = activeKcalEst ?: other.activeKcalEst,
+        spo2Red = spo2Red ?: other.spo2Red,
+        spo2Ir = spo2Ir ?: other.spo2Ir,
+        avgSdnn = avgSdnn ?: other.avgSdnn,
+        skinTempC = skinTempC ?: other.skinTempC,
+        sleepHrOnly = sleepHrOnly ?: other.sleepHrOnly,
+    )
 
     /** Resolve the active source outside the bytecode-constrained scoring method. */
     private suspend fun activeWhoop5RrPolicy(

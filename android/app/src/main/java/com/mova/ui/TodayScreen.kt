@@ -189,6 +189,7 @@ import com.mova.widget.WidgetSnapshotStore
 import com.mova.data.HrBucket
 import com.mova.data.SleepSession
 import com.mova.data.WhoopRepository
+import com.mova.ingest.WearableExportImporter
 import com.mova.data.WorkoutRow
 import com.mova.ingest.HealthConnectImporter
 import java.time.Instant
@@ -900,7 +901,9 @@ fun TodayScreen(
     // steps (in the official WHOOP app), but MOVA can't yet read them off the strap over Bluetooth, so
     // on a 4.0 the tile shows your imported steps instead of "No Data". Reloads as the day selector
     // moves. On-device WHOOP 5/MG steps still take precedence. (#150)
-    var importedStepsForDay by remember { mutableStateOf<Int?>(null) }
+    var importedStepsForDay by remember(selectedDayKey) { mutableStateOf<Int?>(null) }
+    var importedAverageHr by remember(selectedDayKey) { mutableStateOf<Int?>(null) }
+    var scoreImports by remember(selectedDayKey) { mutableStateOf(emptyList<DailyMetric>()) }
     var stepsAverage30 by remember { mutableStateOf<Pair<Double?, Int>>(null to 0) }
     LaunchedEffect(days, selectedDayKey, enabledDashboardCards, importedStepsForDay) {
         stepsAverage30 = if (DashboardCard.STEPS_AVERAGE_30 in enabledDashboardCards) {
@@ -917,11 +920,13 @@ fun TodayScreen(
                 HealthConnectImporter.refreshTodaySteps(context, viewModel.repo)
             } catch (_: Exception) { /* best-effort */ }
         }
-        importedStepsForDay = stepsForDay(
-            viewModel.repo.appleDaily("apple-health", "0000-01-01", "9999-12-31"),
-            viewModel.repo.appleDaily("health-connect", "0000-01-01", "9999-12-31"),
-            selectedDayKey,
-        )
+        val apple = viewModel.repo.appleDaily("apple-health", selectedDayKey, selectedDayKey)
+        val healthConnect = viewModel.repo.appleDaily("health-connect", selectedDayKey, selectedDayKey)
+        importedStepsForDay = stepsForDay(apple, healthConnect, selectedDayKey)
+        importedAverageHr = (apple + healthConnect).firstNotNullOfOrNull { it.avgHr }
+        val sources = listOf(WhoopRepository.APPLE_HEALTH_SOURCE, WhoopRepository.HEALTH_CONNECT_SOURCE) +
+            WearableExportImporter.Brand.values().map { it.sourceId }
+        scoreImports = sources.flatMap { viewModel.repo.dailyMetrics(it, selectedDayKey, selectedDayKey) }
     }
 
     // On-device steps ESTIMATE for the selected day (key "steps_est", computed "-mova" source). The
@@ -1704,6 +1709,10 @@ fun TodayScreen(
                             ) {
                                 ScoreHeroRow(
                                     day = displayMetric,
+                                    steps = displayMetric?.steps ?: importedStepsForDay ?: scoreImports.firstNotNullOfOrNull { it.steps },
+                                    imports = scoreImports,
+                                    activityKcal = caloriesByDay[selectedDayKey],
+                                    averageHr = importedAverageHr,
                                     restScore = restScoreForDay,
                                     recoveryCalibration = recoveryCalibration,
                                     lastScoredCharge = lastScoredCharge,
@@ -2971,6 +2980,10 @@ internal const val HERO_REST_METRIC_KEY = "rest"
 @Composable
 private fun ScoreHeroRow(
     day: DailyMetric?,
+    steps: Int?,
+    imports: List<DailyMetric>,
+    activityKcal: Double?,
+    averageHr: Int?,
     restScore: Double?,
     recoveryCalibration: Int?,
     lastScoredCharge: LastCharge? = null,
@@ -2991,6 +3004,10 @@ private fun ScoreHeroRow(
     onOpenMetric: ((String) -> Unit)? = null,
 ) {
     val recovery = day?.recovery
+    val measuredHrv = day?.avgHrv ?: imports.firstNotNullOfOrNull { it.avgHrv }
+    val measuredRhr = day?.restingHr ?: imports.firstNotNullOfOrNull { it.restingHr }
+    val measuredNight = day?.takeIf { (it.totalSleepMin ?: 0.0) > 0 }
+        ?: imports.firstOrNull { (it.totalSleepMin ?: 0.0) > 0 }
     // Prefer the live in-progress Effort for today, but never BELOW the day's already-earned strain
     // (#489/#506: a live under-read replaced today's real Effort with 0). The effective value drives the
     // gauge number AND the has-data / "No Data" branch, so the ring only reads "No Data" when neither
@@ -3054,7 +3071,12 @@ private fun ScoreHeroRow(
                     domain = DomainTheme.Charge,
                     onRingTap = onChargeTap,
                     caption = if (recovery == null) {
-                        if (recoveryCalibration != null) uiString(R.string.today_calibrating) else lastScoredCharge?.caption
+                        if (recoveryCalibration == null && lastScoredCharge != null) lastScoredCharge.caption
+                        else when {
+                            measuredHrv != null -> uiString(R.string.score_input_hrv, measuredHrv)
+                            measuredRhr != null -> uiString(R.string.score_input_rhr, measuredRhr)
+                            else -> uiString(R.string.score_input_missing_hrv)
+                        }
                     } else null,
                     unit = if (recovery != null || (lastScoredCharge != null && recoveryCalibration == null)) "%" else null,
                 ) {
@@ -3108,6 +3130,10 @@ private fun ScoreHeroRow(
                         // replacing it. See [HeroRingColumn]'s caption for why.
                         caption = if (restPendingSync) {
                             uiString(R.string.l10n_today_screen_pending_sync_cbe01f9e)
+                        } else if (restScore == null) {
+                            measuredNight?.totalSleepMin?.let {
+                                uiString(if (measuredNight.efficiency == null) R.string.score_input_sleep_efficiency else R.string.score_input_sleep, it)
+                            } ?: uiString(R.string.score_input_missing_sleep)
                         } else {
                             null
                         },
@@ -3123,7 +3149,7 @@ private fun ScoreHeroRow(
                                 onTap = restRingTap,
                             )
                         } else {
-                            PendingScoreSlot(ring, Icons.Filled.Bedtime, Palette.restColor, needsNight = recovery != null)
+                            PendingScoreSlot(ring, Icons.Filled.Bedtime, Palette.restColor, needsNight = recovery != null && measuredNight == null)
                         }
                     }
 
@@ -3133,6 +3159,12 @@ private fun ScoreHeroRow(
                     modifier = Modifier.width(col),
                     domain = DomainTheme.Effort,
                     onRingTap = effortRingTap,
+                    caption = if (strain != null) null else when {
+                        steps != null -> uiString(R.string.score_input_steps, steps)
+                        activityKcal != null -> uiString(R.string.score_input_energy, activityKcal)
+                        averageHr != null -> uiString(R.string.score_input_average_hr, averageHr)
+                        else -> uiString(R.string.score_input_missing_hr)
+                    },
                     unit = if (strain != null) "/${effortOutOf.toInt()}" else null,
                     ringTapLabel = uiString(
                         R.string.today_action_open_detail,

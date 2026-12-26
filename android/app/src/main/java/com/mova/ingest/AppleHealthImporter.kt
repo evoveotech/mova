@@ -415,8 +415,8 @@ object AppleHealthImporter {
             )
 
             // DailyMetric carries the cardio/respiratory/sleep aggregates Apple Health provides.
-            // Other DailyMetric columns (efficiency, recovery, strain, disturbances, exerciseCount,
-            // skinTempDevC) are not derivable from an Apple Health export and stay null.
+            // Efficiency is derived only from measured asleep/in-bed (or awake) minutes; recovery,
+            // strain, disturbances, exerciseCount and skinTempDevC stay null rather than fabricated.
             val hasDailyMetric = d.restingHr != null || d.hrvSDNN != null || d.spo2Pct != null ||
                 d.respRate != null || d.asleepMin != null || d.deepMin != null || d.remMin != null ||
                 d.coreMin != null || d.steps != null
@@ -552,6 +552,7 @@ object AppleHealthImporter {
         deviceId = deviceId,
         day = d.day,
         totalSleepMin = d.asleepMin,
+        efficiency = HealthConnectImporter.measuredSleepEfficiency(d.asleepMin, d.inBedMin, d.awakeMin),
         deepMin = d.deepMin,
         remMin = d.remMin,
         lightMin = d.coreMin,

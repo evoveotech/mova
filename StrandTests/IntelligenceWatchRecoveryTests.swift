@@ -1,5 +1,6 @@
 import XCTest
 import WhoopStore
+import WhoopProtocol
 import StrandAnalytics
 @testable import Strand
 
@@ -51,6 +52,59 @@ final class IntelligenceWatchRecoveryTests: XCTestCase {
         XCTAssertEqual(scored[1].confidence, .calibrating)
     }
 
+    func testHealthRefreshReplacesInputsWithoutCountingTheSameDayTwice() throws {
+        let rows = (1...8).map { appleRow(day: "day-\($0)", hrv: 45, rhr: 52) }
+        let first = IntelligenceEngine.scoredWatchImport(incoming: rows, stored: [])
+        let score = try XCTUnwrap(first.last?.recovery)
+        XCTAssertNil(first[6].recovery)
+        XCTAssertEqual(IntelligenceEngine.scoredWatchImport(incoming: rows, stored: first), first)
+        XCTAssertNil(IntelligenceEngine.scoredWatchImport(incoming: rows, stored: first, preferredDays: ["day-8"]).last?.recovery)
+        let changed = appleRow(day: "day-8", hrv: 58, rhr: 48)
+        let refreshed = IntelligenceEngine.scoredWatchImport(incoming: [changed], stored: first)
+        XCTAssertGreaterThan(try XCTUnwrap(refreshed.first?.recovery), score)
+        let missing = appleRow(day: "day-8", hrv: nil, rhr: 52)
+        XCTAssertNil(IntelligenceEngine.scoredWatchImport(incoming: [missing], stored: first)[0].recovery)
+    }
+
+    func testOneDaySyncKeepsHistoricalChargeInStore() async throws {
+        let store = try await WhoopStore.inMemory()
+        let source = "apple-health"
+        let rows = (1...8).map { appleRow(day: "2026-12-0\($0)", hrv: 45, rhr: 52) }
+        try await IntelligenceEngine.persistWatchImport(rows, store: store, source: source, strap: "my-whoop")
+        let first = try await store.dailyMetrics(deviceId: source, from: rows[0].day, to: rows[7].day)
+        XCTAssertNotNil(first.last?.recovery)
+        try await IntelligenceEngine.persistWatchImport([rows[7]], store: store, source: source, strap: "my-whoop")
+        let repeated = try await store.dailyMetrics(deviceId: source, from: rows[0].day, to: rows[7].day)
+        XCTAssertEqual(first, repeated)
+    }
+
+    func testActivityOnlyDayShowsRecordedZeroRatherThanMissingOrEstimatedEffort() {
+        let missing = TodayScoreEvidence(day: nil, activity: nil)
+        let activity = AppleDaily(day: "2026-12-08", steps: 0, activeKcal: 247, basalKcal: nil,
+                                  vo2max: nil, avgHr: 76, maxHr: nil, walkingHr: nil, weightKg: nil)
+        let partial = TodayScoreEvidence(day: nil, activity: activity)
+        XCTAssertNotEqual(partial.effort, missing.effort)
+        XCTAssertTrue(partial.effort.contains("0"))
+        XCTAssertEqual(partial.charge, missing.charge)
+        XCTAssertEqual(partial.rest, missing.rest)
+    }
+
+    @MainActor
+    func testWearableImportEvidenceIsSelectedDayOnlyAndDoesNotCreateAScore() async throws {
+        let store = try await WhoopStore.inMemory()
+        let row = appleRow(day: "2026-12-08", hrv: 45, rhr: nil)
+        try await store.upsertDailyMetrics([row], deviceId: "garmin-import")
+        let repo = Repository(deviceId: "my-whoop")
+        repo.setStoreForTesting(store)
+        let selected = await repo.importedScoreEvidence(day: row.day)
+        let tomorrow = await repo.importedScoreEvidence(day: "2026-12-09")
+        XCTAssertEqual(selected, [row])
+        XCTAssertTrue(tomorrow.isEmpty)
+        XCTAssertNotEqual(TodayScoreEvidence(day: nil, activity: nil, imports: selected).charge,
+                          TodayScoreEvidence(day: nil, activity: nil).charge)
+        XCTAssertNil(selected.first?.recovery)
+    }
+
     /// A day a strap already scored is SKIPPED, so WHOOP/computed recovery keeps winning (the source
     /// precedence prefers the strap; the watch fold never overwrites it with a lower-density number).
     func testStrapScoredDayIsSkipped() {
@@ -90,6 +144,74 @@ final class IntelligenceWatchRecoveryTests: XCTestCase {
         XCTAssertEqual(latest.day, "2026-06-10")
         XCTAssertNotNil(latest.recovery, "an import-only day with enough history must score a Charge (#823)")
         XCTAssertNotEqual(latest.confidence, .calibrating)
+    }
+
+    /// Imported measured HR can produce Effort on its own. The sparse acceptance is the same
+    /// StrainScorer gate a direct strap uses; a few isolated samples stay nil rather than becoming an
+    /// estimate from steps or calories.
+    func testImportedEffortUsesMeasuredHeartRateOnly() throws {
+        let day = "2026-12-08"
+        let bounds = try XCTUnwrap(IntelligenceEngine.dayBounds(day, offsetSec: 0))
+        let sustained = stride(from: bounds.start, to: bounds.start + 1_800, by: 60)
+            .map { HRSample(ts: $0, bpm: 135) }
+        XCTAssertNotNil(IntelligenceEngine.importedEffort(samples: sustained, day: day, tzOffset: 0,
+                                                          maxHR: nil, restingHR: 52, sex: "male",
+                                                          method: .edwards))
+        let isolated = stride(from: bounds.start, to: bounds.start + 300, by: 60)
+            .map { HRSample(ts: $0, bpm: 135) }
+        XCTAssertNil(IntelligenceEngine.importedEffort(samples: isolated, day: day, tzOffset: 0,
+                                                       maxHR: nil, restingHR: 52, sex: "male",
+                                                       method: .edwards))
+    }
+
+    /// Imported Effort reads the LOCAL day window, matching the Android twin: samples that fall in
+    /// yesterday's UTC-only window do not leak into today's score at a non-zero offset.
+    func testImportedEffortHonoursTheLocalDayWindow() throws {
+        let day = "2026-12-08"
+        let offset = 5_400  // UTC+01:30: local midnight is 22:30 the previous UTC day.
+        let bounds = try XCTUnwrap(IntelligenceEngine.dayBounds(day, offsetSec: offset))
+        let inside = stride(from: bounds.start, to: bounds.start + 1_800, by: 60)
+            .map { HRSample(ts: $0, bpm: 135) }
+        XCTAssertNotNil(IntelligenceEngine.importedEffort(samples: inside, day: day, tzOffset: offset,
+                                                          maxHR: nil, restingHR: 52, sex: "male",
+                                                          method: .edwards))
+        let utcOnly = stride(from: bounds.start - 1_800, to: bounds.start, by: 60)
+            .map { HRSample(ts: $0, bpm: 135) }
+        XCTAssertNil(IntelligenceEngine.importedEffort(samples: utcOnly, day: day, tzOffset: offset,
+                                                       maxHR: nil, restingHR: 52, sex: "male",
+                                                       method: .edwards))
+    }
+
+    /// Same-source scan/aggregate merging fills only missing cells. A richer scan value is never
+    /// overwritten by the daily aggregate, while the aggregate can supply the HRV/efficiency input the
+    /// raw scan could not see. This is what lets one Apple/Health-Connect day carry Rest, Charge and
+    /// Effort without becoming two duplicate rows.
+    func testSameSourceMergeFillsOnlyMissingMeasurements() {
+        let scan = DailyMetric(day: "2026-12-08", totalSleepMin: 410, efficiency: nil,
+                               deepMin: nil, remMin: nil, lightMin: nil, disturbances: nil,
+                               restingHr: nil, avgHrv: nil, recovery: nil, strain: 8.0,
+                               exerciseCount: nil)
+        let aggregate = DailyMetric(day: "2026-12-08", totalSleepMin: 420, efficiency: 0.8,
+                                    deepMin: 80, remMin: 90, lightMin: 250, disturbances: nil,
+                                    restingHr: 52, avgHrv: 55, recovery: 74, strain: 9.0,
+                                    exerciseCount: nil, steps: 5_000)
+        let merged = scan.fillingMissingMeasurements(from: aggregate)
+        XCTAssertEqual(merged.totalSleepMin, 410)
+        XCTAssertEqual(merged.efficiency, 0.8)
+        XCTAssertEqual(merged.restingHr, 52)
+        XCTAssertEqual(merged.avgHrv, 55)
+        XCTAssertEqual(merged.recovery, 74)
+        XCTAssertEqual(merged.strain, 8.0, "the scan's existing Effort wins over the aggregate row")
+        XCTAssertEqual(merged.steps, 5_000)
+    }
+
+    /// Imported sleep efficiency uses measured in-bed/awake evidence and never defaults a missing
+    /// denominator to a perfect 100%.
+    func testMeasuredSleepEfficiencyRequiresAMeasuredDenominator() {
+        XCTAssertEqual(WearableImporter.measuredSleepEfficiency(asleepMin: 400, inBedMin: 500, awakeMin: nil) ?? 0, 0.8, accuracy: 1e-9)
+        XCTAssertEqual(WearableImporter.measuredSleepEfficiency(asleepMin: 400, inBedMin: nil, awakeMin: 100) ?? 0, 0.8, accuracy: 1e-9)
+        XCTAssertNil(WearableImporter.measuredSleepEfficiency(asleepMin: 400, inBedMin: nil, awakeMin: nil))
+        XCTAssertNil(WearableImporter.measuredSleepEfficiency(asleepMin: 400, inBedMin: nil, awakeMin: 0))
     }
 
     /// #823 honesty: a sparse import (only a couple of days) must NOT fabricate a Charge , it stays nil +

@@ -92,7 +92,7 @@ struct NeoHero: View {
         case .session:
             if let startSession { wide("Start session", startSession) }
         case .breathe: wide("Breathe") { sheet = .breathe }
-        case .strap: wide("Check your strap") { router.openDevices() }
+        case .strap: wide("Check data sources") { router.openDevices() }
         }
     }
 
@@ -116,7 +116,7 @@ struct TodayAdvice: Equatable {
          readiness: ReadinessEngine.Level, returning: Bool, isToday: Bool) {
         guard let pct = charge.pct else {
             action = .strap
-            tip = String(localized: "Keep your strap on tonight and close to your phone.")
+            tip = String(localized: "Check that your data source shares HRV with MOVA.")
             if !isToday {
                 headline = String(localized: "No Charge this day")
                 reason = String(localized: "Anything else that was recorded is below.")
@@ -126,7 +126,7 @@ struct TodayAdvice: Equatable {
                 reason = returning ? String(localized: "It's been a while. \(progress)") : progress
             } else {
                 headline = String(localized: "No recent scores")
-                reason = String(localized: "They come back after your next night with the strap on.")
+                reason = String(localized: "Charge compares your HRV with your usual range.")
             }
             return
         }

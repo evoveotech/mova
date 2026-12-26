@@ -3124,4 +3124,14 @@
 <string name="l10n_settings_screen_review_e29a79fe">Prüfen</string>
 <string name="l10n_settings_screen_mova_saves_e3473814">MOVA speichert</string>
 <string name="l10n_settings_screen_mova_looks_over_your_recent_33747339">MOVA prüft deine letzte Herzfrequenz auf anhaltend erhöhte Aktivität und kann passende Abschnitte unter Workouts → Letzte 24 Stunden ablegen, wo jeder 24 Stunden nach seinem Ende speicherbar bleibt. Nichts erscheint als Popup und nichts wird gespeichert, bis du es auswählst — es sei denn, du lässt MOVA eindeutige Workouts selbst speichern (sie tragen das MOVA-Badge; alles Unsichere bleibt im Regal liegen). Aus stoppt die Erkennung; bereits gespeicherte Workouts bleiben.</string>
+    <string name="score_input_hrv">%1$.0f ms HRV · Referenzwert nötig</string>
+    <string name="score_input_rhr">%1$d bpm in Ruhe · HRV nötig</string>
+    <string name="score_input_missing_hrv">HRV-Messungen nötig</string>
+    <string name="score_input_steps">%1$d Schritte · Herzfrequenz nötig</string>
+    <string name="score_input_energy">%1$.0f aktive kcal · Herzfrequenz nötig</string>
+    <string name="score_input_missing_hr">Mehr Pulsmessungen nötig</string>
+    <string name="score_input_average_hr">Ø %1$d bpm · mehr Pulsmessungen nötig</string>
+    <string name="score_input_sleep_efficiency">%1$.0f Min. Schlaf · Schlafeffizienz fehlt</string>
+    <string name="score_input_sleep">%1$.0f Min. Schlaf · ohne Wertung</string>
+    <string name="score_input_missing_sleep">Schlafdaten nötig</string>
 </resources>

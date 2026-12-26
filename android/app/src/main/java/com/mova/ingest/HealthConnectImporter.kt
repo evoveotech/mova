@@ -34,6 +34,10 @@ import com.mova.data.ImportSummary
 import com.mova.data.MetricSeriesRow
 import com.mova.data.SleepSession
 import com.mova.data.WhoopRepository
+import com.mova.data.DeviceRegistry
+import com.mova.data.Metric
+import com.mova.data.PairedDeviceRow
+import com.mova.data.SourceKind
 import com.mova.data.WorkoutRow
 import com.mova.ui.HealthConnectWeightSync
 import com.mova.ui.MovaPrefs
@@ -317,6 +321,7 @@ object HealthConnectImporter {
         context: Context,
         repo: WhoopRepository,
         heightCm: Double = 0.0,
+        deviceRegistry: DeviceRegistry? = null,
         // Null means "whatever the user has selected", resolved AFTER the grant-based migration below. A
         // non-lazy default is evaluated at CALL time, before the migration could widen it.
         categories: Set<ImportCategory>? = null,
@@ -498,6 +503,7 @@ object HealthConnectImporter {
                 val totalMin = if (asleepMin > 0.0) asleepMin
                 else (r.endTime.epochSecond - r.startTime.epochSecond) / 60.0
                 b.sleepMin += totalMin
+                b.sleepSpanMin += (r.endTime.epochSecond - r.startTime.epochSecond) / 60.0
                 b.hasSleep = true
                 // #983: also keep the session itself so the Sleep screen has a night to show. startTs/endTs
                 // are epoch SECONDS (what repo.sleepSessions queries). Per-stage minutes -> stagesJSON in the
@@ -868,6 +874,7 @@ object HealthConnectImporter {
                 val rhr = if (a.rhrCount > 0) round(a.rhrSum.toDouble() / a.rhrCount).toInt() else null
                 val hrv = if (a.hrvCount > 0) round1(a.hrvSum / a.hrvCount) else null
                 val sleep = if (a.hasSleep) round1(a.sleepMin) else null
+                val sleepEfficiency = measuredSleepEfficiency(a.sleepMin, a.sleepSpanMin, null)
                 val spo2 = if (a.spo2Count > 0) round1(a.spo2Sum / a.spo2Count) else null
                 val resp = if (a.respCount > 0) round1(a.respSum / a.respCount) else null
                 val exCount = if (a.exerciseCount > 0) a.exerciseCount else null
@@ -879,6 +886,7 @@ object HealthConnectImporter {
                             deviceId = WHOOP,
                             day = day,
                             totalSleepMin = sleep,
+                            efficiency = sleepEfficiency,
                             restingHr = rhr,
                             // Health Connect exposes RMSSD, not SDNN: keep avgSdnn null rather than
                             // relabelling a different statistic. Apple Health's SDNN importer fills both.
@@ -901,6 +909,22 @@ object HealthConnectImporter {
         try {
             if (appleRows.isNotEmpty() || hrSamplesWritten > 0) {
                 repo.upsertDevice(HC_DEVICE, name = "Health Connect")
+                if (deviceRegistry != null && deviceRegistry.all().none { it.id == HC_DEVICE }) {
+                    val now = System.currentTimeMillis() / 1000
+                    deviceRegistry.add(
+                        PairedDeviceRow(
+                            id = HC_DEVICE,
+                            brand = "Google",
+                            model = "Health Connect",
+                            nickname = null,
+                            sourceKind = SourceKind.fileImport.name,
+                            capabilities = healthConnectCapabilities(acc, hrSamplesWritten),
+                            status = "paired",
+                            addedAt = now,
+                            lastSeenAt = now,
+                        ),
+                    )
+                }
             }
             if (appleRows.isNotEmpty()) {
                 repo.upsertAppleDaily(appleRows)
@@ -1152,6 +1176,28 @@ object HealthConnectImporter {
             }
         }
         return min
+    }
+
+    /** Honest capability list for the registry row, derived from the data this import actually saw. */
+    private fun healthConnectCapabilities(acc: Map<String, DayAcc>, hrSamplesWritten: Int): String {
+        val capabilities = linkedSetOf<String>()
+        if (hrSamplesWritten > 0 || acc.values.any { it.hrCount > 0 }) capabilities += Metric.hr.name
+        if (acc.values.any { it.hrvCount > 0 }) capabilities += Metric.hrv.name
+        if (acc.values.any { it.hasSleep }) capabilities += Metric.sleep.name
+        if (acc.values.any { it.stepsBySource.values.any { steps -> steps > 0L } }) capabilities += Metric.steps.name
+        return capabilities.joinToString(",")
+    }
+
+    /**
+     * Asleep fraction (0–1) from measured in-bed evidence. Explicit in-bed/session-span time is the best
+     * denominator; measured awake minutes are the fallback. When neither exists the answer is null rather
+     * than a perfect-efficiency fabrication. Mirrors Swift `WearableImporter.measuredSleepEfficiency`.
+     */
+    internal fun measuredSleepEfficiency(asleepMin: Double?, inBedMin: Double?, awakeMin: Double?): Double? {
+        if (asleepMin == null || asleepMin <= 0.0) return null
+        if (inBedMin != null && inBedMin > 0.0) return minOf(1.0, asleepMin / inBedMin)
+        if (awakeMin == null || awakeMin <= 0.0) return null
+        return minOf(1.0, asleepMin / (asleepMin + awakeMin))
     }
 
     /** Build the `[{stage,min},...]` stagesJSON (same shape as the WHOOP CSV / Xiaomi importers) from a
@@ -1571,6 +1617,7 @@ object HealthConnectImporter {
         var hrvCount: Int = 0
 
         var sleepMin: Double = 0.0
+        var sleepSpanMin: Double = 0.0
         var hasSleep: Boolean = false
 
         var spo2Sum: Double = 0.0

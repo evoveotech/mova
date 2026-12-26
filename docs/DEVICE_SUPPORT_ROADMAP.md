@@ -1,8 +1,11 @@
 # Device support — roadmap & protocol notes
 
-MOVA's north star is **WHOOP**, fully supported. Everything else is an opportunistic, easy-first
-expansion that must never regress the WHOOP experience. This file records where each additional
-source stands and the protocol facts we've verified, so the next build can pick up cleanly.
+MOVA's product boundary is that **a WHOOP strap is never required**: with WHOOP connected, MOVA
+uses its measured stream; without it, MOVA still applies its own on-device scoring to the measured
+inputs supplied by any other supported source, and leaves a score honestly unavailable when required
+inputs are missing. WHOOP remains the deepest validated direct integration and reference path, and
+expansion must never regress that experience. This file records where each additional source stands
+and the protocol facts we've verified, so the next build can pick up cleanly.
 
 | Source | Status | How |
 |--------|--------|-----|

@@ -3079,4 +3079,14 @@
 <string name="l10n_settings_screen_review_e29a79fe">Rivedi</string>
 <string name="l10n_settings_screen_mova_saves_e3473814">MOVA salva</string>
 <string name="l10n_settings_screen_mova_looks_over_your_recent_33747339">MOVA esamina la tua frequenza cardiaca recente alla ricerca di attività elevata prolungata e può aggiungere i tratti idonei ad Allenamenti → Ultime 24 ore, dove ciascuno resta salvabile per 24 ore dalla fine. Niente popup e niente viene salvato finché non lo scegli tu, a meno che non lasci salvare a MOVA gli allenamenti sicuri (portano il badge MOVA e ciò che è incerto resta comunque nello scaffale). Off interrompe il rilevamento; gli allenamenti già in cronologia restano.</string>
+    <string name="score_input_hrv">HRV di %1$.0f ms · serve un riferimento</string>
+    <string name="score_input_rhr">%1$d bpm a riposo · serve HRV</string>
+    <string name="score_input_missing_hrv">Servono misurazioni HRV</string>
+    <string name="score_input_steps">%1$d passi · serve la frequenza cardiaca</string>
+    <string name="score_input_energy">%1$.0f kcal attive · serve la frequenza cardiaca</string>
+    <string name="score_input_missing_hr">Servono più letture cardiache</string>
+    <string name="score_input_average_hr">Media %1$d bpm · servono più letture</string>
+    <string name="score_input_sleep_efficiency">%1$.0f min di sonno · manca l’efficienza</string>
+    <string name="score_input_sleep">%1$.0f min di sonno · senza punteggio</string>
+    <string name="score_input_missing_sleep">Servono dati sul sonno</string>
 </resources>

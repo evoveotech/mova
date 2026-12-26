@@ -415,8 +415,11 @@ final class HealthKitBridge: ObservableObject {
         // Advance the anchor ONLY after the ingestion commits (). If sync() bails (another sync holds
         // `syncing`, or the store is unavailable), the anchor stays put so the next wake re-fetches this
         // window and re-ingests — sync re-reads aggregates, so the replay is idempotent.
-        if await sync(days: window), let newAnchor {
-            persistAnchor(newAnchor, for: type)
+        if await sync(days: window) {
+            if let newAnchor { persistAnchor(newAnchor, for: type) }
+            // Manual and foreground sync refresh the dashboard through their caller. An
+            // observer can also finish while Today is open; publish that result too.
+            if UIApplication.shared.applicationState == .active { await repo.refresh() }
         }
     }
 
@@ -607,9 +610,10 @@ final class HealthKitBridge: ObservableObject {
         }
 
         // Sleep minutes per day (asleep stages summed; attributed to wake day).
-        await collectSleep(start: start, end: end) { day, asleepMin, deepMin, remMin, coreMin in
+        await collectSleep(start: start, end: end) { day, asleepMin, deepMin, remMin, coreMin, efficiency in
             var a = agg(day)
             a.asleepMin = asleepMin; a.deepMin = deepMin; a.remMin = remMin; a.coreMin = coreMin
+            a.sleepEfficiency = efficiency
             byDay[day] = a
         }
 
@@ -636,7 +640,7 @@ final class HealthKitBridge: ObservableObject {
                        walkingHr: nil, weightKg: a.weightKg)
         }
         let dmRows = byDay.map { (day, a) in
-            DailyMetric(day: day, totalSleepMin: a.asleepMin, efficiency: nil,
+            DailyMetric(day: day, totalSleepMin: a.asleepMin, efficiency: a.sleepEfficiency,
                         deepMin: a.deepMin, remMin: a.remMin, lightMin: a.coreMin, disturbances: nil,
                         restingHr: a.restingHr.map { Int($0.rounded()) }, avgHrv: a.hrv,
                         recovery: nil, strain: nil, exerciseCount: nil,
@@ -648,8 +652,8 @@ final class HealthKitBridge: ObservableObject {
         // queries ONLY metricSeries, so without this every tile/chart renders "—" after a successful
         // sync. Reuse the importer's canonical key mapping so the keys match the macOS path exactly.
         // Body composition (weight/body_fat/lean_mass/bmi) now reads live on iOS (#20) and flows
-        // through the same metricPoints keys as the file importer. iOS still doesn't collect
-        // awake/in-bed minutes, so those stay nil and emit no points — correct.
+        // through the same metricPoints keys as the file importer. Awake/in-bed minutes are collected
+        // only as the measured efficiency denominator; they still emit no separate points.
         let aggregates = byDay.map { (day, a) in
             AppleDailyAggregate(
                 day: day,
@@ -706,7 +710,7 @@ final class HealthKitBridge: ObservableObject {
         // from the PR #375.)
         do {
             try await store.upsertAppleDaily(appleRows, deviceId: appleDeviceId)
-            try await store.upsertDailyMetrics(dmRows, deviceId: appleDeviceId)
+            try await IntelligenceEngine.persistWatchImport(dmRows, store: store, source: appleDeviceId, strap: movaDeviceId)
             try await store.upsertMetricSeries(points, deviceId: appleDeviceId)
             if !workoutRows.isEmpty { try await store.upsertWorkouts(workoutRows, deviceId: appleDeviceId) }
             // Imported water (#949) goes to the hydration source, not apple-health, because the hydration
@@ -1450,6 +1454,7 @@ final class HealthKitBridge: ObservableObject {
         var activeKcal: Double?; var basalKcal: Double?; var vo2max: Double?
         var weightKg: Double?; var bodyFatPct: Double?; var leanMassKg: Double?; var bmi: Double?
         var asleepMin: Double?; var deepMin: Double?; var remMin: Double?; var coreMin: Double?
+        var sleepEfficiency: Double?
         var waterMl: Double?
         var dietaryKcal: Double?
     }
@@ -1601,7 +1606,7 @@ final class HealthKitBridge: ObservableObject {
     }
 
     private func collectSleep(start: Date, end: Date,
-                              sink: @escaping (String, Double?, Double?, Double?, Double?) -> Void) async {
+                              sink: @escaping (String, Double?, Double?, Double?, Double?, Double?) -> Void) async {
         guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return }
         let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForSamples(withStart: start, end: end, options: []),
@@ -1611,6 +1616,7 @@ final class HealthKitBridge: ObservableObject {
             let q = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
                 var asleep: [String: Double] = [:], deep: [String: Double] = [:]
                 var rem: [String: Double] = [:], core: [String: Double] = [:]
+                var awake: [String: Double] = [:], inBed: [String: Double] = [:]
                 for case let s as HKCategorySample in samples ?? [] {
                     let mins = s.endDate.timeIntervalSince(s.startDate) / 60
                     let day = HealthKitBridge.dayString(s.endDate)
@@ -1621,12 +1627,18 @@ final class HealthKitBridge: ObservableObject {
                         rem[day, default: 0] += mins; asleep[day, default: 0] += mins
                     case HKCategoryValueSleepAnalysis.asleepCore.rawValue, HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue:
                         core[day, default: 0] += mins; asleep[day, default: 0] += mins
+                    case HKCategoryValueSleepAnalysis.awake.rawValue:
+                        awake[day, default: 0] += mins
+                    case HKCategoryValueSleepAnalysis.inBed.rawValue:
+                        inBed[day, default: 0] += mins
                     default:
                         break
                     }
                 }
-                for day in Set(asleep.keys) {
-                    sink(day, asleep[day], deep[day], rem[day], core[day])
+                for day in Set(asleep.keys).union(inBed.keys) {
+                    sink(day, asleep[day], deep[day], rem[day], core[day],
+                         WearableImporter.measuredSleepEfficiency(asleepMin: asleep[day],
+                                                                  inBedMin: inBed[day], awakeMin: awake[day]))
                 }
                 cont.resume()
             }
