@@ -396,7 +396,9 @@ struct HostedSyncView: View {
                     }
                 }
                 MovaButton("Sync now", systemImage: "arrow.triangle.2.circlepath", kind: .primary, fullWidth: true) {
-                    Task { _ = await store.syncNow() }
+                    // Explicit user intent — run the deep pass (drain the
+                    // backlog) even on battery.
+                    Task { _ = await store.syncNow(deep: true) }
                 }
             }
         }

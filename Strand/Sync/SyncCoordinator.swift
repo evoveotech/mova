@@ -13,47 +13,82 @@ import Foundation
 /// SCAFFOLDED — not compiled in this environment (no Swift toolchain on
 /// Windows). Must be compiled on macOS with Xcode to verify.
 struct SyncCoordinator {
+    /// Per-pass request ceilings, tiered by power state — the enterprise
+    /// "back up while charging" pattern. A `deep` pass (external power) drains
+    /// the historical backlog; a light pass (battery) ships only the newest
+    /// batch/page per table — one round-robin lap — so a sync on battery is a
+    /// handful of spaced requests, not a sustained radio session.
+    static let deepUploadsPerPass = 40
+    static let deepPullsPerPass = 30
+    static let lightBudgetPerPass = SyncStreams.all.count
+
     let http: SyncHttpClient
     let cursors: SyncCursorStore
     let local: SyncLocalDataSource
 
-    /// Runs one full sync pass: upload local changes for all syncable tables,
-    /// then pull server changes. Returns a summary. Failures on individual
+    /// Runs one sync pass: upload local changes for all syncable tables,
+    /// then pull server changes. `deep` tiers the request budget — callers on
+    /// battery pass `false` (newest tail only); external power or an explicit
+    /// user tap pass `true` and drain the backlog. Failures on individual
     /// tables are logged and skipped — one table's failure must not block the
     /// others.
-    func syncOnce() async -> SyncSummary {
+    func syncOnce(deep: Bool) async -> SyncSummary {
         var uploaded: [String: Int] = [:]
         var pulled: [String: Int] = [:]
         var errors: [String] = []
 
         // == Upload phase: push local changes to the server ==
-        for table in SyncStreams.all {
-            do {
-                let rows = try await local.readDirtyRows(table: table, limit: SyncProtocol.maxBatchSize)
-                guard !rows.isEmpty else { continue }
-                var totalInserted = 0
-                for batch in rows.chunked(SyncProtocol.maxBatchSize) {
-                    let request = SyncUploadRequest(table: table, rows: batch.map { $0.mapValues(AnyCodable.init) })
-                    let resp = try await http.upload(request)
-                    totalInserted += resp.inserted
+        // Round-robin one batch per table first — `readDirtyRows` returns the
+        // newest dirty rows, so pass one lands the recent tail of EVERY table.
+        // Remaining budget then drains the biggest backlogs; the 30-minute
+        // pass cadence is the slow background backfill for old history.
+        // Mutable tables re-upload their full (capped) snapshot each read, so
+        // they get one batch per pass — looping them would just resend the
+        // same slice and burn budget.
+        var uploadBudget = deep ? Self.deepUploadsPerPass : Self.lightBudgetPerPass
+        var pending = Set(SyncStreams.all)
+        while uploadBudget > 0 && !pending.isEmpty {
+            var progressed = false
+            for table in SyncStreams.all where pending.contains(table) && uploadBudget > 0 {
+                do {
+                    let rows = try await local.readDirtyRows(table: table, limit: SyncProtocol.maxBatchSize)
+                    if rows.isEmpty || SyncStreams.mutable.contains(table) {
+                        pending.remove(table)
+                    }
+                    guard !rows.isEmpty else { continue }
+                    uploaded[table, default: 0] += try await uploadInChunks(table: table, rows: rows)
+                    uploadBudget -= 1
+                    await local.markSynced(table: table, rows: rows)
+                    progressed = true
+                    if rows.count < SyncProtocol.maxBatchSize {
+                        pending.remove(table) // short read — table drained
+                    }
+                } catch is CancellationError {
+                    uploadBudget = 0 // pass cancelled — stop quietly, stay dirty
+                    break
+                } catch {
+                    let entry = "upload:\(table):\(Self.diagnostic(error))"
+                    NSLog("[MOVA Sync] %@", entry)
+                    errors.append(entry)
+                    pending.remove(table) // don't retry a failing table this pass
                 }
-                uploaded[table] = totalInserted
-                await local.markSynced(table: table, rows: rows)
-            } catch {
-                let entry = "upload:\(table):\(Self.diagnostic(error))"
-                NSLog("[MOVA Sync] %@", entry)
-                errors.append(entry)
             }
+            if !progressed { break }
         }
 
         // == Pull phase: pull server changes since the last highwater ==
-        for table in SyncStreams.all {
+        // Bounded like the upload phase — the cursor persists, so a large
+        // server-side backlog drains across passes instead of one pass
+        // hammering the pull bucket (and the app's radio) for minutes.
+        var pullBudget = deep ? Self.deepPullsPerPass : Self.lightBudgetPerPass
+        for table in SyncStreams.all where pullBudget > 0 {
             do {
                 var since = cursors.getHighwater(table)
                 var hasMore = true
                 var totalPulled = 0
-                while hasMore {
+                while hasMore && pullBudget > 0 {
                     let resp = try await http.pull(table: table, since: since, limit: SyncProtocol.defaultPageSize)
+                    pullBudget -= 1
                     if !resp.rows.isEmpty {
                         let decoded = resp.rows.map { $0.mapValues { $0.value } }
                         try await local.upsertPulledRows(table: table, rows: decoded)
@@ -64,6 +99,9 @@ struct SyncCoordinator {
                 }
                 if totalPulled > 0 { pulled[table] = totalPulled }
                 cursors.setHighwater(table, upTo: since)
+            } catch is CancellationError {
+                pullBudget = 0 // pass cancelled — stop quietly, cursor persists
+                break
             } catch {
                 let entry = "pull:\(table):\(Self.diagnostic(error))"
                 NSLog("[MOVA Sync] %@", entry)
@@ -72,6 +110,25 @@ struct SyncCoordinator {
         }
 
         return SyncSummary(uploaded: uploaded, pulled: pulled, errors: errors)
+    }
+
+    /// Uploads one batch, halving recursively when the server rejects the body
+    /// as too large (HTTP 413 — `SYNC_MAX_UPLOAD_BYTES`, 4MB). Chunking by row
+    /// count alone lets a wide table (waveform/raw-sample rows) build a body
+    /// over the cap — without splitting that table 413s on EVERY pass and its
+    /// rows never reach the server. A 413 from the per-user row quota
+    /// (`QUOTA_EXCEEDED`) is a policy rejection, not a size problem — splitting
+    /// can't help it, so it propagates.
+    private func uploadInChunks(table: String, rows: [[String: Any?]]) async throws -> Int {
+        do {
+            let request = SyncUploadRequest(table: table, rows: rows.map { $0.mapValues(AnyCodable.init) })
+            return try await http.upload(request).inserted
+        } catch let SyncError.httpError(413, message) where rows.count > 1
+                && !(message?.localizedCaseInsensitiveContains("quota") ?? false) {
+            let mid = rows.count / 2
+            return try await uploadInChunks(table: table, rows: Array(rows[..<mid]))
+                 + uploadInChunks(table: table, rows: Array(rows[mid...]))
+        }
     }
 
     // Server messages and database descriptions may contain row values. Expose codes only.

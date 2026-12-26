@@ -1,6 +1,7 @@
 package com.mova.sync
 
 import android.content.Context
+import android.os.BatteryManager
 import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
@@ -58,7 +59,14 @@ class SyncWorker(
             runCatching {
                 ProfileSync.syncOnce(http, com.mova.ui.ProfileStore.from(applicationContext), auth)
             }
-            val summary = coordinator.syncOnce()
+            // Two-tier by power state (Swift twin: `HostedSyncStore.hasExternalPower`):
+            // the charging-gated work request carries `deep`, and a regular
+            // pass that happens to run while plugged in tiers up too. On
+            // battery the pass ships only the newest tail; the historical
+            // backfill waits for the charging window.
+            val charging =
+                (applicationContext.getSystemService(Context.BATTERY_SERVICE) as BatteryManager).isCharging
+            val summary = coordinator.syncOnce(deep = inputData.getBoolean(KEY_DEEP, false) || charging)
             if (summary.errors.isEmpty()) {
                 Log.i(TAG, "Sync complete: uploaded=${summary.uploaded}, pulled=${summary.pulled}")
                 Result.success()
@@ -77,6 +85,10 @@ class SyncWorker(
     companion object {
         const val TAG = "SyncWorker"
         const val WORK_NAME = "mova_hosted_sync"
+        /// The charging-gated sibling work request — same cadence, constrained
+        /// to external power, and it carries `deep` in its input data.
+        const val WORK_NAME_DEEP = "mova_hosted_sync_deep"
+        const val KEY_DEEP = "deep"
     }
 }
 

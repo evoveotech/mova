@@ -89,8 +89,29 @@ struct SyncAuthManager {
         delete("auth_providers")
     }
 
-    // == Keychain helpers ==
+    // == Storage helpers ==
+    // On the simulator a build without embedded entitlements (e.g. the
+    // documented `CODE_SIGNING_ALLOWED=NO` fast-compile loop, or any
+    // linker-signed/ad-hoc product) gets no `application-identifier`, so
+    // securityd denies EVERY SecItem call with -34018 — the session silently
+    // never persists and sign-in appears to do nothing. Simulator builds keep
+    // the session in a UserDefaults suite instead; device builds keep the
+    // keychain. `service` doubles as the suite name so XCTest stays isolated.
+    #if targetEnvironment(simulator)
+    private var store: UserDefaults { UserDefaults(suiteName: service) ?? .standard }
 
+    private func write(_ key: String, _ value: String) {
+        store.set(value, forKey: key)
+    }
+
+    private func read(_ key: String) -> String? {
+        store.string(forKey: key)
+    }
+
+    private func delete(_ key: String) {
+        store.removeObject(forKey: key)
+    }
+    #else
     private func write(_ key: String, _ value: String) {
         let data = Data(value.utf8)
         let query: [String: Any] = [
@@ -126,4 +147,5 @@ struct SyncAuthManager {
         ]
         SecItemDelete(query as CFDictionary)
     }
+    #endif
 }

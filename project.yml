@@ -339,6 +339,10 @@ targets:
           # running (bluetooth-central included); this best-effort refresh wake is the fallback for
           # a genuinely suspended one. Armed only while signed in (HostedSyncBackgroundScheduler).
           - $(PRODUCT_BUNDLE_IDENTIFIER).hostedsync
+          # The charging-tier sibling: BGProcessingTaskRequest with requiresExternalPower —
+          # iOS only delivers it on external power + idle, which is when the historical
+          # backfill is allowed to drain (battery passes stay light).
+          - $(PRODUCT_BUNDLE_IDENTIFIER).hostedsyncdeep
         NSBluetoothAlwaysUsageDescription: "MOVA connects directly to your WHOOP strap over Bluetooth to read heart rate, R-R intervals, battery, and sensor data locally on your iPhone. Nothing leaves your device."
         NSLocationWhenInUseUsageDescription: "MOVA records your route during an outdoor workout to show distance, pace, and a map, and keeps recording while the screen is off. The route stays on your device. Nothing leaves it."
         NSHealthShareUsageDescription: "MOVA reads your own Apple Health data on-device to compute recovery, strain, and sleep. Nothing leaves your device."

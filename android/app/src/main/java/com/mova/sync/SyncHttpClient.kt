@@ -1,6 +1,10 @@
 package com.mova.sync
 
+import android.os.SystemClock
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
@@ -230,35 +234,109 @@ class SyncHttpClient(
         return builder.build()
     }
 
+    // == Pacing + retry ==
+    //
+    // Sync is a background job — it must never burst. Requests to the sync
+    // endpoints are spaced so a long backlog drain stays under the server's
+    // per-minute buckets on even a strict deploy (60 uploads/min, 30 pulls/min),
+    // and a 429 / 5xx / dropped connection waits and retries in-place instead
+    // of failing the table. What still fails stays dirty and the next worker
+    // pass picks it up — the worker cadence IS the slow retry.
+    // Swift twin: `SyncHttpClient.execute` (Strand/Sync/SyncHttpClient.swift).
+
+    private val paceMutex = Mutex()
+
+    /** Last send time per endpoint class — the mutex serializes reservations
+     *  so parallel callers can't burst through the inter-request gap. */
+    private val lastFiredAt = mutableMapOf<String, Long>()
+
+    private fun paceKey(request: Request): String {
+        val path = request.url.encodedPath
+        return when {
+            path.contains("/sync/pull") -> "pull"
+            path.contains("/sync/upload") -> "upload"
+            else -> "other"
+        }
+    }
+
+    private fun paceIntervalMs(key: String): Long = when (key) {
+        "pull" -> 2_050L    // ~29/min sustained
+        "upload" -> 1_050L  // ~57/min sustained
+        else -> 250L
+    }
+
+    private suspend fun pace(request: Request) {
+        val key = paceKey(request)
+        paceMutex.withLock {
+            val last = lastFiredAt[key]
+            if (last != null) {
+                val wait = paceIntervalMs(key) - (SystemClock.elapsedRealtime() - last)
+                if (wait > 0) delay(wait)
+            }
+            lastFiredAt[key] = SystemClock.elapsedRealtime()
+        }
+    }
+
+    /** Wait time before a retry. Honors `Retry-After` when the server sends
+     *  one; otherwise a modest ramp — the rate bucket refills continuously,
+     *  so a short wait usually clears a 429. */
+    private fun retryDelayMs(statusCode: Int?, attempt: Int, response: Response?): Long {
+        response?.header("Retry-After")?.toLongOrNull()?.let { return it * 1_000 }
+        return when (statusCode) {
+            429 -> if (attempt == 1) 10_000L else 30_000L
+            else -> if (attempt == 1) 4_000L else 12_000L // network drop / 5xx
+        }
+    }
+
     private suspend fun execute(request: Request): String {
-        var response = client.newCall(request).await()
-        // 401 → single refresh, then retry once. A second 401 clears tokens.
-        if (response.code == 401 && request.header("Authorization") != null) {
-            response.close()
-            val refreshed = refresh().getOrNull()
-            if (refreshed != null) {
-                val retry = request.newBuilder()
-                    .header("Authorization", "Bearer ${refreshed.accessToken}")
-                    .build()
-                response = client.newCall(retry).await()
-                if (response.code == 401) {
-                    response.close()
-                    auth.clear() // force re-authentication
-                    throw IOException("Authentication failed after refresh")
+        for (attempt in 1..MAX_ATTEMPTS) {
+            pace(request)
+            var response = try {
+                client.newCall(request).await()
+            } catch (e: IOException) {
+                // Transient network failure — back off and retry in-place.
+                if (attempt < MAX_ATTEMPTS) {
+                    delay(retryDelayMs(null, attempt, null))
+                    continue
                 }
-            } else {
-                auth.clear()
-                throw IOException("Token refresh failed")
+                throw e
+            }
+            // 401 → single refresh, then retry once. A second 401 clears tokens.
+            if (response.code == 401 && request.header("Authorization") != null) {
+                response.close()
+                val refreshed = refresh().getOrNull()
+                if (refreshed != null) {
+                    val retry = request.newBuilder()
+                        .header("Authorization", "Bearer ${refreshed.accessToken}")
+                        .build()
+                    response = client.newCall(retry).await()
+                    if (response.code == 401) {
+                        response.close()
+                        auth.clear() // force re-authentication
+                        throw IOException("Authentication failed after refresh")
+                    }
+                } else {
+                    auth.clear()
+                    throw IOException("Token refresh failed")
+                }
+            }
+            // Rate-limited or server-erroring → wait and retry in-place.
+            if ((response.code == 429 || response.code >= 500) && attempt < MAX_ATTEMPTS) {
+                val wait = retryDelayMs(response.code, attempt, response)
+                response.close()
+                delay(wait)
+                continue
+            }
+            try {
+                if (response.code !in 200..299) {
+                    throw SyncHttpException(response.code, errorMessage(response.body?.string()))
+                }
+                return response.body?.string() ?: ""
+            } finally {
+                response.close()
             }
         }
-        try {
-            if (response.code !in 200..299) {
-                throw SyncHttpException(response.code, errorMessage(response.body?.string()))
-            }
-            return response.body?.string() ?: ""
-        } finally {
-            response.close()
-        }
+        throw IOException("Sync request failed after $MAX_ATTEMPTS attempts") // unreachable
     }
 
     /** Extracts the server's `{"error": "..."}` / `{"message": "..."}` body so
@@ -294,6 +372,9 @@ class SyncHttpClient(
     }
 
     companion object {
+        /** Attempts per request (initial + retries) before surfacing an error. */
+        private const val MAX_ATTEMPTS = 3
+
         internal fun defaultClient(timeoutSeconds: Long): OkHttpClient = OkHttpClient.Builder()
             .followRedirects(false)
             .followSslRedirects(false)

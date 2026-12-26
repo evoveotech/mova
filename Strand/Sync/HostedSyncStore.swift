@@ -1,4 +1,7 @@
 import Foundation
+#if os(iOS)
+import UIKit
+#endif
 
 extension Notification.Name {
     /// Posted after a sync pass lands pulled rows in the local store —
@@ -254,10 +257,26 @@ final class HostedSyncStore: ObservableObject {
 
     // MARK: - Sync
 
-    /// One full upload→pull pass. Safe to call while signed out (returns a
-    /// no-op summary) — the UI gates the button on `isSignedIn` anyway.
+    /// "On charger" check that tiers the pass — the enterprise "back up while
+    /// charging" pattern: on battery a pass ships only the newest tail of
+    /// every table; external power unlocks the historical backfill. Only
+    /// `.unplugged` counts as battery — `.unknown` (simulator, no battery)
+    /// must not stall a drain. macOS always counts as powered.
+    nonisolated static var hasExternalPower: Bool {
+        #if os(iOS)
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        return UIDevice.current.batteryState != .unplugged
+        #else
+        return true
+        #endif
+    }
+
+    /// One upload→pull pass. `deep` defaults to the power state — scheduled
+    /// passes tier themselves automatically; a manual "Sync now" passes
+    /// `deep: true` because the user explicitly asked for the full drain.
+    /// Safe to call while signed out (returns a no-op summary).
     @discardableResult
-    func syncNow() async -> SyncSummary {
+    func syncNow(deep: Bool = HostedSyncStore.hasExternalPower) async -> SyncSummary {
         guard !Self.passInFlight else { return SyncSummary(uploaded: [:], pulled: [:], errors: []) }
         Self.passInFlight = true
         defer { Self.passInFlight = false }
@@ -278,7 +297,7 @@ final class HostedSyncStore: ObservableObject {
         guard let client = http, let local = await localSourceProvider() else {
             return SyncSummary(uploaded: [:], pulled: [:], errors: [])
         }
-        let summary = await SyncCoordinator(http: client, cursors: cursors, local: local).syncOnce()
+        let summary = await SyncCoordinator(http: client, cursors: cursors, local: local).syncOnce(deep: deep)
         let now = Date()
         lastSyncAt = now
         lastSummary = summary

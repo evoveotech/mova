@@ -14,12 +14,27 @@ import Foundation
 enum HostedSyncBackgroundScheduler {
     static let taskIdentifier = (Bundle.main.bundleIdentifier ?? "com.evoveo.mova") + ".hostedsync"
 
+    /// The charging-tier wake: a `BGProcessingTaskRequest` is the deferrable,
+    /// long-running kind iOS only delivers on external power + idle — the
+    /// overnight drain window (the same lever iCloud Photos uses for "back up
+    /// while charging"). `HostedSyncStore.hasExternalPower` tiers the pass, so
+    /// a delivered refresh wake on battery stays light and this task is the
+    /// guaranteed deep one.
+    static let deepTaskIdentifier = (Bundle.main.bundleIdentifier ?? "com.evoveo.mova") + ".hostedsyncdeep"
+
     /// Half an hour — the same ask as the in-app timer and the Android WorkManager period.
     static let interval: TimeInterval = 30 * 60
 
-    /// Register at launch, before the first scene connects.
+    /// Register at launch, before the first scene connects. Both the refresh
+    /// task and the processing (charging-tier) task run the same operation —
+    /// the pass tiers itself by power state at run time.
     static func register(perform operation: @escaping @MainActor () async -> Void) {
-        BGTaskScheduler.shared.register(forTaskWithIdentifier: taskIdentifier, using: nil) { task in
+        registerTask(identifier: taskIdentifier, operation: operation)
+        registerTask(identifier: deepTaskIdentifier, operation: operation)
+    }
+
+    private static func registerTask(identifier: String, operation: @escaping @MainActor () async -> Void) {
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: nil) { task in
             let completion = TaskCompletionGuard(task: task)
             let worker = Task { @MainActor in
                 // Arm the successor FIRST. A refresh request is single-shot, so doing the work
@@ -41,6 +56,7 @@ enum HostedSyncBackgroundScheduler {
     static func updateSchedule(isConfigured: Bool) {
         if isConfigured {
             schedule()
+            scheduleDeep()
         } else {
             cancel()
         }
@@ -55,8 +71,21 @@ enum HostedSyncBackgroundScheduler {
         try? BGTaskScheduler.shared.submit(request)
     }
 
+    /// The power-gated sibling of `schedule`: submitted on the same cadence
+    /// but only DELIVERED when iOS decides the device is on external power and
+    /// idle — that's when the deep pass is allowed to drain the backlog.
+    static func scheduleDeep(now: Date = Date()) {
+        BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: deepTaskIdentifier)
+        let request = BGProcessingTaskRequest(identifier: deepTaskIdentifier)
+        request.requiresExternalPower = true
+        request.requiresNetworkConnectivity = true
+        request.earliestBeginDate = now.addingTimeInterval(interval)
+        try? BGTaskScheduler.shared.submit(request)
+    }
+
     static func cancel() {
         BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: taskIdentifier)
+        BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: deepTaskIdentifier)
     }
 
     /// Its own copy, as every other scheduler here keeps: UIKit treats a double setTaskCompleted
