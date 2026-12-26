@@ -3117,4 +3117,18 @@
 <string name="alpha_import_loaded_set">Seria %1$d · Powt.: %2$d · %3$s %4$s</string>
 <string name="alpha_import_history_error">Nie udało się odczytać zapisanego treningu.</string>
 <string name="alpha_import_timestamp">%1$s · %2$s</string>
-<string name="alpha_import_source">Import z Alpha Progression</string></resources>
+<string name="alpha_import_source">Import z Alpha Progression</string><string name="l10n_workouts_screen_last_24_hours_99d63362">Ostatnie 24 godziny</string>
+<string name="l10n_workouts_screen_detected_activity_save_it_before_9960ff08">Wykryta aktywność — zapisz, zanim wygaśnie</string>
+<string name="l10n_workouts_screen_detected_activity_870e4abb">Wykryta aktywność</string>
+<string name="l10n_workouts_screen_review_caption_today_c5b4037a">%1$s–%2$s · śr. tętno %3$d · %4$d min</string>
+<string name="l10n_workouts_screen_review_caption_yesterday_3ad2cf12">Wczoraj %1$s–%2$s · śr. tętno %3$d · %4$d min</string>
+<string name="l10n_workouts_screen_review_caption_date_141895d4">%1$s %2$s–%3$s · śr. tętno %4$d · %5$d min</string>
+<string name="l10n_workouts_screen_save_by_s_e3650db8">Zapisz przed %1$s</string>
+<string name="l10n_workouts_screen_save_by_tomorrow_s_d58148b3">Zapisz do jutra %1$s</string>
+<string name="l10n_workouts_screen_save_detected_activity_daa9113d">Zapisz wykrytą aktywność</string>
+<string name="l10n_workouts_screen_pick_the_activity_it_becomes_802dcb4e">Wybierz aktywność — stanie się dyscypliną tej sesji.</string>
+<string name="l10n_settings_screen_off_e3de5ab0">Wyłączony</string>
+<string name="l10n_settings_screen_review_e29a79fe">Przejrzyj</string>
+<string name="l10n_settings_screen_mova_saves_e3473814">MOVA zapisuje</string>
+<string name="l10n_settings_screen_mova_looks_over_your_recent_33747339">MOVA przegląda Twoje ostatnie tętno pod kątem długotrwałej podwyższonej aktywności i może dodać kwalifikujące się odcinki do Treningi → Ostatnie 24 godziny, gdzie każdy można zapisać przez 24 godziny od zakończenia. Nic nie wyskakuje i nic nie jest zapisywane, dopóki nie wybierzesz — chyba że pozwolisz MOVA zapisywać pewne treningi samodzielnie (mają odznakę MOVA, a wątpliwe nadal czekają na półce). Wyłączony zatrzymuje wykrywanie; zapisane treningi pozostają.</string>
+</resources>

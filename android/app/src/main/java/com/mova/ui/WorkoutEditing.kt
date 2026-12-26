@@ -15,19 +15,27 @@ import kotlin.math.roundToInt
  * the same way.
  */
 
-/** Origin of a workout row, classified from its stored `source` column. */
-enum class WorkoutSource { WHOOP, APPLE, DETECTED, MANUAL, LIFTING, ACTIVITY_FILE }
+/** Origin of a workout row, classified from its stored `source` column. MOVA_AUTO is a bout MOVA
+ *  classified + saved itself while Auto mode was on (spec 023): renders a "MOVA" badge and
+ *  edits/deletes like a manual row, except a delete also tombstones the span so the next scan can't
+ *  resurrect it. */
+enum class WorkoutSource { WHOOP, APPLE, DETECTED, MANUAL, MOVA_AUTO, LIFTING, ACTIVITY_FILE }
 
 object WorkoutEditing {
+
+    /** Stored `source` value for a bout MOVA classified + saved itself in Auto mode (spec 023). */
+    const val MOVA_AUTO_SOURCE = "mova-auto"
 
     /**
      * Classify a row's origin from its `source`. Order matters: the computed detected source
      * "<id>-mova" also contains "whoop", so the "-mova" suffix is checked FIRST — otherwise a
-     * detected bout would read as an imported WHOOP row and become un-dismissable.
+     * detected bout would read as an imported WHOOP row and become un-dismissable. "mova-auto" is
+     * checked before the suffix rule for clarity — it does not end in "-mova", so the two never race.
      */
     fun classify(source: String): WorkoutSource {
         val s = source.lowercase()
         return when {
+            s == MOVA_AUTO_SOURCE -> WorkoutSource.MOVA_AUTO // literal, before the "-mova" suffix rule
             s.endsWith("-mova") -> WorkoutSource.DETECTED // BEFORE whoop: "my-whoop-mova" contains "whoop"
             s == "manual" -> WorkoutSource.MANUAL
             s == "lifting" -> WorkoutSource.LIFTING       // imported Hevy / Liftosaur strength session
@@ -94,7 +102,7 @@ object WorkoutEditing {
     fun replacingRowFor(editing: WorkoutRow?, isCopy: Boolean): WorkoutRow? =
         if (isCopy) null else editing?.takeIf {
             val c = classify(it.source)
-            c == WorkoutSource.MANUAL || c == WorkoutSource.DETECTED
+            c == WorkoutSource.MANUAL || c == WorkoutSource.DETECTED || c == WorkoutSource.MOVA_AUTO
         }
 
     /** The durable marker for a detected [row] (caller inserts it into `dismissedWorkout`). */
@@ -286,6 +294,7 @@ object WorkoutEditing {
         WorkoutSource.APPLE -> "apple"
         WorkoutSource.DETECTED -> "detected"
         WorkoutSource.MANUAL -> "manual"
+        WorkoutSource.MOVA_AUTO -> "movaAuto"
         WorkoutSource.LIFTING -> "lifting"
         WorkoutSource.ACTIVITY_FILE -> "activityFile"
     }
@@ -566,9 +575,9 @@ data class WorkoutFilter(
 
 object WorkoutMerge {
 
-    /** Only MANUAL and DETECTED rows can be merged (imported history stays read-only). */
+    /** Only MANUAL, MOVA_AUTO and DETECTED rows can be merged (imported history stays read-only). */
     fun isMergeable(row: WorkoutRow): Boolean = when (WorkoutEditing.classify(row.source)) {
-        WorkoutSource.MANUAL, WorkoutSource.DETECTED -> true
+        WorkoutSource.MANUAL, WorkoutSource.MOVA_AUTO, WorkoutSource.DETECTED -> true
         WorkoutSource.WHOOP, WorkoutSource.APPLE, WorkoutSource.LIFTING, WorkoutSource.ACTIVITY_FILE -> false
     }
 

@@ -198,6 +198,41 @@ enum PuffinFlags {
 
     static var autoDetectWorkoutsEnabled: Bool { UserDefaults.standard.bool(forKey: autoDetectWorkoutsKey) }
 
+    /// Auto-workout handling mode (spec 023). OFF = no detection; REVIEW = eligible bouts sit on the
+    /// Workouts "Last 24 hours" shelf until the user saves or dismisses them (nothing pops up, nothing
+    /// writes itself); AUTO = confident, unambiguous bouts are written silently, the rest still land on
+    /// the review shelf. Stored as an Int because three states can't ride the legacy Bool; when this key
+    /// is absent the legacy opt-in maps to REVIEW — never AUTO, because silent writes need a fresh,
+    /// explicit consent (and its timestamp). Android twin: `MovaPrefs.autoWorkoutMode`.
+    static let autoWorkoutModeKey = "movaAutoWorkoutMode"
+
+    /// Epoch seconds of the most recent switch INTO Auto — the consent boundary. Only bouts that STARTED
+    /// at/after this may auto-save; earlier ones can only ever reach the review shelf.
+    static let autoWorkoutAutoSinceKey = "movaAutoWorkoutAutoSince"
+
+    enum AutoWorkoutMode: Int, CaseIterable {
+        case off = 0, review = 1, auto = 2
+    }
+
+    static var autoWorkoutMode: AutoWorkoutMode {
+        if let raw = UserDefaults.standard.object(forKey: autoWorkoutModeKey) as? Int,
+           let mode = AutoWorkoutMode(rawValue: raw) { return mode }
+        return autoDetectWorkoutsEnabled ? .review : .off
+    }
+
+    static var autoWorkoutAutoSinceSec: Int {
+        UserDefaults.standard.integer(forKey: autoWorkoutAutoSinceKey)
+    }
+
+    static func setAutoWorkoutMode(_ mode: AutoWorkoutMode,
+                                   now: Int = Int(Date().timeIntervalSince1970)) {
+        UserDefaults.standard.set(mode.rawValue, forKey: autoWorkoutModeKey)
+        // Keep the legacy Bool in lockstep so every older consumer (the .movabak whitelist, a stale
+        // paired build, the Neo settings "enabled" count) sees the same truth: anything but OFF is ON.
+        UserDefaults.standard.set(mode != .off, forKey: autoDetectWorkoutsKey)
+        if mode == .auto { UserDefaults.standard.set(now, forKey: autoWorkoutAutoSinceKey) }
+    }
+
     /// "Journal reminder" (#627). When ON, Today shows a persistent journal widget (a last-7-days
     /// completion strip that taps through to the journal) and nudges when today isn't logged yet.
     /// Default ON — gates both the widget and (on Android) the morning sleep sheet. Mirrors the Android

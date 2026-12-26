@@ -143,6 +143,15 @@ enum WorkoutCatalog {
         Sport(name: "Parkour", isDistanceSport: false),
         Sport(name: "Polo", isDistanceSport: false),
         Sport(name: "Skydiving", isDistanceSport: false),
+        // Life-activity batch (spec 023): WHOOP-journal-style activities beyond sport. All ride
+        // EXTRA on Android (no dedicated HC type) so GPS defaults off, like every other extra.
+        Sport(name: "Sex", isDistanceSport: false),
+        Sport(name: "Commuting", isDistanceSport: false),
+        Sport(name: "Housework", isDistanceSport: false),
+        Sport(name: "Yard work", isDistanceSport: false),
+        Sport(name: "Dog walking", isDistanceSport: false),
+        Sport(name: "Ice bath", isDistanceSport: false),
+        Sport(name: "Sauna", isDistanceSport: false),
         Sport(name: "Other", isDistanceSport: false),
     ]
 

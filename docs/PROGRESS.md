@@ -18,8 +18,26 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
 | [010 E2E encryption](../specs/010-e2e-encryption.md) | — | DRAFT | — | — | — | Spec review; key-management UX is the open question |
 | [021 Today visual parity](../specs/021-today-visual-parity.md) | `devin/021-today-visual-parity` | IMPLEMENTING | `Tools/check.sh --quick` green; `assembleFullDebug` + `testFullDebugUnitTest` green; `xcodebuild` MOVAiOS + Strand builds green; targeted StrandTests pass; widget rings shrink-to-column | Not exercised on device (UI states verified at source level only) | Pending | Device walkthrough of AC-01..AC-08 both designs; commit + PR |
 | [022 Profile continuity](../specs/022-profile-continuity.md) | `devin/022-profile-continuity` | IMPLEMENTING | `Tools/check.sh` all gates green: server 104 tests incl. PUT row-lock concurrency (RED-proven), Android `testFullDebugUnitTest` green incl. `ProfileSyncSessionTest` + `ProfileStoreAgeMigrationTest`, app-build incl. StrandTests 2304 (`ProfileStoreDobMigrationTests` 6/6), WhoopStore `BackupSettingsTests` 14/14 | Upgrade/reinstall DOB preservation not exercised on device; FR-02 pending-ack UX + FR-03 account scoping not yet implemented | Pending | Commit civil-DOB slice; remaining phases (pending marker UI, sign-out scoping, release gate) per spec |
+| [023 Quiet workout detection and 24-hour review](../specs/023-auto-detect-confirm-relabel.md) | `devin/023-auto-detect-relabel` | IMPLEMENTING | `Tools/check.sh` all gates green: parity ratchet 0 errors (incl. `out_of_scope_twin` disposition for `mergeStepByTs`), tools-python 328 tests, i18n diff gate, Android `compileFullDebugKotlin` + `testFullDebugUnitTest`, macOS `xcodebuild` + StrandTests (`DetectedWorkoutReconciliationTests` 6/6), StrandDesign `swift test` 147 | Not exercised on device; Auto classifier accuracy unvalidated on hardware (per-sport gate per spec) | Pending | Commit; device walkthrough of review shelf/Auto consent; per-sport validation before enabling classifier profiles |
 
 ## Log
+
+- 2026-12-26 — Spec 023 implemented on `devin/023-auto-detect-relabel`: unsolicited popup
+  cards retired on all platforms; Workouts gains a "Last 24 hours" review shelf
+  (user-opened, per-item dismiss/save with sport picker, expiry from activity end);
+  tri-state detection mode (Off / Review / Let MOVA save) replaces the boolean toggle
+  with legacy-pref migration; `.movaAuto`/`MOVA_AUTO` provenance so auto- and
+  review-saved rows tombstone on delete; overlap-matched dismissal via pure
+  `AutoWorkoutDetector.isSuppressed` twin (oracle-tested); 7 life-activity catalogue
+  entries (Sex, Commuting, Housework, Yard work, Dog walking, Ice bath, Sauna) with
+  icons + 12-locale display translations.
+
+- 2026-12-26 — Spec 023 adds optional sport classification and automatic saving alongside
+  manual 24-hour review. Pending and saved records have distinct database lifetimes. Draft only.
+
+- 2026-12-26 — Spec 023 revised after reports of suggestions on waking and routine walks.
+  Proposed user-opened review, expiry from activity end and permanent user-confirmed workout
+  history. No implementation or detector accuracy evidence yet.
 
 - 2026-12-24 — Neo iPhone design ported from upstream noop#3005 on
   `devin/ios-neo-redesign` (not a numbered spec — a design port). Runtime toggle

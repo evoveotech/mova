@@ -146,8 +146,9 @@ struct SettingsView: View {
 
     /// Opt-in "Auto-detect workouts" (default OFF). When ON, Today scans the last day or two of HR for a
     /// sustained-elevated window and offers — via a single dismissible card — to save it as a workout.
-    /// Nothing is ever created automatically. Mirrors the Android `MovaPrefs.KEY_AUTO_DETECT_WORKOUTS`.
-    @AppStorage(PuffinFlags.autoDetectWorkoutsKey) private var autoDetectWorkoutsEnabled = false
+    /// Spec 023: tri-state mode lives under `PuffinFlags.autoWorkoutModeKey` and is read/written
+    /// through `PuffinFlags.autoWorkoutMode` / `setAutoWorkoutMode` — the legacy Bool stays in lockstep
+    /// for stale consumers (backup whitelist, paired builds).
 
     /// "Journal reminder" (#627, default ON). When ON, Today shows the persistent journal widget
     /// (last-7-days strip + tap-through). Mirrors the Android `MovaPrefs.KEY_JOURNAL_REMINDER_ENABLED`.
@@ -1550,16 +1551,22 @@ struct SettingsView: View {
 
                 rowDivider
 
-                Toggle(isOn: $autoDetectWorkoutsEnabled) {
-                    Text("Auto-detect workouts")
-                        .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textPrimary)
+                // Spec 023: tri-state, not a toggle. Off stops detection; Review shows eligible bouts
+                // on the Workouts "Last 24 hours" shelf for 24 h each (nothing pops up, nothing writes
+                // itself); Auto silently saves confident bouts (badge "MOVA") and still shelves the rest.
+                Picker("Auto-detect workouts", selection: Binding(
+                    get: { PuffinFlags.autoWorkoutMode.rawValue },
+                    set: { PuffinFlags.setAutoWorkoutMode(
+                        PuffinFlags.AutoWorkoutMode(rawValue: $0) ?? .off) })) {
+                    Text("Off").tag(PuffinFlags.AutoWorkoutMode.off.rawValue)
+                    Text("Review before saving").tag(PuffinFlags.AutoWorkoutMode.review.rawValue)
+                    Text("Let MOVA save workouts").tag(PuffinFlags.AutoWorkoutMode.auto.rawValue)
                 }
-                .toggleStyle(.switch)
+                .pickerStyle(.menu)
                 .tint(StrandPalette.accent)
-                .accessibilityHint("Offers to save a workout when it spots sustained elevated heart rate")
+                .accessibilityHint("Choose whether detected exercise waits for your save, or MOVA saves confident workouts itself")
 
-                Text("After a sync, MOVA looks over your recent heart rate for a sustained, raised stretch that looks like exercise and offers to save it. It only ever suggests. Nothing is saved until you tap Save, and you can dismiss any suggestion. Turning this off stops future suggestions but keeps your existing workout history. Deliberately conservative, so the odd workout may be missed. On \(Platform.deviceNounPhrase) only.")
+                Text("After a sync, MOVA looks over your recent heart rate for sustained raised activity and can add eligible bouts to Workouts → Last 24 hours, where each stays saveable for 24 hours after it ends. Nothing pops up and nothing is saved until you choose it — unless you let MOVA save confident workouts itself (those carry the MOVA badge, and anything unsure still waits in the shelf). Turning this off stops detection but keeps your existing workout history. On \(Platform.deviceNounPhrase) only.")
                     .font(StrandFont.caption)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)

@@ -1558,9 +1558,8 @@ struct TodayView: View {
                 ForEach(sectionOrder) { section in
                     todaySection(section)
                 }
-                // Opt-in "looks like a workout?" suggestion (default OFF). Renders only when the
-                // Settings toggle is on AND the detector finds a recent unsaved, un-dismissed window.
-                AutoWorkoutCard()
+                // Spec 023: the proactive "looks like a workout?" card is retired — detection now lives
+                // on the Workouts "Last 24 hours" review shelf, never as an unsolicited popup.
                 sourcesSection
             }
             #if os(iOS)

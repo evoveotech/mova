@@ -631,6 +631,15 @@
       "platform": "kotlin",
       "rationale": "The added stepTicksByDay/stepScaleManual/persistStepTickScale arguments feed the ticks-per-step auto-fit whose counterpart runs inline in the excluded Swift app-layer analyzeRecent. This records the Kotlin orchestration signature, not a byte-identity claim.",
       "twin_path": "Strand/Data/IntelligenceEngine.swift"
+    },
+    {
+      "type": "out_of_scope_twin",
+      "kind": "add-unpaired-function",
+      "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/WhoopRepository.kt::mergeStepByTs/1#1",
+      "identity_sha256": "3e492c96ecc42fb3c21197dee56061aeaa2fa006a9f21a5476e1e1e7d0198228",
+      "platform": "kotlin",
+      "rationale": "Step-sample twin of mergeGravityByTs extracted so stepSamplesUnion reads like gravitySamplesUnion; the Swift merge body lives inside Repository.stepSamplesUnion in the excluded app layer. Role twin, not a byte-identity claim. (spec 023)",
+      "twin_path": "Strand/Data/Repository.swift"
     }
   ]
 }

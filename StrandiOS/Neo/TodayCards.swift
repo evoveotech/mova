@@ -170,92 +170,9 @@ struct TodayActiveWorkout: View {
     }
 }
 
-/// "Looks like a workout", when the wearer has asked for suggestions and one was found.
-struct TodayDetectedWorkout: View {
-    @EnvironmentObject private var repo: Repository
-    @AppStorage(PuffinFlags.autoDetectWorkoutsKey) private var enabled = false
-    @State private var candidate: DetectedWorkout?
-    @State private var handled = false
-    @State private var saving = false
-
-    var body: some View {
-        // Same anchor as AutoWorkoutCard: `.task` on an empty `Group` attaches to nothing, so while
-        // `candidate` was nil the scan never ran and the card could never appear (upstream noop#2808).
-        ZStack(alignment: .top) {
-            Color.clear.frame(height: 0)
-            if enabled, !handled, let found = candidate { card(found) }
-        }
-        .task(id: "\(repo.refreshSeq)-\(enabled)") {
-            guard enabled else { candidate = nil; return }
-            let next = await repo.autoDetectCandidate()
-            // A new find may show even after the last one was answered.
-            if next != candidate { handled = false }
-            candidate = next
-        }
-    }
-
-    private func card(_ found: DetectedWorkout) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 14) {
-                NeoSpot("figure.run", hue: .effort)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Looks like a workout").font(NeoStyle.cardTitle).accessibilityAddTraits(.isHeader)
-                    Text(prompt(found)).font(NeoStyle.body)
-                }
-                .foregroundStyle(StrandPalette.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Button { dismiss(found) } label: {
-                    Image(systemName: "xmark").font(NeoStyle.name).foregroundStyle(StrandPalette.textSecondary)
-                        .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .padding(-MovaMetrics.space2)
-                .accessibilityLabel("Dismiss this workout suggestion")
-            }
-            HStack(spacing: 10) {
-                Button { save(found) } label: { Text("Save it").frame(maxWidth: .infinity) }
-                    .buttonStyle(NeoButtonStyle())
-                Button { dismiss(found) } label: { Text("Not a workout").frame(maxWidth: .infinity) }
-                    .buttonStyle(NeoButtonStyle(filled: false))
-            }
-            .lineLimit(1).minimumScaleFactor(0.7)
-            .disabled(saving)
-        }
-        .neoBlock(.effort)
-        .accessibilityElement(children: .contain)
-    }
-
-    private func prompt(_ found: DetectedWorkout) -> String {
-        let day = Date(timeIntervalSince1970: TimeInterval(found.startSec))
-        let start = AppClock.hourMinute(unix: found.startSec), end = AppClock.hourMinute(unix: found.endSec)
-        if Calendar.current.isDateInToday(day) {
-            return String(localized: "Looks like a workout around \(start)-\(end) (avg HR \(found.avgBpm), \(found.durationMin) min). Save it?")
-        }
-        if Calendar.current.isDateInYesterday(day) {
-            return String(localized: "Looks like a workout yesterday around \(start)-\(end) (avg HR \(found.avgBpm), \(found.durationMin) min). Save it?")
-        }
-        let date = day.formatted(.dateTime.day().month(.abbreviated).year().locale(AppLanguage.activeLocale))
-        return String(localized: "Looks like a workout on \(date) around \(start)-\(end) (avg HR \(found.avgBpm), \(found.durationMin) min). Save it?")
-    }
-
-    private func save(_ found: DetectedWorkout) {
-        saving = true
-        handled = true
-        Task {
-            _ = await repo.saveDetectedWorkout(found)
-            await repo.refresh()
-            saving = false
-        }
-    }
-
-    private func dismiss(_ found: DetectedWorkout) {
-        repo.dismissDetectedSuggestion(found)
-        handled = true
-        candidate = nil
-    }
-}
+// Spec 023 FR-06: the proactive "Looks like a workout" Neo card is retired. Detection surfaces only
+// on the Workouts "Last 24 hours" review shelf (and as Auto-mode silent saves), never as an
+// unsolicited prompt.
 
 // MARK: - Readiness
 

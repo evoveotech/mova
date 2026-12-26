@@ -74,6 +74,13 @@ import androidx.compose.material.icons.filled.Terrain
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.SportsTennis
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.DirectionsBus
+import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.Yard
+import androidx.compose.material.icons.filled.Pets
+import androidx.compose.material.icons.filled.AcUnit
+import androidx.compose.material.icons.filled.HotTub
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -194,6 +201,17 @@ fun WorkoutsScreen(vm: AppViewModel, onOpenDevices: () -> Unit) {
     var selectedKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
     var mergeSportPrompt by remember { mutableStateOf<List<WorkoutRow>?>(null) }
 
+    // Spec 023 review shelf: detected bouts still inside their rolling 24-h save window. DERIVED, not
+    // stored — re-scanned whenever history republishes (a sync bumps `lastHistorySyncAt`; a save or
+    // delete republishes `allRows`). Empty when detection is Off or nothing qualifies.
+    val reviewContext = LocalContext.current
+    var reviewItems by remember { mutableStateOf<List<com.mova.analytics.AutoWorkoutDetector.DetectedWorkout>>(emptyList()) }
+    // The bout whose Save is parked in the confirm-and-label sport picker (FR-04).
+    var reviewSave by remember { mutableStateOf<com.mova.analytics.AutoWorkoutDetector.DetectedWorkout?>(null) }
+    LaunchedEffect(lastHistorySyncAt, allRows) {
+        reviewItems = runCatching { autoDetectReviewItems(vm, reviewContext) }.getOrDefault(emptyList())
+    }
+
     // #64: displayed-sport names across ALL loaded rows, most-frequent first, for the sport-filter menu.
     // Computed here (a @Composable scope) since the LazyScreenScaffold content lambda is a LazyListScope.
     val availableSports = remember(allRows) {
@@ -281,6 +299,20 @@ fun WorkoutsScreen(vm: AppViewModel, onOpenDevices: () -> Unit) {
         // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
         fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
+        // The "Last 24 hours" review shelf (spec 023 FR-11) — user-opened, never a popup (FR-06).
+        // Sits above everything: its items are time-sensitive in a way the history below is not.
+        if (reviewItems.isNotEmpty()) {
+            item {
+                Last24hReview(
+                    items = reviewItems,
+                    onSave = { reviewSave = it },
+                    onDismiss = {
+                        AutoWorkoutPrefs.dismiss(reviewContext, it)
+                        reviewItems = reviewItems - it
+                    },
+                )
+            }
+        }
         // Start (or stop) a workout right here, not only on Live — mirrors the Live control (#115).
         // Start + Add sit side-by-side as an action row when a strap is bonded (EXP-018 parity).
         item { StrengthPlansAction() }
@@ -401,6 +433,19 @@ fun WorkoutsScreen(vm: AppViewModel, onOpenDevices: () -> Unit) {
                 vm.mergeWorkouts(chosen, sport)
                 mergeSportPrompt = null
                 selectionMode = false; selectedKeys = emptySet()
+            },
+        )
+    }
+
+    // Spec 023 FR-04: confirming a shelf item names it through the same sport picker the merge
+    // prompt uses — the wearer confirms the bout AND labels it in one step.
+    reviewSave?.let { bout ->
+        ReviewSaveDialog(
+            onDismiss = { reviewSave = null },
+            onPick = { sport ->
+                vm.saveDetectedSuggestion(bout, sport)
+                reviewItems = reviewItems - bout
+                reviewSave = null
             },
         )
     }
@@ -536,7 +581,7 @@ private fun RangeBar(
 /** The origin classes offered in the Source filter, in a stable menu order (matches the row badges). */
 private val SOURCE_FILTER_OPTIONS = listOf(
     WorkoutSource.WHOOP, WorkoutSource.APPLE, WorkoutSource.DETECTED,
-    WorkoutSource.MANUAL, WorkoutSource.LIFTING, WorkoutSource.ACTIVITY_FILE,
+    WorkoutSource.MANUAL, WorkoutSource.MOVA_AUTO, WorkoutSource.LIFTING, WorkoutSource.ACTIVITY_FILE,
 )
 
 /** The Source-filter menu label for an origin class. */
@@ -545,6 +590,7 @@ private fun sourceFilterLabel(c: WorkoutSource): String = when (c) {
     WorkoutSource.APPLE -> "Apple"
     WorkoutSource.DETECTED -> "Detected"
     WorkoutSource.MANUAL -> "Manual"
+    WorkoutSource.MOVA_AUTO -> "MOVA"
     WorkoutSource.LIFTING -> "Lifting"
     WorkoutSource.ACTIVITY_FILE -> "File"
 }
@@ -711,6 +757,133 @@ private fun MergeSportDialog(onDismiss: () -> Unit, onPick: (String) -> Unit) {
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(uiString(R.string.l10n_workouts_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary) }
+        },
+    )
+}
+
+// MARK: - Last-24h review shelf (spec 023)
+
+/** Evidence caption for one shelf item — day-aware, matching the iOS `reviewCaption`. */
+@Composable
+private fun reviewCaption(item: com.mova.analytics.AutoWorkoutDetector.DetectedWorkout, locale: Locale): String {
+    val timeFmt = remember(locale) {
+        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).withZone(ZoneId.systemDefault())
+    }
+    val start = timeFmt.format(Instant.ofEpochSecond(item.startSec))
+    val end = timeFmt.format(Instant.ofEpochSecond(item.endSec))
+    return when (val day = autoWorkoutDay(item.startSec)) {
+        AutoWorkoutDay.Today ->
+            uiString(R.string.l10n_workouts_screen_review_caption_today_c5b4037a, start, end, item.avgBpm, item.durationMin)
+        AutoWorkoutDay.Yesterday ->
+            uiString(R.string.l10n_workouts_screen_review_caption_yesterday_3ad2cf12, start, end, item.avgBpm, item.durationMin)
+        is AutoWorkoutDay.OnDate -> {
+            val dateFmt = remember(locale) {
+                DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).withZone(ZoneId.systemDefault())
+            }
+            uiString(R.string.l10n_workouts_screen_review_caption_date_141895d4,
+                dateFmt.format(Instant.ofEpochSecond(day.epochSec)), start, end, item.avgBpm, item.durationMin)
+        }
+    }
+}
+
+/** "Save by …" deadline — the bout's end plus the rolling 24-h window (FR-12). */
+@Composable
+private fun reviewDeadlineLabel(item: com.mova.analytics.AutoWorkoutDetector.DetectedWorkout, locale: Locale): String {
+    val deadlineSec = item.endSec + AUTO_DETECT_REVIEW_WINDOW_SEC
+    val timeFmt = remember(locale) {
+        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).withZone(ZoneId.systemDefault())
+    }
+    val t = timeFmt.format(Instant.ofEpochSecond(deadlineSec))
+    val isTomorrow = Instant.ofEpochSecond(deadlineSec).atZone(ZoneId.systemDefault()).toLocalDate() ==
+        java.time.LocalDate.now(ZoneId.systemDefault()).plusDays(1)
+    return if (isTomorrow) {
+        uiString(R.string.l10n_workouts_screen_save_by_tomorrow_s_d58148b3, t)
+    } else {
+        uiString(R.string.l10n_workouts_screen_save_by_s_e3650db8, t)
+    }
+}
+
+/** The user-opened review shelf — one card per unexpired bout; absent when empty (FR-06/FR-11). */
+@Composable
+private fun Last24hReview(
+    items: List<com.mova.analytics.AutoWorkoutDetector.DetectedWorkout>,
+    onSave: (com.mova.analytics.AutoWorkoutDetector.DetectedWorkout) -> Unit,
+    onDismiss: (com.mova.analytics.AutoWorkoutDetector.DetectedWorkout) -> Unit,
+) {
+    val locale = LocalContext.current.resources.configuration.locales[0] ?: Locale.getDefault()
+    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+        Column {
+            Text(uiString(R.string.l10n_workouts_screen_last_24_hours_99d63362),
+                style = MovaType.title2, color = Palette.textPrimary)
+            Text(uiString(R.string.l10n_workouts_screen_detected_activity_save_it_before_9960ff08),
+                style = MovaType.footnote, color = Palette.textSecondary)
+        }
+        items.forEach { item ->
+            MovaCard(tint = Palette.accent, padding = Metrics.space12) {
+                Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(uiString(R.string.l10n_workouts_screen_detected_activity_870e4abb),
+                                style = MovaType.headline, color = Palette.textPrimary)
+                            Text(reviewCaption(item, locale),
+                                style = MovaType.footnote, color = Palette.textSecondary)
+                            Text(reviewDeadlineLabel(item, locale),
+                                style = MovaType.footnote, color = Palette.textTertiary)
+                        }
+                        IconButton(onClick = { onDismiss(item) }) {
+                            Icon(Icons.Filled.Close, contentDescription =
+                                uiString(R.string.l10n_auto_workout_nudge_dismiss_this_workout_suggestion_52ace8f3),
+                                tint = Palette.textTertiary)
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+                        MovaButton(text = uiString(R.string.l10n_auto_workout_nudge_save_it_01d23661),
+                            kind = MovaButtonKind.Primary, onClick = { onSave(item) })
+                        MovaButton(text = uiString(R.string.l10n_auto_workout_nudge_not_a_workout_15c5f784),
+                            kind = MovaButtonKind.Secondary, onClick = { onDismiss(item) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Confirm-and-label dialog for a shelf Save (FR-04) — same picker shape as [MergeSportDialog]. */
+@Composable
+private fun ReviewSaveDialog(onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    var sport by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Palette.surfaceOverlay,
+        title = { Text(uiString(R.string.l10n_workouts_screen_save_detected_activity_daa9113d),
+            style = MovaType.title2, color = Palette.textPrimary) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    uiString(R.string.l10n_workouts_screen_pick_the_activity_it_becomes_802dcb4e),
+                    style = MovaType.footnote,
+                    color = Palette.textSecondary,
+                )
+                SportPickerField(sport, onChange = { sport = it })
+            }
+        },
+        confirmButton = {
+            val context = LocalContext.current
+            TextButton(onClick = {
+                if (sport.isNotBlank()) {
+                    RecentSportsPrefs.record(context, sport.trim())
+                    onPick(sport.trim())
+                }
+            }, enabled = sport.isNotBlank()) {
+                Text(uiString(R.string.l10n_devices_screen_save_efc007a3), style = MovaType.body,
+                    color = if (sport.isNotBlank()) Palette.accent else Palette.textTertiary)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(uiString(R.string.l10n_workouts_screen_cancel_77dfd213), style = MovaType.body,
+                    color = Palette.textSecondary)
+            }
         },
     )
 }
@@ -1792,7 +1965,7 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
 internal fun workoutExplanationContext(row: WorkoutRow, value: String?): MetricExplanationContext {
     val source = when (WorkoutEditing.classify(row.source)) {
         WorkoutSource.MANUAL -> R.string.metric_explanation_workout_manual
-        WorkoutSource.DETECTED -> R.string.today_source_on_device
+        WorkoutSource.DETECTED, WorkoutSource.MOVA_AUTO -> R.string.today_source_on_device
         WorkoutSource.ACTIVITY_FILE -> R.string.today_source_workout_files
         WorkoutSource.LIFTING -> R.string.metric_explanation_workout_lifting
         WorkoutSource.WHOOP -> R.string.today_source_whoop
@@ -2105,7 +2278,9 @@ private fun RowActionsMenu(
                         onClick = { open = false; onDismiss(row) },
                     )
                 }
-                WorkoutSource.MANUAL -> {
+                // A MOVA-saved row offers the same Edit + Delete menu as a manual one (the delete
+                // routes through the FR-18 tombstone in the repository, not here).
+                WorkoutSource.MANUAL, WorkoutSource.MOVA_AUTO -> {
                     DropdownMenuItem(
                         text = { Text(uiString(R.string.l10n_workouts_screen_edit_b454359e), style = MovaType.body, color = Palette.textPrimary) },
                         onClick = { open = false; onEdit(row, false) },
@@ -2680,6 +2855,7 @@ private val WorkoutRow.sourceBadge: Pair<String, Color>
         // context disambiguate. iOS keeps the full words — its Source column is a fixed 80pt that fits them
         // and those labels are localized; Android's badge labels are hardcoded, so this stays platform-local.
         WorkoutSource.DETECTED -> "AUTO" to Palette.metricPurple
+        WorkoutSource.MOVA_AUTO -> "MOVA" to Palette.metricPurple
         WorkoutSource.MANUAL -> "MAN" to Palette.statusWarning
         WorkoutSource.LIFTING -> "LIFT" to Palette.zone2 // imported Hevy / Liftosaur strength log
         WorkoutSource.ACTIVITY_FILE -> "FILE" to Palette.metricAmber // imported GPX / TCX / FIT
@@ -2760,6 +2936,14 @@ internal fun sportIcon(sport: String): ImageVector = when (sport.lowercase().tri
     "wheelchair" -> Icons.AutoMirrored.Filled.Accessible
     "gaming" -> Icons.Filled.SportsEsports
     "motor racing" -> Icons.Filled.SportsMotorsports
+    // Life-activity batch (spec 023): closest Material equivalents of the SF Symbols on Apple.
+    "sex" -> Icons.Filled.Favorite
+    "commuting" -> Icons.Filled.DirectionsBus
+    "housework" -> Icons.Filled.CleaningServices
+    "yard work" -> Icons.Filled.Yard
+    "dog walking" -> Icons.Filled.Pets
+    "ice bath" -> Icons.Filled.AcUnit
+    "sauna" -> Icons.Filled.HotTub
     else -> sportIconFuzzy(sport)
 }
 

@@ -3034,4 +3034,18 @@
 <string name="alpha_import_history_error">Não foi possível ler o treino guardado.</string>
     <string name="alpha_import_source">Fonte: Alpha Progression</string>
     <string name="alpha_import_timestamp">%1$s · %2$s</string>
+<string name="l10n_workouts_screen_last_24_hours_99d63362">Últimas 24 horas</string>
+<string name="l10n_workouts_screen_detected_activity_save_it_before_9960ff08">Atividade detetada — guarde-a antes de expirar</string>
+<string name="l10n_workouts_screen_detected_activity_870e4abb">Atividade detetada</string>
+<string name="l10n_workouts_screen_review_caption_today_c5b4037a">%1$s–%2$s · FC média %3$d · %4$d min</string>
+<string name="l10n_workouts_screen_review_caption_yesterday_3ad2cf12">Ontem %1$s–%2$s · FC média %3$d · %4$d min</string>
+<string name="l10n_workouts_screen_review_caption_date_141895d4">%1$s %2$s–%3$s · FC média %4$d · %5$d min</string>
+<string name="l10n_workouts_screen_save_by_s_e3650db8">Guardar antes de %1$s</string>
+<string name="l10n_workouts_screen_save_by_tomorrow_s_d58148b3">Guardar antes de amanhã %1$s</string>
+<string name="l10n_workouts_screen_save_detected_activity_daa9113d">Guardar atividade detetada</string>
+<string name="l10n_workouts_screen_pick_the_activity_it_becomes_802dcb4e">Escolha a atividade — torna-se na modalidade desta sessão.</string>
+<string name="l10n_settings_screen_off_e3de5ab0">Desligado</string>
+<string name="l10n_settings_screen_review_e29a79fe">Rever</string>
+<string name="l10n_settings_screen_mova_saves_e3473814">MOVA guarda</string>
+<string name="l10n_settings_screen_mova_looks_over_your_recent_33747339">A MOVA analisa a sua frequência cardíaca recente à procura de atividade elevada sustentada e pode adicionar segmentos elegíveis a Treinos → Últimas 24 horas, onde cada um pode ser guardado durante 24 horas após terminar. Nada aparece em popup e nada é guardado até escolher — a menos que deixe a MOVA guardar treinos claros sozinha (trazem o selo MOVA e os duvidosos continuam na prateleira). Desligado para a deteção; os treinos já guardados mantêm-se.</string>
 </resources>

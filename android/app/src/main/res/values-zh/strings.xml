@@ -3065,4 +3065,18 @@
 <string name="alpha_import_loaded_set">第 %1$d 组 · 次数：%2$d · %3$s %4$s</string>
 <string name="alpha_import_history_error">无法读取已保存的训练。</string>
 <string name="alpha_import_timestamp">%1$s · %2$s</string>
-<string name="alpha_import_source">从 Alpha Progression 导入</string></resources>
+<string name="alpha_import_source">从 Alpha Progression 导入</string><string name="l10n_workouts_screen_last_24_hours_99d63362">最近 24 小时</string>
+<string name="l10n_workouts_screen_detected_activity_save_it_before_9960ff08">检测到的活动 — 请在过期前保存</string>
+<string name="l10n_workouts_screen_detected_activity_870e4abb">检测到的活动</string>
+<string name="l10n_workouts_screen_review_caption_today_c5b4037a">%1$s–%2$s · 平均心率 %3$d · %4$d 分钟</string>
+<string name="l10n_workouts_screen_review_caption_yesterday_3ad2cf12">昨天 %1$s–%2$s · 平均心率 %3$d · %4$d 分钟</string>
+<string name="l10n_workouts_screen_review_caption_date_141895d4">%1$s %2$s–%3$s · 平均心率 %4$d · %5$d 分钟</string>
+<string name="l10n_workouts_screen_save_by_s_e3650db8">请在 %1$s 前保存</string>
+<string name="l10n_workouts_screen_save_by_tomorrow_s_d58148b3">请在明天 %1$s 前保存</string>
+<string name="l10n_workouts_screen_save_detected_activity_daa9113d">保存检测到的活动</string>
+<string name="l10n_workouts_screen_pick_the_activity_it_becomes_802dcb4e">选择活动类型 — 它将成为本次训练的运动项目。</string>
+<string name="l10n_settings_screen_off_e3de5ab0">关闭</string>
+<string name="l10n_settings_screen_review_e29a79fe">检查</string>
+<string name="l10n_settings_screen_mova_saves_e3473814">MOVA 自动保存</string>
+<string name="l10n_settings_screen_mova_looks_over_your_recent_33747339">MOVA 会查看你最近的心率中是否有持续升高的活动，并可将符合条件的片段加入 训练 → 最近 24 小时，每个片段在结束后 24 小时内都可保存。不会弹出任何提示，也不会在你选择前保存任何内容——除非你允许 MOVA 自动保存明确的训练（这些训练带有 MOVA 徽章，不确定的仍会留在架子上）。关闭后将停止检测；已保存的训练仍会保留在历史中。</string>
+</resources>

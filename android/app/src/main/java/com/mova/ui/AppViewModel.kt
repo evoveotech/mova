@@ -1348,6 +1348,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     runCatching { HealthConnectWriter.write(appContext, repository, deviceId) }
                     refreshHcWritebackStatus()   // #660: reflect the outcome the writer just persisted
                 }
+                // Spec 023 AUTO mode: silently commit confident, already-ended detections that started
+                // after consent. Runs on the analyze cadence (not just when the shelf is opened) so an
+                // Auto-enabled user needs no daily visit; a no-op in OFF/REVIEW and idempotent in AUTO
+                // (a committed bout overlaps a saved row and never scans back in). Best-effort — a scan
+                // failure must not stall the cadence.
+                runCatching { processAutoWorkouts(this@AppViewModel, appContext) }
+                    .onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
                 // 15-min backstop cadence, but wake EARLY on an app-resume kick (#386 self-heal) so a
                 // night the overnight tick was killed before scoring catches up the moment the user opens
                 // MOVA. The next iteration's fingerprint gate makes an unnecessary wake a cheap no-op.
@@ -2178,6 +2185,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
         }
+    }
+
+    /**
+     * Spec 023 FR-04: confirm a review-shelf bout under the sport the wearer picked. Written through the
+     * same manual-row path as the Add sheet but stamped `mova-auto` — the provenance badge AND the
+     * delete-routes-to-tombstone rule (FR-18) both key off it. Then rescore + reload like any save.
+     */
+    fun saveDetectedSuggestion(bout: com.mova.analytics.AutoWorkoutDetector.DetectedWorkout, sport: String) {
+        val row = WorkoutEditing.buildManualRow(
+            deviceId = deviceId,
+            startSeconds = bout.startSec,
+            durationMin = bout.durationMin.coerceAtLeast(1),
+            sport = sport,
+            avgHr = bout.avgBpm,
+            energyKcal = null,
+        )?.copy(source = WorkoutEditing.MOVA_AUTO_SOURCE) ?: return
+        saveManualWorkout(row)
     }
 
     /** Re-label a detected bout to [sport] (becomes a durable manual session), then reload. */

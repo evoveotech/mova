@@ -10,19 +10,28 @@ import WhoopStore
 /// - "my-whoop-mova"— legacy IntelligenceEngine detected bouts (source == the computed deviceId,
 ///                       i.e. it ends in "-mova"). These remain readable/editable but are no longer
 ///                       created or reconciled by `analyzeRecent`.
+///   - "mova-auto"     — spec 023: a bout MOVA classified and saved itself while the user had the
+///                       Auto mode on. Renders a "MOVA" badge, edits/deletes like a manual row, and
+///                       a delete also tombstones the span so the next scan can't resurrect it.
 ///
 /// Classification order matters: "-mova" is checked BEFORE "whoop" because the computed id
-/// "my-whoop-mova" also contains the substring "whoop".
+/// "my-whoop-mova" also contains the substring "whoop". "mova-auto" is checked BEFORE the "-mova"
+/// suffix — it does not end in "-mova", but keeping the literal first makes that independence
+/// obvious at the call site.
 enum WorkoutSource: Equatable {
-    case whoop, apple, detected, manual, lifting, activityFile
+    case whoop, apple, detected, manual, movaAuto, lifting, activityFile
 
     /// Canonical Apple Health source id written by new imports. The early rows used the underscore
     /// spelling, so reads must accept both — see `isAppleHealth`.
     static let appleHealthSource = "apple-health"
     private static let legacyAppleHealthSource = "apple_health"
 
+    /// Stored `source` value for a bout MOVA classified + saved itself in Auto mode (spec 023).
+    static let movaAutoSource = "mova-auto"
+
     static func classify(_ source: String) -> WorkoutSource {
         let s = source.lowercased()
+        if s == movaAutoSource { return .movaAuto }     // literal, before the "-mova" suffix rule
         if s.hasSuffix("-mova") { return .detected }   // BEFORE whoop: "my-whoop-mova" contains "whoop"
         if s == "manual" { return .manual }
         if s == "lifting" { return .lifting }          // imported Hevy / Liftosaur strength session
@@ -52,6 +61,11 @@ enum WorkoutSource: Equatable {
     static func displaySport(_ sport: String) -> String {
         if sport == "detected" { return String(localized: "Activity") }
         let split = splitCamelCase(sport)
+        // A sport name that collides with an unrelated UI string gets a namespaced catalog key
+        // first ("Sex" the activity vs "Sex" the profile field); otherwise the plain name is the key.
+        let scoped = "workoutSport.\(split)"
+        let scopedValue = Bundle.main.localizedString(forKey: scoped, value: nil, table: nil)
+        if scopedValue != scoped { return scopedValue }
         return Bundle.main.localizedString(forKey: split, value: split, table: nil)
     }
 
@@ -256,6 +270,7 @@ enum WorkoutSource: Equatable {
         case .apple:        return "apple"
         case .detected:     return "detected"
         case .manual:       return "manual"
+        case .movaAuto:     return "movaAuto"
         case .lifting:      return "lifting"
         case .activityFile: return "activityFile"
         }
@@ -333,6 +348,7 @@ enum WorkoutSource: Equatable {
     /// `WorkoutEditing.buildManualRowFromSpan`.
     static func buildManualRowFromSpan(start: Date, end: Date, sport: String,
                                        avgHr: Int?, energyKcal: Double?, distanceM: Double? = nil,
+                                       source: String = "manual",
                                        now: Date = Date()) -> WorkoutRow? {
         let trimmed = sport.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty, start <= now else { return nil }
@@ -348,7 +364,7 @@ enum WorkoutSource: Equatable {
         // Distance 0-1000 km (#1195): rejects a negative or absurd manual entry. 1000 km comfortably
         // covers any single session (an Ironman bike is 180 km, an ultra 160 km).
         if let d = distanceM, d < 0 || d > 1_000_000 { return nil }
-        return WorkoutRow(startTs: s, endTs: e, sport: trimmed, source: "manual",
+        return WorkoutRow(startTs: s, endTs: e, sport: trimmed, source: source,
                           durationS: Double(spanSeconds), energyKcal: energyKcal,
                           avgHr: avgHr, maxHr: nil, strain: nil, distanceM: distanceM,
                           zonesJSON: nil, notes: nil, steps: nil)
@@ -362,6 +378,7 @@ enum WorkoutSource: Equatable {
     /// cannot drift; it keeps the whole-minute bounds and the overflow guard, which only this shape needs.
     static func buildManualRow(start: Date, durationMin: Int, sport: String,
                                avgHr: Int?, energyKcal: Double?, distanceM: Double? = nil,
+                               source: String = "manual",
                                now: Date = Date()) -> WorkoutRow? {
         guard durationMin > 0, durationMin <= 24 * 60 else { return nil }
         let s = Int(start.timeIntervalSince1970)
@@ -378,7 +395,8 @@ enum WorkoutSource: Equatable {
         return buildManualRowFromSpan(
             start: start,
             end: Date(timeIntervalSince1970: TimeInterval(s + durationSeconds)),
-            sport: sport, avgHr: avgHr, energyKcal: energyKcal, distanceM: distanceM, now: now)
+            sport: sport, avgHr: avgHr, energyKcal: energyKcal, distanceM: distanceM,
+            source: source, now: now)
     }
 }
 
@@ -445,7 +463,7 @@ enum WorkoutMerge {
     /// least two eligible rows.
     static func isMergeable(_ row: WorkoutRow) -> Bool {
         switch WorkoutSource.classify(row.source) {
-        case .manual, .detected: return true
+        case .manual, .detected, .movaAuto: return true
         case .whoop, .apple, .lifting, .activityFile: return false
         }
     }

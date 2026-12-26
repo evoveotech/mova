@@ -3041,4 +3041,18 @@
 <string name="alpha_import_history_error">Impossible de lire l’entraînement enregistré.</string>
     <string name="alpha_import_source">Source : Alpha Progression</string>
     <string name="alpha_import_timestamp">%1$s · %2$s</string>
+<string name="l10n_workouts_screen_last_24_hours_99d63362">Dernières 24 heures</string>
+<string name="l10n_workouts_screen_detected_activity_save_it_before_9960ff08">Activité détectée — enregistrez-la avant son expiration</string>
+<string name="l10n_workouts_screen_detected_activity_870e4abb">Activité détectée</string>
+<string name="l10n_workouts_screen_review_caption_today_c5b4037a">%1$s–%2$s · FC moy. %3$d · %4$d min</string>
+<string name="l10n_workouts_screen_review_caption_yesterday_3ad2cf12">Hier %1$s–%2$s · FC moy. %3$d · %4$d min</string>
+<string name="l10n_workouts_screen_review_caption_date_141895d4">%1$s %2$s–%3$s · FC moy. %4$d · %5$d min</string>
+<string name="l10n_workouts_screen_save_by_s_e3650db8">Enregistrer avant %1$s</string>
+<string name="l10n_workouts_screen_save_by_tomorrow_s_d58148b3">Enregistrer avant demain %1$s</string>
+<string name="l10n_workouts_screen_save_detected_activity_daa9113d">Enregistrer l’activité détectée</string>
+<string name="l10n_workouts_screen_pick_the_activity_it_becomes_802dcb4e">Choisissez l’activité — elle deviendra le sport de cette séance.</string>
+<string name="l10n_settings_screen_off_e3de5ab0">Désactivé</string>
+<string name="l10n_settings_screen_review_e29a79fe">Vérifier</string>
+<string name="l10n_settings_screen_mova_saves_e3473814">MOVA enregistre</string>
+<string name="l10n_settings_screen_mova_looks_over_your_recent_33747339">MOVA examine votre fréquence cardiaque récente à la recherche d’activité élevée soutenue et peut ajouter les plages admissibles à Entraînements → Dernières 24 heures, où chacune reste enregistrable pendant 24 heures après sa fin. Rien n’apparaît en popup et rien n’est enregistré sans votre choix — sauf si vous laissez MOVA enregistrer lui-même les entraînements sûrs (ils portent le badge MOVA, et ce qui est incertain attend toujours dans l’étagère). Désactivé arrête la détection ; l’historique déjà enregistré reste.</string>
 </resources>
