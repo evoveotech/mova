@@ -2287,81 +2287,109 @@ final class IntelligenceEngine: ObservableObject {
             }
         }
 
-        // ── Apple-Watch recovery fold (M1 "Watch as a device") ──────────────────────────────────────
-        // A watch-only user has apple-health DAILY aggregates (SDNN HRV + resting HR) but no raw stream, so
-        // the raw-HR scoring loop above never touched their days and the import left `recovery: nil`. Fill
-        // that one gap from the daily aggregate vs the person's own baseline (the cross-lane `WatchRecovery`
-        // engine, which mirrors our Charge recovery shape). WHOOP/computed recovery MUST keep winning where
-        // both exist, so we skip any day a strap already OWNS: every day the raw-HR loop scored (in `out`,
-        // even a cold-start nil-recovery night , that day belongs to the strap, not the watch) plus every
-        // WHOOP-imported day (the export carries its own recovery). The result is written back onto the
-        // apple-health rows so the source-aware dashboard reads it, and the watch-only days are appended to
-        // `out` so the By-Day list shows them with their honest confidence.
-        let strapRecoveryDays = Set(out.map { $0.day }).union(importedWhoopDays)
-        let watchScored = Self.watchRecoveries(appleRows: appleRows, strapRecoveryDays: strapRecoveryDays)
-        // Persist the recovery onto each apple-health row that gained one (nil-recovery days are left as-is,
-        // never fabricated). Rebuild the row with the new recovery; every other field is unchanged.
-        var appleRecoveryRows: [DailyMetric] = []
-        let appleByDay = Dictionary(appleRows.map { ($0.day, $0) }, uniquingKeysWith: { a, _ in a })
-        for w in watchScored {
-            guard let recovery = w.recovery, let row = appleByDay[w.day] else { continue }
-            appleRecoveryRows.append(row.with(recovery: recovery, skinTempDevC: row.skinTempDevC,
-                                              skinTempC: row.skinTempC))
-            // Surface the watch-only day in the By-Day list with its watch provenance + confidence.
-            out.append(Computed(day: w.day, recovery: recovery, strain: row.strain,
-                                sleepMin: row.totalSleepMin, hrv: row.avgHrv, rhr: row.restingHr,
-                                source: .appleHealth, confidence: w.confidence))
+        // ── Source-only score fold for import-only days ───────────────────────────────────────────
+        // A user without an active strap still has measured daily aggregates from Apple Health,
+        // Health Connect, or a wearable export. Those rows live OUTSIDE the WHOOP imported/computed
+        // union the dashboard merges, so copy a day into the computed source when — and only when —
+        // at least one score can be derived honestly from that same source's inputs: Charge from its
+        // trailing HRV/RHR baseline, Rest from measured sleep, or Effort from its measured HR stream.
+        // A completely unscoreable row is not copied as a fake score; the Today evidence caption still
+        // shows its measurements. WHOOP-export rows carrying their own recovery keep winning untouched.
+        // Days the raw scan already read from an aggregate import source are NOT final merely because
+        // a scan row exists. That scan can stage a file-provided hypnogram, but it cannot see the source's
+        // aggregate HRV/sleep-efficiency inputs. Exclude those days from the claim set so the fold below
+        // can merge the missing same-source measurements and scores into the scan row instead of either
+        // dropping Charge or appending a duplicate day. Days owned by any other source stay claimed.
+        let scanOwnersByDay = resolvedScoreOwnerByDay
+        var importScoredDays = Set<String>()
+        for daily in dailies {
+            if let owner = scanOwnersByDay[daily.day], Self.isAggregateImportOwner(owner) { continue }
+            importScoredDays.insert(daily.day)
         }
-        if !appleRecoveryRows.isEmpty {
-            _ = try? await store.upsertDailyMetrics(appleRecoveryRows, deviceId: Repository.appleHealthSource)
-        }
-
-        // #277 migration: the loop now keys days by the LOCAL calendar day. A prior run (before this
-        // fix) wrote the SAME period under UTC-day keys, so without a cleanup an off-by-one UTC row and
-        // the new local row would coexist as duplicate days. We reconcile the COMPUTED ("-mova") daily
-        // rows across the recompute window [oldest enumerated local day, newest]: UPSERT the freshly
-        // local-keyed rows FIRST, then delete only the STALE rows the new run no longer produces.
-        //
-        // #521: the old order was delete-the-whole-window THEN re-upsert , a non-atomic gap where a
-        // concurrent refresh could read `repo.days.count` LOWER (post-delete) then HIGHER (post-upsert),
-        // which the Today inbox mistook for new history and announced as "New data added" on a loop. By
-        // upserting before deleting, the row count is MONOTONIC (it only grows or holds during a
-        // recompute), so recompute churn can never masquerade as growth. Scoped to the computed source
-        // only , imported "my-whoop" rows are never touched (a BLE-only WHOOP 4.0 user has no import
-        // fallback). Rows older than the window keep their old keys (cosmetic off-by-one, acceptable).
-        // yyyy-MM-dd sorts chronologically, so the string range IS a date range.
-        // ── Source-only Charge/Rest fold for wearable imports (Oura / Fitbit / Garmin / Health Connect) ──
-        // Same honesty gap the watch fold above closes (#823), extended to the other import-only sources: a
-        // user who ONLY imports an Oura/Fitbit/Garmin export (or Health Connect) has DAILY aggregates (HRV +
-        // resting HR) but no raw HR stream, so the raw-HR loop never scored their days and the import left
-        // recovery nil , Today/Recovery show a blank Charge. Score it from the daily aggregate vs the person's
-        // own baseline with the SAME `watchRecoveries` engine the apple fold uses (which reuses
-        // RecoveryScorer.recovery verbatim), then write the score under the COMPUTED ("-mova") source so it
-        // merges onto Today exactly like a live day. The imported daily row keeps its raw values untouched;
-        // the computed row carries the MOVA-derived Charge + the Rest composite. HONEST DATA: the engine
-        // returns nil + calibrating until the HRV baseline is usable, so an import-only day stays calibrating
-        // rather than faking a number. The strap and a real WHOOP/Apple import keep winning , we skip any day
-        // already scored this pass (`dailies`) or owned by a WHOOP/Apple import. The window matches the
-        // computed reconcile below, so the fold's rows survive the stale-row eviction.
-        var importScoredDays = Set(dailies.map { $0.day }).union(importedWhoopDays).union(appleHealthDays)
-        for source in Repository.wearableImportSources {
-            let rows = ((try? await store.dailyMetrics(deviceId: source, from: oldestDay, to: newestDay)) ?? [])
+        let healthConnectImportDays = Set(((try? await store.appleDaily(deviceId: Repository.healthConnectSource,
+                                                                        from: "0000-01-01", to: newestDay)) ?? []).map(\.day))
+        let importSourceIds = ([Repository.whoopSource, deviceId, Repository.appleHealthSource,
+                                Repository.healthConnectSource] + Repository.wearableImportSources)
+            .reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        for source in importSourceIds {
+            // Full trailing history, not just the display window: watchRecoveries' baseline is trailing.
+            let rows = ((try? await store.dailyMetrics(deviceId: source, from: "0000-01-01", to: newestDay)) ?? [])
                 .sorted { $0.day < $1.day }
             guard !rows.isEmpty else { continue }
-            let byDay = Dictionary(rows.map { ($0.day, $0) }, uniquingKeysWith: { a, _ in a })
-            for w in Self.watchRecoveries(appleRows: rows, strapRecoveryDays: importScoredDays) {
-                guard let recovery = w.recovery, let row = byDay[w.day] else { continue }
-                let scored = row.with(recovery: recovery, skinTempDevC: row.skinTempDevC,
+            let watchByDay = Dictionary(Self.watchRecoveries(appleRows: rows, strapRecoveryDays: importScoredDays)
+                                            .map { ($0.day, $0) }, uniquingKeysWith: { a, _ in a })
+            // Apple Health / Health Connect do not supply a vendor recovery; any recovery there is
+            // already MOVA-derived. Other wearable exports can carry a vendor score, and those rows win
+            // verbatim instead of being re-scored or copied.
+            if source != Repository.appleHealthSource && source != Repository.healthConnectSource {
+                importScoredDays.formUnion(rows.compactMap { $0.recovery == nil ? nil : $0.day })
+            }
+            for row in rows where row.day >= oldestDay && row.day <= newestDay {
+                // Health Connect's compatibility daily row may live under the WHOOP source while its
+                // measured HR stream lives under health-connect. Use the source that actually measured
+                // the stream; no steps/calories/workout summary is substituted when HR is too sparse.
+                let rawSource = (source == deviceId || source == Repository.whoopSource)
+                    && healthConnectImportDays.contains(row.day) ? Repository.healthConnectSource : source
+                // A day already owned by another source remains that source's day. A day owned by THIS
+                // same aggregate source is eligible for a merge: the scan contributes any richer
+                // hypnogram-derived fields it found, and this row contributes the aggregate inputs the
+                // scan cannot see. Never mix two different sources into one scored day.
+                if let scanOwner = scanOwnersByDay[row.day], scanOwner != rawSource { continue }
+                guard !importScoredDays.contains(row.day) else { continue }
+
+                let recovery = row.recovery ?? watchByDay[row.day]?.recovery
+                var scored = row.with(recovery: recovery, skinTempDevC: row.skinTempDevC,
                                       skinTempC: row.skinTempC)
-                dailies.append(scored)
-                importScoredDays.insert(w.day)
-                resolvedScoreOwnerByDay[w.day] = source
-                if let rest = AnalyticsEngine.Rest.composite(daily: scored) {
-                    restPoints.append(MetricPoint(day: w.day, key: "sleep_performance", value: rest))
+                let samples = await Self.importedHrSamples(store: store, source: rawSource, day: row.day, tzOffset: tzOffset)
+                let nightlyRhr: Double? = (nightlyRhrByDay[row.day] ?? nil) ?? row.restingHr.map(Double.init)
+                if let effort = Self.importedEffort(samples: samples, day: row.day, tzOffset: tzOffset,
+                                                    maxHR: maxHR, restingHR: nightlyRhr,
+                                                    sex: profile.sex, method: effortMethodGlobal) {
+                    scored = scored.with(strain: effort)
                 }
-                out.append(Computed(day: w.day, recovery: recovery, strain: scored.strain,
+
+                if let scanIndex = dailies.firstIndex(where: { $0.day == row.day }),
+                   scanOwnersByDay[row.day] == rawSource {
+                    // Same source, two complementary views of it: fill only cells the scan did not
+                    // measure. Existing scan values win because they come from the richer raw/provided
+                    // stream; aggregate values fill the gaps that made Charge/Rest impossible.
+                    let merged = dailies[scanIndex].fillingMissingMeasurements(from: scored)
+                    let mergedRest = AnalyticsEngine.Rest.composite(daily: merged)
+                    guard merged.recovery != nil || merged.strain != nil || mergedRest != nil else { continue }
+                    dailies[scanIndex] = merged
+                    importScoredDays.insert(row.day)
+                    resolvedScoreOwnerByDay[row.day] = rawSource
+                    restPoints.removeAll { $0.day == row.day && $0.key == "sleep_performance" }
+                    if let mergedRest {
+                        restPoints.append(MetricPoint(day: row.day, key: "sleep_performance", value: mergedRest))
+                    }
+                    if let outIndex = out.firstIndex(where: { $0.day == row.day }) {
+                        let prior = out[outIndex]
+                        let mergedConfidence = prior.recovery == nil && merged.recovery != nil
+                            ? (watchByDay[row.day]?.confidence ?? .calibrating)
+                            : prior.confidence
+                        out[outIndex] = Computed(day: row.day, recovery: merged.recovery, strain: merged.strain,
+                                                 sleepMin: merged.totalSleepMin, hrv: merged.avgHrv,
+                                                 rhr: merged.restingHr, source: prior.source,
+                                                 confidence: mergedConfidence, drivers: prior.drivers,
+                                                 skinTempRel: prior.skinTempRel)
+                    }
+                    continue
+                }
+
+                let rest = AnalyticsEngine.Rest.composite(daily: scored)
+                guard scored.recovery != nil || scored.strain != nil || rest != nil else { continue }
+                dailies.append(scored)
+                importScoredDays.insert(row.day)
+                resolvedScoreOwnerByDay[row.day] = rawSource
+                if let rest {
+                    restPoints.append(MetricPoint(day: row.day, key: "sleep_performance", value: rest))
+                }
+                let confidence = watchByDay[row.day]?.confidence ?? .calibrating
+                out.append(Computed(day: row.day, recovery: scored.recovery, strain: scored.strain,
                                     sleepMin: scored.totalSleepMin, hrv: scored.avgHrv, rhr: scored.restingHr,
-                                    source: .computed, confidence: w.confidence))
+                                    source: source == Repository.appleHealthSource ? .appleHealth : .computed,
+                                    confidence: confidence))
             }
         }
 
@@ -2956,6 +2984,15 @@ final class IntelligenceEngine: ObservableObject {
             + "hrRows=\(hrRows) provenance=\(provenance)"
     }
 
+    /// Whether a raw-scan owner is an aggregate import source scored by the source-local fold.
+    /// These owners may carry both raw/provided streams and daily aggregates; the two views are merged
+    /// only when they are the SAME source id. Direct straps and activity files are not in this set.
+    nonisolated static func isAggregateImportOwner(_ owner: String) -> Bool {
+        owner == Repository.appleHealthSource
+            || owner == Repository.healthConnectSource
+            || Repository.wearableImportSources.contains(owner)
+    }
+
     /// Resolve the SINGLE device that owns `day` (invariant I2), so the day is scored from exactly one
     /// source, never a mix. A locked override wins first; otherwise devices are probed in priority order
     /// (0 = active strap, 1 = other live straps, 2 = imports, 3 = activity files,
@@ -3208,6 +3245,63 @@ final class IntelligenceEngine: ObservableObject {
         let confidence: ScoreConfidence
     }
 
+    /// Day-local epoch bounds for a yyyy-MM-dd key in the user's fixed timezone offset. This
+    /// mirrors Android's `AnalyticsEngine.dayStartUtcSeconds` so cross-platform score windows
+    /// agree on every imported source.
+    nonisolated static func dayBounds(_ day: String, offsetSec: Int) -> (start: Int, end: Int)? {
+        let parts = day.split(separator: "-")
+        guard parts.count == 3, let y = Int(parts[0]), let m = Int(parts[1]), let d = Int(parts[2]) else { return nil }
+        var comps = DateComponents(year: y, month: m, day: d)
+        comps.timeZone = TimeZone(secondsFromGMT: offsetSec)
+        let cal = Calendar(identifier: .gregorian)
+        guard let start = cal.date(from: comps), let end = cal.date(byAdding: .day, value: 1, to: start) else { return nil }
+        return (Int(start.timeIntervalSince1970), Int(end.timeIntervalSince1970))
+    }
+
+    /// Score Effort from the measured heart-rate stream under one import source. This is the same
+    /// `StrainScorer` recipe used for a direct strap; sparse coverage stays nil and no calories,
+    /// step count or workout summary is substituted for missing heart rate.
+    nonisolated static func importedEffort(samples: [HRSample], day: String, tzOffset: Int,
+                                           maxHR: Double?, restingHR: Double?, sex: String,
+                                           method: StrainScorer.Method) -> Double? {
+        guard let bounds = dayBounds(day, offsetSec: tzOffset) else { return nil }
+        let own = samples.filter { $0.ts >= bounds.start && $0.ts < bounds.end }
+        return StrainScorer.strain(own, maxHR: maxHR, restingHR: restingHR ?? StrainScorer.defaultRestingHR,
+                                   method: method, sex: sex)
+    }
+
+    /// Read measured heart rate for exactly the selected day under a source-independent import id.
+    nonisolated static func importedHrSamples(store: WhoopStore, source: String, day: String,
+                                              tzOffset: Int) async -> [HRSample] {
+        guard let bounds = dayBounds(day, offsetSec: tzOffset),
+              (try? await store.hasHrInWindow(deviceId: source, from: bounds.start, to: bounds.end)) == true else { return [] }
+        return (try? await store.hrSamples(deviceId: source, from: bounds.start, to: bounds.end,
+                                           limit: 200_000)) ?? []
+    }
+
+    // Compute the source-local Charge before replacing the imported row. A narrow observer
+    // sync still needs older baseline inputs, but must not count the old and new day twice.
+    nonisolated static func persistWatchImport(_ incoming: [DailyMetric], store: WhoopStore,
+                                               source: String, strap: String) async throws {
+        guard let oldest = incoming.map(\.day).min(), let newest = incoming.map(\.day).max() else { return }
+        let history = try await store.dailyMetrics(deviceId: source, from: "0000-01-01", to: newest)
+        let imported = try await store.dailyMetrics(deviceId: strap, from: oldest, to: newest)
+        let computed = try await store.dailyMetrics(deviceId: strap + "-mova", from: oldest, to: newest)
+        let preferredDays = Set(imported.map(\.day)).union(computed.compactMap { $0.recovery == nil ? nil : $0.day })
+        let scored = scoredWatchImport(incoming: incoming, stored: history, preferredDays: preferredDays)
+        try await store.upsertDailyMetrics(scored, deviceId: source)
+    }
+
+    nonisolated static func scoredWatchImport(incoming: [DailyMetric], stored: [DailyMetric],
+                                              preferredDays: Set<String> = []) -> [DailyMetric] {
+        let days = Set(incoming.map(\.day))
+        let prior = stored.filter { !days.contains($0.day) }
+        let results = watchRecoveries(appleRows: prior + incoming, strapRecoveryDays: preferredDays, scoringDays: days)
+        let scores = Dictionary(results.map { ($0.day, $0) }, uniquingKeysWith: { _, last in last })
+        return incoming.map { $0.with(recovery: scores[$0.day]?.recovery,
+                                      skinTempDevC: $0.skinTempDevC, skinTempC: $0.skinTempC) }
+    }
+
     /// Compute Apple-Watch recovery (Charge) for the apple-health days that lack a strap recovery.
     ///
     /// The Apple Watch gives DAILY aggregates (an SDNN HRV reading + a resting HR), not a WHOOP-density raw
@@ -3222,10 +3316,10 @@ final class IntelligenceEngine: ObservableObject {
     /// lower-density watch one). Pure (no store) so it's unit-tested directly and is the SAME logic
     /// `analyzeRecent` ships. `appleRows` must be chronological (oldest first).
     nonisolated static func watchRecoveries(appleRows: [DailyMetric],
-                                strapRecoveryDays: Set<String> = []) -> [WatchScoredDay] {
+                                strapRecoveryDays: Set<String> = [], scoringDays: Set<String>? = nil) -> [WatchScoredDay] {
         let rows = appleRows.sorted { $0.day < $1.day }
         var out: [WatchScoredDay] = []
-        for (i, row) in rows.enumerated() where !strapRecoveryDays.contains(row.day) {
+        for (i, row) in rows.enumerated() where !strapRecoveryDays.contains(row.day) && scoringDays?.contains(row.day) != false {
             // Trailing baseline history = every earlier apple-health day with a usable value. Today is the
             // current row; the baseline is built from the days BEFORE it so it can't see its own value.
             let prior = rows[..<i]
@@ -3451,6 +3545,45 @@ extension DailyMetric {
                     steps: steps, activeKcalEst: activeKcalEst,
                     spo2Red: spo2Red, spo2Ir: spo2Ir, avgSdnn: avgSdnn, skinTempC: sa,
                     sleepHrOnly: sleepHrOnly)
+    }
+
+    /// Rebuild with a substituted Effort score, leaving every measured and recovered field untouched.
+    func with(strain value: Double?) -> DailyMetric {
+        DailyMetric(day: day, totalSleepMin: totalSleepMin, efficiency: efficiency, deepMin: deepMin,
+                    remMin: remMin, lightMin: lightMin, disturbances: disturbances, restingHr: restingHr,
+                    avgHrv: avgHrv, recovery: recovery, strain: value, exerciseCount: exerciseCount,
+                    spo2Pct: spo2Pct, skinTempDevC: skinTempDevC, respRateBpm: respRateBpm,
+                    steps: steps, activeKcalEst: activeKcalEst,
+                    spo2Red: spo2Red, spo2Ir: spo2Ir, avgSdnn: avgSdnn, skinTempC: skinTempC,
+                    sleepHrOnly: sleepHrOnly)
+    }
+
+    /// Fill only measurements this row does not already carry from another row of the SAME source.
+    /// Existing values win: the raw/provided stream is usually richer than the daily aggregate. This
+    /// never mixes sources — callers must establish same-source ownership before merging.
+    func fillingMissingMeasurements(from other: DailyMetric) -> DailyMetric {
+        DailyMetric(day: day,
+                    totalSleepMin: totalSleepMin ?? other.totalSleepMin,
+                    efficiency: efficiency ?? other.efficiency,
+                    deepMin: deepMin ?? other.deepMin,
+                    remMin: remMin ?? other.remMin,
+                    lightMin: lightMin ?? other.lightMin,
+                    disturbances: disturbances ?? other.disturbances,
+                    restingHr: restingHr ?? other.restingHr,
+                    avgHrv: avgHrv ?? other.avgHrv,
+                    recovery: recovery ?? other.recovery,
+                    strain: strain ?? other.strain,
+                    exerciseCount: exerciseCount ?? other.exerciseCount,
+                    spo2Pct: spo2Pct ?? other.spo2Pct,
+                    skinTempDevC: skinTempDevC ?? other.skinTempDevC,
+                    respRateBpm: respRateBpm ?? other.respRateBpm,
+                    steps: steps ?? other.steps,
+                    activeKcalEst: activeKcalEst ?? other.activeKcalEst,
+                    spo2Red: spo2Red ?? other.spo2Red,
+                    spo2Ir: spo2Ir ?? other.spo2Ir,
+                    avgSdnn: avgSdnn ?? other.avgSdnn,
+                    skinTempC: skinTempC ?? other.skinTempC,
+                    sleepHrOnly: sleepHrOnly ?? other.sleepHrOnly)
     }
 
     /// Rebuild with substituted sleep-derived fields (a user-corrected wake window), leaving every

@@ -2875,4 +2875,14 @@
 <string name="l10n_settings_screen_review_e29a79fe">ตรวจสอบ</string>
 <string name="l10n_settings_screen_mova_saves_e3473814">MOVA บันทึก</string>
 <string name="l10n_settings_screen_mova_looks_over_your_recent_33747339">MOVA จะตรวจอัตราการเต้นหัวใจล่าสุดของคุณเพื่อหากิจกรรมที่สูงขึ้นอย่างต่อเนื่อง และสามารถเพิ่มช่วงที่เข้าเกณฑ์ไปที่ การออกกำลังกาย → 24 ชั่วโมงที่ผ่านมา ซึ่งแต่ละรายการสามารถบันทึกได้ภายใน 24 ชั่วโมงหลังสิ้นสุด ไม่มีอะไรเด้งขึ้นมาและไม่มีอะไรถูกบันทึกจนกว่าคุณจะเลือก — เว้นแต่คุณจะให้ MOVA บันทึกเซสชันที่มั่นใจด้วยตัวเอง (รายการเหล่านั้นจะมีตรา MOVA และรายการที่ไม่แน่ใจยังรออยู่บนชั้น) ปิดจะหยุดการตรวจจับ แต่การออกกำลังกายที่บันทึกไว้แล้วยังคงอยู่</string>
+    <string name="score_input_hrv">HRV %1$.0f มิลลิวินาที · ต้องมีค่าพื้นฐาน</string>
+    <string name="score_input_rhr">ชีพจรขณะพัก %1$d ครั้ง/นาที · ต้องมี HRV</string>
+    <string name="score_input_missing_hrv">ต้องมีข้อมูล HRV</string>
+    <string name="score_input_steps">%1$d ก้าว · ต้องมีข้อมูลชีพจร</string>
+    <string name="score_input_energy">พลังงานกิจกรรม %1$.0f kcal · ต้องมีชีพจร</string>
+    <string name="score_input_missing_hr">ต้องมีข้อมูลชีพจรมากขึ้น</string>
+    <string name="score_input_average_hr">เฉลี่ย %1$d ครั้ง/นาที · ต้องมีข้อมูลเพิ่ม</string>
+    <string name="score_input_sleep_efficiency">หลับ %1$.0f นาที · ขาดข้อมูลประสิทธิภาพการนอน</string>
+    <string name="score_input_sleep">หลับ %1$.0f นาที · ยังไม่มีคะแนน</string>
+    <string name="score_input_missing_sleep">ต้องมีข้อมูลการนอน</string>
 </resources>

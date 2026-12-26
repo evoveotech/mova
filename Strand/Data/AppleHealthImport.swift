@@ -25,9 +25,10 @@ enum AppleHealthImport {
 
     /// The Apple Health mapping revision, stamped into the import-diagnostics parser line. Bump when this
     /// importer's aggregate->store mapping changes. v3: raw `HeartRate` samples
-    /// are now streamed into `hrSample` under this source (day Effort for
-    /// strap-less days), in addition to the aggregates below.
-    static let importerVersion = 3
+    /// are streamed into `hrSample` under this source (day Effort for strap-less
+    /// days). v4: measured asleep/in-bed (or awake) minutes now derive sleep
+    /// efficiency instead of leaving it nil, so Rest can score measured nights.
+    static let importerVersion = 4
 
     @discardableResult
     static func importExport(url: URL, into store: WhoopStore, deviceId: String,
@@ -79,7 +80,9 @@ enum AppleHealthImport {
         // Recovery-relevant subset into dailyMetric (recovery/strain are nil — Apple doesn't compute them).
         let dm = daily.map { d in
             DailyMetric(day: d.day,
-                        totalSleepMin: d.asleepMin, efficiency: nil,
+                        totalSleepMin: d.asleepMin,
+                        efficiency: WearableImporter.measuredSleepEfficiency(
+                            asleepMin: d.asleepMin, inBedMin: d.inBedMin, awakeMin: d.awakeMin),
                         deepMin: d.deepMin, remMin: d.remMin, lightMin: d.coreMin,
                         disturbances: nil,
                         restingHr: d.restingHr.map { Int($0.rounded()) },

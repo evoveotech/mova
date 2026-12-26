@@ -3131,4 +3131,14 @@
 <string name="l10n_settings_screen_review_e29a79fe">Проверка</string>
 <string name="l10n_settings_screen_mova_saves_e3473814">MOVA сохраняет</string>
 <string name="l10n_settings_screen_mova_looks_over_your_recent_33747339">MOVA просматривает ваш недавний пульс на предмет устойчиво повышенной активности и может добавить подходящие отрезки в Тренировки → Последние 24 часа, где каждый можно сохранить в течение 24 часов после окончания. Ничего не всплывает и ничего не сохраняется, пока вы не выберете — если только вы не разрешите MOVA самой сохранять уверенные тренировки (они несут значок MOVA, а сомнительные всё равно ждут на полке). Выкл. останавливает обнаружение; уже сохранённые тренировки остаются.</string>
+    <string name="score_input_hrv">ВСР %1$.0f мс · нужна базовая линия</string>
+    <string name="score_input_rhr">Пульс покоя %1$d уд/мин · нужна ВСР</string>
+    <string name="score_input_missing_hrv">Нужны измерения ВСР</string>
+    <string name="score_input_steps">Шаги: %1$d · нужен пульс</string>
+    <string name="score_input_energy">Активные ккал: %1$.0f · нужен пульс</string>
+    <string name="score_input_missing_hr">Нужно больше измерений пульса</string>
+    <string name="score_input_average_hr">В среднем %1$d уд/мин · мало измерений</string>
+    <string name="score_input_sleep_efficiency">Сон: %1$.0f мин · нет данных об эффективности</string>
+    <string name="score_input_sleep">Сон: %1$.0f мин · без оценки</string>
+    <string name="score_input_missing_sleep">Нужны данные о сне</string>
 </resources>

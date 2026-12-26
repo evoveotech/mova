@@ -5,6 +5,40 @@ import WhoopStore
 import WhoopProtocol
 import Foundation
 
+// These captions describe measurements, never substitute them for a score.
+struct TodayScoreEvidence {
+    let day: DailyMetric?
+    let activity: AppleDaily?
+    var imports: [DailyMetric] = []
+
+    var charge: String {
+        if let hrv = day?.avgHrv ?? imports.lazy.compactMap(\.avgHrv).first, hrv.isFinite {
+            return String(localized: "\(hrv.formatted(.number.precision(.fractionLength(0)))) ms HRV · needs a baseline")
+        }
+        if let rhr = day?.restingHr ?? imports.lazy.compactMap(\.restingHr).first { return String(localized: "\(rhr) bpm resting · needs HRV") }
+        return String(localized: "Needs HRV readings")
+    }
+
+    var effort: String {
+        if let steps = day?.steps ?? activity?.steps ?? imports.lazy.compactMap(\.steps).first { return String(localized: "\(steps) steps · needs heart rate") }
+        if let kcal = activity?.activeKcal, kcal.isFinite {
+            return String(localized: "\(kcal.formatted(.number.precision(.fractionLength(0)))) active kcal · needs heart rate")
+        }
+        if let bpm = activity?.avgHr { return String(localized: "\(bpm) bpm average · needs heart-rate coverage") }
+        return String(localized: "Needs heart-rate coverage")
+    }
+
+    var rest: String {
+        let night = (day?.totalSleepMin ?? 0) > 0 ? day : imports.first { ($0.totalSleepMin ?? 0) > 0 }
+        if let minutes = night?.totalSleepMin, minutes.isFinite, minutes > 0 {
+            let value = minutes.formatted(.number.precision(.fractionLength(0)))
+            return night?.efficiency == nil ? String(localized: "\(value) min asleep · needs sleep efficiency")
+                : String(localized: "\(value) min asleep · not scored")
+        }
+        return String(localized: "Needs sleep data")
+    }
+}
+
 // MARK: - Control Center (the home dashboard), HomeDensity rewrite
 //
 // The owner's complaint was "cards then random space". This rebuild is a tight,
@@ -326,6 +360,7 @@ struct TodayView: View {
     }
     @State private var workoutDetail: WorkoutDetailTarget?
     @State private var appleDays: [AppleDaily] = []
+    @State private var scoreImports: [DailyMetric] = []
     // Design Reset / #582, the pinned "Your cards" values (Stress / Fitness age / Vitality), surfaced
     // on Today so the buried Explore features sit on the home screen. Loaded in loadAll; nil hides the row.
     @State private var stressToday: Double?
@@ -2279,7 +2314,7 @@ struct TodayView: View {
                 Text("No Charge breakdown yet")
                     .font(StrandFont.headline)
                     .foregroundStyle(StrandPalette.textPrimary)
-                Text(Self.needsStrapCaption)
+                Text(scoreEvidence.charge)
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -3232,16 +3267,18 @@ struct TodayView: View {
             // `HeroRingDetailRouteTests` pins against `MetricCatalog`; `TabRoute.metric` falls back to the
             // Health screen on an unknown key rather than failing, which is why they are pinned.
             heroRingColumn(section: .charge, domain: .charge, provenanceKey: "recovery",
-                           onOpenBreakdown: { showChargeBreakdown = true }) {
+                           onOpenBreakdown: { showChargeBreakdown = true },
+                           caption: score == nil && lastScoredCharge == nil ? scoreEvidence.charge : nil, captionWidth: ring) {
                 chargeRing(score: score, d: d, diameter: ring)
             }
             heroRingColumn(section: .effort, domain: .effort,
-                           detailRoute: .metric(HeroRingMetric.effort)) { effortRing(d: d, diameter: ring) }
+                           detailRoute: .metric(HeroRingMetric.effort),
+                           caption: effortStrain(d) == nil ? scoreEvidence.effort : nil, captionWidth: ring) { effortRing(d: d, diameter: ring) }
             // `provenanceKey` spells the same string the route does and stays a literal on purpose: it
             // asks which SOURCE won this day, not which catalog entry to open. See `HeroRingMetric`.
             heroRingColumn(section: .rest, domain: .rest, provenanceKey: "sleep_performance",
                            detailRoute: .metric(HeroRingMetric.rest),
-                           caption: restIsPendingSync ? "Pending sync" : nil,
+                           caption: restIsPendingSync ? String(localized: "Pending sync") : restScore == nil ? scoreEvidence.rest : nil,
                            captionWidth: ring) { restRing(diameter: ring) }
         }
         .frame(maxWidth: .infinity, alignment: .center)
@@ -3479,7 +3516,7 @@ struct TodayView: View {
         if let s = restScore {
             GlowRing(fraction: s / 100, value: s, format: { "\(Int($0.rounded()))" },
                      color: StrandPalette.restColor, diameter: diameter, lineWidth: diameter * 0.10)
-        } else if displayDay?.recovery != nil {
+        } else if displayDay?.recovery != nil && displayDay?.totalSleepMin == nil {
             // #898: an aggregate-import user (a daily HRV/RHR import, no in-bed session) gets a Charge from
             // WatchRecovery but NO sleep_performance, so Rest read a bare "No data" next to a lit Charge ,
             // reading as broken. When a Charge IS present for the day but Rest is absent, say WHY honestly
@@ -3953,6 +3990,11 @@ struct TodayView: View {
         return ("—", unit)
     }
 
+    private var scoreEvidence: TodayScoreEvidence {
+        TodayScoreEvidence(day: displayDay, activity: appleDays.last { $0.day == selectedDayKey },
+                           imports: scoreImports.filter { $0.day == selectedDayKey })
+    }
+
     /// One Key-Metric tile, keyed so the grid can be filtered + reordered per the saved layout (#251).
     /// Each case is byte-for-byte the tile that used to be hard-coded in the grid, the refactor only
     /// changes WHICH tiles render and in WHAT order, never how an individual tile looks.
@@ -3978,7 +4020,7 @@ struct TodayView: View {
                 caption: d?.recovery.map { StrandPalette.recoveryState($0).capitalized }
                     ?? recoveryCalibration.map { _ in String(localized: "Calibrating") }
                     ?? carried.map { $0.caption }
-                    ?? Self.needsStrapCaption,
+                    ?? scoreEvidence.charge,
                 accent: d?.recovery.map { StrandPalette.recoveryColor($0) }
                     ?? carried.map { StrandPalette.recoveryColor($0.value) } ?? StrandPalette.textPrimary,
                 sparkline: sparks["recovery"],
@@ -3994,7 +4036,7 @@ struct TodayView: View {
                 label: "Effort",
                 value: effort.map { UnitFormatter.effortDisplay($0, scale: effortScale) } ?? "—",
                 caption: effort != nil ? String(localized: "of \(UnitFormatter.effortScaleMax(effortScale))")
-                                       : (buildingHint(.effort) ?? String(localized: "of \(UnitFormatter.effortScaleMax(effortScale))")),
+                                       : scoreEvidence.effort,
                 accent: effort.map { StrandPalette.effortTint(fraction: $0 / StrainScorer.maxStrain) } ?? StrandPalette.textPrimary,
                 sparkline: sparks["strain"],
                 sparkColor: StrandPalette.strain066,
@@ -4018,7 +4060,7 @@ struct TodayView: View {
                 caption: restIsPendingSync
                     ? String(localized: "Pending sync · strap history still offloading")
                     : (restScore != nil ? restCaption(d)
-                        : (buildingHint(.rest) ?? restCaption(d) ?? Self.needsStrapCaption)),
+                        : scoreEvidence.rest),
                 accent: restScore.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textPrimary,
                 // The Rest composite (0–100) trend, not raw sleep minutes, tracks the score above (#614).
                 sparkline: sparks["sleep_performance"],
@@ -4893,6 +4935,7 @@ struct TodayView: View {
     /// user's transient gesture state): it is re-clamped against the restored axis exactly like a genuine
     /// load, which on the fresh-mount hit path is the nil → nil no-op (a re-mount resets `@State`).
     private func restoreDayScoped(_ c: TodayDayScopedCache) {
+        scoreImports = c.scoreImports
         sparks["sleep_performance"] = c.restSpark
         restScore = c.restScore
         provenanceByMetric = c.provenanceByMetric
@@ -5147,7 +5190,9 @@ struct TodayView: View {
         // skipping here costs nothing but a cache miss. The snapshot is built from the LOCALS captured at
         // each computation point, never from `@State` at tail time: a cancelled sibling pass's interleaved
         // `@State` writes (its awaits still complete) can therefore never leak into this pass's bank.
+        let imports = await repo.importedScoreEvidence(day: loadDayKey)
         guard loadDayKey == selectedDayKey, !Task.isCancelled else { return }
+        scoreImports = imports
         repo.todayDayScopedCache = TodayDayScopedCache(
             restSpark: restSparkLocal,
             restScore: restScoreLocal,
@@ -5158,7 +5203,7 @@ struct TodayView: View {
             liveTodayStrain: liveStrainLocal,
             hrAxis: newAxis,
             sleepToday: sleepTodayLocal,
-            bankedAt: Date())
+            bankedAt: Date(), scoreImports: imports)
         repo.todayDayScopedLoadedSeq = loadSeq
         repo.todayDayScopedLoadedDayKey = loadDayKey
     }
@@ -5529,6 +5574,7 @@ struct TodayDayScopedCache {
     /// When the snapshot was banked. TODAY hits are age-gated on this (`todayCacheMaxAge`): live banking
     /// does not bump `refreshSeq`, so an unbounded today snapshot would drift behind the 1Hz stream.
     let bankedAt: Date
+    var scoreImports: [DailyMetric] = []
 }
 
 // MARK: - Live-observing leaf subviews (scroll-stutter isolation)

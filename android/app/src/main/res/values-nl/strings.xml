@@ -2896,4 +2896,14 @@
 <string name="l10n_settings_screen_review_e29a79fe">Beoordelen</string>
 <string name="l10n_settings_screen_mova_saves_e3473814">MOVA slaat op</string>
 <string name="l10n_settings_screen_mova_looks_over_your_recent_33747339">MOVA bekijkt je recente hartslag op aanhoudend verhoogde activiteit en kan geschikte blokken in Workouts → Afgelopen 24 uur plaatsen, waar elk blok tot 24 uur na het einde opslaanbaar blijft. Niets verschijnt vanzelf en niets wordt opgeslagen totdat jij het kiest — tenzij je MOVA duidelijke workouts zelf laat opslaan (die dragen de MOVA-badge; al het twijfelachtige blijft op de plank wachten). Uit stopt de detectie; workouts in je geschiedenis blijven.</string>
+    <string name="score_input_hrv">%1$.0f ms HRV · basislijn nodig</string>
+    <string name="score_input_rhr">%1$d bpm in rust · HRV nodig</string>
+    <string name="score_input_missing_hrv">HRV-metingen nodig</string>
+    <string name="score_input_steps">%1$d stappen · hartslag nodig</string>
+    <string name="score_input_energy">%1$.0f actieve kcal · hartslag nodig</string>
+    <string name="score_input_missing_hr">Meer hartslagmetingen nodig</string>
+    <string name="score_input_average_hr">Gem. %1$d bpm · meer metingen nodig</string>
+    <string name="score_input_sleep_efficiency">%1$.0f min slaap · slaapefficiëntie ontbreekt</string>
+    <string name="score_input_sleep">%1$.0f min slaap · geen score</string>
+    <string name="score_input_missing_sleep">Slaapgegevens nodig</string>
 </resources>

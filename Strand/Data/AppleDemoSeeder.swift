@@ -1,6 +1,7 @@
 #if DEBUG
 import Foundation
 import WhoopStore
+import WhoopProtocol
 
 // MARK: - DEBUG-only demo seed (Apple parity with Android's DemoSeeder)
 // Seeds a comprehensive, self-contained synthetic dataset so a DEBUG build can walk every screen —
@@ -27,16 +28,23 @@ enum AppleDemoSeeder {
     ]
     private static let DISTANCE_SPORTS: Set<String> = ["Running", "Cycling", "Walking", "Swimming", "Rowing"]
 
-    /// True when the process was launched asking for the demo seed (Xcode scheme arg or `simctl
-    /// launch … --demo-seed`).
-    static var requested: Bool { CommandLine.arguments.contains("--demo-seed") }
+    /// True when the process was launched asking for either demo seed (Xcode scheme arg or `simctl
+    /// launch … --demo-seed` / `--demo-import-only`).
+    static var requested: Bool {
+        CommandLine.arguments.contains("--demo-seed") || CommandLine.arguments.contains("--demo-import-only")
+    }
+
+    /// DEBUG/demo-only variant: seed Apple-Health-shaped INPUT rows without WHOOP's own scores, so
+    /// the simulator exercises MOVA's no-strap scoring path instead of merely displaying seeded scores.
+    static var importOnlyRequested: Bool { CommandLine.arguments.contains("--demo-import-only") }
 
     /// Seed only if requested AND the store is empty. Safe to call on every launch.
     static func seedIfRequested(into store: WhoopStore) async {
         guard requested else { return }
         seedDemoDeviceIfNeeded(into: store)
         let existing = (try? await store.dailyMetrics(deviceId: whoop, from: "0000-00-00", to: "9999-99-99")) ?? []
-        guard existing.isEmpty else { return }
+        let existingApple = (try? await store.dailyMetrics(deviceId: apple, from: "0000-00-00", to: "9999-99-99")) ?? []
+        guard existing.isEmpty && existingApple.isEmpty else { return }
         do { try await seed(into: store) }
         catch { NSLog("AppleDemoSeeder: seed failed — \(error)") }
     }
@@ -47,6 +55,7 @@ enum AppleDemoSeeder {
     /// `.paired` (not `.active`) keeps the WHOOP active, so the SourceCoordinator stays dormant and the
     /// existing WHOOP path is untouched. No-op once a second device already exists.
     private static func seedDemoDeviceIfNeeded(into store: WhoopStore) {
+        guard !importOnlyRequested else { return }
         let registry = DeviceRegistryStore(dbQueue: store.registryWriter)
         guard let devices = try? registry.all() else { return }
         guard devices.allSatisfy({ $0.id == whoop }) else { return }  // only the seeded WHOOP present
@@ -59,12 +68,26 @@ enum AppleDemoSeeder {
     }
 
     private static func seed(into store: WhoopStore) async throws {
+        let importOnly = importOnlyRequested
         var rng = SplitMix64(seed: 0xC0FFEE)
         let cal = Calendar.current
         let zone = TimeZone.current
         let startDay = cal.date(byAdding: .day, value: -(DAYS - 1), to: cal.startOfDay(for: Date()))!
 
-        try? await store.upsertDevice(id: whoop, mac: nil, name: "WHOOP (demo)")
+        try? await store.upsertDevice(id: importOnly ? apple : whoop, mac: nil,
+                                      name: importOnly ? "Apple Watch (demo)" : "WHOOP (demo)")
+        if importOnly {
+            // The real Apple-Health lane is registered before its raw stream can own a day; mirror
+            // that load-bearing shape here. Kept paired rather than active so the demo does not fake a
+            // live Bluetooth link.
+            let registry = DeviceRegistryStore(dbQueue: store.registryWriter)
+            if (try? registry.all().contains(where: { $0.id == apple })) != true {
+                let now = Int(Date().timeIntervalSince1970)
+                try? registry.add(PairedDevice(id: apple, brand: "Apple", model: "Apple Watch",
+                                               sourceKind: .fileImport, capabilities: [.hr, .hrv, .sleep, .steps],
+                                               status: .paired, addedAt: now, lastSeenAt: now))
+            }
+        }
 
         var daily: [DailyMetric] = []
         var sleeps: [CachedSleepSession] = []
@@ -72,6 +95,7 @@ enum AppleDemoSeeder {
         var appleRows: [AppleDaily] = []
         var workouts: [WorkoutRow] = []
         var journal: [JournalEntry] = []
+        var hrSamples: [HRSample] = []
 
         var weight = 79.5
         var fitness = 0.0  // slow upward drift: HRV rises, resting-HR falls, VO2max climbs
@@ -124,7 +148,8 @@ enum AppleDemoSeeder {
                 day: day, totalSleepMin: round1(totalSleep), efficiency: round1(efficiency) / 100,
                 deepMin: round1(deep), remMin: round1(rem), lightMin: round1(light),
                 disturbances: disturbances, restingHr: rhr, avgHrv: round1(hrv),
-                recovery: round1(recovery), strain: round1(strain), exerciseCount: nWorkouts,
+                recovery: importOnly ? nil : round1(recovery), strain: importOnly ? nil : round1(strain),
+                exerciseCount: nWorkouts,
                 spo2Pct: round1(spo2), skinTempDevC: round2(skinTempDev), respRateBpm: round1(resp)))
 
             // --- sleep session: previous night ~23:10 → wake, with a REAL stage timeline so the
@@ -147,13 +172,15 @@ enum AppleDemoSeeder {
             // Export-verbatim sleep figures (same metricSeries keys the importers write), so the demo
             // Sleep tiles exercise the prefer-imported path.
             let demoNeedMin = (totalSleep + gauss(&rng, 25.0, 20.0)).clamped(420.0, 560.0)
-            series.append(MetricPoint(day: day, key: "sleep_performance",
-                value: round1(min(totalSleep / demoNeedMin * 100.0, 100.0))))
-            series.append(MetricPoint(day: day, key: "sleep_consistency",
-                value: round1(gauss(&rng, 80.0, 8.0).clamped(40.0, 100.0))))
-            series.append(MetricPoint(day: day, key: "sleep_need_min", value: round1(demoNeedMin)))
-            series.append(MetricPoint(day: day, key: "sleep_debt_min",
-                value: round1((demoNeedMin - totalSleep).atLeast(0.0))))
+            if !importOnly {
+                series.append(MetricPoint(day: day, key: "sleep_performance",
+                    value: round1(min(totalSleep / demoNeedMin * 100.0, 100.0))))
+                series.append(MetricPoint(day: day, key: "sleep_consistency",
+                    value: round1(gauss(&rng, 80.0, 8.0).clamped(40.0, 100.0))))
+                series.append(MetricPoint(day: day, key: "sleep_need_min", value: round1(demoNeedMin)))
+                series.append(MetricPoint(day: day, key: "sleep_debt_min",
+                    value: round1((demoNeedMin - totalSleep).atLeast(0.0))))
+            }
 
             // --- Apple Health daily aggregate ---
             let steps = Int(gauss(&rng, 8500.0, 2600.0).clamped(1200.0, 19000.0))
@@ -165,6 +192,19 @@ enum AppleDemoSeeder {
                 avgHr: Int(gauss(&rng, 72.0, 5.0)), maxHr: Int(gauss(&rng, 150.0, 12.0)),
                 walkingHr: Int(gauss(&rng, 108.0, 6.0)), weightKg: round2(weight)))
 
+            if importOnly {
+                // A sparse-but-sustained measured stream: one reading per minute through a 90-minute
+                // training/commute block. This crosses StrainScorer's honest sparse gate without
+                // pretending Apple Health supplied second-by-second strap data.
+                let dayStart = cal.startOfDay(for: date)
+                let blockStart = Int(dayStart.timeIntervalSince1970) + 17 * 3600
+                for minute in 0..<90 {
+                    let base = trains ? 134.0 : 104.0
+                    let bpm = Int((base + gauss(&rng, 0.0, 7.0)).clamped(82.0, 164.0))
+                    hrSamples.append(HRSample(ts: blockStart + minute * 60, bpm: bpm))
+                }
+            }
+
             // --- workouts on training days ---
             for k in 0..<nWorkouts {
                 let sport = SPORTS[rng.nextInt(0, SPORTS.count)]
@@ -173,7 +213,7 @@ enum AppleDemoSeeder {
                 let dayStart = cal.startOfDay(for: date)
                 let start = Int(dayStart.timeIntervalSince1970) + hour * 3600 + rng.nextInt(0, 50) * 60 + k * 3600
                 let avg = Int(gauss(&rng, 138.0, 12.0))
-                let src = rng.nextDouble() < 0.7 ? whoop : apple
+                let src = importOnly ? apple : (rng.nextDouble() < 0.7 ? whoop : apple)
                 let zonesJSON: String? = src == whoop ? {
                     let z = [gauss(&rng, 15.0, 5.0), gauss(&rng, 30.0, 8.0), gauss(&rng, 28.0, 8.0),
                              gauss(&rng, 15.0, 6.0), gauss(&rng, 6.0, 3.0)].map { $0.clamped(0.0, 100.0) }
@@ -222,13 +262,16 @@ enum AppleDemoSeeder {
             bodyAgeDemo -= 0.6
         }
 
-        _ = try await store.upsertDailyMetrics(daily, deviceId: whoop)
-        _ = try await store.upsertSleepSessions(sleeps, deviceId: whoop)
-        _ = try await store.upsertMetricSeries(series, deviceId: whoop)
+        let scoreInputSource = importOnly ? apple : whoop
+        _ = try await store.upsertDailyMetrics(daily, deviceId: scoreInputSource)
+        _ = try await store.upsertSleepSessions(sleeps, deviceId: scoreInputSource)
+        _ = try await store.upsertMetricSeries(series, deviceId: scoreInputSource)
         _ = try await store.upsertAppleDaily(appleRows, deviceId: apple)
-        if !workouts.isEmpty { _ = try await store.upsertWorkouts(workouts, deviceId: whoop) }
-        if !journal.isEmpty { _ = try await store.upsertJournal(journal, deviceId: whoop) }
-        NSLog("AppleDemoSeeder: seeded \(daily.count) days, \(workouts.count) workouts.")
+        if !hrSamples.isEmpty { _ = try store.insertHrSamples(hrSamples, deviceId: apple) }
+        if !workouts.isEmpty { _ = try await store.upsertWorkouts(workouts, deviceId: scoreInputSource) }
+        if !journal.isEmpty { _ = try await store.upsertJournal(journal, deviceId: scoreInputSource) }
+        NSLog("AppleDemoSeeder: seeded \(daily.count) days, \(workouts.count) workouts" +
+              "\(importOnly ? " in import-only mode" : "").")
     }
 
     // MARK: - helpers

@@ -85,4 +85,79 @@ final class IntelligenceImportedEffortTests: XCTestCase {
         XCTAssertEqual(owner, "my-whoop",
                        "samples under an unregistered id are unreachable — registration is load-bearing")
     }
+    /// End-to-end ownership regression for the user-visible bug: once imported HR is dense enough for the
+    /// raw scan to own the day, that scan row must not block the same source's aggregate HRV/sleep inputs.
+    /// The fold merges them into the ONE computed day, so Charge/Rest appear instead of the scan claiming
+    /// the day with nil recovery. No second source contributes anything.
+    @MainActor
+    func testSameSourceScanAndAggregateMergeIntoOneScoredDay() async throws {
+        let store = try await WhoopStore.inMemory()
+        let registry = DeviceRegistryStore(dbQueue: store.registryWriter)
+        try registry.add(PairedDevice(id: "my-whoop", brand: "WHOOP", model: "WHOOP 4.0",
+                                      sourceKind: .liveBLE, capabilities: [.hr],
+                                      status: .active, addedAt: 0, lastSeenAt: 0))
+        try registry.add(appleDevice())
+
+        let cal = Calendar.current
+        let todayStart = cal.startOfDay(for: Date())
+        let fmt = DateFormatter()
+        fmt.locale = Locale(identifier: "en_US_POSIX")
+        fmt.timeZone = cal.timeZone
+        fmt.dateFormat = "yyyy-MM-dd"
+        var rows: [DailyMetric] = []
+        for age in 1...10 {
+            let date = cal.date(byAdding: .day, value: -age, to: todayStart)!
+            rows.append(DailyMetric(day: fmt.string(from: date), totalSleepMin: 420, efficiency: 0.85,
+                                    deepMin: 80, remMin: 90, lightMin: 250, disturbances: nil,
+                                    restingHr: 52, avgHrv: 50, recovery: nil, strain: nil,
+                                    exerciseCount: nil))
+        }
+        try await store.upsertDailyMetrics(rows, deviceId: "apple-health")
+
+        // Five continuous daytime hours inside yesterday. This is enough for the scan's >=200-sample
+        // gate and makes apple-health the day owner; the aggregate rows above still carry the HRV/sleep
+        // inputs the raw HR stream cannot carry.
+        let yesterdayStart = Int(cal.date(byAdding: .day, value: -1, to: todayStart)!.timeIntervalSince1970)
+        let hr = (0..<300).map { HRSample(ts: yesterdayStart + 10 * 3_600 + $0 * 60, bpm: 78) }
+        _ = try store.insertHrSamples(hr, deviceId: "apple-health")
+        let yesterday = fmt.string(from: Date(timeIntervalSince1970: TimeInterval(yesterdayStart)))
+
+        // A source-provided hypnogram for the night ending yesterday morning: 420 asleep minutes in a
+        // 480-minute span. The scan uses this richer same-source view; the aggregate merge must add the
+        // HRV/RHR/Charge inputs it cannot see rather than duplicating or replacing the day.
+        let sleepEnd = yesterdayStart + 7 * 3_600
+        let sleepStart = sleepEnd - 8 * 3_600
+        var cursor = sleepStart
+        var segments: [String] = []
+        for (stage, minutes) in [("light", 250), ("deep", 80), ("rem", 90), ("wake", 60)] {
+            let end = cursor + minutes * 60
+            segments.append("{\"start\":\(cursor),\"end\":\(end),\"stage\":\"\(stage)\"}")
+            cursor = end
+        }
+        try await store.upsertSleepSessions([
+            CachedSleepSession(startTs: sleepStart, endTs: sleepEnd, efficiency: 0.85,
+                               restingHr: nil, avgHrv: nil,
+                               stagesJSON: "[" + segments.joined(separator: ",") + "]"),
+        ], deviceId: "apple-health")
+
+        let repo = Repository(deviceId: "my-whoop")
+        repo.setStoreForTesting(store)
+        let engine = IntelligenceEngine(repo: repo, profile: ProfileStore(), deviceId: "my-whoop")
+        await engine.analyzeRecent(maxDays: 3, force: true)
+
+        let computed = try await store.dailyMetrics(deviceId: "my-whoop-mova", from: yesterday, to: yesterday)
+        XCTAssertEqual(computed.count, 1, "scan and aggregate views must merge, not duplicate the day")
+        let scored = try XCTUnwrap(computed.first)
+        XCTAssertNotNil(scored.recovery, "same-source aggregate HRV must fill the scan day's missing Charge")
+        XCTAssertEqual(scored.totalSleepMin, 420)
+        XCTAssertNotNil(scored.efficiency)
+        XCTAssertEqual(scored.restingHr, 52, "the missing aggregate RHR fills the scan row")
+        XCTAssertEqual(scored.avgHrv, 50, "the missing aggregate HRV fills the scan row")
+        XCTAssertEqual(engine.results.first { $0.day == yesterday }?.confidence, .building,
+                       "a MOVA-derived watch Charge must keep its thin-baseline confidence, not vendor-solid")
+        let rest = try await store.metricSeries(deviceId: "my-whoop-mova", key: "sleep_performance",
+                                                from: yesterday, to: yesterday)
+        XCTAssertFalse(rest.isEmpty, "merged measured sleep must produce a Rest series row")
+    }
+
 }

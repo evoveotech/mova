@@ -130,6 +130,23 @@ class AppleHealthImporterToleranceTest {
     }
 
     @Test
+    fun appleSleepEfficiencyUsesMeasuredInBedTime() {
+        val xml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <HealthData>
+             <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Watch" startDate="2024-01-01 22:00:00 +0000" endDate="2024-01-02 06:00:00 +0000" value="HKCategoryValueSleepAnalysisInBed"/>
+             <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Watch" startDate="2024-01-01 23:00:00 +0000" endDate="2024-01-02 05:00:00 +0000" value="HKCategoryValueSleepAnalysisAsleepCore"/>
+             <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Watch" startDate="2024-01-02 05:00:00 +0000" endDate="2024-01-02 06:00:00 +0000" value="HKCategoryValueSleepAnalysisAwake"/>
+            </HealthData>
+        """.trimIndent().toByteArray(Charsets.UTF_8)
+
+        val row = AppleHealthImporter.parseStreamForTest(ByteArrayInputStream(xml))
+            .dailyMetrics.single { it.day == "2024-01-02" }
+        assertEquals(360.0, row.totalSleepMin!!, 1e-9)
+        assertEquals(0.75, row.efficiency!!, 1e-9)
+    }
+
+    @Test
     fun appleSdnnPopulatesBothLegacyHrvAndExplicitSdnn() {
         val xml = """
             <?xml version="1.0" encoding="UTF-8"?>

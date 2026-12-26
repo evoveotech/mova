@@ -3140,4 +3140,14 @@
 <string name="l10n_settings_screen_review_e29a79fe">Review</string>
 <string name="l10n_settings_screen_mova_saves_e3473814">MOVA saves</string>
 <string name="l10n_settings_screen_mova_looks_over_your_recent_33747339">MOVA looks over your recent heart rate for sustained raised activity and can add eligible bouts to Workouts → Last 24 hours, where each stays saveable for 24 hours after it ends. Nothing pops up and nothing is saved until you choose it — unless you let MOVA save confident workouts itself (those carry the MOVA badge, and anything unsure still waits in the shelf). Off stops detection; workouts already in your history remain.</string>
+    <string name="score_input_hrv">%1$.0f ms HRV · needs a baseline</string>
+    <string name="score_input_rhr">%1$d bpm resting · needs HRV</string>
+    <string name="score_input_missing_hrv">Needs HRV readings</string>
+    <string name="score_input_steps">%1$d steps · needs heart rate</string>
+    <string name="score_input_energy">%1$.0f active kcal · needs heart rate</string>
+    <string name="score_input_missing_hr">Needs heart-rate coverage</string>
+    <string name="score_input_average_hr">%1$d bpm average · needs heart-rate coverage</string>
+    <string name="score_input_sleep_efficiency">%1$.0f min asleep · needs sleep efficiency</string>
+    <string name="score_input_sleep">%1$.0f min asleep · not scored</string>
+    <string name="score_input_missing_sleep">Needs sleep data</string>
 </resources>

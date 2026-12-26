@@ -3131,4 +3131,14 @@
 <string name="l10n_settings_screen_review_e29a79fe">Przejrzyj</string>
 <string name="l10n_settings_screen_mova_saves_e3473814">MOVA zapisuje</string>
 <string name="l10n_settings_screen_mova_looks_over_your_recent_33747339">MOVA przegląda Twoje ostatnie tętno pod kątem długotrwałej podwyższonej aktywności i może dodać kwalifikujące się odcinki do Treningi → Ostatnie 24 godziny, gdzie każdy można zapisać przez 24 godziny od zakończenia. Nic nie wyskakuje i nic nie jest zapisywane, dopóki nie wybierzesz — chyba że pozwolisz MOVA zapisywać pewne treningi samodzielnie (mają odznakę MOVA, a wątpliwe nadal czekają na półce). Wyłączony zatrzymuje wykrywanie; zapisane treningi pozostają.</string>
+    <string name="score_input_hrv">HRV %1$.0f ms · potrzebna norma</string>
+    <string name="score_input_rhr">Tętno spocz. %1$d ud./min · potrzebne HRV</string>
+    <string name="score_input_missing_hrv">Potrzebne pomiary HRV</string>
+    <string name="score_input_steps">Kroki: %1$d · potrzebne tętno</string>
+    <string name="score_input_energy">Aktywne kcal: %1$.0f · potrzebne tętno</string>
+    <string name="score_input_missing_hr">Potrzeba więcej pomiarów tętna</string>
+    <string name="score_input_average_hr">Śr. %1$d ud./min · za mało pomiarów</string>
+    <string name="score_input_sleep_efficiency">Sen: %1$.0f min · brak efektywności snu</string>
+    <string name="score_input_sleep">Sen: %1$.0f min · bez oceny</string>
+    <string name="score_input_missing_sleep">Potrzebne dane o śnie</string>
 </resources>

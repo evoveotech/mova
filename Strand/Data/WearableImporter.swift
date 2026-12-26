@@ -113,6 +113,16 @@ enum WearableImporter {
         return inBed > 0 ? min(1, total / inBed) : nil
     }
 
+    /// Asleep fraction (0–1) from measured in-bed evidence. Explicit in-bed time is the best
+    /// denominator; measured awake minutes are the fallback. When neither exists the honest answer is
+    /// nil rather than a perfect-efficiency fabrication. Mirrors Android HealthConnectImporter.
+    static func measuredSleepEfficiency(asleepMin: Double?, inBedMin: Double?, awakeMin: Double?) -> Double? {
+        guard let asleepMin, asleepMin > 0 else { return nil }
+        if let inBedMin, inBedMin > 0 { return min(1, asleepMin / inBedMin) }
+        guard let awakeMin, awakeMin > 0 else { return nil }
+        return min(1, asleepMin / (asleepMin + awakeMin))
+    }
+
     /// Asleep fraction (0–1) from the hypnogram segments (non-wake ÷ in-bed span).
     static func efficiency(segs: [[String: Any]], start: Int, end: Int) -> Double? {
         guard end > start, !segs.isEmpty else { return nil }

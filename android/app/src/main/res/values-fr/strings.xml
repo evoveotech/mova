@@ -3055,4 +3055,14 @@
 <string name="l10n_settings_screen_review_e29a79fe">Vérifier</string>
 <string name="l10n_settings_screen_mova_saves_e3473814">MOVA enregistre</string>
 <string name="l10n_settings_screen_mova_looks_over_your_recent_33747339">MOVA examine votre fréquence cardiaque récente à la recherche d’activité élevée soutenue et peut ajouter les plages admissibles à Entraînements → Dernières 24 heures, où chacune reste enregistrable pendant 24 heures après sa fin. Rien n’apparaît en popup et rien n’est enregistré sans votre choix — sauf si vous laissez MOVA enregistrer lui-même les entraînements sûrs (ils portent le badge MOVA, et ce qui est incertain attend toujours dans l’étagère). Désactivé arrête la détection ; l’historique déjà enregistré reste.</string>
+    <string name="score_input_hrv">VFC de %1$.0f ms · référence requise</string>
+    <string name="score_input_rhr">%1$d bpm au repos · VFC requise</string>
+    <string name="score_input_missing_hrv">Mesures de VFC requises</string>
+    <string name="score_input_steps">%1$d pas · pouls requis</string>
+    <string name="score_input_energy">%1$.0f kcal actives · pouls requis</string>
+    <string name="score_input_missing_hr">Davantage de mesures du pouls requises</string>
+    <string name="score_input_average_hr">%1$d bpm en moyenne · mesures insuffisantes</string>
+    <string name="score_input_sleep_efficiency">%1$.0f min de sommeil · efficacité manquante</string>
+    <string name="score_input_sleep">%1$.0f min de sommeil · sans score</string>
+    <string name="score_input_missing_sleep">Données de sommeil requises</string>
 </resources>

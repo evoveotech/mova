@@ -787,6 +787,17 @@ final class Repository: ObservableObject {
     /// Expose the shared store handle (used by the importer to persist mapped rows).
     func storeHandle() async -> WhoopStore? { await ensureStore() }
 
+    // Display-only evidence for days not admitted by the scoring engine (e.g. a
+    // sleep-only wearable export). Never merge these fields into scoring inputs.
+    func importedScoreEvidence(day: String) async -> [DailyMetric] {
+        guard let store = await ensureStore() else { return [] }
+        var rows: [DailyMetric] = []
+        for source in [Self.appleHealthSource] + Self.wearableImportSources {
+            if let row = try? await store.dailyMetrics(deviceId: source, from: day, to: day).first { rows.append(row) }
+        }
+        return rows
+    }
+
     /// The generic hosted-sync bridge over the on-device store, built lazily
     /// once the store is open. Returns nil until the DB is available — sync
     /// treats that as a no-op pass rather than an error.

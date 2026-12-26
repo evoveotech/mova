@@ -3048,4 +3048,14 @@
 <string name="l10n_settings_screen_review_e29a79fe">Rever</string>
 <string name="l10n_settings_screen_mova_saves_e3473814">MOVA guarda</string>
 <string name="l10n_settings_screen_mova_looks_over_your_recent_33747339">A MOVA analisa a sua frequência cardíaca recente à procura de atividade elevada sustentada e pode adicionar segmentos elegíveis a Treinos → Últimas 24 horas, onde cada um pode ser guardado durante 24 horas após terminar. Nada aparece em popup e nada é guardado até escolher — a menos que deixe a MOVA guardar treinos claros sozinha (trazem o selo MOVA e os duvidosos continuam na prateleira). Desligado para a deteção; os treinos já guardados mantêm-se.</string>
+    <string name="score_input_hrv">%1$.0f ms de VFC · requer referência</string>
+    <string name="score_input_rhr">%1$d bpm em repouso · requer VFC</string>
+    <string name="score_input_missing_hrv">São necessárias leituras de VFC</string>
+    <string name="score_input_steps">%1$d passos · requer pulsação</string>
+    <string name="score_input_energy">%1$.0f kcal ativas · requer pulsação</string>
+    <string name="score_input_missing_hr">São necessárias leituras da pulsação</string>
+    <string name="score_input_average_hr">Média de %1$d bpm · faltam leituras</string>
+    <string name="score_input_sleep_efficiency">%1$.0f min de sono · falta a eficiência</string>
+    <string name="score_input_sleep">%1$.0f min de sono · sem pontuação</string>
+    <string name="score_input_missing_sleep">São necessários dados de sono</string>
 </resources>

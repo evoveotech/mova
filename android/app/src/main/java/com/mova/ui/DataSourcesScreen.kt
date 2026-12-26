@@ -287,7 +287,7 @@ fun DataSourcesScreen(vm: AppViewModel) {
     ) { granted ->
         val selectedPermissions = HealthConnectImporter.permissionsFor(hcReadCategories)
         if (granted.any { it in selectedPermissions }) {
-            runImport { HealthConnectImporter.import(context, vm.repo, ProfileStore.from(context).heightCm) }
+            runImport { HealthConnectImporter.import(context, vm.repo, ProfileStore.from(context).heightCm, vm.deviceRegistry) }
         } else {
             Toast.makeText(context, "Health Connect access not granted.", Toast.LENGTH_LONG).show()
         }
@@ -320,7 +320,7 @@ fun DataSourcesScreen(vm: AppViewModel) {
             if (granted.any { it in selectedPermissions } &&
                 !HealthConnectImporter.hasUnaskedPermissions(context, hcReadCategories)
             ) {
-                runImport { HealthConnectImporter.import(context, vm.repo, ProfileStore.from(context).heightCm) }
+                runImport { HealthConnectImporter.import(context, vm.repo, ProfileStore.from(context).heightCm, vm.deviceRegistry) }
             } else {
                 HealthConnectImporter.markPermissionsAsked(context, hcReadCategories)
                 hcPermissionLauncher.launch(selectedPermissions)
