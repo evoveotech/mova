@@ -3079,4 +3079,14 @@
 <string name="l10n_settings_screen_review_e29a79fe">检查</string>
 <string name="l10n_settings_screen_mova_saves_e3473814">MOVA 自动保存</string>
 <string name="l10n_settings_screen_mova_looks_over_your_recent_33747339">MOVA 会查看你最近的心率中是否有持续升高的活动，并可将符合条件的片段加入 训练 → 最近 24 小时，每个片段在结束后 24 小时内都可保存。不会弹出任何提示，也不会在你选择前保存任何内容——除非你允许 MOVA 自动保存明确的训练（这些训练带有 MOVA 徽章，不确定的仍会留在架子上）。关闭后将停止检测；已保存的训练仍会保留在历史中。</string>
+    <string name="score_input_hrv">HRV %1$.0f 毫秒 · 需要基线</string>
+    <string name="score_input_rhr">静息心率 %1$d 次/分 · 需要 HRV</string>
+    <string name="score_input_missing_hrv">需要 HRV 读数</string>
+    <string name="score_input_steps">%1$d 步 · 需要心率</string>
+    <string name="score_input_energy">活动消耗 %1$.0f 千卡 · 需要心率</string>
+    <string name="score_input_missing_hr">需要更多心率读数</string>
+    <string name="score_input_average_hr">平均 %1$d 次/分 · 需要更多心率读数</string>
+    <string name="score_input_sleep_efficiency">睡眠 %1$.0f 分钟 · 缺少睡眠效率</string>
+    <string name="score_input_sleep">睡眠 %1$.0f 分钟 · 未评分</string>
+    <string name="score_input_missing_sleep">需要睡眠数据</string>
 </resources>

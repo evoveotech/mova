@@ -640,6 +640,33 @@
       "platform": "kotlin",
       "rationale": "Step-sample twin of mergeGravityByTs extracted so stepSamplesUnion reads like gravitySamplesUnion; the Swift merge body lives inside Repository.stepSamplesUnion in the excluded app layer. Role twin, not a byte-identity claim. (spec 023)",
       "twin_path": "Strand/Data/Repository.swift"
+    },
+    {
+      "type": "out_of_scope_twin",
+      "kind": "add-unpaired-function",
+      "identity": "kotlin\u0000android/app/src/main/java/com/mova/analytics/IntelligenceEngine.kt::scoreImportedAggregateDays/14#1",
+      "identity_sha256": "b9dda8e79a497bb1f7ef319ed7b312b12d7f448749f75d91d5d20ce8b150b426",
+      "platform": "kotlin",
+      "rationale": "The Swift import-only aggregate fold runs inline in excluded app-layer analyzeRecent; Kotlin extracts it to keep the scoring coroutine below the bytecode budget. This records a role twin, not a byte-identity claim.",
+      "twin_path": "Strand/Data/IntelligenceEngine.swift"
+    },
+    {
+      "type": "out_of_scope_twin",
+      "kind": "add-unpaired-function",
+      "identity": "kotlin\u0000android/app/src/main/java/com/mova/ingest/HealthConnectImporter.kt::healthConnectCapabilities/2#1",
+      "identity_sha256": "6fdd571ac5f08d704b8ecccc2a3585952611fc5113362d1cf4045ce578adb3e8",
+      "platform": "kotlin",
+      "rationale": "The corresponding Apple Health capability derivation lives in AppleWatchDevice.capabilities in the excluded Swift app layer; this Android version serializes the Health Connect registry string. Role twin, not a byte-identity claim.",
+      "twin_path": "Strand/Data/AppleWatchDevice.swift"
+    },
+    {
+      "type": "out_of_scope_twin",
+      "kind": "add-unpaired-function",
+      "identity": "kotlin\u0000android/app/src/main/java/com/mova/ingest/HealthConnectImporter.kt::import/5#1",
+      "identity_sha256": "26f21fa542ef72300eeb06dfebdd73f1a98fd24aa765cee9119ae1acae2bc90e",
+      "platform": "kotlin",
+      "rationale": "The added optional deviceRegistry argument feeds source registration that Swift performs in the excluded app-layer Apple Health import path. This records the Android orchestration signature, not a byte-identity claim.",
+      "twin_path": "Strand/Data/AppleHealthImport.swift"
     }
   ]
 }

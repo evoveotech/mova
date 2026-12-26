@@ -878,7 +878,7 @@ private fun ImportStep(viewModel: AppViewModel) {
     ) { granted ->
         val selectedPermissions = HealthConnectImporter.permissionsFor(hcReadCategories)
         if (granted.any { it in selectedPermissions }) {
-            runImport { HealthConnectImporter.import(context, viewModel.repo, ProfileStore.from(context).heightCm) }
+            runImport { HealthConnectImporter.import(context, viewModel.repo, ProfileStore.from(context).heightCm, viewModel.deviceRegistry) }
         } else {
             val message = healthConnectDenied
             status = message
@@ -904,7 +904,7 @@ private fun ImportStep(viewModel: AppViewModel) {
             if (granted.any { it in selectedPermissions } &&
                 !HealthConnectImporter.hasUnaskedPermissions(context, hcReadCategories)
             ) {
-                runImport { HealthConnectImporter.import(context, viewModel.repo, ProfileStore.from(context).heightCm) }
+                runImport { HealthConnectImporter.import(context, viewModel.repo, ProfileStore.from(context).heightCm, viewModel.deviceRegistry) }
             } else {
                 // Marked before launching so the request is made ONCE per permission set: a user who
                 // declines is not asked again on every visit (#949).

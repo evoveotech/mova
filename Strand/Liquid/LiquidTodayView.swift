@@ -228,6 +228,13 @@ struct LiquidTodayView: View {
     /// The DailyMetric shown for the selected day — read from the cache resolved in load() (was an
     /// O(days) `.last(where:)` scan referenced ~23× per body pass; now O(1)).
     private var displayDay: DailyMetric? { cachedDisplayDay }
+    @State private var scoreActivity: AppleDaily?
+    @State private var scoreImports: [DailyMetric] = []
+    private var scoreEvidence: TodayScoreEvidence {
+        TodayScoreEvidence(day: displayDay?.day == selectedDayKey ? displayDay : nil,
+                           activity: scoreActivity?.day == selectedDayKey ? scoreActivity : nil,
+                           imports: scoreImports.filter { $0.day == selectedDayKey })
+    }
     /// The prior-day vitals carry (see `cachedVitalsDay`), read O(1) from the cache. Non-nil only at
     /// offset 0 (today); a navigated past day carries nothing (its own row is the whole story).
     private var vitalsDay: DailyMetric? { cachedVitalsDay }
@@ -874,11 +881,11 @@ struct LiquidTodayView: View {
         VStack(alignment: .trailing, spacing: MovaMetrics.space1) {
             NeoScoreRow {
                 ScoreTile(title: "Charge", value: chargeDisplay.pct.map { "\(Int($0.rounded()))" },
-                          note: NeoText.chargeNote(chargeDisplay), hue: .charge, metric: HeroRingMetric.charge,
+                          note: chargeNote, hue: .charge, metric: HeroRingMetric.charge,
                           pendingIcon: "heart.fill", nights: chargeDisplay.nightsBanked,
                           carried: chargeDisplay.carriedCaption != nil, onGuide: { guideSection = .charge })
                 ScoreTile(title: "Effort", value: effortStrain(displayDay).map { UnitFormatter.effortDisplay($0, scale: effortScale) },
-                          note: effortStrain(displayDay) == nil ? TodayText.noData
+                          note: effortStrain(displayDay) == nil ? scoreEvidence.effort
                               : TodayText.effort(isToday: selectedDayOffset == 0),
                           hue: .effort, metric: HeroRingMetric.effort, pendingIcon: "bolt.fill", onGuide: { guideSection = .effort })
                 ScoreTile(title: "Rest", value: restScore.map { "\(Int($0.rounded()))" }, note: restNote,
@@ -910,7 +917,8 @@ struct LiquidTodayView: View {
                           tint: chargeDisplay.pct.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.chargeColor,
                           animated: dataLoaded, onGuide: { guideSection = .charge },
                           detailRoute: .metric(HeroRingMetric.charge), pendingIcon: "heart.fill",
-                          nights: chargeDisplay.nightsBanked, carriedCaption: chargeDisplay.carriedCaption)
+                          nights: chargeDisplay.nightsBanked, carriedCaption: chargeDisplay.carriedCaption,
+                          missingNote: scoreEvidence.charge)
             // #45: the hero Effort must honour the user's Effort scale like every other Effort read-out.
             // Show the value on the chosen scale (0–100 or WHOOP 0–21) with the matching vessel max, and
             // one decimal on the compressed 0–21 axis to match the app-wide `effortDisplay` convention
@@ -921,11 +929,11 @@ struct LiquidTodayView: View {
                           onGuide: { guideSection = .effort },
                           maxValue: effortScale == .whoop ? 21 : 100,
                           decimals: effortScale == .whoop ? 1 : 0,
-                          detailRoute: .metric(HeroRingMetric.effort), pendingIcon: "bolt.fill")
+                          detailRoute: .metric(HeroRingMetric.effort), pendingIcon: "bolt.fill", missingNote: scoreEvidence.effort)
             HeroScoreCell(label: String(localized: "Rest"), score: restScore, tint: StrandPalette.restColor,
                           animated: dataLoaded, onGuide: { guideSection = .rest },
                           detailRoute: .metric(HeroRingMetric.rest), pendingIcon: "moon.stars.fill",
-                          needsNight: displayDay?.recovery != nil)
+                          needsNight: displayDay?.recovery != nil && displayDay?.totalSleepMin == nil, missingNote: scoreEvidence.rest)
                 .overlay(alignment: .top) {
                     if let sourceLabel = heroSourceLabel {
                         SourceBadge("\(sourceLabel)", tint: StrandPalette.textSecondary)
@@ -1971,6 +1979,7 @@ struct LiquidTodayView: View {
         // displayed score. Include the exact carried-Charge day; a fixed relative lookback can miss a
         // legitimately old carried score.
         let sourceDayKey = selectedDayKey
+        async let importedEvidence = repo.importedScoreEvidence(day: sourceDayKey)
         let sourceFromDay = min(sourceDayKey, priorScored?.day ?? sourceDayKey)
         async let chargeSourceA = repo.resolvedSeries(key: "recovery", source: Repository.whoopSource,
                                                       from: sourceFromDay, to: sourceDayKey)
@@ -2057,15 +2066,19 @@ struct LiquidTodayView: View {
         // Imported Apple Health steps for the SELECTED day (max across rows), the middle tier between the
         // measured strap count and the motion estimate. Health Connect is Android-only, so apple-health is
         // the sole import source on iOS. Mirrors Android `stepsForDay` (#377).
-        importedStepsDay = (await appleA).filter { $0.day == selectedDayKey }.compactMap { $0.steps }.max()
+        let appleRows = await appleA
+        let activity = appleRows.last { $0.day == sourceDayKey }
+        scoreActivity = activity
+        let evidence = await importedEvidence
+        if !Task.isCancelled && sourceDayKey == selectedDayKey { scoreImports = evidence }
+        importedStepsDay = activity?.steps
         // #616: same-day imported active energy — the calorie fallback when the strap banked no on-device
         // HR estimate for the day, so the tile/card/detail agree (imported-first, mirrors steps).
-        importedActiveKcalDay = (await appleA).filter { $0.day == selectedDayKey }.compactMap { $0.activeKcal }.max()
+        importedActiveKcalDay = activity?.activeKcal
 
         // Weight for the SELECTED day: prefers a real Apple-Health reading (today's daily, else the
         // "weight" series' newest point so a sparse-but-recent value still renders). Falls back to the
         // user's profile weight in the renderer (weightTile).
-        let appleRows = await appleA
         let weightSeries = await weightA
         weightKg = appleRows.filter { $0.day == selectedDayKey }.compactMap { $0.weightKg }.max()
             ?? weightSeries.last(where: { $0.day <= selectedDayKey })?.value
@@ -2497,9 +2510,11 @@ private extension LiquidTodayView {
     // MARK: Notes
 
     var restNote: String {
-        restScore == nil ? (displayDay?.recovery != nil ? String(localized: "needs a tracked night") : TodayText.noData)
+        restScore == nil ? scoreEvidence.rest
             : displayDay?.totalSleepMin.map(NeoText.duration) ?? TodayText.night(isToday: isToday)
     }
+
+    var chargeNote: String { chargeDisplay.pct == nil ? scoreEvidence.charge : NeoText.chargeNote(chargeDisplay) }
 
     /// Which night the body readings belong to. Nothing when today's are still to come: each tile says
     /// where its own number is from.
@@ -2560,12 +2575,12 @@ private extension LiquidTodayView {
         switch kind {
         case .charge:
             let recent = trend("recovery", window, whole)
-            return TodayReading(kind: kind, value: chargeDisplay.pct.map(whole), note: NeoText.chargeNote(chargeDisplay),
+            return TodayReading(kind: kind, value: chargeDisplay.pct.map(whole), note: chargeNote,
                                 art: recent.art, route: .metric(HeroRingMetric.charge))
         case .effort:
             let effort = effortStrain(displayDay), recent = trend("strain", window, { effortText($0) })
             return TodayReading(kind: kind, value: effort.map { effortText($0) },
-                                note: effort == nil ? TodayText.noData : TodayText.effort(isToday: isToday),
+                                note: effort == nil ? scoreEvidence.effort : TodayText.effort(isToday: isToday),
                                 art: recent.art, route: .metric(HeroRingMetric.effort))
         case .rest:
             return TodayReading(kind: kind, value: restScore.map(whole), note: restNote,
@@ -2783,6 +2798,7 @@ private struct HeroScoreCell: View {
     var nights: Int? = nil
     var needsNight = false
     var carriedCaption: String? = nil
+    var missingNote: String? = nil
 
     /// The gauge, linked when there is somewhere to go.
     ///
@@ -2845,8 +2861,8 @@ private struct HeroScoreCell: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("\(label), \(spokenScore). See how it is scored."))
-            if let carriedCaption {
-                Text(carriedCaption).font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
+            if let caption = carriedCaption ?? (score == nil ? missingNote : nil) {
+                Text(caption).font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
             }
         }
         .frame(maxWidth: .infinity)

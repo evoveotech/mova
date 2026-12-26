@@ -114,7 +114,11 @@ gated, unlisted path. More bands follow the same path — see the
 
 It pairs directly with the strap over Bluetooth, imports your existing WHOOP and
 Apple Health history, and computes recovery, strain, HRV, and sleep on your own
-device. **Sign in with a MOVA account** and your data lives on MOVA's backend too —
+device. **A WHOOP strap is not required.** If one is connected, MOVA uses its
+measured stream; otherwise MOVA uses the measured inputs available from the user's
+other supported bands and import sources. When a required input is absent, MOVA
+names the missing input and leaves that score unavailable rather than inventing a
+number. **Sign in with a MOVA account** and your data lives on MOVA's backend too —
 synced end-to-end, so your history follows you across phones, tablets and
 computers worldwide, survives device upgrades, and restores on a new install like
 any modern app. **No account? Everything still works** — fully offline, on-device
@@ -172,7 +176,9 @@ that premise:
   from documented, citable methods (Task Force 1996 HRV, Karvonen %HRR, Edwards /
   Banister TRIMP, Tanaka HRmax, and so on). The algorithms are approximations of —
   not reproductions of — any proprietary model, and every analyzer file documents
-  exactly what it does.
+  exactly what it does. Scores are evidence-bound: MOVA derives only what the
+  connected or imported measurements support and keeps unsupported scores visibly
+  unavailable.
 
 ---
 
@@ -236,8 +242,9 @@ and an in-app **"What's new"** changelog shown after each update.
 
 MOVA's logic lives in cross-platform Swift packages, and the same protocol,
 storage, analytics, and scoring is ported to Kotlin on Android. Both apps pair
-with the strap and **score recovery, strain and sleep on your own device** — no
-import required.
+with a strap and **score recovery, strain and sleep on your own device** from
+direct or supported imported measurements — no account, cloud, or WHOOP strap
+required.
 
 <p>
   <a href="https://github.com/evoveotech/mova/releases/latest"><img alt="Latest across all platforms" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fevoveotech%2Fmova%2Fmain%2Fdocs%2Fstats%2Frelease.json&style=flat-square"></a>
@@ -254,7 +261,8 @@ import required.
 
 ### Band support
 
-MOVA is an independent project — capable, but a work in progress.
+MOVA is an independent project — capable, but a work in progress. WHOOP is the
+deepest validated direct integration, **not a prerequisite** for using the app.
 The driver layer is designed so any band can plug in; today that means:
 
 | Strap | Status |
