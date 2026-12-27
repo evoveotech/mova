@@ -166,8 +166,8 @@
     <string name="terms_point_warranty_body">MOVA is gratis en wordt geleverd \"zoals het is\", zonder garantie. De aansprakelijkheid is beperkt tot het maximum dat de wet die op jou van toepassing is toestaat, en niets hierin neemt bescherming weg die je lokale wet ons niet laat wegnemen.</string>
     <string name="terms_footer">De volledige voorwaarden staan in TERMS.md, dat met MOVA wordt meegeleverd. Dit is geen juridisch advies.</string>
     <string name="terms_attest_head">Bevestig elk van deze punten:</string>
-    <string name="terms_attest_asis">Ik begrijp dat MOVA onofficieel is, gratis en "zoals het is" wordt geleverd zonder garantie, en geen medisch hulpmiddel of medisch advies is.</string>
-    <string name="terms_attest_liability">Voor zover de wet het toestaat, zal ik het MOVA-project en zijn bijdragers niet aansprakelijk stellen voor verlies of schade die voortkomt uit mijn gebruik ervan.</string>
+    <string name="terms_attest_devices">Ik ben geen werknemer, contractant of gelieerde van WHOOP of van een andere fabrikant van apparaten waarmee MOVA werkt, en ik gebruik MOVA niet namens hen. Ik ben eigenaar van elk apparaat dat ik met MOVA zal gebruiken en zal het alleen gebruiken om mijn eigen data te lezen. Dat doe ik uit eigen keuze en op eigen risico, inclusief elk effect op mijn fabrikant-account, abonnement, apparaat of garantie, en het kan de servicevoorwaarden van die fabrikant schenden.</string>
+    <string name="terms_attest_liability">Ik begrijp dat MOVA onofficieel is, gratis en "zoals het is" wordt geleverd zonder garantie, en geen medisch hulpmiddel of medisch advies is. Voor zover de wet het toestaat, zal ik het MOVA-project en zijn bijdragers niet aansprakelijk stellen voor verlies of schade die voortkomt uit mijn gebruik ervan.</string>
     <string name="terms_checkbox">Ik heb deze voorwaarden gelezen en ga ermee akkoord, en ik gebruik MOVA met mijn eigen apparaat en mijn eigen gegevens, op eigen risico.</string>
     <string name="terms_accept">Accepteren en doorgaan</string>
     <string name="trends_subtitle">Hoe je scores en lichaamsmetingen over dagen, weken en maanden zijn veranderd.</string>
@@ -2803,8 +2803,6 @@
     <string name="sync_signing_in">Inloggen…</string>
     <string name="sync_summary">%1$d geüpload · %2$d opgehaald</string>
     <string name="sync_update_password">Wachtwoord bijwerken</string>
-    <string name="terms_attest_not_affiliated">Ik ben geen werknemer, contractant of gelieerde van WHOOP of van een andere fabrikant van apparaten waarmee MOVA werkt, en ik gebruik MOVA niet namens hen.</string>
-    <string name="terms_attest_own_device">Ik ben eigenaar van elk apparaat dat ik met MOVA zal gebruiken en zal het alleen gebruiken om mijn eigen data te lezen. Dat doe ik uit eigen keuze en op eigen risico, inclusief elk effect op mijn fabrikant-account, abonnement, apparaat of garantie, en het kan de servicevoorwaarden van die fabrikant schenden.</string>
     <string name="terms_point_independent_body">MOVA is een onofficieel project: niet gelieerd, erkend of gesponsord door WHOOP, Inc., Oura, Polar, Xiaomi of enige andere fabrikant van apparaten. Hun handelsmerken worden alleen gebruikt om de hardware te benoemen waar MOVA mee werkt.</string>
     <string name="terms_point_independent_head">Onafhankelijk: niet gelieerd aan enige fabrikant van apparaten</string>
     <string name="terms_point_tos_body">Gebruik het alleen met een apparaat dat je bezit, om je eigen data te lezen. Of je het gebruikt (en elk effect op je fabrikant-account, abonnement, het apparaat zelf of de garantie) is jouw beslissing, en jouw risico alleen.</string>

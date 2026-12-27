@@ -78,8 +78,8 @@
     <string name="terms_point_warranty_body">MOVA jest bezpłatny i dostarczany „tak jak jest”, bez gwarancji. Odpowiedzialność jest ograniczona w maksymalnym zakresie, na jaki pozwala obowiązujące Cię prawo, i nic tutaj nie usuwa zabezpieczeń, których Twoje lokalne prawo nie pozwoli nam usunąć.</string>
     <string name="terms_footer">Pełne warunki znajdują się w pliku MOVA, dostarczanym z MOVA. To nie jest porada prawna.</string>
     <string name="terms_attest_head">Potwierdź każdy z nich:</string>
-    <string name="terms_attest_asis">Rozumiem, że MOVA jest nieoficjalny, jest dostarczany bezpłatnie, „tak jak jest”, bez gwarancji i nie jest urządzeniem medycznym ani poradą medyczną.</string>
-    <string name="terms_attest_liability">W najszerszym zakresie, na jaki pozwala prawo, nie będę pociągał projektu MOVA ani jego współpracowników do odpowiedzialności za jakiekolwiek straty lub szkody powstałe w wyniku korzystania z niego.</string>
+    <string name="terms_attest_devices">Nie jestem pracownikiem, wykonawcą ani podmiotem powiązanym z WHOOP ani z żadnym innym producentem urządzeń, z którym współpracuje MOVA, i nie używam MOVA w ich imieniu. Jestem właścicielem każdego urządzenia, którego będę używać z MOVA, i będę go używać wyłącznie do dostępu do własnych danych. Robię to z własnej decyzji i na własne ryzyko, w tym wszelkie skutki dla mojego konta, subskrypcji, urządzenia lub gwarancji producenta, i może to naruszać warunki korzystania z usług tego producenta.</string>
+    <string name="terms_attest_liability">Rozumiem, że MOVA jest nieoficjalny, jest dostarczany bezpłatnie, „tak jak jest”, bez gwarancji i nie jest urządzeniem medycznym ani poradą medyczną. W najszerszym zakresie, na jaki pozwala prawo, nie będę pociągał projektu MOVA ani jego współpracowników do odpowiedzialności za jakiekolwiek straty lub szkody powstałe w wyniku korzystania z niego.</string>
     <string name="terms_checkbox">Przeczytałem i akceptuję te warunki oraz używam MOVA na własnym urządzeniu i własnych danych, na własne ryzyko.</string>
     <string name="terms_accept">Zaakceptuj i kontynuuj</string>
     <string name="trends_subtitle">Jak zmieniały się Twoje wyniki i pomiary ciała na przestrzeni dni, tygodni i miesięcy.</string>
@@ -3060,8 +3060,6 @@
 <string name="sync_signing_in">Logowanie…</string>
 <string name="sync_summary">Wysłano: %1$d · pobrano: %2$d</string>
 <string name="sync_update_password">Zaktualizuj hasło</string>
-<string name="terms_attest_not_affiliated">Nie jestem pracownikiem, wykonawcą ani podmiotem powiązanym z WHOOP ani z żadnym innym producentem urządzeń, z którym współpracuje MOVA, i nie używam MOVA w ich imieniu.</string>
-<string name="terms_attest_own_device">Jestem właścicielem każdego urządzenia, którego będę używać z MOVA, i będę go używać wyłącznie do dostępu do własnych danych. Robię to z własnej decyzji i na własne ryzyko, w tym wszelkie skutki dla mojego konta, subskrypcji, urządzenia lub gwarancji producenta, i może to naruszać warunki korzystania z usług tego producenta.</string>
 <string name="terms_point_independent_body">MOVA to nieoficjalny projekt: niepowiązany, niewspierany i niesponsorowany przez WHOOP, Inc., Oura, Polar, Xiaomi ani żadnego innego producenta urządzeń. Ich znaki towarowe są używane wyłącznie do wskazania sprzętu, z którym działa MOVA.</string>
 <string name="terms_point_independent_head">Niezależny: brak powiązań z producentami urządzeń</string>
 <string name="terms_point_tos_body">Używaj wyłącznie z urządzeniem, którego jesteś właścicielem, aby odczytywać własne dane. Decyzja o użytkowaniu (i wszelkie skutki dla konta, subskrypcji, samego urządzenia lub jego gwarancji) należy do Ciebie i ryzyko ponosisz wyłącznie Ty.</string>

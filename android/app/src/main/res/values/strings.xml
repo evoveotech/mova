@@ -189,10 +189,8 @@
     <!-- Affirmative attestations: each is a SEPARATE tick, all required before Accept enables. English is
          the binding wording (mirrors macOS `Terms.attestations`); the gate text is the full terms. -->
     <string name="terms_attest_head">Please confirm each of these:</string>
-    <string name="terms_attest_not_affiliated">I am not an employee, contractor, or affiliate of WHOOP or of any other device maker MOVA works with, and I am not using MOVA on their behalf.</string>
-    <string name="terms_attest_own_device">I own each device I will use with MOVA and will only use it to access my own data. Doing so is my decision and my risk, including any effect on my device-maker account, subscription, device, or warranty, and it may breach that maker\'s Terms of Service.</string>
-    <string name="terms_attest_asis">I understand MOVA is unofficial, is provided free and "as is" with no warranty, and is not a medical device or medical advice.</string>
-    <string name="terms_attest_liability">To the fullest extent the law allows, I will not hold the MOVA project or its contributors liable for any loss or damage arising from my use of it.</string>
+    <string name="terms_attest_devices">I am not an employee, contractor, or affiliate of WHOOP or of any other device maker MOVA works with, and I am not using MOVA on their behalf. I own each device I will use with MOVA and will only use it to access my own data. Doing so is my decision and my risk, including any effect on my device-maker account, subscription, device, or warranty, and it may breach that maker\'s Terms of Service.</string>
+    <string name="terms_attest_liability">I understand MOVA is unofficial, is provided free and "as is" with no warranty, and is not a medical device or medical advice. To the fullest extent the law allows, I will not hold the MOVA project or its contributors liable for any loss or damage arising from my use of it.</string>
     <string name="terms_checkbox">I have read and accept these terms, and I\'m using MOVA with my own device and my own data, at my own risk.</string>
     <string name="terms_accept">Accept &amp; Continue</string>
 

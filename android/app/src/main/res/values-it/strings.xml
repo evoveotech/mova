@@ -166,8 +166,8 @@
     <string name="terms_point_warranty_body">MOVA è gratuito e fornito \"così com\'è\", senza garanzia. La responsabilità è limitata nella misura massima consentita dalla legge che ti si applica, e nulla qui elimina le tutele che la tua legge locale non ci consente di eliminare.</string>
     <string name="terms_footer">I termini completi sono in MOVA, distribuito con MOVA. Questa non è una consulenza legale.</string>
     <string name="terms_attest_head">Conferma ciascuno di questi punti:</string>
-    <string name="terms_attest_asis">Comprendo che MOVA non è ufficiale, è fornito gratuitamente e "così com\'è" senza garanzia, e non è un dispositivo medico né un consiglio medico.</string>
-    <string name="terms_attest_liability">Nella massima misura consentita dalla legge, non riterrò il progetto MOVA o i suoi contributori responsabili di perdite o danni derivanti dal mio utilizzo.</string>
+    <string name="terms_attest_devices">Non sono un dipendente, collaboratore o affiliato di WHOOP né di altri produttori di dispositivi con cui MOVA opera, e non uso MOVA per loro conto. Sono proprietario di ogni dispositivo che userò con MOVA e lo userò solo per accedere ai miei dati. Farlo è una mia decisione e un mio rischio, incluso qualsiasi effetto sul mio account, abbonamento, dispositivo o garanzia del produttore, e può violare i Termini di servizio di quel produttore.</string>
+    <string name="terms_attest_liability">Comprendo che MOVA non è ufficiale, è fornito gratuitamente e "così com\'è" senza garanzia, e non è un dispositivo medico né un consiglio medico. Nella massima misura consentita dalla legge, non riterrò il progetto MOVA o i suoi contributori responsabili di perdite o danni derivanti dal mio utilizzo.</string>
     <string name="terms_checkbox">Ho letto e accetto questi termini e sto usando MOVA con il mio dispositivo e i miei dati, a mio rischio.</string>
     <string name="terms_accept">Accetta e continua</string>
     <string name="trends_subtitle">Come sono cambiati i tuoi punteggi e le misurazioni del corpo nel corso di giorni, settimane e mesi.</string>
@@ -3008,8 +3008,6 @@
 <string name="sync_signing_in">Accesso…</string>
 <string name="sync_summary">%1$d caricati · %2$d scaricati</string>
 <string name="sync_update_password">Aggiorna password</string>
-<string name="terms_attest_not_affiliated">Non sono un dipendente, collaboratore o affiliato di WHOOP né di altri produttori di dispositivi con cui MOVA opera, e non uso MOVA per loro conto.</string>
-<string name="terms_attest_own_device">Sono proprietario di ogni dispositivo che userò con MOVA e lo userò solo per accedere ai miei dati. Farlo è una mia decisione e un mio rischio, incluso qualsiasi effetto sul mio account, abbonamento, dispositivo o garanzia del produttore, e può violare i Termini di servizio di quel produttore.</string>
 <string name="terms_point_independent_body">MOVA è un progetto non ufficiale: non affiliato, approvato o sponsorizzato da WHOOP, Inc., Oura, Polar, Xiaomi o altri produttori di dispositivi. I loro marchi sono usati solo per indicare l\'hardware con cui MOVA funziona.</string>
 <string name="terms_point_independent_head">Indipendente: non affiliato ad alcun produttore di dispositivi</string>
 <string name="terms_point_tos_body">Usalo solo con un dispositivo di tua proprietà, per leggere i tuoi dati. Se usarlo (e ogni effetto su account, abbonamento, dispositivo stesso o garanzia del produttore) è una tua decisione, e un rischio solo tuo.</string>
