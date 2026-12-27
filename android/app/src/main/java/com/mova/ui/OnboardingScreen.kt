@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,12 +41,15 @@ import androidx.compose.material.icons.filled.AutoGraph
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DevicesOther
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -68,6 +73,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -99,10 +105,11 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
     val page = pages[pageIndex]
     val live by viewModel.live.collectAsState()
 
-    // The source picked on ChooseSource — null until the user taps a pill, so no brand
-    // is preselected. Hoisted here because both the pair step and the skip logic (which
-    // band-path pages apply) read it.
-    var sourceKind by rememberSaveable { mutableStateOf<ConnectSource?>(null) }
+    // The source picked on ChooseSource — WHOOP band is the default so Continue is
+    // live immediately; every source row carries equal visual weight. Hoisted here
+    // because both the pair step and the skip logic (which band-path pages apply)
+    // read it.
+    var sourceKind by rememberSaveable { mutableStateOf(ConnectSource.Whoop) }
     val healthConnectAvailable = remember {
         HealthConnectImporter.sdkStatus(context) == HealthConnectClient.SDK_AVAILABLE
     }
@@ -220,7 +227,7 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
                         onSelect = { sourceKind = it },
                     )
                     OnboardingPage.BandPrep -> BandPrepStep()
-                    OnboardingPage.Connect -> ConnectStep(viewModel, sourceKind ?: ConnectSource.Whoop)
+                    OnboardingPage.Connect -> ConnectStep(viewModel, sourceKind)
                     OnboardingPage.Bonded -> BondedStep(viewModel)
                     OnboardingPage.Profile -> ProfileStep()
                     OnboardingPage.Import -> ImportStep(viewModel)
@@ -231,7 +238,6 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
             OnboardingFooter(
                 canGoBack = pageIndex > 0,
                 cta = uiString(page.ctaRes),
-                nextEnabled = page != OnboardingPage.ChooseSource || sourceKind != null,
                 onBack = {
                     var target = pageIndex - 1
                     // Mirror the forward skips: the bonded celebration when nothing
@@ -467,16 +473,18 @@ private fun BandPrepStep() {
 
 /// Where the user's data comes from, asked BEFORE any Bluetooth or wear copy: a WHOOP,
 /// another wearable through the device wizard, the phone's own health store, or no
-/// wearable at all. Nothing is preselected — Continue unlocks once a source is tapped.
-/// The connect/pair UI itself stays on the Connect step, after the Bluetooth explainer.
+/// wearable at all. WHOOP band is the default pick — Continue is live immediately —
+/// while every source row carries equal visual weight (the old segmented control
+/// shrank four labels into one cramped, ellipsized row). The connect/pair UI itself
+/// stays on the Connect step, after the band-prep explainer.
 @Composable
 private fun ChooseSourceStep(
     viewModel: AppViewModel,
-    sourceKind: ConnectSource?,
+    sourceKind: ConnectSource,
     healthConnectAvailable: Boolean,
     onSelect: (ConnectSource) -> Unit,
 ) {
-    val sources: List<ConnectSource?> = remember(healthConnectAvailable) {
+    val sources: List<ConnectSource> = remember(healthConnectAvailable) {
         ConnectSource.entries
             .filter { it != ConnectSource.HealthConnect || healthConnectAvailable }
     }
@@ -489,22 +497,29 @@ private fun ChooseSourceStep(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            IconBadge(icon = Icons.Filled.Sensors, tint = Palette.accent, size = 92)
-            SegmentedPillControl(
-                items = sources,
-                selection = sourceKind,
-                label = {
-                    when (it) {
-                        ConnectSource.Whoop -> uiString(R.string.onboarding_source_whoop)
-                        ConnectSource.OtherDevice -> uiString(R.string.onboarding_source_other)
-                        ConnectSource.HealthConnect -> uiString(R.string.onboarding_source_health_connect)
-                        else -> uiString(R.string.onboarding_source_none)
-                    }
-                },
-                onSelect = { it?.let(onSelect) },
-                modifier = Modifier.fillMaxWidth(),
-                adaptsToAvailableWidth = true,
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth().selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                sources.forEach { source ->
+                    SourceOptionRow(
+                        icon = when (source) {
+                            ConnectSource.Whoop -> Icons.Filled.Sensors
+                            ConnectSource.OtherDevice -> Icons.Filled.DevicesOther
+                            ConnectSource.HealthConnect -> Icons.Filled.MonitorHeart
+                            ConnectSource.NoWearable -> Icons.Filled.Smartphone
+                        },
+                        label = when (source) {
+                            ConnectSource.Whoop -> uiString(R.string.onboarding_source_whoop)
+                            ConnectSource.OtherDevice -> uiString(R.string.onboarding_source_other)
+                            ConnectSource.HealthConnect -> uiString(R.string.onboarding_source_health_connect)
+                            ConnectSource.NoWearable -> uiString(R.string.onboarding_source_none)
+                        },
+                        selected = source == sourceKind,
+                        onSelect = { onSelect(source) },
+                    )
+                }
+            }
 
             when (sourceKind) {
                 ConnectSource.Whoop -> MovaCard(padding = 16.dp) {
@@ -527,10 +542,52 @@ private fun ChooseSourceStep(
                         Text(uiString(R.string.onboarding_none_body), style = MovaType.footnote, color = Palette.textSecondary)
                     }
                 }
-                // Nothing picked yet — the subtitle and pills carry the step; Continue stays disabled.
-                null -> {}
             }
         }
+    }
+}
+
+/// One tappable source option on the ChooseSource page — the row replaces the
+/// segmented-pill row so the four labels get full-width, app-standard
+/// `MovaType.headline` type (font-scale aware, no ellipsized squish).
+/// Selected = accent hairline + filled check; unselected = plain card + open circle.
+@Composable
+private fun SourceOptionRow(
+    icon: ImageVector,
+    label: String,
+    selected: Boolean,
+    onSelect: () -> Unit,
+) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(if (selected) Palette.accentMuted.copy(alpha = 0.30f) else Palette.surfaceRaised)
+            .border(1.dp, if (selected) Palette.accent else Palette.hairline, shape)
+            .selectable(
+                selected = selected,
+                enabled = true,
+                role = Role.RadioButton,
+                onClick = onSelect,
+            )
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = if (selected) Palette.accent else Palette.textSecondary,
+            modifier = Modifier.size(22.dp),
+        )
+        Text(label, style = MovaType.headline, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+        Icon(
+            if (selected) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
+            contentDescription = null,
+            tint = if (selected) Palette.accent else Palette.hairlineStrong,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 

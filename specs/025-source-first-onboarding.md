@@ -35,7 +35,9 @@ hosted sync independent of strap sync (AGENTS.md / CLAUDE.md).
 
 - FR-01: The onboarding source decision (band / native health store / no wearable /
   file import later) is the second step — right after Welcome — on both platforms.
-  No brand is preselected.
+  WHOOP band is the preselected default so Continue is live immediately; the picker
+  is a vertical row list (icon + label + radio), not a segmented control, so all
+  four sources carry equal visual weight at any text size.
 - FR-02: Choosing the native health store runs the platform consent flow and a first
   read at that point in the flow (HealthKit `requestAuthorization` + `sync` on iOS;
   Health Connect permissions + `HealthConnectImporter.import` on Android), then skips

@@ -58,7 +58,7 @@ public struct OnboardingWizard: View {
     /// The source picked on Choose Source — nil until the user taps a pill, so no
     /// brand is preselected. Hoisted here because ScanStep's pane and the skip logic
     /// (which band-path steps apply) both read it.
-    @State private var sourceKind: SourceKind? = nil
+    @State private var sourceKind: SourceKind = .whoop
     /// Mirrored from `LiveState` by the hidden BondWatcher — lets `advanceStep`/`back`
     /// skip the bonded celebration without subscribing the whole wizard to live ticks.
     @State private var strapBonded = false
@@ -85,7 +85,7 @@ public struct OnboardingWizard: View {
                     case .welcome:    WelcomeStep()
                     case .source:     ChooseSourceStep(selection: $sourceKind)
                     case .bandPrep:   BandPrepStep()
-                    case .scan:       ScanStep(advance: advance, kind: sourceKind ?? .whoop)
+                    case .scan:       ScanStep(advance: advance, kind: sourceKind)
                     case .bonded:     BondedStep()
                     case .profile:    ProfileStep()
                     case .importData: ImportStep()
@@ -187,15 +187,7 @@ public struct OnboardingWizard: View {
                     .frame(maxWidth: .infinity)
             }
             .frame(maxWidth: 620)
-            .disabled(!ctaEnabled)
-            .opacity(ctaEnabled ? 1 : 0.5)
         }
-    }
-
-    /// Choose Source is the one step whose Continue needs a pick first — every other
-    /// step's CTA is always live.
-    private var ctaEnabled: Bool {
-        step != .source || sourceKind != nil
     }
 
     private var progress: Double {
@@ -411,17 +403,72 @@ private enum SourceKind: String, CaseIterable {
         case .noWearable:  return String(localized: "No wearable")
         }
     }
+
+    /// The glyph on the option row — a band silhouette for WHOOP, a live-trace
+    /// for generic straps/machines, a heart for the health store, the phone for
+    /// no hardware.
+    var icon: String {
+        switch self {
+        case .whoop:       return "applewatch.side.right"
+        case .otherDevice: return "waveform.path.ecg"
+        case .appleHealth: return "heart.fill"
+        case .noWearable:  return "iphone.gen3"
+        }
+    }
+}
+
+/// One tappable source option on the Choose Source step — the row replaces the
+/// segmented-pill row so the four labels get full-width, app-standard
+/// `StrandFont.headline` type (Dynamic Type–scaled, no minimumScaleFactor squish).
+/// Selected = accent hairline + filled check; unselected = plain card + open circle.
+private struct SourceOptionRow: View {
+    let kind: SourceKind
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: kind.icon)
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(selected ? StrandPalette.accent : StrandPalette.textSecondary)
+                    .frame(width: 30)
+                Text(kind.label)
+                    .font(StrandFont.headline)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                Spacer(minLength: 8)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(selected ? StrandPalette.accent : StrandPalette.hairlineStrong)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(selected ? StrandPalette.accentMuted.opacity(0.30) : StrandPalette.surfaceRaised)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(selected ? StrandPalette.accent : StrandPalette.hairline, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
 }
 
 // MARK: - Step 4.5 · Choose your data source
 
 /// Where the collection story starts: source selection comes before any Bluetooth
-/// or wear prompt, no brand preselected. Picking a health store or "no wearable"
-/// skips the whole band path (see `OnboardingWizard.skipsBandPath`).
+/// or wear prompt. WHOOP band is the default pick — Continue is live immediately —
+/// while every source row carries equal visual weight (the old segmented control
+/// shrank four labels into one cramped, minimum-scaled row). Picking a health store
+/// or "no wearable" skips the whole band path (see `OnboardingWizard.skipsBandPath`).
 private struct ChooseSourceStep: View {
-    @Binding var selection: SourceKind?
+    @Binding var selection: SourceKind
 
-    private var kinds: [SourceKind?] {
+    private var kinds: [SourceKind] {
         #if os(iOS)
         return SourceKind.allCases
         #else
@@ -434,28 +481,22 @@ private struct ChooseSourceStep: View {
     var body: some View {
         StepShell(title: String(localized: "Where should MOVA get your data?"),
                   subtitle: String(localized: "Pick a source to start — you can add more later.")) {
-            VStack(spacing: 24) {
-                ZStack {
-                    Circle()
-                        .fill(StrandPalette.accent.opacity(0.16))
-                        .frame(width: 86, height: 86)
-                    Image(systemName: "antenna.radiowaves.left.and.right")
-                        .font(.system(size: 32, weight: .semibold))
-                        .foregroundStyle(StrandPalette.accent)
+            VStack(spacing: 20) {
+                VStack(spacing: 10) {
+                    ForEach(kinds, id: \.self) { kind in
+                        SourceOptionRow(kind: kind, selected: selection == kind) {
+                            StrandHaptic.selection.play()
+                            withAnimation(StrandMotion.interactive) { selection = kind }
+                        }
+                    }
                 }
-                .frame(height: 110)
-
-                SegmentedPillControl(kinds, selection: $selection,
-                                     adaptsToAvailableWidth: true,
-                                     label: { $0?.label ?? "" })
-                    .frame(maxWidth: 480)
+                .frame(maxWidth: 480)
 
                 switch selection {
-                case .whoop?:      whoopCard
-                case .otherDevice?: otherDeviceCard
-                case .appleHealth?: appleHealthCard
-                case .noWearable?: noWearableCard
-                default:           EmptyView()
+                case .whoop:       whoopCard
+                case .otherDevice: otherDeviceCard
+                case .appleHealth: appleHealthCard
+                case .noWearable:  noWearableCard
                 }
             }
         }
