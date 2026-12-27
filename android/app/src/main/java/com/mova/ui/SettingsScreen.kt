@@ -986,9 +986,9 @@ fun SettingsScreen(
     // Ring vs vessel gauges on Today (#2311 follow-up), default ON (rings). Unlike quietMotion directly
     // above, this one is NOT live: Today reads it on entry, like the other Today-screen display toggles.
     var todayRingGauges by remember { mutableStateOf(MovaPrefs.todayRingGauges(context)) }
-    // Opt-in Today-header weather + place (`mova.todayHeaderWeather` — twin of iOS
-    // `HeaderWeather.enabledKey`). Default OFF: the only Today surface that touches the network,
-    // so it follows the off-by-default rule for network-bound features. Read once on entry.
+    // Today-header weather + place (`mova.todayHeaderWeather` — twin of iOS
+    // `HeaderWeather.enabledKey`). On by default; the only Today surface that touches the
+    // network, so it still asks for location and can be switched off here. Read once on entry.
     var todayHeaderWeather by remember { mutableStateOf(MovaPrefs.todayHeaderWeather(context)) }
     // HRV window (#141) — whole-night vs deep-sleep (WHOOP-style). NOT display-only: it changes the computed
     // avgHrv, so a switch clears the analyze watermark to force a re-score + re-baseline on the next pass.

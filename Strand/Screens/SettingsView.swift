@@ -1736,7 +1736,7 @@ struct SettingsView: View {
     /// Opt-in Today-header weather + place (iOS only — the top-bar/header rotation it drives lives in
     /// `todayTopBar` and `TodayHeader`, which macOS doesn't render). The only Today surface that
     /// touches the network; off by default like every network-bound feature.
-    @AppStorage(HeaderWeather.enabledKey) private var todayHeaderWeather = false
+    @AppStorage(HeaderWeather.enabledKey) private var todayHeaderWeather = true
     private var todayWeatherCard: some View {
         SettingsSection(
             icon: "cloud.sun.fill",

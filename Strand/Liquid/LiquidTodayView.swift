@@ -214,10 +214,10 @@ struct LiquidTodayView: View {
     @ObservedObject private var backgroundStore = BackgroundImageStore.shared
 
     #if os(iOS)
-    /// Opt-in Today-header weather + place (`mova.todayHeaderWeather`, Settings). The provider is a
+    /// Today-header weather + place (`mova.todayHeaderWeather`, Settings — on by default). The provider is a
     /// no-op while the toggle or location permission is off; the Neo header rotates ~3s date / ~4s
     /// readout, mirroring the classic top bar and Android's `LiquidTodayHeader`.
-    @AppStorage(HeaderWeather.enabledKey) private var todayHeaderWeather = false
+    @AppStorage(HeaderWeather.enabledKey) private var todayHeaderWeather = true
     @StateObject private var headerWeather = HeaderWeather()
     #endif
 

@@ -113,7 +113,7 @@ struct SettingsExtrasPage: View {
     @AppStorage(LiveSessionPrefs.enabledKey) private var liveSessionsEnabled = true
     @AppStorage("mova.liquidTodayEnabled") private var liquidTodayEnabled = true
     /// Opt-in header weather+place readout — the only Today surface that touches the network.
-    @AppStorage(HeaderWeather.enabledKey) private var todayHeaderWeather = false
+    @AppStorage(HeaderWeather.enabledKey) private var todayHeaderWeather = true
 
     var body: some View {
         SettingsPage(settingsText("Extras")) {
