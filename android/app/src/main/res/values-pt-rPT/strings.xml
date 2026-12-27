@@ -407,12 +407,14 @@
     <string name="l10n_data_sources_screen_nutrition_csv_1c1315d9">Nutrição (CSV)</string>
     <string name="l10n_data_sources_screen_off_e3de5ab0">Desligado</string>
     <string name="l10n_data_sources_screen_oura_fitbit_garmin_export_7b21682f">Exportação Oura / Fitbit / Garmin</string>
+    <string name="l10n_data_sources_screen_pull_new_health_connect_data_on_b4f2d90e">Obter novos dados do Health Connect no horário acima, mesmo com o MOVA fechado. O Android irá pedir uma permissão de dados de saúde em segundo plano.</string>
     <string name="l10n_data_sources_screen_re_pull_new_health_connect_data_3e9c3914">Extraia novamente novos dados do Health Connect (por exemplo, Samsung Health → Health Connect) cada time you open MOVA, if it\'s been longer than the interval below. Read-only; never overwrites strap data.</string>
     <string name="l10n_data_sources_screen_remove_apple_health_imported_data_5f878502">Remover dados importados do Apple Health?</string>
     <string name="l10n_data_sources_screen_remove_e963907d">Remover</string>
     <string name="l10n_data_sources_screen_remove_imported_data_813e4695">Remover dados importados</string>
     <string name="l10n_data_sources_screen_share_back_to_health_connect_1d578f4a">Partilhar de volta com o Health Connect</string>
     <string name="l10n_data_sources_screen_share_computed_metrics_back_to_health_c11f5d70">Partilhar as métricas calculadas de volta com o Health Connect</string>
+    <string name="l10n_data_sources_screen_sync_in_background_e7d8a3c1">Sincronizar em segundo plano</string>
     <string name="l10n_data_sources_screen_this_permanently_deletes_everything_imported_from_f42e760e">Isto exclui permanentemente tudo o que é importado do Apple Health: frequência cardíaca, VFC, sono, passos, treinos e muito mais. Os dados da tua bracelete em direto permanecem intactos. Isso não pode ser desfeito.</string>
     <string name="l10n_data_sources_screen_whoop_history_db101974">Histórico do WHOOP</string>
     <string name="l10n_data_sources_screen_whoop_strap_live_ble_217f7df6">Bracelete WHOOP (BLE em direto)</string>

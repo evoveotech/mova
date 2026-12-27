@@ -488,12 +488,14 @@
     <string name="l10n_data_sources_screen_nutrition_csv_1c1315d9">อาหาร (CSV)</string>
     <string name="l10n_data_sources_screen_off_e3de5ab0">ปิด</string>
     <string name="l10n_data_sources_screen_oura_fitbit_garmin_export_7b21682f">การส่งออกของ Oura / Fitbit / Garmin</string>
+    <string name="l10n_data_sources_screen_pull_new_health_connect_data_on_b4f2d90e">ดึงข้อมูล Health Connect ใหม่ตามกำหนดการด้านบน แม้ขณะที่ MOVA ปิดอยู่ Android จะขอสิทธิ์เข้าถึงข้อมูลสุขภาพในพื้นหลัง</string>
     <string name="l10n_data_sources_screen_re_pull_new_health_connect_data_3e9c3914">ดึงข้อมูล Health Connect ใหม่ (เช่น Samsung Health → Health Connect) ทุกครั้งที่คุณเปิด MOVA ถ้ามันยาวกว่าช่วงที่อยู่ด้านล่างเท่านั้น</string>
     <string name="l10n_data_sources_screen_remove_apple_health_imported_data_5f878502">ลบข้อมูล Apple Health ที่นำเข้า?</string>
     <string name="l10n_data_sources_screen_remove_e963907d">นำออก</string>
     <string name="l10n_data_sources_screen_remove_imported_data_813e4695">ลบข้อมูลนำเข้า</string>
     <string name="l10n_data_sources_screen_share_back_to_health_connect_1d578f4a">แบ่งกลับไปที่ Health Connect</string>
     <string name="l10n_data_sources_screen_share_computed_metrics_back_to_health_c11f5d70">แชร์เมตรคอมพิวเตอร์กลับไปที่ Health Connect</string>
+    <string name="l10n_data_sources_screen_sync_in_background_e7d8a3c1">ซิงก์ในพื้นหลัง</string>
     <string name="l10n_data_sources_screen_this_permanently_deletes_everything_imported_from_f42e760e">มันลบทุกอย่างที่นำเข้าจาก Apple Health ได้อย่างถาวร เช่น อัตราเต้นหัวใจ HRV นอน ขั้นตอน การออกกำลังกาย และอื่นๆ</string>
     <string name="l10n_data_sources_screen_whoop_history_db101974">ประวัติศาสตร์ WHOOP</string>
     <string name="l10n_data_sources_screen_whoop_strap_live_ble_217f7df6">สาย WHOOP (Live BLE)</string>

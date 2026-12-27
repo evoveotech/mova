@@ -667,6 +667,101 @@
       "platform": "kotlin",
       "rationale": "The added optional deviceRegistry argument feeds source registration that Swift performs in the excluded app-layer Apple Health import path. This records the Android orchestration signature, not a byte-identity claim.",
       "twin_path": "Strand/Data/AppleHealthImport.swift"
+    },
+    {
+      "type": "out_of_scope_twin",
+      "kind": "add-unpaired-function",
+      "identity": "kotlin\u0000android/app/src/main/java/com/mova/ingest/HealthConnectImporter.kt::requestPermissionsFor/1#1",
+      "identity_sha256": "9552bcdde44d6cbfff47e80d92b7f567f6aecc808587393543c177389795fd90",
+      "platform": "kotlin",
+      "rationale": "The HealthKit-side role twin lives in StrandiOS/Health/HealthKitBridge.swift in the excluded iOS app layer (it issues the per-record-type HK type-set authorization request inline, with no history-permission analogue \u2014 HealthKit grants full history on type grant). This records the Android orchestration signature, not a byte-identity claim. (spec 026)",
+      "twin_path": "StrandiOS/Health/HealthKitBridge.swift"
+    },
+    {
+      "type": "out_of_scope_twin",
+      "kind": "add-unpaired-function",
+      "identity": "kotlin\u0000android/app/src/main/java/com/mova/ingest/HealthConnectImporter.kt::probeChanges/4#1",
+      "identity_sha256": "2f5097519060c3644ef41075c45a00257f6ffad366d5391d42ef7b4e21ee144e",
+      "platform": "kotlin",
+      "rationale": "The HealthKit-side role twin lives in StrandiOS/Health/HealthKitBridge.swift in the excluded iOS app layer (the HKObserverQuery anchor enumeration and fetchTouchedDayWindow narrowing are its role twin; HealthKit exposes an anchor object, not a pageable changes token). This records the Android orchestration signature, not a byte-identity claim. (spec 026)",
+      "twin_path": "StrandiOS/Health/HealthKitBridge.swift"
+    },
+    {
+      "type": "out_of_scope_twin",
+      "kind": "add-unpaired-function",
+      "identity": "kotlin\u0000android/app/src/main/java/com/mova/ingest/HealthConnectImporter.kt::changedDay/2#1",
+      "identity_sha256": "a76a3fddf050aba400d34de37f608f2a48cbc4bb78b15fdec71df27a814ecc61",
+      "platform": "kotlin",
+      "rationale": "The HealthKit-side role twin lives in StrandiOS/Health/HealthKitBridge.swift in the excluded iOS app layer (fetchTouchedDayWindow derives touched-day keys from anchored samples inline). This records the Android orchestration signature, not a byte-identity claim. (spec 026)",
+      "twin_path": "StrandiOS/Health/HealthKitBridge.swift"
+    },
+    {
+      "type": "out_of_scope_twin",
+      "kind": "add-unpaired-function",
+      "identity": "kotlin\u0000android/app/src/main/java/com/mova/ingest/HealthConnectImporter.kt::paddedDayStart/2#1",
+      "identity_sha256": "5bd5ff12a051b22c05c81a7e0d56bfd7fe95512f148e140c5cee0404ba582b5d",
+      "platform": "kotlin",
+      "rationale": "The HealthKit-side role twin lives in StrandiOS/Health/HealthKitBridge.swift in the excluded iOS app layer (fetchTouchedDayWindow pads the anchor-derived day window inline). This records the Android orchestration signature, not a byte-identity claim. (spec 026)",
+      "twin_path": "StrandiOS/Health/HealthKitBridge.swift"
+    },
+    {
+      "type": "out_of_scope_twin",
+      "kind": "add-unpaired-function",
+      "identity": "kotlin\u0000android/app/src/main/java/com/mova/ingest/HealthConnectImporter.kt::changesSignature/1#1",
+      "identity_sha256": "e45e35d6bbbbc3983a506920dcf8d6afeafd19ba1009411800a7a7306bfd9a2b",
+      "platform": "kotlin",
+      "rationale": "The HealthKit-side role twin lives in StrandiOS/Health/HealthKitBridge.swift in the excluded iOS app layer (the observed HK type set is fixed at HealthKitBridge startup and needs no persisted fingerprint). This records the Android orchestration signature, not a byte-identity claim. (spec 026)",
+      "twin_path": "StrandiOS/Health/HealthKitBridge.swift"
+    },
+    {
+      "type": "out_of_scope_twin",
+      "kind": "add-unpaired-function",
+      "identity": "kotlin\u0000android/app/src/main/java/com/mova/ingest/HealthConnectImporter.kt::mintChangesToken/2#1",
+      "identity_sha256": "09d9c7eba69486bb299062ad6eff154d0d525bf301fd61b84d4765a76bf41c50",
+      "platform": "kotlin",
+      "rationale": "The HealthKit-side role twin lives in StrandiOS/Health/HealthKitBridge.swift in the excluded iOS app layer (the HealthKit baseline anchor is minted inline after the initial full enumeration). This records the Android orchestration signature, not a byte-identity claim. (spec 026)",
+      "twin_path": "StrandiOS/Health/HealthKitBridge.swift"
+    },
+    {
+      "type": "out_of_scope_twin",
+      "kind": "add-unpaired-function",
+      "identity": "kotlin\u0000android/app/src/main/java/com/mova/ingest/HealthConnectImporter.kt::persistChangesToken/3#1",
+      "identity_sha256": "a88a7073ea52aed5924126c691332bcda30ac00624469e770d7e2b93524e4106",
+      "platform": "kotlin",
+      "rationale": "The HealthKit-side role twin lives in StrandiOS/Health/HealthKitBridge.swift in the excluded iOS app layer (the HK query anchor is persisted via app-layer state, not a prefs pair). This records the Android orchestration signature, not a byte-identity claim. (spec 026)",
+      "twin_path": "StrandiOS/Health/HealthKitBridge.swift"
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-constant",
+      "identity": "kotlin\u0000android/app/src/main/java/com/mova/ingest/HealthConnectImporter.kt::HISTORY_PERMISSION",
+      "identity_sha256": "2991c97631acce4895d8e13097f7ca2fa0a85b1e897fcc0a7f91069a56464267",
+      "platform": "kotlin",
+      "rationale": "The READ_HEALTH_DATA_HISTORY platform permission string has no constant in connect-client alpha07, so the lane carries it literally; HealthKit grants full history on type authorization and has no counterpart permission. (spec 026)"
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-constant",
+      "identity": "kotlin\u0000android/app/src/main/java/com/mova/ingest/HealthConnectImporter.kt::BACKGROUND_PERMISSION",
+      "identity_sha256": "d072d5362240b28d34bb1c9104b584f1f198d2bd7af921a803a4a590ff0e2ee9",
+      "platform": "kotlin",
+      "rationale": "Alias for the Health Connect READ_HEALTH_DATA_IN_BACKGROUND request key used by the opt-in background-sync toggle; the HealthKit hourly background delivery lives in the excluded iOS app layer and has no permission constant. (spec 026)"
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-constant",
+      "identity": "kotlin\u0000android/app/src/main/java/com/mova/ingest/HealthConnectImporter.kt::CHANGES_TOKEN_KEY",
+      "identity_sha256": "b50dc7b7f8f5153562484a4f174c2b6daec75ced57b4c43848c61f76a3f466d7",
+      "platform": "kotlin",
+      "rationale": "Prefs key persisting the Health Connect changes token between imports; the HealthKit anchor is stored through app-layer state in the excluded iOS app layer, so no constant pairs. (spec 026)"
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-constant",
+      "identity": "kotlin\u0000android/app/src/main/java/com/mova/ingest/HealthConnectImporter.kt::CHANGES_TOKEN_SIGNATURE_KEY",
+      "identity_sha256": "99f5cd236059994c9ed630c563ffa086eb1d90e21ced44bcde990a91179e4bcf",
+      "platform": "kotlin",
+      "rationale": "Prefs key for the record-type-set fingerprint that invalidates a stored changes token; HealthKit observes a fixed type set and has no counterpart key. (spec 026)"
     }
   ]
 }

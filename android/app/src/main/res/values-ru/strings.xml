@@ -503,12 +503,14 @@
     <string name="l10n_data_sources_screen_nutrition_csv_1c1315d9">Питание (CSV)</string>
     <string name="l10n_data_sources_screen_off_e3de5ab0">Выкл.</string>
     <string name="l10n_data_sources_screen_oura_fitbit_garmin_export_7b21682f">Экспорт Oura / Fitbit / Garmin</string>
+    <string name="l10n_data_sources_screen_pull_new_health_connect_data_on_b4f2d90e">Забирать новые данные Health Connect по расписанию выше, даже когда MOVA закрыта. Android запросит разрешение на доступ к данным о здоровье в фоновом режиме.</string>
     <string name="l10n_data_sources_screen_re_pull_new_health_connect_data_3e9c3914">Повторно забирать новые данные Health Connect (например, Samsung Health → Health Connect) при каждом открытии MOVA, если прошло больше интервала ниже. Только чтение; данные браслета никогда не перезаписываются.</string>
     <string name="l10n_data_sources_screen_remove_apple_health_imported_data_5f878502">Удалить данные, импортированные из Apple Health?</string>
     <string name="l10n_data_sources_screen_remove_e963907d">Удалить</string>
     <string name="l10n_data_sources_screen_remove_imported_data_813e4695">Удалить импортированные данные</string>
     <string name="l10n_data_sources_screen_share_back_to_health_connect_1d578f4a">Обратная выгрузка в Health Connect</string>
     <string name="l10n_data_sources_screen_share_computed_metrics_back_to_health_c11f5d70">Выгружать вычисленные метрики обратно в Health Connect</string>
+    <string name="l10n_data_sources_screen_sync_in_background_e7d8a3c1">Синхронизировать в фоне</string>
     <string name="l10n_data_sources_screen_this_permanently_deletes_everything_imported_from_f42e760e">Это безвозвратно удалит всё, импортированное из Apple Health: пульс, ВСР, сон, шаги, тренировки и другое. Живые данные с браслета не затрагиваются. Отменить нельзя.</string>
     <string name="l10n_data_sources_screen_whoop_history_db101974">История WHOOP</string>
     <string name="l10n_data_sources_screen_whoop_strap_live_ble_217f7df6">Браслет WHOOP (Live BLE)</string>

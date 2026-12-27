@@ -824,6 +824,18 @@ object MovaPrefs {
         of(context).edit().putLong(KEY_HC_LAST_SYNC, epochMs).apply()
     }
 
+    /** Health Connect BACKGROUND sync (#026): the opt-in WorkManager lane that reads Health
+     *  Connect while the app is closed, gated on `READ_HEALTH_DATA_IN_BACKGROUND`. Default
+     *  OFF — the previous app-open-only posture stays the out-of-box experience. */
+    const val KEY_HC_BACKGROUND_SYNC = "mova.hcBackgroundSync"
+
+    fun hcBackgroundSync(context: Context): Boolean =
+        of(context).getBoolean(KEY_HC_BACKGROUND_SYNC, false)
+
+    fun setHcBackgroundSync(context: Context, enabled: Boolean) {
+        of(context).edit().putBoolean(KEY_HC_BACKGROUND_SYNC, enabled).apply()
+    }
+
     /** Health Connect writeback (MOVA's computed metrics → HC, for other apps). Default OFF. */
     const val KEY_HC_WRITEBACK = "mova.hcWriteback"
     const val KEY_HC_VO2MAX_ASKED = "mova.hcVo2MaxAsked"

@@ -58,12 +58,41 @@ class HealthConnectPermissionCategoryTest {
 
     @Test
     fun narrowingNeverRepromptsAndExpandingRequestsOnlyNewCategory() {
-        val recoveryPermissions = HealthConnectImporter.permissionsFor(recovery)
+        val recoveryPermissions = HealthConnectImporter.requestPermissionsFor(recovery)
 
         assertTrue(HealthConnectImporter.unaskedPermissions(recoveryPermissions, recovery).isEmpty())
         assertEquals(
             HealthConnectImporter.permissionsFor(body),
             HealthConnectImporter.unaskedPermissions(recoveryPermissions, recovery + body),
+        )
+    }
+
+    /** #026: READ_HEALTH_DATA_HISTORY is asked with every read request but is deliberately
+     *  absent from [permissionsFor], which doubles as the "is anything granted" check — a
+     *  history-only grant is not read access to any record type. */
+    @Test
+    fun requestSetAddsHistoryWithoutCountingItAsARecordGrant() {
+        val types = HealthConnectImporter.permissionsFor(recovery)
+        val requested = HealthConnectImporter.requestPermissionsFor(recovery)
+
+        assertEquals(types + HealthConnectImporter.HISTORY_PERMISSION, requested)
+        assertFalse(HealthConnectImporter.HISTORY_PERMISSION in types)
+    }
+
+    /** #026 FR-02: an install asked before the history permission existed is asked exactly once
+     *  — history shows as unasked until it has been presented. */
+    @Test
+    fun historyPermissionIsAskedOnceForExistingInstalls() {
+        val askedBefore026 = HealthConnectImporter.permissionsFor(recovery)
+
+        assertEquals(
+            setOf(HealthConnectImporter.HISTORY_PERMISSION),
+            HealthConnectImporter.unaskedPermissions(askedBefore026, recovery),
+        )
+        assertTrue(
+            HealthConnectImporter.unaskedPermissions(
+                askedBefore026 + HealthConnectImporter.HISTORY_PERMISSION, recovery,
+            ).isEmpty(),
         )
     }
 

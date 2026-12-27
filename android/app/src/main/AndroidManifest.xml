@@ -137,6 +137,17 @@
          bottle don't have to be entered twice. Read-only; MOVA never writes water back. MUST be
          declared or Health Connect silently drops the runtime request (same trap as #412 above). -->
     <uses-permission android:name="android.permission.health.READ_HYDRATION" />
+    <!-- History: without this Health Connect only lets an app read data recorded ~30 days BEFORE
+         its first permission grant — the importer's WINDOW_YEARS window is capped otherwise. Asked
+         alongside the read permissions; a denial degrades to that window, never a failure. The
+         connect-client alpha07 jar has no constant for it — HealthConnectImporter carries the raw
+         platform string. (#026) -->
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" />
+    <!-- Background: lets the opt-in "Sync in background" toggle's WorkManager worker read Health
+         Connect while the app is closed (the Android analogue of iOS's HealthKit hourly background
+         delivery). Requested only when the user enables the toggle; the worker no-ops without it.
+         Default OFF. (#026) -->
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
 
     <!-- Resolve the Health Connect provider on Android 14+ (platform) and earlier (app). -->
     <queries>

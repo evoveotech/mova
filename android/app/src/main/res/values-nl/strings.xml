@@ -489,12 +489,14 @@
     <string name="l10n_data_sources_screen_nutrition_csv_1c1315d9">Voeding (CSV)</string>
     <string name="l10n_data_sources_screen_off_e3de5ab0">Uit</string>
     <string name="l10n_data_sources_screen_oura_fitbit_garmin_export_7b21682f">Oura- / Fitbit- / Garmin-export</string>
+    <string name="l10n_data_sources_screen_pull_new_health_connect_data_on_b4f2d90e">Nieuwe Health Connect-gegevens ophalen volgens het schema hierboven, ook wanneer MOVA gesloten is. Android vraagt om toestemming voor gezondheidsgegevens op de achtergrond.</string>
     <string name="l10n_data_sources_screen_re_pull_new_health_connect_data_3e9c3914">Haal nieuwe Health Connect-gegevens (bijv. Samsung Health → Health Connect) opnieuw op telkens als je MOVA opent, als het langer geleden is dan het interval hieronder. Alleen-lezen; overschrijft nooit gegevens van je bandje.</string>
     <string name="l10n_data_sources_screen_remove_apple_health_imported_data_5f878502">Geïmporteerde Apple Health-gegevens verwijderen?</string>
     <string name="l10n_data_sources_screen_remove_e963907d">Verwijderen</string>
     <string name="l10n_data_sources_screen_remove_imported_data_813e4695">Geïmporteerde gegevens verwijderen</string>
     <string name="l10n_data_sources_screen_share_back_to_health_connect_1d578f4a">Terugdelen met Health Connect</string>
     <string name="l10n_data_sources_screen_share_computed_metrics_back_to_health_c11f5d70">Berekende meetwaarden terugdelen met Health Connect</string>
+    <string name="l10n_data_sources_screen_sync_in_background_e7d8a3c1">Synchroniseren op de achtergrond</string>
     <string name="l10n_data_sources_screen_this_permanently_deletes_everything_imported_from_f42e760e">Dit verwijdert alles wat uit Apple Health is geïmporteerd definitief: hartslag, HRV, slaap, stappen, workouts en meer. De live gegevens van je bandje blijven ongemoeid. Dit kan niet ongedaan worden gemaakt.</string>
     <string name="l10n_data_sources_screen_whoop_history_db101974">WHOOP-geschiedenis</string>
     <string name="l10n_data_sources_screen_whoop_strap_live_ble_217f7df6">WHOOP-bandje (live BLE)</string>
