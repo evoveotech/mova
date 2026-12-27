@@ -207,7 +207,11 @@ struct LiveView: View {
                     ringControls
                 }
                 manageDevicesRow
+#if DEBUG
+                // Raw diagnostic dump — development builds only. Kept for bug-report
+                // exports during development; never rendered in production.
                 LiveLogCard()
+#endif
             }
         }
     }
@@ -843,8 +847,11 @@ extension LiveView {
             LivePhysiology(activeIsWhoop: activeIsWhoop)
             NeoSectionTitle("Signal trust")
             LiveSignalTrustRail(activeConnection: activeConnection, activeIsWhoop: activeIsWhoop)
+#if DEBUG
+            // Same debug-only gate as the classic card above.
             NeoSectionTitle("Strap log")
             LiveLogCard()
+#endif
         }
     }
 

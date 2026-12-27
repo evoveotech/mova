@@ -3543,31 +3543,26 @@ struct TodayView: View {
         }
     }
 
-    /// A pending score's hero slot, the un-scored state rendered as a quiet glyph "socket" + status word
-    /// instead of an empty ring track, so a score that hasn't landed doesn't draw the same vessel a real
-    /// number does. Keeps the ring's diameter×diameter footprint so the self-sizing hero row never shifts
-    /// when a score lands or drops out. The glyph is the domain's Key-Metric icon at a soft tint, the same
-    /// identity the tile grid uses.
+    /// A pending score's hero slot: the SAME instrument at rest — a full-size empty ring track with
+    /// the domain glyph and status word centred where the number would sit, so the three hero tiles
+    /// always read as one set and an un-scored score reads as "no score yet", never a different widget.
+    /// Keeps the ring's diameter×diameter footprint so the self-sizing hero row never shifts when a
+    /// score lands or drops out.
     @ViewBuilder
     static func pendingScoreSlot(diameter: CGFloat, icon: String, tint: Color,
                                   state: LocalizedStringKey, caption: LocalizedStringKey? = nil,
                                   nightsBanked: Int? = nil) -> some View {
-        VStack(spacing: 7) {
-            ZStack {
-                Circle()
-                    .fill(.clear)
-                    .movaGlassIconDisc(tint: tint) {
-                        Circle().fill(StrandPalette.textPrimary.opacity(0.05))
-                    }
-                Image(systemName: icon)
-                    .font(.system(size: diameter * 0.16, weight: .light))
-                    .foregroundStyle(tint.opacity(0.6))
-            }
-            .frame(width: diameter * 0.46, height: diameter * 0.46)
-            .accessibilityHidden(true)
+        // Same stroke the scored ring uses (`FlatRing`'s 13%-of-diameter rule) so the empty track
+        // lands exactly where the fill arc would.
+        let line = max(4, diameter * 0.13)
+        ZStack {
+            Circle().strokeBorder(NeoStyle.track, lineWidth: line)
             VStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.system(size: diameter * 0.15, weight: .light))
+                    .foregroundStyle(tint.opacity(0.6))
                 Text(state)
-                    .font(StrandFont.footnote.weight(.semibold))
+                    .font(StrandFont.caption.weight(.semibold))
                     .foregroundStyle(StrandPalette.textSecondary)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 if let n = nightsBanked {
@@ -3584,12 +3579,13 @@ struct TodayView: View {
                     .accessibilityLabel(Text("Learning your baseline, \(n) of \(Baselines.minNightsSeed) nights."))
                 } else if let caption {
                     Text(caption)
-                        .font(StrandFont.footnote)
+                        .font(StrandFont.caption)
                         .foregroundStyle(StrandPalette.textTertiary)
-                        .lineLimit(2).minimumScaleFactor(0.7)
+                        .lineLimit(2).minimumScaleFactor(0.6)
                         .multilineTextAlignment(.center)
                 }
             }
+            .padding(.horizontal, line + 2)
         }
         .frame(width: diameter, height: diameter)
     }

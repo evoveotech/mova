@@ -2888,27 +2888,31 @@ fun SettingsScreen(
                     color = Palette.textTertiary,
                 )
 
-                // Diagnostics: export the strap connection log so people can attach it to a bug report.
-                MovaButton(
-                    text = uiString(R.string.l10n_settings_screen_share_strap_log_for_bug_reports_b9802500),
-                    leadingIcon = Icons.Filled.Upload,
-                    kind = MovaButtonKind.Secondary,
-                    fullWidth = true,
-                    enabled = !strapLogBusy,
-                    onClick = {
-                        strapLogBusy = true
-                        scope.launch {
-                            // try/finally: the flag must clear on any exit, not just the happy path (#961 follow-up).
-                            try {
-                                LogExport.shareStrapLog(context, vm.ble.exportLogText())
-                            } finally {
-                                strapLogBusy = false
+                // Diagnostics: export the strap connection log so people can attach it to a bug
+                // report. Debug builds only — the raw diagnostic dump stays out of production,
+                // matching the iOS #if DEBUG gate on the strap log card/settings rows.
+                if (BuildConfig.DEBUG) {
+                    MovaButton(
+                        text = uiString(R.string.l10n_settings_screen_share_strap_log_for_bug_reports_b9802500),
+                        leadingIcon = Icons.Filled.Upload,
+                        kind = MovaButtonKind.Secondary,
+                        fullWidth = true,
+                        enabled = !strapLogBusy,
+                        onClick = {
+                            strapLogBusy = true
+                            scope.launch {
+                                // try/finally: the flag must clear on any exit, not just the happy path (#961 follow-up).
+                                try {
+                                    LogExport.shareStrapLog(context, vm.ble.exportLogText())
+                                } finally {
+                                    strapLogBusy = false
+                                }
                             }
-                        }
-                    },
-                )
-                if (strapLogBusy) {
-                    MovaBusyRow()
+                        },
+                    )
+                    if (strapLogBusy) {
+                        MovaBusyRow()
+                    }
                 }
 
                 // "WHOOP 4.0 vs 5.0/MG — what each can read and why" (FI-2 / #490). Shown to BOTH model

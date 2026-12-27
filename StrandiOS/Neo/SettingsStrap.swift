@@ -11,8 +11,11 @@ struct SettingsStrapPage: View {
         SettingsPage(settingsText("Strap")) {
             SettingsNote(settingsText("MOVA pairs directly with your WHOOP over Bluetooth: no WHOOP app, no cloud."))
             SettingsStrapName(model: model)
+#if DEBUG
+            // Raw strap log — development builds only; hidden in production.
             NeoSectionTitle("Strap log")
             log
+#endif
             NeoSectionTitle("Syncing")
             SettingsRows {
                 SettingsSwitch(title: settingsText("Keep screen on while syncing"),
@@ -22,6 +25,7 @@ struct SettingsStrapPage: View {
         }
     }
 
+    #if DEBUG
     private var log: some View {
         VStack(alignment: .leading, spacing: MovaMetrics.space3) {
             SettingsBody(settingsText("Grab this when you report a bug. It shows what the app saw. The full live log is also on the Live screen."))
@@ -40,6 +44,7 @@ struct SettingsStrapPage: View {
         }
         .neoBlock()
     }
+    #endif
 }
 
 /// The name a WHOOP 4.0 shows over Bluetooth. The 5/MG has no such command, so it never sees this.
