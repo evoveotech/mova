@@ -38,6 +38,15 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
   (FR-08). 17 new catalog strings translated into all 11 shipped locales;
   "Health Connect" added to the i18n echo brand list.
 
+- 2026-12-28 — Spec 025 wizard trimmed 14 → 8 steps on both platforms (FR-03a):
+  Welcome → Choose source → Band prep → Pair → Bonded → Profile → Import →
+  Notifications. Bluetooth priming and wear/wake merged into one BandPrep page;
+  What-it-does, Expectations, Appearance, the iOS Account step and the Done page
+  removed (the iOS sideload/re-sign note survives as a Welcome footnote; the last
+  step's CTA is "Enter MOVA"). Cutting the iOS account step also resolves the
+  Android parity gap by removal — both wizards are now the same 8 steps. Rebuilt
+  and reinstalled on iPhone 17 / iOS 26.5 simulator for manual walkthrough.
+
 - 2026-12-26 — Spec 023 implemented on `devin/023-auto-detect-relabel`: unsolicited popup
   cards retired on all platforms; Workouts gains a "Last 24 hours" review shelf
   (user-opened, per-item dismiss/save with sport picker, expiry from activity end);

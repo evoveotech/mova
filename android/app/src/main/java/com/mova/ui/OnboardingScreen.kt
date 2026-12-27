@@ -44,7 +44,6 @@ import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.Button
@@ -125,20 +124,24 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
     // the explaining screen, and never at launch: Bluetooth on the "before you connect" step,
     // notifications on the dedicated notifications step. We advance once the prompt is dismissed,
     // whatever the result. blePermissions() is the same shared source of truth Live/Settings use.
+    fun nextOrFinish() {
+        if (pageIndex == pages.lastIndex) complete() else pageIndex++
+    }
+
     val blePerms = remember { blePermissions() }
     val bleAdvanceLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
-    ) { pageIndex++ }
+    ) { nextOrFinish() }
     val notifAdvanceLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) { pageIndex++ }
+    ) { nextOrFinish() }
 
     // True for every page that only applies to a band path: with the phone's health
-    // store or no wearable picked, Bluetooth priming / wear tips / pairing / the bonded
+    // store or no wearable picked, band prep / pairing / the bonded
     // celebration are all skipped — forward AND back. (Bonded is also skipped for band
     // users until something actually bonds.)
     fun bandPathPage(p: OnboardingPage): Boolean =
-        p == OnboardingPage.Bluetooth || p == OnboardingPage.Wear || p == OnboardingPage.Connect
+        p == OnboardingPage.BandPrep || p == OnboardingPage.Connect
 
     fun skipsPage(p: OnboardingPage): Boolean = when (p) {
         OnboardingPage.Bonded -> !live.bonded
@@ -155,7 +158,7 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
                 }
                 else -> {}
             }
-            OnboardingPage.Bluetooth -> {
+            OnboardingPage.BandPrep -> {
                 val granted = blePerms.all {
                     ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
                 }
@@ -173,7 +176,7 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
             }
             else -> {}
         }
-        pageIndex++
+        nextOrFinish()
     }
 
     Surface(
@@ -210,23 +213,18 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
             ) {
                 when (page) {
                     OnboardingPage.Welcome -> WelcomeStep()
-                    OnboardingPage.WhatItDoes -> WhatItDoesStep()
-                    OnboardingPage.Expectations -> ExpectationsStep()
                     OnboardingPage.ChooseSource -> ChooseSourceStep(
                         viewModel = viewModel,
                         sourceKind = sourceKind,
                         healthConnectAvailable = healthConnectAvailable,
                         onSelect = { sourceKind = it },
                     )
-                    OnboardingPage.Bluetooth -> BluetoothStep()
-                    OnboardingPage.Wear -> WearStep()
+                    OnboardingPage.BandPrep -> BandPrepStep()
                     OnboardingPage.Connect -> ConnectStep(viewModel, sourceKind ?: ConnectSource.Whoop)
                     OnboardingPage.Bonded -> BondedStep(viewModel)
                     OnboardingPage.Profile -> ProfileStep()
                     OnboardingPage.Import -> ImportStep(viewModel)
                     OnboardingPage.Notifications -> NotificationsStep()
-                    OnboardingPage.Appearance -> AppearanceStep()
-                    OnboardingPage.Done -> DoneStep()
                 }
             }
 
@@ -241,13 +239,9 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
                     while (target >= 0 && skipsPage(pages[target])) target--
                     if (target >= 0) pageIndex = target
                 },
-                onNext = {
-                    if (pageIndex == pages.lastIndex) {
-                        complete()
-                    } else {
-                        advance()
-                    }
-                },
+                // Always route through advance(): the last page (Notifications) may still
+                // have a permission to request before nextOrFinish() completes the flow.
+                onNext = { advance() },
             )
         }
         }
@@ -263,20 +257,15 @@ private enum class ConnectSource { Whoop, OtherDevice, HealthConnect, NoWearable
 
 private enum class OnboardingPage(val ctaRes: Int) {
     Welcome(R.string.onboarding_cta_begin),
-    WhatItDoes(R.string.onboarding_cta_continue),
-    Expectations(R.string.onboarding_cta_continue),
     // The source decision comes BEFORE Bluetooth priming: users without a band (or
     // with data already in Health Connect) never walk through strap instructions.
     ChooseSource(R.string.onboarding_cta_continue),
-    Bluetooth(R.string.onboarding_cta_continue),
-    Wear(R.string.onboarding_cta_continue),
+    BandPrep(R.string.onboarding_cta_continue),
     Connect(R.string.onboarding_cta_continue),
     Bonded(R.string.onboarding_cta_continue),
     Profile(R.string.onboarding_cta_save_continue),
     Import(R.string.onboarding_cta_continue),
-    Notifications(R.string.onboarding_cta_continue),
-    Appearance(R.string.onboarding_cta_continue),
-    Done(R.string.onboarding_cta_enter);
+    Notifications(R.string.onboarding_cta_enter);
 }
 
 // MARK: - Shell
@@ -438,78 +427,16 @@ private fun WelcomeStep() {
     }
 }
 
-@Composable
-private fun WhatItDoesStep() {
-    StepShell(
-        title = uiString(R.string.l10n_onboarding_screen_what_mova_does_b25b362d),
-        subtitle = uiString(R.string.onboarding_three_promises),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-            FeatureRow(
-                icon = Icons.Filled.AutoGraph,
-                tint = Palette.accent,
-                title = uiString(R.string.l10n_onboarding_screen_see_recovery_clearly_d8db34a9),
-                body = uiString(R.string.onboarding_recovery_body),
-            )
-            FeatureRow(
-                icon = Icons.Filled.MonitorHeart,
-                tint = Palette.accent,
-                title = uiString(R.string.l10n_onboarding_screen_watch_your_heart_live_8c9c1267),
-                body = uiString(R.string.onboarding_live_hr_body),
-            )
-            FeatureRow(
-                icon = Icons.Filled.Lock,
-                tint = Palette.statusPositive,
-                title = uiString(R.string.l10n_onboarding_screen_your_data_your_choice_a7d2b6c7),
-                body = uiString(R.string.onboarding_local_data_body),
-            )
-        }
-    }
-}
+// MARK: - Band prep (Bluetooth priming + wear & wake, one page)
 
+/// What was two pages — the Bluetooth explainer and the wear/wake checklist — is one
+/// "get your band ready" stop: strap on, charged, in pairing mode, and MOVA asks for
+/// Bluetooth as the user LEAVES this page (never on top of it). Only band users see it.
 @Composable
-private fun ExpectationsStep() {
-    StepShell(
-        title = uiString(R.string.l10n_onboarding_screen_what_to_expect_ed98f851),
-        subtitle = uiString(R.string.onboarding_expectations_subtitle),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-            AppChangelog.expectations.forEach { e ->
-                ExpectationCard(e)
-            }
-        }
-    }
-}
-
-@Composable
-private fun BluetoothStep() {
-    StepShell(
-        title = uiString(R.string.l10n_onboarding_screen_a_quick_word_before_you_connect_5a29015a),
-        subtitle = uiString(R.string.onboarding_bluetooth_subtitle),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            IconBadge(icon = Icons.Filled.Bluetooth, tint = Palette.accent, size = 86)
-            InfoCard(
-                icon = Icons.Filled.Lock,
-                tint = Palette.statusPositive,
-                title = uiString(R.string.l10n_onboarding_screen_no_server_in_the_middle_539e2d47),
-                message = uiString(R.string.onboarding_bluetooth_local_body),
-            )
-            Checkline(uiString(R.string.onboarding_bluetooth_permission))
-            Checkline(uiString(R.string.onboarding_whoop_pairing_mode))
-        }
-    }
-}
-
-@Composable
-private fun WearStep() {
+private fun BandPrepStep() {
     StepShell(
         title = uiString(R.string.l10n_onboarding_screen_put_your_strap_on_031d4807),
-        subtitle = uiString(R.string.onboarding_wear_subtitle),
+        subtitle = uiString(R.string.onboarding_bluetooth_subtitle),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -522,8 +449,16 @@ private fun WearStep() {
                     Checkline(uiString(R.string.onboarding_wear_snug))
                     Checkline(uiString(R.string.onboarding_wear_charge))
                     Checkline(uiString(R.string.onboarding_wear_nearby))
+                    Checkline(uiString(R.string.onboarding_whoop_pairing_mode))
                 }
             }
+            InfoCard(
+                icon = Icons.Filled.Lock,
+                tint = Palette.statusPositive,
+                title = uiString(R.string.l10n_onboarding_screen_no_server_in_the_middle_539e2d47),
+                message = uiString(R.string.onboarding_bluetooth_local_body),
+            )
+            Checkline(uiString(R.string.onboarding_bluetooth_permission))
         }
     }
 }
@@ -1187,225 +1122,6 @@ private fun NotificationsStep() {
     }
 }
 
-// A late step that tells new users MOVA's look is theirs to set — the same System / Light / Dark
-// choice that lives in Settings → Appearance, with a live preview. Writing the choice flips the whole
-// app immediately (AppearancePrefs.mode is snapshot state; Palette re-resolves live), so the picker
-// IS the preview — and two mini swatches show both the warm-paper Light and dark blue-grey looks.
-@Composable
-private fun AppearanceStep() {
-    val context = LocalContext.current
-    var mode by remember { mutableStateOf(AppearancePrefs.mode) }
-
-    StepShell(
-        title = uiString(R.string.l10n_onboarding_screen_make_it_yours_54135155),
-        subtitle = uiString(R.string.onboarding_appearance_subtitle),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            // Two mini look-swatches so the choice is concrete: warm-paper Light and dark blue-grey.
-            // The one matching the live theme carries an accent (blue) rim; System shows whichever
-            // the phone is currently on.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Metrics.gap),
-            ) {
-                ThemeSwatch(
-                    title = uiString(R.string.l10n_onboarding_screen_light_a36ef8ab),
-                    tokens = LightTokens,
-                    selected = Palette.isLight,
-                    modifier = Modifier.weight(1f),
-                )
-                ThemeSwatch(
-                    title = uiString(R.string.l10n_onboarding_screen_dark_ae1ef014),
-                    tokens = DarkTokens,
-                    selected = !Palette.isLight,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            MovaCard(padding = 18.dp) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    ProfileFieldRow(label = uiString(R.string.l10n_onboarding_screen_theme_a797e309)) {
-                        SegmentedPillControl(
-                            items = listOf(AppearanceMode.SYSTEM, AppearanceMode.LIGHT, AppearanceMode.DARK),
-                            selection = mode,
-                            label = { appearance ->
-                                when (appearance) {
-                                    AppearanceMode.SYSTEM -> uiString(R.string.onboarding_system)
-                                    AppearanceMode.LIGHT -> uiString(R.string.l10n_onboarding_screen_light_a36ef8ab)
-                                    AppearanceMode.DARK -> uiString(R.string.l10n_onboarding_screen_dark_ae1ef014)
-                                }
-                            },
-                            onSelect = {
-                                mode = it
-                                // Persist + flip live — the rest of the onboarding (and the app) re-themes
-                                // instantly, so the user sees their choice land before tapping Continue.
-                                AppearancePrefs.set(context, it)
-                            },
-                        )
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Icon(
-                            Icons.Filled.Palette,
-                            contentDescription = null,
-                            tint = Palette.accent,
-                            modifier = Modifier.size(17.dp),
-                        )
-                        Text(
-                            when (mode) {
-                                AppearanceMode.SYSTEM -> uiString(R.string.onboarding_theme_follow_system)
-                                AppearanceMode.LIGHT -> uiString(R.string.onboarding_theme_light_description)
-                                AppearanceMode.DARK -> uiString(R.string.onboarding_theme_dark_description)
-                            },
-                            style = MovaType.footnote,
-                            color = Palette.textTertiary,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** A small fixed-palette look-swatch (a surface chip + accent ring + hairline) so the user can see a
- *  theme without switching to it. Uses the passed token set directly (not the live Palette) so Light
- *  always renders Light and Dark always renders Dark, whatever the current theme. */
-@Composable
-private fun ThemeSwatch(
-    title: String,
-    tokens: PaletteTokens,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(76.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(tokens.surfaceBase)
-                .border(
-                    width = if (selected) 2.dp else 1.dp,
-                    color = if (selected) Palette.accent else tokens.hairline,
-                    shape = RoundedCornerShape(14.dp),
-                )
-                .padding(12.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                // A mini score bead in the live accent (reset blue — gold is killed), on the theme's
-                // raised card. Uses the live Palette.accent, not tokens.gold (whose LIGHT value is still
-                // the retired gold), so the bead reads as the reset accent on both swatches.
-                Box(
-                    modifier = Modifier
-                        .size(26.dp)
-                        .clip(CircleShape)
-                        .background(Palette.accent),
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .width(46.dp)
-                            .height(7.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(tokens.surfaceRaised),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .width(32.dp)
-                            .height(7.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(tokens.hairlineStrong),
-                    )
-                }
-            }
-        }
-        Text(
-            title,
-            style = MovaType.footnote,
-            color = if (selected) Palette.accent else Palette.textTertiary,
-        )
-    }
-}
-
-@Composable
-private fun DoneStep() {
-    StepShell {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 430.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            IconBadge(icon = Icons.Filled.CheckCircle, tint = Palette.statusPositive, size = 100)
-            Spacer(Modifier.height(22.dp))
-            Text(
-                uiString(R.string.l10n_onboarding_screen_your_thread_starts_here_acdccf92),
-                style = MovaType.title1,
-                color = Palette.textPrimary,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(10.dp))
-            Text(
-                uiString(R.string.l10n_onboarding_screen_every_beat_every_night_every_day_ab536123),
-                style = MovaType.body,
-                color = Palette.textSecondary,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
-
-// MARK: - Pieces
-
-@Composable
-private fun FeatureRow(icon: ImageVector, tint: Color, title: String, body: String) {
-    MovaCard(padding = 16.dp) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            IconSquare(icon = icon, tint = tint)
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.weight(1f)) {
-                Text(title, style = MovaType.headline, color = Palette.textPrimary)
-                Text(body, style = MovaType.subhead, color = Palette.textSecondary)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ExpectationCard(e: AppChangelog.Expectation) {
-    MovaCard(padding = 14.dp) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Icon(e.icon, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(22.dp))
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(e.title, style = MovaType.headline, color = Palette.textPrimary)
-                Text(e.body, style = MovaType.subhead, color = Palette.textSecondary)
-            }
-        }
-    }
-}
 
 @Composable
 private fun InfoCard(icon: ImageVector, tint: Color, title: String, message: String) {

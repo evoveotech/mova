@@ -42,17 +42,17 @@ public struct OnboardingWizard: View {
     // handles the bond→celebration transition without re-rendering the root.
 
     private enum Step: Int, CaseIterable {
-        case welcome, what, expectations, source, bluetooth, wear, scan, bonded, profile, importData, notifications, appearance, account, done
+        case welcome, source, bandPrep, scan, bonded, profile, importData, notifications
 
         var isFirst: Bool { self == .welcome }
-        var isLast: Bool { self == .done }
+        var isLast: Bool { self == .notifications }
     }
 
     /// Band-path steps — they only apply to hardware sources. With Apple Health or
     /// "no wearable" picked, Bluetooth priming / wear tips / pairing are skipped
     /// forward AND back (the bonded celebration is skipped separately until a strap
     /// actually bonds).
-    private static let bandPathSteps: Set<Step> = [.bluetooth, .wear, .scan]
+    private static let bandPathSteps: Set<Step> = [.bandPrep, .scan]
 
     @State private var step: Step = .welcome
     /// The source picked on Choose Source — nil until the user taps a pill, so no
@@ -83,19 +83,13 @@ public struct OnboardingWizard: View {
                 ZStack {
                     switch step {
                     case .welcome:    WelcomeStep()
-                    case .what:       WhatItDoesStep()
-                    case .expectations: ExpectationsStep()
                     case .source:     ChooseSourceStep(selection: $sourceKind)
-                    case .bluetooth:  BluetoothStep()
-                    case .wear:       WearStep()
+                    case .bandPrep:   BandPrepStep()
                     case .scan:       ScanStep(advance: advance, kind: sourceKind ?? .whoop)
                     case .bonded:     BondedStep()
                     case .profile:    ProfileStep()
                     case .importData: ImportStep()
                     case .notifications: NotificationsStep()
-                    case .appearance: AppearanceStep()
-                    case .account:    AccountStep(advance: advance)
-                    case .done:       DoneStep()
                     }
                 }
                 .frame(maxWidth: 620, maxHeight: .infinity)
@@ -212,36 +206,28 @@ public struct OnboardingWizard: View {
     private var ctaTitle: String {
         switch step {
         case .welcome:    return String(localized: "Get Started")
-        case .what:       return String(localized: "Continue")
-        case .expectations: return String(localized: "I understand")
         case .source:     return String(localized: "Continue")
-        case .bluetooth:  return String(localized: "Continue")
-        case .wear:       return String(localized: "I'm wearing it")
+        case .bandPrep:   return String(localized: "I'm wearing it")
         case .scan:       return String(localized: "Continue")
         case .bonded:     return String(localized: "Continue")
         case .profile:    return String(localized: "Save & Continue")
         case .importData: return String(localized: "Continue")
-        case .notifications: return String(localized: "Continue")
-        case .appearance: return String(localized: "Continue")
-        case .account:    return String(localized: "Continue")
-        case .done:       return String(localized: "Enter MOVA")
+        case .notifications: return String(localized: "Enter MOVA")
         }
     }
 
     private var ctaIcon: String? {
         switch step {
-        case .done:    return "arrow.right"
+        case .notifications: return "arrow.right"
         case .bonded:  return "checkmark"
         default:       return nil
         }
     }
 
+    /// Always routes through `advance()`: the last step (Notifications) may still have a
+    /// permission to request before `advanceStep()`'s nil-next finish lands.
     private func primaryAction() {
-        if step.isLast {
-            onFinished()
-        } else {
-            advance()
-        }
+        advance()
     }
 
     // MARK: Navigation
@@ -344,6 +330,17 @@ private struct WelcomeStep: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 420)
                     .opacity(appear ? 1 : 0)
+                #if os(iOS)
+                // The iPhone-only reality, kept from the trimmed Expectations step: this is a
+                // sideloaded build, so set the re-sign + unlock expectation up front rather
+                // than letting it surprise people later (#222 / cert expiry).
+                Text("On iPhone this is a sideloaded build. Re-sign it about every 7 days on a free Apple ID (longer on a paid account). After your phone reboots, unlock it once so MOVA can read and sync its data.")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 420)
+                    .opacity(appear ? 1 : 0)
+                #endif
                 Spacer()
             }
         }
@@ -351,203 +348,16 @@ private struct WelcomeStep: View {
     }
 }
 
-// MARK: - Step 2 · What it does
+// MARK: - Band prep (Bluetooth priming + wear & wake, one page)
 
-private struct WhatItDoesStep: View {
-    private struct Slide: Identifiable {
-        let id = UUID()
-        let icon: String
-        let tint: Color
-        let title: String
-        let body: String
-    }
-
-    private let slides: [Slide] = [
-        .init(icon: "circle.dashed.inset.filled",
-              tint: StrandPalette.accent,
-              title: String(localized: "See recovery, beautifully"),
-              body: String(localized: "A signature ring distils HRV, resting heart rate and sleep into one calm read on whether to push or rest.")),
-        .init(icon: "waveform.path.ecg",
-              tint: StrandPalette.accent,
-              title: String(localized: "Watch your heart, live"),
-              body: String(localized: "Connect a WHOOP, a heart-rate strap or a gym machine and watch each beat in real time: heart rate, variability and zones as they happen. Already have history elsewhere? Import it from WHOOP, Apple Health, Oura, Fitbit or Garmin.")),
-        .init(icon: "lock.shield",
-              tint: StrandPalette.statusPositive,
-              title: String(localized: "Your data, your choice"),
-              body: String(localized: "Everything lives on \(Platform.deviceNounPhrase) — sign in and our cloud takes care of it; stay signed out and it never leaves. Your thread is yours alone.")),
-    ]
-
-    var body: some View {
-        StepShell(title: String(localized: "What MOVA does"), subtitle: String(localized: "Three quiet promises.")) {
-            VStack(spacing: 14) {
-                ForEach(Array(slides.enumerated()), id: \.element.id) { index, slide in
-                    SlideRow(slide: slide, index: index)
-                }
-            }
-        }
-    }
-
-    private struct SlideRow: View {
-        let slide: Slide
-        let index: Int
-        @State private var shown = false
-        var body: some View {
-            StrandCard {
-                HStack(spacing: 16) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(slide.tint.opacity(0.14))
-                            .frame(width: 46, height: 46)
-                        Image(systemName: slide.icon)
-                            .font(.system(size: 20, weight: .semibold))
-                            .foregroundStyle(slide.tint)
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(slide.title)
-                            .font(StrandFont.headline)
-                            .foregroundStyle(StrandPalette.textPrimary)
-                        Text(slide.body)
-                            .font(StrandFont.subhead)
-                            .foregroundStyle(StrandPalette.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
-                }
-            }
-            .opacity(shown ? 1 : 0)
-            .offset(y: shown ? 0 : 14)
-            .onAppear {
-                withAnimation(StrandMotion.gentle.delay(Double(index) * 0.10)) { shown = true }
-            }
-        }
-    }
-}
-
-// MARK: - Step 2.5 · What to expect (independent / 5-MG framing)
-
-private struct ExpectationsStep: View {
-    @State private var shown = false
-    var body: some View {
-        StepShell(title: String(localized: "What to expect"),
-                  subtitle: String(localized: "A few honest words, so nothing's a surprise.")) {
-            VStack(spacing: 12) {
-                ForEach(Array(AppChangelog.expectations.enumerated()), id: \.element.id) { index, e in
-                    HStack(alignment: .top, spacing: 14) {
-                        Image(systemName: e.icon)
-                            .font(.system(size: 18, weight: .medium))
-                            .foregroundStyle(StrandPalette.accent)
-                            .frame(width: 26)
-                            .padding(.top, 2)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(e.title).font(StrandFont.headline)
-                                .foregroundStyle(StrandPalette.textPrimary)
-                            Text(e.body).font(StrandFont.subhead)
-                                .foregroundStyle(StrandPalette.textSecondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .padding(14)
-                    .frame(maxWidth: 520, alignment: .leading)
-                    .background(MovaPanelSurface(cornerRadius: 14))
-                    .opacity(shown ? 1 : 0)
-                    .offset(y: shown ? 0 : 8)
-                    .animation(StrandMotion.gentle.delay(Double(index) * 0.08), value: shown)
-                }
-
-                #if os(iOS)
-                // The iPhone-only reality: this is a sideloaded build, so set the re-sign + unlock
-                // expectation up front rather than letting it surprise people later (#222 / cert expiry).
-                expectationRow(
-                    icon: "iphone.gen3",
-                    title: String(localized: "Installed outside the App Store"),
-                    body: String(localized: "On iPhone this is a sideloaded build. Re-sign it about every 7 days on a free Apple ID (longer on a paid account). After your phone reboots, unlock it once so MOVA can read and sync its data.")
-                )
-                .opacity(shown ? 1 : 0)
-                .offset(y: shown ? 0 : 8)
-                .animation(StrandMotion.gentle.delay(Double(AppChangelog.expectations.count) * 0.08), value: shown)
-                #endif
-            }
-        }
-        .onAppear { shown = true }
-    }
-
-    /// One expectation callout, matching the data-driven rows above so the iOS-only addition is visually
-    /// identical to the rest of the list.
-    private func expectationRow(icon: String, title: String, body: String) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: icon)
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(StrandPalette.accent)
-                .frame(width: 26)
-                .padding(.top, 2)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(StrandFont.headline)
-                    .foregroundStyle(StrandPalette.textPrimary)
-                Text(body).font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(14)
-        .frame(maxWidth: 520, alignment: .leading)
-        .background(MovaPanelSurface(cornerRadius: 14))
-    }
-}
-
-// MARK: - Step 3 · Bluetooth priming
-
-private struct BluetoothStep: View {
-    @State private var pulse = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Low Power Mode / "Reduce motion in MOVA" pose these looping glows still too. Onboarding is
-    /// first-run only, but a `repeatForever` is a `repeatForever` wherever it lives.
-    @ObservedObject private var motion = MovaMotionState.shared
-    private var poseStill: Bool { motion.poseStill(reduceMotion) }
-    var body: some View {
-        StepShell(title: String(localized: "A quick word before we connect"),
-                  subtitle: String(localized: "\(Platform.deviceNoun) will ask for Bluetooth in a moment.")) {
-            VStack(spacing: 24) {
-                ZStack {
-                    Circle()
-                        .stroke(StrandPalette.accent.opacity(0.25), lineWidth: 2)
-                        .frame(width: 120, height: 120)
-                        .scaleEffect(pulse ? 1.25 : 0.9)
-                        .opacity(pulse ? 0 : 0.8)
-                    Circle()
-                        .fill(StrandPalette.accentMuted.opacity(0.5))
-                        .frame(width: 86, height: 86)
-                    Image(systemName: "wave.3.right")
-                        .font(.system(size: 34, weight: .semibold))
-                        .foregroundStyle(StrandPalette.accent)
-                }
-                .frame(height: 130)
-
-                InfoCard(
-                    icon: "lock.fill",
-                    tint: StrandPalette.statusPositive,
-                    title: String(localized: "No server in the middle"),
-                    message: String(localized: "MOVA talks to your strap directly over Bluetooth Low Energy. There's no server in the middle. Every reading lands on \(Platform.deviceNounPhrase) — and only reaches our cloud if you sign in to sync.")
-                )
-
-                Text("When the system prompt appears, choose Allow so MOVA can find your strap.")
-                    .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 460)
-            }
-        }
-        .onAppear { if !poseStill { withAnimation(StrandMotion.breathe) { pulse = true } } }
-    }
-}
-
-// MARK: - Step 4 · Wear & wake
-
-private struct WearStep: View {
+/// What used to be two pages — the Bluetooth explainer and the wear/wake checklist — is
+/// one "get your band ready" stop: strap on, charged, in pairing mode; the system
+/// Bluetooth prompt fires when the first scan starts (iOS requests lazily, so there is
+/// no early permission call here). Only hardware sources see it.
+private struct BandPrepStep: View {
     var body: some View {
         StepShell(title: String(localized: "Put your strap on"),
-                  subtitle: String(localized: "And make sure it's charged.")) {
+                  subtitle: String(localized: "\(Platform.deviceNoun) will ask for Bluetooth in a moment.")) {
             VStack(spacing: 22) {
                 ZStack {
                     Circle()
@@ -566,6 +376,19 @@ private struct WearStep: View {
                     Checkline(text: String(localized: "Keep it within about a metre of \(Platform.deviceNounPhrase)."))
                 }
                 .frame(maxWidth: 440)
+
+                InfoCard(
+                    icon: "lock.fill",
+                    tint: StrandPalette.statusPositive,
+                    title: String(localized: "No server in the middle"),
+                    message: String(localized: "MOVA talks to your strap directly over Bluetooth Low Energy. There's no server in the middle. Every reading lands on \(Platform.deviceNounPhrase) — and only reaches our cloud if you sign in to sync.")
+                )
+
+                Text("When the system prompt appears, choose Allow so MOVA can find your strap.")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 460)
             }
         }
     }
@@ -1332,363 +1155,8 @@ private struct NotificationsStep: View {
     }
 }
 
-// MARK: - Step 10 · Done
-
-private struct DoneStep: View {
-    @State private var appear = false
-    var body: some View {
-        StepShell {
-            VStack(spacing: 22) {
-                Spacer()
-                ZStack {
-                    Circle()
-                        .fill(StrandPalette.recovery100)
-                        .frame(width: 120, height: 120)
-                        .blur(radius: 64)
-                        .opacity(appear ? 0.5 : 0)
-                        .blendMode(.plusLighter)
-                    Image(systemName: "point.topleft.down.curvedto.point.bottomright.up")
-                        .font(.system(size: 52, weight: .light))
-                        .foregroundStyle(
-                            LinearGradient(gradient: StrandPalette.recoveryGradient,
-                                           startPoint: .topLeading, endPoint: .bottomTrailing)
-                        )
-                        .scaleEffect(appear ? 1 : 0.8)
-                        .opacity(appear ? 1 : 0)
-                }
-                .frame(height: 130)
-
-                VStack(spacing: 10) {
-                    Text("Your thread starts here.")
-                        .font(StrandFont.title1)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                    Text("Every beat, every night, every day, woven into one quiet picture of you. Welcome to MOVA.")
-                        .font(StrandFont.body)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: 420)
-                }
-                .opacity(appear ? 1 : 0)
-                Spacer()
-            }
-        }
-        .onAppear { withAnimation(StrandMotion.hero) { appear = true } }
-    }
-}
-
-// MARK: - Account step
-
-/// Optional sign-in: hosted sync carries the user's data to their other devices, while
-/// skipping keeps everything on this device (exportable, just not cross-device). This step
-/// must stay optional — the offline/no-account experience is a hard product boundary
-/// (docs/SCOPE.md), so the wizard's plain "Continue" doubles as the skip.
-///
-/// The wrapper reads `Repository` from the environment (the wizard root deliberately
-/// observes nothing) and injects a HostedSyncStore into the inner view — the same
-/// construction `HostedSyncView` uses.
-private struct AccountStep: View {
-    @EnvironmentObject private var repo: Repository
-    let advance: () -> Void
-    var body: some View {
-        AccountStepInner(store: HostedSyncStore { await repo.syncLocalDataSource() }, advance: advance)
-    }
-}
-
-private struct AccountStepInner: View {
-    @StateObject private var store: HostedSyncStore
-    let advance: () -> Void
-
-    init(store: @autoclosure @escaping () -> HostedSyncStore, advance: @escaping () -> Void) {
-        _store = StateObject(wrappedValue: store())
-        self.advance = advance
-    }
-
-    @State private var mode: Mode = .signIn
-    @State private var email = ""
-    @State private var password = ""
-    @State private var confirmPassword = ""
-    @State private var displayName = ""
-    @State private var ageChecked = false
-    @State private var termsChecked = false
-    @State private var privacyChecked = false
-    @State private var error: String?
-    @State private var didSignIn = false
-
-    private enum Mode { case signIn, signUp }
-
-    var body: some View {
-        StepShell(title: String(localized: "Your data, your choice"),
-                  subtitle: String(localized: "An account lets MOVA follow you across devices — or you can keep everything right here.")) {
-            VStack(spacing: 20) {
-                explainerCard
-                if store.isSignedIn || didSignIn {
-                    signedInCard
-                } else {
-                    authCard
-                    oauthCard
-                    offlineNote
-                }
-            }
-            .frame(maxWidth: 480)
-        }
-    }
-
-    /// The two storage stories the user is choosing between — written out plainly so
-    /// "sign in" vs "stay local" is an informed choice, not a dark pattern.
-    private var explainerCard: some View {
-        StrandCard(padding: MovaMetrics.space5) {
-            VStack(alignment: .leading, spacing: MovaMetrics.space4) {
-                explainerRow(icon: "person.crop.circle.badge.checkmark",
-                             title: String(localized: "Sign in — your data follows you"),
-                             body: String(localized: "Sign in on any device and your MOVA data syncs there — straps, rings and collectors all feed the same account. Reinstalls restore automatically."))
-                Divider().overlay(StrandPalette.hairline)
-                explainerRow(icon: "iphone",
-                             title: String(localized: "No account — everything stays here"),
-                             body: String(localized: "Skip sign-in and all data stays on this device only. You can still export it any time (Backup & Sync → .movabak) — it just can't appear on your other devices automatically."))
-            }
-        }
-    }
-
-    private func explainerRow(icon: String, title: String, body: String) -> some View {
-        HStack(alignment: .top, spacing: MovaMetrics.space3) {
-            Image(systemName: icon)
-                .font(.title3)
-                .foregroundStyle(StrandPalette.accent)
-                .frame(width: 28)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textPrimary)
-                Text(body)
-                    .font(StrandFont.caption)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    private var signedInCard: some View {
-        StrandCard(padding: MovaMetrics.space5) {
-            HStack(spacing: MovaMetrics.space3) {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.title2)
-                    .foregroundStyle(StrandPalette.recovery100)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Signed in")
-                        .font(StrandFont.headline)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                    if let email = store.email, !email.isEmpty {
-                        Text(email)
-                            .font(StrandFont.caption)
-                            .foregroundStyle(StrandPalette.textSecondary)
-                    }
-                    Text("Hosted sync is on — your data will follow you to other devices.")
-                        .font(StrandFont.caption)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-    }
-
-    /// Email + password, mirroring HostedSyncView's auth card but pared down for the
-    /// wizard: sign-in and create-account share the fields, sign-up adds name/confirm
-    /// and the clickwrap attestations the server's register endpoint requires.
-    private var authCard: some View {
-        StrandCard(padding: MovaMetrics.space5) {
-            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
-                Text("Account").strandOverline()
-                TextField("Email", text: $email)
-                    .accountFieldChrome()
-                    #if os(iOS)
-                    .keyboardType(.emailAddress)
-                    .textInputAutocapitalization(.never)
-                    #endif
-                    .autocorrectionDisabled()
-                if mode == .signUp {
-                    TextField("Display name (optional)", text: $displayName)
-                        .accountFieldChrome()
-                        #if os(iOS)
-                        .textInputAutocapitalization(.words)
-                        #endif
-                }
-                SecureField("Password", text: $password)
-                    .accountFieldChrome()
-                if mode == .signUp {
-                    SecureField("Confirm password", text: $confirmPassword)
-                        .accountFieldChrome()
-                    attestRows
-                }
-
-                if let error {
-                    Text(error)
-                        .font(StrandFont.caption)
-                        .foregroundStyle(StrandPalette.statusCritical)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                if mode == .signIn {
-                    MovaButton(store.isBusy ? "Signing in…" : "Sign in",
-                               systemImage: "arrow.right.circle", kind: .primary, fullWidth: true) {
-                        submit()
-                    }
-                    .disabled(email.isEmpty || password.isEmpty || store.isBusy)
-                    MovaButton("New here? Create an account", kind: .tertiary, fullWidth: true) {
-                        mode = .signUp; error = nil
-                    }
-                } else {
-                    MovaButton(store.isBusy ? "Creating…" : "Create account",
-                               systemImage: "person.badge.plus", kind: .primary, fullWidth: true) {
-                        submit()
-                    }
-                    .disabled(!signUpReady || store.isBusy)
-                    MovaButton("Already have an account? Sign in", kind: .tertiary, fullWidth: true) {
-                        mode = .signIn; error = nil
-                    }
-                }
-            }
-        }
-    }
-
-    /// Provider sign-in — the shared `SyncOAuthFlow` (consent row + Apple +
-    /// Google buttons + error line), identical to the one the Account & sync
-    /// settings sheet renders, so the OAuth path lives in exactly one place.
-    private var oauthCard: some View {
-        StrandCard(padding: MovaMetrics.space5) {
-            SyncOAuthFlow(store: store) { didSignIn = true }
-        }
-    }
-
-    /// "Or stay offline" — the step is optional by contract; this line names the skip
-    /// plainly next to the wizard's Continue button rather than hiding it.
-    private var offlineNote: some View {
-        Button(action: advance) {
-            HStack(spacing: 6) {
-                Image(systemName: "iphone")
-                Text("Continue without an account — keep all data on this device")
-            }
-            .font(StrandFont.subhead)
-            .foregroundStyle(StrandPalette.textSecondary)
-        }
-        .buttonStyle(.plain)
-    }
-
-    /// The three separate attestations for password sign-up — identical to
-    /// HostedSyncView's (the register endpoint validates each version string).
-    private var attestRows: some View {
-        VStack(alignment: .leading, spacing: MovaMetrics.space2 + 2) {
-            AccountAttestRow(text: "I am 18 or older.", isOn: $ageChecked)
-            AccountAttestRow(text: "I accept the Terms of Use (v\(Terms.currentVersion)).", isOn: $termsChecked)
-            AccountAttestRow(text: "I accept the Privacy Policy (v\(Terms.privacyVersion)) — my health data may be stored on the sync server.", isOn: $privacyChecked)
-        }
-    }
-
-    private var signUpReady: Bool {
-        !email.isEmpty && password.count >= 8 && ageChecked && termsChecked && privacyChecked
-    }
-
-    private func submit() {
-        Task {
-            error = nil
-            let failure: String?
-            if mode == .signIn {
-                failure = await store.signIn(email: email, password: password)
-            } else {
-                guard password == confirmPassword else {
-                    error = "Passwords don't match."
-                    return
-                }
-                failure = await store.signUp(email: email, password: password, displayName: displayName)
-            }
-            if let failure { error = failure }
-            else { didSignIn = true }
-        }
-    }
-
-}
-
-/// Copy of HostedSyncView's AttestRow (that one is file-private) — same look, same
-/// accessibility semantics.
-private struct AccountAttestRow: View {
-    let text: String
-    @Binding var isOn: Bool
-
-    var body: some View {
-        Button { isOn.toggle() } label: {
-            HStack(alignment: .top, spacing: MovaMetrics.space2 + 2) {
-                Image(systemName: isOn ? "checkmark.square.fill" : "square")
-                    .foregroundStyle(isOn ? StrandPalette.accent : StrandPalette.textTertiary)
-                Text(text)
-                    .font(StrandFont.caption)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .multilineTextAlignment(.leading)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
-}
-
-/// Rounded field chrome matching HostedSyncView's `syncFieldChrome` (file-private
-/// there) — hairline edge, inset surface, control height.
-private struct AccountFieldChrome: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .textFieldStyle(.plain)
-            .font(StrandFont.body)
-            .foregroundStyle(StrandPalette.textPrimary)
-            .padding(.horizontal, 12)
-            .frame(height: MovaMetrics.controlHeight)
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(StrandPalette.surfaceInset)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .strokeBorder(StrandPalette.hairline, lineWidth: 1)
-                    )
-            )
-    }
-}
-
-private extension View {
-    func accountFieldChrome() -> some View { modifier(AccountFieldChrome()) }
-}
 
 // MARK: - Step shell (shared layout for each page)
-
-/// Lets a brand-new user pick the app's look up front (and learn it's changeable) — the same
-/// System / Light / Dark setting that lives in Settings → Appearance. Selecting re-themes the whole
-/// app live (the shared `@AppStorage(AppearanceMode.storageKey)` drives `preferredColorScheme`), so
-/// the wizard itself IS the preview.
-private struct AppearanceStep: View {
-    @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.system.rawValue
-    private var binding: Binding<AppearanceMode> {
-        Binding(get: { AppearanceMode(rawValue: appearanceRaw) ?? .system },
-                set: { appearanceRaw = $0.rawValue })
-    }
-    var body: some View {
-        StepShell(title: String(localized: "Make it yours"),
-                  subtitle: String(localized: "Choose how MOVA looks. The whole app updates as you tap. You can change this any time in Settings → Appearance.")) {
-            VStack(spacing: 28) {
-                Image(systemName: "circle.lefthalf.filled")
-                    .font(.system(size: 56, weight: .light))
-                    .foregroundStyle(StrandPalette.accent)
-                    .frame(height: 96)
-                SegmentedPillControl(AppearanceMode.allCases, selection: binding) { $0.label }
-                    .frame(maxWidth: 320)
-                Text("System follows your \(Platform.deviceNoun)'s light or dark setting.")
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: 460)
-        }
-    }
-}
 
 private struct StepShell<Content: View>: View {
     var title: String? = nil

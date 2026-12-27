@@ -34,14 +34,22 @@ hosted sync independent of strap sync (AGENTS.md / CLAUDE.md).
 ## Functional requirements
 
 - FR-01: The onboarding source decision (band / native health store / no wearable /
-  file import later) precedes the Bluetooth explainer and wear instructions on both
-  platforms. No brand is preselected.
+  file import later) is the second step — right after Welcome — on both platforms.
+  No brand is preselected.
 - FR-02: Choosing the native health store runs the platform consent flow and a first
   read at that point in the flow (HealthKit `requestAuthorization` + `sync` on iOS;
   Health Connect permissions + `HealthConnectImporter.import` on Android), then skips
-  the Bluetooth/Wear/Pair/Bonded steps. Back navigation mirrors the skip.
-- FR-03: Choosing a band path keeps the existing priming → permission → pair → bonded
-  celebration order; choosing "no wearable" skips straight to Profile.
+  the BandPrep/Pair/Bonded steps. Back navigation mirrors the skip.
+- FR-03: Choosing a band path keeps the priming → permission → pair → bonded
+  celebration order, now a single "get your band ready" page (Bluetooth explainer +
+  wear/wake checklist merged); choosing "no wearable" skips straight to Profile.
+- FR-03a: The wizard is trimmed to 8 steps both platforms: Welcome → Choose source →
+  Band prep → Pair → Bonded → Profile → Import → Notifications. Cut: What it does
+  (duplicates the Welcome pitch), Expectations (duplicates the Terms gate
+  attestations; its iOS-only sideload/re-sign note survives as a Welcome footnote),
+  Appearance (system default; still in Settings), the iOS Account step (optional;
+  the More account card covers discovery — and resolves the Android parity gap by
+  removal), and Done (the last step's CTA is "Enter MOVA").
 - FR-04: iOS Neo More restores the `AccountEntryCard` account entry (parity with the
   classic More), gains a Connections row to Data Sources, a labeled Settings entry,
   and the character card demoted below the sections and renamed "Your companion" /
@@ -78,8 +86,7 @@ In scope: `Strand/Onboarding/OnboardingWizard.swift`, `StrandiOS/Neo/MorePage.sw
 locales as needed.
 
 Out of scope: a unified "Connections hub" screen merging Data Sources + Devices;
-moving the character picker into Settings → Look; Android account step in onboarding
-(parity gap — noted for a follow-up); changing what Health Connect/HealthKit read or
+moving the character picker into Settings → Look; changing what Health Connect/HealthKit read or
 write; any sync-scheduler behaviour.
 
 ## UI wireframe
@@ -136,21 +143,23 @@ entitlement guard; entitlement-missing builds keep the file-import path).
 Nothing stored or computed changes — no byte-identical twin is needed. Feature parity
 requirement: both platforms offer (a) a source-first choice, (b) native health-store
 consent + first read in-flow, (c) identical skip semantics, (d) pinned account +
-connections entries. The iOS-only `account` onboarding step remains a known Android
-gap (pre-existing; FR list does not add it).
+connections entries, (e) the same 8-step order. The former iOS-only `account`
+onboarding step was removed rather than ported (FR-03a), which resolves the
+pre-existing parity gap by making the flows identical.
 
 ## Measurable acceptance criteria
 
-- AC-01: Fresh install on both platforms: the source picker is the step immediately
-  after Expectations; no Bluetooth copy or prompt precedes it.
+- AC-01: Fresh install on both platforms: the flow is exactly 8 steps and the source
+  picker is the step immediately after Welcome; no Bluetooth copy or prompt precedes
+  it.
 - AC-02: Android: choosing Health Connect triggers the HC permission flow and a first
-  `HealthConnectImporter.import`; Bluetooth/Wear/Pair/Bonded are skipped forward and
-  back.
+  `HealthConnectImporter.import`; BandPrep/Pair/Bonded are skipped forward and back.
 - AC-03: iOS: choosing Apple Health triggers `requestAuthorization` + `sync`;
-  Bluetooth/Wear/Pair/Bonded are skipped forward and back. Build compiles for macOS
+  BandPrep/Pair/Bonded are skipped forward and back. Build compiles for macOS
   (option hidden there) and iOS.
-- AC-04: Both platforms: band choice preserves the full priming → pair → bonded flow;
-  "no wearable" jumps to Profile.
+- AC-04: Both platforms: band choice preserves the merged BandPrep → pair → bonded
+  flow, requesting Bluetooth only when leaving BandPrep (Android) / on first scan
+  (iOS lazy request); "no wearable" jumps to Profile.
 - AC-05: iOS Neo More shows the account card and a Connections row above the tile
   sections; Settings is reachable as labeled text; the character card reads "Your
   companion" / "Change companion" and sits below the sections.
