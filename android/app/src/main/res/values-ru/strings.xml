@@ -3141,4 +3141,6 @@
     <string name="score_input_sleep_efficiency">Сон: %1$.0f мин · нет данных об эффективности</string>
     <string name="score_input_sleep">Сон: %1$.0f мин · без оценки</string>
     <string name="score_input_missing_sleep">Нужны данные о сне</string>
+    <string name="settings_today_weather">Сегодня: погода и место</string>
+    <string name="settings_today_weather_desc">Чередует местную погоду и ваш город в заголовке «Сегодня», по несколько секунд каждый. MOVA запрашивает геопозицию при первом включении; приблизительные координаты отправляются только в Open-Meteo для получения прогноза — больше ничто их не использует.</string>
 </resources>

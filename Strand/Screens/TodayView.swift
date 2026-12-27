@@ -1256,7 +1256,7 @@ struct TodayView: View {
 
     /// The selected day as a small locale-aware numeric date ("28/06/2026" or "6/28/2026" per region). The
     /// top bar shows just this now, no "Today" / "Yesterday" word and no prev/next arrows. Day-change is by
-    /// horizontal swipe or by tapping to open the picker, and the rotating hint below teaches both.
+    /// horizontal swipe or by tapping to open the picker (the a11y label below still teaches both).
     private var dayNavDateText: String {
         // At offset 0 date off the row the resolver actually surfaces (`repo.today?.day`, same as
         // `selectedDayKey`) so the top-bar date matches Android (which dates off `today?.day`) and the
@@ -1269,12 +1269,14 @@ struct TodayView: View {
         return selectedLogicalDay.formatted(date: .numeric, time: .omitted)
     }
 
-    /// Periodic one-word hint shown in place of the date for ~1.5s every ~10s (nil = show the date). With the
-    /// arrows gone the day-nav affordances are otherwise invisible, so this teaches them in the accent colour.
-    @State private var dayNavHint: String? = nil
-    private static var dayNavHints: [String] {
-        [String(localized: "Swipe"), String(localized: "Tap")]
-    }
+    /// Rotating top-bar slot: ~3s on the date, then ~4s on "icon · temp · place" when the opt-in
+    /// header weather (`mova.todayHeaderWeather`, Settings) has a readout — and repeat. Replaces the
+    /// old periodic "Swipe"/"Tap" teaching hint; the day-nav affordance is established and the a11y
+    /// label still teaches the gestures. `topBarShowWeather` is the rotation phase; the readout
+    /// itself lives on the provider so a stale/denied/offline slot stays on the date.
+    @AppStorage(HeaderWeather.enabledKey) private var todayHeaderWeather = false
+    @StateObject private var headerWeather = HeaderWeather()
+    @State private var topBarShowWeather = false
     #endif
 
     /// #829 follow-up: the named coordinate space the day-swipe drag and the HR-chart frame reader share,
@@ -1334,17 +1336,24 @@ struct TodayView: View {
     @ViewBuilder private var todayTopBar: some View {
         HStack(alignment: .center, spacing: 10) {
             Button { showDayPicker = true } label: {
-                // Just the date, small (locale numeric), no relative word and no prev/next arrows. Every ~10s
-                // it swaps for ~1.5s to a one-word "Swipe" / "Tap" hint in the accent colour so users learn
-                // they can change the day by swiping across or tapping here. fixedSize makes it claim its own
-                // width so a tight top bar never compresses it, and the trailing icon cluster keeps its room.
-                Text(dayNavHint ?? dayNavDateText)
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .foregroundStyle(dayNavHint != nil ? StrandPalette.accent : StrandPalette.textPrimary)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .contentTransition(.opacity)
-                    .contentShape(Rectangle())
+                // The rotating slot: the locale numeric date for ~3s, then — when the opt-in header
+                // weather has a readout — "icon temp · place" for ~4s, and repeat. fixedSize makes it
+                // claim its own width so a tight top bar never compresses it, and the trailing icon
+                // cluster keeps its room.
+                Group {
+                    if topBarShowWeather, let w = headerWeather.line {
+                        Label(w.text(fahrenheit: temperatureUnit == .fahrenheit), systemImage: w.symbol)
+                            .labelStyle(.titleAndIcon)
+                    } else {
+                        Text(dayNavDateText)
+                    }
+                }
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .foregroundStyle(StrandPalette.textPrimary)
+                .lineLimit(1)
+                .fixedSize()
+                .contentTransition(.opacity)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .layoutPriority(1)
@@ -1420,17 +1429,21 @@ struct TodayView: View {
             }
         }
         .frame(height: 46)
-        // Cycle the swipe/tap hint: roughly every 10s flash a one-word hint for ~1.5s, alternating "Swipe" /
-        // "Tap", then return to the date. One async loop, auto-cancelled when Today goes away (no leaked timer).
+        // The rotating slot: ~3s on the date, ~4s on the weather+place readout. `headerWeather.start()`
+        // doubles as the staleness check — it re-fetches when the readout is older than ~30 min and
+        // no-ops while the toggle or permission is off — so the loop is also the refresh clock.
+        // One async loop, auto-cancelled when Today goes away (no leaked timer).
         .task {
-            var i = 0
+            var showing = false
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 10_000_000_000)
+                headerWeather.start()
+                try? await Task.sleep(nanoseconds: showing ? 4_000_000_000 : 3_000_000_000)
                 if Task.isCancelled { break }
-                withAnimation(.easeInOut(duration: 0.3)) { dayNavHint = Self.dayNavHints[i % Self.dayNavHints.count] }
-                i += 1
-                try? await Task.sleep(nanoseconds: 1_500_000_000)
-                withAnimation(.easeInOut(duration: 0.3)) { dayNavHint = nil }
+                let next = !showing && todayHeaderWeather && headerWeather.line != nil
+                if next != showing {
+                    withAnimation(.easeInOut(duration: 0.3)) { topBarShowWeather = next }
+                    showing = next
+                }
             }
         }
     }

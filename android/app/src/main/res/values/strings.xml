@@ -3150,4 +3150,6 @@
     <string name="score_input_sleep_efficiency">%1$.0f min asleep · needs sleep efficiency</string>
     <string name="score_input_sleep">%1$.0f min asleep · not scored</string>
     <string name="score_input_missing_sleep">Needs sleep data</string>
+    <string name="settings_today_weather">Today weather &amp; place</string>
+    <string name="settings_today_weather_desc">Rotates local weather and your city into the Today header, a few seconds each. MOVA asks for location the first time; your approximate coordinates are sent only to Open-Meteo to fetch the forecast — nothing else uses them.</string>
 </resources>

@@ -102,6 +102,12 @@ struct TodayHeader<Battery: View>: View {
     @Binding var picking: Bool
     @Binding var picked: Date
     let latest: Date
+    /// The opt-in header-weather provider (`mova.todayHeaderWeather`). While its `line` is nil —
+    /// toggle off, permission unsettled, offline — the sub-header simply stays on the date.
+    @ObservedObject var weather: HeaderWeather
+    let fahrenheit: Bool
+    /// Rotation phase for the date/weather slot (~3s date, ~4s readout, repeat).
+    @State private var showWeather = false
     let onProfile: () -> Void
     let onAdd: () -> Void
     let onCustomise: () -> Void
@@ -109,7 +115,15 @@ struct TodayHeader<Battery: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(date).font(NeoStyle.label).foregroundStyle(StrandPalette.textSecondary).lineLimit(1)
+            Group {
+                if showWeather, let w = weather.line {
+                    Label(w.text(fahrenheit: fahrenheit), systemImage: w.symbol)
+                        .labelStyle(.titleAndIcon)
+                } else {
+                    Text(date)
+                }
+            }
+            .font(NeoStyle.label).foregroundStyle(StrandPalette.textSecondary).lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .accessibilityHidden(true)
             HStack(spacing: MovaMetrics.space2) {
@@ -150,6 +164,22 @@ struct TodayHeader<Battery: View>: View {
             }
         }
         .padding(.horizontal, MovaMetrics.space1)
+        // The rotating slot: ~3s on the date, ~4s on the weather+place readout. `weather.start()`
+        // doubles as the staleness check (re-fetches past ~30 min, no-ops while the toggle or
+        // permission is off). Auto-cancelled when the header goes away.
+        .task {
+            var showing = false
+            while !Task.isCancelled {
+                weather.start()
+                try? await Task.sleep(nanoseconds: showing ? 4_000_000_000 : 3_000_000_000)
+                if Task.isCancelled { break }
+                let next = !showing && HeaderWeather.isEnabled && weather.line != nil
+                if next != showing {
+                    withAnimation(.easeInOut(duration: 0.3)) { showWeather = next }
+                    showing = next
+                }
+            }
+        }
     }
 }
 

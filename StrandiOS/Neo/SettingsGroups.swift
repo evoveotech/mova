@@ -112,6 +112,8 @@ struct SettingsExtrasPage: View {
     @AppStorage("mova.coachEnabled") private var coachEnabled = true
     @AppStorage(LiveSessionPrefs.enabledKey) private var liveSessionsEnabled = true
     @AppStorage("mova.liquidTodayEnabled") private var liquidTodayEnabled = true
+    /// Opt-in header weather+place readout — the only Today surface that touches the network.
+    @AppStorage(HeaderWeather.enabledKey) private var todayHeaderWeather = false
 
     var body: some View {
         SettingsPage(settingsText("Extras")) {
@@ -156,6 +158,9 @@ struct SettingsExtrasPage: View {
                 SettingsSwitch(title: "Liquid Today",
                                note: settingsText("Replaces the Today tab with the redesigned dashboard. Turn it off any time to return to the classic dashboard. Reads the same live data from your strap."),
                                isOn: $liquidTodayEnabled, hue: .effort)
+                SettingsSwitch(title: settingsText("Today weather & place"),
+                               note: settingsText("Rotates local weather and your city into the Today header, a few seconds each. MOVA asks for location the first time; your approximate coordinates are sent only to Open-Meteo to fetch the forecast — nothing else uses them."),
+                               isOn: $todayHeaderWeather, hue: .effort)
             }
         }
     }
