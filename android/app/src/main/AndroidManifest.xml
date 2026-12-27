@@ -206,6 +206,24 @@
             </intent-filter>
         </activity>
 
+        <!-- Hosted-sync OAuth redirect catcher for the Google Custom-Tab consent flow.
+             The scheme is build-generated from MOVA_GOOGLE_CLIENT_ID — Google's reversed
+             client-id convention (com.googleusercontent.apps.<id>) — so a build with no
+             client id registered can't intercept a foreign scheme. Translucent + finishes
+             immediately: it only forwards the URI and brings the app task forward. -->
+        <activity
+            android:name="com.mova.sync.OAuthRedirectActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${googleOAuthScheme}" />
+            </intent-filter>
+        </activity>
+
         <!--
           Launcher icon aliases. Exactly one is ever enabled (see SettingsScreen "App Icon"):
             .IconDefault — machined-titanium icon (@mipmap/ic_launcher), enabled by default.

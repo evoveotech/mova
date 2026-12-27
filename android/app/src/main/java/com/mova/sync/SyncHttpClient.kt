@@ -81,6 +81,39 @@ class SyncHttpClient(
         }
 
     /**
+     * OIDC sign-in with a provider-issued ID token (Google). The server verifies
+     * the token against the provider's JWKS and creates the account on first use — the
+     * consent fields matter only on that create path (same rule as `register`).
+     * Mirror of iOS `SyncHTTPClient.oauth`.
+     */
+    suspend fun oauth(
+        provider: String,
+        idToken: String,
+        email: String?,
+        acceptedTermsVersion: String,
+        acceptedPrivacyVersion: String,
+        ageAttested: Boolean,
+    ): Result<SyncAuthResponse> =
+        runCatching {
+            val body = JSONObject()
+                .put("provider", provider)
+                .put("idToken", idToken)
+                .put("acceptedTermsVersion", acceptedTermsVersion)
+                .put("acceptedPrivacyVersion", acceptedPrivacyVersion)
+                .put("ageAttested", ageAttested)
+                .apply {
+                    if (!email.isNullOrBlank()) put("email", email)
+                }
+                .toString()
+            val resp = post("/api/v1/auth/oauth", body, requireAuth = false)
+            val parsed = parseAuthResponse(resp)
+            // The provider that signed us in is known client-side — cache it so the
+            // chip renders offline; `fetchAccount()` refreshes the full list later.
+            auth.authProviders = listOf(provider)
+            parsed
+        }
+
+    /**
      * Revokes the refresh token server-side, then clears local credentials.
      * Best-effort: a failed call still signs out locally.
      */

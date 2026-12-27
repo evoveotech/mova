@@ -45,18 +45,25 @@ hosted sync independent of strap sync (AGENTS.md / CLAUDE.md).
 - FR-03: Choosing a band path keeps the priming → permission → pair → bonded
   celebration order, now a single "get your band ready" page (Bluetooth explainer +
   wear/wake checklist merged); choosing "no wearable" skips straight to Profile.
-- FR-03a: The wizard is trimmed to 8 steps on Android and 9 on iOS: Welcome →
-  Choose source → (iOS: Account) → Band prep → Pair → Bonded → Profile → Import →
+- FR-03a: The wizard is 9 steps on both platforms: Welcome →
+  Choose source → Account → Band prep → Pair → Bonded → Profile → Import →
   Notifications. Cut: What it does (duplicates the Welcome pitch), Expectations
   (duplicates the Terms gate attestations; its iOS-only sideload/re-sign note
   survives as a Welcome footnote), Appearance (system default; still in
   Settings), and Done (the last step's CTA is "Enter MOVA").
-- FR-03b: The Apple account step (data-residency choice: hosted sync vs fully
-  local — shared `Strand/` wizard, so iOS and macOS alike) sits at position 3 —
+- FR-03b: The account step (data-residency choice: hosted sync vs fully
+  local — shared `Strand/` wizard on iOS/macOS, `AccountStep` in
+  `OnboardingScreen.kt` on Android) sits at position 3 —
   ahead of the band path — so a sync user signs in before the first sample lands;
   it stays optional (Continue = skip, offline boundary) and is shown for every
-  source, not just bands. Android has no onboarding account page — the
-  pre-existing parity gap, now in scope for a follow-up.
+  source, not just bands. Both platforms offer email/password sign-in + sign-up
+  and OAuth; iOS/macOS carry Apple + Google buttons, Android carries Google via
+  Credential Manager (no Apple provider on Android — same asymmetry as
+  `SyncAccountScreen`, which the step pares down). The server verifies Google ID
+  tokens against the single `mova.oauth.google-client-id` audience, so Android's
+  `MOVA_GOOGLE_CLIENT_ID` build config must match the server's configured client
+  ID; with no client ID baked, the button surfaces a "not configured in this
+  build" hint rather than pretending to work.
 - FR-04: iOS Neo More restores the `AccountEntryCard` account entry (parity with the
   classic More), gains a Connections row to Data Sources, a labeled Settings entry,
   and the character card demoted below the sections and renamed "Your companion" /
@@ -89,8 +96,12 @@ hosted sync independent of strap sync (AGENTS.md / CLAUDE.md).
 In scope: `Strand/Onboarding/OnboardingWizard.swift`, `StrandiOS/Neo/MorePage.swift`,
 `StrandiOS/Neo/SettingsHome.swift` (copy only),
 `android/app/src/main/java/com/mova/ui/OnboardingScreen.kt`,
-`android/app/src/main/java/com/mova/ui/AppRoot.kt` (More section only), strings.xml
-locales as needed.
+`android/app/src/main/java/com/mova/ui/AppRoot.kt` (More section only), the
+Android sync package (`sync/SyncOAuth.kt`, `sync/OAuthRedirectActivity.kt`,
+`sync/SyncHttpClient.kt`, `sync/HostedSyncController.kt`, `sync/SyncAuthManager.kt`)
+and its UI (`ui/SyncOAuthSection.kt`, `ui/SyncFormFields.kt`,
+`ui/SyncAccountScreen.kt`), `app/build.gradle.kts` + `AndroidManifest.xml` for the
+Google client-ID/redirect wiring, strings.xml locales as needed.
 
 Out of scope: a unified "Connections hub" screen merging Data Sources + Devices;
 moving the character picker into Settings → Look; changing what Health Connect/HealthKit read or
@@ -135,10 +146,28 @@ iOS Neo More:          Android More:
   companion demotion/rename.
 - `StrandiOS/Neo/SettingsHome.swift` — signed-in account row copy.
 - `android/app/src/main/java/com/mova/ui/OnboardingScreen.kt` — page reorder, source
-  split, Health Connect source option, skip logic.
+  split, Health Connect source option, skip logic, `Account` page + `AccountStep`.
 - `android/app/src/main/java/com/mova/ui/AppRoot.kt` — pinned More rows.
-- `android/app/src/main/res/values*/strings.xml` — only if a new label can't reuse an
-  existing key.
+- `android/app/src/main/java/com/mova/sync/SyncOAuth.kt` +
+  `OAuthRedirectActivity.kt` — Google code flow (PKCE + Custom Tab, twin of the
+  iOS `GoogleSignInCoordinator`).
+- `android/app/src/main/java/com/mova/sync/SyncHttpClient.kt` +
+  `HostedSyncController.kt` — `oauth()` POST `/api/v1/auth/oauth` +
+  `signInWithOAuth` (twins of iOS `SyncHTTP.oauth` / `HostedSyncStore`).
+- `android/app/src/main/java/com/mova/sync/SyncAuthManager.kt` — baked
+  `MOVA_DEFAULT_SYNC_URL` BuildConfig field wins over the stored URL (twin of the
+  iOS `MovaDefaultSyncServerURL` Info.plist bake).
+- `android/app/src/main/java/com/mova/ui/SyncOAuthSection.kt` +
+  `ui/SyncFormFields.kt` + `ui/SyncAccountScreen.kt` — shared Google sign-in card
+  + shared field/attest composables; the account screen gains the OAuth card and
+  a read-only server row when the URL is baked.
+- `android/app/build.gradle.kts` + `AndroidManifest.xml` — Credential Manager /
+  `androidx.browser` deps, `MOVA_GOOGLE_CLIENT_ID`/`MOVA_DEFAULT_SYNC_URL` config
+  fields, `oauth2redirect` manifest placeholder + redirect activity.
+- `android/app/src/test/java/com/mova/sync/SyncOAuthTest.kt` — JVM tests for the
+  auth-URL contract, PKCE S256, JWT claims decode, and the `oauth()` payload.
+- `android/app/src/main/res/values*/strings.xml` — onboarding account + OAuth card
+  keys in all shipped locales.
 
 ## Dependencies on other features
 
@@ -150,15 +179,18 @@ entitlement guard; entitlement-missing builds keep the file-import path).
 Nothing stored or computed changes — no byte-identical twin is needed. Feature parity
 requirement: both platforms offer (a) a source-first choice, (b) native health-store
 consent + first read in-flow, (c) identical skip semantics, (d) pinned account +
-connections entries, (e) the same step order modulo the iOS account step. The
-iOS `account` onboarding step was repositioned ahead of the band path rather than
-ported to Android — the parity gap is recorded (FR-03b).
+connections entries, (e) the same 9-step order including the account step at
+position 3. The Android account step posts to the same endpoints as iOS
+(`/api/v1/auth/login`, `/api/v1/auth/register`, `/api/v1/auth/oauth`); the
+remaining asymmetry is provider coverage (no Apple button on Android), matching
+the standing `SyncAccountScreen` capability set.
 
 ## Measurable acceptance criteria
 
-- AC-01: Fresh install: the flow is 8 steps on Android / 9 on iOS; the source
-  picker is the step immediately after Welcome, and the iOS account step follows
-  it ahead of the band path; no Bluetooth copy or prompt precedes either.
+- AC-01: Fresh install: the flow is 9 steps on both platforms; the source
+  picker is the step immediately after Welcome, and the account step follows
+  it ahead of the band path on both; no Bluetooth copy or prompt precedes
+  either.
 - AC-02: Android: choosing Health Connect triggers the HC permission flow and a first
   `HealthConnectImporter.import`; BandPrep/Pair/Bonded are skipped forward and back.
 - AC-03: iOS: choosing Apple Health triggers `requestAuthorization` + `sync`;

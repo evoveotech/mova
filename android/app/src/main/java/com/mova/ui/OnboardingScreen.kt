@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AutoGraph
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Check
@@ -76,6 +77,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -84,6 +86,7 @@ import com.mova.data.ImportSummary
 import com.mova.ingest.AppleHealthImporter
 import com.mova.ingest.HealthConnectImporter
 import com.mova.ingest.WhoopCsvImporter
+import com.mova.sync.HostedSyncController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -439,6 +442,255 @@ private fun WelcomeStep() {
 }
 
 // MARK: - Band prep (Bluetooth priming + wear & wake, one page)
+
+// MARK: - Account step
+
+/// Optional sign-in: hosted sync carries the user's data to their other devices, while
+/// skipping keeps everything on this device (exportable, just not cross-device). This step
+/// must stay optional — the offline/no-account experience is a hard product boundary
+/// (docs/SCOPE.md), so the wizard's plain "Continue" doubles as the skip.
+///
+/// Mirror of iOS `OnboardingWizard.AccountStep` — the same pared-down form
+/// `SyncAccountScreen` renders, built on the shared `HostedSyncController`.
+@Composable
+private fun AccountStep(onAdvance: () -> Unit) {
+    val context = LocalContext.current
+    val controller = remember { HostedSyncController.shared(context) }
+    val scope = rememberCoroutineScope()
+
+    var signUpMode by remember { mutableStateOf(false) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var displayName by remember { mutableStateOf("") }
+    var ageChecked by remember { mutableStateOf(false) }
+    var termsChecked by remember { mutableStateOf(false) }
+    var privacyChecked by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var didSignIn by remember { mutableStateOf(false) }
+    val signUpReady = email.isNotBlank() && password.length >= 8 &&
+        ageChecked && termsChecked && privacyChecked
+
+    fun submit() {
+        scope.launch {
+            error = null
+            val failure = if (!signUpMode) {
+                controller.signIn(email, password)
+            } else {
+                if (password != confirmPassword) {
+                    error = uiString(R.string.sync_passwords_mismatch)
+                    return@launch
+                }
+                controller.signUp(email, password, displayName)
+            }
+            if (failure != null) {
+                error = failure
+            } else {
+                didSignIn = true
+                controller.ensureWorkerScheduled()
+            }
+        }
+    }
+
+    StepShell(
+        title = uiString(R.string.l10n_onboarding_screen_your_data_your_choice_a7d2b6c7),
+        subtitle = uiString(R.string.l10n_onboarding_screen_an_account_lets_mova_follow_you_cddf5005),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            // The two storage stories the user is choosing between — written out plainly so
+            // "sign in" vs "stay local" is an informed choice, not a dark pattern.
+            MovaCard(padding = 16.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AccountExplainerRow(
+                        icon = Icons.Filled.AccountCircle,
+                        title = uiString(R.string.l10n_onboarding_screen_sign_in_your_data_follows_you_07d63315),
+                        body = uiString(R.string.l10n_onboarding_screen_sign_in_on_any_device_and_02b77ad2),
+                    )
+                    ThinDivider()
+                    AccountExplainerRow(
+                        icon = Icons.Filled.Smartphone,
+                        title = uiString(R.string.l10n_onboarding_screen_no_account_everything_stays_here_1fdb8331),
+                        body = uiString(R.string.l10n_onboarding_screen_skip_sign_in_and_all_data_c611f620),
+                    )
+                }
+            }
+
+            if (controller.signedIn || didSignIn) {
+                MovaCard(padding = 16.dp) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(
+                            Icons.Filled.CheckCircle,
+                            contentDescription = null,
+                            tint = Palette.recovery100,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                uiString(R.string.l10n_onboarding_screen_signed_in_1b6c524f),
+                                style = MovaType.headline,
+                                color = Palette.textPrimary,
+                            )
+                            controller.email?.takeIf { it.isNotBlank() }?.let {
+                                Text(it, style = MovaType.footnote, color = Palette.textSecondary)
+                            }
+                            Text(
+                                uiString(R.string.l10n_onboarding_screen_hosted_sync_is_on_your_data_3d2b5a63),
+                                style = MovaType.footnote,
+                                color = Palette.textSecondary,
+                            )
+                        }
+                    }
+                }
+            } else {
+                // Email + password — the pared-down mirror of SyncAccountScreen's auth card:
+                // sign-in and create-account share the fields, sign-up adds name/confirm
+                // and the clickwrap attestations the server's register endpoint requires.
+                MovaCard(padding = 16.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Overline(uiString(R.string.sync_account_card_title))
+                        SyncField(
+                            value = email,
+                            onValueChange = { email = it },
+                            label = uiString(R.string.sync_email),
+                            keyboardType = KeyboardType.Email,
+                        )
+                        if (signUpMode) {
+                            SyncField(
+                                value = displayName,
+                                onValueChange = { displayName = it },
+                                label = uiString(R.string.sync_display_name),
+                            )
+                        }
+                        SyncField(
+                            value = password,
+                            onValueChange = { password = it },
+                            label = uiString(R.string.sync_password),
+                            secret = true,
+                        )
+                        if (signUpMode) {
+                            SyncField(
+                                value = confirmPassword,
+                                onValueChange = { confirmPassword = it },
+                                label = uiString(R.string.sync_confirm_password),
+                                secret = true,
+                            )
+                            AttestRow(
+                                text = uiString(R.string.sync_attest_age),
+                                checked = ageChecked,
+                                onToggle = { ageChecked = !ageChecked },
+                            )
+                            AttestRow(
+                                text = uiString(R.string.sync_attest_terms, Terms.CURRENT_VERSION),
+                                checked = termsChecked,
+                                onToggle = { termsChecked = !termsChecked },
+                            )
+                            AttestRow(
+                                text = uiString(R.string.sync_attest_privacy, Terms.PRIVACY_VERSION),
+                                checked = privacyChecked,
+                                onToggle = { privacyChecked = !privacyChecked },
+                            )
+                        }
+
+                        error?.let {
+                            Text(it, style = MovaType.footnote, color = Palette.statusCritical)
+                        }
+
+                        if (!signUpMode) {
+                            MovaButton(
+                                text = uiString(
+                                    if (controller.busy) R.string.sync_signing_in else R.string.sync_sign_in,
+                                ),
+                                leadingIcon = Icons.Filled.AccountCircle,
+                                kind = MovaButtonKind.Primary,
+                                fullWidth = true,
+                                onClick = { submit() },
+                                enabled = email.isNotBlank() && password.isNotBlank() && !controller.busy,
+                            )
+                            MovaButton(
+                                text = uiString(R.string.sync_new_here),
+                                kind = MovaButtonKind.Tertiary,
+                                fullWidth = true,
+                                onClick = { signUpMode = true; error = null },
+                            )
+                        } else {
+                            MovaButton(
+                                text = uiString(
+                                    if (controller.busy) R.string.sync_creating else R.string.sync_create_account,
+                                ),
+                                leadingIcon = Icons.Filled.AccountCircle,
+                                kind = MovaButtonKind.Primary,
+                                fullWidth = true,
+                                onClick = { submit() },
+                                enabled = signUpReady && !controller.busy,
+                            )
+                            MovaButton(
+                                text = uiString(R.string.sync_have_account),
+                                kind = MovaButtonKind.Tertiary,
+                                fullWidth = true,
+                                onClick = { signUpMode = false; error = null },
+                            )
+                        }
+                    }
+                }
+
+                // Provider sign-in — the shared SyncOAuthSection (consent row + Google
+                // button + error line), identical to the one the Account & sync
+                // settings screen renders, so the OAuth path lives in exactly one place.
+                MovaCard(padding = 16.dp) {
+                    SyncOAuthSection(controller = controller) { didSignIn = true }
+                }
+
+                // "Or stay offline" — the step is optional by contract; this line names
+                // the skip plainly next to the wizard's Continue button rather than hiding it.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onAdvance)
+                        .padding(vertical = 10.dp, horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Filled.Smartphone,
+                        contentDescription = null,
+                        tint = Palette.textSecondary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        uiString(R.string.l10n_onboarding_screen_continue_without_an_account_keep_all_6cc8d3f2),
+                        style = MovaType.subhead,
+                        color = Palette.textSecondary,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/// One explainer row of the Account step's choice card — icon + title + body,
+/// mirroring iOS `AccountStepInner.explainerRow`.
+@Composable
+private fun AccountExplainerRow(icon: ImageVector, title: String, body: String) {
+    Row(
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = Palette.accent,
+            modifier = Modifier.size(22.dp),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = MovaType.subhead, color = Palette.textPrimary)
+            Text(body, style = MovaType.footnote, color = Palette.textSecondary)
+        }
+    }
+}
 
 /// What was two pages — the Bluetooth explainer and the wear/wake checklist — is one
 /// "get your band ready" stop: strap on, charged, in pairing mode, and MOVA asks for
