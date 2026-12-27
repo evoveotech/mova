@@ -45,13 +45,18 @@ hosted sync independent of strap sync (AGENTS.md / CLAUDE.md).
 - FR-03: Choosing a band path keeps the priming → permission → pair → bonded
   celebration order, now a single "get your band ready" page (Bluetooth explainer +
   wear/wake checklist merged); choosing "no wearable" skips straight to Profile.
-- FR-03a: The wizard is trimmed to 8 steps both platforms: Welcome → Choose source →
-  Band prep → Pair → Bonded → Profile → Import → Notifications. Cut: What it does
-  (duplicates the Welcome pitch), Expectations (duplicates the Terms gate
-  attestations; its iOS-only sideload/re-sign note survives as a Welcome footnote),
-  Appearance (system default; still in Settings), the iOS Account step (optional;
-  the More account card covers discovery — and resolves the Android parity gap by
-  removal), and Done (the last step's CTA is "Enter MOVA").
+- FR-03a: The wizard is trimmed to 8 steps on Android and 9 on iOS: Welcome →
+  Choose source → (iOS: Account) → Band prep → Pair → Bonded → Profile → Import →
+  Notifications. Cut: What it does (duplicates the Welcome pitch), Expectations
+  (duplicates the Terms gate attestations; its iOS-only sideload/re-sign note
+  survives as a Welcome footnote), Appearance (system default; still in
+  Settings), and Done (the last step's CTA is "Enter MOVA").
+- FR-03b: The Apple account step (data-residency choice: hosted sync vs fully
+  local — shared `Strand/` wizard, so iOS and macOS alike) sits at position 3 —
+  ahead of the band path — so a sync user signs in before the first sample lands;
+  it stays optional (Continue = skip, offline boundary) and is shown for every
+  source, not just bands. Android has no onboarding account page — the
+  pre-existing parity gap, now in scope for a follow-up.
 - FR-04: iOS Neo More restores the `AccountEntryCard` account entry (parity with the
   classic More), gains a Connections row to Data Sources, a labeled Settings entry,
   and the character card demoted below the sections and renamed "Your companion" /
@@ -145,15 +150,15 @@ entitlement guard; entitlement-missing builds keep the file-import path).
 Nothing stored or computed changes — no byte-identical twin is needed. Feature parity
 requirement: both platforms offer (a) a source-first choice, (b) native health-store
 consent + first read in-flow, (c) identical skip semantics, (d) pinned account +
-connections entries, (e) the same 8-step order. The former iOS-only `account`
-onboarding step was removed rather than ported (FR-03a), which resolves the
-pre-existing parity gap by making the flows identical.
+connections entries, (e) the same step order modulo the iOS account step. The
+iOS `account` onboarding step was repositioned ahead of the band path rather than
+ported to Android — the parity gap is recorded (FR-03b).
 
 ## Measurable acceptance criteria
 
-- AC-01: Fresh install on both platforms: the flow is exactly 8 steps and the source
-  picker is the step immediately after Welcome; no Bluetooth copy or prompt precedes
-  it.
+- AC-01: Fresh install: the flow is 8 steps on Android / 9 on iOS; the source
+  picker is the step immediately after Welcome, and the iOS account step follows
+  it ahead of the band path; no Bluetooth copy or prompt precedes either.
 - AC-02: Android: choosing Health Connect triggers the HC permission flow and a first
   `HealthConnectImporter.import`; BandPrep/Pair/Bonded are skipped forward and back.
 - AC-03: iOS: choosing Apple Health triggers `requestAuthorization` + `sync`;
