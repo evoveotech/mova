@@ -73,6 +73,12 @@ final class HostedSyncScheduler {
     /// task reports back, or iOS kills the wake mid-write.
     func syncIfDue() async {
         guard SyncAuthManager().isConfigured, Self.isDue(lastSyncAt: lastSyncAt) else { return }
+        #if os(iOS)
+        // Low Power Mode defers scheduled passes — the user asked the OS to
+        // stretch battery. Charging overrides: that IS the deep-drain window.
+        // A manual "Sync now" bypasses this by calling `syncNow` directly.
+        guard !ProcessInfo.processInfo.isLowPowerModeEnabled || HostedSyncStore.hasExternalPower else { return }
+        #endif
         _ = await store?.syncNow()
     }
 

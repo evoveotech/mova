@@ -2,6 +2,7 @@ package com.mova.sync
 
 import android.content.Context
 import androidx.work.Constraints
+import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
@@ -48,9 +49,28 @@ object SyncWorkerScheduler {
             ExistingPeriodicWorkPolicy.UPDATE,
             request,
         )
+
+        // The deep tier, same cadence but gated on external power — the
+        // WorkManager twin of iOS's `BGProcessingTaskRequest(requiresExternalPower)`:
+        // WorkManager only fires it while charging, which is when the
+        // historical backfill drains. Battery passes stay light.
+        val deepConstraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .setRequiresCharging(true)
+            .build()
+        val deepRequest = PeriodicWorkRequestBuilder<SyncWorker>(INTERVAL_MINUTES, TimeUnit.MINUTES)
+            .setConstraints(deepConstraints)
+            .setInputData(Data.Builder().putBoolean(SyncWorker.KEY_DEEP, true).build())
+            .build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            SyncWorker.WORK_NAME_DEEP,
+            ExistingPeriodicWorkPolicy.UPDATE,
+            deepRequest,
+        )
     }
 
     fun cancel(context: Context) {
         WorkManager.getInstance(context).cancelUniqueWork(SyncWorker.WORK_NAME)
+        WorkManager.getInstance(context).cancelUniqueWork(SyncWorker.WORK_NAME_DEEP)
     }
 }

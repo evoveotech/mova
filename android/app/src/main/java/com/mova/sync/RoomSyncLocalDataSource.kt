@@ -38,7 +38,10 @@ class RoomSyncLocalDataSource(
 
             val watermarkColumn = info.columns.firstOrNull { it in WATERMARK_COLUMNS }
             val rows = if (info.hasSynced) {
-                val order = watermarkColumn?.let { " ORDER BY \"$it\"" } ?: ""
+                // Newest-first: a rate/quota-limited pass always lands the recent
+                // tail before older history. Order is not load-bearing — the flag
+                // drains `synced = 0` rows regardless (see iOS migration v5).
+                val order = watermarkColumn?.let { " ORDER BY \"$it\" DESC" } ?: ""
                 db.query("SELECT * FROM \"$mobile\" WHERE synced = 0$order LIMIT ?", arrayOf<Any>(limit))
             } else if (watermarkColumn != null) {
                 db.query(
@@ -46,7 +49,11 @@ class RoomSyncLocalDataSource(
                     arrayOf<Any>(cursors.getUploadWatermark(table), limit),
                 )
             } else {
-                db.query("SELECT * FROM \"$mobile\" LIMIT ?", arrayOf<Any>(limit))
+                // Mutable/day-keyed table: newest-first where a day key exists,
+                // so a capped read still covers the recent days instead of an
+                // arbitrary insertion-order slice.
+                val order = if ("day" in info.columns) " ORDER BY \"day\" DESC" else ""
+                db.query("SELECT * FROM \"$mobile\"$order LIMIT ?", arrayOf<Any>(limit))
             }
             rows.use { cursor ->
                 val out = mutableListOf<Map<String, Any?>>()

@@ -239,35 +239,113 @@ actor SyncHttpClient {
         return buildRequest(path, method: method, body: data, requireAuth: requireAuth)
     }
 
-    private func execute(_ request: URLRequest) async throws -> Data {
-        var response = try await session.data(for: request)
-        guard let http = response.1 as? HTTPURLResponse else { throw SyncError.invalidResponse }
+    // == Pacing + retry ==
+    //
+    // Sync is a background job — it must never burst. Requests to the sync
+    // endpoints are spaced so a long backlog drain stays under the server's
+    // per-minute buckets on even a strict deploy (60 uploads/min, 30 pulls/min),
+    // and a 429 / 5xx / dropped connection waits and retries in-place instead
+    // of failing the table. What still fails stays dirty and the next pass
+    // picks it up — the 30-minute cadence IS the slow retry.
 
-        // 401 → single refresh, then retry once. A second 401 clears tokens.
-        if http.statusCode == 401, request.value(forHTTPHeaderField: "Authorization") != nil {
-            let refreshed = try? await refresh()
-            guard let refreshed = refreshed else {
-                auth.clear()
-                throw SyncError.authFailed
+    /// Attempts per request (initial + retries) before surfacing an error.
+    private static let maxAttempts = 3
+
+    /// Last send time per endpoint class — the actor serializes all calls, so
+    /// a shared timestamp is enough to enforce the inter-request gap.
+    private var lastFiredAt: [String: Date] = [:]
+
+    private static func paceKey(for request: URLRequest) -> String {
+        let path = request.url?.path ?? ""
+        if path.contains("/sync/pull") { return "pull" }
+        if path.contains("/sync/upload") { return "upload" }
+        return "other"
+    }
+
+    private static func paceInterval(forKey key: String) -> TimeInterval {
+        switch key {
+        case "pull": return 2.05    // ~29/min sustained
+        case "upload": return 1.05  // ~57/min sustained
+        default: return 0.25
+        }
+    }
+
+    /// Wait time before a retry. Honors `Retry-After` when the server sends
+    /// one; otherwise a modest ramp — the rate bucket refills continuously,
+    /// so a short wait usually clears a 429.
+    private static func retryDelay(statusCode: Int?, attempt: Int, response: HTTPURLResponse?) -> TimeInterval {
+        if let raw = response?.value(forHTTPHeaderField: "Retry-After"), let secs = TimeInterval(raw) {
+            return secs
+        }
+        switch statusCode {
+        case 429: return attempt == 1 ? 10 : 30
+        default: return attempt == 1 ? 4 : 12 // network drop / 5xx
+        }
+    }
+
+    private func pace(_ request: URLRequest) async throws {
+        let key = Self.paceKey(for: request)
+        if let last = lastFiredAt[key] {
+            let wait = Self.paceInterval(forKey: key) - Date().timeIntervalSince(last)
+            if wait > 0 {
+                try await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
             }
-            var retry = request
-            retry.setValue("Bearer \(refreshed.accessToken)", forHTTPHeaderField: "Authorization")
-            response = try await session.data(for: retry)
-            guard let http2 = response.1 as? HTTPURLResponse else { throw SyncError.invalidResponse }
-            if http2.statusCode == 401 {
-                auth.clear()
-                throw SyncError.authFailed
+        }
+        lastFiredAt[key] = Date()
+    }
+
+    private func execute(_ request: URLRequest) async throws -> Data {
+        for attempt in 1...Self.maxAttempts {
+            try await pace(request)
+            let response: (Data, URLResponse)
+            do {
+                response = try await session.data(for: request)
+            } catch {
+                // Transient network failure — back off and retry in-place.
+                if attempt < Self.maxAttempts {
+                    try await Task.sleep(nanoseconds: UInt64(Self.retryDelay(statusCode: nil, attempt: attempt, response: nil) * 1_000_000_000))
+                    continue
+                }
+                throw error
             }
-            guard (200...299).contains(http2.statusCode) else {
-                throw SyncError.httpError(http2.statusCode, Self.errorMessage(from: response.0))
+            guard let http = response.1 as? HTTPURLResponse else { throw SyncError.invalidResponse }
+
+            // 401 → single refresh, then retry once. A second 401 clears tokens.
+            if http.statusCode == 401, request.value(forHTTPHeaderField: "Authorization") != nil {
+                let refreshed = try? await refresh()
+                guard let refreshed = refreshed else {
+                    auth.clear()
+                    throw SyncError.authFailed
+                }
+                var retry = request
+                retry.setValue("Bearer \(refreshed.accessToken)", forHTTPHeaderField: "Authorization")
+                let retried = try await session.data(for: retry)
+                guard let http2 = retried.1 as? HTTPURLResponse else { throw SyncError.invalidResponse }
+                if http2.statusCode == 401 {
+                    auth.clear()
+                    throw SyncError.authFailed
+                }
+                guard (200...299).contains(http2.statusCode) else {
+                    throw SyncError.httpError(http2.statusCode, Self.errorMessage(from: retried.0))
+                }
+                return retried.0
+            }
+
+            // Rate-limited or server-erroring → wait and retry in-place.
+            if http.statusCode == 429 || http.statusCode >= 500 {
+                if attempt < Self.maxAttempts {
+                    try await Task.sleep(nanoseconds: UInt64(Self.retryDelay(statusCode: http.statusCode, attempt: attempt, response: http) * 1_000_000_000))
+                    continue
+                }
+                throw SyncError.httpError(http.statusCode, Self.errorMessage(from: response.0))
+            }
+
+            guard (200...299).contains(http.statusCode) else {
+                throw SyncError.httpError(http.statusCode, Self.errorMessage(from: response.0))
             }
             return response.0
         }
-
-        guard (200...299).contains(http.statusCode) else {
-            throw SyncError.httpError(http.statusCode, Self.errorMessage(from: response.0))
-        }
-        return response.0
+        throw SyncError.invalidResponse // unreachable — loop always returns or throws
     }
 
     /// Extracts the server's `{"error": "..."}` / `{"message": "..."}` body so
