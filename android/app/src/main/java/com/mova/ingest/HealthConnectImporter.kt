@@ -2,6 +2,8 @@ package com.mova.ingest
 
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.changes.DeletionChange
+import androidx.health.connect.client.changes.UpsertionChange
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.BodyFatRecord
@@ -21,6 +23,7 @@ import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
 import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.request.ChangesTokenRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import com.mova.analytics.FitnessAgeEngine
@@ -162,6 +165,31 @@ object HealthConnectImporter {
     fun permissionsFor(categories: Set<ImportCategory>): Set<String> =
         recordTypesFor(categories).mapTo(linkedSetOf()) { HealthPermission.getReadPermission(it) }
 
+    /**
+     * "Read health data history" — lifts Health Connect's cap that limits reads to data
+     * recorded ~30 days before the first permission grant, so [WINDOW_YEARS] actually reaches
+     * back. The connect-client alpha07 jar has no `HealthPermission` constant for it, so the
+     * raw platform string lives here. Asked alongside the record-type reads (#026); a denial
+     * degrades to the capped window, never a failure.
+     */
+    const val HISTORY_PERMISSION = "android.permission.health.READ_HEALTH_DATA_HISTORY"
+
+    /**
+     * "Read health data in the background" — for the opt-in background-sync worker only
+     * (com.mova.sync.HealthConnectSyncWorker). Deliberately absent from every request set
+     * below: it is asked by its own toggle, never bundled into an import grant.
+     */
+    const val BACKGROUND_PERMISSION = HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND
+
+    /**
+     * The permissions to ASK for when the user enables [categories]: every selected record
+     * type plus the history permission. [permissionsFor] stays history-free on purpose — it
+     * doubles as the "is anything granted" check in [import], where a history-only grant is
+     * not read access to any record type.
+     */
+    fun requestPermissionsFor(categories: Set<ImportCategory>): Set<String> =
+        permissionsFor(categories) + HISTORY_PERMISSION
+
     internal fun recordTypesFor(categories: Set<ImportCategory>): Set<KClass<out Record>> =
         categories.flatMapTo(linkedSetOf()) { it.recordTypes }
 
@@ -262,14 +290,14 @@ object HealthConnectImporter {
         context: Context,
         categories: Set<ImportCategory> = selectedCategories(context),
     ) {
-        val asked = askedPermissions(context) + permissionsFor(categories)
+        val asked = askedPermissions(context) + requestPermissionsFor(categories)
         prefs(context).edit().putString(PERMISSION_SIGNATURE_KEY, asked.sorted().joinToString(",")).apply()
     }
 
     internal fun unaskedPermissions(
         asked: Set<String>,
         categories: Set<ImportCategory>,
-    ): Set<String> = permissionsFor(categories) - asked
+    ): Set<String> = requestPermissionsFor(categories) - asked
 
     internal fun askedPermissions(context: Context): Set<String> =
         prefs(context).getString(PERMISSION_SIGNATURE_KEY, null)
@@ -279,6 +307,8 @@ object HealthConnectImporter {
 
     private const val PERMISSION_SIGNATURE_KEY = "mova.hc.permissionSignature"
     private const val CATEGORY_SELECTION_KEY = "mova.hc.importCategories"
+    private const val CHANGES_TOKEN_KEY = "mova.hc.changesToken"
+    private const val CHANGES_TOKEN_SIGNATURE_KEY = "mova.hc.changesTokenSignature"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(MovaPrefs.NAME, Context.MODE_PRIVATE)
@@ -368,12 +398,33 @@ object HealthConnectImporter {
         }
 
         val zone = ZoneId.systemDefault()
-        val end = Instant.now()
-        val start = LocalDate.now(zone).minusYears(WINDOW_YEARS).atStartOfDay(zone).toInstant()
-        val filter = TimeRangeFilter.between(start, end)
         // #528: skip our own writes on import (see readAll / isSelfWritten).
         val selfPackage = context.packageName
         val selectedRecordTypes = readableRecordTypes(effectiveCategories, granted)
+
+        // #026 delta-sync. Mint the NEXT baseline token BEFORE reading, so a record written
+        // mid-import lands after it and surfaces in the next delta probe instead of slipping
+        // between the baseline and the read window's end. The stored token then narrows the
+        // read window to the earliest touched day; "nothing changed" skips the read pass
+        // entirely. [probeChanges] returns null for every shape that must rescan: no stored
+        // token, a token minted for a different record-type set (category selection changed),
+        // an expired token, ANY deletion, or an API failure.
+        val baselineToken = mintChangesToken(client, selectedRecordTypes)
+        val end = Instant.now()
+        val probe = probeChanges(client, context, selectedRecordTypes, zone)
+        if (probe != null && probe.earliestDay == null) {
+            recordImportRun(context, rows = 0, throughDay = null)
+            persistChangesToken(context, probe.nextToken, selectedRecordTypes)
+            return ImportSummary(
+                source = SOURCE,
+                counts = emptyMap(),
+                message = "Nothing new in Health Connect since the last import.",
+            )
+        }
+        val start = probe?.earliestDay
+            ?.let { paddedDayStart(it, zone) }
+            ?: LocalDate.now(zone).minusYears(WINDOW_YEARS).atStartOfDay(zone).toInstant()
+        val filter = TimeRangeFilter.between(start, end)
 
         // A granted permission can outlive the category selection that originally requested it. Gate
         // on BOTH here so switching a category off stops its reads immediately without requiring the
@@ -794,6 +845,8 @@ object HealthConnectImporter {
             // Stamped on the EMPTY path too, deliberately: "ran and found nothing" and "never ran" are
             // different diagnoses and this is the only line that separates them.
             recordImportRun(context, rows = 0, throughDay = null)
+            // A completed (if empty) read still baselines the delta token (#026).
+            persistChangesToken(context, probe?.nextToken ?: baselineToken, selectedRecordTypes)
             return ImportSummary(
                 source = SOURCE,
                 counts = emptyMap(),
@@ -980,6 +1033,8 @@ object HealthConnectImporter {
         // row counts but nothing about WHEN they last moved. Mirrors the sync.lastWriteOkAt pattern the
         // strap-write path already uses. Best-effort - a stamp failure must not sink a good import.
         recordImportRun(context, rows = total, throughDay = lastDay)
+        // The read completed: advance the delta baseline so the next import probes from here (#026).
+        persistChangesToken(context, probe?.nextToken ?: baselineToken, selectedRecordTypes)
         return ImportSummary(
             source = SOURCE,
             counts = counts,
@@ -1111,6 +1166,142 @@ object HealthConnectImporter {
             return false
         }
         return true
+    }
+
+    // MARK: - delta sync (#026)
+
+    /** What [probeChanges] learned: the earliest local day an upsert touched (null = nothing
+     *  changed, skip the whole read pass) plus the chain head to persist after a successful
+     *  import. */
+    private class DeltaProbe(val earliestDay: String?, val nextToken: String)
+
+    /**
+     * Page the stored changes token and return what the import should narrow to, or null when
+     * the import must run the full [WINDOW_YEARS] window: no stored token, a token minted for
+     * a different record-type set (the user changed their category selection), an expired
+     * token, ANY [DeletionChange] (it carries a record id only — the day it belonged to can't
+     * be derived without a ledger, and guessing wrong quietly leaves a stale day aggregate;
+     * deletions are rare, so they cost a rescan — NFR-04), or an API failure.
+     *
+     * The returned day set is treated as a contiguous window by the caller, not a sparse
+     * pick-list: everything in range is re-aggregated whole, so an upsert's neighbours in
+     * time stay consistent — the same shape as iOS's `fetchTouchedDayWindow`.
+     */
+    private suspend fun probeChanges(
+        client: HealthConnectClient,
+        context: Context,
+        recordTypes: Set<KClass<out Record>>,
+        zone: ZoneId,
+    ): DeltaProbe? {
+        if (recordTypes.isEmpty()) return null
+        val prefs = prefs(context)
+        val token = prefs.getString(CHANGES_TOKEN_KEY, null) ?: return null
+        if (prefs.getString(CHANGES_TOKEN_SIGNATURE_KEY, null) != changesSignature(recordTypes)) return null
+        var cursor = token
+        var earliest: String? = null
+        var nextToken = token
+        try {
+            var hasMore = true
+            while (hasMore) {
+                val response = client.getChanges(cursor)
+                if (response.changesTokenExpired) return null
+                nextToken = response.nextChangesToken
+                for (change in response.changes) {
+                    when (change) {
+                        is UpsertionChange -> {
+                            val day = changedDay(change.record, zone) ?: return null
+                            if (earliest == null || day < earliest) earliest = day
+                        }
+                        is DeletionChange -> return null
+                    }
+                }
+                cursor = response.nextChangesToken
+                hasMore = response.hasMore
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("HealthConnect", "changes-token probe failed; full import: ${e.message}")
+            return null
+        }
+        return DeltaProbe(earliest, nextToken)
+    }
+
+    /**
+     * The local day a changed record belongs to, under the SAME per-type rules the import
+     * reads use — start day for intervals, wake day for sleep, `time` for instantaneous
+     * records (the `IntervalRecord`/`InstantaneousRecord` base interfaces are internal in
+     * connect-client alpha07, so the mapping spells out each type). null for a record we
+     * don't import: the caller treats it as "can't narrow" and rescans.
+     */
+    private fun changedDay(record: Record, zone: ZoneId): String? = when (record) {
+        is StepsRecord -> localDayKey(record.startTime, record.startZoneOffset, zone)
+        is TotalCaloriesBurnedRecord -> localDayKey(record.startTime, record.startZoneOffset, zone)
+        is ActiveCaloriesBurnedRecord -> localDayKey(record.startTime, record.startZoneOffset, zone)
+        is DistanceRecord -> localDayKey(record.startTime, record.startZoneOffset, zone)
+        is ExerciseSessionRecord -> localDayKey(record.startTime, record.startZoneOffset, zone)
+        is HydrationRecord -> localDayKey(record.startTime, record.startZoneOffset, zone)
+        is HeartRateRecord -> localDayKey(record.startTime, record.startZoneOffset, zone)
+        is SleepSessionRecord ->
+            localDayKey(record.endTime, record.endZoneOffset ?: record.startZoneOffset, zone)
+        is RestingHeartRateRecord -> localDayKey(record.time, record.zoneOffset, zone)
+        is HeartRateVariabilityRmssdRecord -> localDayKey(record.time, record.zoneOffset, zone)
+        is OxygenSaturationRecord -> localDayKey(record.time, record.zoneOffset, zone)
+        is RespiratoryRateRecord -> localDayKey(record.time, record.zoneOffset, zone)
+        is Vo2MaxRecord -> localDayKey(record.time, record.zoneOffset, zone)
+        is WeightRecord -> localDayKey(record.time, record.zoneOffset, zone)
+        is BodyFatRecord -> localDayKey(record.time, record.zoneOffset, zone)
+        is LeanBodyMassRecord -> localDayKey(record.time, record.zoneOffset, zone)
+        else -> null
+    }
+
+    /**
+     * The read start for a narrowed window: the earliest touched day's start in the PHONE
+     * zone, padded back one day. Day keys are derived under each record's own offset (#1002),
+     * and an offset east of the phone's zone can place a record on the touched day while its
+     * start instant is before the phone's midnight — the same slack `refreshTodaySteps` takes.
+     */
+    internal fun paddedDayStart(dayKey: String, zone: ZoneId): Instant =
+        LocalDate.parse(dayKey).minusDays(1).atStartOfDay(zone).toInstant()
+
+    /**
+     * Stable signature of a record-type set, stored beside the changes token. A category
+     * selection change mints a different signature → the stored token cannot see the new
+     * types → the next import rescans (rather than silently missing them forever).
+     */
+    internal fun changesSignature(recordTypes: Set<KClass<out Record>>): String =
+        recordTypes.map { it.java.name }.sorted().joinToString(",")
+
+    /**
+     * Mint a fresh "changes after now" token for [recordTypes]. A token failure must never
+     * fail an import — delta sync simply stays off for the next run.
+     */
+    private suspend fun mintChangesToken(
+        client: HealthConnectClient,
+        recordTypes: Set<KClass<out Record>>,
+    ): String? {
+        if (recordTypes.isEmpty()) return null
+        return try {
+            client.getChangesToken(
+                ChangesTokenRequest(recordTypes, emptySet())
+            )
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Persist the changes-token baseline after a successful import. Best-effort, like
+     *  [recordImportRun]: a store failure just costs the next import a full window. */
+    private fun persistChangesToken(
+        context: Context,
+        token: String?,
+        recordTypes: Set<KClass<out Record>>,
+    ) {
+        if (token == null || recordTypes.isEmpty()) return
+        runCatching {
+            prefs(context).edit()
+                .putString(CHANGES_TOKEN_KEY, token)
+                .putString(CHANGES_TOKEN_SIGNATURE_KEY, changesSignature(recordTypes))
+                .apply()
+        }
     }
 
     // MARK: - strap-coverage helpers

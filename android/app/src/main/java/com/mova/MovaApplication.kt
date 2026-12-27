@@ -71,6 +71,10 @@ class MovaApplication : Application() {
         // cadence changed — the UPDATE policy replaces the old request with the new period. A no-op
         // signed out; sign-out cancels the queue entry.
         com.mova.sync.SyncWorkerScheduler.scheduleIfConfigured(this)
+        // #026: Health Connect background sync — armed only when BOTH the auto-sync and
+        // background toggles are on; apply() cancels otherwise, so a stale queue entry from a
+        // since-disabled toggle is cleaned up here too.
+        com.mova.sync.HealthConnectSyncScheduler.apply(this)
     }
 
     /** Process-wide Room-backed store. One instance shared by the UI and the background service. */

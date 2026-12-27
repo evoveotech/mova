@@ -118,6 +118,7 @@ fun DataSourcesScreen(vm: AppViewModel) {
     val hrBroadcastStatus by vm.hrBroadcastStatus.collectAsStateWithLifecycle()
     val hcAutoSync by vm.hcAutoSync.collectAsStateWithLifecycle()
     val hcSyncHours by vm.hcSyncHours.collectAsStateWithLifecycle()
+    val hcBackgroundSync by vm.hcBackgroundSync.collectAsStateWithLifecycle()
     val hcLastSync by vm.hcLastSync.collectAsStateWithLifecycle()
     val hcWriteback by vm.hcWriteback.collectAsStateWithLifecycle()
     val hcWbStatus by vm.hcWritebackStatus.collectAsStateWithLifecycle()
@@ -297,6 +298,34 @@ fun DataSourcesScreen(vm: AppViewModel) {
         HealthConnectImporter.sdkStatus(context) == HealthConnectClient.SDK_AVAILABLE
     }
 
+    // Background sync (#026): a separate opt-in grant — READ_HEALTH_DATA_IN_BACKGROUND —
+    // asked only when the user flips its toggle. A denial leaves the toggle OFF, the same
+    // posture as the writeback denial path below.
+    val hcBackgroundPermissionLauncher = rememberLauncherForActivityResult(
+        PermissionController.createRequestPermissionResultContract(),
+    ) { granted ->
+        if (HealthConnectImporter.BACKGROUND_PERMISSION in granted) {
+            vm.setHcBackgroundSync(true)
+        } else {
+            Toast.makeText(context, "Background health-data access not granted.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    // Turn on background sync if the permission is already held, else ask for it first —
+    // the same shape as startWriteback below.
+    fun startBackgroundSync() {
+        scope.launch {
+            val granted = runCatching {
+                HealthConnectImporter.client(context).permissionController.getGrantedPermissions()
+            }.getOrDefault(emptySet())
+            if (HealthConnectImporter.BACKGROUND_PERMISSION in granted) {
+                vm.setHcBackgroundSync(true)
+            } else {
+                hcBackgroundPermissionLauncher.launch(setOf(HealthConnectImporter.BACKGROUND_PERMISSION))
+            }
+        }
+    }
+
     // "Broadcast heart rate": flip the toggle on only AFTER the BLUETOOTH_ADVERTISE (+ CONNECT) runtime
     // permission is granted on Android 12+ — otherwise advertising silently no-ops. On grant (or pre-12,
     // where it's install-time) the VM starts the HR peripheral.
@@ -323,7 +352,10 @@ fun DataSourcesScreen(vm: AppViewModel) {
                 runImport { HealthConnectImporter.import(context, vm.repo, ProfileStore.from(context).heightCm, vm.deviceRegistry) }
             } else {
                 HealthConnectImporter.markPermissionsAsked(context, hcReadCategories)
-                hcPermissionLauncher.launch(selectedPermissions)
+                // #026: the request set adds READ_HEALTH_DATA_HISTORY, so a grant reaches back
+                // past the ~30-day pre-grant cap. The result check above still keys on the
+                // record-type permissions — history alone is not read access to any type.
+                hcPermissionLauncher.launch(HealthConnectImporter.requestPermissionsFor(hcReadCategories))
             }
         }
     }
@@ -505,8 +537,8 @@ fun DataSourcesScreen(vm: AppViewModel) {
                 ) { startHealthConnect() }
 
                 // Auto-sync: pull new Health Connect data when you open MOVA, if it's been longer than
-                // the chosen interval — no manual taps. On-open only (no background worker): it avoids a
-                // sensitive background-health permission and is reliable, and opening the app is enough.
+                // the chosen interval — no manual taps. On-open is the default catch-up; a separate
+                // opt-in toggle below adds true-background reads (#026).
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -562,6 +594,39 @@ fun DataSourcesScreen(vm: AppViewModel) {
                         style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
+
+                    // #026 background lane — opt-in; enabling asks for
+                    // READ_HEALTH_DATA_IN_BACKGROUND and denial leaves it off.
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(uiString(R.string.l10n_data_sources_screen_sync_in_background_e7d8a3c1), style = MovaType.subhead, color = Palette.textPrimary)
+                            Text(
+                                uiString(R.string.l10n_data_sources_screen_pull_new_health_connect_data_on_b4f2d90e),
+                                style = MovaType.footnote,
+                                color = Palette.textTertiary,
+                            )
+                        }
+                        Switch(
+                            checked = hcBackgroundSync,
+                            onCheckedChange = { on ->
+                                if (on) startBackgroundSync() else vm.setHcBackgroundSync(false)
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Palette.surfaceBase,
+                                checkedTrackColor = Palette.accent,
+                                uncheckedThumbColor = Palette.textSecondary,
+                                uncheckedTrackColor = Palette.surfaceInset,
+                                uncheckedBorderColor = Palette.hairline,
+                            ),
+                            modifier = Modifier.semantics {
+                                contentDescription = uiString(R.string.l10n_data_sources_screen_sync_in_background_e7d8a3c1)
+                            },
+                        )
+                    }
                 }
 
                 // Writeback: the inverse direction. Opt-in, default OFF, computed metrics only.

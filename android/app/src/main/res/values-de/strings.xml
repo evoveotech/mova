@@ -445,12 +445,14 @@
     <string name="l10n_data_sources_screen_nutrition_csv_1c1315d9">Ernährung (CSV)</string>
     <string name="l10n_data_sources_screen_off_e3de5ab0">Aus</string>
     <string name="l10n_data_sources_screen_oura_fitbit_garmin_export_7b21682f">Oura- / Fitbit- / Garmin-Export</string>
+    <string name="l10n_data_sources_screen_pull_new_health_connect_data_on_b4f2d90e">Neue Health Connect-Daten nach dem obigen Zeitplan abrufen, auch wenn MOVA geschlossen ist. Android fragt nach einer Berechtigung für Gesundheitsdaten im Hintergrund.</string>
     <string name="l10n_data_sources_screen_re_pull_new_health_connect_data_3e9c3914">Neue Health Connect-Daten (z. B. Samsung Health → Health Connect) time you open MOVA, if it\'s been longer than the interval below. Read-only; never overwrites strap data.</string>
     <string name="l10n_data_sources_screen_remove_apple_health_imported_data_5f878502">Aus Apple Health importierte Daten entfernen?</string>
     <string name="l10n_data_sources_screen_remove_e963907d">Entfernen</string>
     <string name="l10n_data_sources_screen_remove_imported_data_813e4695">Importierte Daten entfernen</string>
     <string name="l10n_data_sources_screen_share_back_to_health_connect_1d578f4a">Teile zurück zu Health Connect</string>
     <string name="l10n_data_sources_screen_share_computed_metrics_back_to_health_c11f5d70">Teile berechnete Metriken zurück zu Health Connect</string>
+    <string name="l10n_data_sources_screen_sync_in_background_e7d8a3c1">Im Hintergrund synchronisieren</string>
     <string name="l10n_data_sources_screen_this_permanently_deletes_everything_imported_from_f42e760e">Das löscht dauerhaft alles, was aus Apple Health importiert wurde: Herzfrequenz, HRV, Schlaf, Schritte, Workouts und mehr. Deine Live-Strap-Daten bleiben unberührt. Das kann nicht rückgängig gemacht werden.</string>
     <string name="l10n_data_sources_screen_whoop_history_db101974">WHOOP Geschichte</string>
     <string name="l10n_data_sources_screen_whoop_strap_live_ble_217f7df6">WHOOP-Strap (Live-BLE)</string>
