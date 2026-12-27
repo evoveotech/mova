@@ -3143,4 +3143,5 @@
     <string name="score_input_missing_sleep">Нужны данные о сне</string>
     <string name="settings_today_weather">Сегодня: погода и место</string>
     <string name="settings_today_weather_desc">Чередует местную погоду и ваш город в заголовке «Сегодня», по несколько секунд каждый. MOVA запрашивает геопозицию при первом включении; приблизительные координаты отправляются только в Open-Meteo для получения прогноза — больше ничто их не использует.</string>
+    <string name="l10n_app_changelog_every_effort_counted_auto_detected_workouts_b51351d0">Каждое усилие в счёт — автоматически обнаруженные тренировки, более полные оценки</string>
 </resources>

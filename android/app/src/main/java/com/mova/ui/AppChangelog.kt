@@ -26,7 +26,7 @@ object AppChangelog {
  * Bump this when you add a release below. The "What's New" sheet shows automatically when the
  * stored last-seen version is behind this. (Decoupled from the bundle version on purpose.)
  */
- const val CURRENT_VERSION = "12.1.0"
+ const val CURRENT_VERSION = "12.2.0"
 
  data class Release(
  val version: String,
@@ -37,6 +37,19 @@ object AppChangelog {
 
  /** Newest first. */
  val releases: List<Release> = listOf(
+        Release(
+            version = "12.2.0",
+            title = uiString(R.string.l10n_app_changelog_every_effort_counted_auto_detected_workouts_b51351d0),
+            date = "December 2026",
+            items = listOf(
+                "**Workouts that notice themselves (#2374, #2375).** The old 'Looks like a workout' popup is gone; a 'Last 24 hours' review shelf in Workouts lists sessions your strap never started so you can save or dismiss each — or pick 'Let MOVA save' and skip the review entirely. Dismissals stick even when detection boundaries drift.",
+                "**Full scores without a strap (#2360, #2376).** An Apple Watch or Health Connect device alone now feeds the whole score suite — real sleep stages, sleeping wrist temperature, activity rings and strain for imported workouts — and import-only days score from measured inputs instead of sitting empty.",
+                "**Weather and place in the Today header (#2378).** Opt in and the date line rotates to conditions, temperature and your city on iOS and Android — fetched from Open-Meteo, off by default, nothing sent anywhere else.",
+                "**Sync that respects the moment (#2365, #2366, #2377).** Hosted sync uploads newest-first so recent days land on pass one, paces and retries requests instead of hammering, scales passes to the power tier, and verifies email sign-in. Profiles sync encrypted, provider visibility included.",
+                "**Android, redesigned (#2369, #2372).** Today, Trends, Goals and Health get the new look, plus a workout tracker with live HR/GPS, intelligent notifications and metric explanations — with Today interaction parity across Neo, Classic and Android.",
+                "**Smaller corrections.** The raw strap log is debug-only again, the pending-score hero slot renders as the instrument at rest (#2379), profile continuity fixes DOB and session binding (#2373), and auto-detect settings read as pills with a note (#2375).",
+            ),
+        ),
         Release(
             version = "12.1.0",
             title = uiString(R.string.l10n_app_changelog_one_mova_account_every_device_the_812f7c81),

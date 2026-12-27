@@ -3068,4 +3068,5 @@
     <string name="score_input_missing_sleep">Se necesitan datos de sueño</string>
     <string name="settings_today_weather">Hoy: tiempo y lugar</string>
     <string name="settings_today_weather_desc">Alterna el tiempo local y tu ciudad en la cabecera de «Hoy», unos segundos cada uno. MOVA pide la ubicación la primera vez; tus coordenadas aproximadas solo se envían a Open-Meteo para obtener la previsión — nada más las usa.</string>
+    <string name="l10n_app_changelog_every_effort_counted_auto_detected_workouts_b51351d0">Cada esfuerzo cuenta — entrenamientos detectados automáticamente, mejores puntuaciones</string>
 </resources>

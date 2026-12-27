@@ -2887,4 +2887,5 @@
     <string name="score_input_missing_sleep">ต้องมีข้อมูลการนอน</string>
     <string name="settings_today_weather">วันนี้: สภาพอากาศและสถานที่</string>
     <string name="settings_today_weather_desc">สลับแสดงสภาพอากาศในพื้นที่และเมืองของคุณในส่วนหัวของ «วันนี้» ครั้งละไม่กี่วินาที MOVA จะขอตำแหน่งครั้งแรก พิกัดโดยประมาณของคุณจะถูกส่งไปยัง Open-Meteo เพื่อดึงข้อมูลพยากรณ์อากาศเท่านั้น — ไม่มีส่วนอื่นใช้ข้อมูลนี้</string>
+    <string name="l10n_app_changelog_every_effort_counted_auto_detected_workouts_b51351d0">ทุกความพยายามมีค่า — ตรวจจับการออกกำลังกายอัตโนมัติและคะแนนที่สมบูรณ์ขึ้น</string>
 </resources>
