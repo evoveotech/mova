@@ -1084,6 +1084,25 @@ private fun MoreScreen(onNavigate: (String) -> Unit) {
         // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way down.
         fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
+        // Pinned above the collapsible groups — mirrors the iOS More page's pinned
+        // account/connections block. Data + App start collapsed at first run, which
+        // buried the three places a new user most needs to get back to; these reuse the
+        // existing destinations, strings and row idiom.
+        MovaCard(padding = 0.dp) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                val pinned = listOf(Destination.DataSources, Destination.HostedSync, Destination.Settings)
+                pinned.forEachIndexed { i, dest ->
+                    MoreRow(dest = dest, onClick = { onNavigate(dest.route) })
+                    if (i < pinned.lastIndex) {
+                        HorizontalDivider(
+                            color = Palette.hairline,
+                            modifier = Modifier.padding(start = 50.dp),
+                        )
+                    }
+                }
+            }
+        }
+
         // Mirror the iOS More page: each group is a tappable UPPERCASE overline header (with a disclosure
         // chevron) over a single grouped white MovaCard whose rows are tight (accent icon + title +
         // chevron) and separated by inset hairlines (NOT loose NavigationDrawerItems on the bare surface).

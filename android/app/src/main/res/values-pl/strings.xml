@@ -3144,4 +3144,12 @@
     <string name="settings_today_weather">Dzisiaj: pogoda i miejsce</string>
     <string name="settings_today_weather_desc">Naprzemiennie pokazuje w nagłówku „Dzisiaj” lokalną pogodę i Twoje miasto, po kilka sekund. MOVA poprosi o lokalizację za pierwszym razem; przybliżone współrzędne są wysyłane wyłącznie do Open-Meteo, by pobrać prognozę — nic innego ich nie używa.</string>
     <string name="l10n_app_changelog_every_effort_counted_auto_detected_workouts_b51351d0">Każdy wysiłek się liczy — automatycznie wykrywane treningi, pełniejsze wyniki</string>
+    <string name="onboarding_choose_source_title">Skąd MOVA ma pobierać dane?</string>
+    <string name="onboarding_choose_source_subtitle">Wybierz źródło na start — kolejne możesz dodać później.</string>
+    <string name="onboarding_source_health_connect">Health Connect</string>
+    <string name="onboarding_choose_whoop_title">Sparuj swoje WHOOP</string>
+    <string name="onboarding_choose_whoop_body">Bluetooth i wskazówki o noszeniu są dalej — nic nie połączy się bez Twojej zgody.</string>
+    <string name="onboarding_choose_health_title">Użyj danych z tego telefonu</string>
+    <string name="onboarding_choose_health_body">Aktywność, sen i więcej z aplikacji zapisujących do Health Connect — MOVA odczytuje je tylko na tym urządzeniu.</string>
+    <string name="onboarding_health_connect_connect">Połącz z Health Connect</string>
 </resources>

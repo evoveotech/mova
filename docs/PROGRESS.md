@@ -19,8 +19,23 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
 | [021 Today visual parity](../specs/021-today-visual-parity.md) | `devin/021-today-visual-parity` | IMPLEMENTING | `Tools/check.sh --quick` green; `assembleFullDebug` + `testFullDebugUnitTest` green; `xcodebuild` MOVAiOS + Strand builds green; targeted StrandTests pass; widget rings shrink-to-column | Not exercised on device (UI states verified at source level only) | Pending | Device walkthrough of AC-01..AC-08 both designs; commit + PR |
 | [022 Profile continuity](../specs/022-profile-continuity.md) | `devin/022-profile-continuity` | IMPLEMENTING | `Tools/check.sh` all gates green: server 104 tests incl. PUT row-lock concurrency (RED-proven), Android `testFullDebugUnitTest` green incl. `ProfileSyncSessionTest` + `ProfileStoreAgeMigrationTest`, app-build incl. StrandTests 2304 (`ProfileStoreDobMigrationTests` 6/6), WhoopStore `BackupSettingsTests` 14/14 | Upgrade/reinstall DOB preservation not exercised on device; FR-02 pending-ack UX + FR-03 account scoping not yet implemented | Pending | Commit civil-DOB slice; remaining phases (pending marker UI, sign-out scoping, release gate) per spec |
 | [023 Quiet workout detection and 24-hour review](../specs/023-auto-detect-confirm-relabel.md) | `devin/023-auto-detect-relabel` | IMPLEMENTING | `Tools/check.sh` all gates green: parity ratchet 0 errors (incl. `out_of_scope_twin` disposition for `mergeStepByTs`), tools-python 328 tests, i18n diff gate, Android `compileFullDebugKotlin` + `testFullDebugUnitTest`, macOS `xcodebuild` + StrandTests (`DetectedWorkoutReconciliationTests` 6/6), StrandDesign `swift test` 147 | Not exercised on device; Auto classifier accuracy unvalidated on hardware (per-sport gate per spec) | Pending | Commit; device walkthrough of review shelf/Auto consent; per-sport validation before enabling classifier profiles |
+| [025 Source-first onboarding and More/Settings fixes](../specs/025-source-first-onboarding.md) | `devin/025-source-first-onboarding` | IMPLEMENTING | `compileFullDebugKotlin` + `testFullDebugUnitTest` green; `xcodebuild` MOVAiOS + Strand (macOS) builds green; `Tools/i18n_audit.py --ci origin/main` green | Not exercised on device/emulator — AC-01..AC-04 navigation + consent flows verified at source level only | Pending | Commit; device walkthrough of the four source paths (health-only / band / both / neither), partial HC grants, entitlement-missing iOS build |
 
 ## Log
+
+- 2026-12-28 — Spec 025 implemented on `devin/025-source-first-onboarding`: the onboarding
+  source decision now precedes Bluetooth/wear priming on both platforms (new
+  ChooseSource page/step, no brand preselected; Health Connect and "no wearable" skip
+  the whole band path in both directions). iOS gains a live Apple Health source
+  (`requestAuthorization` + first `sync` via the existing `HealthKitBridge`,
+  `#if os(iOS)` — macOS keeps the three non-health options); Android reuses
+  `HealthConnectImporter`'s grant-recovery + ask-once machinery for consent and first
+  read. iOS Neo More pins the account card and a Connections row, adds a labeled
+  Settings tile, and demotes/renames the character card to "Your companion" /
+  "Change companion"; Android More pins DataSources/HostedSync/Settings above the
+  collapsible groups; the signed-in account row no longer claims "syncing". 17 new
+  catalog strings translated into all 11 shipped locales; "Health Connect" added to
+  the i18n echo brand list.
 
 - 2026-12-26 — Spec 023 implemented on `devin/023-auto-detect-relabel`: unsolicited popup
   cards retired on all platforms; Workouts gains a "Last 24 hours" review shelf

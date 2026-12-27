@@ -100,6 +100,14 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
     val page = pages[pageIndex]
     val live by viewModel.live.collectAsState()
 
+    // The source picked on ChooseSource — null until the user taps a pill, so no brand
+    // is preselected. Hoisted here because both the pair step and the skip logic (which
+    // band-path pages apply) read it.
+    var sourceKind by rememberSaveable { mutableStateOf<ConnectSource?>(null) }
+    val healthConnectAvailable = remember {
+        HealthConnectImporter.sdkStatus(context) == HealthConnectClient.SDK_AVAILABLE
+    }
+
     // The bonded celebration only makes sense once a strap is actually bonded. Auto-advance to it
     // the moment that happens on the Connect step (mirrors macOS's scan → celebration), and skip
     // it in both directions when nothing is bonded so it never shows a false "You're connected".
@@ -125,8 +133,28 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
         ActivityResultContracts.RequestPermission(),
     ) { pageIndex++ }
 
+    // True for every page that only applies to a band path: with the phone's health
+    // store or no wearable picked, Bluetooth priming / wear tips / pairing / the bonded
+    // celebration are all skipped — forward AND back. (Bonded is also skipped for band
+    // users until something actually bonds.)
+    fun bandPathPage(p: OnboardingPage): Boolean =
+        p == OnboardingPage.Bluetooth || p == OnboardingPage.Wear || p == OnboardingPage.Connect
+
+    fun skipsPage(p: OnboardingPage): Boolean = when (p) {
+        OnboardingPage.Bonded -> !live.bonded
+        else -> bandPathPage(p) &&
+            (sourceKind == ConnectSource.HealthConnect || sourceKind == ConnectSource.NoWearable)
+    }
+
     fun advance() {
         when (page) {
+            OnboardingPage.ChooseSource -> when (sourceKind) {
+                // No hardware to pair — jump straight to Profile.
+                ConnectSource.HealthConnect, ConnectSource.NoWearable -> {
+                    pageIndex = pages.indexOf(OnboardingPage.Profile); return
+                }
+                else -> {}
+            }
             OnboardingPage.Bluetooth -> {
                 val granted = blePerms.all {
                     ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
@@ -184,9 +212,15 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
                     OnboardingPage.Welcome -> WelcomeStep()
                     OnboardingPage.WhatItDoes -> WhatItDoesStep()
                     OnboardingPage.Expectations -> ExpectationsStep()
+                    OnboardingPage.ChooseSource -> ChooseSourceStep(
+                        viewModel = viewModel,
+                        sourceKind = sourceKind,
+                        healthConnectAvailable = healthConnectAvailable,
+                        onSelect = { sourceKind = it },
+                    )
                     OnboardingPage.Bluetooth -> BluetoothStep()
                     OnboardingPage.Wear -> WearStep()
-                    OnboardingPage.Connect -> ConnectStep(viewModel)
+                    OnboardingPage.Connect -> ConnectStep(viewModel, sourceKind ?: ConnectSource.Whoop)
                     OnboardingPage.Bonded -> BondedStep(viewModel)
                     OnboardingPage.Profile -> ProfileStep()
                     OnboardingPage.Import -> ImportStep(viewModel)
@@ -199,10 +233,12 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
             OnboardingFooter(
                 canGoBack = pageIndex > 0,
                 cta = uiString(page.ctaRes),
+                nextEnabled = page != OnboardingPage.ChooseSource || sourceKind != null,
                 onBack = {
                     var target = pageIndex - 1
-                    // Skip the bonded celebration going back when nothing is bonded.
-                    if (target >= 0 && pages[target] == OnboardingPage.Bonded && !live.bonded) target--
+                    // Mirror the forward skips: the bonded celebration when nothing
+                    // bonded, and the whole band path for health-store / no-wearable.
+                    while (target >= 0 && skipsPage(pages[target])) target--
                     if (target >= 0) pageIndex = target
                 },
                 onNext = {
@@ -218,16 +254,20 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
     }
 }
 
-/// How the user collects on the Connect step. WHOOP stays the lead (MOVA's primary
-/// band) but onboarding serves every source: a second wearable through the shared
-/// device wizard, or no hardware at all — apps and imports come a few steps later.
-/// Mirrors the macOS onboarding's `ScanStep.SourceKind`.
-private enum class ConnectSource { Whoop, OtherDevice, NoWearable }
+/// How the user collects, picked on the ChooseSource step BEFORE any Bluetooth or
+/// wear instructions. WHOOP stays the lead (MOVA's primary band) but onboarding
+/// serves every source: the phone's own health store, a second wearable through
+/// the shared device wizard, or no hardware at all. Mirrors the macOS onboarding's
+/// `ScanStep.SourceKind`.
+private enum class ConnectSource { Whoop, OtherDevice, HealthConnect, NoWearable }
 
 private enum class OnboardingPage(val ctaRes: Int) {
     Welcome(R.string.onboarding_cta_begin),
     WhatItDoes(R.string.onboarding_cta_continue),
     Expectations(R.string.onboarding_cta_continue),
+    // The source decision comes BEFORE Bluetooth priming: users without a band (or
+    // with data already in Health Connect) never walk through strap instructions.
+    ChooseSource(R.string.onboarding_cta_continue),
     Bluetooth(R.string.onboarding_cta_continue),
     Wear(R.string.onboarding_cta_continue),
     Connect(R.string.onboarding_cta_continue),
@@ -280,6 +320,7 @@ private fun OnboardingTopBar(page: Int, total: Int, progress: Float) {
 private fun OnboardingFooter(
     canGoBack: Boolean,
     cta: String,
+    nextEnabled: Boolean = true,
     onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
@@ -303,6 +344,7 @@ private fun OnboardingFooter(
         }
         Button(
             onClick = onNext,
+            enabled = nextEnabled,
             colors = ButtonDefaults.buttonColors(
                 containerColor = Palette.accent,
                 contentColor = Palette.surfaceBase,
@@ -486,8 +528,165 @@ private fun WearStep() {
     }
 }
 
+// MARK: - Choose source
+
+/// Where the user's data comes from, asked BEFORE any Bluetooth or wear copy: a WHOOP,
+/// another wearable through the device wizard, the phone's own health store, or no
+/// wearable at all. Nothing is preselected — Continue unlocks once a source is tapped.
+/// The connect/pair UI itself stays on the Connect step, after the Bluetooth explainer.
 @Composable
-private fun ConnectStep(viewModel: AppViewModel) {
+private fun ChooseSourceStep(
+    viewModel: AppViewModel,
+    sourceKind: ConnectSource?,
+    healthConnectAvailable: Boolean,
+    onSelect: (ConnectSource) -> Unit,
+) {
+    val sources: List<ConnectSource?> = remember(healthConnectAvailable) {
+        ConnectSource.entries
+            .filter { it != ConnectSource.HealthConnect || healthConnectAvailable }
+    }
+    StepShell(
+        title = uiString(R.string.onboarding_choose_source_title),
+        subtitle = uiString(R.string.onboarding_choose_source_subtitle),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            IconBadge(icon = Icons.Filled.Sensors, tint = Palette.accent, size = 92)
+            SegmentedPillControl(
+                items = sources,
+                selection = sourceKind,
+                label = {
+                    when (it) {
+                        ConnectSource.Whoop -> uiString(R.string.onboarding_source_whoop)
+                        ConnectSource.OtherDevice -> uiString(R.string.onboarding_source_other)
+                        ConnectSource.HealthConnect -> uiString(R.string.onboarding_source_health_connect)
+                        else -> uiString(R.string.onboarding_source_none)
+                    }
+                },
+                onSelect = { it?.let(onSelect) },
+                modifier = Modifier.fillMaxWidth(),
+                adaptsToAvailableWidth = true,
+            )
+
+            when (sourceKind) {
+                ConnectSource.Whoop -> MovaCard(padding = 16.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(uiString(R.string.onboarding_choose_whoop_title), style = MovaType.body, color = Palette.textPrimary)
+                        Text(uiString(R.string.onboarding_choose_whoop_body), style = MovaType.footnote, color = Palette.textSecondary)
+                    }
+                }
+                ConnectSource.OtherDevice -> MovaCard(padding = 16.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(uiString(R.string.onboarding_other_title), style = MovaType.body, color = Palette.textPrimary)
+                        Text(uiString(R.string.onboarding_other_body), style = MovaType.footnote, color = Palette.textSecondary)
+                        Text(uiString(R.string.onboarding_other_watch_note), style = MovaType.footnote, color = Palette.textTertiary)
+                    }
+                }
+                ConnectSource.HealthConnect -> HealthConnectSourceCard(viewModel)
+                ConnectSource.NoWearable -> MovaCard(padding = 16.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(uiString(R.string.onboarding_none_title), style = MovaType.body, color = Palette.textPrimary)
+                        Text(uiString(R.string.onboarding_none_body), style = MovaType.footnote, color = Palette.textSecondary)
+                    }
+                }
+                // Nothing picked yet — the subtitle and pills carry the step; Continue stays disabled.
+                null -> {}
+            }
+        }
+    }
+}
+
+/// Consent + first read for the phone's health store, run from the ChooseSource card —
+/// the same grant-recovery and ask-once machinery the Import step uses, scoped to the
+/// categories already selected there (defaults until the user tunes them on Import /
+/// Data Sources). Partial grants still import (#150).
+@Composable
+private fun HealthConnectSourceCard(viewModel: AppViewModel) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var status by rememberSaveable { mutableStateOf<String?>(null) }
+    val importingText = uiString(R.string.onboarding_importing)
+    val importLabel = uiString(R.string.onboarding_import_label)
+    val importFailed = uiString(R.string.onboarding_failed)
+    val healthConnectDenied = uiString(R.string.onboarding_health_connect_denied)
+
+    fun runImport(block: suspend () -> ImportSummary) {
+        busy = true
+        status = importingText
+        scope.launch {
+            val summary = withContext(Dispatchers.IO) {
+                runCatching { block() }.getOrElse { ImportSummary.failure(importLabel, it.message ?: importFailed) }
+            }
+            busy = false
+            status = summary.message
+            Toast.makeText(context, summary.message, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    val hcPermissionLauncher = rememberLauncherForActivityResult(
+        PermissionController.createRequestPermissionResultContract(),
+    ) { granted ->
+        val selectedPermissions = HealthConnectImporter.permissionsFor(
+            HealthConnectImporter.selectedCategories(context),
+        )
+        if (granted.any { it in selectedPermissions }) {
+            runImport { HealthConnectImporter.import(context, viewModel.repo, ProfileStore.from(context).heightCm, viewModel.deviceRegistry) }
+        } else {
+            status = healthConnectDenied
+            Toast.makeText(context, healthConnectDenied, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    fun startHealthConnect() {
+        scope.launch {
+            val granted = runCatching {
+                HealthConnectImporter.client(context).permissionController.getGrantedPermissions()
+            }.getOrDefault(emptySet())
+            // #645: recover the real granted scope before reading the stored selection,
+            // so a pre-selector install isn't narrowed to Recovery-only.
+            HealthConnectImporter.migrateSelectionFromGrants(context, granted)
+            val categories = HealthConnectImporter.selectedCategories(context)
+            val selectedPermissions = HealthConnectImporter.permissionsFor(categories)
+            if (granted.any { it in selectedPermissions } &&
+                !HealthConnectImporter.hasUnaskedPermissions(context, categories)
+            ) {
+                runImport { HealthConnectImporter.import(context, viewModel.repo, ProfileStore.from(context).heightCm, viewModel.deviceRegistry) }
+            } else {
+                // Marked before launching so the request is made ONCE per permission set (#949).
+                HealthConnectImporter.markPermissionsAsked(context, categories)
+                hcPermissionLauncher.launch(selectedPermissions)
+            }
+        }
+    }
+
+    MovaCard(padding = 16.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(uiString(R.string.onboarding_choose_health_title), style = MovaType.body, color = Palette.textPrimary)
+            Text(uiString(R.string.onboarding_choose_health_body), style = MovaType.footnote, color = Palette.textSecondary)
+            OnboardingActionButton(
+                label = uiString(R.string.onboarding_health_connect_connect),
+                icon = Icons.Filled.MonitorHeart,
+                enabled = !busy,
+            ) { startHealthConnect() }
+            status?.let {
+                Text(
+                    it,
+                    style = MovaType.footnote,
+                    color = if (busy) Palette.accent else Palette.textSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConnectStep(viewModel: AppViewModel, sourceKind: ConnectSource) {
     val context = LocalContext.current
     val live by viewModel.live.collectAsState()
     val selectedModel by viewModel.selectedModel.collectAsState()
@@ -550,22 +749,10 @@ private fun ConnectStep(viewModel: AppViewModel) {
             }
 
             if (!live.bonded) {
-                var sourceKind by rememberSaveable { mutableStateOf(ConnectSource.Whoop) }
+                // The source was picked earlier on ChooseSource (it's a saved screen-level
+                // value): this page is pair-only. HealthConnect/NoWearable never reach it —
+                // the nav skips the whole band path for those sources.
                 var showAddWizard by rememberSaveable { mutableStateOf(false) }
-
-                SegmentedPillControl(
-                    items = ConnectSource.entries.toList(),
-                    selection = sourceKind,
-                    label = {
-                        when (it) {
-                            ConnectSource.Whoop -> uiString(R.string.onboarding_source_whoop)
-                            ConnectSource.OtherDevice -> uiString(R.string.onboarding_source_other)
-                            ConnectSource.NoWearable -> uiString(R.string.onboarding_source_none)
-                        }
-                    },
-                    onSelect = { sourceKind = it },
-                    modifier = Modifier.fillMaxWidth(),
-                )
 
                 when (sourceKind) {
                 ConnectSource.Whoop ->
@@ -631,12 +818,8 @@ private fun ConnectStep(viewModel: AppViewModel) {
                         }
                     }
                 }
-                ConnectSource.NoWearable -> MovaCard(padding = 16.dp) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(uiString(R.string.onboarding_none_title), style = MovaType.body, color = Palette.textPrimary)
-                        Text(uiString(R.string.onboarding_none_body), style = MovaType.footnote, color = Palette.textSecondary)
-                    }
-                }
+                // HealthConnect / NoWearable skip this page entirely (see skipsPage).
+                else -> {}
                 }
 
                 // Other wearables pair through the same guided wizard the Devices

@@ -2909,4 +2909,12 @@
     <string name="settings_today_weather">Vandaag: weer &amp; plaats</string>
     <string name="settings_today_weather_desc">Wisselt in de kop van „Vandaag” af tussen lokaal weer en je stad, elk een paar seconden. MOVA vraagt de eerste keer om je locatie; je geschatte coördinaten worden alleen naar Open-Meteo gestuurd om de verwachting op te halen — niets anders gebruikt ze.</string>
     <string name="l10n_app_changelog_every_effort_counted_auto_detected_workouts_b51351d0">Elke inspanning telt — automatisch gedetecteerde workouts en completere scores</string>
+    <string name="onboarding_choose_source_title">Waar haalt MOVA je gegevens vandaan?</string>
+    <string name="onboarding_choose_source_subtitle">Kies een bron om te beginnen — je kunt er later meer toevoegen.</string>
+    <string name="onboarding_source_health_connect">Health Connect</string>
+    <string name="onboarding_choose_whoop_title">Je WHOOP koppelen</string>
+    <string name="onboarding_choose_whoop_body">Bluetooth en draagtips volgen daarna — er wordt niets verbonden zonder jouw toestemming.</string>
+    <string name="onboarding_choose_health_title">Gegevens op deze telefoon gebruiken</string>
+    <string name="onboarding_choose_health_body">Activiteit, slaap en meer van apps die naar Health Connect schrijven — MOVA leest ze alleen op dit apparaat.</string>
+    <string name="onboarding_health_connect_connect">Health Connect verbinden</string>
 </resources>

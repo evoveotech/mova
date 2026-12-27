@@ -3153,4 +3153,12 @@
     <string name="settings_today_weather">Today weather &amp; place</string>
     <string name="settings_today_weather_desc">Rotates local weather and your city into the Today header, a few seconds each. MOVA asks for location the first time; your approximate coordinates are sent only to Open-Meteo to fetch the forecast — nothing else uses them.</string>
     <string name="l10n_app_changelog_every_effort_counted_auto_detected_workouts_b51351d0">Every effort counted — auto-detected workouts, fuller scores</string>
+    <string name="onboarding_choose_source_title">Where should MOVA get your data?</string>
+    <string name="onboarding_choose_source_subtitle">Pick a source to start — you can add more later.</string>
+    <string name="onboarding_source_health_connect">Health Connect</string>
+    <string name="onboarding_choose_whoop_title">Pair your WHOOP</string>
+    <string name="onboarding_choose_whoop_body">Bluetooth and wear tips come next — nothing connects until you say so.</string>
+    <string name="onboarding_choose_health_title">Use data already on this phone</string>
+    <string name="onboarding_choose_health_body">Activity, sleep and more from apps that write to Health Connect — MOVA reads it on this device.</string>
+    <string name="onboarding_health_connect_connect">Connect Health Connect</string>
 </resources>

@@ -42,13 +42,23 @@ public struct OnboardingWizard: View {
     // handles the bond→celebration transition without re-rendering the root.
 
     private enum Step: Int, CaseIterable {
-        case welcome, what, expectations, bluetooth, wear, scan, bonded, profile, importData, notifications, appearance, account, done
+        case welcome, what, expectations, source, bluetooth, wear, scan, bonded, profile, importData, notifications, appearance, account, done
 
         var isFirst: Bool { self == .welcome }
         var isLast: Bool { self == .done }
     }
 
+    /// Band-path steps — they only apply to hardware sources. With Apple Health or
+    /// "no wearable" picked, Bluetooth priming / wear tips / pairing are skipped
+    /// forward AND back (the bonded celebration is skipped separately until a strap
+    /// actually bonds).
+    private static let bandPathSteps: Set<Step> = [.bluetooth, .wear, .scan]
+
     @State private var step: Step = .welcome
+    /// The source picked on Choose Source — nil until the user taps a pill, so no
+    /// brand is preselected. Hoisted here because ScanStep's pane and the skip logic
+    /// (which band-path steps apply) both read it.
+    @State private var sourceKind: SourceKind? = nil
     /// Mirrored from `LiveState` by the hidden BondWatcher — lets `advanceStep`/`back`
     /// skip the bonded celebration without subscribing the whole wizard to live ticks.
     @State private var strapBonded = false
@@ -75,9 +85,10 @@ public struct OnboardingWizard: View {
                     case .welcome:    WelcomeStep()
                     case .what:       WhatItDoesStep()
                     case .expectations: ExpectationsStep()
+                    case .source:     ChooseSourceStep(selection: $sourceKind)
                     case .bluetooth:  BluetoothStep()
                     case .wear:       WearStep()
-                    case .scan:       ScanStep(advance: advance)
+                    case .scan:       ScanStep(advance: advance, kind: sourceKind ?? .whoop)
                     case .bonded:     BondedStep()
                     case .profile:    ProfileStep()
                     case .importData: ImportStep()
@@ -182,7 +193,15 @@ public struct OnboardingWizard: View {
                     .frame(maxWidth: .infinity)
             }
             .frame(maxWidth: 620)
+            .disabled(!ctaEnabled)
+            .opacity(ctaEnabled ? 1 : 0.5)
         }
+    }
+
+    /// Choose Source is the one step whose Continue needs a pick first — every other
+    /// step's CTA is always live.
+    private var ctaEnabled: Bool {
+        step != .source || sourceKind != nil
     }
 
     private var progress: Double {
@@ -195,6 +214,7 @@ public struct OnboardingWizard: View {
         case .welcome:    return String(localized: "Get Started")
         case .what:       return String(localized: "Continue")
         case .expectations: return String(localized: "I understand")
+        case .source:     return String(localized: "Continue")
         case .bluetooth:  return String(localized: "Continue")
         case .wear:       return String(localized: "I'm wearing it")
         case .scan:       return String(localized: "Continue")
@@ -250,8 +270,15 @@ public struct OnboardingWizard: View {
         advanceStep()
     }
 
+    /// Health-store and no-wearable users never see Bluetooth priming, wear tips or
+    /// pairing — the whole band path is skipped in both directions.
+    private var skipsBandPath: Bool {
+        sourceKind == .appleHealth || sourceKind == .noWearable
+    }
+
     private func advanceStep() {
         var next = Step(rawValue: step.rawValue + 1)
+        if let n = next, skipsBandPath, Self.bandPathSteps.contains(n) { next = .profile }
         // The celebration only makes sense once a strap actually bonded — a user who
         // paired another wearable or has no device skips it (mirrors the Android
         // onboarding's Connect → Profile skip).
@@ -263,6 +290,7 @@ public struct OnboardingWizard: View {
     private func back() {
         var prev = Step(rawValue: step.rawValue - 1)
         if prev == .bonded && !strapBonded { prev = .scan }
+        if let p = prev, skipsBandPath, Self.bandPathSteps.contains(p) { prev = .source }
         guard let prev else { return }
         withAnimation(StrandMotion.gentle) { step = prev }
     }
@@ -543,28 +571,221 @@ private struct WearStep: View {
     }
 }
 
-// MARK: - Step 5 · Connect (pick a source → WHOOP scan / device wizard / none)
+// MARK: - Source kind (picked on Choose Source, shared by the band-path skip + Scan panes)
 
-private struct ScanStep: View {
-    let advance: () -> Void
-    @EnvironmentObject private var model: AppModel
-    @EnvironmentObject private var live: LiveState
+/// How the user collects, picked on the Choose Source step BEFORE any Bluetooth or
+/// wear priming — the picker used to sit inside the Scan step with WHOOP
+/// preselected, which told every non-WHOOP owner "this isn't for me". `.appleHealth`
+/// is offered on iOS only (HealthKitBridge doesn't exist on macOS); the
+/// choose-source step filters it out there.
+private enum SourceKind: String, CaseIterable {
+    case whoop, otherDevice, appleHealth, noWearable
+    var label: String {
+        switch self {
+        case .whoop:       return String(localized: "WHOOP band")
+        case .otherDevice: return String(localized: "Another device")
+        case .appleHealth: return String(localized: "Apple Health")
+        case .noWearable:  return String(localized: "No wearable")
+        }
+    }
+}
 
-    /// How the user collects. WHOOP stays the lead (MOVA's primary band) but
-    /// onboarding serves every source: a second wearable through the device
-    /// wizard, or no hardware at all — apps and exports come a few steps later.
-    private enum SourceKind: String, CaseIterable {
-        case whoop, otherDevice, noWearable
-        var label: String {
-            switch self {
-            case .whoop:       return String(localized: "WHOOP band")
-            case .otherDevice: return String(localized: "Another device")
-            case .noWearable:  return String(localized: "No wearable")
+// MARK: - Step 4.5 · Choose your data source
+
+/// Where the collection story starts: source selection comes before any Bluetooth
+/// or wear prompt, no brand preselected. Picking a health store or "no wearable"
+/// skips the whole band path (see `OnboardingWizard.skipsBandPath`).
+private struct ChooseSourceStep: View {
+    @Binding var selection: SourceKind?
+
+    private var kinds: [SourceKind?] {
+        #if os(iOS)
+        return SourceKind.allCases
+        #else
+        // No HealthKit on macOS — the Apple Health lane is iOS-only; export files
+        // still land on the import step for either platform.
+        return [.whoop, .otherDevice, .noWearable]
+        #endif
+    }
+
+    var body: some View {
+        StepShell(title: String(localized: "Where should MOVA get your data?"),
+                  subtitle: String(localized: "Pick a source to start — you can add more later.")) {
+            VStack(spacing: 24) {
+                ZStack {
+                    Circle()
+                        .fill(StrandPalette.accent.opacity(0.16))
+                        .frame(width: 86, height: 86)
+                    Image(systemName: "antenna.radiowaves.left.and.right")
+                        .font(.system(size: 32, weight: .semibold))
+                        .foregroundStyle(StrandPalette.accent)
+                }
+                .frame(height: 110)
+
+                SegmentedPillControl(kinds, selection: $selection,
+                                     adaptsToAvailableWidth: true,
+                                     label: { $0?.label ?? "" })
+                    .frame(maxWidth: 480)
+
+                switch selection {
+                case .whoop?:      whoopCard
+                case .otherDevice?: otherDeviceCard
+                case .appleHealth?: appleHealthCard
+                case .noWearable?: noWearableCard
+                default:           EmptyView()
+                }
             }
         }
     }
 
-    @State private var kind: SourceKind = .whoop
+    private var whoopCard: some View {
+        StrandCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Pair your WHOOP")
+                    .font(StrandFont.headline)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                Text("Bluetooth and wear tips come next — nothing connects until you say so.")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: 480)
+        .transition(.opacity.combined(with: .move(edge: .bottom)))
+    }
+
+    /// Non-WHOOP hardware: straps, machines, watches and rings that pair over
+    /// Bluetooth through the shared AddDeviceWizard on the next step.
+    private var otherDeviceCard: some View {
+        StrandCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("More than WHOOP.")
+                    .font(StrandFont.headline)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                Text("Heart-rate straps (Polar, Wahoo, Coospo, Garmin HRM) and Bluetooth gym machines pair directly.")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Watches that don't broadcast directly — like a Galaxy Watch — reach MOVA through Apple Health or your account sync. Set those up later under Data Sources.")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: 480)
+        .transition(.opacity.combined(with: .move(edge: .bottom)))
+    }
+
+    /// No hardware: apps and exports still build the whole picture — the import
+    /// step comes a few screens later, so this is just honest reassurance.
+    private var noWearableCard: some View {
+        StrandCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("No wearable needed.")
+                    .font(StrandFont.headline)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                Text("MOVA builds your picture from connected apps and imports too — WHOOP, Oura, Fitbit, Garmin, Apple Health exports and more. You'll import history a few steps from now. Tap Continue when you're ready.")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: 480)
+        .transition(.opacity.combined(with: .move(edge: .bottom)))
+    }
+
+    @ViewBuilder
+    private var appleHealthCard: some View {
+        #if os(iOS)
+        AppleHealthSourceCard()
+        #else
+        EmptyView()
+        #endif
+    }
+}
+
+#if os(iOS)
+/// Consent + first read for Apple Health, run from the Choose Source card — the
+/// iOS mirror of Android's `HealthConnectSourceCard`. `requestAuthorization`
+/// classifies the three failure shapes honestly (sideloaded build without the
+/// entitlement, no HealthKit hardware, a thrown/denied request); HealthKit never
+/// reveals whether *read* was granted, so an empty result is never labeled
+/// "permission denied".
+private struct AppleHealthSourceCard: View {
+    @EnvironmentObject private var health: HealthKitBridge
+    @State private var connecting = false
+
+    var body: some View {
+        StrandCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Use data already on this device")
+                    .font(StrandFont.headline)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                Text("Activity, sleep and more from apps that write to Apple Health. MOVA reads it on this device and can write strap data back.")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                switch health.auth {
+                case .authorized:
+                    StatePill(health.syncing ? "Reading recent activity…" : "Connected",
+                        tone: .positive, pulsing: health.syncing)
+                case .entitlementMissing:
+                    Text("This install can't connect to Apple Health directly — you can still import a Health export on the next step.")
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                case .unavailable:
+                    Text("Apple Health isn't available on this device.")
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                case .unknown, .denied:
+                    Button(action: connect) {
+                        Label(connecting
+                            ? String(localized: "Connecting…")
+                            : String(localized: "Enable Apple Health"),
+                            systemImage: "heart")
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .disabled(connecting)
+                    if health.auth == .denied {
+                        Text("Not connected — you can add Apple Health later under Data Sources.")
+                            .font(StrandFont.footnote)
+                            .foregroundStyle(StrandPalette.textTertiary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: 480)
+        .transition(.opacity.combined(with: .move(edge: .bottom)))
+    }
+
+    private func connect() {
+        connecting = true
+        Task {
+            await health.requestAuthorization()
+            // First read now so onboarding lands on real data, not an empty Today —
+            // mirrors Android's post-grant `runImport`. `sync` already guards on
+            // `.authorized`, so a dismissed sheet is a no-op rather than an error.
+            _ = await health.sync(days: 30)
+            connecting = false
+        }
+    }
+}
+#endif
+
+// MARK: - Step 5 · Connect (source already picked → WHOOP scan / device wizard)
+
+private struct ScanStep: View {
+    let advance: () -> Void
+    /// The source picked earlier on Choose Source (a saved wizard-level value):
+    /// this step is pair-only — health-store and no-wearable users never reach it.
+    let kind: SourceKind
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var live: LiveState
+
     @State private var scanning = false
     @State private var showHelp = false
     @State private var showDeviceWizard = false
@@ -577,7 +798,7 @@ private struct ScanStep: View {
         StepShell(title: String(localized: "Connect your device"),
                   subtitle: live.bonded
                     ? String(localized: "Bonded. You're set.")
-                    : String(localized: "MOVA collects from WHOOP, straps, watches and rings — or just the apps you already use. Pick how you'll collect.")) {
+                    : String(localized: "Keep your device close — MOVA finds it over Bluetooth.")) {
             VStack(spacing: 24) {
                 RadarSweep(active: scanning && !live.bonded, bonded: live.bonded)
                     .frame(width: 220, height: 220)
@@ -585,13 +806,9 @@ private struct ScanStep: View {
                 statusLine
 
                 if !live.bonded {
-                    SegmentedPillControl(SourceKind.allCases, selection: $kind, label: { $0.label })
-                        .frame(maxWidth: 420)
-
                     switch kind {
-                    case .whoop:       whoopPane
-                    case .otherDevice: otherDevicePane
-                    case .noWearable:  noWearablePane
+                    case .whoop: whoopPane
+                    default:     otherDevicePane
                     }
                 }
             }
@@ -670,25 +887,6 @@ private struct ScanStep: View {
                 }
                 .buttonStyle(SecondaryButtonStyle())
                 .padding(.top, 2)
-            }
-        }
-        .frame(maxWidth: 480)
-        .transition(.opacity.combined(with: .move(edge: .bottom)))
-    }
-
-    /// No hardware: apps and exports still build the whole picture — the import
-    /// step comes a few screens later, so this is just honest reassurance.
-    private var noWearablePane: some View {
-        StrandCard {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("No wearable needed.")
-                    .font(StrandFont.headline)
-                    .foregroundStyle(StrandPalette.textPrimary)
-
-                Text("MOVA builds your picture from connected apps and imports too — WHOOP, Oura, Fitbit, Garmin, Apple Health exports and more. You'll pick your sources in a few steps. Tap Continue when you're ready.")
-                    .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: 480)
