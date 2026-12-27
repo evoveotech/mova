@@ -2420,6 +2420,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val hcAutoSync: StateFlow<Boolean> = _hcAutoSync.asStateFlow()
     private val _hcSyncHours = MutableStateFlow(MovaPrefs.hcSyncHours(appContext))
     val hcSyncHours: StateFlow<Int> = _hcSyncHours.asStateFlow()
+    private val _hcBackgroundSync = MutableStateFlow(MovaPrefs.hcBackgroundSync(appContext))
+    val hcBackgroundSync: StateFlow<Boolean> = _hcBackgroundSync.asStateFlow()
     private val _hcLastSync = MutableStateFlow(MovaPrefs.hcLastSync(appContext))
     val hcLastSync: StateFlow<Long> = _hcLastSync.asStateFlow()
     private val _hcWriteback = MutableStateFlow(MovaPrefs.hcWriteback(appContext))
@@ -2439,10 +2441,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshHcWritebackStatus() { _hcWritebackStatus.value = readHcWritebackStatus() }
 
     init {
-        // On app open, catch up the Health Connect sync if it's overdue. This on-open import is the
-        // ONLY auto-sync path: we deliberately skip a true-background worker — it needs a sensitive
-        // background-health permission and is unreliable on Android 14+, and opening the app regularly
-        // is enough for a personal health app.
+        // On app open, catch up the Health Connect sync if it's overdue. App-open is the
+        // DEFAULT catch-up path (no permission cost, always reliable); a separately opt-in
+        // WorkManager lane (HealthConnectSyncWorker, #026) adds true-background reads for
+        // users who grant READ_HEALTH_DATA_IN_BACKGROUND.
         syncHealthConnectIfStale()
 
         // If a GPS workout is still tracking in the background (the screen was off and this VM was
@@ -2461,13 +2463,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setHcAutoSync(enabled: Boolean) {
         _hcAutoSync.value = enabled
         MovaPrefs.setHcAutoSync(appContext, enabled)
+        com.mova.sync.HealthConnectSyncScheduler.apply(appContext)
         if (enabled) syncHealthConnectIfStale(force = true)
     }
 
-    /** Change the sync interval (hours). Takes effect on the next on-open catch-up sync. */
+    /** Flip the opt-in background-sync lane (#026). The caller gates `enabled == true` on the
+     *  READ_HEALTH_DATA_IN_BACKGROUND grant; the worker re-checks it on every run anyway. */
+    fun setHcBackgroundSync(enabled: Boolean) {
+        _hcBackgroundSync.value = enabled
+        MovaPrefs.setHcBackgroundSync(appContext, enabled)
+        com.mova.sync.HealthConnectSyncScheduler.apply(appContext)
+    }
+
+    /** Change the sync interval (hours). Takes effect on the next on-open catch-up sync; also
+     *  re-arms the background worker (UPDATE policy) when that lane is on. */
     fun setHcSyncHours(hours: Int) {
         _hcSyncHours.value = hours
         MovaPrefs.setHcSyncHours(appContext, hours)
+        com.mova.sync.HealthConnectSyncScheduler.apply(appContext)
     }
 
     /** Flip Health Connect writeback (computed metrics → HC). Persists; the UI requests the write

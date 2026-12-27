@@ -228,12 +228,14 @@
     <string name="l10n_data_sources_screen_nutrition_csv_1c1315d9">Nutrición (CSV)</string>
     <string name="l10n_data_sources_screen_off_e3de5ab0">Desactivado</string>
     <string name="l10n_data_sources_screen_oura_fitbit_garmin_export_7b21682f">Exportación de Oura / Fitbit / Garmin</string>
+    <string name="l10n_data_sources_screen_pull_new_health_connect_data_on_b4f2d90e">Obtener nuevos datos de Health Connect según la programación anterior, incluso con MOVA cerrada. Android pedirá un permiso de datos de salud en segundo plano.</string>
     <string name="l10n_data_sources_screen_re_pull_new_health_connect_data_3e9c3914">Re-pull new Health Connect data (por ejemplo, Samsung Health → Health Connect) each time you open MOVA, if it\'s been longer than the interval below. Read-only; never overwrites strap data.</string>
     <string name="l10n_data_sources_screen_remove_apple_health_imported_data_5f878502">¿Eliminar los datos importados de Apple Health?</string>
     <string name="l10n_data_sources_screen_remove_e963907d">Eliminar</string>
     <string name="l10n_data_sources_screen_remove_imported_data_813e4695">Eliminar datos importados</string>
     <string name="l10n_data_sources_screen_share_back_to_health_connect_1d578f4a">Compartir de nuevo a Health Connect</string>
     <string name="l10n_data_sources_screen_share_computed_metrics_back_to_health_c11f5d70">Compartir métricas computadas volver a Health Connect</string>
+    <string name="l10n_data_sources_screen_sync_in_background_e7d8a3c1">Sincronizar en segundo plano</string>
     <string name="l10n_data_sources_screen_this_permanently_deletes_everything_imported_from_f42e760e">Esto elimina permanentemente todo lo importado desde Apple Health: frecuencia cardíaca, VFC, sueño, pasos, entrenamientos y más. Los datos en vivo de tu pulsera quedan intactos. No se puede deshacer.</string>
     <string name="l10n_data_sources_screen_whoop_history_db101974">Historia WHOOP</string>
     <string name="l10n_data_sources_screen_whoop_strap_live_ble_217f7df6">Pulsera WHOOP (BLE en vivo)</string>

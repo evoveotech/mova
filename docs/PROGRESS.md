@@ -19,8 +19,28 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
 | [021 Today visual parity](../specs/021-today-visual-parity.md) | `devin/021-today-visual-parity` | IMPLEMENTING | `Tools/check.sh --quick` green; `assembleFullDebug` + `testFullDebugUnitTest` green; `xcodebuild` MOVAiOS + Strand builds green; targeted StrandTests pass; widget rings shrink-to-column | Not exercised on device (UI states verified at source level only) | Pending | Device walkthrough of AC-01..AC-08 both designs; commit + PR |
 | [022 Profile continuity](../specs/022-profile-continuity.md) | `devin/022-profile-continuity` | IMPLEMENTING | `Tools/check.sh` all gates green: server 104 tests incl. PUT row-lock concurrency (RED-proven), Android `testFullDebugUnitTest` green incl. `ProfileSyncSessionTest` + `ProfileStoreAgeMigrationTest`, app-build incl. StrandTests 2304 (`ProfileStoreDobMigrationTests` 6/6), WhoopStore `BackupSettingsTests` 14/14 | Upgrade/reinstall DOB preservation not exercised on device; FR-02 pending-ack UX + FR-03 account scoping not yet implemented | Pending | Commit civil-DOB slice; remaining phases (pending marker UI, sign-out scoping, release gate) per spec |
 | [023 Quiet workout detection and 24-hour review](../specs/023-auto-detect-confirm-relabel.md) | `devin/023-auto-detect-relabel` | IMPLEMENTING | `Tools/check.sh` all gates green: parity ratchet 0 errors (incl. `out_of_scope_twin` disposition for `mergeStepByTs`), tools-python 328 tests, i18n diff gate, Android `compileFullDebugKotlin` + `testFullDebugUnitTest`, macOS `xcodebuild` + StrandTests (`DetectedWorkoutReconciliationTests` 6/6), StrandDesign `swift test` 147 | Not exercised on device; Auto classifier accuracy unvalidated on hardware (per-sport gate per spec) | Pending | Commit; device walkthrough of review shelf/Auto consent; per-sport validation before enabling classifier profiles |
+| [026 Health Connect parity](../specs/026-health-connect-parity.md) | `devin/026-health-connect-parity` | IMPLEMENTING | `Tools/check.sh` all gates green (source-hygiene, i18n-coverage, tools-python, android `compileFullDebugKotlin` + `testFullDebugUnitTest` incl. `HealthConnectDeltaSyncTest` 4 + `HealthConnectPermissionCategoryTest` 13, parity-governance with 11 new reviewed dispositions, compliance-guard) | Not exercised on device/emulator — changes-token probe, history + background permission prompts, and worker scheduling verified at source level only | Pending | Commit; device walkthrough: history grant unlocks pre-grant history, delta narrowing on second sync, worker fires + stamps last-sync; Play health-apps declaration for the two new permissions at store submission |
 
 ## Log
+
+- 2026-12-28 — Spec 026 implemented on `devin/026-health-connect-parity`: three iOS-parity
+  gaps closed on the Android Health Connect lane. (1) `READ_HEALTH_DATA_HISTORY` is
+  declared and folded into every read-permission request (`requestPermissionsFor`), so a
+  grant reaches back past the ~30-day pre-grant cap; it stays out of `permissionsFor`,
+  which doubles as the "anything granted" check, and the asked-set machinery prompts
+  existing installs exactly once. (2) `import()` now deltas: a stored changes token —
+  keyed by a signature of the record-type set — is paged via `getChanges`, upserts narrow
+  the read window to the earliest touched day (padded one day for offset slack), zero
+  changes skip the read pass entirely, and any `DeletionChange` / expired token /
+  signature mismatch / API failure reverts to the full window and re-baselines. (3)
+  Opt-in "Sync in background" toggle (default OFF) in Data Sources → Health Connect
+  requests `READ_HEALTH_DATA_IN_BACKGROUND` and arms `HealthConnectSyncWorker`
+  (WorkManager, battery-not-low, no network constraint — HC is on-device) on the user's
+  chosen interval; the worker re-checks both toggles + the grant inside and stamps
+  `hcLastSync`. connect-client alpha07 notes: the token API lives on `HealthConnectClient`
+  directly (no manager), `IntervalRecord`/`InstantaneousRecord` are internal (per-type
+  `when` instead), and `READ_HEALTH_DATA_HISTORY` has no constant (raw string). 2 new
+  catalog strings translated into all 10 shipped locales.
 
 - 2026-12-26 — Spec 023 implemented on `devin/023-auto-detect-relabel`: unsolicited popup
   cards retired on all platforms; Workouts gains a "Last 24 hours" review shelf

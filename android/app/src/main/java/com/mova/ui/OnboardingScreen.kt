@@ -907,9 +907,10 @@ private fun ImportStep(viewModel: AppViewModel) {
                 runImport { HealthConnectImporter.import(context, viewModel.repo, ProfileStore.from(context).heightCm, viewModel.deviceRegistry) }
             } else {
                 // Marked before launching so the request is made ONCE per permission set: a user who
-                // declines is not asked again on every visit (#949).
+                // declines is not asked again on every visit (#949). The request set also asks for
+                // health-data history (#026) so a grant reaches back past the ~30-day cap.
                 HealthConnectImporter.markPermissionsAsked(context, hcReadCategories)
-                hcPermissionLauncher.launch(selectedPermissions)
+                hcPermissionLauncher.launch(HealthConnectImporter.requestPermissionsFor(hcReadCategories))
             }
         }
     }
