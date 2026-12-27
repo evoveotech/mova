@@ -102,7 +102,7 @@ struct TodayHeader<Battery: View>: View {
     @Binding var picking: Bool
     @Binding var picked: Date
     let latest: Date
-    /// The opt-in header-weather provider (`mova.todayHeaderWeather`). While its `line` is nil —
+    /// The header-weather provider (`mova.todayHeaderWeather`, on by default). While its `line` is nil —
     /// toggle off, permission unsettled, offline — the sub-header simply stays on the date.
     @ObservedObject var weather: HeaderWeather
     let fahrenheit: Bool

@@ -4,7 +4,7 @@ import MapKit
 import SwiftUI
 import StrandAnalytics
 
-/// The Today top bar's opt-in weather + place readout — the "icon · temp · city" slot that
+/// The Today top bar's weather + place readout — the "icon · temp · city" slot that
 /// rotates with the date (~3s date / ~4s weather). Twin of Android's `com.mova.location.HeaderWeather`.
 ///
 /// One-shot by design: a single `requestLocation` fix, one Open-Meteo `current` call and one
@@ -19,10 +19,10 @@ import StrandAnalytics
 @MainActor
 final class HeaderWeather: NSObject, ObservableObject {
 
-    /// `mova.todayHeaderWeather` — the opt-in switch in Settings. Byte-identical to the Android
+    /// `mova.todayHeaderWeather` — the Settings switch, ON by default. Byte-identical to the Android
     /// `MovaPrefs` key so a backup/restore or a synced profile can't drift the feature name.
     static let enabledKey = "mova.todayHeaderWeather"
-    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: enabledKey) }
+    static var isEnabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
 
     /// The rendered slot content. `nil` until the first successful fix+fetch; the header shows
     /// the plain date while nil.

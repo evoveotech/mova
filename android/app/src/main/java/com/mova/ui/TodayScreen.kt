@@ -547,11 +547,11 @@ fun TodayScreen(
     var showLayoutEditor by remember { mutableStateOf(false) }
     var sectionOrder by remember { mutableStateOf(TodayLayoutPrefs.order(context)) }
     var hiddenSections by remember { mutableStateOf(TodayLayoutPrefs.hidden(context)) }
-    // Opt-in Today-header weather + place (`mova.todayHeaderWeather`, Settings → Appearance —
-    // twin of iOS `HeaderWeather.enabledKey`). The only Today surface that touches the network:
-    // reads once on entry like every other Settings-backed pref, and the permission prompt fires
-    // in this Today context right after the toggle is flipped on. Toggled off / denied / offline
-    // leaves headerWeatherLine null, so the header's date slot simply never rotates.
+    // Today-header weather + place (`mova.todayHeaderWeather`, Settings → Appearance — on by
+    // default; twin of iOS `HeaderWeather.enabledKey`). The only Today surface that touches the
+    // network: reads once on entry like every other Settings-backed pref, and the permission
+    // prompt fires in this Today context the first time it wants a fix. Toggled off / denied /
+    // offline leaves headerWeatherLine null, so the header's date slot simply never rotates.
     val todayHeaderWeather = remember { MovaPrefs.todayHeaderWeather(context) }
     var headerWeatherPermitted by remember { mutableStateOf(HeaderWeather.hasLocationPermission(context)) }
     var headerWeatherLine by remember { mutableStateOf<HeaderWeather.Line?>(null) }
@@ -2598,7 +2598,7 @@ private fun weatherConditionIcon(c: WeatherCode.Condition): ImageVector = when (
 private fun LiquidTodayHeader(
     dayTitle: String,
     humanDate: String,
-    /** Opt-in header weather+place readout (`mova.todayHeaderWeather`, iOS `HeaderWeather.Line`
+    /** Header weather+place readout (`mova.todayHeaderWeather`, iOS `HeaderWeather.Line`
      *  twin). Null — toggle off, permission unsettled, offline — and the date line just stays put. */
     weatherLine: HeaderWeather.Line?,
     selectedDay: LocalDate,

@@ -1270,11 +1270,11 @@ struct TodayView: View {
     }
 
     /// Rotating top-bar slot: ~3s on the date, then ~4s on "icon · temp · place" when the opt-in
-    /// header weather (`mova.todayHeaderWeather`, Settings) has a readout — and repeat. Replaces the
+    /// header weather (`mova.todayHeaderWeather`, Settings — on by default) has a readout — and repeat. Replaces the
     /// old periodic "Swipe"/"Tap" teaching hint; the day-nav affordance is established and the a11y
     /// label still teaches the gestures. `topBarShowWeather` is the rotation phase; the readout
     /// itself lives on the provider so a stale/denied/offline slot stays on the date.
-    @AppStorage(HeaderWeather.enabledKey) private var todayHeaderWeather = false
+    @AppStorage(HeaderWeather.enabledKey) private var todayHeaderWeather = true
     @StateObject private var headerWeather = HeaderWeather()
     @State private var topBarShowWeather = false
     #endif
