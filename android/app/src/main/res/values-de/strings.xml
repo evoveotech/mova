@@ -3136,4 +3136,5 @@
     <string name="score_input_missing_sleep">Schlafdaten nötig</string>
     <string name="settings_today_weather">Heute: Wetter &amp; Ort</string>
     <string name="settings_today_weather_desc">Blendet im Kopf von „Heute“ abwechselnd lokales Wetter und deine Stadt ein, jeweils für ein paar Sekunden. MOVA fragt beim ersten Mal nach dem Standort; deine ungefähren Koordinaten werden nur an Open-Meteo gesendet, um die Vorhersage abzurufen — sonst nutzt sie nichts.</string>
+    <string name="l10n_app_changelog_every_effort_counted_auto_detected_workouts_b51351d0">Jede Anstrengung zählt — automatisch erkannte Workouts, vollere Scores</string>
 </resources>

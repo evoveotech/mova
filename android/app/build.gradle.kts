@@ -28,8 +28,8 @@ android {
         applicationId = "com.mova.whoop"
         minSdk = 26
         targetSdk = 36
-        versionCode = 558
-        versionName = "12.1.0"
+        versionCode = 559
+        versionName = "12.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

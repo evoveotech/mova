@@ -3091,4 +3091,5 @@
     <string name="score_input_missing_sleep">需要睡眠数据</string>
     <string name="settings_today_weather">今天：天气与地点</string>
     <string name="settings_today_weather_desc">在“今天”页顶部轮播当地天气和你所在的城市，每次显示几秒。MOVA 会在首次使用时请求定位权限；你的大致坐标仅发送给 Open-Meteo 用于获取天气预报——不作其他用途。</string>
+    <string name="l10n_app_changelog_every_effort_counted_auto_detected_workouts_b51351d0">每一份努力都算数 —— 自动检测训练，评分更全面</string>
 </resources>

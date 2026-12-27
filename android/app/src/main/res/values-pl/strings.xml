@@ -3143,4 +3143,5 @@
     <string name="score_input_missing_sleep">Potrzebne dane o śnie</string>
     <string name="settings_today_weather">Dzisiaj: pogoda i miejsce</string>
     <string name="settings_today_weather_desc">Naprzemiennie pokazuje w nagłówku „Dzisiaj” lokalną pogodę i Twoje miasto, po kilka sekund. MOVA poprosi o lokalizację za pierwszym razem; przybliżone współrzędne są wysyłane wyłącznie do Open-Meteo, by pobrać prognozę — nic innego ich nie używa.</string>
+    <string name="l10n_app_changelog_every_effort_counted_auto_detected_workouts_b51351d0">Każdy wysiłek się liczy — automatycznie wykrywane treningi, pełniejsze wyniki</string>
 </resources>

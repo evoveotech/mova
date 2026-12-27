@@ -3060,4 +3060,5 @@
     <string name="score_input_missing_sleep">São necessários dados de sono</string>
     <string name="settings_today_weather">Hoje: meteorologia e local</string>
     <string name="settings_today_weather_desc">Alterna a meteorologia local e a tua cidade no cabeçalho de «Hoje», alguns segundos cada. MOVA pede a localização da primeira vez; as tuas coordenadas aproximadas são enviadas apenas para a Open-Meteo para obter a previsão — mais nada as utiliza.</string>
+    <string name="l10n_app_changelog_every_effort_counted_auto_detected_workouts_b51351d0">Cada esforço conta — treinos detetados automaticamente, pontuações mais completas</string>
 </resources>

@@ -3152,4 +3152,5 @@
     <string name="score_input_missing_sleep">Needs sleep data</string>
     <string name="settings_today_weather">Today weather &amp; place</string>
     <string name="settings_today_weather_desc">Rotates local weather and your city into the Today header, a few seconds each. MOVA asks for location the first time; your approximate coordinates are sent only to Open-Meteo to fetch the forecast — nothing else uses them.</string>
+    <string name="l10n_app_changelog_every_effort_counted_auto_detected_workouts_b51351d0">Every effort counted — auto-detected workouts, fuller scores</string>
 </resources>
