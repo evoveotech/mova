@@ -259,11 +259,16 @@ private struct TodayCalmScale: View {
 }
 
 /// Rows of tiles, each row as tall as its tallest. One to a row at the largest text sizes.
+/// `columns` is the floor — the grid adds columns when the pane has room for them (iPad windows,
+/// an iOS build on a Mac), so tiles don't sit as a two-up strip down a wide window.
 struct TodayGrid<Tile: View>: View {
     let readings: [TodayReading]
     let columns: Int
     let tile: (TodayReading) -> Tile
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// The grid's own width, measured without a GeometryReader (which would greedily take the
+    /// lazy stack's unbounded height). Zero on the first frame → the requested `columns` apply.
+    @State private var fitWidth: CGFloat = 0
 
     init(_ readings: [TodayReading], columns: Int = 2, @ViewBuilder tile: @escaping (TodayReading) -> Tile) {
         self.readings = readings
@@ -276,13 +281,18 @@ struct TodayGrid<Tile: View>: View {
         let readings: [TodayReading]
     }
 
+    private var fittedColumns: Int {
+        guard fitWidth > 0 else { return columns }
+        return min(4, max(columns, Int((fitWidth + 10) / 220)))
+    }
+
     private var rows: [Row] {
-        let most = typeSize.isAccessibilitySize ? 1 : columns
+        let most = typeSize.isAccessibilitySize ? 1 : fittedColumns
         var left = readings[...]
         var rows: [Row] = []
         while !left.isEmpty {
-            // Four small tiles read better as two and two than as three and one.
-            let take = most == 3 && left.count == 4 ? 2 : most
+            // A single tile alone on the last row reads worse than two balanced rows.
+            let take = most >= 3 && left.count == most + 1 ? most - 1 : most
             rows.append(Row(id: rows.count, readings: Array(left.prefix(take))))
             left = left.dropFirst(take)
         }
@@ -298,6 +308,7 @@ struct TodayGrid<Tile: View>: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { fitWidth = $0 }
     }
 }
 
