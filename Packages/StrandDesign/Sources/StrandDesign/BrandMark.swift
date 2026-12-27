@@ -1,23 +1,22 @@
 import SwiftUI
 
-// MARK: - BrandMark — the MOVA logo mark (Titanium & Gold)
+// MARK: - BrandMark — the MOVA logo mark (v4 "blue ring on ink")
 //
 // The app's identity glyph, rendered natively for use as a hero on onboarding,
-// "about", and empty states. Per the design handoff ("Engraved" app-icon
-// direction + the brand glyph spec):
+// "about", and empty states. Mirrors the v4 app-icon mark (make_icon.py):
 //
-//   • a circular DEEP-NAVY tile (Circle filled with the navy ramp, a faint top
+//   • a circular INK tile (Circle filled with the ink ramp, a faint top
 //     sheen, and a 1px hairline rim), over which sits
-//   • an OPEN GOLD recovery ring — an ~80% arc starting at 12 o'clock (-90°) and
-//     sweeping clockwise, stroked with the gold ramp and round-capped (a THICK
-//     stroke to match the app icon), and
-//   • a solid GOLD CORE DOT centred ("on-device core").
+//   • an OPEN BLUE ring — a ~324° arc with its gap at upper-left (~10–11
+//     o'clock), flat brand blue, round-capped (a THICK stroke to match the
+//     app icon), and
+//   • a solid WHITE CORE DOT centred ("on-device core").
 //
-// Gold-on-navy, matching the app icon (the maintainer's brand direction, 2026-06-15).
+// Blue-on-ink, matching the v4 app icon in both light and dark mode.
 //
 // It reads as the "O" in MOVA and as a small echo of the hero recovery ring.
-// CLEAN and flat by design: no bloom, no shadow, no glow — the titanium does the
-// depth via its gradient + sheen, the gold ring does the accent. Everything is
+// CLEAN and flat by design: no bloom, no shadow, no glow — the ink tile does the
+// depth via its gradient + sheen, the blue ring does the accent. Everything is
 // driven off a single `size`, so the mark stays crisp from a 28pt list avatar up
 // to a 120pt onboarding hero.
 
@@ -30,16 +29,16 @@ public struct BrandMark: View {
         self.size = size
     }
 
-    // The open ring sweeps ~80% of a full turn (≈291° of 364, per the logo spec),
-    // starting at 12 o'clock and going clockwise — the same orientation as the
-    // hero recovery ring, so the two read as one family.
-    private let openFraction: Double = 0.80
-    private var startAngle: Angle { .degrees(-90) }
+    // The open ring sweeps 324° with its gap at upper-left — matching the app
+    // icon exactly (arc starts at 252°, clockwise the long way round).
+    private let spanDegrees: Double = 324
+    private var startAngle: Angle { .degrees(252) }
 
-    // Proportions derived from `size` so the mark is resolution-independent.
-    private var ringInset: CGFloat { size * 0.20 }          // tile edge → ring band
-    private var ringWidth: CGFloat { size * 0.13 }          // THICK gold stroke (matches the icon)
-    private var ringDiameter: CGFloat { size - ringInset * 2 }
+    // Proportions derived from `size` so the mark is resolution-independent —
+    // the same fractions the icon generator uses (ring outer 0.608·size,
+    // stroke 0.128·size, core 0.18·size).
+    private var ringWidth: CGFloat { size * 0.128 }         // THICK blue stroke (matches the icon)
+    private var ringDiameter: CGFloat { size * 0.608 }      // outer diameter incl. stroke
     private var coreDiameter: CGFloat { size * 0.18 }       // centre core dot
     private var rimWidth: CGFloat { max(1, size * 0.008) }  // ~1px hairline rim
 
@@ -57,14 +56,14 @@ public struct BrandMark: View {
 
     // MARK: Deep-navy tile
 
-    /// The navy disc the gold mark sits on — a deep-navy vertical ramp (lifted at
-    /// the top, deeper at the bottom) with a faint cool top sheen and a soft
+    /// The ink disc the blue mark sits on — the icon's ink ramp (lifted at the
+    /// top, deeper at the bottom) with a faint cool top sheen and a soft
     /// hairline rim, matching the app icon. No shadow — flat and clean.
     private var navyTile: some View {
         Circle()
             .fill(
                 LinearGradient(
-                    colors: [Color(hex: "#1A1E24"), Color(hex: "#0E1116")],
+                    colors: [Color(hex: "#171B24"), Color(hex: "#10131A")],
                     startPoint: .top,
                     endPoint: .bottom
                 )
@@ -87,28 +86,27 @@ public struct BrandMark: View {
             )
     }
 
-    // MARK: Open gold recovery ring
+    // MARK: Open blue ring
 
-    /// The open ~80% gold arc — round-capped, stroked with the gold ramp via an
-    /// AngularGradient so the metal shifts along the sweep (light → gold → deep),
-    /// matching how the hero recovery ring fills.
+    /// The open 324° blue arc — flat brand blue (#367DE1, the icon's ring), not
+    /// the theme charge colour: the mark is a fixed brand glyph in both modes.
     private var goldRing: some View {
         RecoveryArc(
             startAngle: startAngle,
-            spanDegrees: 360 * openFraction,
+            spanDegrees: spanDegrees,
             fraction: 1,
             lineWidth: ringWidth
         )
         .stroke(
-            StrandPalette.chargeColor,
+            Color(hex: "#367DE1"),
             style: StrokeStyle(lineWidth: ringWidth, lineCap: .round)
         )
         .frame(width: ringDiameter, height: ringDiameter)
     }
 
-    // MARK: Solid gold core
+    // MARK: Solid white core
 
-    /// The "on-device core" — a solid gold dot at the exact centre, completing the
+    /// The "on-device core" — a solid white dot at the exact centre, completing the
     /// open-ring + core-dot lock-up.
     private var coreDot: some View {
         Circle()

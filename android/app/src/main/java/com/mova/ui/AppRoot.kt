@@ -1341,41 +1341,35 @@ private val NavEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 private val navFadeSpec = tween<Float>(durationMillis = 240, easing = NavEasing)
 
 /**
- * BrandMark — the MOVA logo glyph at a small in-app size: an OPEN recovery ring (≈80%
- * arc, round caps, starting at −90° / 12 o'clock, clockwise) in the gold gradient with a
- * solid gold core dot at the centre. This is the same brand glyph the RecoveryRing hero
- * carries (the "O" of MOVA), shrunk for the top bar / drawer header so the logo reads in
- * app. CLEAN/flat per the v3 restraint brief — no bloom, no halo, just the gradient ring.
- * Token-only (gold gradient + hairline track); decorative, so it carries no content label.
+ * BrandMark — the MOVA logo glyph at a small in-app size: an OPEN blue ring (324°
+ * arc, round caps, gap at upper-left — same geometry as the v4 app icon, flat
+ * brand blue #367DE1) with a solid WHITE core dot at the centre. This is the same
+ * brand glyph the RecoveryRing hero carries (the "O" of MOVA), shrunk for the top
+ * bar / drawer header so the logo reads in app. CLEAN/flat — no track ring, no
+ * bloom, no halo; the blue is fixed brand colour, not the theme charge colour.
+ * Decorative, so it carries no content label.
  */
 @Composable
 internal fun BrandMark(size: Dp = 22.dp) {
     Canvas(modifier = Modifier.size(size)) {
-        val stroke = this.size.minDimension * 0.13f          // ~2px-equivalent at 22dp
-        val radius = (this.size.minDimension - stroke) / 2f
+        val stroke = this.size.minDimension * 0.128f         // THICK stroke, matches the icon
+        val radius = this.size.minDimension * 0.24f          // arc midline → outer 0.608·size
         val topLeft = Offset(center.x - radius, center.y - radius)
         val arcSize = Size(radius * 2f, radius * 2f)
         val capStroke = Stroke(width = stroke, cap = StrokeCap.Round)
 
-        // Faint full-ring track (navy hairline) behind the open arc.
-        drawCircle(
-            color = Palette.hairline.copy(alpha = 0.5f),
-            radius = radius,
-            center = center,
-            style = capStroke,
-        )
-        // Open recovery-ring arc: ~80% (288°), −90° start (12 o'clock), clockwise.
+        // Open blue ring: 324° sweep, gap at upper-left (~10–11 o'clock) — icon geometry.
         drawArc(
-            color = Palette.chargeColor,
-            startAngle = -90f,
-            sweepAngle = 288f,
+            color = Color(0xFF367DE1),
+            startAngle = 252f,
+            sweepAngle = 324f,
             useCenter = false,
             topLeft = topLeft,
             size = arcSize,
             style = capStroke,
         )
-        // Solid WHITE "on-device core" dot at the centre (green ring + white core — iOS parity, no gold).
-        drawCircle(color = Color.White, radius = stroke * 0.62f, center = center)
+        // Solid WHITE "on-device core" dot at the centre (0.18·size diameter — icon parity).
+        drawCircle(color = Color.White, radius = this.size.minDimension * 0.09f, center = center)
     }
 }
 

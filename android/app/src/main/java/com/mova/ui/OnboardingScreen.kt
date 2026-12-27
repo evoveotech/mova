@@ -158,12 +158,12 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
 
     fun advance() {
         when (page) {
-            OnboardingPage.ChooseSource -> when (sourceKind) {
-                // No hardware to pair — jump straight to Profile.
-                ConnectSource.HealthConnect, ConnectSource.NoWearable -> {
+            OnboardingPage.Account -> {
+                // Health-store / no-wearable sources have no band path — after the
+                // (optional) account step they jump straight to Profile.
+                if (sourceKind == ConnectSource.HealthConnect || sourceKind == ConnectSource.NoWearable) {
                     pageIndex = pages.indexOf(OnboardingPage.Profile); return
                 }
-                else -> {}
             }
             OnboardingPage.BandPrep -> {
                 val granted = blePerms.all {
@@ -226,6 +226,7 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
                         healthConnectAvailable = healthConnectAvailable,
                         onSelect = { sourceKind = it },
                     )
+                    OnboardingPage.Account -> AccountStep(onAdvance = { advance() })
                     OnboardingPage.BandPrep -> BandPrepStep()
                     OnboardingPage.Connect -> ConnectStep(viewModel, sourceKind)
                     OnboardingPage.Bonded -> BondedStep(viewModel)
@@ -266,6 +267,10 @@ private enum class OnboardingPage(val ctaRes: Int) {
     // The source decision comes BEFORE Bluetooth priming: users without a band (or
     // with data already in Health Connect) never walk through strap instructions.
     ChooseSource(R.string.onboarding_cta_continue),
+    // Optional sign-in (data-residency choice: hosted sync vs fully local) — sits
+    // ahead of the band path for every source, matching iOS's `.account` step.
+    // Plain "Continue" doubles as the skip: offline/no-account stays a first-class path.
+    Account(R.string.onboarding_cta_continue),
     BandPrep(R.string.onboarding_cta_continue),
     Connect(R.string.onboarding_cta_continue),
     Bonded(R.string.onboarding_cta_continue),
@@ -403,14 +408,14 @@ private fun WelcomeStep() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            // The MOVA mark centred on a flat brushed-titanium hero tile (the metallic titanium ramp, a
-            // reset token — no gold). Clean and flat: a hairline rim, no bloom.
+            // The MOVA mark centred on an ink hero tile — the app-icon tile ramp
+            // (#171B24 → #10131A). Clean and flat: a hairline rim, no bloom.
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(150.dp)) {
                 Box(
                     modifier = Modifier
                         .size(150.dp)
                         .clip(CircleShape)
-                        .background(Brush.linearGradient(*Palette.titaniumGradient.toTypedArray()))
+                        .background(Brush.linearGradient(colors = listOf(Color(0xFF171B24), Color(0xFF10131A))))
                         .border(1.dp, Palette.hairline, CircleShape),
                 )
                 BrandMark(size = 104.dp)

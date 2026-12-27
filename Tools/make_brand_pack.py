@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MOVA brand pack — Titanium & Gold v3.6 "gold on navy".
+"""MOVA brand pack — v4 "blue ring on ink".
 
 Builds the full asset set (app icons, subreddit avatar + banner, wordmark
 lockups, social/OG image, favicons, transparent mark) + a contact sheet, all
@@ -35,19 +35,20 @@ def navy_bg(W, H):
         grad[:, :, c] = np.clip(grad[:, :, c] + glow * GLOW[c] * 0.5, 0, 255)
     return Image.fromarray(grad.astype(np.uint8), 'RGB').convert('RGBA')
 
-def draw_mark(D, cx, cy, r, ring_w_frac=0.27):
-    """Draw the gold open ring + core, centred at (cx,cy) with outer radius r."""
-    ring_w = r * 2 * ring_w_frac
-    center_r = r - ring_w / 2
-    core_r = r * 0.23
+def draw_mark(D, cx, cy, r):
+    """Draw the v4 blue open ring + white core, centred at (cx,cy) with outer
+    mark radius r — same geometry constants as make_icon.draw_mark."""
+    center_r = 0.48 * r
+    ring_w   = 0.256 * r
+    core_r   = 0.18 * r
     seg = ring_w / 2
     n = 1300
     for i in range(n + 1):
         t = i / n
-        a = math.radians(241.0 + (-302.0) * t)
+        a = math.radians(252.0 + 324.0 * t)
         x, y = cx + center_r * math.cos(a), cy + center_r * math.sin(a)
         D.ellipse([x - seg, y - seg, x + seg, y + seg], fill=tuple(int(v) for v in grade(t)) + (255,))
-    D.ellipse([cx - core_r, cy - core_r, cx + core_r, cy + core_r], fill=GOLD + (255,))
+    D.ellipse([cx - core_r, cy - core_r, cx + core_r, cy + core_r], fill=(255, 255, 255, 255))
 
 def mark_transparent(S):
     SS = 4; W = S * SS
