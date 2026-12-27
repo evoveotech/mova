@@ -185,9 +185,17 @@ struct LiquidTodayView: View {
     /// when content does NOT overflow — but a day-switch (yesterday → today) can briefly make the
     /// header row ask for more width than the screen, making the content genuinely overflow and
     /// enabling real horizontal panning. This cap makes that structurally impossible. iOS-only;
-    /// macOS keeps its existing 680pt-centered layout. Zero until the first layout pass, so the
+    /// macOS uses a static 1240pt cap on its detail pane. Zero until the first layout pass, so the
     /// initial frame uses `.infinity` (no cap) — the cap locks in on the very next redraw.
     @State private var viewportWidth: CGFloat = 0
+
+    /// The readable column tracks the window once the canvas is wider than a big iPad portrait
+    /// (iPad landscape, an iOS build on a Mac window): 700pt is the long-standing cap at phone and
+    /// narrow widths, past 960pt it grows with the window — keeping a small gutter — and stops at
+    /// 1240pt so cards and text lines stay readable on very wide windows.
+    private var contentColumnCap: CGFloat {
+        viewportWidth > 960 ? min(1240, viewportWidth - 48) : 700
+    }
     #endif
 
     /// Mock Vitality purple (#9b7bff) has no exact StrandPalette token in this theme.
@@ -520,16 +528,16 @@ struct LiquidTodayView: View {
                 .padding(.horizontal, MovaMetrics.screenHPadding)
                 #if os(iOS)
                 .padding(.top, MovaMetrics.space2)
-                .frame(maxWidth: 700)
+                .frame(maxWidth: contentColumnCap)
                 .frame(maxWidth: .infinity)
                 #else
                 .padding(.top, 30) // sit the title lower into the sky, not jammed under the status bar
                 #endif
             }
             #if os(macOS)
-            // Keep the phone-shaped column readable + centred on the wide mac detail pane. The sky is a
-            // ScrollView background (full-bleed), so constraining the content column here doesn't touch it.
-            .frame(maxWidth: 680)
+            // Let the column use the wide mac detail pane instead of a fixed phone-width strip; the sky is
+            // a ScrollView background (full-bleed), so constraining the content column here doesn't touch it.
+            .frame(maxWidth: 1240)
             .frame(maxWidth: .infinity)
             #else
             // #1532 recurrence fix: hard-cap the scroll content to the measured viewport width so no
