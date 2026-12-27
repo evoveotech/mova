@@ -52,6 +52,10 @@ hosted sync independent of strap sync (AGENTS.md / CLAUDE.md).
   signed-in copy describes the destination, not a sync state.
 - FR-07: Skipping onboarding's source step is always reversible later (More →
   Connections / Data Sources); account sign-in is never required.
+- FR-08: A band-path user who didn't pick the health store is offered the live
+  connection again on the Import step — iOS shows the Apple Health connect card
+  beside the file imports (Android's Import page already carries the Health
+  Connect picker). Already-authorized users see a "Connected" state only.
 
 ## Non-functional requirements
 

@@ -1176,6 +1176,14 @@ private struct ImportStep: View {
                 }
                 .frame(maxWidth: 480)
 
+                #if os(iOS)
+                // Second chance for band users who skipped the health source on
+                // Choose Source: the live connection sits beside the one-time file
+                // imports (Android's Import page carries the Health Connect picker).
+                // Already-authorized users just see the "Connected" state.
+                AppleHealthSourceCard()
+                #endif
+
                 if model.hasActiveImport {
                     ProgressView()
                         .controlSize(.small)

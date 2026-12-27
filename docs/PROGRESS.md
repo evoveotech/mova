@@ -33,9 +33,10 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
   read. iOS Neo More pins the account card and a Connections row, adds a labeled
   Settings tile, and demotes/renames the character card to "Your companion" /
   "Change companion"; Android More pins DataSources/HostedSync/Settings above the
-  collapsible groups; the signed-in account row no longer claims "syncing". 17 new
-  catalog strings translated into all 11 shipped locales; "Health Connect" added to
-  the i18n echo brand list.
+  collapsible groups; the signed-in account row no longer claims "syncing".
+  Band-path iOS users get the live Apple Health offer again on the Import step
+  (FR-08). 17 new catalog strings translated into all 11 shipped locales;
+  "Health Connect" added to the i18n echo brand list.
 
 - 2026-12-26 — Spec 023 implemented on `devin/023-auto-detect-relabel`: unsolicited popup
   cards retired on all platforms; Workouts gains a "Last 24 hours" review shelf
