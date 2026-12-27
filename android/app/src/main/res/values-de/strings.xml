@@ -768,7 +768,7 @@
     <string name="l10n_onboarding_screen_a_quiet_ongoing_status_97bf2a44">Unauffälliger Verbindungsstatus</string>
     <string name="l10n_onboarding_screen_about_you_5c4698b6">Über dich</string>
     <string name="l10n_onboarding_screen_age_ff9f1ff3">Alter</string>
-    <string name="l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c">deine Daten, unsere Cloud — oder komplett offline</string>
+    <string name="l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c">Deine Daten, unsere Cloud — oder komplett offline</string>
     <string name="l10n_onboarding_screen_back_b52b36b7">Zurück</string>
     <string name="l10n_onboarding_screen_bring_your_history_5b8775c9">Nimm deine bisherigen Daten mit</string>
     <string name="l10n_onboarding_screen_dark_ae1ef014">Dunkel</string>
@@ -3145,4 +3145,16 @@
     <string name="onboarding_choose_health_title">Daten auf diesem Telefon nutzen</string>
     <string name="onboarding_choose_health_body">Aktivität, Schlaf und mehr aus Apps, die in Health Connect schreiben — MOVA liest sie nur auf diesem Gerät.</string>
     <string name="onboarding_health_connect_connect">Health Connect verbinden</string>
+    <string name="l10n_onboarding_screen_an_account_lets_mova_follow_you_cddf5005">Ein Konto lässt MOVA dir über Geräte hinweg folgen — oder du behältst alles direkt hier.</string>
+    <string name="l10n_onboarding_screen_sign_in_your_data_follows_you_07d63315">Anmelden — deine Daten folgen dir</string>
+    <string name="l10n_onboarding_screen_sign_in_on_any_device_and_02b77ad2">Melde dich auf einem beliebigen Gerät an und deine MOVA-Daten werden dort synchronisiert — Armbänder, Ringe und Collector-Apps speisen alles in dasselbe Konto. Neuinstallationen stellen automatisch wieder her.</string>
+    <string name="l10n_onboarding_screen_no_account_everything_stays_here_1fdb8331">Kein Konto — alles bleibt hier</string>
+    <string name="l10n_onboarding_screen_skip_sign_in_and_all_data_c611f620">Überspringe die Anmeldung und alle Daten bleiben nur auf diesem Gerät. Du kannst sie jederzeit exportieren (Backup &amp; Sync → .movabak) — sie erscheinen nur nicht automatisch auf deinen anderen Geräten.</string>
+    <string name="l10n_onboarding_screen_signed_in_1b6c524f">Angemeldet</string>
+    <string name="l10n_onboarding_screen_hosted_sync_is_on_your_data_3d2b5a63">Hosted Sync ist aktiv — deine Daten folgen dir auf andere Geräte.</string>
+    <string name="l10n_onboarding_screen_continue_without_an_account_keep_all_6cc8d3f2">Ohne Konto fortfahren — alle Daten bleiben auf diesem Gerät</string>
+    <string name="sync_oauth_card_title">Mit einem Anbieter fortfahren</string>
+    <string name="sync_oauth_card_blurb">Der schnellste Weg hinein — Google meldet dich an und erstellt das Konto beim ersten Besuch.</string>
+    <string name="sync_oauth_attest">Ich bin 18 oder älter und akzeptiere die Nutzungsbedingungen (v%1$s) und die Datenschutzrichtlinie (v%2$s) — meine Gesundheitsdaten dürfen auf dem Sync-Server gespeichert werden.</string>
+    <string name="sync_continue_with_google">Mit Google fortfahren</string>
 </resources>

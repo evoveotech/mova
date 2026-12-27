@@ -3100,4 +3100,16 @@
     <string name="onboarding_choose_health_title">使用此手机上已有的数据</string>
     <string name="onboarding_choose_health_body">来自写入 Health Connect 的应用的活动、睡眠等数据——MOVA 仅此设备上读取。</string>
     <string name="onboarding_health_connect_connect">连接 Health Connect</string>
+    <string name="l10n_onboarding_screen_an_account_lets_mova_follow_you_cddf5005">账户可让 MOVA 在你的所有设备间同步——或者你可以把一切都保留在这里。</string>
+    <string name="l10n_onboarding_screen_sign_in_your_data_follows_you_07d63315">登录——你的数据随你而行</string>
+    <string name="l10n_onboarding_screen_sign_in_on_any_device_and_02b77ad2">在任何设备上登录，你的 MOVA 数据就会同步到那里——表带、戒指和采集器都汇入同一个账户。重新安装会自动恢复。</string>
+    <string name="l10n_onboarding_screen_no_account_everything_stays_here_1fdb8331">没有账户——一切都保留在这里</string>
+    <string name="l10n_onboarding_screen_skip_sign_in_and_all_data_c611f620">跳过登录，所有数据仅保留在此设备上。你仍可随时导出（备份与同步 → .movabak）——只是它不会自动出现在你的其他设备上。</string>
+    <string name="l10n_onboarding_screen_signed_in_1b6c524f">已登录</string>
+    <string name="l10n_onboarding_screen_hosted_sync_is_on_your_data_3d2b5a63">托管同步已开启——你的数据将同步到你的其他设备。</string>
+    <string name="l10n_onboarding_screen_continue_without_an_account_keep_all_6cc8d3f2">无需账户继续——所有数据保留在此设备上</string>
+    <string name="sync_oauth_card_title">通过提供商继续</string>
+    <string name="sync_oauth_card_blurb">最快的登录方式——Google 会在首次访问时为你登录并创建账户。</string>
+    <string name="sync_oauth_attest">我已年满 18 岁，并接受使用条款 (v%1$s) 和隐私政策 (v%2$s)——我的健康数据可能会存储在同步服务器上。</string>
+    <string name="sync_continue_with_google">使用 Google 继续</string>
 </resources>

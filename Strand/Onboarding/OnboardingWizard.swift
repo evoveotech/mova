@@ -11,7 +11,7 @@ import UserNotifications
 // that fills as you advance, Back always available, and a forward CTA per step.
 //
 // Steps:
-//  1 Welcome           — MOVA + "your data, our cloud — or fully offline"
+//  1 Welcome           — MOVA + "Your data, our cloud — or fully offline"
 //  2 What it does      — 3 calm value slides
 //  3 Bluetooth priming — explain BEFORE the OS prompt
 //  4 Wear & wake       — put your strap on, make sure it's charged
@@ -314,11 +314,11 @@ private struct WelcomeStep: View {
                 BrandMark(size: 120)
                     .scaleEffect(appear ? 1 : 0.92)
                     .opacity(appear ? 1 : 0)
-                Text("your data, our cloud — or fully offline")
+                Text("Your data, our cloud — or fully offline")
                     .font(StrandFont.title2)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .opacity(appear ? 1 : 0)
-                Text("A private window into your recovery, sleep and strain. Read straight from your strap — kept on your \(Platform.deviceNounPhrase), or in our cloud if you sign in.")
+                Text("A private window into your recovery, sleep and strain. Read straight from your strap — kept on your \(Platform.deviceNoun), or in our cloud if you sign in.")
                     .font(StrandFont.body)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .multilineTextAlignment(.center)

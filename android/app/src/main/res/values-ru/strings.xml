@@ -2999,7 +2999,7 @@
 <string name="l10n_marker_editor_screen_type_in_a_number_from_your_edc0c0f0">Введите число из вашего отчёта. Оно остаётся на этом телефоне, если только вы не войдёте для синхронизации.</string>
 <string name="l10n_onboarding_screen_a_private_window_into_your_recovery_79205d89">Личное окно в ваше восстановление, сон и нагрузку. Данные читаются прямо с браслета - хранятся на этом телефоне или в нашем облаке, если вы войдёте.</string>
 <string name="l10n_onboarding_screen_no_server_in_the_middle_539e2d47">Никакого сервера посередине</string>
-<string name="l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c">ваши данные, наше облако — или полностью офлайн</string>
+<string name="l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c">Ваши данные, наше облако — или полностью офлайн</string>
 <string name="l10n_onboarding_screen_your_data_your_choice_a7d2b6c7">Ваши данные, ваш выбор</string>
 <string name="l10n_app_changelog_one_mova_account_every_device_the_812f7c81">Один аккаунт MOVA, все устройства — первый релиз</string>
 <string name="l10n_sync_account_screen_cancel_77dfd213">Отмена</string>
@@ -3152,4 +3152,16 @@
     <string name="onboarding_choose_health_title">Используйте данные уже на этом телефоне</string>
     <string name="onboarding_choose_health_body">Активность, сон и другое из приложений, записывающих в Health Connect — MOVA читает их только на этом устройстве.</string>
     <string name="onboarding_health_connect_connect">Подключить Health Connect</string>
+    <string name="l10n_onboarding_screen_an_account_lets_mova_follow_you_cddf5005">Аккаунт позволяет MOVA следовать за вами на всех устройствах — или вы можете хранить всё здесь.</string>
+    <string name="l10n_onboarding_screen_sign_in_your_data_follows_you_07d63315">Вход — ваши данные следуют за вами</string>
+    <string name="l10n_onboarding_screen_sign_in_on_any_device_and_02b77ad2">Войдите на любом устройстве, и ваши данные MOVA синхронизируются там — браслеты, кольца и сборщики питают один и тот же аккаунт. Переустановки восстанавливают автоматически.</string>
+    <string name="l10n_onboarding_screen_no_account_everything_stays_here_1fdb8331">Без аккаунта — всё остаётся здесь</string>
+    <string name="l10n_onboarding_screen_skip_sign_in_and_all_data_c611f620">Пропустите вход, и все данные останутся только на этом устройстве. Вы по-прежнему сможете экспортировать их в любой момент (Резервная копия и синхронизация → .movabak) — они просто не появятся автоматически на других устройствах.</string>
+    <string name="l10n_onboarding_screen_signed_in_1b6c524f">Вход выполнен</string>
+    <string name="l10n_onboarding_screen_hosted_sync_is_on_your_data_3d2b5a63">Облачная синхронизация включена — ваши данные будут следовать за вами на других устройствах.</string>
+    <string name="l10n_onboarding_screen_continue_without_an_account_keep_all_6cc8d3f2">Продолжить без аккаунта — все данные останутся на этом устройстве</string>
+    <string name="sync_oauth_card_title">Войти через провайдера</string>
+    <string name="sync_oauth_card_blurb">Самый быстрый способ — Google выполнит вход и создаст аккаунт при первом посещении.</string>
+    <string name="sync_oauth_attest">Мне 18 лет или больше, и я принимаю Условия использования (v%1$s) и Политику конфиденциальности (v%2$s) — мои данные о здоровье могут храниться на сервере синхронизации.</string>
+    <string name="sync_continue_with_google">Продолжить через Google</string>
 </resources>

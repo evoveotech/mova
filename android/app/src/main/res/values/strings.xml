@@ -860,7 +860,7 @@
     <string name="l10n_onboarding_screen_a_quiet_ongoing_status_97bf2a44">A quiet, ongoing status</string>
     <string name="l10n_onboarding_screen_about_you_5c4698b6">About you</string>
     <string name="l10n_onboarding_screen_age_ff9f1ff3">Age</string>
-    <string name="l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c">your data, our cloud — or fully offline</string>
+    <string name="l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c">Your data, our cloud — or fully offline</string>
     <string name="l10n_onboarding_screen_back_b52b36b7">Back</string>
     <string name="l10n_onboarding_screen_bring_your_history_5b8775c9">Bring your history</string>
     <string name="l10n_onboarding_screen_dark_ae1ef014">Dark</string>
@@ -894,6 +894,14 @@
     <string name="l10n_onboarding_screen_what_to_expect_ed98f851">What to expect</string>
     <string name="l10n_onboarding_screen_you_re_connected_7e06aee0">You\'re connected.</string>
     <string name="l10n_onboarding_screen_your_thread_starts_here_acdccf92">Your thread starts here.</string>
+    <string name="l10n_onboarding_screen_an_account_lets_mova_follow_you_cddf5005">An account lets MOVA follow you across devices — or you can keep everything right here.</string>
+    <string name="l10n_onboarding_screen_sign_in_your_data_follows_you_07d63315">Sign in — your data follows you</string>
+    <string name="l10n_onboarding_screen_sign_in_on_any_device_and_02b77ad2">Sign in on any device and your MOVA data syncs there — straps, rings and collectors all feed the same account. Reinstalls restore automatically.</string>
+    <string name="l10n_onboarding_screen_no_account_everything_stays_here_1fdb8331">No account — everything stays here</string>
+    <string name="l10n_onboarding_screen_skip_sign_in_and_all_data_c611f620">Skip sign-in and all data stays on this device only. You can still export it any time (Backup &amp; Sync → .movabak) — it just can\'t appear on your other devices automatically.</string>
+    <string name="l10n_onboarding_screen_signed_in_1b6c524f">Signed in</string>
+    <string name="l10n_onboarding_screen_hosted_sync_is_on_your_data_3d2b5a63">Hosted sync is on — your data will follow you to other devices.</string>
+    <string name="l10n_onboarding_screen_continue_without_an_account_keep_all_6cc8d3f2">Continue without an account — keep all data on this device</string>
     <string name="l10n_rhythm_screen_beat_to_beat_34a3a652">Beat-to-beat</string>
     <string name="l10n_rhythm_screen_beats_read_15da45e3">Beats read</string>
     <string name="l10n_rhythm_screen_close_rhythm_e0239fa8">Close Rhythm</string>
@@ -3045,6 +3053,10 @@
 <string name="sync_passwords_mismatch">Passwords don\'t match.</string>
 <string name="sync_password_updated">Password updated.</string>
 <string name="sync_update_password">Update password</string>
+<string name="sync_oauth_card_title">Continue with a provider</string>
+<string name="sync_oauth_card_blurb">The fastest way in — Google signs you in and creates the account on the first visit.</string>
+<string name="sync_oauth_attest">I am 18 or older and accept the Terms of Use (v%1$s) and Privacy Policy (v%2$s) — my health data may be stored on the sync server.</string>
+<string name="sync_continue_with_google">Continue with Google</string>
 <string name="sync_account_card_title">Account</string>
 <string name="sync_account_card_blurb">Your hosted-sync identity. Local data stays on this device either way.</string>
 <string name="sync_change_password">Change password</string>

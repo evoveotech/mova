@@ -2741,7 +2741,7 @@
     <string name="l10n_marker_editor_screen_type_in_a_number_from_your_edc0c0f0">Typ een getal uit je eigen rapport in. Het blijft op deze telefoon, tenzij je inlogt om te synchroniseren.</string>
     <string name="l10n_onboarding_screen_a_private_window_into_your_recovery_79205d89">Een privévenster in je herstel, slaap en belasting. Rechtstreeks gelezen van je band - bewaard op deze telefoon, of in onze cloud als je inlogt.</string>
     <string name="l10n_onboarding_screen_no_server_in_the_middle_539e2d47">Geen server ertussen</string>
-    <string name="l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c">jouw data, onze cloud - of volledig offline</string>
+    <string name="l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c">Jouw data, onze cloud - of volledig offline</string>
     <string name="l10n_onboarding_screen_your_data_your_choice_a7d2b6c7">Jouw data, jouw keuze</string>
     <string name="l10n_app_changelog_one_mova_account_every_device_the_812f7c81">Eén MOVA-account, al je apparaten — de eerste release</string>
     <string name="health_screen_sync_now">Nu synchroniseren</string>
@@ -2917,4 +2917,16 @@
     <string name="onboarding_choose_health_title">Gegevens op deze telefoon gebruiken</string>
     <string name="onboarding_choose_health_body">Activiteit, slaap en meer van apps die naar Health Connect schrijven — MOVA leest ze alleen op dit apparaat.</string>
     <string name="onboarding_health_connect_connect">Health Connect verbinden</string>
+    <string name="l10n_onboarding_screen_an_account_lets_mova_follow_you_cddf5005">Met een account volgt MOVA je op al je apparaten — of je houdt alles gewoon hier.</string>
+    <string name="l10n_onboarding_screen_sign_in_your_data_follows_you_07d63315">Inloggen — je data volgt je</string>
+    <string name="l10n_onboarding_screen_sign_in_on_any_device_and_02b77ad2">Log in op elk apparaat en je MOVA-data synchroniseert daar — banden, ringen en collectors voeden allemaal hetzelfde account. Herinstallaties herstellen automatisch.</string>
+    <string name="l10n_onboarding_screen_no_account_everything_stays_here_1fdb8331">Geen account — alles blijft hier</string>
+    <string name="l10n_onboarding_screen_skip_sign_in_and_all_data_c611f620">Sla het inloggen over en alle data blijft alleen op dit apparaat. Je kunt ze nog steeds op elk moment exporteren (Backup &amp; Sync → .movabak) — ze verschijnen alleen niet automatisch op je andere apparaten.</string>
+    <string name="l10n_onboarding_screen_signed_in_1b6c524f">Ingelogd</string>
+    <string name="l10n_onboarding_screen_hosted_sync_is_on_your_data_3d2b5a63">Gehoste sync staat aan — je data volgt je naar andere apparaten.</string>
+    <string name="l10n_onboarding_screen_continue_without_an_account_keep_all_6cc8d3f2">Doorgaan zonder account — alle data blijft op dit apparaat</string>
+    <string name="sync_oauth_card_title">Doorgaan met een provider</string>
+    <string name="sync_oauth_card_blurb">De snelste manier om binnen te komen — Google meldt je aan en maakt het account bij het eerste bezoek.</string>
+    <string name="sync_oauth_attest">Ik ben 18 of ouder en accepteer de Gebruiksvoorwaarden (v%1$s) en het Privacybeleid (v%2$s) — mijn gezondheidsgegevens mogen op de syncserver worden opgeslagen.</string>
+    <string name="sync_continue_with_google">Doorgaan met Google</string>
 </resources>
