@@ -1,17 +1,24 @@
 #!/usr/bin/env python3
-"""MOVA brand pack — v4 "blue ring on ink".
+"""MOVA brand pack — v6 mark (M-pulse heart).
 
 Builds the full asset set (app icons, subreddit avatar + banner, wordmark
 lockups, social/OG image, favicons, transparent mark) + a contact sheet, all
-from the shipping app-icon mark. Output: ~/Downloads/mova-brand/.
+from the shipping app-icon artwork (make_icon).
+Output: ~/Downloads/mova-brand/.
 """
 import os, math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from make_icon import render as render_icon, hx, NAVY_TOP, NAVY_BOT, GLOW, GOLD_LIGHT, GOLD, GOLD_DEEP, grade
+from make_icon import render as render_icon, mark_image
 
 OUT = os.path.expanduser('~/Downloads/mova-brand')
 os.makedirs(OUT, exist_ok=True)
+
+def hx(h):
+    h = h.lstrip('#'); return tuple(int(h[i:i+2], 16) for i in (0, 2, 4))
+
+INK_TOP, INK_BOT = hx('#171B24'), hx('#10131A')   # marketing backdrops keep the ink ramp
+GLOW = hx('#1D2635')
 TEXT = hx('#F4F6F8')   # off-white (StrandPalette.textPrimary)
 SUB  = hx('#AEB9C7')   # secondary text
 HNE  = '/System/Library/Fonts/HelveticaNeue.ttc'
@@ -27,7 +34,7 @@ def navy_bg(W, H):
     grad = np.empty((H, W, 3), float)
     ys = np.linspace(0, 1, H)[:, None]
     for c in range(3):
-        grad[:, :, c] = NAVY_TOP[c] + (NAVY_BOT[c] - NAVY_TOP[c]) * ys
+        grad[:, :, c] = INK_TOP[c] + (INK_BOT[c] - INK_TOP[c]) * ys
     yy, xx = np.mgrid[0:H, 0:W]
     d = np.sqrt((xx - W * 0.5) ** 2 + (yy - H * 0.30) ** 2)
     glow = np.clip(1 - d / (max(W, H) * 0.85), 0, 1) ** 2.0
@@ -35,25 +42,17 @@ def navy_bg(W, H):
         grad[:, :, c] = np.clip(grad[:, :, c] + glow * GLOW[c] * 0.5, 0, 255)
     return Image.fromarray(grad.astype(np.uint8), 'RGB').convert('RGBA')
 
-def draw_mark(D, cx, cy, r):
-    """Draw the v4 blue open ring + white core, centred at (cx,cy) with outer
-    mark radius r — same geometry constants as make_icon.draw_mark."""
-    center_r = 0.48 * r
-    ring_w   = 0.256 * r
-    core_r   = 0.18 * r
-    seg = ring_w / 2
-    n = 1300
-    for i in range(n + 1):
-        t = i / n
-        a = math.radians(252.0 + 324.0 * t)
-        x, y = cx + center_r * math.cos(a), cy + center_r * math.sin(a)
-        D.ellipse([x - seg, y - seg, x + seg, y + seg], fill=tuple(int(v) for v in grade(t)) + (255,))
-    D.ellipse([cx - core_r, cy - core_r, cx + core_r, cy + core_r], fill=(255, 255, 255, 255))
+def paste_mark(img, cx, cy, r):
+    """Paste the v6 badge (the shipping icon artwork) centred at (cx,cy) with
+    outer radius r."""
+    d = int(round(r * 2))
+    badge = mark_image(d)
+    img.alpha_composite(badge, (int(round(cx - r)), int(round(cy - r))))
 
 def mark_transparent(S):
     SS = 4; W = S * SS
     img = Image.new('RGBA', (W, W), (0, 0, 0, 0))
-    draw_mark(ImageDraw.Draw(img), W / 2, W / 2, 0.42 * W)
+    paste_mark(img, W / 2, W / 2, 0.42 * W)
     return img.resize((S, S), Image.LANCZOS)
 
 def text_w(d, s, f):
@@ -93,7 +92,7 @@ def lockup(on_navy):
     D = ImageDraw.Draw(base)
     mr = H * SS * 0.40
     mcx = W * SS * 0.30
-    draw_mark(D, mcx, H * SS / 2, mr)
+    paste_mark(base, mcx, H * SS / 2, mr)
     px = int(H * SS * 0.46)
     f = font(px, bold=True)
     _, th = text_w(D, 'MOVA', f)
@@ -109,13 +108,13 @@ def banner():
     D = ImageDraw.Draw(img)
     # faint oversized ring watermark, right side
     wm = Image.new('RGBA', (W * SS, H * SS), (0, 0, 0, 0))
-    draw_mark(ImageDraw.Draw(wm), W * SS * 0.86, H * SS * 0.5, H * SS * 0.66)
+    paste_mark(wm, W * SS * 0.86, H * SS * 0.5, H * SS * 0.66)
     img = Image.alpha_composite(img, wm.point(lambda p: int(p * 0.10) if p else 0))
     D = ImageDraw.Draw(img)
     # mark + wordmark, left
     mr = H * SS * 0.34
     mx = W * SS * 0.085 + mr
-    draw_mark(D, mx, H * SS * 0.40, mr)
+    paste_mark(img, mx, H * SS * 0.40, mr)
     px = int(H * SS * 0.34)
     wordmark(D, mx + mr + W * SS * 0.02, H * SS * 0.40 - px * 0.62, px)
     # tagline
@@ -130,7 +129,7 @@ def og():
     img = navy_bg(W * SS, H * SS)
     D = ImageDraw.Draw(img)
     mr = H * SS * 0.21
-    draw_mark(D, W * SS / 2, H * SS * 0.34, mr)
+    paste_mark(img, W * SS / 2, H * SS * 0.34, mr)
     px = int(H * SS * 0.165)
     f = font(px, bold=True)
     tw, _ = 0, 0

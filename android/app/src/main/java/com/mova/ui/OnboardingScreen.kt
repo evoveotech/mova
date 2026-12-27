@@ -33,7 +33,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -411,18 +410,8 @@ private fun WelcomeStep() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            // The MOVA mark centred on an ink hero tile — the app-icon tile ramp
-            // (#171B24 → #10131A). Clean and flat: a hairline rim, no bloom.
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(150.dp)) {
-                Box(
-                    modifier = Modifier
-                        .size(150.dp)
-                        .clip(CircleShape)
-                        .background(Brush.linearGradient(colors = listOf(Color(0xFF171B24), Color(0xFF10131A))))
-                        .border(1.dp, Palette.hairline, CircleShape),
-                )
-                BrandMark(size = 104.dp)
-            }
+            // The MOVA mark — the shipping app-icon badge, identical to the launcher icon.
+            BrandMark(size = 140.dp)
             Spacer(Modifier.height(18.dp))
             Text(
                 uiString(R.string.l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c),

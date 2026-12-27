@@ -308,9 +308,8 @@ private struct WelcomeStep: View {
         StepShell {
             VStack(spacing: 24) {
                 Spacer()
-                // The hero mark — the Engraved titanium BrandMark (open gold ring +
-                // core dot on a brushed-titanium tile). Clean and flat; it draws in
-                // with a calm scale + fade, no glow.
+                // The hero mark — the app-icon badge. It draws in with a calm
+                // scale + fade, no glow.
                 BrandMark(size: 120)
                     .scaleEffect(appear ? 1 : 0.92)
                     .opacity(appear ? 1 : 0)

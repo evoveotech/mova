@@ -1,113 +1,111 @@
 #!/usr/bin/env python3
-"""MOVA app icon — v4.0 "blue ring on ink".
+"""MOVA app icon — v6 mark (a heart with an M-shaped pulse cut through it).
 
-A near-black ink tile + a THICK flat-blue open ring (round caps, ~324° sweep,
-gap at upper-left ~10–11 o'clock) + a solid white core dot. Reproduces the
-approved v4 mark (measured off the design capture: tile #14171D, ring #367DE1,
-core #FFFFFF).
+Drawn from the vector geometry below; there is no raster master. Light is a
+white heart on coral, dark a coral heart on charcoal, tinted a grey heart on
+black for iOS to colour.
 
-Usage: make_icon.py -> renders 1024 + 432 masters AND writes every shipped
-icon slot (iOS, macOS, watchOS iconsets + Android adaptive drawables).
+Usage: make_icon.py -> writes every shipped icon slot (iOS, macOS, watchOS
+iconsets + Android adaptive drawables), the in-app mark and the README logo.
+Needs pillow + numpy.
 """
-import os, math, sys
+import json
+import os
 import numpy as np
 from PIL import Image, ImageDraw
 
 OUT = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(OUT)
 
+# Geometry on a 1024 canvas. Heart: start point, then cubic segments.
+HEART = [(512, 806),
+         ((462, 770), (214, 612), (214, 424)), ((214, 320), (292, 246), (386, 246)),
+         ((440, 246), (486, 272), (512, 314)), ((538, 272), (584, 246), (638, 246)),
+         ((732, 246), (810, 320), (810, 424)), ((810, 612), (562, 770), (512, 806))]
+HEART_CENTRE = (512, 526)
+HEART_SCALE = 1.08
+HEART_ROUNDING = 14
+PULSE = [(100, 530), (336, 530), (420, 384), (512, 650), (604, 384), (688, 530), (924, 530)]
+PULSE_WIDTH = 54
+PULSE_WIDTH_SMALL = 70   # at 64px and below the M closes up without this
+
+# (tile top, tile bottom, heart top, heart bottom)
+LIGHT = ('#FF7A5C', '#F0244F', '#FFFFFF', '#FFECEC')
+DARK = ('#2A2A2E', '#0C0C0E', '#FF7A5C', '#F0244F')
+TINTED = ('#000000', '#000000', '#FFFFFF', '#B4B4B8')
+
+
 def hx(h):
-    h = h.lstrip('#'); return tuple(int(h[i:i+2], 16) for i in (0, 2, 4))
-
-INK_TOP  = hx('#171B24')   # ink canvas, slightly lifted at top
-INK_BOT  = hx('#10131A')   # deeper ink at the bottom
-GLOW     = hx('#1D2635')   # subtle cool glow
-BLUE     = hx('#367DE1')   # flat brand blue ring (v4)
-WHITE    = hx('#FFFFFF')   # solid core
-
-# Compatibility names for make_brand_pack.py, which imports the old palette:
-# it renders marketing assets from THE shipping mark, so it follows the new
-# design automatically (ink tile, blue ring).
-NAVY_TOP, NAVY_BOT = INK_TOP, INK_BOT
-GOLD_LIGHT = GOLD = GOLD_DEEP = BLUE
-
-def lerp(a, b, t): return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
-def grade(t):
-    """The v4 ring is a flat blue — kept for make_brand_pack's graded dabs."""
-    return BLUE
-
-def draw_mark(md, W, ring_scale=1.0, ring_col=BLUE, core_col=WHITE):
-    """The v4 mark on a transparent layer: open ring + core dot.
-
-    Geometry measured from the design capture (disc radius = W/2):
-      ring centreline 0.48·R, stroke 0.256·R, core 0.18·R.
-    """
-    cx = cy = W / 2.0
-    R = W / 2.0 * ring_scale
-    center_r = 0.48 * R
-    ring_w   = 0.256 * R
-    core_r   = 0.18 * R
-    seg_r    = ring_w / 2.0
-
-    # Open ring: the ~36° gap sits at upper-left (~10–11 o'clock). PIL angles
-    # run clockwise (y down), so the gap spans 216°→252°; the arc sweeps from
-    # 252° clockwise the long way round back to 216°, drawn as round dabs —
-    # that also yields the round caps for free.
-    start_deg, span = 252.0, 324.0
-    n = 1700
-    for i in range(n + 1):
-        t = i / n
-        a = math.radians(start_deg + span * t)
-        x, y = cx + center_r * math.cos(a), cy + center_r * math.sin(a)
-        md.ellipse([x - seg_r, y - seg_r, x + seg_r, y + seg_r], fill=ring_col + (255,))
-
-    # Core dot: solid white (opaque — paste/overdraw replaces pixels).
-    md.ellipse([cx - core_r, cy - core_r, cx + core_r, cy + core_r], fill=core_col + (255,))
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 
 
-def render_tile(W):
-    """Plain ink tile (vertical gradient + soft upper glow), no mark — also the
-    adaptive-icon BACKGROUND layer (the foreground drawable adds the mark; a
-    marked tile would double-draw). A smooth gradient needs no supersampling,
-    so W is the final pixel size."""
-    grad = np.empty((W, W, 3), float)
-    ys = np.linspace(0, 1, W)[:, None]
-    for c in range(3):
-        grad[:, :, c] = INK_TOP[c] + (INK_BOT[c] - INK_TOP[c]) * ys
-    yy, xx = np.mgrid[0:W, 0:W]
-    d = np.sqrt((xx - W * 0.5) ** 2 + (yy - W * 0.40) ** 2)
-    glow = np.clip(1 - d / (W * 0.72), 0, 1) ** 2.0
-    for c in range(3):
-        grad[:, :, c] = np.clip(grad[:, :, c] + glow * GLOW[c] * 0.6, 0, 255)
-    return Image.fromarray(grad.astype(np.uint8), 'RGB').convert('RGBA')
+def gradient(S, top, bottom, y0=0.0, y1=1.0):
+    """Vertical gradient; y0/y1 are the fractions where it starts and ends."""
+    t = np.clip(((np.arange(S) + 0.5) / S - y0) / (y1 - y0), 0, 1)[:, None]
+    rows = np.array(hx(top)) * (1 - t) + np.array(hx(bottom)) * t
+    return Image.fromarray(np.repeat(rows.round().astype(np.uint8)[:, None, :], S, axis=1)).convert('RGBA')
 
 
-def render(S, ring_scale=1.0):
-    SS = 4                      # supersample for clean anti-aliasing
-    W = S * SS
-    img = render_tile(W)        # tile is already supersampled; mark overlays it
-    mark = Image.new('RGBA', (W, W), (0, 0, 0, 0))
-    draw_mark(ImageDraw.Draw(mark), W, ring_scale)
-    img = Image.alpha_composite(img, mark)
-    return img.resize((S, S), Image.LANCZOS)
+def heart_mask(S, scale=1.0, small=False):
+    W = S * 4
+    k = W / 1024 * HEART_SCALE * scale
+    at = lambda p: (W / 2 + (p[0] - HEART_CENTRE[0]) * k, W / 2 + (p[1] - HEART_CENTRE[1]) * k)
+    outline, p0 = [], HEART[0]
+    for p1, p2, p3 in HEART[1:]:
+        for t in np.linspace(0, 1, 300):
+            u = 1 - t
+            outline.append(at([u**3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t**3 * d
+                               for a, b, c, d in zip(p0, p1, p2, p3)]))
+        p0 = p3
+    mask = Image.new('L', (W, W), 0)
+    d = ImageDraw.Draw(mask)
+    dot = lambda p, r, fill: d.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r], fill=fill)
+    d.polygon(outline, fill=255)
+    for p in outline:
+        dot(p, HEART_ROUNDING * k, 255)
+    width = (PULSE_WIDTH_SMALL if small else PULSE_WIDTH) * k
+    pulse = [at(p) for p in PULSE]
+    d.line(pulse, fill=0, width=round(width))
+    for p in pulse:
+        dot(p, width / 2, 0)
+    return mask.resize((S, S), Image.LANCZOS)
 
 
-def render_foreground(S, ring_scale=1.0):
-    """Transparent canvas + the mark — the Android adaptive-icon foreground
-    and (in black) the monochrome layer."""
-    SS = 4
-    W = S * SS
-    mark = Image.new('RGBA', (W, W), (0, 0, 0, 0))
-    draw_mark(ImageDraw.Draw(mark), W, ring_scale)
-    return mark.resize((S, S), Image.LANCZOS)
+def heart(S, style=LIGHT, scale=1.0, small=False):
+    """The heart alone on a transparent canvas."""
+    img = gradient(S, style[2], style[3], 0.5 - 0.31 * scale, 0.5 + 0.31 * scale)
+    img.putalpha(heart_mask(S, scale, small))
+    return img
 
 
-def render_monochrome(S, ring_scale=1.0):
-    SS = 4
-    W = S * SS
-    mark = Image.new('RGBA', (W, W), (0, 0, 0, 0))
-    draw_mark(ImageDraw.Draw(mark), W, ring_scale, ring_col=(0, 0, 0), core_col=(0, 0, 0))
-    return mark.resize((S, S), Image.LANCZOS)
+def render(S, ring_scale=1.0, style=LIGHT):
+    """Full-bleed square icon. `ring_scale` shrinks the heart inside the tile."""
+    return Image.alpha_composite(gradient(S, style[0], style[1]), heart(S, style, ring_scale, S <= 64))
+
+
+def clipped(img, box, radius):
+    """Cut `img` to a rounded rect given in fractions of its size."""
+    S = img.width
+    mask = Image.new('L', (S * 4, S * 4), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([box[0] * S * 4, box[1] * S * 4, box[2] * S * 4 - 1, box[3] * S * 4 - 1],
+                                           radius * S * 4, fill=255)
+    img.putalpha(mask.resize((S, S), Image.LANCZOS))
+    return img
+
+
+def mark_image(S):
+    """The circular in-app mark: the light icon cut to a disc."""
+    return clipped(render(S, 0.94), (0, 0, 1, 1), 0.5)
+
+
+def render_macos(S):
+    """macOS does not mask icons before 26, so the tile carries Apple's own
+    margin and corner radius (824 of 1024, radius 185)."""
+    inner = round(S * 824 / 1024)
+    tile = clipped(render(inner), (0, 0, 1, 1), 185 / 824)
+    img = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    img.paste(tile, ((S - inner) // 2, (S - inner) // 2))
+    return img
 
 
 MACOS_SIZES = [   # (filename, pixel size) — Contents.json pairs 1x/2x slots
@@ -118,26 +116,42 @@ MACOS_SIZES = [   # (filename, pixel size) — Contents.json pairs 1x/2x slots
     ("icon_512x512.png", 512), ("icon_512x512@2x.png", 1024),
 ]
 
-ANDROID_RES = os.path.join(REPO, "android/app/src/main/res")
+ANDROID = os.path.join(REPO, 'android/app/src/main/res/drawable')
+IOS = os.path.join(REPO, 'StrandiOS/Resources/Assets.xcassets')
+# Launchers show the middle 72dp of the 108dp adaptive canvas.
+ADAPTIVE = 72 / 108
 
 if __name__ == '__main__':
-    icon = render(1024, ring_scale=1.00).convert('RGB')   # opaque — iOS icons must not carry alpha (#708)
-    icon.save(os.path.join(OUT, 'mova_icon_1024.png'))
-    render(432, ring_scale=0.80).save(os.path.join(OUT, 'mova_icon_432.png'))
+    # Opaque RGB: iOS icons must not carry alpha (#708).
+    light, dark, tinted = (render(1024, style=s).convert('RGB') for s in (LIGHT, DARK, TINTED))
+    light.save(os.path.join(OUT, 'mova_icon_1024.png'))
+    mark_image(432).save(os.path.join(OUT, 'mova_icon_432.png'))
 
-    # --- Apple iconsets: same new icon in every slot, light & dark alike ---
-    icon.save(os.path.join(REPO, 'StrandiOS/Resources/Assets.xcassets/AppIcon.appiconset/icon_1024.png'))
-    icon.save(os.path.join(REPO, 'StrandiOS/Resources/Assets.xcassets/AppIcon-Navy.appiconset/icon_1024.png'))
-    icon.save(os.path.join(REPO, 'MOVAWatch/Assets.xcassets/AppIcon.appiconset/AppIcon1024.png'))
-    mac_dir = os.path.join(REPO, 'Strand/Resources/Assets.xcassets/AppIcon.appiconset')
+    slot = {'idiom': 'universal', 'platform': 'ios', 'size': '1024x1024'}
+    look = lambda v: {'appearances': [{'appearance': 'luminosity', 'value': v}]}
+    images = [('icon_1024.png', light, {}), ('icon_1024_dark.png', dark, look('dark')),
+              ('icon_1024_tinted.png', tinted, look('tinted'))]
+    for name, img, _ in images:
+        img.save(os.path.join(IOS, 'AppIcon.appiconset', name))
+    with open(os.path.join(IOS, 'AppIcon.appiconset/Contents.json'), 'w') as f:
+        json.dump({'images': [{**extra, 'filename': name, **slot} for name, _, extra in images],
+                   'info': {'author': 'xcode', 'version': 1}}, f, indent=2)
+        f.write('\n')
+    # The alternate icon (Settings > App icon) is the dark look in every mode.
+    dark.save(os.path.join(IOS, 'AppIcon-Navy.appiconset/icon_1024.png'))
+    light.save(os.path.join(REPO, 'MOVAWatch/Assets.xcassets/AppIcon.appiconset/AppIcon1024.png'))
     for name, px in MACOS_SIZES:
-        icon.resize((px, px), Image.LANCZOS).save(os.path.join(mac_dir, name))
+        render_macos(px).save(os.path.join(REPO, 'Strand/Resources/Assets.xcassets/AppIcon.appiconset', name))
 
-    # --- Android adaptive layers (all aliases share the foreground mark) ---
-    # 0.85 keeps the mark inside the 66dp adaptive safe zone on every launcher mask.
-    render_foreground(432, ring_scale=0.85).save(os.path.join(ANDROID_RES, 'drawable/ic_launcher_foreground.png'))
-    render_monochrome(432, ring_scale=0.85).save(os.path.join(ANDROID_RES, 'drawable/ic_launcher_monochrome.png'))
-    render_tile(432).convert('RGB').save(os.path.join(ANDROID_RES, 'drawable/ic_launcher_metal.png'))
-    render_tile(432).convert('RGB').save(os.path.join(ANDROID_RES, 'drawable/ic_launcher_metal_navy.png'))
-    print('wrote icon_1024 to StrandiOS/AppIcon + AppIcon-Navy + MOVAWatch + Strand(macOS x10),')
-    print('and drawable layers: ic_launcher_foreground / monochrome / metal / metal_navy')
+    mark_image(432).save(os.path.join(
+        REPO, 'Packages/StrandDesign/Sources/StrandDesign/Resources/Media.xcassets/BrandMark.imageset/brandmark.png'))
+    mark_image(432).save(os.path.join(ANDROID, 'ic_brand_mark.png'))
+
+    heart(432, LIGHT, ADAPTIVE).save(os.path.join(ANDROID, 'ic_launcher_foreground.png'))
+    heart(432, DARK, ADAPTIVE).save(os.path.join(ANDROID, 'ic_launcher_foreground_navy.png'))
+    heart(432, ('', '', '#000000', '#000000'), ADAPTIVE).save(os.path.join(ANDROID, 'ic_launcher_monochrome.png'))
+    gradient(432, *LIGHT[:2]).convert('RGB').save(os.path.join(ANDROID, 'ic_launcher_metal.png'))
+    gradient(432, *DARK[:2]).convert('RGB').save(os.path.join(ANDROID, 'ic_launcher_metal_navy.png'))
+
+    clipped(render(512), (0, 0, 1, 1), 0.225).save(os.path.join(REPO, 'docs/assets/logo-v3.png'))
+    print('icons written')
