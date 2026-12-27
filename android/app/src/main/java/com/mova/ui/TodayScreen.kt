@@ -104,6 +104,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -3727,6 +3728,13 @@ private fun ReadinessHeroPill(word: String, level: ReadinessEngine.Level, onTap:
     }
 }
 
+/**
+ * A pending score's hero slot: the SAME instrument at rest — a full-size empty ring track with the
+ * domain icon and status word centred where the number would sit, so the three hero tiles always read
+ * as one set and an un-scored score reads as "no score yet", never a different widget. Keeps the
+ * ring's diameter×diameter footprint so the self-sizing hero row never shifts when a score lands or
+ * drops out. Mirrors iOS `pendingScoreSlot`.
+ */
 @Composable
 private fun PendingScoreSlot(
     diameter: Dp,
@@ -3735,28 +3743,50 @@ private fun PendingScoreSlot(
     nights: Int? = null,
     needsNight: Boolean = false,
 ) {
-    Column(
-        modifier = Modifier.size(diameter),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Metrics.space4, Alignment.CenterVertically),
-    ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(diameter * 0.25f))
-        AutoSizeValue(
-            if (nights != null || needsNight) uiString(R.string.l10n_today_screen_calibrating_37c2c9bd)
-            else uiString(R.string.today_no_data),
-            style = MovaType.headline, color = Palette.textTertiary, minScale = 0.7f,
+    // Same stroke the scored ring uses (HeroScoreVessel passes diameter * 0.10f) and GlowRing's own
+    // track tone, so the empty track lands exactly where the fill arc would.
+    val line = diameter * 0.10f
+    val trackColor = Palette.textPrimary.copy(alpha = 0.10f)
+    Box(modifier = Modifier.size(diameter), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    val stroke = line.toPx()
+                    val inset = stroke / 2f
+                    val d = minOf(size.width, size.height)
+                    drawArc(
+                        color = trackColor, startAngle = 0f, sweepAngle = 360f, useCenter = false,
+                        topLeft = Offset((size.width - d) / 2f + inset, (size.height - d) / 2f + inset),
+                        size = Size(d - stroke, d - stroke),
+                        style = Stroke(width = stroke, cap = StrokeCap.Round),
+                    )
+                },
         )
-        if (needsNight) {
-            AutoSizeValue(uiString(R.string.l10n_today_screen_needs_a_tracked_night_ccfd532a),
-                style = MovaType.footnote, color = Palette.textSecondary)
-        }
-        if (nights != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                repeat(Baselines.minNightsSeed) { index ->
-                    Box(Modifier.size(9.dp, 4.dp).background(
-                        if (index < nights) tint else Palette.textTertiary.copy(alpha = 0.35f),
-                        RoundedCornerShape(50),
-                    ))
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Metrics.space4, Alignment.CenterVertically),
+            modifier = Modifier.padding(horizontal = line + 2.dp),
+        ) {
+            Icon(icon, contentDescription = null, tint = tint.copy(alpha = 0.6f),
+                modifier = Modifier.size(diameter * 0.15f))
+            AutoSizeValue(
+                if (nights != null || needsNight) uiString(R.string.l10n_today_screen_calibrating_37c2c9bd)
+                else uiString(R.string.today_no_data),
+                style = MovaType.caption, color = Palette.textSecondary, minScale = 0.7f,
+            )
+            if (needsNight) {
+                AutoSizeValue(uiString(R.string.l10n_today_screen_needs_a_tracked_night_ccfd532a),
+                    style = MovaType.footnote, color = Palette.textTertiary, minScale = 0.6f)
+            }
+            if (nights != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    repeat(Baselines.minNightsSeed) { index ->
+                        Box(Modifier.size(9.dp, 4.dp).background(
+                            if (index < nights) tint.copy(alpha = 0.6f) else Palette.textPrimary.copy(alpha = 0.12f),
+                            RoundedCornerShape(50),
+                        ))
+                    }
                 }
             }
         }

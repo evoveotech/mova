@@ -1405,9 +1405,11 @@ struct SettingsView: View {
                     .disabled(!live.connected && !live.bonded)
                 }
 
+#if DEBUG
                 rowDivider
                 // MARK: Strap log — a Settings shortcut so people don't have to hunt for it on the Live
                 // screen (#507: couldn't find it on Mac; #509: same on iPhone). Same text as the Live card.
+                // Debug-only: the raw diagnostic dump is kept out of production builds.
                 HStack(spacing: 12) {
                     Text(String(localized: "STRAP LOG").labelCased).font(StrandFont.overline).tracking(StrandFont.overlineTracking)
                         .foregroundStyle(StrandPalette.textSecondary)
@@ -1427,6 +1429,7 @@ struct SettingsView: View {
                     .font(StrandFont.caption)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
+#endif
 
                 // #518: Continuous HRV capture, "Overnight only" and the HRV window picker moved to the
                 // "HRV" card under Advanced (see `hrvCard`) — same @AppStorage bindings, same BLE + re-score

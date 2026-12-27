@@ -256,7 +256,7 @@ private struct SettingsStrapBlock: View {
             }
             NavigationLink(value: SettingsGroup.strap) {
                 HStack {
-                    Text(canRename ? "Strap name, log and syncing" : "Strap log and syncing").font(NeoStyle.name)
+                    Text(canRename ? "Strap name and syncing" : "Strap syncing").font(NeoStyle.name)
                     Spacer()
                     Image(systemName: "chevron.right").font(NeoStyle.name).accessibilityHidden(true)
                 }
