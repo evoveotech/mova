@@ -43,6 +43,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.room.invalidationTrackerFlow
 import com.mova.BuildConfig
 import com.mova.R
+import com.mova.data.GoalExclusion
 import com.mova.data.GoalProgress
 import com.mova.data.GoalResult
 import com.mova.data.GoalStore
@@ -50,6 +51,7 @@ import com.mova.data.GoalWeek
 import com.mova.data.TrackedWorkoutGoal
 import com.mova.data.WhoopDatabase
 import com.mova.data.WorkoutRow
+import com.mova.data.partitionWorkouts
 import com.mova.data.progress
 import com.mova.data.weekAt
 import kotlinx.coroutines.CancellationException
@@ -268,6 +270,9 @@ private fun WorkoutGoalCard(
                 workoutsError -> GoalText(stringResource(R.string.goal_workout_load_error))
                 else -> GoalText(stringResource(R.string.goal_loading))
             }
+            if (workouts != null && currentProgress != null) {
+                CountedWorkouts(tracked, current, now, workouts, zone)
+            }
             HorizontalDivider(color = Palette.hairline)
             GoalText(stringResource(R.string.goal_source_zone, stringResource(R.string.goal_source), zone.id))
             next?.let { pending ->
@@ -333,6 +338,57 @@ private fun WorkoutGoalCard(
         )
     }
 }
+
+/**
+ * The legibility disclosure (spec 027): WHICH retained workouts made this week's count and which
+ * in-week rows did not, each excluded row naming the first predicate it failed — the same partition
+ * `goalWorkoutPartition` produces on Apple, so both platforms disclose identical reasons. Rows
+ * outside the week are the trivial reason (all of history) and are not listed.
+ */
+@Composable
+private fun CountedWorkouts(
+    tracked: TrackedWorkoutGoal,
+    week: GoalWeek,
+    now: Instant,
+    workouts: List<WorkoutRow>,
+    zone: ZoneId,
+) {
+    val partition = remember(tracked, week.monday, now, workouts) {
+        tracked.partitionWorkouts(week, now, workouts)
+    }
+    val weekStartMs = week.start.toEpochMilli()
+    val weekEndMs = week.end.toEpochMilli()
+    val excluded = partition.excluded.filter { (row, _) ->
+        val began = row.startTs * 1000
+        began >= weekStartMs && began < weekEndMs
+    }
+    if (partition.counted.isEmpty() && excluded.isEmpty()) return
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val dayFormat = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
+    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space4)) {
+        Text(stringResource(R.string.goal_counted_header), style = MovaType.caption, color = Palette.textSecondary,
+            modifier = Modifier.semantics { heading() })
+        partition.counted.sortedBy { it.startTs }.forEach { row ->
+            GoalText(stringResource(R.string.goal_row_counted,
+                WorkoutEditing.displaySport(row.sport),
+                Instant.ofEpochSecond(row.startTs).atZone(zone).format(dayFormat)))
+        }
+        excluded.sortedBy { it.first.startTs }.forEach { (row, reason) ->
+            GoalText(stringResource(R.string.goal_row_excluded,
+                WorkoutEditing.displaySport(row.sport),
+                Instant.ofEpochSecond(row.startTs).atZone(zone).format(dayFormat),
+                stringResource(reason.displayRes)))
+        }
+    }
+}
+
+private val GoalExclusion.displayRes: Int
+    get() = when (this) {
+        GoalExclusion.ZeroDuration -> R.string.goal_reason_zero_duration
+        GoalExclusion.UnfinishedOrFuture -> R.string.goal_reason_unfinished
+        GoalExclusion.OutsideTracking -> R.string.goal_reason_outside_tracking
+        GoalExclusion.OutsideWeek -> R.string.goal_reason_outside_week
+    }
 
 @Composable
 private fun CurrentGoalProgress(progress: GoalProgress, paused: Boolean) {

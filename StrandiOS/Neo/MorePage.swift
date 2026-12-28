@@ -130,6 +130,7 @@ struct MorePage: View {
             return [
                 MoreTile(.live, String(localized: "Live"), "heart", .heart),
                 MoreTile(.workouts, String(localized: "Workouts"), "figure.run", .effort),
+                MoreTile(.goals, String(localized: "Goals"), "target", .effort),
                 MoreTile(.liftLog, String(localized: "Lift Log"), "dumbbell", .effort),
                 MoreTile(.health, String(localized: "Health"), "cross", .heart),
                 MoreTile(.stress, String(localized: "Stress"), "bolt", .warm),
