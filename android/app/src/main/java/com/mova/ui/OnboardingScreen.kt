@@ -30,22 +30,26 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AutoGraph
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DevicesOther
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -69,8 +73,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -79,6 +85,7 @@ import com.mova.data.ImportSummary
 import com.mova.ingest.AppleHealthImporter
 import com.mova.ingest.HealthConnectImporter
 import com.mova.ingest.WhoopCsvImporter
+import com.mova.sync.HostedSyncController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -100,6 +107,15 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
     val page = pages[pageIndex]
     val live by viewModel.live.collectAsState()
 
+    // The source picked on ChooseSource — WHOOP band is the default so Continue is
+    // live immediately; every source row carries equal visual weight. Hoisted here
+    // because both the pair step and the skip logic (which band-path pages apply)
+    // read it.
+    var sourceKind by rememberSaveable { mutableStateOf(ConnectSource.Whoop) }
+    val healthConnectAvailable = remember {
+        HealthConnectImporter.sdkStatus(context) == HealthConnectClient.SDK_AVAILABLE
+    }
+
     // The bonded celebration only makes sense once a strap is actually bonded. Auto-advance to it
     // the moment that happens on the Connect step (mirrors macOS's scan → celebration), and skip
     // it in both directions when nothing is bonded so it never shows a false "You're connected".
@@ -117,17 +133,41 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
     // the explaining screen, and never at launch: Bluetooth on the "before you connect" step,
     // notifications on the dedicated notifications step. We advance once the prompt is dismissed,
     // whatever the result. blePermissions() is the same shared source of truth Live/Settings use.
+    fun nextOrFinish() {
+        if (pageIndex == pages.lastIndex) complete() else pageIndex++
+    }
+
     val blePerms = remember { blePermissions() }
     val bleAdvanceLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
-    ) { pageIndex++ }
+    ) { nextOrFinish() }
     val notifAdvanceLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) { pageIndex++ }
+    ) { nextOrFinish() }
+
+    // True for every page that only applies to a band path: with the phone's health
+    // store or no wearable picked, band prep / pairing / the bonded
+    // celebration are all skipped — forward AND back. (Bonded is also skipped for band
+    // users until something actually bonds.)
+    fun bandPathPage(p: OnboardingPage): Boolean =
+        p == OnboardingPage.BandPrep || p == OnboardingPage.Connect
+
+    fun skipsPage(p: OnboardingPage): Boolean = when (p) {
+        OnboardingPage.Bonded -> !live.bonded
+        else -> bandPathPage(p) &&
+            (sourceKind == ConnectSource.HealthConnect || sourceKind == ConnectSource.NoWearable)
+    }
 
     fun advance() {
         when (page) {
-            OnboardingPage.Bluetooth -> {
+            OnboardingPage.Account -> {
+                // Health-store / no-wearable sources have no band path — after the
+                // (optional) account step they jump straight to Profile.
+                if (sourceKind == ConnectSource.HealthConnect || sourceKind == ConnectSource.NoWearable) {
+                    pageIndex = pages.indexOf(OnboardingPage.Profile); return
+                }
+            }
+            OnboardingPage.BandPrep -> {
                 val granted = blePerms.all {
                     ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
                 }
@@ -145,7 +185,7 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
             }
             else -> {}
         }
-        pageIndex++
+        nextOrFinish()
     }
 
     Surface(
@@ -182,17 +222,19 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
             ) {
                 when (page) {
                     OnboardingPage.Welcome -> WelcomeStep()
-                    OnboardingPage.WhatItDoes -> WhatItDoesStep()
-                    OnboardingPage.Expectations -> ExpectationsStep()
-                    OnboardingPage.Bluetooth -> BluetoothStep()
-                    OnboardingPage.Wear -> WearStep()
-                    OnboardingPage.Connect -> ConnectStep(viewModel)
+                    OnboardingPage.ChooseSource -> ChooseSourceStep(
+                        viewModel = viewModel,
+                        sourceKind = sourceKind,
+                        healthConnectAvailable = healthConnectAvailable,
+                        onSelect = { sourceKind = it },
+                    )
+                    OnboardingPage.Account -> AccountStep(onAdvance = { advance() })
+                    OnboardingPage.BandPrep -> BandPrepStep()
+                    OnboardingPage.Connect -> ConnectStep(viewModel, sourceKind)
                     OnboardingPage.Bonded -> BondedStep(viewModel)
                     OnboardingPage.Profile -> ProfileStep()
                     OnboardingPage.Import -> ImportStep(viewModel)
                     OnboardingPage.Notifications -> NotificationsStep()
-                    OnboardingPage.Appearance -> AppearanceStep()
-                    OnboardingPage.Done -> DoneStep()
                 }
             }
 
@@ -201,42 +243,42 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
                 cta = uiString(page.ctaRes),
                 onBack = {
                     var target = pageIndex - 1
-                    // Skip the bonded celebration going back when nothing is bonded.
-                    if (target >= 0 && pages[target] == OnboardingPage.Bonded && !live.bonded) target--
+                    // Mirror the forward skips: the bonded celebration when nothing
+                    // bonded, and the whole band path for health-store / no-wearable.
+                    while (target >= 0 && skipsPage(pages[target])) target--
                     if (target >= 0) pageIndex = target
                 },
-                onNext = {
-                    if (pageIndex == pages.lastIndex) {
-                        complete()
-                    } else {
-                        advance()
-                    }
-                },
+                // Always route through advance(): the last page (Notifications) may still
+                // have a permission to request before nextOrFinish() completes the flow.
+                onNext = { advance() },
             )
         }
         }
     }
 }
 
-/// How the user collects on the Connect step. WHOOP stays the lead (MOVA's primary
-/// band) but onboarding serves every source: a second wearable through the shared
-/// device wizard, or no hardware at all — apps and imports come a few steps later.
-/// Mirrors the macOS onboarding's `ScanStep.SourceKind`.
-private enum class ConnectSource { Whoop, OtherDevice, NoWearable }
+/// How the user collects, picked on the ChooseSource step BEFORE any Bluetooth or
+/// wear instructions. WHOOP stays the lead (MOVA's primary band) but onboarding
+/// serves every source: the phone's own health store, a second wearable through
+/// the shared device wizard, or no hardware at all. Mirrors the macOS onboarding's
+/// `ScanStep.SourceKind`.
+private enum class ConnectSource { Whoop, OtherDevice, HealthConnect, NoWearable }
 
 private enum class OnboardingPage(val ctaRes: Int) {
     Welcome(R.string.onboarding_cta_begin),
-    WhatItDoes(R.string.onboarding_cta_continue),
-    Expectations(R.string.onboarding_cta_continue),
-    Bluetooth(R.string.onboarding_cta_continue),
-    Wear(R.string.onboarding_cta_continue),
+    // The source decision comes BEFORE Bluetooth priming: users without a band (or
+    // with data already in Health Connect) never walk through strap instructions.
+    ChooseSource(R.string.onboarding_cta_continue),
+    // Optional sign-in (data-residency choice: hosted sync vs fully local) — sits
+    // ahead of the band path for every source, matching iOS's `.account` step.
+    // Plain "Continue" doubles as the skip: offline/no-account stays a first-class path.
+    Account(R.string.onboarding_cta_continue),
+    BandPrep(R.string.onboarding_cta_continue),
     Connect(R.string.onboarding_cta_continue),
     Bonded(R.string.onboarding_cta_continue),
     Profile(R.string.onboarding_cta_save_continue),
     Import(R.string.onboarding_cta_continue),
-    Notifications(R.string.onboarding_cta_continue),
-    Appearance(R.string.onboarding_cta_continue),
-    Done(R.string.onboarding_cta_enter);
+    Notifications(R.string.onboarding_cta_enter);
 }
 
 // MARK: - Shell
@@ -280,6 +322,7 @@ private fun OnboardingTopBar(page: Int, total: Int, progress: Float) {
 private fun OnboardingFooter(
     canGoBack: Boolean,
     cta: String,
+    nextEnabled: Boolean = true,
     onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
@@ -303,6 +346,7 @@ private fun OnboardingFooter(
         }
         Button(
             onClick = onNext,
+            enabled = nextEnabled,
             colors = ButtonDefaults.buttonColors(
                 containerColor = Palette.accent,
                 contentColor = Palette.surfaceBase,
@@ -366,18 +410,8 @@ private fun WelcomeStep() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            // The MOVA mark centred on a flat brushed-titanium hero tile (the metallic titanium ramp, a
-            // reset token — no gold). Clean and flat: a hairline rim, no bloom.
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(150.dp)) {
-                Box(
-                    modifier = Modifier
-                        .size(150.dp)
-                        .clip(CircleShape)
-                        .background(Brush.linearGradient(*Palette.titaniumGradient.toTypedArray()))
-                        .border(1.dp, Palette.hairline, CircleShape),
-                )
-                BrandMark(size = 104.dp)
-            }
+            // The MOVA mark — the shipping app-icon badge, identical to the launcher icon.
+            BrandMark(size = 140.dp)
             Spacer(Modifier.height(18.dp))
             Text(
                 uiString(R.string.l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c),
@@ -396,78 +430,265 @@ private fun WelcomeStep() {
     }
 }
 
+// MARK: - Band prep (Bluetooth priming + wear & wake, one page)
+
+// MARK: - Account step
+
+/// Optional sign-in: hosted sync carries the user's data to their other devices, while
+/// skipping keeps everything on this device (exportable, just not cross-device). This step
+/// must stay optional — the offline/no-account experience is a hard product boundary
+/// (docs/SCOPE.md), so the wizard's plain "Continue" doubles as the skip.
+///
+/// Mirror of iOS `OnboardingWizard.AccountStep` — the same pared-down form
+/// `SyncAccountScreen` renders, built on the shared `HostedSyncController`.
 @Composable
-private fun WhatItDoesStep() {
-    StepShell(
-        title = uiString(R.string.l10n_onboarding_screen_what_mova_does_b25b362d),
-        subtitle = uiString(R.string.onboarding_three_promises),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-            FeatureRow(
-                icon = Icons.Filled.AutoGraph,
-                tint = Palette.accent,
-                title = uiString(R.string.l10n_onboarding_screen_see_recovery_clearly_d8db34a9),
-                body = uiString(R.string.onboarding_recovery_body),
-            )
-            FeatureRow(
-                icon = Icons.Filled.MonitorHeart,
-                tint = Palette.accent,
-                title = uiString(R.string.l10n_onboarding_screen_watch_your_heart_live_8c9c1267),
-                body = uiString(R.string.onboarding_live_hr_body),
-            )
-            FeatureRow(
-                icon = Icons.Filled.Lock,
-                tint = Palette.statusPositive,
-                title = uiString(R.string.l10n_onboarding_screen_your_data_your_choice_a7d2b6c7),
-                body = uiString(R.string.onboarding_local_data_body),
-            )
+private fun AccountStep(onAdvance: () -> Unit) {
+    val context = LocalContext.current
+    val controller = remember { HostedSyncController.shared(context) }
+    val scope = rememberCoroutineScope()
+
+    var signUpMode by remember { mutableStateOf(false) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var displayName by remember { mutableStateOf("") }
+    var ageChecked by remember { mutableStateOf(false) }
+    var termsChecked by remember { mutableStateOf(false) }
+    var privacyChecked by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var didSignIn by remember { mutableStateOf(false) }
+    val signUpReady = email.isNotBlank() && password.length >= 8 &&
+        ageChecked && termsChecked && privacyChecked
+
+    fun submit() {
+        scope.launch {
+            error = null
+            val failure = if (!signUpMode) {
+                controller.signIn(email, password)
+            } else {
+                if (password != confirmPassword) {
+                    error = uiString(R.string.sync_passwords_mismatch)
+                    return@launch
+                }
+                controller.signUp(email, password, displayName)
+            }
+            if (failure != null) {
+                error = failure
+            } else {
+                didSignIn = true
+                controller.ensureWorkerScheduled()
+            }
         }
     }
-}
 
-@Composable
-private fun ExpectationsStep() {
     StepShell(
-        title = uiString(R.string.l10n_onboarding_screen_what_to_expect_ed98f851),
-        subtitle = uiString(R.string.onboarding_expectations_subtitle),
+        title = uiString(R.string.l10n_onboarding_screen_your_data_your_choice_a7d2b6c7),
+        subtitle = uiString(R.string.l10n_onboarding_screen_an_account_lets_mova_follow_you_cddf5005),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-            AppChangelog.expectations.forEach { e ->
-                ExpectationCard(e)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            // The two storage stories the user is choosing between — written out plainly so
+            // "sign in" vs "stay local" is an informed choice, not a dark pattern.
+            MovaCard(padding = 16.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AccountExplainerRow(
+                        icon = Icons.Filled.AccountCircle,
+                        title = uiString(R.string.l10n_onboarding_screen_sign_in_your_data_follows_you_07d63315),
+                        body = uiString(R.string.l10n_onboarding_screen_sign_in_on_any_device_and_02b77ad2),
+                    )
+                    ThinDivider()
+                    AccountExplainerRow(
+                        icon = Icons.Filled.Smartphone,
+                        title = uiString(R.string.l10n_onboarding_screen_no_account_everything_stays_here_1fdb8331),
+                        body = uiString(R.string.l10n_onboarding_screen_skip_sign_in_and_all_data_c611f620),
+                    )
+                }
+            }
+
+            if (controller.signedIn || didSignIn) {
+                MovaCard(padding = 16.dp) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(
+                            Icons.Filled.CheckCircle,
+                            contentDescription = null,
+                            tint = Palette.recovery100,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                uiString(R.string.l10n_onboarding_screen_signed_in_1b6c524f),
+                                style = MovaType.headline,
+                                color = Palette.textPrimary,
+                            )
+                            controller.email?.takeIf { it.isNotBlank() }?.let {
+                                Text(it, style = MovaType.footnote, color = Palette.textSecondary)
+                            }
+                            Text(
+                                uiString(R.string.l10n_onboarding_screen_hosted_sync_is_on_your_data_3d2b5a63),
+                                style = MovaType.footnote,
+                                color = Palette.textSecondary,
+                            )
+                        }
+                    }
+                }
+            } else {
+                // Email + password — the pared-down mirror of SyncAccountScreen's auth card:
+                // sign-in and create-account share the fields, sign-up adds name/confirm
+                // and the clickwrap attestations the server's register endpoint requires.
+                MovaCard(padding = 16.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Overline(uiString(R.string.sync_account_card_title))
+                        SyncField(
+                            value = email,
+                            onValueChange = { email = it },
+                            label = uiString(R.string.sync_email),
+                            keyboardType = KeyboardType.Email,
+                        )
+                        if (signUpMode) {
+                            SyncField(
+                                value = displayName,
+                                onValueChange = { displayName = it },
+                                label = uiString(R.string.sync_display_name),
+                            )
+                        }
+                        SyncField(
+                            value = password,
+                            onValueChange = { password = it },
+                            label = uiString(R.string.sync_password),
+                            secret = true,
+                        )
+                        if (signUpMode) {
+                            SyncField(
+                                value = confirmPassword,
+                                onValueChange = { confirmPassword = it },
+                                label = uiString(R.string.sync_confirm_password),
+                                secret = true,
+                            )
+                            AttestRow(
+                                text = uiString(R.string.sync_attest_age),
+                                checked = ageChecked,
+                                onToggle = { ageChecked = !ageChecked },
+                            )
+                            AttestRow(
+                                text = uiString(R.string.sync_attest_terms, Terms.CURRENT_VERSION),
+                                checked = termsChecked,
+                                onToggle = { termsChecked = !termsChecked },
+                            )
+                            AttestRow(
+                                text = uiString(R.string.sync_attest_privacy, Terms.PRIVACY_VERSION),
+                                checked = privacyChecked,
+                                onToggle = { privacyChecked = !privacyChecked },
+                            )
+                        }
+
+                        error?.let {
+                            Text(it, style = MovaType.footnote, color = Palette.statusCritical)
+                        }
+
+                        if (!signUpMode) {
+                            MovaButton(
+                                text = uiString(
+                                    if (controller.busy) R.string.sync_signing_in else R.string.sync_sign_in,
+                                ),
+                                leadingIcon = Icons.Filled.AccountCircle,
+                                kind = MovaButtonKind.Primary,
+                                fullWidth = true,
+                                onClick = { submit() },
+                                enabled = email.isNotBlank() && password.isNotBlank() && !controller.busy,
+                            )
+                            MovaButton(
+                                text = uiString(R.string.sync_new_here),
+                                kind = MovaButtonKind.Tertiary,
+                                fullWidth = true,
+                                onClick = { signUpMode = true; error = null },
+                            )
+                        } else {
+                            MovaButton(
+                                text = uiString(
+                                    if (controller.busy) R.string.sync_creating else R.string.sync_create_account,
+                                ),
+                                leadingIcon = Icons.Filled.AccountCircle,
+                                kind = MovaButtonKind.Primary,
+                                fullWidth = true,
+                                onClick = { submit() },
+                                enabled = signUpReady && !controller.busy,
+                            )
+                            MovaButton(
+                                text = uiString(R.string.sync_have_account),
+                                kind = MovaButtonKind.Tertiary,
+                                fullWidth = true,
+                                onClick = { signUpMode = false; error = null },
+                            )
+                        }
+                    }
+                }
+
+                // Provider sign-in — the shared SyncOAuthSection (consent row + Google
+                // button + error line), identical to the one the Account & sync
+                // settings screen renders, so the OAuth path lives in exactly one place.
+                MovaCard(padding = 16.dp) {
+                    SyncOAuthSection(controller = controller) { didSignIn = true }
+                }
+
+                // "Or stay offline" — the step is optional by contract; this line names
+                // the skip plainly next to the wizard's Continue button rather than hiding it.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onAdvance)
+                        .padding(vertical = 10.dp, horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Filled.Smartphone,
+                        contentDescription = null,
+                        tint = Palette.textSecondary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        uiString(R.string.l10n_onboarding_screen_continue_without_an_account_keep_all_6cc8d3f2),
+                        style = MovaType.subhead,
+                        color = Palette.textSecondary,
+                    )
+                }
             }
         }
     }
 }
 
+/// One explainer row of the Account step's choice card — icon + title + body,
+/// mirroring iOS `AccountStepInner.explainerRow`.
 @Composable
-private fun BluetoothStep() {
-    StepShell(
-        title = uiString(R.string.l10n_onboarding_screen_a_quick_word_before_you_connect_5a29015a),
-        subtitle = uiString(R.string.onboarding_bluetooth_subtitle),
+private fun AccountExplainerRow(icon: ImageVector, title: String, body: String) {
+    Row(
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            IconBadge(icon = Icons.Filled.Bluetooth, tint = Palette.accent, size = 86)
-            InfoCard(
-                icon = Icons.Filled.Lock,
-                tint = Palette.statusPositive,
-                title = uiString(R.string.l10n_onboarding_screen_no_server_in_the_middle_539e2d47),
-                message = uiString(R.string.onboarding_bluetooth_local_body),
-            )
-            Checkline(uiString(R.string.onboarding_bluetooth_permission))
-            Checkline(uiString(R.string.onboarding_whoop_pairing_mode))
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = Palette.accent,
+            modifier = Modifier.size(22.dp),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = MovaType.subhead, color = Palette.textPrimary)
+            Text(body, style = MovaType.footnote, color = Palette.textSecondary)
         }
     }
 }
 
+/// What was two pages — the Bluetooth explainer and the wear/wake checklist — is one
+/// "get your band ready" stop: strap on, charged, in pairing mode, and MOVA asks for
+/// Bluetooth as the user LEAVES this page (never on top of it). Only band users see it.
 @Composable
-private fun WearStep() {
+private fun BandPrepStep() {
     StepShell(
         title = uiString(R.string.l10n_onboarding_screen_put_your_strap_on_031d4807),
-        subtitle = uiString(R.string.onboarding_wear_subtitle),
+        subtitle = uiString(R.string.onboarding_bluetooth_subtitle),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -480,14 +701,230 @@ private fun WearStep() {
                     Checkline(uiString(R.string.onboarding_wear_snug))
                     Checkline(uiString(R.string.onboarding_wear_charge))
                     Checkline(uiString(R.string.onboarding_wear_nearby))
+                    Checkline(uiString(R.string.onboarding_whoop_pairing_mode))
+                }
+            }
+            InfoCard(
+                icon = Icons.Filled.Lock,
+                tint = Palette.statusPositive,
+                title = uiString(R.string.l10n_onboarding_screen_no_server_in_the_middle_539e2d47),
+                message = uiString(R.string.onboarding_bluetooth_local_body),
+            )
+            Checkline(uiString(R.string.onboarding_bluetooth_permission))
+        }
+    }
+}
+
+// MARK: - Choose source
+
+/// Where the user's data comes from, asked BEFORE any Bluetooth or wear copy: a WHOOP,
+/// another wearable through the device wizard, the phone's own health store, or no
+/// wearable at all. WHOOP band is the default pick — Continue is live immediately —
+/// while every source row carries equal visual weight (the old segmented control
+/// shrank four labels into one cramped, ellipsized row). The connect/pair UI itself
+/// stays on the Connect step, after the band-prep explainer.
+@Composable
+private fun ChooseSourceStep(
+    viewModel: AppViewModel,
+    sourceKind: ConnectSource,
+    healthConnectAvailable: Boolean,
+    onSelect: (ConnectSource) -> Unit,
+) {
+    val sources: List<ConnectSource> = remember(healthConnectAvailable) {
+        ConnectSource.entries
+            .filter { it != ConnectSource.HealthConnect || healthConnectAvailable }
+    }
+    StepShell(
+        title = uiString(R.string.onboarding_choose_source_title),
+        subtitle = uiString(R.string.onboarding_choose_source_subtitle),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                sources.forEach { source ->
+                    SourceOptionRow(
+                        icon = when (source) {
+                            ConnectSource.Whoop -> Icons.Filled.Sensors
+                            ConnectSource.OtherDevice -> Icons.Filled.DevicesOther
+                            ConnectSource.HealthConnect -> Icons.Filled.MonitorHeart
+                            ConnectSource.NoWearable -> Icons.Filled.Smartphone
+                        },
+                        label = when (source) {
+                            ConnectSource.Whoop -> uiString(R.string.onboarding_source_whoop)
+                            ConnectSource.OtherDevice -> uiString(R.string.onboarding_source_other)
+                            ConnectSource.HealthConnect -> uiString(R.string.onboarding_source_health_connect)
+                            ConnectSource.NoWearable -> uiString(R.string.onboarding_source_none)
+                        },
+                        selected = source == sourceKind,
+                        onSelect = { onSelect(source) },
+                    )
+                }
+            }
+
+            when (sourceKind) {
+                ConnectSource.Whoop -> MovaCard(padding = 16.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(uiString(R.string.onboarding_choose_whoop_title), style = MovaType.body, color = Palette.textPrimary)
+                        Text(uiString(R.string.onboarding_choose_whoop_body), style = MovaType.footnote, color = Palette.textSecondary)
+                    }
+                }
+                ConnectSource.OtherDevice -> MovaCard(padding = 16.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(uiString(R.string.onboarding_other_title), style = MovaType.body, color = Palette.textPrimary)
+                        Text(uiString(R.string.onboarding_other_body), style = MovaType.footnote, color = Palette.textSecondary)
+                        Text(uiString(R.string.onboarding_other_watch_note), style = MovaType.footnote, color = Palette.textTertiary)
+                    }
+                }
+                ConnectSource.HealthConnect -> HealthConnectSourceCard(viewModel)
+                ConnectSource.NoWearable -> MovaCard(padding = 16.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(uiString(R.string.onboarding_none_title), style = MovaType.body, color = Palette.textPrimary)
+                        Text(uiString(R.string.onboarding_none_body), style = MovaType.footnote, color = Palette.textSecondary)
+                    }
                 }
             }
         }
     }
 }
 
+/// One tappable source option on the ChooseSource page — the row replaces the
+/// segmented-pill row so the four labels get full-width, app-standard
+/// `MovaType.headline` type (font-scale aware, no ellipsized squish).
+/// Selected = accent hairline + filled check; unselected = plain card + open circle.
 @Composable
-private fun ConnectStep(viewModel: AppViewModel) {
+private fun SourceOptionRow(
+    icon: ImageVector,
+    label: String,
+    selected: Boolean,
+    onSelect: () -> Unit,
+) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(if (selected) Palette.accentMuted.copy(alpha = 0.30f) else Palette.surfaceRaised)
+            .border(1.dp, if (selected) Palette.accent else Palette.hairline, shape)
+            .selectable(
+                selected = selected,
+                enabled = true,
+                role = Role.RadioButton,
+                onClick = onSelect,
+            )
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = if (selected) Palette.accent else Palette.textSecondary,
+            modifier = Modifier.size(22.dp),
+        )
+        Text(label, style = MovaType.headline, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+        Icon(
+            if (selected) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
+            contentDescription = null,
+            tint = if (selected) Palette.accent else Palette.hairlineStrong,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+/// Consent + first read for the phone's health store, run from the ChooseSource card —
+/// the same grant-recovery and ask-once machinery the Import step uses, scoped to the
+/// categories already selected there (defaults until the user tunes them on Import /
+/// Data Sources). Partial grants still import (#150).
+@Composable
+private fun HealthConnectSourceCard(viewModel: AppViewModel) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var status by rememberSaveable { mutableStateOf<String?>(null) }
+    val importingText = uiString(R.string.onboarding_importing)
+    val importLabel = uiString(R.string.onboarding_import_label)
+    val importFailed = uiString(R.string.onboarding_failed)
+    val healthConnectDenied = uiString(R.string.onboarding_health_connect_denied)
+
+    fun runImport(block: suspend () -> ImportSummary) {
+        busy = true
+        status = importingText
+        scope.launch {
+            val summary = withContext(Dispatchers.IO) {
+                runCatching { block() }.getOrElse { ImportSummary.failure(importLabel, it.message ?: importFailed) }
+            }
+            busy = false
+            status = summary.message
+            Toast.makeText(context, summary.message, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    val hcPermissionLauncher = rememberLauncherForActivityResult(
+        PermissionController.createRequestPermissionResultContract(),
+    ) { granted ->
+        val selectedPermissions = HealthConnectImporter.permissionsFor(
+            HealthConnectImporter.selectedCategories(context),
+        )
+        if (granted.any { it in selectedPermissions }) {
+            runImport { HealthConnectImporter.import(context, viewModel.repo, ProfileStore.from(context).heightCm, viewModel.deviceRegistry) }
+        } else {
+            status = healthConnectDenied
+            Toast.makeText(context, healthConnectDenied, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    fun startHealthConnect() {
+        scope.launch {
+            val granted = runCatching {
+                HealthConnectImporter.client(context).permissionController.getGrantedPermissions()
+            }.getOrDefault(emptySet())
+            // #645: recover the real granted scope before reading the stored selection,
+            // so a pre-selector install isn't narrowed to Recovery-only.
+            HealthConnectImporter.migrateSelectionFromGrants(context, granted)
+            val categories = HealthConnectImporter.selectedCategories(context)
+            val selectedPermissions = HealthConnectImporter.permissionsFor(categories)
+            if (granted.any { it in selectedPermissions } &&
+                !HealthConnectImporter.hasUnaskedPermissions(context, categories)
+            ) {
+                runImport { HealthConnectImporter.import(context, viewModel.repo, ProfileStore.from(context).heightCm, viewModel.deviceRegistry) }
+            } else {
+                // Marked before launching so the request is made ONCE per permission set (#949).
+                HealthConnectImporter.markPermissionsAsked(context, categories)
+                hcPermissionLauncher.launch(selectedPermissions)
+            }
+        }
+    }
+
+    MovaCard(padding = 16.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(uiString(R.string.onboarding_choose_health_title), style = MovaType.body, color = Palette.textPrimary)
+            Text(uiString(R.string.onboarding_choose_health_body), style = MovaType.footnote, color = Palette.textSecondary)
+            OnboardingActionButton(
+                label = uiString(R.string.onboarding_health_connect_connect),
+                icon = Icons.Filled.MonitorHeart,
+                enabled = !busy,
+            ) { startHealthConnect() }
+            status?.let {
+                Text(
+                    it,
+                    style = MovaType.footnote,
+                    color = if (busy) Palette.accent else Palette.textSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConnectStep(viewModel: AppViewModel, sourceKind: ConnectSource) {
     val context = LocalContext.current
     val live by viewModel.live.collectAsState()
     val selectedModel by viewModel.selectedModel.collectAsState()
@@ -550,22 +987,10 @@ private fun ConnectStep(viewModel: AppViewModel) {
             }
 
             if (!live.bonded) {
-                var sourceKind by rememberSaveable { mutableStateOf(ConnectSource.Whoop) }
+                // The source was picked earlier on ChooseSource (it's a saved screen-level
+                // value): this page is pair-only. HealthConnect/NoWearable never reach it —
+                // the nav skips the whole band path for those sources.
                 var showAddWizard by rememberSaveable { mutableStateOf(false) }
-
-                SegmentedPillControl(
-                    items = ConnectSource.entries.toList(),
-                    selection = sourceKind,
-                    label = {
-                        when (it) {
-                            ConnectSource.Whoop -> uiString(R.string.onboarding_source_whoop)
-                            ConnectSource.OtherDevice -> uiString(R.string.onboarding_source_other)
-                            ConnectSource.NoWearable -> uiString(R.string.onboarding_source_none)
-                        }
-                    },
-                    onSelect = { sourceKind = it },
-                    modifier = Modifier.fillMaxWidth(),
-                )
 
                 when (sourceKind) {
                 ConnectSource.Whoop ->
@@ -631,12 +1056,8 @@ private fun ConnectStep(viewModel: AppViewModel) {
                         }
                     }
                 }
-                ConnectSource.NoWearable -> MovaCard(padding = 16.dp) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(uiString(R.string.onboarding_none_title), style = MovaType.body, color = Palette.textPrimary)
-                        Text(uiString(R.string.onboarding_none_body), style = MovaType.footnote, color = Palette.textSecondary)
-                    }
-                }
+                // HealthConnect / NoWearable skip this page entirely (see skipsPage).
+                else -> {}
                 }
 
                 // Other wearables pair through the same guided wizard the Devices
@@ -1005,225 +1426,6 @@ private fun NotificationsStep() {
     }
 }
 
-// A late step that tells new users MOVA's look is theirs to set — the same System / Light / Dark
-// choice that lives in Settings → Appearance, with a live preview. Writing the choice flips the whole
-// app immediately (AppearancePrefs.mode is snapshot state; Palette re-resolves live), so the picker
-// IS the preview — and two mini swatches show both the warm-paper Light and dark blue-grey looks.
-@Composable
-private fun AppearanceStep() {
-    val context = LocalContext.current
-    var mode by remember { mutableStateOf(AppearancePrefs.mode) }
-
-    StepShell(
-        title = uiString(R.string.l10n_onboarding_screen_make_it_yours_54135155),
-        subtitle = uiString(R.string.onboarding_appearance_subtitle),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            // Two mini look-swatches so the choice is concrete: warm-paper Light and dark blue-grey.
-            // The one matching the live theme carries an accent (blue) rim; System shows whichever
-            // the phone is currently on.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Metrics.gap),
-            ) {
-                ThemeSwatch(
-                    title = uiString(R.string.l10n_onboarding_screen_light_a36ef8ab),
-                    tokens = LightTokens,
-                    selected = Palette.isLight,
-                    modifier = Modifier.weight(1f),
-                )
-                ThemeSwatch(
-                    title = uiString(R.string.l10n_onboarding_screen_dark_ae1ef014),
-                    tokens = DarkTokens,
-                    selected = !Palette.isLight,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            MovaCard(padding = 18.dp) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    ProfileFieldRow(label = uiString(R.string.l10n_onboarding_screen_theme_a797e309)) {
-                        SegmentedPillControl(
-                            items = listOf(AppearanceMode.SYSTEM, AppearanceMode.LIGHT, AppearanceMode.DARK),
-                            selection = mode,
-                            label = { appearance ->
-                                when (appearance) {
-                                    AppearanceMode.SYSTEM -> uiString(R.string.onboarding_system)
-                                    AppearanceMode.LIGHT -> uiString(R.string.l10n_onboarding_screen_light_a36ef8ab)
-                                    AppearanceMode.DARK -> uiString(R.string.l10n_onboarding_screen_dark_ae1ef014)
-                                }
-                            },
-                            onSelect = {
-                                mode = it
-                                // Persist + flip live — the rest of the onboarding (and the app) re-themes
-                                // instantly, so the user sees their choice land before tapping Continue.
-                                AppearancePrefs.set(context, it)
-                            },
-                        )
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Icon(
-                            Icons.Filled.Palette,
-                            contentDescription = null,
-                            tint = Palette.accent,
-                            modifier = Modifier.size(17.dp),
-                        )
-                        Text(
-                            when (mode) {
-                                AppearanceMode.SYSTEM -> uiString(R.string.onboarding_theme_follow_system)
-                                AppearanceMode.LIGHT -> uiString(R.string.onboarding_theme_light_description)
-                                AppearanceMode.DARK -> uiString(R.string.onboarding_theme_dark_description)
-                            },
-                            style = MovaType.footnote,
-                            color = Palette.textTertiary,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** A small fixed-palette look-swatch (a surface chip + accent ring + hairline) so the user can see a
- *  theme without switching to it. Uses the passed token set directly (not the live Palette) so Light
- *  always renders Light and Dark always renders Dark, whatever the current theme. */
-@Composable
-private fun ThemeSwatch(
-    title: String,
-    tokens: PaletteTokens,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(76.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(tokens.surfaceBase)
-                .border(
-                    width = if (selected) 2.dp else 1.dp,
-                    color = if (selected) Palette.accent else tokens.hairline,
-                    shape = RoundedCornerShape(14.dp),
-                )
-                .padding(12.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                // A mini score bead in the live accent (reset blue — gold is killed), on the theme's
-                // raised card. Uses the live Palette.accent, not tokens.gold (whose LIGHT value is still
-                // the retired gold), so the bead reads as the reset accent on both swatches.
-                Box(
-                    modifier = Modifier
-                        .size(26.dp)
-                        .clip(CircleShape)
-                        .background(Palette.accent),
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .width(46.dp)
-                            .height(7.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(tokens.surfaceRaised),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .width(32.dp)
-                            .height(7.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(tokens.hairlineStrong),
-                    )
-                }
-            }
-        }
-        Text(
-            title,
-            style = MovaType.footnote,
-            color = if (selected) Palette.accent else Palette.textTertiary,
-        )
-    }
-}
-
-@Composable
-private fun DoneStep() {
-    StepShell {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 430.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            IconBadge(icon = Icons.Filled.CheckCircle, tint = Palette.statusPositive, size = 100)
-            Spacer(Modifier.height(22.dp))
-            Text(
-                uiString(R.string.l10n_onboarding_screen_your_thread_starts_here_acdccf92),
-                style = MovaType.title1,
-                color = Palette.textPrimary,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(10.dp))
-            Text(
-                uiString(R.string.l10n_onboarding_screen_every_beat_every_night_every_day_ab536123),
-                style = MovaType.body,
-                color = Palette.textSecondary,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
-
-// MARK: - Pieces
-
-@Composable
-private fun FeatureRow(icon: ImageVector, tint: Color, title: String, body: String) {
-    MovaCard(padding = 16.dp) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            IconSquare(icon = icon, tint = tint)
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.weight(1f)) {
-                Text(title, style = MovaType.headline, color = Palette.textPrimary)
-                Text(body, style = MovaType.subhead, color = Palette.textSecondary)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ExpectationCard(e: AppChangelog.Expectation) {
-    MovaCard(padding = 14.dp) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Icon(e.icon, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(22.dp))
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(e.title, style = MovaType.headline, color = Palette.textPrimary)
-                Text(e.body, style = MovaType.subhead, color = Palette.textSecondary)
-            }
-        }
-    }
-}
 
 @Composable
 private fun InfoCard(icon: ImageVector, tint: Color, title: String, message: String) {

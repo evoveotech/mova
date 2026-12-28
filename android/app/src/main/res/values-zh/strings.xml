@@ -78,8 +78,8 @@
     <string name="terms_point_warranty_body">MOVA 是免费且“按原样”提供的，不提供任何形式的保修。我们的责任在适用法律允许的最大范围内受到限制，但这并不排除您当地法律赋予您的不可剥夺的权利。</string>
     <string name="terms_footer">完整的条款请参阅 MOVA 附带的 MOVA 文件。此内容不构成法律建议。</string>
     <string name="terms_attest_head">请确认以下每一项：</string>
-    <string name="terms_attest_asis">我了解 MOVA 是非官方的，免费且“按原样”提供，无任何保修，且不是医疗设备，也不提供医疗建议。</string>
-    <string name="terms_attest_liability">在法律允许的最大范围内，对于因我使用 MOVA 而引起的任何损失或损害，我不会追究 MOVA 项目或其代码贡献者的责任。</string>
+    <string name="terms_attest_devices">本人不是 WHOOP 或 MOVA 支持的任何其他设备制造商的员工、承包商或关联方，也并非代表其使用 MOVA。 本人拥有将与 MOVA 配合使用的每一台设备，且仅会用它来访问本人的数据。这样做是本人的决定与风险，包括对本人设备制造商账户、订阅、设备或保修的任何影响，并可能违反该制造商的服务条款。</string>
+    <string name="terms_attest_liability">我了解 MOVA 是非官方的，免费且“按原样”提供，无任何保修，且不是医疗设备，也不提供医疗建议。 在法律允许的最大范围内，对于因我使用 MOVA 而引起的任何损失或损害，我不会追究 MOVA 项目或其代码贡献者的责任。</string>
     <string name="terms_checkbox">我已阅读并接受上述条款，我正在使用我个人的设备和数据，风险由我自己承担。</string>
     <string name="terms_accept">接受并继续</string>
     <string name="trends_subtitle">你的分数和身体读数在几天、几周和几个月里的变化。</string>
@@ -3010,8 +3010,6 @@
 <string name="sync_signing_in">登录中…</string>
 <string name="sync_summary">已上传 %1$d · 已拉取 %2$d</string>
 <string name="sync_update_password">更新密码</string>
-<string name="terms_attest_not_affiliated">本人不是 WHOOP 或 MOVA 支持的任何其他设备制造商的员工、承包商或关联方，也并非代表其使用 MOVA。</string>
-<string name="terms_attest_own_device">本人拥有将与 MOVA 配合使用的每一台设备，且仅会用它来访问本人的数据。这样做是本人的决定与风险，包括对本人设备制造商账户、订阅、设备或保修的任何影响，并可能违反该制造商的服务条款。</string>
 <string name="terms_point_independent_body">MOVA 是一个非官方项目：不隶属于、未获 WHOOP, Inc.、Oura、Polar、Xiaomi 或任何其他设备制造商的认可或赞助。其商标仅用于指代 MOVA 所支持的硬件。</string>
 <string name="terms_point_independent_head">独立项目：不隶属于任何设备制造商</string>
 <string name="terms_point_tos_body">请仅与你本人拥有的设备搭配使用，以读取你自己的数据。是否使用（以及对你设备制造商账户、订阅、设备本身或其保修的任何影响）由你决定，并由你独自承担风险。</string>
@@ -3094,4 +3092,24 @@
     <string name="settings_today_weather">今天：天气与地点</string>
     <string name="settings_today_weather_desc">在“今天”页顶部轮播当地天气和你所在的城市，每次显示几秒。MOVA 会在首次使用时请求定位权限；你的大致坐标仅发送给 Open-Meteo 用于获取天气预报——不作其他用途。</string>
     <string name="l10n_app_changelog_every_effort_counted_auto_detected_workouts_b51351d0">每一份努力都算数 —— 自动检测训练，评分更全面</string>
+    <string name="onboarding_choose_source_title">MOVA 应从哪里获取你的数据？</string>
+    <string name="onboarding_choose_source_subtitle">先选择一个数据源——之后还可以添加更多。</string>
+    <string name="onboarding_source_health_connect">Health Connect</string>
+    <string name="onboarding_choose_whoop_title">配对您的 WHOOP</string>
+    <string name="onboarding_choose_whoop_body">接下来是蓝牙与佩戴提示——未经你许可不会连接任何设备。</string>
+    <string name="onboarding_choose_health_title">使用此手机上已有的数据</string>
+    <string name="onboarding_choose_health_body">来自写入 Health Connect 的应用的活动、睡眠等数据——MOVA 仅此设备上读取。</string>
+    <string name="onboarding_health_connect_connect">连接 Health Connect</string>
+    <string name="l10n_onboarding_screen_an_account_lets_mova_follow_you_cddf5005">账户可让 MOVA 在你的所有设备间同步——或者你可以把一切都保留在这里。</string>
+    <string name="l10n_onboarding_screen_sign_in_your_data_follows_you_07d63315">登录——你的数据随你而行</string>
+    <string name="l10n_onboarding_screen_sign_in_on_any_device_and_02b77ad2">在任何设备上登录，你的 MOVA 数据就会同步到那里——表带、戒指和采集器都汇入同一个账户。重新安装会自动恢复。</string>
+    <string name="l10n_onboarding_screen_no_account_everything_stays_here_1fdb8331">没有账户——一切都保留在这里</string>
+    <string name="l10n_onboarding_screen_skip_sign_in_and_all_data_c611f620">跳过登录，所有数据仅保留在此设备上。你仍可随时导出（备份与同步 → .movabak）——只是它不会自动出现在你的其他设备上。</string>
+    <string name="l10n_onboarding_screen_signed_in_1b6c524f">已登录</string>
+    <string name="l10n_onboarding_screen_hosted_sync_is_on_your_data_3d2b5a63">托管同步已开启——你的数据将同步到你的其他设备。</string>
+    <string name="l10n_onboarding_screen_continue_without_an_account_keep_all_6cc8d3f2">无需账户继续——所有数据保留在此设备上</string>
+    <string name="sync_oauth_card_title">通过提供商继续</string>
+    <string name="sync_oauth_card_blurb">最快的登录方式——Google 会在首次访问时为你登录并创建账户。</string>
+    <string name="sync_oauth_attest">我已年满 18 岁，并接受使用条款 (v%1$s) 和隐私政策 (v%2$s)——我的健康数据可能会存储在同步服务器上。</string>
+    <string name="sync_continue_with_google">使用 Google 继续</string>
 </resources>

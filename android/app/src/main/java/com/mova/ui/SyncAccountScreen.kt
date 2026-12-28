@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Dns
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.mova.BuildConfig
 import com.mova.R
 import com.mova.sync.HostedSyncController
 import java.text.DateFormat
@@ -81,27 +83,45 @@ fun SyncAccountScreen() {
         ),
     ) {
         if (!controller.signedIn) {
-            SettingsCard(
-                icon = Icons.Filled.Dns,
-                title = stringResource(R.string.sync_server_title),
-                blurb = stringResource(R.string.sync_server_blurb),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SyncField(
-                        value = serverEdit,
-                        onValueChange = { serverEdit = it },
-                        label = stringResource(R.string.sync_server_url_hint),
-                        keyboardType = KeyboardType.Uri,
-                    )
-                    MovaButton(
-                        text = stringResource(R.string.sync_save_server),
-                        leadingIcon = Icons.Filled.Check,
-                        kind = MovaButtonKind.Secondary,
-                        fullWidth = true,
-                        onClick = { controller.updateServerUrl(serverEdit) },
-                        enabled = serverEdit.trim() != controller.serverUrl,
-                    )
+            // The endpoint is operator-managed: a build carrying a baked
+            // MOVA_DEFAULT_SYNC_URL never offers the editor (the iOS twin shows the
+            // URL as read-only text on the account card). Only fork/self-host
+            // builds — where the baked value is empty and the stored URL is the
+            // fallback — need this card.
+            if (BuildConfig.MOVA_DEFAULT_SYNC_URL.isBlank()) {
+                SettingsCard(
+                    icon = Icons.Filled.Dns,
+                    title = stringResource(R.string.sync_server_title),
+                    blurb = stringResource(R.string.sync_server_blurb),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SyncField(
+                            value = serverEdit,
+                            onValueChange = { serverEdit = it },
+                            label = stringResource(R.string.sync_server_url_hint),
+                            keyboardType = KeyboardType.Uri,
+                        )
+                        MovaButton(
+                            text = stringResource(R.string.sync_save_server),
+                            leadingIcon = Icons.Filled.Check,
+                            kind = MovaButtonKind.Secondary,
+                            fullWidth = true,
+                            onClick = { controller.updateServerUrl(serverEdit) },
+                            enabled = serverEdit.trim() != controller.serverUrl,
+                        )
+                    }
                 }
+            }
+
+            // Provider sign-in — mirror of iOS `HostedSyncView.oauthCard`: the same
+            // shared flow the onboarding Account step runs, so a user who skipped
+            // the step can still reach Google sign-in from here.
+            SettingsCard(
+                icon = Icons.Filled.Badge,
+                title = stringResource(R.string.sync_oauth_card_title),
+                blurb = stringResource(R.string.sync_oauth_card_blurb),
+            ) {
+                SyncOAuthSection(controller = controller)
             }
 
             SettingsCard(
@@ -446,55 +466,5 @@ fun SyncAccountScreen() {
     }
 }
 
-/** Rounded field matching [SelfHostedPushScreen]'s PushTextField language. */
-@Composable
-private fun SyncField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    secret: Boolean = false,
-    keyboardType: KeyboardType = KeyboardType.Text,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label, style = MovaType.footnote) },
-        singleLine = true,
-        visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        modifier = Modifier.fillMaxWidth(),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Palette.accent,
-            unfocusedBorderColor = Palette.hairline,
-            focusedTextColor = Palette.textPrimary,
-            unfocusedTextColor = Palette.textPrimary,
-            focusedLabelColor = Palette.accent,
-            unfocusedLabelColor = Palette.textTertiary,
-            cursorColor = Palette.accent,
-        ),
-    )
-}
-
-/** Clickwrap consent row — mirrors the Terms-gate checkboxes and the iOS
- * `AttestRow`. The three consents are what the server's register endpoint
- * requires (age, terms version, privacy version). */
-@Composable
-private fun AttestRow(text: String, checked: Boolean, onToggle: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Checkbox(
-            checked = checked,
-            onCheckedChange = { onToggle() },
-            colors = CheckboxDefaults.colors(
-                checkedColor = Palette.accent,
-                uncheckedColor = Palette.textTertiary,
-                checkmarkColor = Palette.surfaceBase,
-            ),
-        )
-        Text(text, style = MovaType.footnote, color = Palette.textSecondary)
-    }
-}
+// The shared `SyncField` / `AttestRow` composables now live in SyncFormFields.kt —
+// the onboarding Account step and the OAuth section use the same pieces.

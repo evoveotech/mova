@@ -166,8 +166,8 @@
     <string name="terms_point_warranty_body">MOVA เป็นฟรี และให้บริการ \"อย่างเป็นจริง\" โดยไม่มีรับประกัน ความรับผิดชอบจำกัดมากที่สุด ที่กฎหมายที่ใช้กับคุณอนุญาต</string>
     <string name="terms_footer">ข้อตกลงทั้งหมดอยู่ใน TERMS.md พร้อมส่ง MOVA นี่ไม่ใช่คำปรึกษาทางกฎหมาย</string>
     <string name="terms_attest_head">กรุณายืนยันทุกอันนี้</string>
-    <string name="terms_attest_asis">ผมเข้าใจว่า MOVA ไม่เป็นทางการ มีให้บริการฟรี และ "เช่นนั้น" โดยไม่มีประกัน</string>
-    <string name="terms_attest_liability">ในขอบเขตที่กฎหมายอนุญาต ผมจะไม่รับผิดชอบโครงการ MOVA หรือผู้ร่วมมือกับโครงการนั้น สำหรับความเสียหายหรือความเสียหายใด ๆ ที่เกิดขึ้นจากการใช้งานของผม</string>
+    <string name="terms_attest_devices">ข้าพเจ้าไม่ใช่พนักงาน ผู้รับเหมา หรือผู้ที่เกี่ยวข้องกับ WHOOP หรือผู้ผลิตอุปกรณ์อื่นใดที่ MOVA ทำงานด้วย และข้าพเจ้าไม่ได้ใช้ MOVA ในนามของพวกเขา ข้าพเจ้าเป็นเจ้าของอุปกรณ์แต่ละเครื่องที่จะใช้กับ MOVA และจะใช้เพื่อเข้าถึงข้อมูลของข้าพเจ้าเท่านั้น การทำเช่นนั้นเป็นการตัดสินใจและความเสี่ยงของข้าพเจ้า รวมถึงผลกระทบใดๆ ต่อบัญชี การสมัครสมาชิก อุปกรณ์ หรือการรับประกันของผู้ผลิตอุปกรณ์ และอาจละเมิดข้อกำหนดการให้บริการของผู้ผลิตนั้น</string>
+    <string name="terms_attest_liability">ผมเข้าใจว่า MOVA ไม่เป็นทางการ มีให้บริการฟรี และ "เช่นนั้น" โดยไม่มีประกัน ในขอบเขตที่กฎหมายอนุญาต ผมจะไม่รับผิดชอบโครงการ MOVA หรือผู้ร่วมมือกับโครงการนั้น สำหรับความเสียหายหรือความเสียหายใด ๆ ที่เกิดขึ้นจากการใช้งานของผม</string>
     <string name="terms_checkbox">ผมได้อ่านและยอมรับเงื่อนไขเหล่านี้ และผมใช้ MOVA ด้วยอุปกรณ์ของผมเอง และข้อมูลของผมเองด้วยความเสี่ยงของผมเอง</string>
     <string name="terms_accept">ยอมรับ และ ต่อไป</string>
     <string name="trends_subtitle">คะแนนและค่าการวัดของร่างกายคุณเปลี่ยนไปอย่างไรในรายวัน รายสัปดาห์ และรายเดือน</string>
@@ -2784,8 +2784,6 @@
     <string name="sync_signing_in">กำลังเข้าสู่ระบบ…</string>
     <string name="sync_summary">อัปโหลดแล้ว %1$d · ดึงมาแล้ว %2$d</string>
     <string name="sync_update_password">อัปเดตรหัสผ่าน</string>
-    <string name="terms_attest_not_affiliated">ข้าพเจ้าไม่ใช่พนักงาน ผู้รับเหมา หรือผู้ที่เกี่ยวข้องกับ WHOOP หรือผู้ผลิตอุปกรณ์อื่นใดที่ MOVA ทำงานด้วย และข้าพเจ้าไม่ได้ใช้ MOVA ในนามของพวกเขา</string>
-    <string name="terms_attest_own_device">ข้าพเจ้าเป็นเจ้าของอุปกรณ์แต่ละเครื่องที่จะใช้กับ MOVA และจะใช้เพื่อเข้าถึงข้อมูลของข้าพเจ้าเท่านั้น การทำเช่นนั้นเป็นการตัดสินใจและความเสี่ยงของข้าพเจ้า รวมถึงผลกระทบใดๆ ต่อบัญชี การสมัครสมาชิก อุปกรณ์ หรือการรับประกันของผู้ผลิตอุปกรณ์ และอาจละเมิดข้อกำหนดการให้บริการของผู้ผลิตนั้น</string>
     <string name="terms_point_independent_body">MOVA เป็นโครงการที่ไม่เป็นทางการ: ไม่เกี่ยวข้อง ไม่ได้รับการรับรอง หรือสนับสนุนโดย WHOOP, Inc., Oura, Polar, Xiaomi หรือผู้ผลิตอุปกรณ์อื่นใด เครื่องหมายการค้าของพวกเขาถูกใช้เพียงเพื่อระบุฮาร์ดแวร์ที่ MOVA ทำงานด้วย</string>
     <string name="terms_point_independent_head">อิสระ: ไม่เกี่ยวข้องกับผู้ผลิตอุปกรณ์ใดๆ</string>
     <string name="terms_point_tos_body">ใช้เฉพาะกับอุปกรณ์ที่คุณเป็นเจ้าของเพื่ออ่านข้อมูลของคุณเอง การเลือกใช้ (และผลกระทบใดๆ ต่อบัญชี การสมัครสมาชิก ตัวอุปกรณ์ หรือการรับประกันของผู้ผลิตอุปกรณ์) เป็นการตัดสินใจของคุณ และเป็นความเสี่ยงของคุณแต่เพียงผู้เดียว</string>
@@ -2890,4 +2888,24 @@
     <string name="settings_today_weather">วันนี้: สภาพอากาศและสถานที่</string>
     <string name="settings_today_weather_desc">สลับแสดงสภาพอากาศในพื้นที่และเมืองของคุณในส่วนหัวของ «วันนี้» ครั้งละไม่กี่วินาที MOVA จะขอตำแหน่งครั้งแรก พิกัดโดยประมาณของคุณจะถูกส่งไปยัง Open-Meteo เพื่อดึงข้อมูลพยากรณ์อากาศเท่านั้น — ไม่มีส่วนอื่นใช้ข้อมูลนี้</string>
     <string name="l10n_app_changelog_every_effort_counted_auto_detected_workouts_b51351d0">ทุกความพยายามมีค่า — ตรวจจับการออกกำลังกายอัตโนมัติและคะแนนที่สมบูรณ์ขึ้น</string>
+    <string name="onboarding_choose_source_title">MOVA ควรรับข้อมูลของคุณจากที่ไหน?</string>
+    <string name="onboarding_choose_source_subtitle">เลือกแหล่งข้อมูลเพื่อเริ่มต้น — เพิ่มเติมได้ภายหลัง</string>
+    <string name="onboarding_source_health_connect">Health Connect</string>
+    <string name="onboarding_choose_whoop_title">จับคู่ WHOOP ของคุณ</string>
+    <string name="onboarding_choose_whoop_body">Bluetooth และคำแนะนำการสวมใส่จะตามมา — จะไม่มีการเชื่อมต่อจนกว่าคุณจะอนุญาต</string>
+    <string name="onboarding_choose_health_title">ใช้ข้อมูลที่มีอยู่ในโทรศัพท์เครื่องนี้</string>
+    <string name="onboarding_choose_health_body">กิจกรรม การนอน และอื่น ๆ จากแอปที่เขียนลง Health Connect — MOVA อ่านบนอุปกรณ์นี้เท่านั้น</string>
+    <string name="onboarding_health_connect_connect">เชื่อมต่อ Health Connect</string>
+    <string name="l10n_onboarding_screen_an_account_lets_mova_follow_you_cddf5005">บัญชีช่วยให้ MOVA ติดตามคุณได้ทุกอุปกรณ์ — หรือคุณสามารถเก็บทุกอย่างไว้ที่นี่</string>
+    <string name="l10n_onboarding_screen_sign_in_your_data_follows_you_07d63315">ลงชื่อเข้าใช้ — ข้อมูลของคุณติดตามคุณ</string>
+    <string name="l10n_onboarding_screen_sign_in_on_any_device_and_02b77ad2">ลงชื่อเข้าใช้บนอุปกรณ์ใดก็ได้ แล้วข้อมูล MOVA ของคุณจะซิงค์ไปที่นั่น — สายรัด แหวน และตัวเก็บข้อมูลทั้งหมดป้อนเข้าบัญชีเดียวกัน การติดตั้งใหม่จะกู้คืนโดยอัตโนมัติ</string>
+    <string name="l10n_onboarding_screen_no_account_everything_stays_here_1fdb8331">ไม่มีบัญชี — ทุกอย่างอยู่ที่นี่</string>
+    <string name="l10n_onboarding_screen_skip_sign_in_and_all_data_c611f620">ข้ามการลงชื่อเข้าใช้ ข้อมูลทั้งหมดจะอยู่บนอุปกรณ์นี้เท่านั้น คุณยังสามารถส่งออกได้ทุกเมื่อ (Backup &amp; Sync → .movabak) เพียงแต่จะไม่ปรากฏบนอุปกรณ์อื่นของคุณโดยอัตโนมัติ</string>
+    <string name="l10n_onboarding_screen_signed_in_1b6c524f">ลงชื่อเข้าใช้แล้ว</string>
+    <string name="l10n_onboarding_screen_hosted_sync_is_on_your_data_3d2b5a63">การซิงค์บนคลาวด์เปิดอยู่ — ข้อมูลของคุณจะติดตามคุณไปยังอุปกรณ์อื่น</string>
+    <string name="l10n_onboarding_screen_continue_without_an_account_keep_all_6cc8d3f2">ดำเนินการต่อโดยไม่มีบัญชี — เก็บข้อมูลทั้งหมดไว้บนอุปกรณ์นี้</string>
+    <string name="sync_oauth_card_title">ดำเนินการต่อด้วยผู้ให้บริการ</string>
+    <string name="sync_oauth_card_blurb">วิธีที่เร็วที่สุด — Google จะลงชื่อเข้าใช้และสร้างบัญชีให้ในการเยี่ยมชมครั้งแรก</string>
+    <string name="sync_oauth_attest">ฉันอายุ 18 ปีขึ้นไป และยอมรับข้อกำหนดการใช้งาน (v%1$s) และนโยบายความเป็นส่วนตัว (v%2$s) — ข้อมูลสุขภาพของฉันอาจถูกจัดเก็บบนเซิร์ฟเวอร์ซิงค์</string>
+    <string name="sync_continue_with_google">ดำเนินการต่อด้วย Google</string>
 </resources>

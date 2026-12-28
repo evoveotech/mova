@@ -11,7 +11,7 @@ import UserNotifications
 // that fills as you advance, Back always available, and a forward CTA per step.
 //
 // Steps:
-//  1 Welcome           — MOVA + "your data, our cloud — or fully offline"
+//  1 Welcome           — MOVA + "Your data, our cloud — or fully offline"
 //  2 What it does      — 3 calm value slides
 //  3 Bluetooth priming — explain BEFORE the OS prompt
 //  4 Wear & wake       — put your strap on, make sure it's charged
@@ -42,13 +42,23 @@ public struct OnboardingWizard: View {
     // handles the bond→celebration transition without re-rendering the root.
 
     private enum Step: Int, CaseIterable {
-        case welcome, what, expectations, bluetooth, wear, scan, bonded, profile, importData, notifications, appearance, account, done
+        case welcome, source, account, bandPrep, scan, bonded, profile, importData, notifications
 
         var isFirst: Bool { self == .welcome }
-        var isLast: Bool { self == .done }
+        var isLast: Bool { self == .notifications }
     }
 
+    /// Band-path steps — they only apply to hardware sources. With Apple Health or
+    /// "no wearable" picked, Bluetooth priming / wear tips / pairing are skipped
+    /// forward AND back (the bonded celebration is skipped separately until a strap
+    /// actually bonds).
+    private static let bandPathSteps: Set<Step> = [.bandPrep, .scan]
+
     @State private var step: Step = .welcome
+    /// The source picked on Choose Source — nil until the user taps a pill, so no
+    /// brand is preselected. Hoisted here because ScanStep's pane and the skip logic
+    /// (which band-path steps apply) both read it.
+    @State private var sourceKind: SourceKind = .whoop
     /// Mirrored from `LiveState` by the hidden BondWatcher — lets `advanceStep`/`back`
     /// skip the bonded celebration without subscribing the whole wizard to live ticks.
     @State private var strapBonded = false
@@ -73,18 +83,14 @@ public struct OnboardingWizard: View {
                 ZStack {
                     switch step {
                     case .welcome:    WelcomeStep()
-                    case .what:       WhatItDoesStep()
-                    case .expectations: ExpectationsStep()
-                    case .bluetooth:  BluetoothStep()
-                    case .wear:       WearStep()
-                    case .scan:       ScanStep(advance: advance)
+                    case .source:     ChooseSourceStep(selection: $sourceKind)
+                    case .account:    AccountStep(advance: advance)
+                    case .bandPrep:   BandPrepStep()
+                    case .scan:       ScanStep(advance: advance, kind: sourceKind)
                     case .bonded:     BondedStep()
                     case .profile:    ProfileStep()
                     case .importData: ImportStep()
                     case .notifications: NotificationsStep()
-                    case .appearance: AppearanceStep()
-                    case .account:    AccountStep(advance: advance)
-                    case .done:       DoneStep()
                     }
                 }
                 .frame(maxWidth: 620, maxHeight: .infinity)
@@ -193,35 +199,29 @@ public struct OnboardingWizard: View {
     private var ctaTitle: String {
         switch step {
         case .welcome:    return String(localized: "Get Started")
-        case .what:       return String(localized: "Continue")
-        case .expectations: return String(localized: "I understand")
-        case .bluetooth:  return String(localized: "Continue")
-        case .wear:       return String(localized: "I'm wearing it")
+        case .source:     return String(localized: "Continue")
+        case .account:    return String(localized: "Continue")
+        case .bandPrep:   return String(localized: "I'm wearing it")
         case .scan:       return String(localized: "Continue")
         case .bonded:     return String(localized: "Continue")
         case .profile:    return String(localized: "Save & Continue")
         case .importData: return String(localized: "Continue")
-        case .notifications: return String(localized: "Continue")
-        case .appearance: return String(localized: "Continue")
-        case .account:    return String(localized: "Continue")
-        case .done:       return String(localized: "Enter MOVA")
+        case .notifications: return String(localized: "Enter MOVA")
         }
     }
 
     private var ctaIcon: String? {
         switch step {
-        case .done:    return "arrow.right"
+        case .notifications: return "arrow.right"
         case .bonded:  return "checkmark"
         default:       return nil
         }
     }
 
+    /// Always routes through `advance()`: the last step (Notifications) may still have a
+    /// permission to request before `advanceStep()`'s nil-next finish lands.
     private func primaryAction() {
-        if step.isLast {
-            onFinished()
-        } else {
-            advance()
-        }
+        advance()
     }
 
     // MARK: Navigation
@@ -250,8 +250,15 @@ public struct OnboardingWizard: View {
         advanceStep()
     }
 
+    /// Health-store and no-wearable users never see Bluetooth priming, wear tips or
+    /// pairing — the whole band path is skipped in both directions.
+    private var skipsBandPath: Bool {
+        sourceKind == .appleHealth || sourceKind == .noWearable
+    }
+
     private func advanceStep() {
         var next = Step(rawValue: step.rawValue + 1)
+        if let n = next, skipsBandPath, Self.bandPathSteps.contains(n) { next = .profile }
         // The celebration only makes sense once a strap actually bonded — a user who
         // paired another wearable or has no device skips it (mirrors the Android
         // onboarding's Connect → Profile skip).
@@ -263,6 +270,7 @@ public struct OnboardingWizard: View {
     private func back() {
         var prev = Step(rawValue: step.rawValue - 1)
         if prev == .bonded && !strapBonded { prev = .scan }
+        if let p = prev, skipsBandPath, Self.bandPathSteps.contains(p) { prev = .source }
         guard let prev else { return }
         withAnimation(StrandMotion.gentle) { step = prev }
     }
@@ -300,22 +308,32 @@ private struct WelcomeStep: View {
         StepShell {
             VStack(spacing: 24) {
                 Spacer()
-                // The hero mark — the Engraved titanium BrandMark (open gold ring +
-                // core dot on a brushed-titanium tile). Clean and flat; it draws in
-                // with a calm scale + fade, no glow.
+                // The hero mark — the app-icon badge. It draws in with a calm
+                // scale + fade, no glow.
                 BrandMark(size: 120)
                     .scaleEffect(appear ? 1 : 0.92)
                     .opacity(appear ? 1 : 0)
-                Text("your data, our cloud — or fully offline")
+                Text("Your data, our cloud — or fully offline")
                     .font(StrandFont.title2)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .opacity(appear ? 1 : 0)
-                Text("A private window into your recovery, sleep and strain. Read straight from your strap — kept on your \(Platform.deviceNounPhrase), or in our cloud if you sign in.")
+                Text("A private window into your recovery, sleep and strain. Read straight from your strap — kept on your \(Platform.deviceNoun), or in our cloud if you sign in.")
                     .font(StrandFont.body)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 420)
                     .opacity(appear ? 1 : 0)
+                #if os(iOS)
+                // The iPhone-only reality, kept from the trimmed Expectations step: this is a
+                // sideloaded build, so set the re-sign + unlock expectation up front rather
+                // than letting it surprise people later (#222 / cert expiry).
+                Text("On iPhone this is a sideloaded build. Re-sign it about every 7 days on a free Apple ID (longer on a paid account). After your phone reboots, unlock it once so MOVA can read and sync its data.")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 420)
+                    .opacity(appear ? 1 : 0)
+                #endif
                 Spacer()
             }
         }
@@ -323,203 +341,16 @@ private struct WelcomeStep: View {
     }
 }
 
-// MARK: - Step 2 · What it does
+// MARK: - Band prep (Bluetooth priming + wear & wake, one page)
 
-private struct WhatItDoesStep: View {
-    private struct Slide: Identifiable {
-        let id = UUID()
-        let icon: String
-        let tint: Color
-        let title: String
-        let body: String
-    }
-
-    private let slides: [Slide] = [
-        .init(icon: "circle.dashed.inset.filled",
-              tint: StrandPalette.accent,
-              title: String(localized: "See recovery, beautifully"),
-              body: String(localized: "A signature ring distils HRV, resting heart rate and sleep into one calm read on whether to push or rest.")),
-        .init(icon: "waveform.path.ecg",
-              tint: StrandPalette.accent,
-              title: String(localized: "Watch your heart, live"),
-              body: String(localized: "Connect a WHOOP, a heart-rate strap or a gym machine and watch each beat in real time: heart rate, variability and zones as they happen. Already have history elsewhere? Import it from WHOOP, Apple Health, Oura, Fitbit or Garmin.")),
-        .init(icon: "lock.shield",
-              tint: StrandPalette.statusPositive,
-              title: String(localized: "Your data, your choice"),
-              body: String(localized: "Everything lives on \(Platform.deviceNounPhrase) — sign in and our cloud takes care of it; stay signed out and it never leaves. Your thread is yours alone.")),
-    ]
-
-    var body: some View {
-        StepShell(title: String(localized: "What MOVA does"), subtitle: String(localized: "Three quiet promises.")) {
-            VStack(spacing: 14) {
-                ForEach(Array(slides.enumerated()), id: \.element.id) { index, slide in
-                    SlideRow(slide: slide, index: index)
-                }
-            }
-        }
-    }
-
-    private struct SlideRow: View {
-        let slide: Slide
-        let index: Int
-        @State private var shown = false
-        var body: some View {
-            StrandCard {
-                HStack(spacing: 16) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(slide.tint.opacity(0.14))
-                            .frame(width: 46, height: 46)
-                        Image(systemName: slide.icon)
-                            .font(.system(size: 20, weight: .semibold))
-                            .foregroundStyle(slide.tint)
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(slide.title)
-                            .font(StrandFont.headline)
-                            .foregroundStyle(StrandPalette.textPrimary)
-                        Text(slide.body)
-                            .font(StrandFont.subhead)
-                            .foregroundStyle(StrandPalette.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
-                }
-            }
-            .opacity(shown ? 1 : 0)
-            .offset(y: shown ? 0 : 14)
-            .onAppear {
-                withAnimation(StrandMotion.gentle.delay(Double(index) * 0.10)) { shown = true }
-            }
-        }
-    }
-}
-
-// MARK: - Step 2.5 · What to expect (independent / 5-MG framing)
-
-private struct ExpectationsStep: View {
-    @State private var shown = false
-    var body: some View {
-        StepShell(title: String(localized: "What to expect"),
-                  subtitle: String(localized: "A few honest words, so nothing's a surprise.")) {
-            VStack(spacing: 12) {
-                ForEach(Array(AppChangelog.expectations.enumerated()), id: \.element.id) { index, e in
-                    HStack(alignment: .top, spacing: 14) {
-                        Image(systemName: e.icon)
-                            .font(.system(size: 18, weight: .medium))
-                            .foregroundStyle(StrandPalette.accent)
-                            .frame(width: 26)
-                            .padding(.top, 2)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(e.title).font(StrandFont.headline)
-                                .foregroundStyle(StrandPalette.textPrimary)
-                            Text(e.body).font(StrandFont.subhead)
-                                .foregroundStyle(StrandPalette.textSecondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .padding(14)
-                    .frame(maxWidth: 520, alignment: .leading)
-                    .background(MovaPanelSurface(cornerRadius: 14))
-                    .opacity(shown ? 1 : 0)
-                    .offset(y: shown ? 0 : 8)
-                    .animation(StrandMotion.gentle.delay(Double(index) * 0.08), value: shown)
-                }
-
-                #if os(iOS)
-                // The iPhone-only reality: this is a sideloaded build, so set the re-sign + unlock
-                // expectation up front rather than letting it surprise people later (#222 / cert expiry).
-                expectationRow(
-                    icon: "iphone.gen3",
-                    title: String(localized: "Installed outside the App Store"),
-                    body: String(localized: "On iPhone this is a sideloaded build. Re-sign it about every 7 days on a free Apple ID (longer on a paid account). After your phone reboots, unlock it once so MOVA can read and sync its data.")
-                )
-                .opacity(shown ? 1 : 0)
-                .offset(y: shown ? 0 : 8)
-                .animation(StrandMotion.gentle.delay(Double(AppChangelog.expectations.count) * 0.08), value: shown)
-                #endif
-            }
-        }
-        .onAppear { shown = true }
-    }
-
-    /// One expectation callout, matching the data-driven rows above so the iOS-only addition is visually
-    /// identical to the rest of the list.
-    private func expectationRow(icon: String, title: String, body: String) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: icon)
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(StrandPalette.accent)
-                .frame(width: 26)
-                .padding(.top, 2)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(StrandFont.headline)
-                    .foregroundStyle(StrandPalette.textPrimary)
-                Text(body).font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(14)
-        .frame(maxWidth: 520, alignment: .leading)
-        .background(MovaPanelSurface(cornerRadius: 14))
-    }
-}
-
-// MARK: - Step 3 · Bluetooth priming
-
-private struct BluetoothStep: View {
-    @State private var pulse = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Low Power Mode / "Reduce motion in MOVA" pose these looping glows still too. Onboarding is
-    /// first-run only, but a `repeatForever` is a `repeatForever` wherever it lives.
-    @ObservedObject private var motion = MovaMotionState.shared
-    private var poseStill: Bool { motion.poseStill(reduceMotion) }
-    var body: some View {
-        StepShell(title: String(localized: "A quick word before we connect"),
-                  subtitle: String(localized: "\(Platform.deviceNoun) will ask for Bluetooth in a moment.")) {
-            VStack(spacing: 24) {
-                ZStack {
-                    Circle()
-                        .stroke(StrandPalette.accent.opacity(0.25), lineWidth: 2)
-                        .frame(width: 120, height: 120)
-                        .scaleEffect(pulse ? 1.25 : 0.9)
-                        .opacity(pulse ? 0 : 0.8)
-                    Circle()
-                        .fill(StrandPalette.accentMuted.opacity(0.5))
-                        .frame(width: 86, height: 86)
-                    Image(systemName: "wave.3.right")
-                        .font(.system(size: 34, weight: .semibold))
-                        .foregroundStyle(StrandPalette.accent)
-                }
-                .frame(height: 130)
-
-                InfoCard(
-                    icon: "lock.fill",
-                    tint: StrandPalette.statusPositive,
-                    title: String(localized: "No server in the middle"),
-                    message: String(localized: "MOVA talks to your strap directly over Bluetooth Low Energy. There's no server in the middle. Every reading lands on \(Platform.deviceNounPhrase) — and only reaches our cloud if you sign in to sync.")
-                )
-
-                Text("When the system prompt appears, choose Allow so MOVA can find your strap.")
-                    .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 460)
-            }
-        }
-        .onAppear { if !poseStill { withAnimation(StrandMotion.breathe) { pulse = true } } }
-    }
-}
-
-// MARK: - Step 4 · Wear & wake
-
-private struct WearStep: View {
+/// What used to be two pages — the Bluetooth explainer and the wear/wake checklist — is
+/// one "get your band ready" stop: strap on, charged, in pairing mode; the system
+/// Bluetooth prompt fires when the first scan starts (iOS requests lazily, so there is
+/// no early permission call here). Only hardware sources see it.
+private struct BandPrepStep: View {
     var body: some View {
         StepShell(title: String(localized: "Put your strap on"),
-                  subtitle: String(localized: "And make sure it's charged.")) {
+                  subtitle: String(localized: "\(Platform.deviceNoun) will ask for Bluetooth in a moment.")) {
             VStack(spacing: 22) {
                 ZStack {
                     Circle()
@@ -538,33 +369,288 @@ private struct WearStep: View {
                     Checkline(text: String(localized: "Keep it within about a metre of \(Platform.deviceNounPhrase)."))
                 }
                 .frame(maxWidth: 440)
+
+                InfoCard(
+                    icon: "lock.fill",
+                    tint: StrandPalette.statusPositive,
+                    title: String(localized: "No server in the middle"),
+                    message: String(localized: "MOVA talks to your strap directly over Bluetooth Low Energy. There's no server in the middle. Every reading lands on \(Platform.deviceNounPhrase) — and only reaches our cloud if you sign in to sync.")
+                )
+
+                Text("When the system prompt appears, choose Allow so MOVA can find your strap.")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 460)
             }
         }
     }
 }
 
-// MARK: - Step 5 · Connect (pick a source → WHOOP scan / device wizard / none)
+// MARK: - Source kind (picked on Choose Source, shared by the band-path skip + Scan panes)
 
-private struct ScanStep: View {
-    let advance: () -> Void
-    @EnvironmentObject private var model: AppModel
-    @EnvironmentObject private var live: LiveState
+/// How the user collects, picked on the Choose Source step BEFORE any Bluetooth or
+/// wear priming — the picker used to sit inside the Scan step with WHOOP
+/// preselected, which told every non-WHOOP owner "this isn't for me". `.appleHealth`
+/// is offered on iOS only (HealthKitBridge doesn't exist on macOS); the
+/// choose-source step filters it out there.
+private enum SourceKind: String, CaseIterable {
+    case whoop, otherDevice, appleHealth, noWearable
+    var label: String {
+        switch self {
+        case .whoop:       return String(localized: "WHOOP band")
+        case .otherDevice: return String(localized: "Another device")
+        case .appleHealth: return String(localized: "Apple Health")
+        case .noWearable:  return String(localized: "No wearable")
+        }
+    }
 
-    /// How the user collects. WHOOP stays the lead (MOVA's primary band) but
-    /// onboarding serves every source: a second wearable through the device
-    /// wizard, or no hardware at all — apps and exports come a few steps later.
-    private enum SourceKind: String, CaseIterable {
-        case whoop, otherDevice, noWearable
-        var label: String {
-            switch self {
-            case .whoop:       return String(localized: "WHOOP band")
-            case .otherDevice: return String(localized: "Another device")
-            case .noWearable:  return String(localized: "No wearable")
+    /// The glyph on the option row — a band silhouette for WHOOP, a live-trace
+    /// for generic straps/machines, a heart for the health store, the phone for
+    /// no hardware.
+    var icon: String {
+        switch self {
+        case .whoop:       return "applewatch.side.right"
+        case .otherDevice: return "waveform.path.ecg"
+        case .appleHealth: return "heart.fill"
+        case .noWearable:  return "iphone.gen3"
+        }
+    }
+}
+
+/// One tappable source option on the Choose Source step — the row replaces the
+/// segmented-pill row so the four labels get full-width, app-standard
+/// `StrandFont.headline` type (Dynamic Type–scaled, no minimumScaleFactor squish).
+/// Selected = accent hairline + filled check; unselected = plain card + open circle.
+private struct SourceOptionRow: View {
+    let kind: SourceKind
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: kind.icon)
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(selected ? StrandPalette.accent : StrandPalette.textSecondary)
+                    .frame(width: 30)
+                Text(kind.label)
+                    .font(StrandFont.headline)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                Spacer(minLength: 8)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(selected ? StrandPalette.accent : StrandPalette.hairlineStrong)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(selected ? StrandPalette.accentMuted.opacity(0.30) : StrandPalette.surfaceRaised)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(selected ? StrandPalette.accent : StrandPalette.hairline, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+// MARK: - Step 4.5 · Choose your data source
+
+/// Where the collection story starts: source selection comes before any Bluetooth
+/// or wear prompt. WHOOP band is the default pick — Continue is live immediately —
+/// while every source row carries equal visual weight (the old segmented control
+/// shrank four labels into one cramped, minimum-scaled row). Picking a health store
+/// or "no wearable" skips the whole band path (see `OnboardingWizard.skipsBandPath`).
+private struct ChooseSourceStep: View {
+    @Binding var selection: SourceKind
+
+    private var kinds: [SourceKind] {
+        #if os(iOS)
+        return SourceKind.allCases
+        #else
+        // No HealthKit on macOS — the Apple Health lane is iOS-only; export files
+        // still land on the import step for either platform.
+        return [.whoop, .otherDevice, .noWearable]
+        #endif
+    }
+
+    var body: some View {
+        StepShell(title: String(localized: "Where should MOVA get your data?"),
+                  subtitle: String(localized: "Pick a source to start — you can add more later.")) {
+            VStack(spacing: 20) {
+                VStack(spacing: 10) {
+                    ForEach(kinds, id: \.self) { kind in
+                        SourceOptionRow(kind: kind, selected: selection == kind) {
+                            StrandHaptic.selection.play()
+                            withAnimation(StrandMotion.interactive) { selection = kind }
+                        }
+                    }
+                }
+                .frame(maxWidth: 480)
+
+                switch selection {
+                case .whoop:       whoopCard
+                case .otherDevice: otherDeviceCard
+                case .appleHealth: appleHealthCard
+                case .noWearable:  noWearableCard
+                }
             }
         }
     }
 
-    @State private var kind: SourceKind = .whoop
+    private var whoopCard: some View {
+        StrandCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Pair your WHOOP")
+                    .font(StrandFont.headline)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                Text("Bluetooth and wear tips come next — nothing connects until you say so.")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: 480)
+        .transition(.opacity.combined(with: .move(edge: .bottom)))
+    }
+
+    /// Non-WHOOP hardware: straps, machines, watches and rings that pair over
+    /// Bluetooth through the shared AddDeviceWizard on the next step.
+    private var otherDeviceCard: some View {
+        StrandCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("More than WHOOP.")
+                    .font(StrandFont.headline)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                Text("Heart-rate straps (Polar, Wahoo, Coospo, Garmin HRM) and Bluetooth gym machines pair directly.")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Watches that don't broadcast directly — like a Galaxy Watch — reach MOVA through Apple Health or your account sync. Set those up later under Data Sources.")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: 480)
+        .transition(.opacity.combined(with: .move(edge: .bottom)))
+    }
+
+    /// No hardware: apps and exports still build the whole picture — the import
+    /// step comes a few screens later, so this is just honest reassurance.
+    private var noWearableCard: some View {
+        StrandCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("No wearable needed.")
+                    .font(StrandFont.headline)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                Text("MOVA builds your picture from connected apps and imports too — WHOOP, Oura, Fitbit, Garmin, Apple Health exports and more. You'll import history a few steps from now. Tap Continue when you're ready.")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: 480)
+        .transition(.opacity.combined(with: .move(edge: .bottom)))
+    }
+
+    @ViewBuilder
+    private var appleHealthCard: some View {
+        #if os(iOS)
+        AppleHealthSourceCard()
+        #else
+        EmptyView()
+        #endif
+    }
+}
+
+#if os(iOS)
+/// Consent + first read for Apple Health, run from the Choose Source card — the
+/// iOS mirror of Android's `HealthConnectSourceCard`. `requestAuthorization`
+/// classifies the three failure shapes honestly (sideloaded build without the
+/// entitlement, no HealthKit hardware, a thrown/denied request); HealthKit never
+/// reveals whether *read* was granted, so an empty result is never labeled
+/// "permission denied".
+private struct AppleHealthSourceCard: View {
+    @EnvironmentObject private var health: HealthKitBridge
+    @State private var connecting = false
+
+    var body: some View {
+        StrandCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Use data already on this device")
+                    .font(StrandFont.headline)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                Text("Activity, sleep and more from apps that write to Apple Health. MOVA reads it on this device and can write strap data back.")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                switch health.auth {
+                case .authorized:
+                    StatePill(health.syncing ? "Reading recent activity…" : "Connected",
+                        tone: .positive, pulsing: health.syncing)
+                case .entitlementMissing:
+                    Text("This install can't connect to Apple Health directly — you can still import a Health export on the next step.")
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                case .unavailable:
+                    Text("Apple Health isn't available on this device.")
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                case .unknown, .denied:
+                    Button(action: connect) {
+                        Label(connecting
+                            ? String(localized: "Connecting…")
+                            : String(localized: "Enable Apple Health"),
+                            systemImage: "heart")
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .disabled(connecting)
+                    if health.auth == .denied {
+                        Text("Not connected — you can add Apple Health later under Data Sources.")
+                            .font(StrandFont.footnote)
+                            .foregroundStyle(StrandPalette.textTertiary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: 480)
+        .transition(.opacity.combined(with: .move(edge: .bottom)))
+    }
+
+    private func connect() {
+        connecting = true
+        Task {
+            await health.requestAuthorization()
+            // First read now so onboarding lands on real data, not an empty Today —
+            // mirrors Android's post-grant `runImport`. `sync` already guards on
+            // `.authorized`, so a dismissed sheet is a no-op rather than an error.
+            _ = await health.sync(days: 30)
+            connecting = false
+        }
+    }
+}
+#endif
+
+// MARK: - Step 5 · Connect (source already picked → WHOOP scan / device wizard)
+
+private struct ScanStep: View {
+    let advance: () -> Void
+    /// The source picked earlier on Choose Source (a saved wizard-level value):
+    /// this step is pair-only — health-store and no-wearable users never reach it.
+    let kind: SourceKind
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var live: LiveState
+
     @State private var scanning = false
     @State private var showHelp = false
     @State private var showDeviceWizard = false
@@ -577,7 +663,7 @@ private struct ScanStep: View {
         StepShell(title: String(localized: "Connect your device"),
                   subtitle: live.bonded
                     ? String(localized: "Bonded. You're set.")
-                    : String(localized: "MOVA collects from WHOOP, straps, watches and rings — or just the apps you already use. Pick how you'll collect.")) {
+                    : String(localized: "Keep your device close — MOVA finds it over Bluetooth.")) {
             VStack(spacing: 24) {
                 RadarSweep(active: scanning && !live.bonded, bonded: live.bonded)
                     .frame(width: 220, height: 220)
@@ -585,13 +671,9 @@ private struct ScanStep: View {
                 statusLine
 
                 if !live.bonded {
-                    SegmentedPillControl(SourceKind.allCases, selection: $kind, label: { $0.label })
-                        .frame(maxWidth: 420)
-
                     switch kind {
-                    case .whoop:       whoopPane
-                    case .otherDevice: otherDevicePane
-                    case .noWearable:  noWearablePane
+                    case .whoop: whoopPane
+                    default:     otherDevicePane
                     }
                 }
             }
@@ -670,25 +752,6 @@ private struct ScanStep: View {
                 }
                 .buttonStyle(SecondaryButtonStyle())
                 .padding(.top, 2)
-            }
-        }
-        .frame(maxWidth: 480)
-        .transition(.opacity.combined(with: .move(edge: .bottom)))
-    }
-
-    /// No hardware: apps and exports still build the whole picture — the import
-    /// step comes a few screens later, so this is just honest reassurance.
-    private var noWearablePane: some View {
-        StrandCard {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("No wearable needed.")
-                    .font(StrandFont.headline)
-                    .foregroundStyle(StrandPalette.textPrimary)
-
-                Text("MOVA builds your picture from connected apps and imports too — WHOOP, Oura, Fitbit, Garmin, Apple Health exports and more. You'll pick your sources in a few steps. Tap Continue when you're ready.")
-                    .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: 480)
@@ -978,6 +1041,14 @@ private struct ImportStep: View {
                 }
                 .frame(maxWidth: 480)
 
+                #if os(iOS)
+                // Second chance for band users who skipped the health source on
+                // Choose Source: the live connection sits beside the one-time file
+                // imports (Android's Import page carries the Health Connect picker).
+                // Already-authorized users just see the "Connected" state.
+                AppleHealthSourceCard()
+                #endif
+
                 if model.hasActiveImport {
                     ProgressView()
                         .controlSize(.small)
@@ -1126,49 +1197,6 @@ private struct NotificationsStep: View {
     }
 }
 
-// MARK: - Step 10 · Done
-
-private struct DoneStep: View {
-    @State private var appear = false
-    var body: some View {
-        StepShell {
-            VStack(spacing: 22) {
-                Spacer()
-                ZStack {
-                    Circle()
-                        .fill(StrandPalette.recovery100)
-                        .frame(width: 120, height: 120)
-                        .blur(radius: 64)
-                        .opacity(appear ? 0.5 : 0)
-                        .blendMode(.plusLighter)
-                    Image(systemName: "point.topleft.down.curvedto.point.bottomright.up")
-                        .font(.system(size: 52, weight: .light))
-                        .foregroundStyle(
-                            LinearGradient(gradient: StrandPalette.recoveryGradient,
-                                           startPoint: .topLeading, endPoint: .bottomTrailing)
-                        )
-                        .scaleEffect(appear ? 1 : 0.8)
-                        .opacity(appear ? 1 : 0)
-                }
-                .frame(height: 130)
-
-                VStack(spacing: 10) {
-                    Text("Your thread starts here.")
-                        .font(StrandFont.title1)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                    Text("Every beat, every night, every day, woven into one quiet picture of you. Welcome to MOVA.")
-                        .font(StrandFont.body)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: 420)
-                }
-                .opacity(appear ? 1 : 0)
-                Spacer()
-            }
-        }
-        .onAppear { withAnimation(StrandMotion.hero) { appear = true } }
-    }
-}
 
 // MARK: - Account step
 
@@ -1453,36 +1481,6 @@ private extension View {
 }
 
 // MARK: - Step shell (shared layout for each page)
-
-/// Lets a brand-new user pick the app's look up front (and learn it's changeable) — the same
-/// System / Light / Dark setting that lives in Settings → Appearance. Selecting re-themes the whole
-/// app live (the shared `@AppStorage(AppearanceMode.storageKey)` drives `preferredColorScheme`), so
-/// the wizard itself IS the preview.
-private struct AppearanceStep: View {
-    @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.system.rawValue
-    private var binding: Binding<AppearanceMode> {
-        Binding(get: { AppearanceMode(rawValue: appearanceRaw) ?? .system },
-                set: { appearanceRaw = $0.rawValue })
-    }
-    var body: some View {
-        StepShell(title: String(localized: "Make it yours"),
-                  subtitle: String(localized: "Choose how MOVA looks. The whole app updates as you tap. You can change this any time in Settings → Appearance.")) {
-            VStack(spacing: 28) {
-                Image(systemName: "circle.lefthalf.filled")
-                    .font(.system(size: 56, weight: .light))
-                    .foregroundStyle(StrandPalette.accent)
-                    .frame(height: 96)
-                SegmentedPillControl(AppearanceMode.allCases, selection: binding) { $0.label }
-                    .frame(maxWidth: 320)
-                Text("System follows your \(Platform.deviceNoun)'s light or dark setting.")
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: 460)
-        }
-    }
-}
 
 private struct StepShell<Content: View>: View {
     var title: String? = nil

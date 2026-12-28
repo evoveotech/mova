@@ -2439,7 +2439,7 @@ fun SettingsScreen(
                 SegmentedPillControl(
                     items = listOf(false, true),
                     selection = appIconNavy,
-                    label = { if (it) "Blue Titanium" else "Titanium" },
+                    label = { uiString(if (it) R.string.settings_theme_dark else R.string.settings_chart_default) },
                     onSelect = { navy ->
                         appIconNavy = navy
                         setAppIcon(context, navy)

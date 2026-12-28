@@ -84,11 +84,8 @@
     <string name="terms_point_warranty_body">O MOVA é gratuito e fornecido “tal como está”, sem garantia. A responsabilidade é limitada até ao máximo permitido pela lei aplicável, e nada aqui remove proteções que a tua lei local não permita remover.</string>
     <string name="terms_footer">Os termos completos estão em MOVA, incluído com o MOVA. Isto não é aconselhamento jurídico.</string>
     <string name="terms_attest_head">Confirma cada um deles:</string>
-    <string name="terms_attest_not_affiliated">Não sou empregado, prestador de serviços nem afiliado da WHOOP ou de qualquer outro fabricante de dispositivos com o qual o MOVA funcione, e não utilizo o MOVA em seu nome.</string>
-    <string name="terms_attest_own_device">Sou proprietário de cada dispositivo que irei usar com o MOVA e utilizá-lo-ei apenas para aceder aos meus próprios dados. Fazê-lo é uma decisão minha e um risco meu, incluindo qualquer efeito na minha conta do fabricante, subscrição, dispositivo ou garantia, e pode violar os termos de serviço desse fabricante.</string>
-    <string name="terms_attest_asis">Compreendo que o MOVA não é oficial, é fornecido gratuitamente e "tal como está", sem garantia, e não é um dispositivo médico ou aconselhamento médico.</string>
-    <string name="terms_attest_liability">Na medida máxima permitida pela lei, não responsabilizarei o projeto MOVA nem os seus colaboradores por qualquer perda ou dano decorrente da minha utilização.</string>
-    <string name="terms_checkbox">Li e aceito estes termos e estou a utilizar o MOVA com o meu próprio dispositivo e os meus próprios dados, por minha conta e risco.</string>
+    <string name="terms_attest_devices">Não sou empregado, prestador de serviços nem afiliado da WHOOP ou de qualquer outro fabricante de dispositivos com o qual o MOVA funcione, e não utilizo o MOVA em seu nome. Sou proprietário de cada dispositivo que irei usar com o MOVA e utilizá-lo-ei apenas para aceder aos meus próprios dados. Fazê-lo é uma decisão minha e um risco meu, incluindo qualquer efeito na minha conta do fabricante, subscrição, dispositivo ou garantia, e pode violar os termos de serviço desse fabricante.</string>
+    <string name="terms_attest_liability">Compreendo que o MOVA não é oficial, é fornecido gratuitamente e "tal como está", sem garantia, e não é um dispositivo médico ou aconselhamento médico. Na medida máxima permitida pela lei, não responsabilizarei o projeto MOVA nem os seus colaboradores por qualquer perda ou dano decorrente da minha utilização.</string>    <string name="terms_checkbox">Li e aceito estes termos e estou a utilizar o MOVA com o meu próprio dispositivo e os meus próprios dados, por minha conta e risco.</string>
     <string name="terms_accept">Aceitar e continuar</string>
     <string name="trends_subtitle">Como as tuas pontuações e medições do corpo mudaram ao longo de dias, semanas e meses.</string>
     <string name="trends_trailing">Últimos</string>
@@ -735,7 +732,7 @@
     <string name="l10n_onboarding_screen_a_quiet_ongoing_status_97bf2a44">Um estado tranquilo e contínuo</string>
     <string name="l10n_onboarding_screen_about_you_5c4698b6">Sobre ti</string>
     <string name="l10n_onboarding_screen_age_ff9f1ff3">Idade</string>
-    <string name="l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c">os teus dados, a nossa nuvem — ou totalmente offline</string>
+    <string name="l10n_onboarding_screen_your_data_our_cloud_or_fully_96f23e9c">Os teus dados, a nossa nuvem — ou totalmente offline</string>
     <string name="l10n_onboarding_screen_back_b52b36b7">Voltar</string>
     <string name="l10n_onboarding_screen_bring_your_history_5b8775c9">Traz o teu histórico</string>
     <string name="l10n_onboarding_screen_dark_ae1ef014">Escuro</string>
@@ -3063,4 +3060,24 @@
     <string name="settings_today_weather">Hoje: meteorologia e local</string>
     <string name="settings_today_weather_desc">Alterna a meteorologia local e a tua cidade no cabeçalho de «Hoje», alguns segundos cada. MOVA pede a localização da primeira vez; as tuas coordenadas aproximadas são enviadas apenas para a Open-Meteo para obter a previsão — mais nada as utiliza.</string>
     <string name="l10n_app_changelog_every_effort_counted_auto_detected_workouts_b51351d0">Cada esforço conta — treinos detetados automaticamente, pontuações mais completas</string>
+    <string name="onboarding_choose_source_title">Onde deve o MOVA obter os teus dados?</string>
+    <string name="onboarding_choose_source_subtitle">Escolhe uma fonte para começar — podes adicionar mais depois.</string>
+    <string name="onboarding_source_health_connect">Health Connect</string>
+    <string name="onboarding_choose_whoop_title">Emparelhar o teu WHOOP</string>
+    <string name="onboarding_choose_whoop_body">O Bluetooth e as dicas de utilização vêm a seguir — nada se liga sem a tua autorização.</string>
+    <string name="onboarding_choose_health_title">Usar os dados que já estão neste telemóvel</string>
+    <string name="onboarding_choose_health_body">Atividade, sono e mais de apps que gravam no Health Connect — o MOVA lê apenas neste dispositivo.</string>
+    <string name="onboarding_health_connect_connect">Ligar ao Health Connect</string>
+    <string name="l10n_onboarding_screen_an_account_lets_mova_follow_you_cddf5005">Uma conta permite que o MOVA te acompanhe entre dispositivos — ou podes manter tudo aqui.</string>
+    <string name="l10n_onboarding_screen_sign_in_your_data_follows_you_07d63315">Iniciar sessão — os teus dados acompanham-te</string>
+    <string name="l10n_onboarding_screen_sign_in_on_any_device_and_02b77ad2">Inicia sessão em qualquer dispositivo e os teus dados MOVA sincronizam-se lá — bandas, anéis e coletores alimentam a mesma conta. As reinstalações restauram automaticamente.</string>
+    <string name="l10n_onboarding_screen_no_account_everything_stays_here_1fdb8331">Sem conta — tudo fica aqui</string>
+    <string name="l10n_onboarding_screen_skip_sign_in_and_all_data_c611f620">Salta o início de sessão e todos os dados ficam apenas neste dispositivo. Ainda os podes exportar a qualquer momento (Cópia e Sincronização → .movabak) — simplesmente não aparecem automaticamente nos teus outros dispositivos.</string>
+    <string name="l10n_onboarding_screen_signed_in_1b6c524f">Sessão iniciada</string>
+    <string name="l10n_onboarding_screen_hosted_sync_is_on_your_data_3d2b5a63">A sincronização alojada está ativa — os teus dados vão acompanhar-te para outros dispositivos.</string>
+    <string name="l10n_onboarding_screen_continue_without_an_account_keep_all_6cc8d3f2">Continuar sem conta — todos os dados ficam neste dispositivo</string>
+    <string name="sync_oauth_card_title">Continuar com um fornecedor</string>
+    <string name="sync_oauth_card_blurb">A forma mais rápida de entrar — o Google inicia a sessão e cria a conta na primeira visita.</string>
+    <string name="sync_oauth_attest">Tenho 18 anos ou mais e aceito os Termos de Utilização (v%1$s) e a Política de Privacidade (v%2$s) — os meus dados de saúde podem ser armazenados no servidor de sincronização.</string>
+    <string name="sync_continue_with_google">Continuar com o Google</string>
 </resources>

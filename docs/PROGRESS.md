@@ -19,9 +19,58 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
 | [021 Today visual parity](../specs/021-today-visual-parity.md) | `devin/021-today-visual-parity` | IMPLEMENTING | `Tools/check.sh --quick` green; `assembleFullDebug` + `testFullDebugUnitTest` green; `xcodebuild` MOVAiOS + Strand builds green; targeted StrandTests pass; widget rings shrink-to-column | Not exercised on device (UI states verified at source level only) | Pending | Device walkthrough of AC-01..AC-08 both designs; commit + PR |
 | [022 Profile continuity](../specs/022-profile-continuity.md) | `devin/022-profile-continuity` | IMPLEMENTING | `Tools/check.sh` all gates green: server 104 tests incl. PUT row-lock concurrency (RED-proven), Android `testFullDebugUnitTest` green incl. `ProfileSyncSessionTest` + `ProfileStoreAgeMigrationTest`, app-build incl. StrandTests 2304 (`ProfileStoreDobMigrationTests` 6/6), WhoopStore `BackupSettingsTests` 14/14 | Upgrade/reinstall DOB preservation not exercised on device; FR-02 pending-ack UX + FR-03 account scoping not yet implemented | Pending | Commit civil-DOB slice; remaining phases (pending marker UI, sign-out scoping, release gate) per spec |
 | [023 Quiet workout detection and 24-hour review](../specs/023-auto-detect-confirm-relabel.md) | `devin/023-auto-detect-relabel` | IMPLEMENTING | `Tools/check.sh` all gates green: parity ratchet 0 errors (incl. `out_of_scope_twin` disposition for `mergeStepByTs`), tools-python 328 tests, i18n diff gate, Android `compileFullDebugKotlin` + `testFullDebugUnitTest`, macOS `xcodebuild` + StrandTests (`DetectedWorkoutReconciliationTests` 6/6), StrandDesign `swift test` 147 | Not exercised on device; Auto classifier accuracy unvalidated on hardware (per-sport gate per spec) | Pending | Commit; device walkthrough of review shelf/Auto consent; per-sport validation before enabling classifier profiles |
+| [025 Source-first onboarding and More/Settings fixes](../specs/025-source-first-onboarding.md) | `devin/025-source-first-onboarding` | IMPLEMENTING | `compileFullDebugKotlin` + `testFullDebugUnitTest` green (incl. `SyncOAuthTest` 9/9); `xcodebuild` MOVAiOS + Strand (macOS) builds green; `Tools/i18n_audit.py --ci origin/main` green + echo baseline ratcheted down | Not exercised on device/emulator — AC-01..AC-04 navigation + consent flows verified at source level only; Google OAuth not exercised end-to-end (needs a baked client ID + device) | Pending | Commit; device walkthrough of the four source paths (health-only / band / both / neither), partial HC grants, entitlement-missing iOS build, real Google sign-in round-trip |
 | [026 Health Connect parity](../specs/026-health-connect-parity.md) | `devin/026-health-connect-parity` | IMPLEMENTING | `Tools/check.sh` all gates green (source-hygiene, i18n-coverage, tools-python, android `compileFullDebugKotlin` + `testFullDebugUnitTest` incl. `HealthConnectDeltaSyncTest` 4 + `HealthConnectPermissionCategoryTest` 13, parity-governance with 11 new reviewed dispositions, compliance-guard) | Not exercised on device/emulator — changes-token probe, history + background permission prompts, and worker scheduling verified at source level only | Pending | Commit; device walkthrough: history grant unlocks pre-grant history, delta narrowing on second sync, worker fires + stamps last-sync; Play health-apps declaration for the two new permissions at store submission |
 
 ## Log
+
+- 2026-12-28 — Spec 025 follow-ups: the app icon is now the "M-pulse heart", drawn from
+  geometry by `Tools/make_icon.py` into every iOS, watchOS, macOS and Android slot plus the
+  in-app `BrandMark`; iOS gains dark and tinted variants, and the icon picker's second choice
+  is a real dark icon. The Terms gate's four attestations are merged into two with the
+  English wording unchanged. Icon verified on the iPhone 17 / iOS 26.5 simulator home screen;
+  not checked on Android or Watch hardware. The merged Terms still need legal review.
+
+- 2026-12-28 — Spec 025 FR-03b closed on both platforms: the account step
+  (data-residency choice, optional, ahead of the band path) now exists on Android
+  as `AccountStep` in `OnboardingScreen.kt` — explainer two-storage-stories card,
+  signed-in card, pared email auth card, OAuth card, "continue without an
+  account" note — making both wizards the same 9 steps (the earlier 8-vs-9 gap is
+  gone). Android also gains Google OAuth: `GoogleSignInCoordinator` (PKCE +
+  Custom Tab + `OAuthRedirectActivity`, twin of the iOS coordinator), a shared
+  `SyncOAuthSection` card now used by both the onboarding step and
+  `SyncAccountScreen`, and `SyncHttpClient.oauth`/`signInWithOAuth` posting
+  `/api/v1/auth/oauth`; the server verifies the ID token against its single
+  `mova.oauth.google-client-id` audience, so `MOVA_GOOGLE_CLIENT_ID` (build
+  config) must match — with none baked the button hides. `SyncAuthManager` also
+  gained the iOS-style baked `MOVA_DEFAULT_SYNC_URL` (baked wins over stored;
+  server card goes read-only). Shared `SyncField`/`AttestRow` extracted to
+  `SyncFormFields.kt`. 12 new keys × 10 locales; `SyncOAuthTest` (9 tests)
+  covers the auth-URL contract, PKCE S256, JWT decode, and the oauth payload.
+
+- 2026-12-28 — Spec 025 implemented on `devin/025-source-first-onboarding`: the onboarding
+  source decision now precedes Bluetooth/wear priming on both platforms (new
+  ChooseSource page/step, no brand preselected; Health Connect and "no wearable" skip
+  the whole band path in both directions). iOS gains a live Apple Health source
+  (`requestAuthorization` + first `sync` via the existing `HealthKitBridge`,
+  `#if os(iOS)` — macOS keeps the three non-health options); Android reuses
+  `HealthConnectImporter`'s grant-recovery + ask-once machinery for consent and first
+  read. iOS Neo More pins the account card and a Connections row, adds a labeled
+  Settings tile, and demotes/renames the character card to "Your companion" /
+  "Change companion"; Android More pins DataSources/HostedSync/Settings above the
+  collapsible groups; the signed-in account row no longer claims "syncing".
+  Band-path iOS users get the live Apple Health offer again on the Import step
+  (FR-08). 17 new catalog strings translated into all 11 shipped locales;
+  "Health Connect" added to the i18n echo brand list.
+
+- 2026-12-28 — Spec 025 wizard trimmed 14 → 8 steps on both platforms (FR-03a):
+  Welcome → Choose source → Band prep → Pair → Bonded → Profile → Import →
+  Notifications. Bluetooth priming and wear/wake merged into one BandPrep page;
+  What-it-does, Expectations, Appearance, the iOS Account step and the Done page
+  removed (the iOS sideload/re-sign note survives as a Welcome footnote; the last
+  step's CTA is "Enter MOVA"). Cutting the iOS account step also resolves the
+  Android parity gap by removal — both wizards are now the same 8 steps. Rebuilt
+  and reinstalled on iPhone 17 / iOS 26.5 simulator for manual walkthrough.
 
 - 2026-12-28 — Spec 026 implemented on `devin/026-health-connect-parity`: three iOS-parity
   gaps closed on the Android Health Connect lane. (1) `READ_HEALTH_DATA_HISTORY` is

@@ -174,7 +174,7 @@ struct SettingsAccountBlock: View {
             SettingsRows {
                 SettingsGoRow(title: title,
                               note: store.isSignedIn
-                                  ? settingsText("Signed in — syncing across your devices")
+                                  ? settingsText("Signed in — manage sync and restore")
                                   : settingsText("Optional: sign in to sync your data across devices"),
                               symbol: store.isSignedIn
                                   ? "person.crop.circle.badge.checkmark"

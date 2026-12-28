@@ -35,6 +35,27 @@ android {
         vectorDrawables {
             useSupportLibrary = true
         }
+
+        // Hosted-sync endpoint + Google OAuth client — the Android twins of iOS's
+        // `MOVA_DEFAULT_SYNC_URL` (→ MovaDefaultSyncServerURL) and `MovaGoogleClientID`
+        // Info.plist keys. Operator-managed: set via env var or `-P` gradle property;
+        // a build without them keeps sync/Sign-in-with-Google "not configured" (forks,
+        // local dev) rather than pointing anywhere hard-coded.
+        val defaultSyncUrl = (project.findProperty("MOVA_DEFAULT_SYNC_URL") as String?)
+            ?: System.getenv("MOVA_DEFAULT_SYNC_URL") ?: ""
+        val googleClientId = (project.findProperty("MOVA_GOOGLE_CLIENT_ID") as String?)
+            ?: System.getenv("MOVA_GOOGLE_CLIENT_ID") ?: ""
+        buildConfigField("String", "MOVA_DEFAULT_SYNC_URL", "\"$defaultSyncUrl\"")
+        buildConfigField("String", "MOVA_GOOGLE_CLIENT_ID", "\"$googleClientId\"")
+        // The Custom-Tab OAuth redirect's custom scheme — Google's reversed
+        // client-id convention, the same `com.googleusercontent.apps.<id>` the iOS
+        // ASWebAuthenticationSession flow intercepts. Only a real suffix produces a
+        // scheme; an unset client id registers a placeholder nothing resolves to.
+        manifestPlaceholders["googleOAuthScheme"] =
+            googleClientId.removeSuffix(".apps.googleusercontent.com")
+                .takeIf { it.isNotEmpty() && googleClientId.endsWith(".apps.googleusercontent.com") }
+                ?.let { "com.googleusercontent.apps.$it" }
+                ?: "com.mova.oauth.unconfigured"
     }
 
     signingConfigs {
@@ -357,6 +378,9 @@ dependencies {
     // --- AI Coach (opt-in, bring-your-own-key). HTTP client + Keystore-backed key storage. ---
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
+
+    // --- Hosted-sync OAuth: Custom Tab for the Google OIDC consent flow ---
+    implementation("androidx.browser:browser:1.8.0")
 
     // --- Health Connect (optional native Android import of steps/HR/HRV/sleep/etc.) ---
     // Pinned to alpha07; moving to alpha11+ is a separate upgrade.

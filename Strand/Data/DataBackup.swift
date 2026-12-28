@@ -138,7 +138,7 @@ enum DataBackup {
     private struct ExportIntegrityFailure: LocalizedError {
         let complaint: String
         var errorDescription: String? {
-            String(localized: "the MOVA database failed its integrity check (SQLite reports: \(DatabaseIntegrity.readableComplaint(complaint))). A backup of it would not restore. Export the WHOOP-format CSV (Settings → Export data) to save what's still readable.")
+            String(localized: "The MOVA database failed its integrity check (SQLite reports: \(DatabaseIntegrity.readableComplaint(complaint))). A backup of it would not restore. Export the WHOOP-format CSV (Settings → Export data) to save what's still readable.")
         }
     }
 
@@ -148,7 +148,7 @@ enum DataBackup {
     /// behaviour let a truncated file sit as a "successful" snapshot and only surface at restore (#1014).
     private struct BackupWriteIncomplete: LocalizedError {
         var errorDescription: String? {
-            String(localized: "the backup file was written incompletely (its database entry is missing or truncated). Free up space or check the backup folder, then try again.")
+            String(localized: "The backup file was written incompletely (its database entry is missing or truncated). Free up space or check the backup folder, then try again.")
         }
     }
 
@@ -156,7 +156,7 @@ enum DataBackup {
     /// finding it damaged and must not be reported as though it were. The file is left where it is.
     private struct BackupWriteUnverified: LocalizedError {
         var errorDescription: String? {
-            String(localized: "the backup file was written, but couldn't be read back to check it, so it has been left in place rather than deleted. Open it before you rely on it, or export again somewhere else.")
+            String(localized: "The backup file was written, but couldn't be read back to check it, so it has been left in place rather than deleted. Open it before you rely on it, or export again somewhere else.")
         }
     }
 

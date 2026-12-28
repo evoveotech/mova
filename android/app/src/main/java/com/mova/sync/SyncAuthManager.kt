@@ -3,6 +3,7 @@ package com.mova.sync
 import android.content.Context
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import com.mova.BuildConfig
 
 /**
  * Stores the opt-in hosted sync credentials (server URL, access token, refresh
@@ -22,8 +23,12 @@ class SyncAuthManager(context: Context) {
         EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
     )
 
+    // Resolution order mirrors iOS `SyncAuthManager.serverURL`: the build-baked
+    // `MOVA_DEFAULT_SYNC_URL` (operator-managed) wins — the stored value is the
+    // fallback for builds shipped without a baked URL (self-hosters).
     var serverUrl: String?
-        get() = prefs.getString(KEY_SERVER_URL, null)
+        get() = BuildConfig.MOVA_DEFAULT_SYNC_URL.takeIf { it.isNotBlank() }
+            ?: prefs.getString(KEY_SERVER_URL, null)
         set(value) = prefs.edit().putString(KEY_SERVER_URL, value).apply()
 
     var accessToken: String?

@@ -52,7 +52,7 @@ private struct AccountEntryRow: View {
                     .font(StrandFont.body)
                     .foregroundStyle(StrandPalette.textPrimary)
                 Text(store.isSignedIn
-                     ? "Signed in — syncing across your devices"
+                     ? "Signed in — manage sync and restore"
                      : "Sign in to sync your data across devices")
                     .font(StrandFont.caption)
                     .foregroundStyle(StrandPalette.textTertiary)

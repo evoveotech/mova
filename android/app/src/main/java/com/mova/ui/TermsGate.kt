@@ -57,16 +57,15 @@ object Terms {
     )
 
     /**
-     * The affirmative attestations the user must EACH tick before Accept enables (clickwrap). Kept as
-     * separate, conspicuous consents rather than one blanket box so each is a distinct, knowing
-     * acknowledgment — the load-bearing ones being the non-affiliation attestation and the liability
-     * waiver. Mirrors macOS `Terms.attestations`; the English source lives in values/strings.xml.
+     * The affirmative attestations the user must EACH tick before Accept enables (clickwrap). Two
+     * consolidated consents — one covering the user's relationship to device makers (affiliation +
+     * ownership + use-at-own-risk), one covering what MOVA is and the liability waiver — so each
+     * tick is a distinct, knowing acknowledgment of a different subject rather than one blanket box.
+     * Mirrors macOS `Terms.attestations`; the English source lives in values/strings.xml.
      * NOTE: the exact legal phrasing should be reviewed by a solicitor before this ships publicly.
      */
     val attestations: List<Int> = listOf(
-        R.string.terms_attest_not_affiliated,
-        R.string.terms_attest_own_device,
-        R.string.terms_attest_asis,
+        R.string.terms_attest_devices,
         R.string.terms_attest_liability,
     )
 }
