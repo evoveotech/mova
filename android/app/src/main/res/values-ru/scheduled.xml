@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scheduled_section">Запланирована</string>
+    <string name="scheduled_window">Следующие 7 дней</string>
+    <string name="scheduled_default_title">Запланированная тренировка</string>
+    <string name="scheduled_status_planned">Запланирована</string>
+    <string name="scheduled_status_moved">Перенесена</string>
+    <string name="scheduled_status_skipped">Пропущена</string>
+    <string name="scheduled_status_done">Готово</string>
+    <string name="scheduled_status_missed">Пропущена</string>
+    <string name="scheduled_start">Старт</string>
+    <string name="scheduled_mark_done">Отметить выполненной</string>
+    <string name="scheduled_move">Перенести…</string>
+    <string name="scheduled_skip">Пропустить</string>
+    <string name="scheduled_resume">Вернуть в план</string>
+    <string name="scheduled_remove">Удалить</string>
+    <string name="scheduled_schedule">Запланировать…</string>
+    <string name="scheduled_day_moved_from">%1$s · перенесена с %2$s</string>
+    <string name="scheduled_tomorrow">Завтра</string>
+    <string name="scheduled_plan_summary">%1$d из %2$d выполнено</string>
+    <string name="scheduled_error">Не удалось обновить запланированную тренировку.</string>
+</resources>

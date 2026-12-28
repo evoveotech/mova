@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scheduled_section">Planned</string>
+    <string name="scheduled_window">Next 7 days</string>
+    <string name="scheduled_default_title">Scheduled session</string>
+    <string name="scheduled_status_planned">Planned</string>
+    <string name="scheduled_status_moved">Moved</string>
+    <string name="scheduled_status_skipped">Skipped</string>
+    <string name="scheduled_status_done">Done</string>
+    <string name="scheduled_status_missed">Missed</string>
+    <string name="scheduled_start">Start</string>
+    <string name="scheduled_mark_done">Mark done</string>
+    <string name="scheduled_move">Move…</string>
+    <string name="scheduled_skip">Skip</string>
+    <string name="scheduled_resume">Put back on plan</string>
+    <string name="scheduled_remove">Remove</string>
+    <string name="scheduled_schedule">Schedule…</string>
+    <string name="scheduled_day_moved_from">%1$s · moved from %2$s</string>
+    <string name="scheduled_tomorrow">Tomorrow</string>
+    <string name="scheduled_plan_summary">%1$d of %2$d done</string>
+    <string name="scheduled_error">Could not update the scheduled session.</string>
+</resources>

@@ -283,3 +283,46 @@ data class LiftPlanRow(
     ],
 )
 data class LiftPlanWorkoutRow(val planId: String, val ord: Int, val programId: String)
+
+/**
+ * One dated entry of the plan ledger: "program X on day Y". Programs and plans stay
+ * templates; this row is the dated commitment. [title] snapshots the program's name at
+ * schedule time so the row still reads right after a rename. [status] stores only wearer
+ * actions (`planned` | `moved` | `skipped` | `done`); a strap/logged workout completing
+ * the day is derived on read, never persisted — the `workout` table stays the sole
+ * authority, so deleting a workout honestly re-opens the session.
+ *
+ * Swift twin: `scheduledSession` created by GRDB migration `v52-scheduled-sessions`.
+ */
+@Entity(
+    tableName = "scheduledSession",
+    foreignKeys = [
+        ForeignKey(
+            entity = LiftPlanRow::class,
+            parentColumns = ["id"],
+            childColumns = ["planId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = LiftProgramRow::class,
+            parentColumns = ["id"],
+            childColumns = ["programId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [
+        Index(name = "idx_scheduledSession_day", value = ["day"]),
+        Index(name = "idx_scheduledSession_plan", value = ["planId"]),
+    ],
+)
+data class ScheduledSessionRow(
+    @PrimaryKey val id: String,
+    val planId: String?,
+    val programId: String,
+    val day: String,
+    @ColumnInfo(defaultValue = "''") val title: String,
+    val status: String,
+    val movedFrom: String?,
+    val createdAt: Long,
+    val updatedAt: Long,
+)

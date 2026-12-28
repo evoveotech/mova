@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scheduled_section">Planeada</string>
+    <string name="scheduled_window">Próximos 7 dias</string>
+    <string name="scheduled_default_title">Sessão agendada</string>
+    <string name="scheduled_status_planned">Planeada</string>
+    <string name="scheduled_status_moved">Movida</string>
+    <string name="scheduled_status_skipped">Saltada</string>
+    <string name="scheduled_status_done">Concluído</string>
+    <string name="scheduled_status_missed">Perdida</string>
+    <string name="scheduled_start">Iniciar</string>
+    <string name="scheduled_mark_done">Marcar concluída</string>
+    <string name="scheduled_move">Mover…</string>
+    <string name="scheduled_skip">Saltar</string>
+    <string name="scheduled_resume">Voltar ao plano</string>
+    <string name="scheduled_remove">Remover</string>
+    <string name="scheduled_schedule">Agendar…</string>
+    <string name="scheduled_day_moved_from">%1$s · movida de %2$s</string>
+    <string name="scheduled_tomorrow">Amanhã</string>
+    <string name="scheduled_plan_summary">%1$d de %2$d feitas</string>
+    <string name="scheduled_error">Não foi possível atualizar a sessão agendada.</string>
+</resources>

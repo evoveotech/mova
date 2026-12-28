@@ -316,6 +316,9 @@ fun WorkoutsScreen(vm: AppViewModel, onOpenDevices: () -> Unit) {
         // Start (or stop) a workout right here, not only on Live — mirrors the Live control (#115).
         // Start + Add sit side-by-side as an action row when a strap is bonded (EXP-018 parity).
         item { StrengthPlansAction() }
+        // Spec 028: the scheduled-session ledger — overdue + next-7-day entries, reconciled on read
+        // against the same retained rows the history below renders.
+        item { ScheduledSessionsSection(workoutStarts = allRows.map { it.startTs }) }
         item {
             MovaCard(padding = Metrics.space12) {
                 WorkoutStartSection(vm, onAdd = { dialog = DialogTarget(null) }, onOpenDevices = onOpenDevices)
