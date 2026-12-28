@@ -1016,6 +1016,12 @@ struct MetricDetailView: View {
                                 .buttonStyle(.plain)
                             }
                         }
+                    } else if metric.key == "spo2" {
+                        // Reason-coded empty state: a 4.0 can never report SpO₂, a 5/MG/Oura has an
+                        // opt-in strap estimate in Settings, unknown family keeps the import line.
+                        // `what` is a LocalizedStringKey; the detail is already resolved, so wrap it
+                        // in an interpolation like the fitness_age branch above.
+                        ComingSoon(what: "\(Spo2EmptyCopy.detail(Spo2EmptyState.reason(whoopFamily: repo.activeWhoopFamilyEvidence(), activeIsOura: repo.activeDeviceIsOura, candidateDisplayOn: PuffinFlags.spo2CandidateDisplayEnabled)))")
                     } else {
                         ComingSoon(what: "Import your history first. A WHOOP export in Data Sources fills every metric you can explore here in about a minute.")
                     }

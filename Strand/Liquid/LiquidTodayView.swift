@@ -2685,7 +2685,12 @@ private extension LiquidTodayView {
         if estimate != nil {
             note = String(localized: "strap estimate (unverified)")
         } else if measured == nil {
-            note = TodayText.noData
+            // Reason-coded empty state — a 4.0 can never report, a 5/MG/Oura has an opt-in
+            // estimate; unknown family keeps the neutral line.
+            note = Spo2EmptyCopy.caption(Spo2EmptyState.reason(
+                whoopFamily: repo.activeWhoopFamilyEvidence(),
+                activeIsOura: repo.activeDeviceIsOura,
+                candidateDisplayOn: PuffinFlags.spo2CandidateDisplayEnabled))
         } else if displayDay?.spo2Pct == nil, let row = vitalsDay {
             note = carried(row)
         } else {

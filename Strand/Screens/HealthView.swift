@@ -1460,7 +1460,9 @@ struct VitalsSection: View {
             temperatureUnit: temperatureUnit,
             spo2CandidateByDay: spo2CandidateByDay,
             hrvOverCountByDay: hrvOverCountByDay,
-            skinTempPreferred: SkinTempDisplay.Kind(rawValue: skinTempDisplayRaw) ?? .absolute   // #1846
+            skinTempPreferred: SkinTempDisplay.Kind(rawValue: skinTempDisplayRaw) ?? .absolute,   // #1846
+            whoopFamily: repo.activeWhoopFamilyEvidence(),
+            activeIsOura: repo.activeDeviceIsOura
         )
         Group {
             #if os(iOS)

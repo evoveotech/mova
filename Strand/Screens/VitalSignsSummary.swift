@@ -1,6 +1,7 @@
 import SwiftUI
 import StrandAnalytics
 import StrandDesign
+import WhoopProtocol
 import WhoopStore
 
 /// One resolved vital-sign tile: the latest value across the source precedence, banded against the
@@ -136,7 +137,13 @@ enum BodyVitalSigns {
                          hrvOverCountByDay: [String: Double] = [:],
                          // #1846: the Settings lead-with choice, so this tile agrees with Today and the
                          // detail screen. A setting that reaches two of three surfaces is worse than none.
-                         skinTempPreferred: SkinTempDisplay.Kind = .absolute) -> [BodyVitalReading] {
+                         skinTempPreferred: SkinTempDisplay.Kind = .absolute,
+                         // Reason-coded SpO₂ empty states: POSITIVE device evidence only
+                         // (`Repository.activeWhoopFamilyEvidence`), never the coalescing
+                         // `forRegistryDevice` guess — an unestablished family must keep the neutral
+                         // "No …" captions rather than claim a generation (#171/#1086).
+                         whoopFamily: DeviceFamily? = nil,
+                         activeIsOura: Bool = false) -> [BodyVitalReading] {
         let logicalDay = logicalDayKey(now)
 
         // Resolve one metric to a per-day series, taking the FIRST source (by precedence) that carries
@@ -346,11 +353,11 @@ enum BodyVitalSigns {
                 // and the parity contract is the relationship between the two tiles, not the row.
                 missingCaption: spo2IsCandidate
                     ? String(localized: "strap estimate (unverified)")
-                    : (PuffinFlags.spo2CandidateDisplayEnabled && spo2Row == nil
-                       ? String(localized: "toggle ON · no estimate yet")
-                       : (spo2rawRow != nil
-                          ? String(localized: "Raw counts only — needs an import")
-                          : String(localized: "No SpO₂ import or Health value"))),
+                    : (spo2rawRow != nil
+                       ? String(localized: "Raw counts only — needs an import")
+                       : Spo2EmptyCopy.caption(Spo2EmptyState.reason(
+                          whoopFamily: whoopFamily, activeIsOura: activeIsOura,
+                          candidateDisplayOn: PuffinFlags.spo2CandidateDisplayEnabled))),
                 sparkline: spo2IsCandidate ? trail(spo2CandidatePoints) : trail(spo2Points)
             ),
             BodyVitalReading(
@@ -372,7 +379,14 @@ enum BodyVitalSigns {
                 metricColor: StrandPalette.metricCyan,
                 day: spo2rawRow?.day,
                 source: spo2rawRow?.source,
-                missingCaption: String(localized: "No raw SpO₂ decode for the night"),
+                // The raw red/IR pair is a WHOOP 4.0 (v24) decode ONLY — a 5/MG's v18 layout has no
+                // such fields and Oura's 0x6F never lands here, so on those devices "No raw SpO₂
+                // decode for the night" implies a gap that can never fill. Say so. An unestablished
+                // family (nil) could still be a 4.0 — keep the data-state line.
+                missingCaption: Spo2EmptyState.rawCarriedByDevice(
+                    whoopFamily: whoopFamily, activeIsOura: activeIsOura) == false
+                    ? String(localized: "Not carried by this device")
+                    : String(localized: "No raw SpO₂ decode for the night"),
                 sparkline: trail(spo2rawPoints)
             ),
             BodyVitalReading(

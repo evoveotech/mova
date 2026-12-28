@@ -1850,6 +1850,9 @@
     <string name="l10n_app_changelog_battery_saver_quiets_the_gauges_translated_bdbe8650">A poupança de bateria acalma os indicadores, notificações Android traduzidas e gráficos instantâneos</string>
     <string name="l10n_health_screen_no_spo_import_or_health_value_408f8c55">Sem importação de SpO₂ ou valor de saúde</string>
     <string name="l10n_health_screen_raw_counts_only_needs_an_import_d0e33552">Apenas valores brutos — requer importação</string>
+    <string name="l10n_health_screen_not_carried_by_this_device_c6f5c653">Não fornecido por este dispositivo</string>
+    <string name="l10n_health_screen_strap_estimate_available_enable_in_settings_9cb45ddb">Estimativa da pulseira disponível — ativar nas Definições</string>
+    <string name="l10n_health_screen_not_measured_by_this_strap_3057601f">Não medido por esta pulseira</string>
     <string name="l10n_settings_screen_turn_deep_data_back_off_r22disable">Voltar a desativar os dados profundos</string>
     <string name="l10n_settings_screen_r22disable_needs_bond">Necessita da ligação encriptada completa: feche primeiro a app oficial da WHOOP e emparelhe a pulseira com o MOVA (uma ligação apenas de FC em direto não consegue transportar a escrita).</string>
     <string name="l10n_settings_screen_r22disable_reason">Escreve o valor de desativação nas 16 marcas e lê cada uma de volta, para que veja o que a pulseira guarda e não apenas que confirmou. O valor de desativação é inferido da marca que o MOVA já desliga assim para a transmissão Garmin — nunca foi visto numa marca R22, por isso o MOVA testa primeiro uma só e pára se a pulseira a recusar. Limpar as marcas não é o mesmo que ver os registos profundos pararem: confirme isso sincronizando depois.</string>

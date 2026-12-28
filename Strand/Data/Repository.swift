@@ -2086,6 +2086,28 @@ final class Repository: ObservableObject {
         return DeviceFamily.isWhoop5Registry(model: d?.model, brand: d?.brand)
     }
 
+    /// The POSITIVELY-identified WHOOP generation of the active device, for honest "can this strap
+    /// ever report it" empty-state copy — or nil when nothing proves a generation. Two evidence
+    /// sources, in order: the active registry row's `confirmedRegistryFamily` (the wizard stores a
+    /// generation-bearing model label when the user pairs), then the connection-identified
+    /// `selectedWhoopModel` pref that `BLEManager.persistSelectedModel` writes the moment a strap is
+    /// identified over BLE — which is what rescues the legacy seeded row labelled just "WHOOP".
+    /// Deliberately NOT `forRegistryDevice`: its `forRegistryModel` tail coalesces unknown labels to
+    /// `.whoop5`, which would tell a 4.0-of-unknown-labelling to "enable the estimate" — a switch
+    /// that does nothing on its hardware (#171/#1086: never claim a family not established).
+    /// Twin of the Android `activeWhoopFamilyEvidence`.
+    func activeWhoopFamilyEvidence() -> DeviceFamily? {
+        if let store {
+            let devices = (try? DeviceRegistryStore(dbQueue: store.registryWriter).all()) ?? []
+            if let row = devices.first(where: { $0.id == deviceId }),
+               let family = DeviceFamily.confirmedRegistryFamily(model: row.model, brand: row.brand) {
+                return family
+            }
+        }
+        return UserDefaults.standard.string(forKey: "selectedWhoopModel")
+            .flatMap(WhoopModel.init(rawValue:))?.deviceFamily
+    }
+
     /// The active device's registry display name (nickname, else "Brand Model") for a screen that names
     /// the source of what it plots — the Deep Timeline's source row. `nil` when the active id has no
     /// registry row (the pre-registry seeded strap), so the caller keeps its legacy "My WHOOP" copy.

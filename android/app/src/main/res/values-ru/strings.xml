@@ -1933,6 +1933,9 @@
     <string name="l10n_app_changelog_battery_saver_quiets_the_gauges_translated_bdbe8650">Энергосбережение успокаивает индикаторы, переведённые уведомления Android и мгновенная загрузка графиков</string>
     <string name="l10n_health_screen_no_spo_import_or_health_value_408f8c55">Нет импортированных данных SpO₂ или значения из Health</string>
     <string name="l10n_health_screen_raw_counts_only_needs_an_import_d0e33552">Только сырые значения — нужен импорт</string>
+    <string name="l10n_health_screen_not_carried_by_this_device_c6f5c653">Не передаётся этим устройством</string>
+    <string name="l10n_health_screen_strap_estimate_available_enable_in_settings_9cb45ddb">Оценка браслета доступна — включите в Настройках</string>
+    <string name="l10n_health_screen_not_measured_by_this_strap_3057601f">Не измеряется этим браслетом</string>
     <string name="l10n_settings_screen_turn_deep_data_back_off_r22disable">Выключить глубокие данные обратно</string>
     <string name="l10n_settings_screen_r22disable_needs_bond">Требуется полное шифрованное сопряжение: сначала закройте официальное приложение WHOOP и сопрягите браслет с MOVA (канал только для пульса в реальном времени не может передать запись).</string>
     <string name="l10n_settings_screen_r22disable_reason">Записывает значение выключения во все 16 флагов и читает каждый обратно, чтобы вы видели, что браслет хранит, а не только что он подтвердил. Значение выключения выведено из флага, который MOVA уже так отключает для трансляции на Garmin: на флаге R22 оно никогда не наблюдалось, поэтому MOVA сначала пробует один флаг и останавливается, если браслет его отвергнет. Очистка флагов — не то же самое, что увидеть остановку подробных записей: проверьте это последующей синхронизацией.</string>

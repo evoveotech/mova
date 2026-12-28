@@ -197,7 +197,11 @@ struct SleepOvernight: View {
         let measured = day?.spo2Pct
         let estimate = measured == nil && PuffinFlags.spo2CandidateDisplayEnabled ? oxygenEstimates[dayKey] : nil
         let note = estimate != nil ? String(localized: "strap estimate (unverified)")
-            : measured != nil ? String(localized: "Most adults 95 to 100") : String(localized: "No reading for this night")
+            : measured != nil ? String(localized: "Most adults 95 to 100")
+            : Spo2EmptyCopy.caption(Spo2EmptyState.reason(
+                whoopFamily: repo.activeWhoopFamilyEvidence(),
+                activeIsOura: repo.activeDeviceIsOura,
+                candidateDisplayOn: PuffinFlags.spo2CandidateDisplayEnabled))
         return link("spo2") {
             NeoReadingTile("Blood oxygen", value: (measured ?? estimate).map { text($0, 0) }, unit: "%", note: note,
                              hue: .oxygen) {

@@ -1844,6 +1844,9 @@
     <string name="l10n_app_changelog_battery_saver_quiets_the_gauges_translated_bdbe8650">Oszczędzanie baterii wycisza wskaźniki, przetłumaczone powiadomienia Android i natychmiastowe ładowanie wykresów</string>
     <string name="l10n_health_screen_no_spo_import_or_health_value_408f8c55">Brak importu SpO₂ lub wartości kondycji</string>
     <string name="l10n_health_screen_raw_counts_only_needs_an_import_d0e33552">Liczy się tylko surowy — wymaga importu</string>
+    <string name="l10n_health_screen_not_carried_by_this_device_c6f5c653">Nie raportowane przez to urządzenie</string>
+    <string name="l10n_health_screen_strap_estimate_available_enable_in_settings_9cb45ddb">Oszacowanie paska dostępne — włącz w Ustawieniach</string>
+    <string name="l10n_health_screen_not_measured_by_this_strap_3057601f">Nie mierzone przez ten pasek</string>
     <string name="l10n_settings_screen_turn_deep_data_back_off_r22disable">Wyłącz ponownie głębokie dane</string>
     <string name="l10n_settings_screen_r22disable_needs_bond">Wymaga pełnego zaszyfrowanego połączenia: zamknij oficjalną aplikację WHOOP i najpierw sparuj pasek z MOVA (link na żywo tylko dla HR nie może przenosić zapisu).</string>
     <string name="l10n_settings_screen_r22disable_reason">Zapisuje wartość wyłączenia do wszystkich 16 flag i odczytuje każdą z nich, dzięki czemu widzisz, co pasek przechowuje, a nie tylko to, co potwierdził. Wartość wyłączenia wynika z flagi MOVA, która jest już wyłączana w ten sposób dla transmisji Garmin — nigdy nie była widziana na fladze R22, więc MOVA najpierw próbuje jednej flagi i zatrzymuje się, jeśli pasek ją odrzuci. Usuwanie flag nie jest tym samym, co obserwowanie zatrzymania głębokich zapisów: sprawdź to, synchronizując później.</string>

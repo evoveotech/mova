@@ -2003,6 +2003,9 @@
     <string name="l10n_app_changelog_battery_saver_quiets_the_gauges_translated_bdbe8650">Battery saver quiets the gauges, translated Android notifications, and instant chart loads</string>
     <string name="l10n_health_screen_no_spo_import_or_health_value_408f8c55">No SpO₂ import or Health value</string>
     <string name="l10n_health_screen_raw_counts_only_needs_an_import_d0e33552">Raw counts only — needs an import</string>
+    <string name="l10n_health_screen_not_carried_by_this_device_c6f5c653">Not carried by this device</string>
+    <string name="l10n_health_screen_strap_estimate_available_enable_in_settings_9cb45ddb">Strap estimate available — enable in Settings</string>
+    <string name="l10n_health_screen_not_measured_by_this_strap_3057601f">Not measured by this strap</string>
     <string name="l10n_settings_screen_turn_deep_data_back_off_r22disable">Turn deep data back off</string>
     <string name="l10n_settings_screen_r22disable_needs_bond">Needs the full encrypted bond: close the official WHOOP app and pair the strap to MOVA first (a live-HR-only link can’t carry the write).</string>
     <string name="l10n_settings_screen_r22disable_reason">Writes the off value to all 16 flags and reads each one back, so you see what the strap stores rather than just that it acked. The off value is inferred from the flag MOVA already turns off this way for Garmin broadcast — it has never been seen on an R22 flag, so MOVA tries one flag first and stops if the strap refuses it. Clearing the flags is not the same as watching the deep records stop: check that by syncing afterwards.</string>
