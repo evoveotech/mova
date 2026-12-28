@@ -24,6 +24,25 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
 
 ## Log
 
+- 2026-12-28 — Post-merge follow-ups: jjwt 0.12.6 → 0.13.0 with the `zip`/`enc`/`key`
+  parser collections cleared at all three sites (JwtService, AdminJwtService,
+  OAuthTokenVerifier) — CVE-2026-142242's unbounded JWE decompression is unpatched
+  upstream, so compressed/encrypted tokens now fail UnsupportedJwtException
+  pre-decompression (JwtCompressionRejectionTest proves it); the Dependabot
+  alerts stay open until a patched release exists (dismiss as "not used" once
+  this lands). Thai `terms_attest_liability` rewritten — the merged string had
+  dropped the "not a medical device/advice" clause and garbled the liability
+  wording. zh-Hant native pass: 64 Strand catalog keys ported from zh-Hans via
+  OpenCC s2twp with Taiwan phrasing (the medical-safety disclaimer stays
+  deliberately untranslated per its catalog comment — needs a human native
+  speaker). TodayView sparklines switched to `sparkValuesExplore` so strap-only
+  installs draw the computed DailyMetric fallback instead of blank tiles
+  (parity with resp_rate and Android's rememberTrendWindow). Still open —
+  maintainer calls, tracked as issues: real-device walkthrough (BLE pairing,
+  Google OAuth round-trip, entitlement-missing iOS build), legal review of the
+  merged 2-toggle terms attestation, trademark check on the v6 icon, native
+  zh-Hant review of the medical-safety disclaimer.
+
 - 2026-12-28 — Spec 025 follow-ups: the app icon is now the "M-pulse heart", drawn from
   geometry by `Tools/make_icon.py` into every iOS, watchOS, macOS and Android slot plus the
   in-app `BrandMark`; iOS gains dark and tinted variants, and the icon picker's second choice
