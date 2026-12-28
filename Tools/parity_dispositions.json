@@ -544,22 +544,6 @@
   {
    "type": "platform_specific",
    "kind": "add-unpaired-function",
-   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/GoalStore.kt::snapshot/0#1",
-   "identity_sha256": "31c3b12c3d42dfbe37c6ad610cc39af52518790f854ce22100c99c2829324434",
-   "platform": "kotlin",
-   "rationale": "Room transaction query that reads active goal projections for the Android workout-save path before it checks for a target crossing in the saved history."
-  },
-  {
-   "type": "platform_specific",
-   "kind": "add-unpaired-function",
-   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/GoalStore.kt::tracked/1#1",
-   "identity_sha256": "21f3185499180c042d68aa985f5e85970a8859b7d2597ee7612b9f8737cd2647",
-   "platform": "kotlin",
-   "rationale": "Room transaction query used by Android WorkManager to revalidate the tracked goal's current status before posting."
-  },
-  {
-   "type": "platform_specific",
-   "kind": "add-unpaired-function",
    "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/GuidanceEvidence.kt::eligibleAcceptance/2#1",
    "identity_sha256": "ea46831cd24e5f4ffe3b41cf1696ac836532dc1de8ceb7e6061eba64851b0dbe",
    "platform": "kotlin",
