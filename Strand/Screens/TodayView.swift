@@ -2687,6 +2687,15 @@ struct TodayView: View {
         }
     }
 
+    /// WHY the Blood Oxygen surfaces have nothing to show — resolved from device facts, not the
+    /// data, so an empty card/tile can name the cause instead of a bare "—". Only read on the
+    /// empty path; `Spo2EmptyState` keeps the device rules byte-parity with the Kotlin twin.
+    private var spo2EmptyReason: Spo2EmptyReason {
+        Spo2EmptyState.reason(whoopFamily: repo.activeWhoopFamilyEvidence(),
+                              activeIsOura: repo.activeDeviceIsOura,
+                              candidateDisplayOn: PuffinFlags.spo2CandidateDisplayEnabled)
+    }
+
     /// One "Your cards" dashboard row: resolves the card's CURRENT value from the values Today already loads
     /// (a card with no value yet shows ", "), then renders it as a WHOOP metric row that navigates to the
     /// card's detail screen. Branching keeps the destination type concrete (no AnyView) so navigation is
@@ -2703,10 +2712,17 @@ struct TodayView: View {
         case .fitnessAge, .vo2max, .vitality, .steps, .calories:
             pinnedCardRow(icon: card.icon, tint: tint, title: card.title, subtitle: card.subtitle,
                           value: dashboardValue(card), route: .health)
-        case .hrv, .restingHr, .respiratory, .bloodOxygen, .skinTemp:
+        case .hrv, .restingHr, .respiratory, .skinTemp:
             // The overnight vitals share the Health detail screen (the vital-signs surface).
             pinnedCardRow(icon: card.icon, tint: tint, title: card.title, subtitle: card.subtitle,
                           value: dashboardValue(card), route: .health)
+        case .bloodOxygen:
+            // Empty rows say WHY — a 4.0 can never report, a 5/MG/Oura has an opt-in estimate —
+            // instead of "—" under a static subtitle. Mirrors Android's dashboard card.
+            let v = dashboardValue(card)
+            pinnedCardRow(icon: card.icon, tint: tint, title: card.title,
+                          subtitle: v == "—" ? Spo2EmptyCopy.caption(spo2EmptyReason) : card.subtitle,
+                          value: v, route: .health)
         case .sleep:
             // #110: the value is `totalSleepMin` — WHOOP's imported TST, which can legitimately differ
             // from the Sleep tab's on-device re-staged night. Label the row with its source + which night
@@ -4126,11 +4142,13 @@ struct TodayView: View {
             let spo2Value = spo2.value == "—" && candidateTail != nil
                 ? String(format: "%.0f%%", locale: AppLanguage.activeLocale, candidateTail!)
                 : spo2.value
-            let spo2Caption: String = spo2.value == "—" && candidateTail != nil
-                ? String(localized: "strap estimate (unverified)")
-                : (spo2.value == "—" && spo2CandidateOn
-                   ? String(localized: "toggle ON · no estimate yet")
-                   : (spo2.caption ?? ""))
+            // Empty with no candidate: the reason-coded caption names WHY (a 4.0 can never report,
+            // a 5/MG/Oura has an opt-in estimate, unknown stays the old neutral line).
+            let spo2Caption: String = spo2.value == "—"
+                ? (candidateTail != nil
+                   ? String(localized: "strap estimate (unverified)")
+                   : Spo2EmptyCopy.caption(spo2EmptyReason))
+                : (spo2.caption ?? "")
             StatTile(
                 label: "Blood Oxygen",
                 value: spo2Value,

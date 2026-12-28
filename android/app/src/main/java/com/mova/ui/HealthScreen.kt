@@ -154,6 +154,13 @@ fun HealthScreen(
     // SpO₂ candidate map updates, matching VitalSignsScreen — not only incidentally via `days`.
     val spo2CandidateByDay by vm.spo2CandidateByDay.collectAsStateWithLifecycle()
     val hrvOverCountByDay by vm.hrvOverCountByDay.collectAsStateWithLifecycle()   // #1118
+    // Reason-coded SpO₂ empty states: POSITIVE device evidence only — the registry row's confirmed
+    // family, else the connection-identified model pref. Null family keeps the neutral captions.
+    val activeStrapId by vm.activeStrapIdFlow.collectAsStateWithLifecycle()
+    val spo2Family by produceState<com.mova.protocol.DeviceFamily?>(null, activeStrapId) {
+        value = activeWhoopFamilyEvidence(vm, context, activeStrapId)
+    }
+    val activeIsOura = activeStrapId?.let { com.mova.data.DeviceBrandCatalog.isOura(it) } == true
     val hasLiveHr by remember { derivedStateOf { displayHr(bpm, live) != null } }
 
     // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles into
@@ -199,6 +206,8 @@ fun HealthScreen(
                         spo2CandidateByDay,
                         MovaPrefs.spo2CandidateDisplay(LocalContext.current),
                         hrvOverCountByDay = hrvOverCountByDay,   // #1118
+                        whoopFamily = spo2Family,
+                        activeIsOura = activeIsOura,
                     ),
                     onVitalClick = onVitalClick,
                     captionMode = VitalCaptionMode.AS_OF,
@@ -1269,11 +1278,19 @@ fun VitalSignsScreen(vm: AppViewModel, onVitalClick: (String) -> Unit = {}) {
     // @Composable read and is illegal inside the calculation lambda; pass the resolved value in + key on it.
     val spo2CandidateDisplay = MovaPrefs.spo2CandidateDisplay(LocalContext.current)
     val skinTempPreferred = UnitPrefs.skinTempPreferred(LocalContext.current)   // #1846, same rule
+    // Reason-coded SpO₂ empty states: POSITIVE device evidence only — the registry row's confirmed
+    // family, else the connection-identified model pref. Null family keeps the neutral captions.
+    val context = LocalContext.current
+    val activeStrapId by vm.activeStrapIdFlow.collectAsStateWithLifecycle()
+    val spo2Family by produceState<com.mova.protocol.DeviceFamily?>(null, activeStrapId) {
+        value = activeWhoopFamilyEvidence(vm, context, activeStrapId)
+    }
+    val activeIsOura = activeStrapId?.let { com.mova.data.DeviceBrandCatalog.isOura(it) } == true
     val vitals = remember(selectedMetric, days, tempUnit, spo2CandidateByDay, spo2CandidateDisplay,
-                          hrvOverCountByDay, skinTempPreferred) {
+                          hrvOverCountByDay, skinTempPreferred, spo2Family, activeIsOura) {
         selectedMetric?.let {
             vitalsFor(it, days, tempUnit, spo2CandidateByDay, spo2CandidateDisplay, hrvOverCountByDay,
-                      skinTempPreferred)   // #1846
+                      skinTempPreferred, spo2Family, activeIsOura)
         }.orEmpty()
     }
 
@@ -1932,9 +1949,10 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
         value = if (key != "spo2" || activeStrapId == null) {
             null
         } else {
-            val row = runCatching { vm.pairedDevices() }.getOrDefault(emptyList())
-                .firstOrNull { it.id == activeStrapId }
-            com.mova.protocol.DeviceFamily.forRegistryDevice(row?.model, row?.brand)
+            // POSITIVE evidence only: registry-confirmed generation, else the connection-identified
+            // model pref — never `forRegistryDevice`, whose unknown→WHOOP5 coalescing would tell a
+            // 4.0-labelled-only-by-default user the estimate switch exists on their hardware.
+            activeWhoopFamilyEvidence(vm, context, activeStrapId)
         }
     }
 

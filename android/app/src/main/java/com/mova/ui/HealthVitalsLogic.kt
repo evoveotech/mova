@@ -4,8 +4,11 @@ import androidx.compose.ui.graphics.Color
 import com.mova.R
 import com.mova.analytics.Baselines
 import com.mova.analytics.SkinTempDisplay
+import com.mova.analytics.Spo2EmptyReason
+import com.mova.analytics.Spo2EmptyState
 import com.mova.analytics.VitalBands
 import com.mova.data.DailyMetric
+import com.mova.protocol.DeviceFamily
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -228,6 +231,54 @@ internal fun spo2MissingCaptionRes(hasRawSpo2: Boolean): Int =
     if (hasRawSpo2) R.string.l10n_health_screen_raw_counts_only_needs_an_import_d0e33552
     else R.string.l10n_health_screen_no_spo_import_or_health_value_408f8c55
 
+/**
+ * The reason-coded "no value" line for the Blood O₂ tile/card — names WHY instead of a bare dash:
+ * a positively-identified 4.0 can never report a %, a 5/MG/Oura has an opt-in estimate behind the
+ * Settings toggle, and an unestablished family keeps the neutral import line. Pure so a JVM test
+ * can pin the branch table; twin of the Swift `Spo2EmptyCopy.caption`.
+ */
+internal fun spo2EmptyCaptionRes(reason: Spo2EmptyReason): Int = when (reason) {
+    Spo2EmptyReason.STRAP_CANNOT_REPORT ->
+        R.string.l10n_health_screen_not_measured_by_this_strap_3057601f
+    Spo2EmptyReason.ESTIMATE_AVAILABLE_OFF ->
+        R.string.l10n_health_screen_strap_estimate_available_enable_in_settings_9cb45ddb
+    Spo2EmptyReason.ESTIMATE_ON_NO_READING -> R.string.spo2_toggle_on_no_data
+    Spo2EmptyReason.GENERIC ->
+        R.string.l10n_health_screen_no_spo_import_or_health_value_408f8c55
+}
+
+/**
+ * The POSITIVELY-identified WHOOP generation of the active device, for honest "can this strap ever
+ * report it" empty-state copy — or null when nothing proves a generation. Two evidence sources, in
+ * order: the active registry row's `confirmedRegistryFamily` (the wizard stores a generation-bearing
+ * model label when the user pairs), then the connection-identified `mova.selectedWhoopModel` pref
+ * that `WhoopBleClient` writes the moment a strap is identified over BLE — which is what rescues the
+ * legacy seeded row labelled just "WHOOP". Deliberately NOT `forRegistryDevice`: its
+ * `forRegistryModel` tail coalesces unknown labels to WHOOP5, which would tell a 4.0-of-unknown-
+ * labelling to "enable the estimate" — a switch that does nothing on its hardware (#171/#1086:
+ * never claim a family not established). Twin of the Swift `Repository.activeWhoopFamilyEvidence`.
+ *
+ * [activeStrapId] comes from the caller's `activeStrapIdFlow` collection, NOT the `activeStrapId`
+ * getter — the getter does not re-key the caller's produceState on a strap switch.
+ */
+internal suspend fun activeWhoopFamilyEvidence(
+    vm: AppViewModel,
+    context: android.content.Context,
+    activeStrapId: String?,
+): DeviceFamily? {
+    if (activeStrapId != null) {
+        val row = runCatching { vm.pairedDevices() }.getOrDefault(emptyList())
+            .firstOrNull { it.id == activeStrapId }
+        DeviceFamily.confirmedRegistryFamily(row?.model, row?.brand)?.let { return it }
+    }
+    return when (context.getSharedPreferences(MovaPrefs.NAME, android.content.Context.MODE_PRIVATE)
+        .getString("mova.selectedWhoopModel", null)) {
+        com.mova.ble.WhoopModel.WHOOP4.name -> DeviceFamily.WHOOP4
+        com.mova.ble.WhoopModel.WHOOP5_MG.name -> DeviceFamily.WHOOP5
+        else -> null
+    }
+}
+
 internal enum class VitalCaptionMode {
     AS_OF,
     RANGE,
@@ -255,6 +306,11 @@ internal fun vitalsFor(
     // #1846: the Settings lead-with choice. Travels like tempUnit so the Health tile agrees with Today
     // and the detail screen — a setting that reaches two of three surfaces is worse than none.
     skinTempPreferred: SkinTempDisplay.Kind = SkinTempDisplay.Kind.ABSOLUTE,
+    // Reason-coded SpO₂ empty states: POSITIVE device evidence only (`activeWhoopFamilyEvidence`),
+    // never the coalescing `forRegistryDevice` guess — an unestablished family must keep the
+    // neutral "No …" captions rather than claim a generation (#171/#1086).
+    whoopFamily: DeviceFamily? = null,
+    activeIsOura: Boolean = false,
 ): List<Vital> {
     val todayKey = d?.day
     // History strictly before the displayed day, oldest→newest (recentDays is already
@@ -371,9 +427,10 @@ internal fun vitalsFor(
             // parity contract here; the relationship between the two tiles is.
             missingCaption = if (d?.spo2Pct == null && d?.day?.let { spo2CandidateByDay[it] } != null)
                 uiString(R.string.spo2_strap_estimate_caption)
-            else if (d?.spo2Pct == null && spo2ToggleOn && spo2CandidateByDay.isEmpty())
-                uiString(R.string.spo2_toggle_on_no_data)
-            else uiString(spo2MissingCaptionRes(d?.let(spo2RawMean) != null)),
+            else if (d?.let(spo2RawMean) != null)
+                uiString(R.string.l10n_health_screen_raw_counts_only_needs_an_import_d0e33552)
+            else uiString(spo2EmptyCaptionRes(Spo2EmptyState.reason(
+                whoopFamily, activeIsOura, spo2ToggleOn))),
             value = d?.spo2Pct ?: d?.day?.let { spo2CandidateByDay[it] },
             format = { String.format("%.0f", it) },
             deltaText = deltaText(d?.spo2Pct, previous { it.spo2Pct }, decimals = 0),
@@ -395,7 +452,13 @@ internal fun vitalsFor(
             // full u16 span just keeps the tile cyan (never "off range"); `stateCaption` labels it
             // uncalibrated, so we never assert an in/out-of-range clinical judgment on raw sensor data.
             key = "spo2raw", label = uiString(R.string.l10n_health_screen_raw_spo_ccfe80c1), unit = "ADC",
-            missingCaption = "No raw SpO₂ decode for the night",
+            // The raw red/IR pair is a WHOOP 4.0 (v24) decode ONLY — a 5/MG's v18 layout has no such
+            // fields and Oura's 0x6F never lands here, so on those devices "No raw SpO₂ decode for
+            // the night" implies a gap that can never fill. Say so. Unestablished family (null) keeps
+            // the data-state line — a legacy "WHOOP" install could still be a 4.0.
+            missingCaption = if (Spo2EmptyState.rawCarriedByDevice(whoopFamily, activeIsOura) == false)
+                uiString(R.string.l10n_health_screen_not_carried_by_this_device_c6f5c653)
+            else "No raw SpO₂ decode for the night",
             value = d?.let(spo2RawMean), format = { String.format("%.0f", it) },
             deltaText = deltaText(d?.let(spo2RawMean), previous(spo2RawMean), decimals = 0),
             readingDay = todayKey,
@@ -478,21 +541,29 @@ internal fun latestVitals(
     // #1846: the Settings lead-with choice. Travels like tempUnit so the Health tile agrees with Today
     // and the detail screen — a setting that reaches two of three surfaces is worse than none.
     skinTempPreferred: SkinTempDisplay.Kind = SkinTempDisplay.Kind.ABSOLUTE,
+    whoopFamily: DeviceFamily? = null,
+    activeIsOura: Boolean = false,
 ): List<Vital> {
     val emptyByKey = vitalsFor(null, days, tempUnit, spo2CandidateByDay, spo2ToggleOn, hrvOverCountByDay,
-                               skinTempPreferred).associateBy { it.key }
+                               skinTempPreferred, whoopFamily, activeIsOura).associateBy { it.key }
     return listOf(
-        latestVital("resp", days, tempUnit, emptyByKey, spo2CandidateByDay, spo2ToggleOn) { it.respRateBpm != null },
-        latestVital("spo2", days, tempUnit, emptyByKey, spo2CandidateByDay, spo2ToggleOn) {
+        latestVital("resp", days, tempUnit, emptyByKey, spo2CandidateByDay, spo2ToggleOn,
+                    whoopFamily = whoopFamily, activeIsOura = activeIsOura) { it.respRateBpm != null },
+        latestVital("spo2", days, tempUnit, emptyByKey, spo2CandidateByDay, spo2ToggleOn,
+                    whoopFamily = whoopFamily, activeIsOura = activeIsOura) {
             it.spo2Pct != null || spo2CandidateByDay[it.day] != null
         },
-        latestVital("spo2raw", days, tempUnit, emptyByKey, spo2CandidateByDay, spo2ToggleOn) { it.spo2Red != null && it.spo2Ir != null },
-        latestVital("rhr", days, tempUnit, emptyByKey, spo2CandidateByDay, spo2ToggleOn) { it.restingHr != null },
-        latestVital("hrv", days, tempUnit, emptyByKey, hrvOverCountByDay = hrvOverCountByDay) { it.avgHrv != null },
+        latestVital("spo2raw", days, tempUnit, emptyByKey, spo2CandidateByDay, spo2ToggleOn,
+                    whoopFamily = whoopFamily, activeIsOura = activeIsOura) { it.spo2Red != null && it.spo2Ir != null },
+        latestVital("rhr", days, tempUnit, emptyByKey, spo2CandidateByDay, spo2ToggleOn,
+                    whoopFamily = whoopFamily, activeIsOura = activeIsOura) { it.restingHr != null },
+        latestVital("hrv", days, tempUnit, emptyByKey, hrvOverCountByDay = hrvOverCountByDay,
+                    whoopFamily = whoopFamily, activeIsOura = activeIsOura) { it.avgHrv != null },
         // #1846: pass the preference (the other keys' rows don't read it). The predicate takes EITHER
         // number for the same reason `lastSkinTempReadingRow` does — a calibrating night has a measured
         // absolute and no deviation yet, and a deviation-only test walks straight past it.
-        latestVital("skin", days, tempUnit, emptyByKey, skinTempPreferred = skinTempPreferred) {
+        latestVital("skin", days, tempUnit, emptyByKey, skinTempPreferred = skinTempPreferred,
+                    whoopFamily = whoopFamily, activeIsOura = activeIsOura) {
             it.skinTempC != null || it.skinTempDevC != null
         },
     )
@@ -516,6 +587,8 @@ private fun latestVital(
     hrvOverCountByDay: Map<String, Double> = emptyMap(),   // #1118
     todayKey: String = logicalDayKeyNow(),
     skinTempPreferred: SkinTempDisplay.Kind = SkinTempDisplay.Kind.ABSOLUTE,   // #1846
+    whoopFamily: DeviceFamily? = null,
+    activeIsOura: Boolean = false,
     hasValue: (DailyMetric) -> Boolean,
 ): Vital {
     val row = Baselines.freshestCarried(
@@ -525,7 +598,7 @@ private fun latestVital(
     return row
         ?.let { latestRow ->
             vitalsFor(latestRow, days, tempUnit, spo2CandidateByDay, spo2ToggleOn, hrvOverCountByDay,
-                      skinTempPreferred).firstOrNull { it.key == key }
+                      skinTempPreferred, whoopFamily, activeIsOura).firstOrNull { it.key == key }
         }
         ?.copy(asOfLabel = asOfLabel(row.day))
         ?: emptyByKey.getValue(key)

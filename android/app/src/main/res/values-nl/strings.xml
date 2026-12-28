@@ -1893,6 +1893,9 @@
     <string name="l10n_app_changelog_battery_saver_quiets_the_gauges_translated_bdbe8650">Batterijbesparing legt de meters stil, vertaalde Android-meldingen en grafieken die direct laden</string>
     <string name="l10n_health_screen_no_spo_import_or_health_value_408f8c55">Geen SpO₂-import of Health-waarde</string>
     <string name="l10n_health_screen_raw_counts_only_needs_an_import_d0e33552">Alleen ruwe tellingen — import nodig</string>
+    <string name="l10n_health_screen_not_carried_by_this_device_c6f5c653">Niet geleverd door dit apparaat</string>
+    <string name="l10n_health_screen_strap_estimate_available_enable_in_settings_9cb45ddb">Bandschatting beschikbaar — inschakelen in Instellingen</string>
+    <string name="l10n_health_screen_not_measured_by_this_strap_3057601f">Niet gemeten door deze band</string>
     <string name="l10n_settings_screen_turn_deep_data_back_off_r22disable">Diepere gegevens weer uitzetten</string>
     <string name="l10n_settings_screen_r22disable_needs_bond">Vereist de volledige versleutelde koppeling: sluit de officiële WHOOP-app en koppel het bandje eerst aan MOVA (een verbinding met alleen live hartslag kan de schrijfactie niet dragen).</string>
     <string name="l10n_settings_screen_r22disable_reason">Schrijft de uit-waarde naar alle 16 flags en leest elke flag terug, zodat je ziet wat het bandje opslaat in plaats van alleen dat het de ontvangst bevestigde. De uit-waarde is afgeleid van de flag die MOVA al op deze manier uitzet voor uitzenden naar Garmin — hij is nog nooit op een R22-flag gezien, dus MOVA probeert eerst één flag en stopt als het bandje die weigert. De flags wissen is niet hetzelfde als zien dat de diepere records stoppen: controleer dat door daarna te synchroniseren.</string>

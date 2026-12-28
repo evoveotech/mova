@@ -96,6 +96,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -189,6 +190,7 @@ import com.mova.analytics.HydrationStore
 import com.mova.analytics.ReadinessEngine
 import com.mova.analytics.recommendation.DailyRecommendations.Result as GuidanceResult
 import com.mova.analytics.ScoreConfidence
+import com.mova.analytics.Spo2EmptyState
 import com.mova.analytics.SleepMark
 import com.mova.analytics.SleepMarkType
 import com.mova.analytics.StepsEstimateEngine
@@ -526,6 +528,18 @@ fun TodayScreen(
     // Display-only unit system + the SI profile weight, read once like every other Settings-backed
     // preference (SharedPreferences isn't reactive, a Settings write triggers recomposition).
     val context = LocalContext.current
+    // Reason-coded SpO₂ empty states: POSITIVE device evidence only — the registry row's confirmed
+    // family, else the connection-identified model pref. Null family keeps the neutral captions.
+    val activeStrapIdForSpo2 by viewModel.activeStrapIdFlow.collectAsStateWithLifecycle()
+    val spo2Family by produceState<com.mova.protocol.DeviceFamily?>(null, activeStrapIdForSpo2) {
+        value = activeWhoopFamilyEvidence(viewModel, context, activeStrapIdForSpo2)
+    }
+    val activeIsOura = activeStrapIdForSpo2?.let { com.mova.data.DeviceBrandCatalog.isOura(it) } == true
+    // The one caption every SpO₂ surface shares — the tile decides WHEN an empty state shows, this
+    // is WHAT it says. Re-keyed on the toggle so flipping it in Settings retells the tile at once.
+    val spo2ToggleOn = MovaPrefs.spo2CandidateDisplay(context)
+    val spo2EmptyCaption = uiString(spo2EmptyCaptionRes(
+        Spo2EmptyState.reason(spo2Family, activeIsOura, spo2ToggleOn)))
     val unitSystem = UnitPrefs.system(context)
     // Effort display scale (#268), drives the Effort tile's value + caption. Display-only.
     val effortScale = UnitPrefs.effortScale(context)
@@ -1867,6 +1881,7 @@ fun TodayScreen(
                                     // Resolve the semantic engine headline at the composable UI boundary.
                                     // This preference read is cheap and only feeds the otherwise-empty tile.
                                     stepsCalibrationPrompt = stepsCalibrationPrompt(context, profileStore),
+                                    spo2EmptyCaption = spo2EmptyCaption,
                                     restScore = restScoreForDay,
                                     restSpark = restCompositeSpark,
                                     enabledMetrics = enabledKeyMetrics,
@@ -1946,6 +1961,7 @@ fun TodayScreen(
                             onOpenCoach = onOpenCoach,
                             onCustomise = { showDashboardEditor = true },
                             spo2CandidateByDay = spo2CandidateByDay,
+                            spo2EmptyCaption = spo2EmptyCaption,
                         )
                         TodaySection.MENSTRUAL_CYCLE -> MenstrualCycleHomeCard(
                             enabled = cycleEnabled,
@@ -4264,6 +4280,9 @@ private fun YourCardsSection(
     onOpenCoach: (String?) -> Unit,
     onCustomise: () -> Unit,
     spo2CandidateByDay: Map<String, Double> = emptyMap(),
+    // Reason-coded SpO₂ empty caption — replaces the static subtitle on an empty Blood Oxygen card
+    // (a 4.0 can never report, a 5/MG/Oura has an opt-in estimate). null keeps the old behaviour.
+    spo2EmptyCaption: String? = null,
 ) {
     // #1331 parity: honor the °C/°F preference on the Skin Temp card, the way Health / Compare (and the
     // Swift twin) do. The classic dashboard hardcoded Celsius here alone, so a °F user saw °C on this
@@ -4296,34 +4315,35 @@ private fun YourCardsSection(
                 )
             }
             cards.forEach { card ->
+                val cardValue = dashboardCardValue(
+                    card = card,
+                    stepsAverage30 = stepsAverage30.first,
+                    day = day,
+                    carriedDay = carriedDay,
+                    vitalsDay = vitalsDay,
+                    spo2Day = spo2Day,
+                    skinTempDay = skinTempDay,
+                    hrvDay = hrvDay,
+                    rhrDay = rhrDay,
+                    respDay = respDay,
+                    fahrenheit = fahrenheit,
+                    // #1846: the user's lead-with choice. Read at the call site, not defaulted inside —
+                    // a defaulted parameter no caller passes is a setting that silently does nothing.
+                    skinTempPreferred = com.mova.ui.UnitPrefs.skinTempPreferred(LocalContext.current),
+                    stress = stress,
+                    fitnessAge = fitnessAge,
+                    vo2max = vo2max,
+                    vitality = vitality,
+                    importedStepsForDay = importedStepsForDay,
+                    estimatedStepsForDay = estimatedStepsForDay,
+                    caloriesForDay = caloriesForDay,
+                    hydrationTotalMl = hydrationTotalMl,
+                    hydrationGoalMl = hydrationGoalMl,
+                    spo2CandidateByDay = spo2CandidateByDay,
+                )
                 DashboardCardRow(
                     card = card,
-                    value = dashboardCardValue(
-                        card = card,
-                        stepsAverage30 = stepsAverage30.first,
-                        day = day,
-                        carriedDay = carriedDay,
-                        vitalsDay = vitalsDay,
-                        spo2Day = spo2Day,
-                        skinTempDay = skinTempDay,
-                        hrvDay = hrvDay,
-                        rhrDay = rhrDay,
-                        respDay = respDay,
-                        fahrenheit = fahrenheit,
-                        // #1846: the user's lead-with choice. Read at the call site, not defaulted inside —
-                        // a defaulted parameter no caller passes is a setting that silently does nothing.
-                        skinTempPreferred = com.mova.ui.UnitPrefs.skinTempPreferred(LocalContext.current),
-                        stress = stress,
-                        fitnessAge = fitnessAge,
-                        vo2max = vo2max,
-                        vitality = vitality,
-                        importedStepsForDay = importedStepsForDay,
-                        estimatedStepsForDay = estimatedStepsForDay,
-                        caloriesForDay = caloriesForDay,
-                        hydrationTotalMl = hydrationTotalMl,
-                        hydrationGoalMl = hydrationGoalMl,
-                        spo2CandidateByDay = spo2CandidateByDay,
-                    ),
+                    value = cardValue,
                     // The mini liquid ring's fill — the SAME per-card fraction iOS `liquidCard` uses.
                     fraction = dashboardCardFraction(
                         card = card,
@@ -4345,6 +4365,10 @@ private fun YourCardsSection(
                     // "last night" with no provenance. iOS TodayView.sleepSourceSubtitle twin.
                     subtitleOverride = if (card == DashboardCard.STEPS_AVERAGE_30)
                         uiString(R.string.steps_average_coverage, stepsAverage30.second)
+                    else if (card == DashboardCard.BLOOD_OXYGEN && cardValue == NO_DATA)
+                        // Empty rows say WHY — a 4.0 can never report, a 5/MG/Oura has an opt-in
+                        // estimate — instead of "—" over a static subtitle. iOS pinnedCardRow twin.
+                        spo2EmptyCaption
                     else sleepSourceSubtitle(card, day),
                     // #706/#684: every card now opens its OWN detail, matching iOS. The Stress card -> Stress;
                     // the overnight vitals (HRV / Resting HR / Respiratory / SpO₂ / Skin Temp) + Fitness age /
@@ -6099,6 +6123,10 @@ private fun MetricGrid(
     // #1491: the blank-tile line for a strap that ESTIMATES steps — null for a 5/MG (its strap reports a
     // real count) and for a user who has never selected a model, so neither is told to calibrate anything.
     stepsCalibrationPrompt: String? = null,
+    // Reason-coded SpO₂ empty caption, resolved at the screen boundary like stepsCalibrationPrompt —
+    // the tile decides WHEN to show it, this says WHY (a 4.0 can never report, a 5/MG/Oura has an
+    // opt-in estimate). null keeps the old bare "—".
+    spo2EmptyCaption: String? = null,
     restScore: Double? = null,
     // The Rest tile's sparkline: the trailing-window Rest composite (0–100, `sleep_performance`), so the
     // mini-graph tracks the Rest SCORE rather than raw sleep minutes (#614 follow-up). Other tiles still
@@ -6225,9 +6253,11 @@ private fun MetricGrid(
                 unit = if (v != null) "%" else "",
                 tint = Palette.metricCyan,
                 frac = v?.let { (it / 100.0).coerceIn(0.0, 1.0) },
-                // Say WHOSE number this is. The Apple tile has carried this caption all along; Android
-                // showed an unlabelled figure, which is the harder of the two to argue with.
-                caption = if (onCandidate) uiString(R.string.spo2_strap_estimate_caption) else null,
+                // Say WHOSE number this is — or WHY there is none: the estimate caption when the
+                // candidate filled in, else the reason-coded empty caption (a 4.0 can never report,
+                // a 5/MG/Oura has an opt-in estimate, unknown keeps the neutral line).
+                caption = if (onCandidate) uiString(R.string.spo2_strap_estimate_caption)
+                    else if (v == null) spo2EmptyCaption else null,
                 spark = spo2SparkSeries(w.spo2, w.spo2Candidate),
             )
         },

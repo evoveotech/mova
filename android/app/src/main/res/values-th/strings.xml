@@ -1883,6 +1883,9 @@
     <string name="l10n_app_changelog_battery_saver_quiets_the_gauges_translated_bdbe8650">เครื่องประหยัดแบตเตอรี่ ทำให้เครื่องวัดเงียบลง การรับทราบ Android ที่ถูกแปล และการโหลดแผนที่ทันที</string>
     <string name="l10n_health_screen_no_spo_import_or_health_value_408f8c55">ไม่มีการนำเข้า SpO2 หรือค่าสุขภาพ</string>
     <string name="l10n_health_screen_raw_counts_only_needs_an_import_d0e33552">จำนวนสดเท่านั้น  –  ต้องนำเข้า</string>
+    <string name="l10n_health_screen_not_carried_by_this_device_c6f5c653">อุปกรณ์นี้ไม่ได้ส่งค่านี้</string>
+    <string name="l10n_health_screen_strap_estimate_available_enable_in_settings_9cb45ddb">มีค่าประมาณจากสายรัด — เปิดใช้ในการตั้งค่า</string>
+    <string name="l10n_health_screen_not_measured_by_this_strap_3057601f">สายรัดนี้ไม่ได้วัด</string>
     <string name="l10n_settings_screen_turn_deep_data_back_off_r22disable">ปิดข้อมูลลึกกลับ</string>
     <string name="l10n_settings_screen_r22disable_needs_bond">จำเป็นต้องมีพันธบัตร fully encrypted: ปิดแอพ WHOOP ราชการและจับสายกับ MOVA ก่อน (ลิงค์สด HR เท่านั้นไม่สามารถนำการเขียนได้)</string>
     <string name="l10n_settings_screen_r22disable_reason">เขียนค่าปิดให้กับ 16 ฟันธงทั้งหมดและอ่านแต่ละครั้งกลับ, ดังนั้นคุณจึงเห็นสิ่งที่สายรัดเก็บไว้แทนที่เพียงว่ามันสั่น. คุณสามารถสรุปค่าปิดจากสายรัด MOVA ได้ปิดไปแล้วในทางนี้สำหรับการออกอากาศ Garmin  –  มันไม่เคยถูกดูบนสายรัด R22 ไม่เคยเห็นมาก่อน, ดังนั้น MOVA จะลองเสนอธงหนึ่งก่อน และหยุดถ้าสายรัดปฏิเสธมัน. การลบสายรัดไม่ได้เหมือนกับการดูบันทึกลึกหยุด: ตรวจสอบด้วยการสัญลักษณ์หลังจากนั้น</string>
