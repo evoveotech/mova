@@ -514,6 +514,7 @@ struct RootTabView: View {
                 moreSection("Body") {
                     MoreRow("Live", "waveform.path.ecg", .live)
                     MoreRow("Workouts", "figure.run", .workouts)
+                    MoreRow("Goals", "target", .goals)
                     MoreRow("Lift Log", "dumbbell.fill", .liftLog)
                     MoreRow("Health", "heart.text.square.fill", .health)
                     // Calories eaten vs burned per day, and the weight change that implies.
@@ -648,7 +649,7 @@ private struct WhoopCommunityView: View {
 /// registration in `moreTab`.
 enum MoreDestination: Hashable {
     case insightsHub, intelligence, coach, insights, explore, compare, trends, sleep
-    case live, workouts, liftLog, health, energy, labBook, stress, breathe, intervals, rhythm
+    case live, workouts, goals, liftLog, health, energy, labBook, stress, breathe, intervals, rhythm
     case fusedRecord, appleHealth, miBand, dataSources, backupSync, shortcutsExport
     case alarms, automations, siriShortcuts, powerSaving, settings
 
@@ -664,6 +665,7 @@ enum MoreDestination: Hashable {
         case .sleep:           SleepView()
         case .live:            LiveView()
         case .workouts:        WorkoutsView()
+        case .goals:           GoalsView()
         case .liftLog:         LiftLogView()
         case .health:          HealthView()
         case .energy:          EnergyView()

@@ -1208,6 +1208,33 @@ extension WhoopStore {
                 CREATE INDEX idx_liftPlanWorkout_program ON liftPlanWorkout (programId);
                 """)
         }
+        // Feature 008's weekly workout-goal tables — Room created these on Android first; this is
+        // the GRDB twin with IDENTICAL column order/types/PKs/FKs (spec 027, parity contract).
+        // Timestamps are epoch MILLISECONDS matching the Kotlin entities. CREATE TABLE only — no
+        // existing data touched; .movabak coverage comes free via the database entry.
+        migrator.registerMigration("v51-workout-goals") { db in
+            try db.execute(sql: """
+                CREATE TABLE workoutGoal (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    createdAt INTEGER NOT NULL,
+                    zoneId TEXT NOT NULL
+                );
+                CREATE TABLE workoutGoalTarget (
+                    goalId INTEGER NOT NULL,
+                    effectiveAt INTEGER NOT NULL,
+                    minimum INTEGER NOT NULL,
+                    PRIMARY KEY (goalId, effectiveAt),
+                    FOREIGN KEY (goalId) REFERENCES workoutGoal (id) ON UPDATE NO ACTION ON DELETE CASCADE
+                );
+                CREATE TABLE workoutGoalInterval (
+                    goalId INTEGER NOT NULL,
+                    startedAt INTEGER NOT NULL,
+                    endedAt INTEGER,
+                    PRIMARY KEY (goalId, startedAt),
+                    FOREIGN KEY (goalId) REFERENCES workoutGoal (id) ON UPDATE NO ACTION ON DELETE CASCADE
+                );
+                """)
+        }
         return migrator
     }
 }

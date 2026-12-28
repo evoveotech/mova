@@ -51,7 +51,8 @@
     "v47-rr-whoop5-fill",
     "v48-ecg-waveform",
     "v49-lift-workout-import",
-    "v50-lift-plans"
+    "v50-lift-plans",
+    "v51-workout-goals"
   ],
   "divergenceReasons": {
     "android-orphan-synced-column": "REAL COLUMN DRIFT: `synced` exists on Android only. GRDB's v10 note is explicit that stepSample gets no `synced` column ('unused; see StreamStore'), and v12's ppgHrSample never had one either; the Room entities copied the flag from the older per-second entities. Nothing reads it on Android \u2014 the per-row upload flag belongs to an upload path that does not exist there \u2014 so it is dead width, not divergent data. Removing it needs a Room table rebuild.",
@@ -2465,8 +2466,7 @@
       "indices": []
     },
     "workoutGoal": {
-      "platform": "android_only",
-      "reason": "Feature 008 stores user-defined workout goals in the Android Room backup database. Apple GRDB and the shared settings whitelist retain their existing contract.",
+      "platform": "both",
       "columns": [
         {
           "name": "id",
@@ -2493,8 +2493,7 @@
       "indices": []
     },
     "workoutGoalInterval": {
-      "platform": "android_only",
-      "reason": "Feature 008 stores user-defined workout goals in the Android Room backup database. Apple GRDB and the shared settings whitelist retain their existing contract.",
+      "platform": "both",
       "columns": [
         {
           "name": "goalId",
@@ -2522,8 +2521,7 @@
       "indices": []
     },
     "workoutGoalTarget": {
-      "platform": "android_only",
-      "reason": "Feature 008 stores user-defined workout goals in the Android Room backup database. Apple GRDB and the shared settings whitelist retain their existing contract.",
+      "platform": "both",
       "columns": [
         {
           "name": "goalId",
