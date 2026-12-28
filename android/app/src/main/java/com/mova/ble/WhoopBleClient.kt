@@ -1061,6 +1061,11 @@ class WhoopBleClient(
          * a few drops later and hand the user a re-pair guide blaming a stale pairing, for a strap whose
          * unbonded state MOVA chose on purpose. Not-bonding is only evidence of a fault when we were
          * actually trying to bond.
+         *
+         * Swift twin: `Strand/BLE/BondWatchdogBackoff.swift` `shouldCountNeverBondedSelfDrop`, fed by
+         * `didDisconnectPeripheral`. CoreBluetooth reports no HCI status, so [status] is the
+         * `locallyTerminated` marker there; `staleDirectBond` is a constant false on iOS (the targeted
+         * connect IS its reconnect mechanism — the bonded-fast-path scan fallback is Android-only).
          */
         internal fun shouldCountNeverBondedSelfDrop(
             wasConnected: Boolean,
@@ -4962,7 +4967,9 @@ class WhoopBleClient(
      *  lands within its window, mirroring the MTU settle delay. #971: the window ESCALATES per consecutive
      *  bounce ([bondWatchdogBackoff]) so a slow-but-healthy bond gets more time, and after a capped number
      *  of bounces we stop bouncing (see [onBondWatchdog]). Armed when service discovery starts; cancelled
-     *  on bond and in reset/teardown. */
+     *  on bond and in reset/teardown. Swift twin: `BLEManager.onBondWatchdog` /
+     *  `armBondWatchdog` (`Strand/BLE/BLEManager.swift`) — CoreBluetooth does not own this handshake, so
+     *  the same wedge (link up, handshake never lands, nothing ends it) needed the same fuse. */
     private val bondWatchdogRunnable = Runnable { onBondWatchdog() }
 
     @SuppressLint("MissingPermission")

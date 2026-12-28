@@ -30,16 +30,15 @@ enum Terms {
          String(localized: "MOVA is free and provided \"as is\", with no warranty. Liability is limited to the maximum extent the law that applies to you allows, and nothing here removes protections your local law won't let us remove.")),
     ]
 
-    /// The affirmative attestations the user must EACH tick before Accept enables (clickwrap). They are
-    /// kept as separate, conspicuous consents rather than one blanket box so each is a distinct, knowing
-    /// acknowledgment — the load-bearing ones being the non-affiliation attestation and the liability
-    /// waiver. Mirrors the Android `Terms.attestations`. The English wording is the binding key (like
+    /// The affirmative attestations the user must EACH tick before Accept enables (clickwrap). Two
+    /// consolidated consents — one covering the user's relationship to device makers (affiliation +
+    /// ownership + use-at-own-risk), one covering what MOVA is and the liability waiver — so each
+    /// tick is a distinct, knowing acknowledgment of a different subject rather than one blanket box.
+    /// Mirrors the Android `Terms.attestations`. The English wording is the binding key (like
     /// `points`); the English text here is the agreement.
     /// NOTE: the exact legal phrasing here should be reviewed by a solicitor before this ships publicly.
     static let attestations: [String] = [
-        String(localized: "I am not an employee, contractor, or affiliate of WHOOP or of any other device maker MOVA works with, and I am not using MOVA on their behalf."),
-        String(localized: "I own each device I will use with MOVA and will only use it to access my own data. Doing so is my decision and my risk, including any effect on my device-maker account, subscription, device, or warranty, and it may breach that maker's Terms of Service."),
-        String(localized: "I understand MOVA is unofficial, is provided free and \"as is\" with no warranty, and is not a medical device or medical advice."),
-        String(localized: "To the fullest extent the law allows, I will not hold the MOVA project or its contributors liable for any loss or damage arising from my use of it."),
+        String(localized: "I am not an employee, contractor, or affiliate of WHOOP or of any other device maker MOVA works with, and I am not using MOVA on their behalf. I own each device I will use with MOVA and will only use it to access my own data. Doing so is my decision and my risk, including any effect on my device-maker account, subscription, device, or warranty, and it may breach that maker's Terms of Service."),
+        String(localized: "I understand MOVA is unofficial, is provided free and \"as is\" with no warranty, and is not a medical device or medical advice. To the fullest extent the law allows, I will not hold the MOVA project or its contributors liable for any loss or damage arising from my use of it."),
     ]
 }

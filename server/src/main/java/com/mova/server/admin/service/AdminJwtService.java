@@ -48,6 +48,13 @@ public class AdminJwtService {
     public Claims parseToken(String token) {
         return Jwts.parser()
                 .verifyWith(key)
+                // JWS-only service: disable JWE decryption and the `zip`
+                // decompression path — CVE-2026-142242 (unbounded JWE
+                // decompression DoS) is unpatched through jjwt 0.13.0, so we
+                // reject compressed/encrypted tokens instead of processing them.
+                .zip().clear().and()
+                .enc().clear().and()
+                .key().clear().and()
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();

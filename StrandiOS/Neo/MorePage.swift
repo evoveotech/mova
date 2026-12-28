@@ -20,8 +20,9 @@ struct MorePage: View {
         ScreenScaffold(title: nil, onRefresh: { await repo.refresh() }, topBackground: liquidScaffoldSky()) {
             VStack(alignment: .leading, spacing: MovaMetrics.space3) {
                 header
-                MoreCharacterCard()
+                pinned
                 ForEach(Section.allCases, id: \.self) { section($0) }
+                MoreCharacterCard()
             }
         }
     }
@@ -67,6 +68,43 @@ struct MorePage: View {
             .accessibilityHint(isOpen ? Text("Double tap to collapse") : Text("Double tap to expand"))
 
             if isOpen { MoreTileGrid(tiles: tiles(section)) { router.openCoach() } }
+        }
+    }
+
+    /// Pinned above the tile sections — the two places a new user most needs to get back
+    /// to: where data comes in, and the optional account. `AccountEntryCard` is the same
+    /// card the classic (non-Neo) More index already pinned; the Neo redesign dropped it
+    /// and left sign-in only inside Settings.
+    private var pinned: some View {
+        VStack(spacing: MovaMetrics.space3) {
+            AccountEntryCard(repo: repo)
+            NavigationLink(value: MoreDestination.dataSources) {
+                MovaCard(padding: 0) {
+                    HStack(spacing: 14) {
+                        Image(systemName: "antenna.radiowaves.left.and.right")
+                            .font(.system(size: 17, weight: .regular))
+                            .foregroundStyle(StrandPalette.accent)
+                            .frame(width: 26, alignment: .center)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Connections")
+                                .font(StrandFont.body)
+                                .foregroundStyle(StrandPalette.textPrimary)
+                            Text("Bands and health apps that feed MOVA")
+                                .font(StrandFont.caption)
+                                .foregroundStyle(StrandPalette.textTertiary)
+                        }
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(StrandPalette.textTertiary)
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 56)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Double tap to open data sources")
         }
     }
 
@@ -127,6 +165,9 @@ struct MorePage: View {
                 MoreTile(.automations, String(localized: "Automations"), "wand.and.stars"),
                 MoreTile(.siriShortcuts, String(localized: "Siri & Shortcuts"), "mic"),
                 MoreTile(.powerSaving, String(localized: "Power saving"), "battery.25"),
+                // A labeled entry, not just the header gear — findable by title, matching
+                // the classic More's "Settings" row.
+                MoreTile(.settings, String(localized: "Settings"), "gearshape"),
             ]
         }
     }
@@ -217,7 +258,7 @@ private struct MoreCharacterCard: View {
         layout {
             CharacterView(character, mood: .ready).frame(width: 116)
             VStack(alignment: .leading, spacing: 0) {
-                Text("Your character").font(NeoStyle.body).foregroundStyle(NeoStyle.onSceneSoft)
+                Text("Your companion").font(NeoStyle.body).foregroundStyle(NeoStyle.onSceneSoft)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 Text(character.displayName).font(NeoStyle.number).foregroundStyle(NeoStyle.onScene)
                     .lineLimit(1).minimumScaleFactor(0.7)
@@ -226,7 +267,7 @@ private struct MoreCharacterCard: View {
             .accessibilityElement(children: .combine)
             Button { picking = true } label: {
                 // Fixed colours: the scene behind it is the same in light and dark.
-                Text("Change").font(NeoStyle.button).foregroundStyle(Color.white)
+                Text("Change companion").font(NeoStyle.button).foregroundStyle(Color.white)
                     .padding(.horizontal, 18)
                     .frame(minHeight: NeoStyle.minHitTarget)
                     .background(NeoStyle.onScene, in: Capsule())
@@ -234,7 +275,7 @@ private struct MoreCharacterCard: View {
             }
             .buttonStyle(LiquidPressStyle())
             .fixedSize()
-            .accessibilityLabel("Change character")
+            .accessibilityLabel("Change companion")
         }
         .padding(.vertical, 6)
         .padding(.leading, 10)

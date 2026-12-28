@@ -108,6 +108,34 @@ class HostedSyncController(context: Context) {
         )
     }
 
+    /** Provider sign-in (Google): the caller runs the provider consent flow,
+     *  hands us the provider's OIDC ID token, and the server verifies it against
+     *  the provider's JWKS (`POST /api/v1/auth/oauth`). `ageAttested` comes from
+     *  the UI's consent check — it's only meaningful when the sign-in creates
+     *  the account. Mirror of iOS `HostedSyncStore.signInWithOAuth`. */
+    suspend fun signInWithOAuth(provider: String, idToken: String, email: String?, ageAttested: Boolean): String? {
+        val client = clientForAuth() ?: return "Enter the sync server address first."
+        busy = true
+        val result = client.oauth(
+            provider = provider,
+            idToken = idToken,
+            email = email,
+            acceptedTermsVersion = Terms.CURRENT_VERSION,
+            acceptedPrivacyVersion = Terms.PRIVACY_VERSION,
+            ageAttested = ageAttested,
+        )
+        busy = false
+        return result.fold(
+            onSuccess = {
+                if (!email.isNullOrBlank()) auth.userEmail = email
+                finishSignIn()
+                onSignInComplete()
+                null
+            },
+            onFailure = { friendly(it) },
+        )
+    }
+
     private fun finishSignIn() {
         email = auth.userEmail
         displayName = auth.displayName

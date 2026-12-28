@@ -4754,12 +4754,18 @@ struct TodayView: View {
         // results below. Each hits the @MainActor Repository, fires its `await store.*` on the
         // WhoopStore actor and suspends, releasing the main actor so the next read can start,         // instead of fully round-tripping one at a time. The assignments below stay on the main
         // actor and the final values are byte-identical to the sequential version.
-        async let recoverySpark      = sparkValues("recovery", source: "my-whoop", window: 14)
-        async let strainSpark        = sparkValues("strain", source: "my-whoop", window: 14)
-        async let sleepTotalSpark    = sparkValues("sleep_total_min", source: "my-whoop", window: 14)
-        async let hrvSpark           = sparkValues("hrv", source: "my-whoop", window: 14)
-        async let rhrSpark           = sparkValues("rhr", source: "my-whoop", window: 14)
-        async let spo2Spark          = sparkValues("spo2", source: "my-whoop", window: 14)
+        // `sparkValuesExplore`, not `sparkValues`: `series` reads imported metricSeries only, which is
+        // empty on a strap-only install, so those tiles drew a value over blank space while Rest (which
+        // already read the computed fallback) drew bars. `exploreSeries` Layer 3 backs each key with its
+        // DailyMetric column (recovery/strain/hrv/rhr/spo2/sleep_total_min all have one) and Layer 1
+        // still lets an imported series win per day — the same parity fix `resp_rate` took below, and the
+        // same columns Android's `rememberTrendWindow` reads.
+        async let recoverySpark      = sparkValuesExplore("recovery", source: "my-whoop", window: 14)
+        async let strainSpark        = sparkValuesExplore("strain", source: "my-whoop", window: 14)
+        async let sleepTotalSpark    = sparkValuesExplore("sleep_total_min", source: "my-whoop", window: 14)
+        async let hrvSpark           = sparkValuesExplore("hrv", source: "my-whoop", window: 14)
+        async let rhrSpark           = sparkValuesExplore("rhr", source: "my-whoop", window: 14)
+        async let spo2Spark          = sparkValuesExplore("spo2", source: "my-whoop", window: 14)
         // #103/queue-11a: SpO₂ candidate nightly mean — WHOOP `spo2_candidate_82`, or an Oura owner's
         // ceiling@100 `0x6F` mean (device-conditional, see IntelligenceEngine). Read via `exploreSeries`
         // so the computed "-mova" metricSeries backs the trend; "my-whoop" here is the generic "active

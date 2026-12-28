@@ -122,7 +122,14 @@ public class OAuthTokenVerifier {
         try {
             var parser = Jwts.parser()
                     .verifyWith(signingKey)
-                    .requireIssuer(issuer);
+                    .requireIssuer(issuer)
+                    // Provider ID tokens are plain JWS — disable JWE decryption and
+                    // the `zip` decompression path so a hostile token hits
+                    // UnsupportedJwtException, not the unbounded-decompression DoS
+                    // (CVE-2026-142242, unpatched through jjwt 0.13.0).
+                    .zip().clear().and()
+                    .enc().clear().and()
+                    .key().clear().and();
             if (expectedAudience != null && !expectedAudience.isBlank()) {
                 parser.requireAudience(expectedAudience);
             }

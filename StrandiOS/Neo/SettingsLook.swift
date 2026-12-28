@@ -126,7 +126,7 @@ struct SettingsLookPage: View {
     private var app: some View {
         SettingsRows {
             SettingsPick(title: settingsText("App icon"),
-                         options: [(false, settingsText("Default")), (true, settingsText("Navy"))], selection: $useNavyIcon)
+                         options: [(false, settingsText("Default")), (true, settingsText("Dark"))], selection: $useNavyIcon)
                 .onChange(of: useNavyIcon) { _, navy in applyAppIcon(navy) }
             // The tab bar can only shrink from iOS 26, so the switch would do nothing before it.
             if #available(iOS 26.0, *) {
