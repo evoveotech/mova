@@ -6,7 +6,7 @@ Packages/StrandDesign/Sources/StrandDesign/Resources/Localizable.xcstrings:ru 1
 Strand/Resources/Localizable.xcstrings:nl 390
 Strand/Resources/Localizable.xcstrings:ru 0
 Strand/Resources/Localizable.xcstrings:th 6
-Strand/Resources/Localizable.xcstrings:zh-Hant 66
+Strand/Resources/Localizable.xcstrings:zh-Hant 2
 values-nl/strings.xml 186
 values-th/strings.xml 186
 values-ru/strings.xml 0

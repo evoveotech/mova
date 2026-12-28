@@ -388,10 +388,6 @@
     ],
     [
       "Strand/App/Terms.swift",
-      "I understand MOVA is unofficial, is provided free and \\\"as is\\\" with no warranty, and is not a medical device or medical advice."
-    ],
-    [
-      "Strand/App/Terms.swift",
       "Independent build: at your own risk"
     ],
     [
@@ -453,14 +449,6 @@
     [
       "Strand/Onboarding/OnboardingWizard.swift",
       "Hosted sync is on — your data will follow you to other devices."
-    ],
-    [
-      "Strand/Onboarding/OnboardingWizard.swift",
-      "MOVA builds your picture from connected apps and imports too — WHOOP, Oura, Fitbit, Garmin, Apple Health exports and more. You'll pick your sources in a few steps. Tap Continue when you're ready."
-    ],
-    [
-      "Strand/Onboarding/OnboardingWizard.swift",
-      "MOVA collects from WHOOP, straps, watches and rings — or just the apps you already use. Pick how you'll collect."
     ],
     [
       "Strand/Onboarding/OnboardingWizard.swift",
@@ -545,10 +533,6 @@
     [
       "Strand/Screens/AccountEntryCard.swift",
       "Sign in to sync your data across devices"
-    ],
-    [
-      "Strand/Screens/AccountEntryCard.swift",
-      "Signed in — syncing across your devices"
     ],
     [
       "Strand/Screens/AddDeviceWizard.swift",
@@ -1193,10 +1177,6 @@
     [
       "Strand/Screens/LiveView.swift",
       "Signal trust"
-    ],
-    [
-      "Strand/Screens/LiveView.swift",
-      "Strap log"
     ],
     [
       "Strand/Screens/LiveView.swift",
@@ -3708,15 +3688,7 @@
     ],
     [
       "StrandiOS/Neo/MorePage.swift",
-      "Change character"
-    ],
-    [
-      "StrandiOS/Neo/MorePage.swift",
       "Everything else"
-    ],
-    [
-      "StrandiOS/Neo/MorePage.swift",
-      "Your character"
     ],
     [
       "StrandiOS/Neo/NeoComponents.swift",
@@ -4296,14 +4268,6 @@
     ],
     [
       "StrandiOS/Neo/SettingsHome.swift",
-      "Strap log and syncing"
-    ],
-    [
-      "StrandiOS/Neo/SettingsHome.swift",
-      "Strap name, log and syncing"
-    ],
-    [
-      "StrandiOS/Neo/SettingsHome.swift",
       "You"
     ],
     [
@@ -4357,10 +4321,6 @@
     [
       "StrandiOS/Neo/SettingsLook.swift",
       "Your own photo"
-    ],
-    [
-      "StrandiOS/Neo/SettingsStrap.swift",
-      "Strap log"
     ],
     [
       "StrandiOS/Neo/SettingsYou.swift",
