@@ -38,7 +38,7 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
   speaker). TodayView sparklines switched to `sparkValuesExplore` so strap-only
   installs draw the computed DailyMetric fallback instead of blank tiles
   (parity with resp_rate and Android's rememberTrendWindow). Still open —
-  maintainer calls, tracked as issues: real-device walkthrough (BLE pairing,
+  maintainer calls, tracked in #2387: real-device walkthrough (BLE pairing,
   Google OAuth round-trip, entitlement-missing iOS build), legal review of the
   merged 2-toggle terms attestation, trademark check on the v6 icon, native
   zh-Hant review of the medical-safety disclaimer.
