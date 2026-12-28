@@ -28,8 +28,11 @@ package com.mova.ble
  *     re-pair guide and pause auto-reconnect (reusing the #747/#844 pause machinery), so a strap that
  *     genuinely can't finish the handshake stops draining the battery.
  *
- * This is an ANDROID-ONLY fix: the bond watchdog itself only exists on Android (iOS's CoreBluetooth owns
- * bonding and never needed a handshake watchdog), so there is no Swift twin to keep in parity.
+ * Swift twin: `Strand/BLE/BondWatchdogBackoff.swift` — byte-for-byte the same counters, windows and caps.
+ * The watchdog it paces is `BLEManager.onBondWatchdog` (the port of [WhoopBleClient.onBondWatchdog]):
+ * CoreBluetooth does NOT own this handshake — a reconnect whose bond write / CLIENT_HELLO never
+ * completes leaves the same wedge this class was built for, and iOS's keep-alive cannot catch it
+ * because it is armed inside the handshake it gates on.
  *
  * Reimplemented under MovaApp; no upstream code adopted.
  */

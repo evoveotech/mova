@@ -1205,6 +1205,20 @@ public final class BLEManager: NSObject, ObservableObject {
     /// probing a #617-paused link costs one bounded cycle and self-heals the same way); nil whenever the
     /// pause clears. Never persisted.
     private var bondLoopPausedAt: Date?
+    /// #50/#971: paces the bonded-handshake watchdog — the port of Android's `bondWatchdogBackoff`.
+    /// Armed when service discovery starts; a link that still hasn't reached a genuine bond inside the
+    /// escalating window is bounced so the reconnect + handshake retry rather than sitting "connected"
+    /// but dead forever (the keep-alive that bounces a stalled stream only starts inside the handshake
+    /// it gates on, so a pre-handshake wedge had no fuse at all).
+    private var bondWatchdogBackoff = BondWatchdogBackoff()
+    /// The pending watchdog bounce itself; cancelled on a genuine bond, on the hello-suppression
+    /// stand-down, and on any teardown.
+    private var bondWatchdogWork: DispatchWorkItem?
+    /// Set when `onBondWatchdog` drops the link itself, so `didDisconnectPeripheral` can name the
+    /// origin in the link epitaph and skip re-counting the drop through
+    /// `shouldCountNeverBondedSelfDrop` — the CoreBluetooth stand-in for Android's
+    /// `status != GATT_CONN_TERMINATE_LOCAL_HOST` exclusion, since no HCI status is reported here.
+    private var linkTerminatedByBondWatchdog = false
     /// NotificationCenter token for the app-foreground salvage probe (installForegroundSalvageProbe).
     private var foregroundSalvageObserver: NSObjectProtocol?
     /// NotificationCenter token for the leave-the-screen scan handoff (installBackgroundScanHandoff).
@@ -1581,6 +1595,7 @@ public final class BLEManager: NSObject, ObservableObject {
         // Deliberately NOT in connectCore: a system-initiated reconnect must not.
         helloRetryRequested = true
         bondGiveUp.reset()
+        bondWatchdogBackoff.reset()   // #971: user retry → fresh window escalation, twin of Android's `clearPairingHint()`
         connectCore(model: model)
     }
 
@@ -1717,6 +1732,7 @@ public final class BLEManager: NSObject, ObservableObject {
         // (manual) reconnect attempts the full R10/R11 stream again rather than inheriting old suspicion.
         marginalRadio.reset()
         postBondLoop.reset()   // #617: a clean teardown clears the bond-loop streak so a manual reconnect starts fresh
+        cancelBondWatchdog(); bondWatchdogBackoff.reset()   // #50/#971: teardown stands the watchdog down + clears its streak
         bondGiveUp.reset()     // #747/#750: a clean teardown clears the bond-refusal give-up + un-pauses auto-reconnect
         autoReconnectPausedForBondLoop = false
         bondLoopPausedAt = nil
@@ -1775,6 +1791,7 @@ public final class BLEManager: NSObject, ObservableObject {
         // five refusals it always did, so a strap that genuinely cannot bond is no worse off.
         HelloSuppressionStore.setSuppressed(releasedUUID, false)
         bondGiveUp.reset()
+        cancelBondWatchdog(); bondWatchdogBackoff.reset()
         autoReconnectPausedForBondLoop = false
         bondLoopPausedAt = nil
         central.stopScan()
@@ -3648,6 +3665,12 @@ public final class BLEManager: NSObject, ObservableObject {
     }
 
     private func discoverPrimaryServices(on p: CBPeripheral) {
+        // #50/#971: arm the bonded-handshake watchdog from here — service discovery starting is the
+        // moment the post-discovery bond/hello phase begins, and it was the one connect stage with no
+        // timeout (twin of Android's `armBondWatchdog` inside `kickServiceDiscovery`). If `didBond` is
+        // still false when the window expires, `onBondWatchdog` bounces the link rather than leaving it
+        // "connected" but dead.
+        armBondWatchdog()
         p.discoverServices([
             selectedModel.scanService, BLEManager.heartRateService, BLEManager.batteryService,
             BLEManager.disService,
@@ -4632,6 +4655,13 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
                                didDisconnectPeripheral peripheral: CBPeripheral,
                                error: Error?) {
         Task { @MainActor in await collector?.flush() }
+        // Snapshot BEFORE the resets below: the #982 never-bonded-self-drop feed reads `wasConnected`,
+        // `didBond`, `autoReconnectPausedForBondLoop` and this flag as they were on THIS link. The flag is
+        // the CoreBluetooth stand-in for Android's `status == GATT_CONN_TERMINATE_LOCAL_HOST` read —
+        // CoreBluetooth reports no HCI status, so the watchdog marks its own bounce instead.
+        let wasConnected = state.connected
+        let terminatedByBondWatchdog = linkTerminatedByBondWatchdog
+        linkTerminatedByBondWatchdog = false
         // The disconnect edge SourceCoordinator.connectedPeripheralChanged expects. Without it the coordinator
         // kept a dropped strap as "connected", so Remove + re-add of the same strap took its adopt-in-place
         // branch and never reconnected.
@@ -4663,6 +4693,10 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         let endedReason: String
         if intentionalDisconnect {
             endedReason = "intentional"
+        } else if terminatedByBondWatchdog {
+            // Kotlin twin: `disconnectStatusLabel(GATT_CONN_TERMINATE_LOCAL_HOST)` prints
+            // "localTerminate via=<origin>" — same shape, so a shared log greps the same token.
+            endedReason = "localTerminate via=bondWatchdog"
         } else if let cb = error as? CBError {
             endedReason = "CBError.\(cb.code)(\(cb.code.rawValue))"
         } else if let error {
@@ -4748,6 +4782,44 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
             if state.reconnectGuide == nil {
                 state.reconnectGuide = """
                 Your strap keeps connecting and then dropping a second later. This is almost always a stale Bluetooth pairing - usually after a WHOOP firmware update, or the official WHOOP app holding the strap. MOVA works fine once it's re-paired:
+
+                1. Quit the official WHOOP app (or turn off Bluetooth on that phone).
+                2. Open System Settings → Bluetooth and Forget your WHOOP if it's listed.
+                3. Tap the strap repeatedly until its LEDs flash blue (pairing mode).
+                4. Come back here and reconnect.
+                """
+            }
+        }
+        // #982: the OTHER unbounded loop — a strap that connects + subscribes but never bonds, then
+        // self-drops BEFORE the escalating bond watchdog fires, advances no give-up counter
+        // (onBondWatchdog only counts its own bounce; #617 needs a genuine bond + a connection
+        // timeout). Feed THIS drop into the same #971 give-up counter so the loop is bounded and hands
+        // off to the identical re-pair guide + paused auto-reconnect. `terminatedByBondWatchdog`
+        // excludes our own bounce (already counted by onBondWatchdog) — the Kotlin
+        // `status != GATT_CONN_TERMINATE_LOCAL_HOST` gate. `staleDirectBond` is a constant false:
+        // Android's bonded-fast-path scan fallback exists because its reconnect modes differ, and on
+        // iOS the targeted connect IS the reconnect mechanism.
+        // Kotlin twin: the `handleDisconnect` `shouldCountNeverBondedSelfDrop` block. Android then
+        // chooses between two guide texts with `heldLinkWithoutTraffic` (`isStrapAclHeld`) — an OS
+        // signal that does not exist on CoreBluetooth (other apps' links are never exposed), so the
+        // held-link guide is unreachable here and the stale-pairing wording is always the right one.
+        if shouldCountNeverBondedSelfDrop(
+            wasConnected: wasConnected,
+            didBond: didBond,
+            intentionalDisconnect: intentionalDisconnect,
+            staleDirectBond: false,
+            locallyTerminated: terminatedByBondWatchdog,
+            alreadyPausedForBondLoop: autoReconnectPausedForBondLoop,
+            helloSuppressed: HelloSuppressionStore.suppressed(peripheral.identifier.uuidString)
+        ), bondWatchdogBackoff.recordBounce(attributable: true) {
+            log("Strap connects and subscribes but never finishes pairing, then self-drops before the bond watchdog fires (\(bondWatchdogBackoff.consecutiveBounces) cycles) — pausing auto-reconnect and surfacing the re-pair guide (#982/#971)")
+            autoReconnectPausedForBondLoop = true
+            bondLoopPausedAt = Date()   // the #78 hole-4 salvage probe covers this pause too
+            // #1539: park the connect in the same breath as the pause, so this can end while backgrounded.
+            standingConnectWhilePausedIfDue(justTripped: true)
+            if state.reconnectGuide == nil {
+                state.reconnectGuide = """
+                Your strap connects but never finishes pairing with MOVA, so it drops and retries in a loop. This is almost always a stale Bluetooth pairing - usually after a WHOOP firmware update, or the official WHOOP app holding the strap. MOVA works fine once it's re-paired:
 
                 1. Quit the official WHOOP app (or turn off Bluetooth on that phone).
                 2. Open System Settings → Bluetooth and Forget your WHOOP if it's listed.
@@ -4846,6 +4918,7 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         backfillTimer = nil
         keepAliveTimer?.cancel()
         keepAliveTimer = nil
+        cancelBondWatchdog()   // #50/#971: the link it was armed for is gone
         resetCharacteristics()
         // Best-effort, fire-and-forget: nothing below depends on this write completing, and the
         // recorder keeps writing the same session file after reconnect (#652: encode+write off-main).
@@ -5144,6 +5217,11 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                     // hint, which lost the same ending.
                     log("WHOOP 5/MG: CLIENT_HELLO suppressed for this strap - it was never acknowledged and the write is what drops the link. Staying on live HR (not fully paired). Some straps have paired again after being put in pairing mode (tap until the LEDs flash blue) (#1635).")
                     state.pairingHint = BondRefusalGiveUp.helloSuppressedHint()
+                    // The watchdog is only for the handshake — stand it down here too, or its bounce
+                    // would kill the live-HR link this whole policy exists to preserve. There is no
+                    // handshake left to time out. (Kotlin twin: `cancelBondWatchdog` in the suppression
+                    // stand-down.)
+                    cancelBondWatchdog()
                     // The unbonded DIS attempt rides HERE and nowhere else: this is the only 5/MG state
                     // known to be stable - the handshake is off and the link is holding - and it is now
                     // PERMANENT rather than transient, so without it a suppressed strap never learns its
@@ -5323,6 +5401,8 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
             ) {
             case .firstBond:
                 didBond = true
+                cancelBondWatchdog()            // #50/#971: the hello is answered — nothing left to time out
+                bondWatchdogBackoff.reset()     // a genuine bond clears the bounce streak (Android `clearPairingHint` twin)
                 // #1635: the handshake demonstrably works on this strap - drop the latch so a later
                 // transient failure starts from a clean slate rather than inheriting an old verdict.
                 HelloSuppressionStore.setSuppressed(peripheral.identifier.uuidString, false)
@@ -5353,6 +5433,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                 // already made, so re-running them would restart the bond-loop stopwatch and the #982
                 // never-bonded detector on a bond that never lapsed. See `ClientHelloOutcome.HelloAck`.
                 state.encryptedBond = true
+                cancelBondWatchdog(); bondWatchdogBackoff.reset()   // #50/#971: a re-proven bond stands the watchdog down too
                 noteGenuineBond(of: peripheral)
                 log("WHOOP 5/MG: CLIENT_HELLO acked again on a re-entered link — encrypted bond restored.")
                 // The #1883 timing tell still applies: a re-entered link is no more able to verify the
@@ -5433,6 +5514,8 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                                       samePeripheralAsBond: lastBondedPeripheralUUID == peripheral.identifier) {
         case .firstBond:
             didBond = true
+            cancelBondWatchdog()            // #50/#971: confirmed-write acknowledged — nothing left to time out
+            bondWatchdogBackoff.reset()     // a genuine bond clears the bounce streak (Android `clearPairingHint` twin)
             state.bonded = true
             state.encryptedBond = true   // WHOOP 4 confirmed-write bond is always genuine — #69
             bondedAt = Date()            // #617: start the bond→drop stopwatch for the bond-loop detector
@@ -5442,6 +5525,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
             // didConnect re-entered with no disconnect before it (a Bluetooth power cycle) and cleared the
             // flag; this ack is the same proof the first bond recorded. See `Whoop4BondAck`.
             state.encryptedBond = true
+            cancelBondWatchdog(); bondWatchdogBackoff.reset()   // #50/#971: a re-proven bond stands the watchdog down too
             noteGenuineBond(of: peripheral)
             log("BONDED again (confirmed write acknowledged on a re-entered link)")
         case .alreadyProven:
@@ -5602,6 +5686,119 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
         while !clockSequence.isEmpty, peripheral?.canSendWriteWithoutResponse ?? false {
             clockSequence.removeFirst()(self)
         }
+    }
+
+    /// #50/#971: the bonded-handshake watchdog, ported from Android's `onBondWatchdog`. Every other
+    /// connect phase already has a fuse — the scan timeout, the #730 pending-connect probe, the #2869
+    /// clock-settle timeout, keep-alive — but the post-discovery bond/hello handshake had none: on a
+    /// reconnect whose bond write or CLIENT_HELLO never completes, `state.connected` sits true, no
+    /// handshake runs, and NOTHING ends it (keep-alive is armed inside the handshake it gates on, and
+    /// `keepAliveMayRun` requires `didBond`). The link reads "connected" forever with no sync until a
+    /// manual rescan — exactly the out-of-range-and-back wedge. If no genuine bond lands inside the
+    /// escalating window, bounce the link so the standing reconnect + handshake retry; after
+    /// `giveUpThreshold` attributable bounces, pause auto-reconnect and surface the re-pair guide.
+    ///
+    /// Kotlin twin: `com.mova.ble.WhoopBleClient.onBondWatchdog` — same guards, same attribution split,
+    /// same give-up hand-off. The only differences are platform ones the comments below call out:
+    /// CoreBluetooth gives no HCI status on teardown (the `linkTerminatedByBondWatchdog` flag is the
+    /// `GATT_CONN_TERMINATE_LOCAL_HOST` stand-in) and no `isStrapAclHeld` signal (the held-link guide is
+    /// unreachable, so the stale-pairing wording is always the right one).
+    private func onBondWatchdog() {
+        // Already bonded (or torn down) — nothing wedged. The cancel sites normally beat us here, but a
+        // late-fired work item could still run, so re-check before bouncing.
+        guard !didBond, let p = peripheral, p.state == .connected else { return }
+        // Only a link with somewhere to WRITE the handshake can speak for bonding, and
+        // `commandChannelReady` is already the resolver for that question. A bounce on a link that never
+        // finished discovery says nothing about pairing, so it escalates the window without counting
+        // toward the give-up.
+        let attributable = commandChannelReady
+        let gaveUp = bondWatchdogBackoff.recordBounce(attributable: attributable)
+        // Bounded in BOTH directions. Excusing these from the pairing give-up without capping them
+        // would trade a wrong pause for an endless bounce loop. Stand the watchdog down and LEAVE THE
+        // LINK UP: auto-reconnect keeps running (a weak link is transient) and the standard HR profile
+        // on that link may be the only data a strap that cannot bond will ever give (#1635).
+        if !attributable && bondWatchdogBackoff.shouldStopBouncingWithoutCommandChannel() {
+            log("Service discovery still had not returned after \(bondWatchdogBackoff.unattributableBounces) bounces — standing the watchdog down for the rest of this link instead of bouncing again. Auto-reconnect is NOT paused: nothing here is evidence about pairing, and the link is left up in case live HR is still arriving on it. \(bondWatchdogContext())")
+            cancelBondWatchdog()
+            return
+        }
+        intentionalDisconnect = false
+        if gaveUp {
+            // attributableBounces, not consecutiveBounces: the threshold is measured against the
+            // former, so quoting the latter would claim more handshake attempts than were made.
+            log("Bond handshake never completed after \(bondWatchdogBackoff.attributableBounces) escalating tries (\(bondWatchdogBackoff.consecutiveBounces) link bounces in total, the rest before the command channel existed) \(bondWatchdogContext()) — pausing auto-reconnect and surfacing the re-pair guide (#971)")
+            autoReconnectPausedForBondLoop = true
+            bondLoopPausedAt = Date()   // the #78 hole-4 salvage probe covers this pause too
+            // #1539: park the connect in the same breath as the pause, so this can end while
+            // backgrounded; otherwise didDisconnectPeripheral's paused branch sees no parked connect
+            // and the pause quietly un-pauses itself.
+            standingConnectWhilePausedIfDue(justTripped: true)
+            if state.reconnectGuide == nil {
+                state.reconnectGuide = """
+                Your strap connects but never finishes pairing with MOVA. This is almost always a stale Bluetooth pairing - usually after a WHOOP firmware update, or the official WHOOP app holding the strap. MOVA works fine once it's re-paired:
+
+                1. Quit the official WHOOP app (or turn off Bluetooth on that phone).
+                2. Open System Settings → Bluetooth and Forget your WHOOP if it's listed.
+                3. Tap the strap repeatedly until its LEDs flash blue (pairing mode).
+                4. Come back here and reconnect.
+                """
+            }
+        } else {
+            // Two different findings, so two different sentences: a link that never finished discovery
+            // is not a "bond handshake stuck". (Kotlin twin: the same pair of log lines.)
+            log(attributable
+                ? "Bond handshake stuck for \(bondWatchdogBackoff.currentWindowMs() / 1000)s — bouncing link to retry (attempt \(bondWatchdogBackoff.consecutiveBounces), #50/#971) \(bondWatchdogContext())"
+                : "Service discovery had not returned after \(bondWatchdogBackoff.currentWindowMs() / 1000)s — bouncing link to retry (attempt \(bondWatchdogBackoff.consecutiveBounces), #50/#971). NOT counted toward the re-pair give-up: nothing was discovered and no handshake was written, so this says nothing about whether the strap will bond. Usually a weak link — check the RSSI lines above. \(bondWatchdogContext())")
+            // #1095: a 5/MG whose CLIENT_HELLO confirmed write never ACKs (clientHelloWriteAt still
+            // set, never bonded) gets NEITHER the refusal pairing hint NOR — until the give-up — the
+            // re-pair guide, so it loops with no advice. Surface the 5/MG-tailored guide on the 2nd
+            // such SILENT bounce. Guidance STRING ONLY — the loop is unchanged.
+            if selectedModel.deviceFamily == .whoop5, clientHelloWriteAt != nil,
+               bondWatchdogBackoff.attributableBounces >= 2, state.reconnectGuide == nil {
+                log("WHOOP 5/MG: CLIENT_HELLO never acknowledged across \(bondWatchdogBackoff.attributableBounces) silent bounces — surfacing the re-pair guide early (#1095)")
+                state.reconnectGuide = """
+                Your WHOOP 5.0/MG connects and reads battery, but never finishes pairing with MOVA, so no health data comes through. This is almost always the official WHOOP app still holding the strap (a 5.0 pairs with one phone at a time), or a stale Bluetooth pairing:
+
+                1. Quit the official WHOOP app (or turn off Bluetooth on that phone).
+                2. Open System Settings → Bluetooth and Forget your WHOOP if it's listed.
+                3. Tap the strap repeatedly until its LEDs flash blue (pairing mode).
+                4. Come back here and reconnect.
+                """
+            }
+        }
+        // Drop the link either way: even on give-up we tear down the wedged link so it stops holding
+        // the radio. didDisconnectPeripheral then takes its paused branch when we gave up (schedules NO
+        // reconnect) or the standing reconnect otherwise, where the NEXT (wider) window is armed at
+        // discovery. Mark the drop as ours first — the flag is the CoreBluetooth stand-in for Android's
+        // `status == GATT_CONN_TERMINATE_LOCAL_HOST`: it names the origin in the epitaph AND keeps
+        // `shouldCountNeverBondedSelfDrop` from counting the bounce a second time.
+        linkTerminatedByBondWatchdog = true
+        central.cancelPeripheralConnection(p)
+    }
+
+    /// Arm the handshake watchdog with the window `bondWatchdogBackoff` picks for this attempt — tight
+    /// on the first handshake, wider on each subsequent bounce so a slow-but-healthy bond isn't bounced
+    /// forever at a too-tight 7s. The 0-bounce window is the historical 7s, so the common first connect
+    /// is unchanged. Kotlin twin: `armBondWatchdog` inside `kickServiceDiscovery` (the caller here is
+    /// `discoverPrimaryServices`).
+    private func armBondWatchdog() {
+        bondWatchdogWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.onBondWatchdog() }
+        bondWatchdogWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(bondWatchdogBackoff.currentWindowMs()),
+                                      execute: work)
+    }
+
+    private func cancelBondWatchdog() {
+        bondWatchdogWork?.cancel()
+        bondWatchdogWork = nil
+    }
+
+    /// #1095 diagnostic: the bond state at a watchdog fire, so a "connects but never syncs" report is
+    /// legible. Kotlin twin: `bondWatchdogContext`; `writeInFlight` is `clientHelloWriteAt != nil` here
+    /// because iOS does not retain the CBCharacteristic to report its properties.
+    private func bondWatchdogContext() -> String {
+        "(family=\(selectedModel.deviceFamily.rawValue.uppercased()) writeInFlight=\(clientHelloWriteAt != nil) didBond=\(didBond) encryptedBond=\(state.encryptedBond))"
     }
 
     /// #2869/#916: if cmd-notify never confirms, run the clock sequence anyway 5 s after the link comes up.
