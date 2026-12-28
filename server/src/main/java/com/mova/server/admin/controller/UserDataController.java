@@ -40,28 +40,41 @@ public class UserDataController {
                 Map.of("days", days), request.getRemoteAddr(), request.getHeader("User-Agent"));
 
         int safeDays = Math.min(Math.max(days, 1), 365);
-        // Aggregate across multiple devices per day: AVG for scores/vitals, SUM for additive metrics
+        // Merge the same day recorded under multiple device_ids (e.g. the
+        // computed "my-whoop-mova" row plus the imported "apple-health" row).
+        // Scores/vitals keep AVG — duplicate rows carry identical values, so it
+        // is unaffected, and genuinely divergent readings blend honestly.
+        // Additive metrics take MAX, not SUM: two sources recording the same
+        // night/day are the SAME body, not additive contributions, so summing
+        // double-counted sleep minutes and steps. The HAVING drops days whose
+        // rows are all-NULL (steps-only import days) instead of emitting empty.
         String sql = """
                 SELECT day,
                        AVG(recovery) AS recovery,
                        AVG(strain) AS strain,
                        AVG(avg_hrv) AS avg_hrv,
                        AVG(resting_hr) AS resting_hr,
-                       SUM(total_sleep_min) AS total_sleep_min,
+                       MAX(total_sleep_min) AS total_sleep_min,
                        AVG(efficiency) AS efficiency,
-                       SUM(deep_min) AS deep_min,
-                       SUM(rem_min) AS rem_min,
-                       SUM(light_min) AS light_min,
-                       SUM(disturbances) AS disturbances,
+                       MAX(deep_min) AS deep_min,
+                       MAX(rem_min) AS rem_min,
+                       MAX(light_min) AS light_min,
+                       MAX(disturbances) AS disturbances,
                        AVG(spo2_pct) AS spo2_pct,
                        AVG(skin_temp_dev_c) AS skin_temp_dev_c,
                        AVG(resp_rate_bpm) AS resp_rate_bpm,
-                       SUM(steps) AS steps,
-                       SUM(active_kcal_est) AS active_kcal_est,
-                       SUM(exercise_count) AS exercise_count
+                       MAX(steps) AS steps,
+                       MAX(active_kcal_est) AS active_kcal_est,
+                       MAX(exercise_count) AS exercise_count
                 FROM daily_metric
                 WHERE user_id = ? AND day >= to_char(now() - interval '%d days', 'YYYY-MM-DD')
                 GROUP BY day
+                HAVING COALESCE(
+                    AVG(recovery), AVG(strain), AVG(avg_hrv), AVG(resting_hr), AVG(efficiency),
+                    AVG(spo2_pct), AVG(skin_temp_dev_c), AVG(resp_rate_bpm),
+                    MAX(total_sleep_min), MAX(deep_min), MAX(rem_min), MAX(light_min),
+                    MAX(disturbances), MAX(steps), MAX(active_kcal_est), MAX(exercise_count)
+                ) IS NOT NULL
                 ORDER BY day ASC
                 """.formatted(safeDays);
 
@@ -130,11 +143,32 @@ public class UserDataController {
                 Map.of("limit", limit), request.getRemoteAddr(), request.getHeader("User-Agent"));
 
         int safeLimit = Math.min(Math.max(limit, 1), 365);
+        // The same night is often stored under two device_ids (e.g. the
+        // computed "my-whoop-mova" row AND the imported "apple-health" row —
+        // PK (user_id, device_id, start_ts) keeps both). Collapse sessions
+        // overlapping ≥50% of the shorter — the same rule the apps'
+        // SleepSessionDedup uses — keeping the winner by the clients' own
+        // rank: user-edited first, then longest, then stages present, then the
+        // computed "-mova" namespace, then latest end. A row never outranks
+        // itself (identical tuples are not >), so each dupe group keeps one.
         String sql = """
                 SELECT device_id, start_ts, end_ts, efficiency, resting_hr, avg_hrv,
                        stages_json, start_ts_adjusted
-                FROM sleep_session
-                WHERE user_id = ?
+                FROM sleep_session s
+                WHERE s.user_id = ?
+                  AND NOT EXISTS (
+                      SELECT 1 FROM sleep_session o
+                      WHERE o.user_id = s.user_id
+                        AND o.start_ts < s.end_ts AND o.end_ts > s.start_ts
+                        AND LEAST(o.end_ts, s.end_ts) - GREATEST(o.start_ts, s.start_ts)
+                            >= 0.5 * LEAST(o.end_ts - o.start_ts, s.end_ts - s.start_ts)
+                        AND (o.user_edited, o.end_ts - o.start_ts,
+                             (o.stages_json IS NOT NULL), (o.device_id LIKE '%-mova'),
+                             o.end_ts, o.device_id)
+                          > (s.user_edited, s.end_ts - s.start_ts,
+                             (s.stages_json IS NOT NULL), (s.device_id LIKE '%-mova'),
+                             s.end_ts, s.device_id)
+                  )
                 ORDER BY start_ts DESC
                 LIMIT ?
                 """;
@@ -180,6 +214,8 @@ public class UserDataController {
                 Map.of("days", days), request.getRemoteAddr(), request.getHeader("User-Agent"));
 
         int safeDays = Math.min(Math.max(days, 30), 730);
+        // Same all-NULL-day guard as /daily-metrics — imported placeholder rows
+        // (every metric column NULL) must not emit empty heatmap cells.
         String sql = """
                 SELECT day,
                        AVG(recovery) AS recovery,
@@ -189,6 +225,7 @@ public class UserDataController {
                 FROM daily_metric
                 WHERE user_id = ? AND day >= to_char(now() - interval '%d days', 'YYYY-MM-DD')
                 GROUP BY day
+                HAVING COALESCE(AVG(recovery), AVG(strain), AVG(avg_hrv), AVG(resting_hr)) IS NOT NULL
                 ORDER BY day ASC
                 """.formatted(safeDays);
         List<Map<String, Object>> rows = jdbc.queryForList(sql, userId);

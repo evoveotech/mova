@@ -63,10 +63,24 @@ public class SyncService {
 
         validator.validate(req.table(), desc, req.rows());
 
-        quotaService.checkQuota(userId, req.rows().size());
+        // daily_metric rows where every metric column is NULL are placeholder
+        // days the HealthKit writer used to emit for days with any HealthKit
+        // aggregate. They store nothing and poison day-level aggregates —
+        // drop them before the upsert. Dropped rows are also absent from the
+        // window-delete's key list below, so a declared window cleans up
+        // copies an older build already synced.
+        List<Map<String, Object>> rows = req.rows();
+        if ("daily_metric".equals(desc.name())) {
+            rows = rows.stream().filter(row -> desc.columns().stream()
+                    .filter(col -> !desc.conflictColumns().contains(col))
+                    .anyMatch(col -> row.get(col) != null))
+                    .toList();
+        }
+
+        quotaService.checkQuota(userId, rows.size());
 
         String sql = buildUpsertSql(desc);
-        List<Object[]> batchArgs = req.rows().stream()
+        List<Object[]> batchArgs = rows.stream()
                 .map(row -> buildArgs(desc, userId, row))
                 .toList();
 
@@ -81,7 +95,17 @@ public class SyncService {
         // removed. Runs inside the same transaction as the upsert.
         int deleted = 0;
         if (req.window() != null) {
-            deleted = applyWindowDelete(desc, userId, req);
+            deleted = applyWindowDelete(desc, userId, req.window(), rows);
+        }
+
+        // The same night is legitimately stored under two device namespaces
+        // (the computed "<strap>-mova" row AND the imported "apple-health"
+        // row — PK (user_id, device_id, start_ts) admits both). The clients
+        // display-dedupe, but the stored copy should hold one row per night:
+        // collapse dupe groups after each sleep_session upload so a
+        // re-uploaded loser can never persist.
+        if ("sleep_session".equals(desc.name())) {
+            dedupeSleepSessions(userId);
         }
 
         metrics.recordUpload(req.table(), total, duration);
@@ -113,34 +137,72 @@ public class SyncService {
         }
     }
 
-    private int applyWindowDelete(TableDescriptor desc, UUID userId, SyncUploadRequest req) {
-        SyncUploadRequest.Window w = req.window();
+    private int applyWindowDelete(TableDescriptor desc, UUID userId,
+                                  SyncUploadRequest.Window w, List<Map<String, Object>> rows) {
         String windowCol = MUTABLE_WINDOW_COLUMNS.get(desc.name());
         List<String> keyCols = desc.conflictColumns();
         StringBuilder sql = new StringBuilder()
                 .append("DELETE FROM ").append(desc.name())
                 .append(" WHERE user_id = ? AND device_id = ? AND ").append(windowCol)
-                .append(" BETWEEN ? AND ? AND (").append(String.join(", ", keyCols)).append(") NOT IN (");
+                .append(" BETWEEN ? AND ?");
 
         List<Object> params = new ArrayList<>(List.of(userId, w.deviceId(), w.from(), w.to()));
-        for (int i = 0; i < req.rows().size(); i++) {
-            Map<String, Object> row = req.rows().get(i);
-            if (i > 0) sql.append(", ");
-            sql.append('(');
-            for (int k = 0; k < keyCols.size(); k++) {
-                if (k > 0) sql.append(", ");
-                sql.append('?');
-                params.add(row.get(keyCols.get(k)));
+        // An empty kept-set (e.g. a window whose rows all filtered out as
+        // all-NULL placeholders) still means "nothing valid in this window".
+        if (!rows.isEmpty()) {
+            sql.append(" AND (").append(String.join(", ", keyCols)).append(") NOT IN (");
+            for (int i = 0; i < rows.size(); i++) {
+                Map<String, Object> row = rows.get(i);
+                if (i > 0) sql.append(", ");
+                sql.append('(');
+                for (int k = 0; k < keyCols.size(); k++) {
+                    if (k > 0) sql.append(", ");
+                    sql.append('?');
+                    params.add(row.get(keyCols.get(k)));
+                }
+                sql.append(')');
             }
             sql.append(')');
         }
-        sql.append(')');
 
         int deleted = jdbc.update(sql.toString(), params.toArray());
         if (deleted > 0) {
             kpiService.recordSyncActivity(userId, "DELETE", desc.name(), deleted, true, null, 0);
         }
         return deleted;
+    }
+
+    /**
+     * Deletes the user's sleep_session rows that are outranked by a sibling
+     * overlapping ≥ 50% of the shorter — the same rule the apps'
+     * SleepSessionDedup and the admin read endpoint apply, with the clients'
+     * rank: user-edited first, then longest, then stages present, then the
+     * computed "-mova" namespace, then latest end. A row never outranks
+     * itself (identical tuples are not {@code >}), so each dupe group keeps
+     * exactly one. Called after every sleep_session upload so re-uploaded
+     * losers cannot persist.
+     */
+    private void dedupeSleepSessions(UUID userId) {
+        int removed = jdbc.update("""
+                DELETE FROM sleep_session s
+                WHERE s.user_id = ?
+                  AND EXISTS (
+                      SELECT 1 FROM sleep_session o
+                      WHERE o.user_id = s.user_id
+                        AND o.start_ts < s.end_ts AND o.end_ts > s.start_ts
+                        AND LEAST(o.end_ts, s.end_ts) - GREATEST(o.start_ts, s.start_ts)
+                            >= 0.5 * LEAST(o.end_ts - o.start_ts, s.end_ts - s.start_ts)
+                        AND (o.user_edited, o.end_ts - o.start_ts,
+                             (o.stages_json IS NOT NULL), (o.device_id LIKE '%-mova'),
+                             o.end_ts, o.device_id)
+                          > (s.user_edited, s.end_ts - s.start_ts,
+                             (s.stages_json IS NOT NULL), (s.device_id LIKE '%-mova'),
+                             s.end_ts, s.device_id)
+                  )
+                """, userId);
+        if (removed > 0) {
+            kpiService.recordSyncActivity(userId, "DELETE", "sleep_session", removed, true, null, 0);
+        }
     }
 
     // == Pull (incremental download) ==

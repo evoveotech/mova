@@ -59,11 +59,15 @@ public class TableRegistry {
         register("gravity_sample",
                 List.of("device_id", "ts", "x", "y", "z", "synced", "dyn_accel"),
                 List.of("device_id", "ts"));
+        // `synced` deliberately absent: the iOS GRDB twin has no synced column on
+        // these tables (drain is by ts watermark), so a registered-but-unsent
+        // column would bind NULL into `synced INTEGER NOT NULL` and fail every
+        // batch. Android's orphan synced value is simply dropped instead.
         register("step_sample",
-                List.of("device_id", "ts", "counter", "activity_class", "synced"),
+                List.of("device_id", "ts", "counter", "activity_class"),
                 List.of("device_id", "ts"));
         register("ppg_hr_sample",
-                List.of("device_id", "ts", "bpm", "conf", "synced"),
+                List.of("device_id", "ts", "bpm", "conf"),
                 List.of("device_id", "ts"));
         register("sleep_state_sample",
                 List.of("device_id", "ts", "state", "raw_byte"),
