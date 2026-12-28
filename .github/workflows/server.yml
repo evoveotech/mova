@@ -21,7 +21,9 @@ concurrency:
 
 jobs:
   test:
-    runs-on: [self-hosted, oracle]
+    # Self-hosted pool by default (warm Maven cache). Flip the repo variable
+    # CI_LINUX_RUNNER to '["ubuntu-latest"]' if every self-hosted Linux box is offline.
+    runs-on: ${{ fromJSON(vars.CI_LINUX_RUNNER || '["self-hosted","oracle"]') }}
     defaults:
       run:
         working-directory: server
@@ -62,7 +64,7 @@ jobs:
         run: mvn -B verify
 
   docker-build:
-    runs-on: [self-hosted, oracle]
+    runs-on: ${{ fromJSON(vars.CI_LINUX_RUNNER || '["self-hosted","oracle"]') }}
     defaults:
       run:
         working-directory: server

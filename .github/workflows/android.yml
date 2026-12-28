@@ -18,7 +18,9 @@ concurrency:
 
 jobs:
   build-and-test:
-    runs-on: [self-hosted, android]
+    # Self-hosted WSL pool by default (warm SDK + Gradle caches). Flip the repo
+    # variable CI_ANDROID_RUNNER to '["ubuntu-latest"]' if the pool is offline.
+    runs-on: ${{ fromJSON(vars.CI_ANDROID_RUNNER || '["self-hosted","android"]') }}
     defaults:
       run:
         working-directory: android
