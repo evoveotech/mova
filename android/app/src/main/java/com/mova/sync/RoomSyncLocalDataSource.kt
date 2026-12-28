@@ -19,9 +19,9 @@ import kotlinx.coroutines.withContext
  *    Rows pulled from the server land `synced = 1` so they never echo back.
  *  - Other append tables (a `ts`/`startTs` column but no `synced`): watermark
  *    upload — only rows newer than the last uploaded timestamp.
- *  - Mutable/day-keyed tables (`dailyMetric`, `sleepSession`, …): full
- *    re-upload each pass — rows get edited, and the server upserts on the
- *    natural key anyway.
+ *  - Declared-mutable tables (`SyncStreams.MUTABLE`): full re-upload each
+ *    pass, even when they carry a ts-shaped column — rows get edited, and
+ *    the server upserts on the natural key anyway.
  *
  * Mirror of iOS `GrdbSyncLocalDataSource`.
  */
@@ -36,6 +36,12 @@ class RoomSyncLocalDataSource(
             val info = tableInfo(mobile)
             if (info.columns.isEmpty()) return@withContext emptyList()
 
+            // Declared-mutable tables skip the watermark path even when they
+            // carry a ts-shaped column (sleepSession.startTs, workout.startTs,
+            // liftSet.endTs, labMarker.takenAt): rows get EDITED, and a
+            // watermark only ever ships rows newer than last time, so an
+            // edited yesterday would silently never re-upload.
+            val isMutable = table in SyncStreams.MUTABLE
             val watermarkColumn = info.columns.firstOrNull { it in WATERMARK_COLUMNS }
             val rows = if (info.hasSynced) {
                 // Newest-first: a rate/quota-limited pass always lands the recent
@@ -43,7 +49,7 @@ class RoomSyncLocalDataSource(
                 // drains `synced = 0` rows regardless (see iOS migration v5).
                 val order = watermarkColumn?.let { " ORDER BY \"$it\" DESC" } ?: ""
                 db.query("SELECT * FROM \"$mobile\" WHERE synced = 0$order LIMIT ?", arrayOf<Any>(limit))
-            } else if (watermarkColumn != null) {
+            } else if (!isMutable && watermarkColumn != null) {
                 db.query(
                     "SELECT * FROM \"$mobile\" WHERE \"$watermarkColumn\" > ? ORDER BY \"$watermarkColumn\" LIMIT ?",
                     arrayOf<Any>(cursors.getUploadWatermark(table), limit),
@@ -82,8 +88,10 @@ class RoomSyncLocalDataSource(
                 return@withContext
             }
 
-            // Watermark-driven tables are the only other kind with a cursor to
-            // advance; the mutable-table full re-upload makes its own progress.
+            // Watermark-driven append streams are the only other kind with a
+            // cursor to advance; declared-mutable tables take the full-upload
+            // path above, so no watermark applies to them.
+            if (table in SyncStreams.MUTABLE) return@withContext
             val watermarkColumn = info.columns.firstOrNull { it in WATERMARK_COLUMNS } ?: return@withContext
             val wire = SyncNameMap.camelToSnake(watermarkColumn)
             var max = cursors.getUploadWatermark(table)
@@ -103,6 +111,17 @@ class RoomSyncLocalDataSource(
 
             for (row in rows) {
                 val local = SyncNameMap.toLocalRow(row).filterKeys { it in knownSet }.toMutableMap()
+                // BYTEA columns arrive as base64 strings — decode them back
+                // to ByteArray for the local BLOB column or the row would
+                // store the encoded text (invisible TEXT-in-BLOB corruption).
+                for (key in local.keys) {
+                    val s = local[key] as? String ?: continue
+                    if (info.isBlob(key)) {
+                        local[key] = runCatching {
+                            java.util.Base64.getDecoder().decode(s)
+                        }.getOrNull()
+                    }
+                }
                 // A pulled row is by definition synced — flag it locally so the
                 // next upload pass doesn't echo it straight back to the server.
                 if (info.hasSynced) local["synced"] = 1L
@@ -120,15 +139,22 @@ class RoomSyncLocalDataSource(
     // MARK: - Internals
 
     /** Columns that order rows by time, in preference order. `day`-keyed
-     * mutable tables intentionally absent — they take the full-upload path. */
-    private val WATERMARK_COLUMNS = listOf("ts", "startTs", "endTs", "takenAt", "addedAt", "capturedAt")
+     * mutable tables intentionally absent — they take the full-upload path.
+     * `addedAt` is absent too: the only syncable table carrying it is
+     * `pairedDevice`, a mutable registry whose status/nickname/lastSeenAt
+     * edits must re-upload — a watermark on it would only ever ship new rows. */
+    private val WATERMARK_COLUMNS = listOf("ts", "startTs", "endTs", "takenAt", "capturedAt")
 
-    private data class Column(val name: String, val pkRank: Int)
+    private data class Column(val name: String, val pkRank: Int, val type: String)
 
     private class TableInfo(val columns: List<String>, private val pk: List<Column>) {
         val hasSynced: Boolean get() = "synced" in columns
         /** Primary-key columns ordered by their position in the key. */
         val pkColumns: List<String> get() = pk.filter { it.pkRank > 0 }.sortedBy { it.pkRank }.map { it.name }
+        /** True when the column's declared affinity is BLOB — pulled BYTEA
+         * payloads arrive base64-encoded and must decode back to bytes. */
+        fun isBlob(name: String): Boolean =
+            pk.any { it.name == name && it.type.uppercase().contains("BLOB") }
     }
 
     private fun tableInfo(mobileTable: String): TableInfo {
@@ -136,11 +162,12 @@ class RoomSyncLocalDataSource(
         val pk = mutableListOf<Column>()
         db.query("PRAGMA table_info(\"$mobileTable\")").use { c ->
             val nameIdx = c.getColumnIndex("name")
+            val typeIdx = c.getColumnIndex("type")
             val pkIdx = c.getColumnIndex("pk")
             while (c.moveToNext()) {
                 val name = c.getString(nameIdx)
                 columns.add(name)
-                pk.add(Column(name, c.getInt(pkIdx)))
+                pk.add(Column(name, c.getInt(pkIdx), c.getString(typeIdx) ?: ""))
             }
         }
         return TableInfo(columns, pk)

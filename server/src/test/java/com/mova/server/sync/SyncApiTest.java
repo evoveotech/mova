@@ -934,4 +934,67 @@ class SyncApiTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rows[0].sleep_hr_only").value(1));
     }
+
+    @Test
+    void upload_dailyMetric_allNullRow_isDropped() throws Exception {
+        String token = registerAndGetToken("nullrow@mova.app");
+
+        // Placeholder day: natural key only, every metric column absent —
+        // the HealthKit writer used to emit these for steps-only days.
+        String uploadBody = json.writeValueAsString(Map.of(
+                "table", "daily_metric",
+                "rows", List.of(Map.of(
+                        "device_id", "apple-health",
+                        "day", "2026-12-20"))));
+        mvc.perform(post("/api/v1/sync/upload")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(uploadBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inserted").value(0));
+
+        mvc.perform(get("/api/v1/sync/pull")
+                        .param("table", "daily_metric")
+                        .param("since", "0")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows").isEmpty());
+    }
+
+    @Test
+    void upload_sleepSession_duplicateNamespaces_dedupesStored() throws Exception {
+        String token = registerAndGetToken("sleepdup@mova.app");
+
+        // The same night recorded twice — the computed "-mova" row (longer,
+        // with stages) and the imported "apple-health" row overlapping it
+        // completely. The richer "-mova" row must win.
+        String uploadBody = json.writeValueAsString(Map.of(
+                "table", "sleep_session",
+                "rows", List.of(
+                        Map.of(
+                                "device_id", "my-whoop-mova",
+                                "start_ts", 1000,
+                                "end_ts", 2000,
+                                "stages_json", "[{\"stage\":\"deep\"}]",
+                                "efficiency", 0.92,
+                                "user_edited", 0),
+                        Map.of(
+                                "device_id", "apple-health",
+                                "start_ts", 1100,
+                                "end_ts", 1900,
+                                "user_edited", 0))));
+        mvc.perform(post("/api/v1/sync/upload")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(uploadBody))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/v1/sync/pull")
+                        .param("table", "sleep_session")
+                        .param("since", "0")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows.length()").value(1))
+                .andExpect(jsonPath("$.rows[0].device_id").value("my-whoop-mova"));
+    }
 }

@@ -15,10 +15,10 @@ import GRDB
 ///   Rows pulled from the server land `synced = 1` so they never echo back.
 /// - **Other append tables** (a `ts`/`startTs` column but no `synced`):
 ///   watermark upload — only rows newer than the last uploaded timestamp.
-/// - **Mutable tables** (`dailyMetric`, `sleepSession`, …): full re-upload
-///   each pass. Day-keyed tables are small and rows get *edited* (a watermark
-///   would silently miss an edited yesterday), and the server upserts on the
-///   natural key anyway.
+/// - **Declared-mutable tables** (`SyncStreams.mutable`): full re-upload
+///   each pass, even when they carry a ts-shaped column. Rows get *edited*
+///   (a watermark would silently miss an edited yesterday), and the server
+///   upserts on the natural key anyway.
 ///
 /// Rows a table can't accept (NOT NULL column absent from the payload) fail
 /// inside the coordinator's per-table catch and surface as sync errors — one
@@ -54,7 +54,14 @@ final class GrdbSyncLocalDataSource: SyncLocalDataSource {
             return raw.map { SyncNameMap.toWireRow(dictionary(from: $0)) }
         }
 
-        if let watermarkColumn = info.columns.first(where: { Self.watermarkColumns.contains($0.name) }) {
+        // Declared-mutable tables skip the watermark path even when they
+        // carry a ts-shaped column (sleepSession.startTs, workout.startTs,
+        // liftSet.endTs, labMarker.takenAt): rows get EDITED, and a watermark
+        // only ever ships rows newer than last time, so an edited yesterday
+        // would silently never re-upload. The coordinator gives them one
+        // capped read per pass.
+        if !SyncStreams.mutable.contains(table),
+           let watermarkColumn = info.columns.first(where: { Self.watermarkColumns.contains($0.name) }) {
             let raw = try await dbWriter.read { [cursors] db in
                 try Row.fetchAll(
                     db,
@@ -99,9 +106,11 @@ final class GrdbSyncLocalDataSource: SyncLocalDataSource {
             return
         }
 
-        // Watermark-driven tables are the only other kind with a cursor to
-        // advance; the mutable-table full re-upload makes its own progress.
-        guard let watermarkColumn = info.columns.first(where: { Self.watermarkColumns.contains($0.name) }) else { return }
+        // Watermark-driven append streams are the only other kind with a
+        // cursor to advance; declared-mutable tables take the full-upload
+        // path above, so no watermark applies to them.
+        guard !SyncStreams.mutable.contains(table),
+              let watermarkColumn = info.columns.first(where: { Self.watermarkColumns.contains($0.name) }) else { return }
         let wire = SyncNameMap.camelToSnake(watermarkColumn.name)
         var max: Int64 = cursors.getUploadWatermark(table)
         for row in rows {
@@ -123,6 +132,14 @@ final class GrdbSyncLocalDataSource: SyncLocalDataSource {
         try await dbWriter.write { db in
             for row in rows {
                 var local = SyncNameMap.toLocalRow(row).filter { known.contains($0.key) }
+                // BYTEA columns arrive as base64 strings — decode them back
+                // to Data for the local BLOB column or the row would store
+                // the encoded text (invisible TEXT-in-BLOB corruption).
+                for key in local.keys where info.isBlob(key) {
+                    if let s = local[key] as? String {
+                        local[key] = Data(base64Encoded: s)
+                    }
+                }
                 // A pulled row is by definition synced — flag it locally so the
                 // next upload pass doesn't echo it straight back to the server.
                 if info.hasSynced { local["synced"] = 1 }
@@ -143,15 +160,23 @@ final class GrdbSyncLocalDataSource: SyncLocalDataSource {
 
     /// Columns that order rows by time, in preference order. `day`-keyed
     /// mutable tables intentionally absent — they take the full-upload path.
-    private static let watermarkColumns = ["ts", "startTs", "endTs", "takenAt", "addedAt", "capturedAt"]
+    /// `addedAt` is absent too: the only syncable table carrying it is
+    /// `pairedDevice`, a mutable registry whose status/nickname/lastSeenAt
+    /// edits must re-upload — a watermark on it would only ever ship new rows.
+    private static let watermarkColumns = ["ts", "startTs", "endTs", "takenAt", "capturedAt"]
 
     private struct TableInfo {
-        struct Column { let name: String; let pkRank: Int }
+        struct Column { let name: String; let pkRank: Int; let type: String }
         let columns: [Column]
         var hasSynced: Bool { columns.contains { $0.name == "synced" } }
         /// Primary-key columns ordered by their position in the key.
         var pkColumns: [String] {
             columns.filter { $0.pkRank > 0 }.sorted { $0.pkRank < $1.pkRank }.map(\.name)
+        }
+        /// True when the column's declared affinity is BLOB — pulled BYTEA
+        /// payloads arrive base64-encoded and must decode back to Data.
+        func isBlob(_ name: String) -> Bool {
+            columns.contains { $0.name == name && $0.type.uppercased().contains("BLOB") }
         }
     }
 
@@ -162,15 +187,17 @@ final class GrdbSyncLocalDataSource: SyncLocalDataSource {
         // A GRDB Row is a collection of (columnName, DatabaseValue) pairs.
         return TableInfo(columns: rows.compactMap { row in
             var name: String?
+            var type = ""
             var pkRank = 0
             for (key, value) in row {
                 switch key {
                 case "name": if case .string(let s) = value.storage { name = s }
+                case "type": if case .string(let s) = value.storage { type = s }
                 case "pk": if case .int64(let n) = value.storage { pkRank = Int(n) }
                 default: break
                 }
             }
-            return name.map { TableInfo.Column(name: $0, pkRank: pkRank) }
+            return name.map { TableInfo.Column(name: $0, pkRank: pkRank, type: type) }
         })
     }
 

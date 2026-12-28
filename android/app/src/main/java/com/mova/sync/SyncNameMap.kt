@@ -50,12 +50,15 @@ object SyncNameMap {
      * `synced` is a server bookkeeping flag (absent on-device). */
     private val serverManagedColumns = setOf("user_id", "server_updated_at")
 
-    /** Converts a local row (camelCase keys) into the wire shape (snake_case). */
+    /** Converts a local row (camelCase keys) into the wire shape (snake_case).
+     * BYTEA columns cross the wire base64 — the server decodes to byte[] and
+     * envelope-encrypts before storage (`java.util.Base64`, JVM-testable). */
     fun toWireRow(row: Map<String, Any?>): Map<String, Any?> =
         row.entries
             .mapNotNull { (k, v) ->
                 val wire = camelToSnake(k)
-                if (wire in serverManagedColumns) null else wire to v
+                if (wire in serverManagedColumns) null
+                else wire to (if (v is ByteArray) java.util.Base64.getEncoder().encodeToString(v) else v)
             }
             .toMap()
 

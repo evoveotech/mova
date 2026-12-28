@@ -639,13 +639,24 @@ final class HealthKitBridge: ObservableObject {
                        avgHr: a.avgHr.map { Int($0.rounded()) }, maxHr: a.maxHr.map { Int($0.rounded()) },
                        walkingHr: nil, weightKg: a.weightKg)
         }
-        let dmRows = byDay.map { (day, a) in
-            DailyMetric(day: day, totalSleepMin: a.asleepMin, efficiency: a.sleepEfficiency,
-                        deepMin: a.deepMin, remMin: a.remMin, lightMin: a.coreMin, disturbances: nil,
-                        restingHr: a.restingHr.map { Int($0.rounded()) }, avgHrv: a.hrv,
-                        recovery: nil, strain: nil, exerciseCount: nil,
-                        spo2Pct: a.spo2, skinTempDevC: nil, respRateBpm: a.respRate,
-                        avgSdnn: a.hrv)   // Apple's HRV IS SDNN — mirror it into the SDNN field too
+        // Days whose only reads were metrics DailyMetric doesn't carry (water,
+        // weight, dietary kcal, …) used to emit an all-NULL row that synced up
+        // as an "empty day". Gate on ≥1 mapped value — the same
+        // `hasDailyMetric` rule Android's importer already applies — and map
+        // `steps` too (the macOS file importer and Android both fill it), so a
+        // steps-only day produces a real row instead of a NULL one.
+        let dmRows = byDay.compactMap { (day, a) -> DailyMetric? in
+            guard a.asleepMin != nil || a.sleepEfficiency != nil || a.deepMin != nil
+                    || a.remMin != nil || a.coreMin != nil || a.restingHr != nil
+                    || a.hrv != nil || a.spo2 != nil || a.respRate != nil
+                    || a.steps != nil else { return nil }
+            return DailyMetric(day: day, totalSleepMin: a.asleepMin, efficiency: a.sleepEfficiency,
+                               deepMin: a.deepMin, remMin: a.remMin, lightMin: a.coreMin, disturbances: nil,
+                               restingHr: a.restingHr.map { Int($0.rounded()) }, avgHrv: a.hrv,
+                               recovery: nil, strain: nil, exerciseCount: nil,
+                               spo2Pct: a.spo2, skinTempDevC: nil, respRateBpm: a.respRate,
+                               steps: a.steps.map { Int($0) },
+                               avgSdnn: a.hrv)   // Apple's HRV IS SDNN — mirror it into the SDNN field too
         }
         // Flatten to the generic metricSeries the shared Apple Health screen, the Today apple-health
         // sparklines, and the Metric Explorer read from — repo.series(key:source:"apple-health")

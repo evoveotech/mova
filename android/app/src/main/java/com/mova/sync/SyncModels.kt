@@ -131,21 +131,34 @@ data class SyncStatusResponse(
 }
 
 /**
- * The sync streams matching the server registry — the original 12 v1 tables
- * plus the Apple-Health-shaped tables the generic bridge can mirror
- * (`apple_daily`, `apple_step_hour`, `metric_series`), which also carry rows
- * written server-side by companion collectors (e.g. the Galaxy Watch bridge).
- * The bridge skips any table absent from the local schema.
+ * The sync streams matching the server registry — every registered table
+ * except `user_profile` (which syncs through the dedicated /api/v1/profile
+ * endpoint). Streams a platform doesn't have (e.g. `oura_raw`/`cursors`/
+ * `raw_batch` here on Android, `raw_imu_sample` on post-v42 builds) are
+ * simply skipped — `PRAGMA table_info` returns no columns and the bridge
+ * no-ops. Blob columns cross the wire base64-encoded (ByteArray encodes on
+ * upload; pull decodes strings into BLOB-typed columns per PRAGMA).
+ * Mirror of iOS `SyncStreams` — keep the two lists identical.
  */
 object SyncStreams {
     val APPEND = listOf(
         "hr_sample", "rr_interval", "event", "battery",
         "spo2_sample", "skin_temp_sample", "resp_sample", "gravity_sample",
+        "step_sample", "sleep_state_sample", "ppg_hr_sample",
         "apple_step_hour",
+        "ppg_waveform_sample", "raw_imu_sample", "v18_aux_sample",
+        "ecg_waveform_sample", "raw_batch",
     )
     val MUTABLE = listOf(
         "daily_metric", "sleep_session", "workout", "journal",
         "apple_daily", "metric_series",
+        "device", "paired_device", "day_ownership",
+        "cursors", "lab_marker", "live_session",
+        "dismissed_sleep", "dismissed_workout",
+        "coach_message", "score_input_provenance",
+        "lift_exercise", "lift_program", "lift_program_item",
+        "lift_session", "lift_set",
+        "oura_raw",
     )
     val ALL = APPEND + MUTABLE
 }
