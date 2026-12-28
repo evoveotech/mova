@@ -34,7 +34,9 @@ concurrency:
 
 jobs:
   windows-capture:
-    runs-on: windows-latest
+    # Self-hosted Windows runner by default. Flip the repo variable
+    # CI_WINDOWS_RUNNER to '["windows-latest"]' if it is offline.
+    runs-on: ${{ fromJSON(vars.CI_WINDOWS_RUNNER || '["self-hosted","windows"]') }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
