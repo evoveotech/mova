@@ -1235,6 +1235,30 @@ extension WhoopStore {
                 );
                 """)
         }
+        migrator.registerMigration("v52-scheduled-sessions") { db in
+            // One dated entry of the plan ledger: "program X on day Y". Programs and plans stay
+            // templates; this row is the dated commitment. `title` snapshots the program's name at
+            // schedule time so the row still reads right after a rename. `done` is either the
+            // wearer's explicit claim (stored) or derived on read from a `workout` row on the day —
+            // never written by a reconciler, so deleting a workout honestly re-opens the session.
+            try db.execute(sql: """
+                CREATE TABLE scheduledSession (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    planId TEXT,
+                    programId TEXT NOT NULL,
+                    day TEXT NOT NULL,
+                    title TEXT NOT NULL DEFAULT '',
+                    status TEXT NOT NULL,
+                    movedFrom TEXT,
+                    createdAt INTEGER NOT NULL,
+                    updatedAt INTEGER NOT NULL,
+                    FOREIGN KEY (planId) REFERENCES liftPlan (id) ON DELETE CASCADE,
+                    FOREIGN KEY (programId) REFERENCES liftProgram (id) ON DELETE CASCADE
+                );
+                CREATE INDEX idx_scheduledSession_day ON scheduledSession (day);
+                CREATE INDEX idx_scheduledSession_plan ON scheduledSession (planId);
+                """)
+        }
         return migrator
     }
 }

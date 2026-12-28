@@ -658,7 +658,7 @@
    "identity": "kotlin\u0000android/app/src/main/java/com/mova/ingest/HealthConnectImporter.kt::requestPermissionsFor/1#1",
    "identity_sha256": "9552bcdde44d6cbfff47e80d92b7f567f6aecc808587393543c177389795fd90",
    "platform": "kotlin",
-   "rationale": "The HealthKit-side role twin lives in StrandiOS/Health/HealthKitBridge.swift in the excluded iOS app layer (it issues the per-record-type HK type-set authorization request inline, with no history-permission analogue \u2014 HealthKit grants full history on type grant). This records the Android orchestration signature, not a byte-identity claim. (spec 026)",
+   "rationale": "The HealthKit-side role twin lives in StrandiOS/Health/HealthKitBridge.swift in the excluded iOS app layer (it issues the per-record-type HK type-set authorization request inline, with no history-permission analogue — HealthKit grants full history on type grant). This records the Android orchestration signature, not a byte-identity claim. (spec 026)",
    "twin_path": "StrandiOS/Health/HealthKitBridge.swift"
   },
   {
@@ -778,6 +778,136 @@
    "identity_sha256": "06833453e15b4e227a7eedd88809d70fc774f595b7195aa8ca135e712b01b705",
    "platform": "swift",
    "rationale": "Private join that assembles TrackedWorkoutGoal from its goal/target/interval rows. Kotlin does the same assembly with Room @Transaction + @Relation on WorkoutGoalDao.snapshot/tracked - generated code, no named function to pair."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/WhoopStore/Sources/WhoopStore/ScheduledSessionStore.swift::decode/1#1",
+   "identity_sha256": "cb30a049e7dbbf66a51bd32624e18e36ae1839bd52e847b9f7886c9ec2d8b9ea",
+   "platform": "swift",
+   "rationale": "GRDB Row decoder for the scheduledSession table. Kotlin materializes ScheduledSessionRow entities inside generated Room DAO code - there is no named row-decoding function to pair, same split as the GoalStore workoutGoal decoders."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/analytics/ScheduledPlan.kt::fromToken/1#1",
+   "identity_sha256": "fce5f0c0ce6f43b6101271518759e56640daf9ce4d3e61cce91bf838ee2714f5",
+   "platform": "kotlin",
+   "rationale": "Decodes the stored status token into the enum. Swift's Status(rawValue:) is the synthesized RawRepresentable initializer - no named function exists to pair, the same way Kotlin's decode-adjacent helpers pair with nothing in GRDB land."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/ScheduledSessionStore.kt::windowFlow/2#1",
+   "identity_sha256": "8a9a101eb735a4ff48202d2517cacaac55d34398b4ca341a5177c6122be0beb4",
+   "platform": "kotlin",
+   "rationale": "Room streaming query returning Flow<List<ScheduledSessionRow>> so the Planned section re-renders when a write lands. GRDB callers re-query on change through the Repository facade - there is no streaming read to pair with on the Swift side."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/ScheduledSessionStore.kt::windowFlow/2#2",
+   "identity_sha256": "d27809a1dd6d4821802b26b15211678dd75da45d61713e8291464dedf0e47877",
+   "platform": "kotlin",
+   "rationale": "Thin delegate over ScheduledSessionDao.windowFlow exposing the Flow to callers. The declared pairing lives on the DAO query; GRDB has no Flow-style read to twin this wrapper with."
+  },
+  {
+   "type": "out_of_scope_twin",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/ScheduledSessionStore.kt::nativeLiftStarts/0#1",
+   "identity_sha256": "20512bf559ad52d7438d9d4514849563df6a95bcfc95d27432d18a5d3d32e006",
+   "platform": "kotlin",
+   "rationale": "Room @Query feeding the reconcile input Android alone needs - finish() writes liftSession+liftSet with no workout row, so native session starts must be read directly. Apple's liftSession.save writes a paired workout row, and the equivalent union runs inline inside RepositoryPlans.recordedDayKeys in the excluded app layer; role twin, not a byte-identity claim.",
+   "twin_path": "Strand/Data/RepositoryPlans.swift"
+  },
+  {
+   "type": "out_of_scope_twin",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/ScheduledSessionStore.kt::nativeLiftStarts/0#2",
+   "identity_sha256": "797b2a3fe3e8646625d67042a9a51698c8a6a13427f51996f1db6fa45d5a33bb",
+   "platform": "kotlin",
+   "rationale": "Store delegate over the ScheduledSessionDao.nativeLiftStarts query. The Swift counterpart logic lives inline inside RepositoryPlans.recordedDayKeys in the excluded app layer; the declared pairing is recorded on the DAO method's disposition. Role twin, not a byte-identity claim.",
+   "twin_path": "Strand/Data/RepositoryPlans.swift"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/ScheduledSessionStore.kt::window/2#2",
+   "identity_sha256": "9b2570c3ce14eaf7f47b7c7320b05695c5093592ff05dd31c5303c7514eea74b",
+   "platform": "kotlin",
+   "rationale": "Suspend delegate over ScheduledSessionDao.window - the declared Swift pairing lives on the DAO method. The store wrapper exists because the DAO is not the call surface; the function it forwards to is already paired, so this wrapper has no second Swift function to pair with."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/ScheduledSessionStore.kt::all/0#2",
+   "identity_sha256": "7180a2168d150a5f4b875359a55aa6aaaeb22a2f3f01539b0bb7ebf1b136836b",
+   "platform": "kotlin",
+   "rationale": "Suspend delegate over ScheduledSessionDao.all - the declared Swift pairing lives on the DAO method. The store wrapper exists because the DAO is not the call surface; the function it forwards to is already paired, so this wrapper has no second Swift function to pair with."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/ScheduledSessionStore.kt::byId/1#2",
+   "identity_sha256": "586065c0756a64adacbdd578883340ef39efacb9f58908b0768ef5d711618d28",
+   "platform": "kotlin",
+   "rationale": "Suspend delegate over ScheduledSessionDao.byId - the declared Swift pairing lives on the DAO method. The store wrapper exists because the DAO is not the call surface; the function it forwards to is already paired, so this wrapper has no second Swift function to pair with."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/ScheduledSessionStore.kt::workoutStarts/1#2",
+   "identity_sha256": "860c5e31da7161537ad155c1e1502d646c95620362888322855093b238c5f858",
+   "platform": "kotlin",
+   "rationale": "Suspend delegate over ScheduledSessionDao.workoutStarts - the declared Swift pairing lives on the DAO method. The store wrapper exists because the DAO is not the call surface; the function it forwards to is already paired, so this wrapper has no second Swift function to pair with."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/ScheduledSessionStore.kt::toRow/0#1",
+   "identity_sha256": "c2ba86463186ae846bef06c000f3d0a66f1930874bda40585105f0bb21f51204",
+   "platform": "kotlin",
+   "rationale": "Session -> ScheduledSessionRow materializer. The Swift twin is the ScheduledSessionRow init in RepositoryPlans.swift - an initializer, which the ledger does not inventory as a function, so there is no function identity to pair."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/WhoopDatabase.kt::scheduledSessionDao/0#1",
+   "identity_sha256": "98de62ba2d8b15b33c1702a4a8d7c9e046bbf18e3fe06b2b8095728ee4d7a24c",
+   "platform": "kotlin",
+   "rationale": "Room database accessor for ScheduledSessionDao. GRDB exposes the store object directly - there is no DAO layer and no accessor to pair, same as every sibling *Dao() accessor on WhoopDatabase."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/WhoopDatabase.kt::migrate/1#43",
+   "identity_sha256": "c0ca58bd88a4b3b3b2945556e2b0143cef62e064050bad110e6b057f47a7c1f1",
+   "platform": "kotlin",
+   "rationale": "Room Migration.migrate override of MIGRATION_44_45, the scheduledSession table (spec 028). GRDB registers the twin as a closure (`v52-scheduled-sessions`), so there is no Swift function to pair with; the two are paired by the migration identifiers pinned in schema_oracle.json and by the resulting table shape both suites compare against that oracle."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-property",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/PlanSchedule.swift::id@property#1",
+   "identity_sha256": "6f1667fe8c78e73504e955f75309aecb87f19d4151e6161e068a2db85a9b5217",
+   "platform": "swift",
+   "rationale": "Computed Identifiable pass-through (`session.id`) on ResolvedScheduled so ForEach can key rows. Kotlin's Resolved data class carries no id member - Compose callers key on session.id directly, so there is no property to pair."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-property",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/PlanSchedule.swift::isOpen@property#1",
+   "identity_sha256": "c91c3f3cf12d4320a19582823f39441125dd40d78f31ae75fffe05e2c5797d7f",
+   "platform": "swift",
+   "rationale": "Computed status helper on ScheduledSession.Status. The Kotlin twin is ScheduledPlan.Status.isOpen - same role, but property pairing keys on name+owner+file-stem and the two owners are deliberately different shapes (Swift nests under ScheduledSession, Kotlin under the ScheduledPlan object)."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-property",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/analytics/ScheduledPlan.kt::isOpen@property#1",
+   "identity_sha256": "d5ffd8939f2fe954ecc892ab45f6cc7093b741f749ff5417ddc53821f7abfcb9",
+   "platform": "kotlin",
+   "rationale": "Computed status helper on ScheduledPlan.Status. The Swift twin is ScheduledSession.Status.isOpen - same role, but property pairing keys on name+owner+file-stem and the two owners are deliberately different shapes (Kotlin nests under the ScheduledPlan object, Swift under ScheduledSession)."
   }
  ]
 }

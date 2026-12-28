@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scheduled_section">已计划</string>
+    <string name="scheduled_window">未来7天</string>
+    <string name="scheduled_default_title">已计划的训练</string>
+    <string name="scheduled_status_planned">已计划</string>
+    <string name="scheduled_status_moved">已移动</string>
+    <string name="scheduled_status_skipped">已跳过</string>
+    <string name="scheduled_status_done">完成</string>
+    <string name="scheduled_status_missed">已错过</string>
+    <string name="scheduled_start">开始</string>
+    <string name="scheduled_mark_done">标记为已完成</string>
+    <string name="scheduled_move">移动…</string>
+    <string name="scheduled_skip">跳过</string>
+    <string name="scheduled_resume">重新加入计划</string>
+    <string name="scheduled_remove">移除</string>
+    <string name="scheduled_schedule">计划…</string>
+    <string name="scheduled_day_moved_from">%1$s · 移自 %2$s</string>
+    <string name="scheduled_tomorrow">明天</string>
+    <string name="scheduled_plan_summary">已完成 %1$d/%2$d</string>
+    <string name="scheduled_error">无法更新已计划的训练。</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scheduled_section">Zaplanowana</string>
+    <string name="scheduled_window">Następne 7 dni</string>
+    <string name="scheduled_default_title">Zaplanowana sesja</string>
+    <string name="scheduled_status_planned">Zaplanowana</string>
+    <string name="scheduled_status_moved">Przeniesiona</string>
+    <string name="scheduled_status_skipped">Pominięta</string>
+    <string name="scheduled_status_done">Gotowe</string>
+    <string name="scheduled_status_missed">Pominięta</string>
+    <string name="scheduled_start">Start</string>
+    <string name="scheduled_mark_done">Oznacz jako wykonane</string>
+    <string name="scheduled_move">Przenieś…</string>
+    <string name="scheduled_skip">Pomiń</string>
+    <string name="scheduled_resume">Przywróć do planu</string>
+    <string name="scheduled_remove">Usunąć</string>
+    <string name="scheduled_schedule">Zaplanuj…</string>
+    <string name="scheduled_day_moved_from">%1$s · przeniesiona z %2$s</string>
+    <string name="scheduled_tomorrow">Jutro</string>
+    <string name="scheduled_plan_summary">%1$d z %2$d wykonanych</string>
+    <string name="scheduled_error">Nie można zaktualizować zaplanowanej sesji.</string>
+</resources>
