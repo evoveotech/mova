@@ -517,6 +517,39 @@ data class LabMarkerRow(
 )
 
 /**
+ * Body-weight measurement (spec 031 — weight as a measurement series). Swift `bodyWeightEntry`
+ * (Database.swift `v53-body-weight` / BodyWeightStore.swift). The richer source-of-truth behind
+ * the daily `metricSeries` projection under `mova-weight`: one row per dated weigh-in the USER
+ * recorded in MOVA, a day can hold several weigh-ins, each carries a precise `takenAt` instant.
+ *
+ * `id` is the client-generated stable primary key (edit/delete by id, backup round-trips); the
+ * natural key (deviceId, takenAt, source) is a UNIQUE index so re-logging the same measurement
+ * is idempotent (REPLACE on that index, matching the Swift `ON CONFLICT(deviceId, takenAt,
+ * source) DO UPDATE`). `day` is the pre-derived yyyy-MM-dd projection key. `waterMark` stores a
+ * `BodyWeightRow.WaterMark` raw token (creatineStarted / creatineStopped / period /
+ * saltyOrParty / newMedicine) — kept as a raw string so a future mark needs no migration.
+ * Added by MIGRATION_45_46. Room twin: `BodyWeightRow`.
+ */
+@Entity(
+    tableName = "bodyWeightEntry",
+    indices = [
+        Index(name = "idx_bodyWeightEntry_natural", value = ["deviceId", "takenAt", "source"], unique = true),
+        Index(name = "idx_bodyWeightEntry_device_takenAt", value = ["deviceId", "takenAt"]),
+    ],
+)
+data class BodyWeightEntry(
+    @androidx.room.PrimaryKey
+    val id: String,
+    val deviceId: String,
+    val day: String,          // yyyy-MM-dd (projection key)
+    val takenAt: Long,        // epoch seconds (precise instant)
+    val weightKg: Double,
+    val source: String,       // manual | appleHealth (reserved) | imported
+    val note: String? = null,
+    val waterMark: String? = null,
+)
+
+/**
  * Cached journal answer (logged behaviour). Swift `journal` (v8, JournalWorkoutAppleCache.swift).
  * Natural key (deviceId, day, question) where day is "YYYY-MM-DD". `answeredYes` is stored as an
  * INTEGER 0/1 in SQLite; exposed as Boolean here (Room maps Boolean -> INTEGER), matching the

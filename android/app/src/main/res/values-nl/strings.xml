@@ -2932,4 +2932,26 @@
     <string name="sync_oauth_card_blurb">De snelste manier om binnen te komen — Google meldt je aan en maakt het account bij het eerste bezoek.</string>
     <string name="sync_oauth_attest">Ik ben 18 of ouder en accepteer de Gebruiksvoorwaarden (v%1$s) en het Privacybeleid (v%2$s) — mijn gezondheidsgegevens mogen op de syncserver worden opgeslagen.</string>
     <string name="sync_continue_with_google">Doorgaan met Google</string>
+    <string name="weight_row_title">Gewicht</string>
+    <string name="weight_logbook_title">Wegingen</string>
+    <string name="weight_trend_label">Trend</string>
+    <string name="weight_measured_caption">Laatste weging</string>
+    <string name="weight_no_entries">Nog geen wegingen</string>
+    <string name="weight_log_action">Weging registreren</string>
+    <string name="weight_log_title">Gewicht registreren</string>
+    <string name="weight_edit_title">Weging bewerken</string>
+    <string name="weight_out_of_range">Voer een gewicht in tussen %1$s en %2$s.</string>
+    <string name="weight_when_label">Wanneer</string>
+    <string name="weight_note_hint">Optioneel</string>
+    <string name="weight_mark_label">Watermerk</string>
+    <string name="weight_mark_none">Geen merk</string>
+    <string name="weight_mark_footer">Een merk laat deze weging buiten de schatting van je weegschaal: het water bewoog, niet je lichaam.</string>
+    <string name="weight_save">Opslaan</string>
+    <string name="weight_delete">Weging verwijderen</string>
+    <string name="weight_source_imported">Geïmporteerd</string>
+    <string name="weight_mark_creatine_started">Creatine gestart</string>
+    <string name="weight_mark_creatine_stopped">Creatine gestopt</string>
+    <string name="weight_mark_period">Je menstruatie</string>
+    <string name="weight_mark_salty">Zout eten of een feestje</string>
+    <string name="weight_mark_medicine">Nieuw medicijn</string>
 </resources>

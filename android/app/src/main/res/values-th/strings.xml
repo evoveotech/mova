@@ -2911,4 +2911,26 @@
     <string name="sync_oauth_card_blurb">วิธีที่เร็วที่สุด — Google จะลงชื่อเข้าใช้และสร้างบัญชีให้ในการเยี่ยมชมครั้งแรก</string>
     <string name="sync_oauth_attest">ฉันอายุ 18 ปีขึ้นไป และยอมรับข้อกำหนดการใช้งาน (v%1$s) และนโยบายความเป็นส่วนตัว (v%2$s) — ข้อมูลสุขภาพของฉันอาจถูกจัดเก็บบนเซิร์ฟเวอร์ซิงค์</string>
     <string name="sync_continue_with_google">ดำเนินการต่อด้วย Google</string>
+    <string name="weight_row_title">น้ำหนัก</string>
+    <string name="weight_logbook_title">การชั่งน้ำหนัก</string>
+    <string name="weight_trend_label">แนวโน้ม</string>
+    <string name="weight_measured_caption">การชั่งล่าสุด</string>
+    <string name="weight_no_entries">ยังไม่มีการชั่งน้ำหนัก</string>
+    <string name="weight_log_action">บันทึกการชั่ง</string>
+    <string name="weight_log_title">บันทึกน้ำหนัก</string>
+    <string name="weight_edit_title">แก้ไขการชั่ง</string>
+    <string name="weight_out_of_range">ป้อนน้ำหนักระหว่าง %1$s ถึง %2$s</string>
+    <string name="weight_when_label">เมื่อไร</string>
+    <string name="weight_note_hint">ไม่บังคับ</string>
+    <string name="weight_mark_label">เครื่องหมายน้ำ</string>
+    <string name="weight_mark_none">ไม่มีเครื่องหมาย</string>
+    <string name="weight_mark_footer">เครื่องหมายจะไม่นับการชั่งครั้งนี้ในการคำนวณของเครื่องชั่ง: น้ำในร่างกายเปลี่ยน ไม่ใช่ตัวคุณ</string>
+    <string name="weight_save">บันทึก</string>
+    <string name="weight_delete">ลบการชั่ง</string>
+    <string name="weight_source_imported">นำเข้า</string>
+    <string name="weight_mark_creatine_started">เริ่มทานครีเอทีน</string>
+    <string name="weight_mark_creatine_stopped">หยุดทานครีเอทีน</string>
+    <string name="weight_mark_period">ประจำเดือนของคุณ</string>
+    <string name="weight_mark_salty">อาหารเค็มหรืองานเลี้ยง</string>
+    <string name="weight_mark_medicine">ยาใหม่</string>
 </resources>

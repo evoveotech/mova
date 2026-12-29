@@ -60,6 +60,54 @@ final class BackupSyncRoundTripTests: XCTestCase {
                        "Restored DB should hold exactly the backed-up rows")
     }
 
+    /// Spec 031 FR-09: `body_weight_entry` has no per-table whitelist to join — the `.movabak`
+    /// export copies the whole store, so the new table crosses the backup boundary verbatim.
+    func testBodyWeightEntrySurvivesTheBackupRoundTrip() throws {
+        let sourceDB = tmp.appendingPathComponent("source.sqlite")
+        try makeMovaDatabase(at: sourceDB, deviceRows: ["my-whoop"])
+        var db: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(sourceDB.path, &db), SQLITE_OK)
+        defer { sqlite3_close(db) }
+        try exec(db, """
+            CREATE TABLE body_weight_entry (
+                id TEXT NOT NULL PRIMARY KEY,
+                device_id TEXT NOT NULL,
+                day TEXT NOT NULL,
+                taken_at INTEGER NOT NULL,
+                weight_kg REAL NOT NULL,
+                source TEXT NOT NULL,
+                note TEXT,
+                water_mark TEXT)
+            """)
+        try exec(db, """
+            INSERT INTO body_weight_entry
+                (id, device_id, day, taken_at, weight_kg, source, note, water_mark)
+            VALUES ('w-1', 'iphone', '2026-03-05', 1772668800, 82.4, 'mova-weight', 'morning', 'creatine_started')
+            """)
+
+        let backup = tmp.appendingPathComponent(BackupSync.snapshotName(1_782_000_000_000))
+        try DataBackup.writeBackupForTesting(databaseAt: sourceDB, to: backup)
+
+        let liveDB = tmp.appendingPathComponent("live.sqlite")
+        guard case .imported = DataBackup.restore(from: backup, toDatabaseAt: liveDB.path) else {
+            return XCTFail("Restore should succeed")
+        }
+
+        var live: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(liveDB.path, &live), SQLITE_OK)
+        defer { sqlite3_close(live) }
+        var stmt: OpaquePointer?
+        XCTAssertEqual(sqlite3_prepare_v2(live,
+            "SELECT id, day, weight_kg, source, water_mark FROM body_weight_entry", -1, &stmt, nil),
+            SQLITE_OK)
+        XCTAssertEqual(sqlite3_step(stmt), SQLITE_ROW, "body_weight_entry row should survive")
+        XCTAssertEqual(String(cString: sqlite3_column_text(stmt, 0)), "w-1")
+        XCTAssertEqual(String(cString: sqlite3_column_text(stmt, 1)), "2026-03-05")
+        XCTAssertEqual(sqlite3_column_double(stmt, 2), 82.4, accuracy: 1e-9)
+        XCTAssertEqual(String(cString: sqlite3_column_text(stmt, 3)), "mova-weight")
+        XCTAssertEqual(String(cString: sqlite3_column_text(stmt, 4)), "creatine_started")
+    }
+
     // MARK: - Settings round trip (#1000: restore brings back weight/height/settings)
 
     func testBackupWithSettingsRestoresSettingsAfterDbSwap() throws {

@@ -12,8 +12,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mova.BuildConfig
 import com.mova.R
 import com.mova.analytics.Baselines
+import com.mova.analytics.GoalMeasure
 import com.mova.analytics.HydrationGoal
 import com.mova.analytics.HydrationStore
+import com.mova.analytics.WeightSeries
+import com.mova.analytics.WeightTrendSummary
+import com.mova.data.BodyWeightStore
+import com.mova.data.WhoopDatabase
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -30,6 +35,16 @@ internal fun HealthOverview(vm: AppViewModel, hydrationEnabled: Boolean, onSelec
     val date = LocalDate.now().toString()
     val strap = vm.activeStrapId
     val sex = ProfileStore.from(context).sex
+    val profile = remember(context) { ProfileStore.from(context.applicationContext) }
+    val unitSystem = UnitPrefs.system(context)
+    // The weigh-in logbook (spec 031): the union series + smoothed trend, re-read when `weightSeq`
+    // bumps (a write in the sheet). The store is the ScheduledSessionStore idiom — a Room facade
+    // over WhoopDatabase, built once per context.
+    val weightStore = remember(context) { BodyWeightStore(WhoopDatabase.get(context.applicationContext)) }
+    var weightSeq by remember { mutableStateOf(0) }
+    var weightSummary by remember(days, strap, date, weightSeq) { mutableStateOf<WeightTrendSummary?>(null) }
+    var weightLatest by remember(days, strap, date, weightSeq) { mutableStateOf<Double?>(null) }
+    var showWeightSheet by remember { mutableStateOf(false) }
     var vitalSources by remember(days, strap, date) { mutableStateOf<Map<String, List<com.mova.data.WhoopRepository.ResolvedMetricPoint>>>(emptyMap()) }
     var healthLoaded by remember(days, strap, date) { mutableStateOf(false) }
     var stressReadError by remember(days, strap, date) { mutableStateOf(false) }
@@ -73,6 +88,10 @@ internal fun HealthOverview(vm: AppViewModel, hydrationEnabled: Boolean, onSelec
                 val score = imported.performance[row.day] ?: com.mova.analytics.RestScorer.restFromDaily(row)
                 HealthSleepSummary(row.day, model?.stages?.asleep?.takeIf { it.isFinite() && it > 0 }, null, score?.takeIf { it.isFinite() && it in 0.0..100.0 }, restHeroSource(imported, row.day, com.mova.data.DeviceBrandCatalog.isOura(strap)))
             }
+        }
+        weightSummary = healthRead { weightStore.weightTrendSummary() }
+        weightLatest = healthRead {
+            weightStore.weightSeriesLast(GoalMeasure.WEIGHT_WINDOW_DAYS).lastOrNull()?.value
         }
         healthLoaded = true
     }
@@ -172,8 +191,33 @@ internal fun HealthOverview(vm: AppViewModel, hydrationEnabled: Boolean, onSelec
             HealthOverviewRow(stringResource(R.string.nav_hydration), hydration?.let { "%.1f L".format((it.first + it.second) / 1000) }, hydrationCaption) {
                 onSelect(if (hydrationEnabled) Destination.Hydration else Destination.Settings)
             }
+            val weight = weightSummary
+            val displayKg = weight?.let {
+                WeightSeries.displayWeight(it, profile.weightKg).kg.takeIf { kg -> kg > 0 }
+            } ?: weightLatest
+            val weightCaption = when {
+                !healthLoaded -> stringResource(R.string.l10n_health_screen_loading_33ce4174)
+                displayKg == null -> stringResource(R.string.weight_no_entries)
+                weight != null && weight.isTrendReliable -> buildString {
+                    append(stringResource(R.string.weight_trend_label))
+                    append(" ")
+                    append(UnitFormatter.massFromKilograms(weight.trendKg, unitSystem))
+                    weight.ratePerWeekKg?.let { rate ->
+                        val shown = if (unitSystem == UnitSystem.IMPERIAL) UnitFormatter.kgToPounds(rate) else rate
+                        append(" · %+.1f %s/wk".format(shown, UnitFormatter.massUnit(unitSystem)))
+                    }
+                }
+                else -> stringResource(R.string.weight_measured_caption)
+            }
+            HealthOverviewRow(stringResource(R.string.weight_row_title),
+                              displayKg?.let { UnitFormatter.massFromKilograms(it, unitSystem) },
+                              weightCaption) { showWeightSheet = true }
             HealthOverviewRow(stringResource(R.string.l10n_health_screen_health_monitor_c4abc3fc), null, stringResource(R.string.health_overview_monitor_caption)) { onSelect(Destination.Health) }
         }
+    }
+    if (showWeightSheet) {
+        WeightDetailSheet(store = weightStore, unitSystem = unitSystem,
+                          onDismiss = { showWeightSheet = false; weightSeq++ })
     }
     MetricExplanationSheet(explanation)
 }

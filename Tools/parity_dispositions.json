@@ -1191,6 +1191,110 @@
    "identity_sha256": "a9f48896eddd8b17c0105019919ed1bd384d533c2f3ef346cc2b60614e1c5757",
    "platform": "swift",
    "rationale": "Spec 030 civil-time shim — LocalDateTime.toLocalDate() twin; Kotlin reads it from java.time so no named Kotlin declaration exists to pair with."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/WeightSeries.swift::waterMarkedDays/3#1",
+   "identity_sha256": "4dc340f6cf4f8397c0e73b366e396d989216002c642f85d7881922983e638b4d",
+   "platform": "swift",
+   "rationale": "Spec 031 FR-11 surface reserved for follow-on consumers (scale-burn exclusion): it folds WhoopStore.bodyWeightsInRange over water marks. The Kotlin sheet derives the same day set inline from weightEntries, so no named Kotlin function exists to pair."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/WhoopStore/Sources/WhoopStore/BodyWeightStore.swift::decode/1#1",
+   "identity_sha256": "1bc3bae8eff2103a2d7b1a74de61fc538fc37022005cfd8f5b77973782a2c9f2",
+   "platform": "swift",
+   "rationale": "GRDB row-to-struct decode in the raw-Row idiom (mirrors LabMarkerRow.decode). Room materialises @Entity rows itself, so there is no row-decoding seam on the Kotlin side to pair."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/BodyWeightStore.kt::bodyWeightById/1#1",
+   "identity_sha256": "4a5c158a68d79b8faf8201d27746afc9b28ca87c489ceffbb48c1624439a3f77",
+   "platform": "kotlin",
+   "rationale": "DAO plumbing behind the fakeable BodyWeightDao boundary: Swift's WhoopStore reads the row by id inline inside deleteBodyWeight/replaceBodyWeight, so no named Swift function exists to pair."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/BodyWeightStore.kt::latestForDay/2#1",
+   "identity_sha256": "08829ab2d6f4776a136949c1573095522c9046c341e58e02764c208f6c368671",
+   "platform": "kotlin",
+   "rationale": "DAO query used by reprojectDay to pick the latest weigh-in of a day. Swift's reprojectWeightCells computes the same latest-per-day inside its projection SQL, so no named Swift function exists to pair."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/BodyWeightStore.kt::deleteBodyWeightRaw/1#1",
+   "identity_sha256": "e192f3f233f644fb223780f66c7c52213e4fb22cdf97e3773a0a7a20f4fa5b21",
+   "platform": "kotlin",
+   "rationale": "DAO delete primitive; Swift's deleteBodyWeight performs the ownership check and the delete inside one function, so the raw half has no named Swift function to pair."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/BodyWeightStore.kt::upsertMetricSeries/1#1",
+   "identity_sha256": "94ef81ef0023c0f4cd35ae996431866876ce9aac5fae80e70642ffb5056563a6",
+   "platform": "kotlin",
+   "rationale": "DAO projection write into metricSeries; Swift performs the identical upsert as inline SQL inside reprojectWeightCells, so no named Swift function exists to pair."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/BodyWeightStore.kt::deleteMetricSeriesPoint/3#1",
+   "identity_sha256": "8a15d7354c37de74a75d357a183426e799abaa580bdd6eee157f25b180cd6486",
+   "platform": "kotlin",
+   "rationale": "DAO projection delete for an emptied day; Swift performs the identical DELETE inside reprojectWeightCells, so no named Swift function exists to pair."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/BodyWeightStore.kt::metricSeries/4#1",
+   "identity_sha256": "c966f8870e4480525594187c4cf44d995409be434cbe1860a5f4881138b53b5a",
+   "platform": "kotlin",
+   "rationale": "DAO read of the metricSeries projection rows that feed the union; Swift reads the same table via inline SQL in WhoopStore's weight queries, so no named Swift function exists to pair."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/BodyWeightStore.kt::toWeighIn/0#1",
+   "identity_sha256": "c2b9612c9e918f5ea73d85161284c592edd462b22633d033c8ce1f2951b26c24",
+   "platform": "kotlin",
+   "rationale": "Kotlin BodyWeightEntry-to-WeightEntry mapper used by weightEntries; Swift maps the same fields inline inside WeightSeries.mergeEntries, so no named Swift function exists to pair."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/WhoopDatabase.kt::bodyWeightDao/0#1",
+   "identity_sha256": "b02aada28257629760e8a6fd83e8333de8df7820b28ba6282c2f951309b1f5e6",
+   "platform": "kotlin",
+   "rationale": "Room DAO accessor — the Kotlin store boundary's wiring. GRDB has no DAO layer (WhoopStore functions issue SQL directly), so no named Swift function exists to pair."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-constant",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GoalMeasure.swift::weightTrend",
+   "platform": "swift",
+   "rationale": "The Kotlin twin `GoalMeasure.WEIGHT_TREND` holds the identical TrendCfg literal (bounds 25-400 kg, half-life 10 days) but is a `val` - object-typed values cannot be `const` in Kotlin, and the inventory only counts `const val`, so there is no Kotlin constant to pair. The literal is pinned byte-identical by the WeightOracle fixture.",
+   "identity_sha256": "3777877b032fea0f6d3941de3890237ffc6c44022f9106df2324bf12967b2fcb"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/WhoopDatabase.kt::migrate/1#44",
+   "platform": "kotlin",
+   "rationale": "Room Migration.migrate override of MIGRATION_45_46, the bodyWeightEntry table (spec 031). GRDB registers the twin as a closure (`v53-body-weight`), so there is no Swift function to pair with; the two are paired by the migration identifiers pinned in schema_oracle.json and by the resulting table shape both suites compare against that oracle.",
+   "identity_sha256": "b0e3cfed9a6f674e23ccf3af047f5a222fc7fbd48b64b0eeb11924c31a3f3441"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-property",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/WeightSeries.swift::storageToken@property#1",
+   "platform": "swift",
+   "rationale": "Swift computed property exposing the `bodyWeightEntry.source` token for WeightSource. The Kotlin twin carries the same token as an enum constructor property (`WeightSource(val storageToken: String)`), which the inventory does not count as a Kotlin property, so nothing pairs; the emitted values are pinned identical by the mergeEntries oracle literals.",
+   "identity_sha256": "3f42c08b4fc83f7acb4e12df4dec5ad3fcb5e98c5e01942392c226127d1d9e7b"
   }
  ]
 }

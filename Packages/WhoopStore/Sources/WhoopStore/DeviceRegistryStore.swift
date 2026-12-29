@@ -164,6 +164,10 @@ public struct DeviceRegistryStore: Sendable {
         // so forgetting that source must clear them — otherwise an imported phone's hour-by-hour step
         // history survives the delete (the same privacy defect this list exists to close).
         "appleStepHour",
+        // v53-body-weight: weigh-ins are deviceId-keyed ("mova-weight" for own entries, a real
+        // device id for future band-sourced ones) — deleting a device's data must clear the rows
+        // it owns.
+        "bodyWeightEntry",
         // v46-lift-log: every table in the strength log is deviceId-keyed, including the child rows
         // (liftProgramItem, liftSet). They are joined to their parents by id, not by a foreign key, so
         // if the children were left off this list a "delete all of this device's data" would strip the

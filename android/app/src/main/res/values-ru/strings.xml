@@ -3167,4 +3167,26 @@
     <string name="sync_oauth_card_blurb">Самый быстрый способ — Google выполнит вход и создаст аккаунт при первом посещении.</string>
     <string name="sync_oauth_attest">Мне 18 лет или больше, и я принимаю Условия использования (v%1$s) и Политику конфиденциальности (v%2$s) — мои данные о здоровье могут храниться на сервере синхронизации.</string>
     <string name="sync_continue_with_google">Продолжить через Google</string>
+    <string name="weight_row_title">Вес</string>
+    <string name="weight_logbook_title">Взвешивания</string>
+    <string name="weight_trend_label">Тренд</string>
+    <string name="weight_measured_caption">Последнее взвешивание</string>
+    <string name="weight_no_entries">Пока нет взвешиваний</string>
+    <string name="weight_log_action">Записать взвешивание</string>
+    <string name="weight_log_title">Записать вес</string>
+    <string name="weight_edit_title">Изменить взвешивание</string>
+    <string name="weight_out_of_range">Введите вес от %1$s до %2$s.</string>
+    <string name="weight_when_label">Когда</string>
+    <string name="weight_note_hint">Необязательно</string>
+    <string name="weight_mark_label">Метка воды</string>
+    <string name="weight_mark_none">Без метки</string>
+    <string name="weight_mark_footer">Метка исключает это взвешивание из расчёта весов: переместилась вода, а не твоё тело.</string>
+    <string name="weight_save">Сохранить</string>
+    <string name="weight_delete">Удалить взвешивание</string>
+    <string name="weight_source_imported">Импортировано</string>
+    <string name="weight_mark_creatine_started">Начало приёма креатина</string>
+    <string name="weight_mark_creatine_stopped">Конец приёма креатина</string>
+    <string name="weight_mark_period">Твои месячные</string>
+    <string name="weight_mark_salty">Солёная еда или вечеринка</string>
+    <string name="weight_mark_medicine">Новое лекарство</string>
 </resources>

@@ -253,6 +253,13 @@ TABLES = [
         ("deviceId", "device_id"), ("ts", "ts"), ("sequence", "sequence"),
         ("record", "record")
     ], ["device_id", "ts", "sequence"]),
+
+    # Weigh-in book (iOS v53 / Room 45_46, spec 031) — lab_marker idiom.
+    ("bodyWeightEntry", "body_weight_entry", [
+        ("id", "id"), ("deviceId", "device_id"), ("day", "day"),
+        ("takenAt", "taken_at"), ("weightKg", "weight_kg"), ("source", "source"),
+        ("note", "note"), ("waterMark", "water_mark")
+    ], ["id"]),
 ]
 
 BATCH_SIZE = 10000
