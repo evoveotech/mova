@@ -133,6 +133,8 @@ struct MorePage: View {
                 MoreTile(.goals, String(localized: "Goals"), "target", .effort),
                 MoreTile(.liftLog, String(localized: "Lift Log"), "dumbbell", .effort),
                 MoreTile(.health, String(localized: "Health"), "cross", .heart),
+                // What the wearer ate, logical day by logical day (spec 032 / F5-A).
+                MoreTile(.food, String(localized: "Food"), "fork.knife", .warm),
                 MoreTile(.stress, String(localized: "Stress"), "bolt", .warm),
                 MoreTile(.breathe, String(localized: "Breathe"), "wind", .rest),
                 MoreTile(.intervals, String(localized: "Intervals"), "timer", .effort),
