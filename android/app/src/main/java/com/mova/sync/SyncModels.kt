@@ -159,6 +159,7 @@ object SyncStreams {
         "lift_exercise", "lift_program", "lift_program_item",
         "lift_session", "lift_set",
         "oura_raw", "body_weight_entry",
+        "food_entry", "fasting_window",
     )
     val ALL = APPEND + MUTABLE
 }

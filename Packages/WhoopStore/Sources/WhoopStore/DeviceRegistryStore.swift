@@ -168,6 +168,9 @@ public struct DeviceRegistryStore: Sendable {
         // device id for future band-sourced ones) — deleting a device's data must clear the rows
         // it owns.
         "bodyWeightEntry",
+        // v54-food-log: food entries and fasting windows are deviceId-keyed ("food-log" for
+        // wearer-entered rows) — same delete-means-gone rule as every wearer table above.
+        "foodEntry", "fastingWindow",
         // v46-lift-log: every table in the strength log is deviceId-keyed, including the child rows
         // (liftProgramItem, liftSet). They are joined to their parents by id, not by a foreign key, so
         // if the children were left off this list a "delete all of this device's data" would strip the
