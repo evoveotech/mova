@@ -1004,6 +1004,193 @@
    "identity_sha256": "c45811603e604dd1425ede0080b7a9fdfbfba600668547af7f3dee65490da296",
    "platform": "swift",
    "rationale": "Array convenience mirroring Kotlin stdlib `distinct()` — a stdlib call on the Kotlin side, no named member."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceQuietHours.swift::fromEpochDay/1#1",
+   "identity_sha256": "146d697acde5e3dcffc31a4ba32c402e03dfe15662e2c705dbf84091e10c6c66",
+   "platform": "swift",
+   "rationale": "Spec 030 civil-time shim — java LocalDate.ofEpochDay twin — Kotlin calls the stdlib; the package re-derives it over a UTC Gregorian calendar. No Kotlin function exists to pair with; java.time owns that side."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceQuietHours.swift::plusDays/1#1",
+   "identity_sha256": "bbadca26b6fc31f2e675043a28367e79f7aaac040f24ba7ed5971326ea4db379",
+   "platform": "swift",
+   "rationale": "Spec 030 civil-time shim — java LocalDate.plusDays twin — Kotlin calls the stdlib. No Kotlin function exists to pair with; java.time owns that side."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceQuietHours.swift::minusDays/1#1",
+   "identity_sha256": "aa212ceae81e4645591efd6ba375817c649393d3f460a463feac523d09f12f56",
+   "platform": "swift",
+   "rationale": "Spec 030 civil-time shim — java LocalDate.minusDays twin — Kotlin calls the stdlib. No Kotlin function exists to pair with; java.time owns that side."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceQuietHours.swift::atTime/1#1",
+   "identity_sha256": "618c9805df9eebf8b1d02df6777d63278e5a5fbb691ce3f6fc5f0b637492ecc2",
+   "platform": "swift",
+   "rationale": "Spec 030 civil-time shim — java LocalDate.atTime(LocalTime) twin — Kotlin calls the stdlib; minute-of-day Int stands in for LocalTime. No Kotlin function exists to pair with; java.time owns that side."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceQuietHours.swift::</2#1",
+   "identity_sha256": "ce56cab1651ec972da6efb7395aee2cffee00d6800b5e043ba2a79aef8f5967f",
+   "platform": "swift",
+   "rationale": "Spec 030 civil-time shim — java LocalDate.isBefore twin — Kotlin compares LocalDates with < through Comparable. No Kotlin function exists to pair with; java.time owns that side."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceQuietHours.swift::minusMinutes/1#1",
+   "identity_sha256": "4f5ce32f176e2991521dad49ee9fd58559ae771ba1a06fb03fe6e8d3b198f204",
+   "platform": "swift",
+   "rationale": "Spec 030 civil-time shim — java LocalDateTime.minusMinutes twin — Kotlin calls the stdlib. No Kotlin function exists to pair with; java.time owns that side."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceQuietHours.swift::plusMinutes/1#1",
+   "identity_sha256": "65a49e108c4991bab7c8cf364c1f7562b5b3b83e6753cebe4c1045c65cb486ee",
+   "platform": "swift",
+   "rationale": "Spec 030 civil-time shim — java LocalDateTime.plusMinutes twin — Kotlin calls the stdlib. No Kotlin function exists to pair with; java.time owns that side."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceQuietHours.swift::zone/1#1",
+   "identity_sha256": "2f747b3f5ad4060e26a0fe6597c00afa171028a0ee8d3e9a5cb9c4b55adc65fb",
+   "platform": "swift",
+   "rationale": "Spec 030 civil-time shim — java ZoneId.of twin — Kotlin calls the stdlib; the fallback-to-UTC mirrors the store never writing unparseable ids. No Kotlin function exists to pair with; java.time owns that side."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceQuietHours.swift::calendar/1#1",
+   "identity_sha256": "f5b89b556cc7a2d6ddb7689ce187a3065b06ab62c8a924b38af5b372c8eb0bdc",
+   "platform": "swift",
+   "rationale": "Spec 030 civil-time shim — Calendar.getInstance(TimeZone) twin — Kotlin builds it inline in intervalOn. No Kotlin function exists to pair with; java.time owns that side."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceQuietHours.swift::wallSeconds/2#1",
+   "identity_sha256": "61fc9165d316faf6133427cceb2c45bf596d8fe72b42b0c90e829a78465f9619",
+   "platform": "swift",
+   "rationale": "Spec 030 civil-time shim — ZonedDateTime wall-field read twin — Kotlin reads atZone(zone) fields directly. No Kotlin function exists to pair with; java.time owns that side."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceQuietHours.swift::localDate/2#1",
+   "identity_sha256": "a5b9ae3e155dce044eee7495955727c8a1f113e2a6a9016cb5ed9dd8fe7e2f44",
+   "platform": "swift",
+   "rationale": "Spec 030 civil-time shim — Instant.atZone(zone).toLocalDate() twin — Kotlin calls the stdlib. No Kotlin function exists to pair with; java.time owns that side."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceQuietHours.swift::localDateTime/2#1",
+   "identity_sha256": "68b41624b750c04781c670fcab79ead8190c86175c1afe676fbe5915847e7b7b",
+   "platform": "swift",
+   "rationale": "Spec 030 civil-time shim — Instant.atZone(zone).toLocalDateTime() twin — Kotlin calls the stdlib. No Kotlin function exists to pair with; java.time owns that side."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceQuietHours.swift::now/0#1",
+   "identity_sha256": "170ac7193cd5ab1d8d54dd5ce7700dd3183568b653d1d3fc18b5188bfd5744a9",
+   "platform": "swift",
+   "rationale": "Spec 030 civil-time shim — Instant.now() twin — Kotlin calls the stdlib. No Kotlin function exists to pair with; java.time owns that side."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceQuietHours.swift::zoned/3#1",
+   "identity_sha256": "c9380b23f5882158782e156d3290c64a114152bebf4da6d7a4953a8978beb02a",
+   "platform": "swift",
+   "rationale": "Spec 030 civil-time shim — LocalDateTime.atZone + with{Earlier,Later}OffsetAtOverlap twin — Kotlin calls the stdlib; the transition scan reproduces java's overlap/gap rules including the gap forward-shift. No Kotlin function exists to pair with; java.time owns that side."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-constant",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceQuietHours.swift::day",
+   "identity_sha256": "74405ab2f59fe673f4d86d53e158588945b78af2a55505621a6b5fabc8c69831",
+   "platform": "swift",
+   "rationale": "Spec 030 civil-time shim — seconds-per-day used by the package LocalDate/LocalDateTime reimplementation; Kotlin delegates the same arithmetic to java.time (Instant.plus, LocalDateTime math) and names no such constant, so no twin exists."
+  },
+  {
+   "type": "out_of_scope_twin",
+   "kind": "add-unpaired-property",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceNotificationPolicy.swift::opens@property#1",
+   "identity_sha256": "3f22b8391fd5c30dba19c6ae270794efd57fc0ebb2e981d34688d3f9a918fd55",
+   "platform": "swift",
+   "rationale": "Spec 030: the Kotlin twin is the enum constructor val `opens: LocalTime` in com.mova.notif — a layer outside the inventoried Kotlin roots — so the pair cannot be declared. Swift stores the same minute-of-day / channel-id values.",
+   "twin_path": "android/app/src/main/java/com/mova/notif/GuidanceNotificationPolicy.kt"
+  },
+  {
+   "type": "out_of_scope_twin",
+   "kind": "add-unpaired-property",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceNotificationPolicy.swift::closes@property#1",
+   "identity_sha256": "743a43919be2fde8f4a0833b4b0fd65484b512e965ddb8610b372fac62c55d6d",
+   "platform": "swift",
+   "rationale": "Spec 030: the Kotlin twin is the enum constructor val `closes: LocalTime` in com.mova.notif — a layer outside the inventoried Kotlin roots — so the pair cannot be declared. Swift stores the same minute-of-day / channel-id values.",
+   "twin_path": "android/app/src/main/java/com/mova/notif/GuidanceNotificationPolicy.kt"
+  },
+  {
+   "type": "out_of_scope_twin",
+   "kind": "add-unpaired-property",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceNotificationPolicy.swift::channelId@property#1",
+   "identity_sha256": "0a01abf1bfa1c7da0e7c459f12e2a8e252d70bb72ea4e0eb047ceebfd4e221ad",
+   "platform": "swift",
+   "rationale": "Spec 030: the Kotlin twin is the extension val `GuidanceCategory.channelId` in GuidanceNotificationSettings.kt in com.mova.notif — a layer outside the inventoried Kotlin roots — so the pair cannot be declared. Swift stores the same minute-of-day / channel-id values.",
+   "twin_path": "android/app/src/main/java/com/mova/notif/GuidanceNotificationSettings.kt"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-property",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceQuietHours.swift::toEpochDay@property#1",
+   "identity_sha256": "39b6a1a990a0adfa65af01fdd862a250820c8d791ade44055b94be9396891418",
+   "platform": "swift",
+   "rationale": "Spec 030 civil-time shim — LocalDate.toEpochDay() twin; Kotlin reads it from java.time so no named Kotlin declaration exists to pair with."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-property",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceQuietHours.swift::dayOfWeek@property#1",
+   "identity_sha256": "52ee3395a0bdfe0c7e83a34a094bc4be640b363fc3f1efd133414529309a1d5f",
+   "platform": "swift",
+   "rationale": "Spec 030 civil-time shim — LocalDate.dayOfWeek (mapped to Calendar weekday ordinals) twin; Kotlin reads it from java.time so no named Kotlin declaration exists to pair with."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-property",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceQuietHours.swift::atStartOfDay@property#1",
+   "identity_sha256": "4722038fc07b3c13fc823701b105e1b91dc97c38137ae1ed5bbe84f2823a7567",
+   "platform": "swift",
+   "rationale": "Spec 030 civil-time shim — LocalDate.atStartOfDay() twin; Kotlin reads it from java.time so no named Kotlin declaration exists to pair with."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-property",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceQuietHours.swift::dayKey@property#1",
+   "identity_sha256": "6a1328dac8807304e79f1097a9173cc620c4f93e2cff1e3cdf24c4b408149b66",
+   "platform": "swift",
+   "rationale": "Spec 030 civil-time shim — LocalDate.toString() — the ISO day token used as journal key twin; Kotlin reads it from java.time so no named Kotlin declaration exists to pair with."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-property",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/GuidanceQuietHours.swift::date@property#1",
+   "identity_sha256": "a9f48896eddd8b17c0105019919ed1bd384d533c2f3ef346cc2b60614e1c5757",
+   "platform": "swift",
+   "rationale": "Spec 030 civil-time shim — LocalDateTime.toLocalDate() twin; Kotlin reads it from java.time so no named Kotlin declaration exists to pair with."
   }
  ]
 }

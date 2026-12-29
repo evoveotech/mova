@@ -61,6 +61,8 @@ enum WindDownNudge {
         guard UserDefaults.standard.object(forKey: K.sleepNeed) as? Int != minutes else { return false }
         UserDefaults.standard.set(minutes, forKey: K.sleepNeed)
         if isEnabled { schedule() }
+        // Spec 030 (FR-09): sleep need is a quiet-hours input — a changed plan moves the window.
+        DailyGuidanceAlerts.recheck()
         return true
     }
 
@@ -123,6 +125,8 @@ enum WindDownNudge {
             UserDefaults.standard.set(data, forKey: K.perDayWake)
         }
         if isEnabled { schedule() }
+        // Spec 030 (FR-09): the per-weekday wake map is a quiet-hours input.
+        DailyGuidanceAlerts.recheck()
     }
 
     /// The nudge minute-of-day for a given weekday — that day's wake (override or default) minus sleep need
@@ -178,6 +182,8 @@ enum WindDownNudge {
             // Clear the single trigger AND any per-day triggers (PR#554) so disabling leaves nothing behind.
             UNUserNotificationCenter.current()
                 .removePendingNotificationRequests(withIdentifiers: [requestId] + perDayRequestIds)
+            // Spec 030 (FR-09): the wind-down plan leaves the quiet-hours input set.
+            DailyGuidanceAlerts.recheck()
             completion?(.off)
             return
         }
@@ -188,6 +194,7 @@ enum WindDownNudge {
                 case .authorized, .provisional, .ephemeral:
                     UserDefaults.standard.set(true, forKey: K.enabled)
                     schedule()
+                    DailyGuidanceAlerts.recheck()   // spec 030 (FR-09): quiet-hours input changed
                     completion?(.scheduled)
                 case .notDetermined:
                     // First ask — the system dialog appears now (a predictable moment), then we schedule on
@@ -202,12 +209,14 @@ enum WindDownNudge {
                                 UserDefaults.standard.set(false, forKey: K.enabled)
                                 completion?(.denied)
                             }
+                            DailyGuidanceAlerts.recheck()   // spec 030 (FR-09): quiet-hours input changed
                         }
                     }
                 default:
                     // .denied (or any future non-authorized case) — don't fake an enabled toggle. The caller
                     // surfaces a "notifications are off" prompt with a jump to Settings.
                     UserDefaults.standard.set(false, forKey: K.enabled)
+                    DailyGuidanceAlerts.recheck()   // spec 030 (FR-09): quiet-hours input changed
                     completion?(.denied)
                 }
             }
@@ -218,6 +227,8 @@ enum WindDownNudge {
     static func setWakeMinutes(_ minutes: Int) {
         UserDefaults.standard.set(min(max(minutes, 0), 24 * 60 - 1), forKey: K.wake)
         if isEnabled { schedule() }
+        // Spec 030 (FR-09): the wake time is a quiet-hours input.
+        DailyGuidanceAlerts.recheck()
     }
 
     /// The minute-of-day the nudge fires: wake − sleepNeed − lead, wrapped into [0, 1440).

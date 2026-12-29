@@ -88,6 +88,7 @@ struct StrandiOSApp: App {
         let router = NavRouter()
         _router = StateObject(wrappedValue: router)
         NotificationPresenter.shared.onCoachBriefTapped = { [weak router] in router?.openCoach() }
+        NotificationPresenter.shared.onDailyGuidanceTapped = { [weak router] in router?.openToday() }
         let model = AppModel()
         _model = StateObject(wrappedValue: model)
         CoachBriefScheduler.register(generateBrief: { [weak coach = model.coach] in
@@ -95,6 +96,11 @@ struct StrandiOSApp: App {
         }, log: { [weak model] line in
             model?.live.append(log: AppModel.stamped(line))
         })
+        // Spec 030: daily-guidance delivery — configure the orchestrator and register the
+        // BG task (must run before launch finishes). Kotlin twin: `DailyGuidanceAlerts`.
+        DailyGuidanceAlerts.configure(repo: model.repo, behavior: model.behavior,
+                                      deviceRegistry: { [weak model] in model?.deviceRegistry })
+        DailyGuidanceAlerts.register()
         // Settings → "Keep screen on while syncing". Wired once here, not as another modifier on `body`.
         SyncKeepAwake.shared.attach(to: model.live)
         // Notify when live HR stops being recorded (app swiped away, link dropped, strap off).
@@ -367,6 +373,9 @@ struct StrandiOSApp: App {
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active {
                 CoachBriefScheduler.activateIfEnabled { await model.coach.generateBrief() }
+                // Spec 030: drain a guidance defer that elapsed while suspended and re-arm
+                // a still-future one (Kotlin's BOOT/TIMEZONE receivers + recheck).
+                DailyGuidanceAlerts.activateIfEnabled()
                 model.drainPendingIntents(router: router)
                 // iOS starts a Lift Log banner only for an app on screen, so a banner lost while MOVA was in
                 // the background comes back now, whether or not the strap is sending anything.

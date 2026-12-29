@@ -21,6 +21,15 @@ struct GuidanceEvidence {
     func evaluate(now: Int, zone: TimeZone, day: String) -> DailyRecommendations.Result {
         DailyRecommendations.evaluate(asOf: now, zone: zone, guidanceDay: day, observations: nights)
     }
+
+    /// Kotlin `eligibleAcceptance(optedIn, now)` — the acceptance stamp survives only
+    /// when delivery was allowed at acceptance and it sits strictly inside
+    /// `(optedIn, now]`. Stamps are epoch ms (Kotlin `Instant` precision).
+    func eligibleAcceptance(optedIn: Int64, nowMs: Int64) -> Int64? {
+        guard dailyDeliveryAllowed, let acceptedAt else { return nil }
+        let ms = Int64(acceptedAt.timeIntervalSince1970 * 1000)
+        return (ms > optedIn && ms <= nowMs) ? ms : nil
+    }
 }
 
 /// Kotlin `intactGuidanceNights` — a snapshot night survives only while the
