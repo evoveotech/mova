@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scheduled_section">Pianificata</string>
+    <string name="scheduled_window">Prossimi 7 giorni</string>
+    <string name="scheduled_default_title">Sessione pianificata</string>
+    <string name="scheduled_status_planned">Pianificata</string>
+    <string name="scheduled_status_moved">Spostata</string>
+    <string name="scheduled_status_skipped">Saltata</string>
+    <string name="scheduled_status_done">Fatto</string>
+    <string name="scheduled_status_missed">Mancata</string>
+    <string name="scheduled_start">Avvia</string>
+    <string name="scheduled_mark_done">Segna fatta</string>
+    <string name="scheduled_move">Sposta…</string>
+    <string name="scheduled_skip">Salta</string>
+    <string name="scheduled_resume">Rimetti nel piano</string>
+    <string name="scheduled_remove">Rimuovi</string>
+    <string name="scheduled_schedule">Pianifica…</string>
+    <string name="scheduled_day_moved_from">%1$s · spostata da %2$s</string>
+    <string name="scheduled_tomorrow">Domani</string>
+    <string name="scheduled_plan_summary">%1$d di %2$d fatte</string>
+    <string name="scheduled_error">Impossibile aggiornare la sessione pianificata.</string>
+</resources>

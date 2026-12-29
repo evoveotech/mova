@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scheduled_section">Planifiée</string>
+    <string name="scheduled_window">7 prochains jours</string>
+    <string name="scheduled_default_title">Séance planifiée</string>
+    <string name="scheduled_status_planned">Planifiée</string>
+    <string name="scheduled_status_moved">Déplacée</string>
+    <string name="scheduled_status_skipped">Sautée</string>
+    <string name="scheduled_status_done">Terminé</string>
+    <string name="scheduled_status_missed">Manquée</string>
+    <string name="scheduled_start">Démarrer</string>
+    <string name="scheduled_mark_done">Marquer faite</string>
+    <string name="scheduled_move">Déplacer…</string>
+    <string name="scheduled_skip">Sauter</string>
+    <string name="scheduled_resume">Remettre au plan</string>
+    <string name="scheduled_remove">Supprimer</string>
+    <string name="scheduled_schedule">Planifier…</string>
+    <string name="scheduled_day_moved_from">%1$s · déplacée de %2$s</string>
+    <string name="scheduled_tomorrow">Demain</string>
+    <string name="scheduled_plan_summary">%1$d sur %2$d faites</string>
+    <string name="scheduled_error">Impossible de mettre à jour la séance planifiée.</string>
+</resources>

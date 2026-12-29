@@ -105,6 +105,18 @@ struct RootTabView: View {
         )
     }
 
+    /// The tab bar's accent for the open tab — each primary area keeps its own colour, so the
+    /// glyph and label of the selected destination read in that area's colour.
+    private func tabTint(_ tag: Int) -> Color {
+        switch tag {
+        case 0: return Color(light: "007AFF", dark: "0A84FF")
+        case 1: return Color(light: "F05A00", dark: "FF7A00")
+        case 2: return Color(light: "5856D6", dark: "7D7AFF")
+        case 3: return Color(light: "13896B", dark: "3DDC97")
+        default: return StrandPalette.accent
+        }
+    }
+
     private func reselectTab(_ tag: Int) {
         Task { await repo.refresh() }
         if !tabPaths[tag].isEmpty {
@@ -129,7 +141,7 @@ struct RootTabView: View {
                 guard selectedTab != 0 else { return }
                 let dx = v.translation.width, dy = v.translation.height
                 guard abs(dx) > 60, abs(dx) > abs(dy) * 1.6 else { return }
-                let visibleTags = [0, 1, 2, 4]
+                let visibleTags = [0, 1, 2, 3, 4]
                 guard let current = visibleTags.firstIndex(of: selectedTab) else { return }
                 let nextIndex = min(visibleTags.count - 1, max(0, current + (dx < 0 ? 1 : -1)))
                 let next = visibleTags[nextIndex]
@@ -144,12 +156,26 @@ struct RootTabView: View {
         // its dynamic interaction with scrolling content automatically; older supported releases use
         // the corresponding system material and safe-area behaviour from the same TabView.
         TabView(selection: nativeTabSelection) {
-            tab(todayTabRoot, "Home", "house", path: $tabPaths[0], scrollSignal: scrollTop[0]).tag(0)
-            tab(HealthView(), "Health", "heart", path: $tabPaths[1], scrollSignal: scrollTop[1]).tag(1)
-            tab(WhoopCommunityView(), "Community", "person.3", path: $tabPaths[2], scrollSignal: scrollTop[2]).tag(2)
-            moreTab(path: $tabPaths[4], scrollSignal: scrollTop[4]).tag(4)
+            // Five primary areas — Today · Training · Sleep · Health · More (2026-12-29). The
+            // open tab fills its symbol where a fill variant exists (`figure.run` and `ellipsis`
+            // have none — the figure glyph is already the filled style).
+            tab(todayTabRoot, "Today", selectedTab == 0 ? "sun.max.fill" : "sun.max",
+                path: $tabPaths[0], scrollSignal: scrollTop[0])
+                .environment(\.dashboardIsActive, selectedTab == 0).tag(0)
+            tab(WorkoutsView(), "Training", "figure.run", path: $tabPaths[1], scrollSignal: scrollTop[1])
+                .environment(\.dashboardIsActive, selectedTab == 1).tag(1)
+            tab(SleepView(), "Sleep", selectedTab == 2 ? "moon.fill" : "moon",
+                path: $tabPaths[2], scrollSignal: scrollTop[2])
+                .environment(\.dashboardIsActive, selectedTab == 2).tag(2)
+            tab(HealthView(), "Health", selectedTab == 3 ? "heart.fill" : "heart",
+                path: $tabPaths[3], scrollSignal: scrollTop[3])
+                .environment(\.dashboardIsActive, selectedTab == 3).tag(3)
+            moreTab(path: $tabPaths[4], scrollSignal: scrollTop[4])
+                .environment(\.dashboardIsActive, selectedTab == 4).tag(4)
         }
-        .tint(StrandPalette.accent)
+        // Each area keeps its own colour in the bar while it is open (Today blue, Training
+        // orange, Sleep indigo, Health green); the catch-all More takes the chrome accent.
+        .tint(tabTint(selectedTab))
         // #1841: the same "Hide bar when scrolling" preference Android drives its own bar with. Here the
         // system owns the behaviour — iOS 26's tab bar MINIMISES to a pill on scroll down rather than
         // sliding away entirely, so this is the platform's read of the same intent, not a copy of ours.
@@ -254,6 +280,11 @@ struct RootTabView: View {
                 selectedTab = 4
                 tabPaths[4].append(MoreDestination.settings)
                 router.requestedDestination = nil
+            case .today:
+                // The daily-guidance notification tap lands on the Home tab (Android selects the
+                // Today tab the same way).
+                withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) { selectedTab = 0 }
+                router.requestedDestination = nil
             case nil:
                 break
             }
@@ -350,6 +381,8 @@ struct RootTabView: View {
                 // .settings routes to the More tab's own Settings push (handled above); this keeps the
                 // switch exhaustive and falls back to Settings if it ever reaches the pillar host.
                 case .settings: SettingsView()
+                // .today lands on the Home tab (handled above); this keeps the switch exhaustive.
+                case .today: LiquidTodayView()
                 }
             }
             // The Trends/Today fallbacks above emit TabRoute value pushes (#198), which need a
@@ -504,18 +537,24 @@ struct RootTabView: View {
                     MoreRow("What Moves You", "wand.and.sparkles", .insightsHub)
                     MoreRow("Intelligence", "brain.head.profile", .intelligence)
                     MoreRow("Insights", "lightbulb.fill", .insights)
-                    // Trends / Sleep / Coach live under More in the Home/Health/Community tab shape.
+                    // Trends / Sleep / Coach live under More in the Today/Training/Sleep/Health/More
+                    // tab shape (Sleep keeps a row as a deep link into the More stack).
                     MoreRow("Trends", "chart.line.uptrend.xyaxis", .trends)
                     MoreRow("Sleep", "bed.double", .sleep)
                     MoreRow("Coach", "sparkles", .coach)
                     MoreRow("Explore", "square.grid.2x2.fill", .explore)
                     MoreRow("Compare", "rectangle.split.2x1.fill", .compare)
+                    // The old Community tab, folded into the index when the bar moved to five areas.
+                    MoreRow("Community", "person.3", .community)
                 }
                 moreSection("Body") {
                     MoreRow("Live", "waveform.path.ecg", .live)
                     MoreRow("Workouts", "figure.run", .workouts)
+                    MoreRow("Goals", "target", .goals)
                     MoreRow("Lift Log", "dumbbell.fill", .liftLog)
                     MoreRow("Health", "heart.text.square.fill", .health)
+                    // What the wearer ate, logical day by logical day (spec 032 / F5-A).
+                    MoreRow("Food", "fork.knife", .food)
                     // Calories eaten vs burned per day, and the weight change that implies.
                     MoreRow("Energy", "plusminus.circle.fill", .energy)
                     MoreRow("Lab Book", "books.vertical.fill", .labBook)
@@ -648,9 +687,9 @@ private struct WhoopCommunityView: View {
 /// registration in `moreTab`.
 enum MoreDestination: Hashable {
     case insightsHub, intelligence, coach, insights, explore, compare, trends, sleep
-    case live, workouts, liftLog, health, energy, labBook, stress, breathe, intervals, rhythm
+    case live, workouts, goals, liftLog, health, food, energy, labBook, stress, breathe, intervals, rhythm
     case fusedRecord, appleHealth, miBand, dataSources, backupSync, shortcutsExport
-    case alarms, automations, siriShortcuts, powerSaving, settings
+    case alarms, automations, siriShortcuts, powerSaving, settings, community
 
     @ViewBuilder var destination: some View {
         switch self {
@@ -664,8 +703,10 @@ enum MoreDestination: Hashable {
         case .sleep:           SleepView()
         case .live:            LiveView()
         case .workouts:        WorkoutsView()
+        case .goals:           GoalsView()
         case .liftLog:         LiftLogView()
         case .health:          HealthView()
+        case .food:            FoodView()
         case .energy:          EnergyView()
         case .labBook:         LabBookView()
         case .stress:          StressView()
@@ -683,6 +724,7 @@ enum MoreDestination: Hashable {
         case .siriShortcuts:   SiriShortcutsSettingsView()
         case .powerSaving:     PowerSavingView()
         case .settings:        SettingsView()
+        case .community:       WhoopCommunityView()
         }
     }
 }

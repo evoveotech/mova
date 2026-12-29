@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scheduled_section">Geplant</string>
+    <string name="scheduled_window">Nächste 7 Tage</string>
+    <string name="scheduled_default_title">Geplante Einheit</string>
+    <string name="scheduled_status_planned">Geplant</string>
+    <string name="scheduled_status_moved">Verschoben</string>
+    <string name="scheduled_status_skipped">Übersprungen</string>
+    <string name="scheduled_status_done">Fertig</string>
+    <string name="scheduled_status_missed">Verpasst</string>
+    <string name="scheduled_start">Start</string>
+    <string name="scheduled_mark_done">Als erledigt markieren</string>
+    <string name="scheduled_move">Verschieben…</string>
+    <string name="scheduled_skip">Überspringen</string>
+    <string name="scheduled_resume">Wieder einplanen</string>
+    <string name="scheduled_remove">Entfernen</string>
+    <string name="scheduled_schedule">Einplanen…</string>
+    <string name="scheduled_day_moved_from">%1$s · verschoben von %2$s</string>
+    <string name="scheduled_tomorrow">Morgen</string>
+    <string name="scheduled_plan_summary">%1$d von %2$d erledigt</string>
+    <string name="scheduled_error">Die geplante Einheit konnte nicht aktualisiert werden.</string>
+</resources>

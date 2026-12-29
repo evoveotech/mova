@@ -15,6 +15,9 @@ struct SettingsLookPage: View {
     @AppStorage("appIcon.alt") private var useNavyIcon = false
     @AppStorage("mova.bottomBarAutoHide") private var bottomBarAutoHide = false
     @AppStorage(QuietMotionPrefs.enabledKey) private var quietMotion = false
+    @AppStorage(LivingRingsPrefs.enabledKey) private var livingRings = LivingRingsPrefs.defaultEnabled
+    @AppStorage(OrganicScoreMotionPrefs.reactsToMovementKey)
+    private var reactsToMovement = OrganicScoreMotionPrefs.reactsToMovementDefault
     @AppStorage(SceneBackgroundPrefs.enabledKey) private var showDayCycleBackground = true
     @AppStorage(SkyBehindCardsPrefs.enabledKey) private var skyBehindCards = true
     @AppStorage(CardAppearancePrefs.opacityKey) private var cardOpacityPercent = CardAppearancePrefs.defaultPercent
@@ -135,6 +138,14 @@ struct SettingsLookPage: View {
             SettingsSwitch(title: settingsText("Reduce motion in MOVA"),
                            note: settingsText("Holds the liquid gauges, the sky and the tilt response still, and turns off the motion sensor that drives them. Saves battery. Low Power Mode and the system Reduce Motion setting already do this."),
                            isOn: $quietMotion, hue: .rest)
+            SettingsSwitch(title: settingsText("Living score rings"),
+                           note: settingsText("Draws the Charge, Effort and Rest score rings as softly breathing, glowing rings. Turn it off for the still rings."),
+                           isOn: $livingRings, hue: .rest)
+            if livingRings {
+                SettingsSwitch(title: settingsText("React to device movement"),
+                               note: settingsText("Lets the living rings lean and shimmer as you tilt the phone. The rings still breathe on their own with this off; it only stops reading the motion sensor."),
+                               isOn: $reactsToMovement, hue: .rest)
+            }
         }
     }
 

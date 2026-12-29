@@ -44,6 +44,14 @@
     </plurals>
     <string name="goal_active_section">Active goals</string>
     <string name="goal_paused_section">Paused goals</string>
+    <!-- Counted-workout disclosure (spec 027): which rows made the count and why others did not. -->
+    <string name="goal_counted_header">Counted this week</string>
+    <string name="goal_row_counted">%1$s · %2$s · counted</string>
+    <string name="goal_row_excluded">%1$s · %2$s — %3$s</string>
+    <string name="goal_reason_zero_duration">no duration recorded</string>
+    <string name="goal_reason_unfinished">not finished yet</string>
+    <string name="goal_reason_outside_tracking">goal wasn’t tracking</string>
+    <string name="goal_reason_outside_week">outside this week</string>
     <string name="goal_source_zone">Source: %1$s · %2$s</string>
     <string name="goal_ring_target">/ %d</string>
     <plurals name="goal_remaining">

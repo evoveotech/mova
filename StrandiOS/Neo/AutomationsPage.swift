@@ -481,6 +481,9 @@ private struct AutomationsAlertsTab: View {
     @AppStorage(RhythmConsent.enabledKey) private var rhythmEnabled = false
 
     var body: some View {
+        // Spec 030 (FR-08): Kotlin mounts `GuidanceSettingsSection` atop the
+        // notifications screen — Phone guidance + quiet-hours cards.
+        GuidanceSettingsSection()
         illness
         NeoSectionTitle("Strap battery")
         battery

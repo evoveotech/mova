@@ -126,6 +126,9 @@ class DeviceRegistryTest {
         override suspend fun deleteLiftProgramItemsFor(deviceId: String) { deletedTables += "liftProgramItem" to deviceId }
         override suspend fun deleteLiftSessionsFor(deviceId: String) { deletedTables += "liftSession" to deviceId }
         override suspend fun deleteLiftSetsFor(deviceId: String) { deletedTables += "liftSet" to deviceId }
+        override suspend fun deleteBodyWeightsFor(deviceId: String) { deletedTables += "bodyWeightEntry" to deviceId }
+        override suspend fun deleteFoodEntriesFor(deviceId: String) { deletedTables += "foodEntry" to deviceId }
+        override suspend fun deleteFastingWindowsFor(deviceId: String) { deletedTables += "fastingWindow" to deviceId }
         // Editing a finished session, not a device wipe: this fake models per-device deletes only.
         override suspend fun deleteLiftSets(ids: List<String>) {}
 
@@ -352,6 +355,9 @@ class DeviceRegistryTest {
             // their parents by id rather than by a foreign key, so clearing only the parents would leave
             // every logged set behind.
             "liftExercise", "liftProgram", "liftProgramItem", "liftSession", "liftSet", "liftPlan",
+            // v53/v54: wearer-entered rows are deviceId-keyed too, so a source-scoped delete must
+            // clear them — the audit found bodyWeightEntry left behind until spec 032 wired it.
+            "bodyWeightEntry", "foodEntry", "fastingWindow",
         )
         assertEquals(expectedTables, dao.deletedTables.map { it.first }.toSet())
         // Every delete was scoped to the requested device, not the seeded my-whoop.

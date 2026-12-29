@@ -28,8 +28,12 @@ struct StrandApp: App {
         let router = NavRouter()
         _router = StateObject(wrappedValue: router)
         NotificationPresenter.shared.onCoachBriefTapped = { [weak router] in router?.openCoach() }
+        NotificationPresenter.shared.onDailyGuidanceTapped = { [weak router] in router?.openToday() }
         let model = AppModel()
         _model = StateObject(wrappedValue: model)
+        // Spec 030: the daily-guidance delivery orchestrator (Kotlin `DailyGuidanceAlerts`).
+        DailyGuidanceAlerts.configure(repo: model.repo, behavior: model.behavior,
+                                      deviceRegistry: { [weak model] in model?.deviceRegistry })
         // Hosted account sync: silent ~30-minute cadence. The in-app timer covers the whole life
         // of this process — a macOS install is menu-bar resident, so the cadence is real whenever
         // the app is open. Dormant and cost-free while signed out (local-first).
@@ -88,6 +92,9 @@ struct StrandApp: App {
                     if phase == .active {
                         model.ble.requestSync(.foreground)
                         HostedSyncScheduler.shared.appBecameActive()
+                        // Spec 030: guidance-defer catch-up on foreground (Kotlin's
+                        // receiver recheck; macOS has no BG task, the timer covers runtime).
+                        DailyGuidanceAlerts.activateIfEnabled()
                     }
                 }
         }

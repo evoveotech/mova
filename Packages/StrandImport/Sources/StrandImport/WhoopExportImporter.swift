@@ -1,4 +1,5 @@
 import Foundation
+import StrandAnalytics
 import ZIPFoundation
 
 /// Parses a Whoop data export (CSV bundle) into normalized Swift models.
@@ -129,19 +130,25 @@ public struct WhoopExportImporter {
 
     /// Import from a folder or a `.zip` URL, returning all normalized rows plus
     /// a summary.
-    public func `import`(from url: URL) throws -> WhoopImportResult {
-        let csvData = try loadCSVData(from: url)
+    /// `deviceId` is the import's store namespace ("my-whoop" for a real WHOOP
+    /// Kotlin twin: `WhoopCsvImporter.importExport`
+    /// export). Kotlin twin gate: `deviceId == WHOOP_DEVICE` decides whether
+    /// this pass replaces recommendation evidence at all.
+    public func `import`(from url: URL, deviceId: String = "my-whoop") throws -> WhoopImportResult {
+        let (csvData, truncated) = try loadCSVData(from: url)
 
         var cycles: [WhoopCycleRow] = []
         var sleeps: [WhoopSleepRow] = []
         var workouts: [WhoopWorkoutRow] = []
         var journal: [WhoopJournalRow] = []
 
-        if let data = csvData[Self.cyclesName] {
-            cycles = parseCycles(CSVTable(data: data))
+        let cycleTable = csvData[Self.cyclesName].map { CSVTable(data: $0) }
+        let sleepTable = csvData[Self.sleepsName].map { CSVTable(data: $0) }
+        if let table = cycleTable {
+            cycles = parseCycles(table)
         }
-        if let data = csvData[Self.sleepsName] {
-            sleeps = parseSleeps(CSVTable(data: data))
+        if let table = sleepTable {
+            sleeps = parseSleeps(table)
         }
         if let data = csvData[Self.workoutsName] {
             workouts = parseWorkouts(CSVTable(data: data))
@@ -150,17 +157,28 @@ public struct WhoopExportImporter {
             journal = parseJournal(CSVTable(data: data))
         }
 
+        // Kotlin `WhoopCsvImporter.importExport`: a canonical-namespace import carrying either table
+        // REPLACES the guidance evidence (even with nothing — a stale night outlives its export);
+        // the replacement itself needs BOTH tables and an untruncated read.
+        let replacesEvidence = deviceId == "my-whoop" && (cycleTable != nil || sleepTable != nil)
+        let nights = replacesEvidence && !truncated && cycleTable != nil && sleepTable != nil
+            ? recommendationNights(cycles: cycleTable!, sleeps: sleepTable!, sourceId: deviceId)
+            : []
+
         let summary = makeSummary(cycles: cycles, sleeps: sleeps, workouts: workouts, journal: journal)
         return WhoopImportResult(
-            cycles: cycles, sleeps: sleeps, workouts: workouts, journal: journal, summary: summary
+            cycles: cycles, sleeps: sleeps, workouts: workouts, journal: journal, summary: summary,
+            replacesRecommendationEvidence: replacesEvidence, recommendationNights: nights
         )
     }
 
     // MARK: - Locate + load CSVs
 
-    /// Return `[lowercasedFilename: rawData]` for every recognised CSV in the
-    /// folder or zip at `url`.
-    private func loadCSVData(from url: URL) throws -> [String: Data] {
+    /// Return `([lowercasedFilename: rawData], truncated)` for every recognised
+    /// CSV in the folder or zip at `url`. `truncated` marks the aggregate RAM
+    /// ceiling being hit — Kotlin's `loadCsvData` twin; a truncated bundle must
+    /// not rebuild recommendation evidence from a partial read.
+    private func loadCSVData(from url: URL) throws -> ([String: Data], Bool) {
         let fm = FileManager.default
         var isDir: ObjCBool = false
         let exists = fm.fileExists(atPath: url.path, isDirectory: &isDir)
@@ -179,10 +197,11 @@ public struct WhoopExportImporter {
         throw ImportError.notAZipOrFolder(url.path)
     }
 
-    private func loadFromFolder(_ folder: URL) throws -> [String: Data] {
+    private func loadFromFolder(_ folder: URL) throws -> ([String: Data], Bool) {
         let fm = FileManager.default
         var result: [String: Data] = [:]
         var total = 0
+        var truncated = false
 
         guard let enumerator = fm.enumerator(
             at: folder,
@@ -200,19 +219,19 @@ public struct WhoopExportImporter {
             guard let data = try? Data(contentsOf: fileURL) else { continue }
             // Route by English name, localized filename alias, then header content (issue #3).
             if let key = Self.canonicalKey(base: base, data: data), result[key] == nil {
-                if total + data.count > maxTotalBytes { break }   // aggregate RAM ceiling across retained CSVs
+                if total + data.count > maxTotalBytes { truncated = true; break }   // aggregate RAM ceiling
                 result[key] = data
                 total += data.count
             }
         }
-        return result
+        return (result, truncated)
     }
 
     /// Per-CSV uncompressed ceiling. Real Whoop CSV bundles are a few MB; this guards against a
     /// zip-bomb where a tiny entry inflates to many GB and OOM-kills the app.
-    private static let maxEntryBytes = 256 << 20   // 256 MB
+    private static let maxEntryBytes = 256 * 1024 * 1024   // 256 MB
 
-    private func loadFromZip(_ zipURL: URL) throws -> [String: Data] {
+    private func loadFromZip(_ zipURL: URL) throws -> ([String: Data], Bool) {
         let archive: Archive
         do {
             archive = try Archive(url: zipURL, accessMode: .read)
@@ -222,6 +241,7 @@ public struct WhoopExportImporter {
 
         var result: [String: Data] = [:]
         var total = 0
+        var truncated = false
 
         for entry in archive {
             guard entry.type == .file else { continue }
@@ -247,12 +267,12 @@ public struct WhoopExportImporter {
             guard !buffer.isEmpty else { continue }
             // Route by English name, localized filename alias, then header content (issue #3).
             if let key = Self.canonicalKey(base: base, data: buffer), result[key] == nil {
-                if total + buffer.count > maxTotalBytes { break }   // aggregate RAM ceiling across retained CSVs
+                if total + buffer.count > maxTotalBytes { truncated = true; break }   // aggregate RAM ceiling
                 result[key] = buffer
                 total += buffer.count
             }
         }
-        return result
+        return (result, truncated)
     }
 
     // MARK: - physiological_cycles.csv

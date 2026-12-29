@@ -264,23 +264,25 @@ struct CoupledView: View {
                        // The day-of-sky liquid backdrop, matching Today / Health / Sleep / Trends: a fixed,
                        // full-bleed time-of-day sky behind the scroll content (does not scroll).
                        topBackground: liquidScaffoldSky()) {
+            OrganicScoreHeroClock(dataReady: true) { frame in
             ViewThatFits(in: .horizontal) {
                 // Regular width (macOS / iPad): hero left, strain + sleep stacked right in a 2-column grid.
                 HStack(alignment: .top, spacing: MovaMetrics.gap) {
-                    heroCard
+                    heroCard(frame: frame)
                         .frame(maxWidth: .infinity)
                     VStack(spacing: MovaMetrics.gap) {
-                        strainCard
-                        sleepCard
+                        strainCard(frame: frame)
+                        sleepCard(frame: frame)
                     }
                     .frame(maxWidth: .infinity)
                 }
                 // Compact (iPhone): the three cards stack full-width.
                 VStack(spacing: MovaMetrics.gap) {
-                    heroCard
-                    strainCard
-                    sleepCard
+                    heroCard(frame: frame)
+                    strainCard(frame: frame)
+                    sleepCard(frame: frame)
                 }
+            }
             }
             footerCaption
         }
@@ -309,7 +311,7 @@ struct CoupledView: View {
     /// vessel filled to the recovery fraction, with the recovery % counting up over it and the RECOVERY
     /// overline + readiness pill layered beneath. The whole hero is a button opening the Charge breakdown,
     /// mirroring Today's Charge-ring tap (A1). The vessel's own tap splashes (number is hit-transparent).
-    private var heroCard: some View {
+    private func heroCard(frame: OrganicScoreFrame) -> some View {
         Button {
             showChargeBreakdown = true
         } label: {
@@ -318,13 +320,23 @@ struct CoupledView: View {
                     SectionHeader("Recovery", overline: "Coupled read")
                         .frame(maxWidth: .infinity, alignment: .leading)
                     ZStack {
-                        LiquidVessel(value: recovery.map { max(0, min(1, $0 / 100)) },
-                                     tint: StrandPalette.chargeColor, animated: recovery != nil)
+                        ScoreRing(
+                            model: OrganicScoreVisualModel.resolve(metric: .charge, value: recovery),
+                            tint: StrandPalette.chargeColor,
+                            score: recovery,
+                            frame: frame,
+                            diameter: 200,
+                            memoKey: "coupled-recovery",
+                            hidesNumber: true
+                        ) {
+                            LiquidVessel(value: recovery.map { max(0, min(1, $0 / 100)) },
+                                         tint: StrandPalette.chargeColor, animated: recovery != nil)
+                        }
                             // A carried (not-yet-rescored) morning reads dimmed, the Today #802 idiom.
                             .opacity(isCarryingRecovery ? 0.85 : 1)
                             .frame(width: 200, height: 200)
                             // The whole hero opens the Charge breakdown (the original tap contract), so the
-                            // vessel doesn't intercept the tap with its own splash — the Button owns it.
+                            // ring doesn't intercept the tap with its own splash — the Button owns it.
                             .allowsHitTesting(false)
                         heroCentre
                             .allowsHitTesting(false)
@@ -426,7 +438,7 @@ struct CoupledView: View {
 
     // MARK: 2. STRAIN ROW, the effort vessel + coupled stat stack
 
-    private var strainCard: some View {
+    private func strainCard(frame: OrganicScoreFrame) -> some View {
         card {
             VStack(alignment: .leading, spacing: 14) {
                 SectionHeader("Day Strain", overline: "Effort", trailing: strainBandWord)
@@ -434,8 +446,19 @@ struct CoupledView: View {
                     // Left: the liquid vessel filled to the 0–21 Day-Strain fraction (Effort world), with the
                     // strain value counting up over the fluid — the coupled read on the classic 0–21 axis.
                     ZStack {
-                        LiquidVessel(value: dayStrain21.map { max(0, min(1, $0 / 21)) },
-                                     tint: StrandPalette.effortColor, animated: dayStrain21 != nil)
+                        ScoreRing(
+                            model: OrganicScoreVisualModel.resolve(metric: .effort, value: dayStrain21, scaleMaximum: 21),
+                            tint: StrandPalette.effortColor,
+                            score: dayStrain21,
+                            decimals: 1,
+                            frame: frame,
+                            diameter: 148,
+                            memoKey: "coupled-strain",
+                            hidesNumber: true
+                        ) {
+                            LiquidVessel(value: dayStrain21.map { max(0, min(1, $0 / 21)) },
+                                         tint: StrandPalette.effortColor, animated: dayStrain21 != nil)
+                        }
                             .frame(width: 148, height: 148)
                         Group {
                             if let s = dayStrain21 {
@@ -530,7 +553,7 @@ struct CoupledView: View {
 
     // MARK: 3. SLEEP ROW, the sleep-performance ring + hours-vs-need read (tap = Sleep)
 
-    private var sleepCard: some View {
+    private func sleepCard(frame: OrganicScoreFrame) -> some View {
         NavigationLink {
             SleepView()
         } label: {
@@ -541,11 +564,21 @@ struct CoupledView: View {
                         // Left: the SLEEP PERFORMANCE % as the liquid vessel (Rest world), with the score
                         // counting up over the fluid. Empty vessel when there's no scored performance.
                         ZStack {
-                            // heroCard opts its vessel out of hit testing so the Button owns the tap;
+                            // heroCard opts its ring out of hit testing so the Button owns the tap;
                             // this ring keeps its splash instead and lets the NavigationLink run alongside.
-                            LiquidVessel(value: sleepPerformance.map { max(0, min(1, $0 / 100)) },
-                                         tint: StrandPalette.restColor, animated: false,
-                                         tapPassesThrough: true)
+                            ScoreRing(
+                                model: OrganicScoreVisualModel.resolve(metric: .rest, value: sleepPerformance),
+                                tint: StrandPalette.restColor,
+                                score: sleepPerformance,
+                                frame: frame,
+                                diameter: 88,
+                                memoKey: "coupled-rest",
+                                hidesNumber: true
+                            ) {
+                                LiquidVessel(value: sleepPerformance.map { max(0, min(1, $0 / 100)) },
+                                             tint: StrandPalette.restColor, animated: false,
+                                             tapPassesThrough: true)
+                            }
                                 .frame(width: 88, height: 88)
                             if let p = sleepPerformance {
                                 CountUpText(value: p,

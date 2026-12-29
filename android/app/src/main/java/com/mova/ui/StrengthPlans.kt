@@ -1,5 +1,6 @@
 package com.mova.ui
 
+import android.app.DatePickerDialog
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -16,6 +17,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -40,15 +42,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mova.R
+import com.mova.analytics.ScheduledPlan
 import com.mova.data.LiftPlanRow
 import com.mova.data.LiftPlanStore
 import com.mova.data.LiftProgramRow
 import com.mova.data.LiftSessionRow
 import com.mova.data.LiftSetEntity
+import com.mova.data.ScheduledSessionStore
 import com.mova.data.WhoopDatabase
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -181,6 +187,7 @@ internal fun StrengthHistorySection() {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StrengthPlansDialog(store: LiftPlanStore, initialPage: PlanPage, onClose: () -> Unit) {
+    val uiContext = LocalContext.current
     val plans by remember(store) { store.plans() }.collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
     var page by remember { mutableStateOf<PlanPage>(initialPage) }
@@ -194,6 +201,22 @@ private fun StrengthPlansDialog(store: LiftPlanStore, initialPage: PlanPage, onC
     var confirmation by remember { mutableStateOf<Confirmation?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
+
+    // Spec 028 scheduled-session ledger — the dialog's reconcile view over the whole table so the
+    // plan cards can show "N of M done" and the program cards can schedule. Reactive to writes:
+    // `windowFlow` re-emits on every `put`/`delete`.
+    val schedStore = remember(uiContext) { ScheduledSessionStore(WhoopDatabase.get(uiContext.applicationContext)) }
+    val schedZone = remember { ZoneId.systemDefault().id }
+    val schedRows by remember(schedStore) { schedStore.windowFlow(SCHED_EPOCH_DAY, SCHED_LAST_DAY) }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    var schedResolved by remember { mutableStateOf<List<ScheduledPlan.Resolved>>(emptyList()) }
+    LaunchedEffect(schedRows) {
+        val deviceId = (uiContext.applicationContext as? com.mova.MovaApplication)?.activeDeviceId.orEmpty()
+        schedResolved = runCatching {
+            schedStore.resolve(schedRows, schedStore.workoutStarts(deviceId), schedZone)
+        }.getOrDefault(emptyList())
+    }
+    val schedSummaries = ScheduledPlan.planSummary(schedResolved)
 
     fun run(action: suspend () -> Unit) {
         if (busy) return
@@ -281,6 +304,10 @@ private fun StrengthPlansDialog(store: LiftPlanStore, initialPage: PlanPage, onC
                                 Column(verticalArrangement = Arrangement.spacedBy(Metrics.space4)) {
                                     Text(row.name, style = MovaType.headline, color = Palette.textPrimary)
                                     templates.forEach { Text(it.name, color = Palette.textSecondary, style = MovaType.body) }
+                                    schedSummaries[row.id]?.takeIf { it.total > 0 }?.let { summary ->
+                                        Text(stringResource(R.string.scheduled_plan_summary, summary.done, summary.total),
+                                            color = Palette.textSecondary, style = MovaType.footnote)
+                                    }
                                     TextButton(enabled = !busy, onClick = { page = PlanPage.Plan(row.id) }) { Text(stringResource(R.string.workout_plans_short)) }
                                 }
                             }
@@ -324,6 +351,18 @@ private fun StrengthPlansDialog(store: LiftPlanStore, initialPage: PlanPage, onC
                                         confirmation = Confirmation(R.string.lift_plans_remove_confirm) {
                                             store.removeTemplate(shown.id, program.id)
                                         }
+                                    }
+                                    PlanAction(R.string.scheduled_schedule, !busy) {
+                                        val today = LocalDate.now()
+                                        DatePickerDialog(
+                                            uiContext,
+                                            { _, year, month, day ->
+                                                run {
+                                                    schedStore.schedule(program, LocalDate.of(year, month + 1, day).toString(), shown.id)
+                                                }
+                                            },
+                                            today.year, today.monthValue - 1, today.dayOfMonth,
+                                        ).show()
                                     }
                                 }
                                 MovaButton(text = stringResource(R.string.lift_plans_start_named, program.name),
@@ -629,6 +668,153 @@ private fun ActualEditor(prompt: ActualPrompt, cancel: () -> Unit, save: (Int, D
         },
         dismissButton = { PlanAction(R.string.l10n_workouts_screen_cancel_77dfd213, action = cancel) },
     )
+}
+
+// MARK: - Planned sessions (spec 028 FR-08) — the Workout screen's scheduled-session ledger.
+// Same states and actions as Apple's `PlannedSessionsSection`: Planned/Moved/Skipped/Done/Missed
+// pills, Start (plan-linked only — `LiftPlanStore.start` requires the plan membership), Mark done,
+// Move, Skip, Put back, Remove. Reconcile runs on read; a landing workout re-renders the row done.
+
+/** Bounds of the whole ledger — `day` keys compare lexically, so these always span every row. */
+private const val SCHED_EPOCH_DAY = "0000-01-01"
+private const val SCHED_LAST_DAY = "9999-12-31"
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ScheduledSessionsSection(workoutStarts: List<Long>) {
+    val uiContext = LocalContext.current
+    val context = uiContext.applicationContext
+    val db = remember(context) { WhoopDatabase.get(context) }
+    val schedStore = remember(db) { ScheduledSessionStore(db) }
+    val liftStore = remember(db) {
+        LiftPlanStore(db, context.getSharedPreferences("mova-strength-draft", Context.MODE_PRIVATE))
+    }
+    val zone = remember { ZoneId.systemDefault().id }
+    val nowSec = Instant.now().epochSecond
+    val today = ScheduledPlan.dayKey(nowSec, zone)
+    val weekEnd = ScheduledPlan.dayKey(nowSec + 7 * 86_400L, zone)
+    // Overdue rows can sit on any past day, so the window reads the whole ledger up to +7 days —
+    // the same rows Apple's `resolvedScheduled()` loads before the section filters.
+    val rows by remember(schedStore, weekEnd) { schedStore.windowFlow(SCHED_EPOCH_DAY, weekEnd) }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    var resolved by remember { mutableStateOf<List<ScheduledPlan.Resolved>>(emptyList()) }
+    LaunchedEffect(rows, workoutStarts) {
+        resolved = runCatching { schedStore.resolve(rows, workoutStarts, zone) }
+            .getOrDefault(emptyList())
+    }
+    val shown = resolved.filter { it.isOverdue || (it.session.day >= today && it.session.day <= weekEnd) }
+    if (shown.isEmpty()) return
+
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf(false) }
+    var startActive by remember { mutableStateOf(false) }
+
+    fun act(action: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        error = false
+        scope.launch {
+            try {
+                action()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                error = true
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+        Overline(stringResource(R.string.scheduled_section), color = Palette.accent)
+        Text(stringResource(R.string.scheduled_window), style = MovaType.footnote, color = Palette.textSecondary)
+        if (error) Text(stringResource(R.string.scheduled_error), color = Palette.statusCritical)
+        for (entry in shown) {
+            MovaCard(padding = Metrics.space12) {
+                Column(verticalArrangement = Arrangement.spacedBy(Metrics.space4)) {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Metrics.space4)) {
+                            Text(entry.session.title.ifBlank { stringResource(R.string.scheduled_default_title) },
+                                style = MovaType.headline, color = Palette.textPrimary)
+                            Text(scheduledDayCaption(entry, today), style = MovaType.footnote, color = Palette.textSecondary)
+                        }
+                        ScheduledStatusPill(entry)
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Metrics.space4)) {
+                        if (entry.effectiveStatus.isOpen) {
+                            entry.session.planId?.let { planId ->
+                                PlanAction(R.string.scheduled_start, !busy) {
+                                    act {
+                                        liftStore.start(planId, entry.session.programId)
+                                        startActive = true
+                                    }
+                                }
+                            }
+                            PlanAction(R.string.scheduled_mark_done, !busy) { act { schedStore.markDone(entry.session.id) } }
+                            PlanAction(R.string.scheduled_move, !busy) {
+                                val init = runCatching { LocalDate.parse(entry.session.day) }
+                                    .getOrNull() ?: LocalDate.now()
+                                DatePickerDialog(
+                                    uiContext,
+                                    { _, year, month, day ->
+                                        act { schedStore.move(entry.session.id, LocalDate.of(year, month + 1, day).toString()) }
+                                    },
+                                    init.year, init.monthValue - 1, init.dayOfMonth,
+                                ).show()
+                            }
+                            PlanAction(R.string.scheduled_skip, !busy) { act { schedStore.skip(entry.session.id) } }
+                        } else if (entry.session.status == ScheduledPlan.Status.SKIPPED) {
+                            PlanAction(R.string.scheduled_resume, !busy) { act { schedStore.resume(entry.session.id) } }
+                        }
+                        PlanAction(R.string.scheduled_remove, !busy) { act { schedStore.remove(entry.session.id) } }
+                    }
+                }
+            }
+        }
+    }
+    // A started session opens the same Active page the Plans dialog uses — the finished session
+    // lands as a liftSession that the reconcile then counts on the row's day.
+    if (startActive) StrengthPlansDialog(liftStore, PlanPage.Active) { startActive = false }
+}
+
+/** The status pill: Planned / Moved / Skipped / Done, or Missed for an overdue open entry —
+ *  the same five labels Apple's `PlannedStatusPill` draws. */
+@Composable
+private fun ScheduledStatusPill(entry: ScheduledPlan.Resolved) {
+    val (label, tint) = when {
+        entry.isOverdue -> stringResource(R.string.scheduled_status_missed) to Palette.statusCritical
+        entry.effectiveStatus == ScheduledPlan.Status.PLANNED ->
+            stringResource(R.string.scheduled_status_planned) to Palette.accent
+        entry.effectiveStatus == ScheduledPlan.Status.MOVED ->
+            stringResource(R.string.scheduled_status_moved) to Palette.accent
+        entry.effectiveStatus == ScheduledPlan.Status.SKIPPED ->
+            stringResource(R.string.scheduled_status_skipped) to Palette.textSecondary
+        else -> stringResource(R.string.scheduled_status_done) to Palette.statusPositive
+    }
+    Text(label, style = MovaType.footnote, color = tint,
+        modifier = Modifier
+            .background(tint.copy(alpha = 0.15f), CircleShape)
+            .padding(horizontal = Metrics.space8, vertical = 3.dp))
+}
+
+/** "Today" / "Tomorrow" / localized date, plus the "moved from" note when there is one —
+ *  the same caption Apple's row builds. */
+@Composable
+private fun scheduledDayCaption(entry: ScheduledPlan.Resolved, today: String): String {
+    val parsed = runCatching { LocalDate.parse(entry.session.day) }.getOrNull()
+    val day = when {
+        entry.session.day == today -> stringResource(R.string.today_day_today)
+        parsed == LocalDate.now().plusDays(1) -> stringResource(R.string.scheduled_tomorrow)
+        parsed != null -> parsed.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+        else -> entry.session.day
+    }
+    val from = entry.session.movedFrom?.let { key ->
+        runCatching { LocalDate.parse(key) }.getOrNull()
+            ?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) ?: key
+    }
+    return if (from != null) stringResource(R.string.scheduled_day_moved_from, day, from) else day
 }
 
 private fun optionalKg(text: String): Double? =

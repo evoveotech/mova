@@ -313,6 +313,7 @@ private fun HeroCard(
     // hero poses it static so a brand-new user's launch churn isn't fighting a live canvas (the Today
     // `dataLoaded` gate on HeroScoreVessel). A carried Charge counts as data (its dimmed vessel should slosh).
     val animated = recovery != null
+    val livingCtx = LocalContext.current
     // The whole hero is the breakdown's tap target, mirroring Today's Charge-vessel tap (A1). The SAME
     // interactionSource drives the clickable + the liquidPress so the card settles inward on press.
     val interaction = remember { MutableInteractionSource() }
@@ -345,16 +346,29 @@ private fun HeroCard(
                     // recovery colour, with the number counting up over it (the Today HeroScoreVessel idiom).
                     // A carried (not-yet-rescored) morning reads dimmed, the Today #802 idiom. Empty (no score)
                     // draws an empty vessel and the centre stack shows the "No Data" token instead of a number.
-                    LiquidVessel(
-                        value = ((recovery ?: 0.0) / 100.0).coerceIn(0.0, 1.0),
-                        tint = if (recovery != null) Palette.recoveryColor(recovery) else Palette.chargeColor,
-                        animated = animated,
-                        modifier = Modifier
-                            .size(232.dp)
-                            .alpha(if (isCarrying) 0.8f else 1f),
-                        // Without this the whole 232dp ring, which is most of the card, is a dead zone.
-                        onTap = onTap,
-                    )
+                    // "Living score rings" swaps the vessel for the breathing wavy band (iOS `ScoreRing`);
+                    // HeroCentre still owns the centre, so the ring draws no number of its own.
+                    if (remember { MovaPrefs.livingRings(livingCtx) }) {
+                        LivingScoreRing(
+                            score = recovery,
+                            tint = recovery?.let { Palette.recoveryColor(it) } ?: Palette.chargeColor,
+                            diameter = 232.dp,
+                            metric = OrganicMetric.Charge,
+                            modifier = Modifier.alpha(if (isCarrying) 0.8f else 1f),
+                            showNumber = false,
+                        )
+                    } else {
+                        LiquidVessel(
+                            value = ((recovery ?: 0.0) / 100.0).coerceIn(0.0, 1.0),
+                            tint = if (recovery != null) Palette.recoveryColor(recovery) else Palette.chargeColor,
+                            animated = animated,
+                            modifier = Modifier
+                                .size(232.dp)
+                                .alpha(if (isCarrying) 0.8f else 1f),
+                            // Without this the whole 232dp ring, which is most of the card, is a dead zone.
+                            onTap = onTap,
+                        )
+                    }
                     HeroCentre(recovery = recovery, readinessLevel = readinessLevel)
                 }
                 // The honest state line under the ring: the "Last night · <date>" stamp when carrying a
@@ -441,6 +455,7 @@ private fun readinessTint(level: ReadinessEngine.Level): Color = when (level) {
 
 @Composable
 private fun StrainCard(dayStrain21: Double?, recovery: Double?, calories: Double?, workouts: Int) {
+    val livingCtx = LocalContext.current
     MovaCard(padding = 20.dp, tint = Palette.effortColor) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -459,20 +474,32 @@ private fun StrainCard(dayStrain21: Double?, recovery: Double?, calories: Double
                     Text(strainBandWord(dayStrain21 / COUPLED_STRAIN_OUT_OF), style = MovaType.overline, color = Palette.effortColor)
                     Spacer(Modifier.size(4.dp))
                     Box(modifier = Modifier.size(148.dp), contentAlignment = Alignment.Center) {
-                        LiquidVessel(
-                            value = strainFrac,
-                            tint = Palette.effortTint(strainFrac),
-                            animated = true,
-                            modifier = Modifier.size(148.dp),
-                        )
-                        CountUpText(
-                            value = dayStrain21,
-                            format = { String.format(Locale.US, "%.1f", it) },
-                            style = MovaType.number(30f, weight = FontWeight.Bold)
-                                .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                            color = Color.White,
-                            modifier = Modifier.clearAndSetSemantics {},
-                        )
+                        if (remember { MovaPrefs.livingRings(livingCtx) }) {
+                            // The living effort band on the 0–21 axis (iOS `ScoreRing` with scaleMaximum 21).
+                            LivingScoreRing(
+                                score = dayStrain21,
+                                tint = Palette.effortTint(strainFrac),
+                                diameter = 148.dp,
+                                metric = OrganicMetric.Effort,
+                                scaleMaximum = COUPLED_STRAIN_OUT_OF,
+                                format = { String.format(Locale.US, "%.1f", it) },
+                            )
+                        } else {
+                            LiquidVessel(
+                                value = strainFrac,
+                                tint = Palette.effortTint(strainFrac),
+                                animated = true,
+                                modifier = Modifier.size(148.dp),
+                            )
+                            CountUpText(
+                                value = dayStrain21,
+                                format = { String.format(Locale.US, "%.1f", it) },
+                                style = MovaType.number(30f, weight = FontWeight.Bold)
+                                    .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
+                                color = Color.White,
+                                modifier = Modifier.clearAndSetSemantics {},
+                            )
+                        }
                     }
                 } else {
                     // No scored effort yet: an empty (posed) vessel so the card never reads as broken, with
@@ -567,6 +594,7 @@ private fun SleepCard(
     // liquidPress on the whole tappable card (the SAME interactionSource drives the clickable + the press),
     // so it settles inward on press, mirroring the Today liquid cards.
     val interaction = remember { MutableInteractionSource() }
+    val livingCtx = LocalContext.current
     MovaCard(
         padding = 20.dp,
         tint = Palette.restColor,
@@ -586,15 +614,26 @@ private fun SleepCard(
             Box(modifier = Modifier.size(96.dp), contentAlignment = Alignment.Center) {
                 // The sleep-performance ring becomes a liquid VESSEL filled to the performance fraction in the
                 // rest tint, with the number counting up over it (the Today HeroScoreVessel idiom). Empty draws
-                // a posed empty vessel, no number.
-                LiquidVessel(
-                    value = ((sleepPerformance ?: 0.0) / 100.0).coerceIn(0.0, 1.0),
-                    tint = Palette.restColor,
-                    animated = sleepPerformance != null,
-                    modifier = Modifier.size(96.dp),
-                    onTap = onOpenSleep,
-                )
-                if (sleepPerformance != null) {
+                // a posed empty vessel, no number. "Living score rings" swaps in the breathing band — it draws
+                // its own centre number, so the CountUpText stays vessel-only.
+                val living = remember { MovaPrefs.livingRings(livingCtx) }
+                if (living) {
+                    LivingScoreRing(
+                        score = sleepPerformance,
+                        tint = Palette.restColor,
+                        diameter = 96.dp,
+                        metric = OrganicMetric.Rest,
+                    )
+                } else {
+                    LiquidVessel(
+                        value = ((sleepPerformance ?: 0.0) / 100.0).coerceIn(0.0, 1.0),
+                        tint = Palette.restColor,
+                        animated = sleepPerformance != null,
+                        modifier = Modifier.size(96.dp),
+                        onTap = onOpenSleep,
+                    )
+                }
+                if (sleepPerformance != null && !living) {
                     CountUpText(
                         value = sleepPerformance,
                         format = { it.roundToInt().toString() },

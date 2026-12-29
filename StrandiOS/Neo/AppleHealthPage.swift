@@ -1,4 +1,5 @@
 import SwiftUI
+import StrandAnalytics
 import StrandDesign
 
 /// What Apple Health holds, in the range the owning screen has already picked and trimmed.
@@ -6,6 +7,23 @@ struct AppleHealthReadings {
     let restingHR, hrv, oxygen, breathing, steps, energy, vo2: DataReading
     let weight, lean, fat, bmi, asleep: DataReading
     let workouts: Int
+    /// The weigh-in logbook payload (spec 031): trend caption + the newest entries + the two
+    /// actions the body card offers. The owning screen owns the repository; this is view data.
+    let weightLog: WeightLogData
+}
+
+/// The Neo weight card's interactive half: the smoothed trend caption, the weigh-in entries
+/// (newest first), and callbacks into the owning screen — the page never reaches into the
+/// repository itself.
+struct WeightLogData {
+    let trendCaption: String?
+    let entries: [WeightEntry]
+    /// Present a fresh weigh-in sheet.
+    let log: () -> Void
+    /// Present the sheet over an existing (MOVA-owned) entry.
+    let edit: (WeightEntry) -> Void
+    /// Format a stored kilogram value for display (the screen's unit preference).
+    let massLabel: (Double) -> String
 }
 
 struct AppleHealthCharts: View {
@@ -62,7 +80,13 @@ private struct AppleHealthBody: View {
         let parts = [("Weight", all.weight), ("Lean mass", all.lean), ("Body fat", all.fat), ("BMI", all.bmi)]
             .filter { !$0.1.points.isEmpty }
         if parts.isEmpty {
-            SettingsBody(settingsText("No readings recorded.")).neoBlock(.warm)
+            // Even with no imported readings the weigh-in logbook stays reachable — Android's
+            // Health overview row opens the same sheet on an empty series (spec 031 parity).
+            VStack(alignment: .leading, spacing: MovaMetrics.space4) {
+                SettingsBody(settingsText("No readings recorded."))
+                WeightLogBlock(log: all.weightLog)
+            }
+            .neoBlock(.warm)
         } else {
             VStack(alignment: .leading, spacing: MovaMetrics.space4) {
                 HStack(alignment: .top) {
@@ -80,6 +104,7 @@ private struct AppleHealthBody: View {
                     .init(name: String(localized: String.LocalizationValue(name)),
                           cells: [reading.text(reading.mean), reading.text(reading.lowest), reading.text(reading.highest)])
                 })
+                WeightLogBlock(log: all.weightLog)
             }
             .neoBlock(.warm)
         }
@@ -113,6 +138,59 @@ private struct AppleHealthBody: View {
         .foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.5)
         .padding(.horizontal, MovaMetrics.space3)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The weigh-in logbook under the body table (spec 031): trend readout, a Log button, and the
+/// newest entries. MOVA-owned rows open the sheet; imported days show their store and stay
+/// inert — `WeightEntry.isEditable` is the gate. Kept standalone so the owning page can also
+/// mount it in the no-data empty state (Android's Health overview row is always reachable).
+struct WeightLogBlock: View {
+    let log: WeightLogData
+
+    var body: some View {
+        if let caption = log.trendCaption {
+            Text(caption).font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
+        }
+        Button(settingsText("Log weigh-in")) { log.log() }
+            .buttonStyle(SettingsButtonStyle())
+        if !log.entries.isEmpty {
+            VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+                ForEach(log.entries.prefix(8)) { entry in
+                    let line = HStack(spacing: 8) {
+                        Text(entry.day)
+                            .font(NeoStyle.caption).monospacedDigit()
+                            .foregroundStyle(StrandPalette.textSecondary)
+                        Text(log.massLabel(entry.value))
+                            .font(NeoStyle.rowNumber).monospacedDigit()
+                            .foregroundStyle(StrandPalette.textPrimary)
+                        if entry.source != .manual {
+                            Text(entry.source == .appleHealth
+                                 ? settingsText("Apple Health") : settingsText("Imported"))
+                                .font(NeoStyle.caption)
+                                .foregroundStyle(StrandPalette.textTertiary)
+                        }
+                        if let mark = entry.waterMark {
+                            Label(WaterMarkText.name(mark), systemImage: "drop.fill")
+                                .font(NeoStyle.caption)
+                                .foregroundStyle(StrandPalette.metricCyan)
+                        }
+                        Spacer()
+                        if entry.isEditable {
+                            Image(systemName: "chevron.right")
+                                .font(NeoStyle.caption)
+                                .foregroundStyle(StrandPalette.textTertiary)
+                        }
+                    }
+                    if entry.isEditable {
+                        Button { log.edit(entry) } label: { line }
+                            .buttonStyle(.plain)
+                    } else {
+                        line
+                    }
+                }
+            }
+        }
     }
 }
 

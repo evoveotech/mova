@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scheduled_section">วางแผนแล้ว</string>
+    <string name="scheduled_window">7 วันถัดไป</string>
+    <string name="scheduled_default_title">เซสชันที่วางแผน</string>
+    <string name="scheduled_status_planned">วางแผนแล้ว</string>
+    <string name="scheduled_status_moved">ย้ายแล้ว</string>
+    <string name="scheduled_status_skipped">ข้ามแล้ว</string>
+    <string name="scheduled_status_done">เสร็จสิ้น</string>
+    <string name="scheduled_status_missed">พลาด</string>
+    <string name="scheduled_start">เริ่ม</string>
+    <string name="scheduled_mark_done">ทำเครื่องหมายว่าเสร็จ</string>
+    <string name="scheduled_move">ย้าย…</string>
+    <string name="scheduled_skip">ข้าม</string>
+    <string name="scheduled_resume">นำกลับเข้าแผน</string>
+    <string name="scheduled_remove">นำออก</string>
+    <string name="scheduled_schedule">กำหนดเวลา…</string>
+    <string name="scheduled_day_moved_from">%1$s · ย้ายจาก %2$s</string>
+    <string name="scheduled_tomorrow">พรุ่งนี้</string>
+    <string name="scheduled_plan_summary">%1$d จาก %2$d เสร็จแล้ว</string>
+    <string name="scheduled_error">ไม่สามารถอัปเดตเซสชันที่วางแผนได้</string>
+</resources>

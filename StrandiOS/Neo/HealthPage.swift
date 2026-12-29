@@ -381,24 +381,37 @@ private struct HealthRecords: View {
                 tile("Your Data, Fused", String(localized: "The best-sourced number per metric across every band you use."),
                      symbol: "square.stack.3d.up.fill", hue: .warm) { router.openFusedRecord() }
             }
+            // Spec 034 — the muscle map pushes INSIDE the Health stack (a value route so a
+            // tab re-tap can pop it), not through the router's pillar sheet.
+            NavigationLink(value: TabRoute.muscles) {
+                tileFace("Muscles", String(localized: "Balance, weekly sets and best lifts, on a body map."),
+                         symbol: "figure.strengthtraining.traditional", hue: .heart)
+            }
+            .buttonStyle(LiquidPressStyle())
+            .accessibilityElement(children: .combine)
         }
     }
 
     private func tile(_ title: LocalizedStringKey, _ words: String, symbol: String, hue: NeoHue,
                       action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 2) {
-                Image(systemName: symbol).font(NeoStyle.factNumber).foregroundStyle(StrandPalette.textPrimary)
-                    .padding(.bottom, 6)
-                    .accessibilityHidden(true)
-                Text(title).font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary)
-                HealthWords(words).multilineTextAlignment(.leading)
-            }
-            .frame(maxWidth: .infinity, minHeight: 118, maxHeight: .infinity, alignment: .topLeading)
-            .neoBlock(hue, radius: NeoStyle.readingRadius, padding: MovaMetrics.space4)
+            tileFace(title, words, symbol: symbol, hue: hue)
         }
         .buttonStyle(LiquidPressStyle())
         .accessibilityElement(children: .combine)
+    }
+
+    private func tileFace(_ title: LocalizedStringKey, _ words: String, symbol: String,
+                          hue: NeoHue) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Image(systemName: symbol).font(NeoStyle.factNumber).foregroundStyle(StrandPalette.textPrimary)
+                .padding(.bottom, 6)
+                .accessibilityHidden(true)
+            Text(title).font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary)
+            HealthWords(words).multilineTextAlignment(.leading)
+        }
+        .frame(maxWidth: .infinity, minHeight: 118, maxHeight: .infinity, alignment: .topLeading)
+        .neoBlock(hue, radius: NeoStyle.readingRadius, padding: MovaMetrics.space4)
     }
 }
 

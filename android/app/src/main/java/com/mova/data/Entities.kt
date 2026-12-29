@@ -517,6 +517,100 @@ data class LabMarkerRow(
 )
 
 /**
+ * Body-weight measurement (spec 031 — weight as a measurement series). Swift `bodyWeightEntry`
+ * (Database.swift `v53-body-weight` / BodyWeightStore.swift). The richer source-of-truth behind
+ * the daily `metricSeries` projection under `mova-weight`: one row per dated weigh-in the USER
+ * recorded in MOVA, a day can hold several weigh-ins, each carries a precise `takenAt` instant.
+ *
+ * `id` is the client-generated stable primary key (edit/delete by id, backup round-trips); the
+ * natural key (deviceId, takenAt, source) is a UNIQUE index so re-logging the same measurement
+ * is idempotent (REPLACE on that index, matching the Swift `ON CONFLICT(deviceId, takenAt,
+ * source) DO UPDATE`). `day` is the pre-derived yyyy-MM-dd projection key. `waterMark` stores a
+ * `BodyWeightRow.WaterMark` raw token (creatineStarted / creatineStopped / period /
+ * saltyOrParty / newMedicine) — kept as a raw string so a future mark needs no migration.
+ * Added by MIGRATION_45_46. Room twin: `BodyWeightRow`.
+ */
+@Entity(
+    tableName = "bodyWeightEntry",
+    indices = [
+        Index(name = "idx_bodyWeightEntry_natural", value = ["deviceId", "takenAt", "source"], unique = true),
+        Index(name = "idx_bodyWeightEntry_device_takenAt", value = ["deviceId", "takenAt"]),
+    ],
+)
+data class BodyWeightEntry(
+    @androidx.room.PrimaryKey
+    val id: String,
+    val deviceId: String,
+    val day: String,          // yyyy-MM-dd (projection key)
+    val takenAt: Long,        // epoch seconds (precise instant)
+    val weightKg: Double,
+    val source: String,       // manual | appleHealth (reserved) | imported
+    val note: String? = null,
+    val waterMark: String? = null,
+)
+
+/**
+ * One thing the wearer ate — manual food logging (spec 032 / F5-A). Swift `foodEntry` (v54).
+ * `day` is the pre-derived LOGICAL day of `loggedAt` (04:00 rollover, `LogicalDay.key`), banked
+ * at write time so the day totals the metricSeries `food-log` projection reads cannot disagree
+ * with the entries. The natural key (deviceId, loggedAt, name, kcal) is a UNIQUE index so a
+ * re-logged entry is idempotent. `meal` null groups the entry by its time; the macros are null
+ * when unknown — unknown is not zero. `note` is the wearer's free text (the fork has no twin
+ * column; spec-A shape per specs/032-food-log.md). Added by MIGRATION_46_47.
+ */
+@Entity(
+    tableName = "foodEntry",
+    indices = [
+        Index(name = "idx_foodEntry_natural", value = ["deviceId", "loggedAt", "name", "kcal"], unique = true),
+        Index(name = "idx_foodEntry_device_day", value = ["deviceId", "day", "loggedAt"]),
+    ],
+)
+data class FoodEntry(
+    @androidx.room.PrimaryKey
+    val id: String,
+    val deviceId: String,
+    val loggedAt: Long,        // epoch seconds (when it was eaten)
+    val day: String,           // yyyy-MM-dd LOGICAL day (04:00 rollover)
+    val meal: String? = null,  // breakfast | lunch | dinner | snack; null groups by time
+    val name: String,
+    val kcal: Double,
+    val proteinG: Double? = null,
+    val carbsG: Double? = null,
+    val fatG: Double? = null,
+    val note: String? = null,
+    val origin: String,        // manual | quick | imported (raw string, extensible)
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+/**
+ * One fast the wearer started (spec 032 / F5-A, schema only — the timer lands in spec C).
+ * `endTs` is null while it runs; `mealAt` is the first meal logged during the fast while its
+ * question is unanswered; `endAsked` is that the question was asked (INTEGER 0/1, Boolean in
+ * Kotlin). Swift `fastingWindow` (v54). Added by MIGRATION_46_47.
+ */
+@Entity(
+    tableName = "fastingWindow",
+    indices = [
+        Index(name = "idx_fastingWindow_startTs", value = ["deviceId", "startTs"]),
+    ],
+)
+data class FastingWindow(
+    @androidx.room.PrimaryKey
+    val id: String,
+    val deviceId: String,
+    val startTs: Long,         // epoch seconds
+    val endTs: Long? = null,
+    val targetMinutes: Int? = null,
+    val mealAt: Long? = null,
+    // The SQL DEFAULT must reach the schema — a Kotlin constructor default does not. Without
+    // this, Room emits NOT NULL with no default while GRDB's v54 writes DEFAULT 0.
+    @ColumnInfo(defaultValue = "0")
+    val endAsked: Boolean = false,
+    val createdTs: Long,
+)
+
+/**
  * Cached journal answer (logged behaviour). Swift `journal` (v8, JournalWorkoutAppleCache.swift).
  * Natural key (deviceId, day, question) where day is "YYYY-MM-DD". `answeredYes` is stored as an
  * INTEGER 0/1 in SQLite; exposed as Boolean here (Room maps Boolean -> INTEGER), matching the

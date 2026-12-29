@@ -57,3 +57,42 @@ internal fun TrackedWorkoutGoal.progress(
     }
     return GoalProgress(minimum, observed, result, partial, tracked, open)
 }
+
+/** Why a workout did not count — the first eligibility check it failed, in the same predicate
+ * order [progress] applies them: in-week, complete, not-finished-in-the-future, inside a tracking
+ * interval. Swift twin: `StrandAnalytics/GoalExclusion` (spec 027). */
+internal enum class GoalExclusion { OutsideWeek, ZeroDuration, UnfinishedOrFuture, OutsideTracking }
+
+internal data class GoalWorkoutPartition(
+    val counted: List<WorkoutRow>,
+    val excluded: List<Pair<WorkoutRow, GoalExclusion>>,
+)
+
+/** Splits the retained history into the workouts that counted for [week] and the ones that did
+ * not (with the reason), so the UI can disclose WHICH rows made the number instead of only naming
+ * it. `partition(…).counted.size` always equals `progress(…).observed` — pinned by test on both
+ * platforms; the Swift twin is `Goals.goalWorkoutPartition` (spec 027). */
+internal fun TrackedWorkoutGoal.partitionWorkouts(
+    week: GoalWeek,
+    now: Instant,
+    workouts: List<WorkoutRow>,
+): GoalWorkoutPartition {
+    val start = week.start.toEpochMilli()
+    val end = week.end.toEpochMilli()
+    val nowSec = now.epochSecond
+    val counted = mutableListOf<WorkoutRow>()
+    val excluded = mutableListOf<Pair<WorkoutRow, GoalExclusion>>()
+    for (workout in workouts) {
+        val began = workout.startTs * 1000
+        val reason = when {
+            began < start || began >= end -> GoalExclusion.OutsideWeek
+            workout.endTs <= workout.startTs -> GoalExclusion.ZeroDuration
+            workout.endTs > nowSec -> GoalExclusion.UnfinishedOrFuture
+            intervals.none { began >= it.startedAt && began < (it.endedAt ?: Long.MAX_VALUE) } ->
+                GoalExclusion.OutsideTracking
+            else -> null
+        }
+        if (reason == null) counted.add(workout) else excluded.add(workout to reason)
+    }
+    return GoalWorkoutPartition(counted, excluded)
+}

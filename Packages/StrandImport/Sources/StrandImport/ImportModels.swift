@@ -1,4 +1,5 @@
 import Foundation
+import StrandAnalytics
 
 // MARK: - Source provenance
 
@@ -700,19 +701,29 @@ public struct WhoopImportResult: Sendable, Equatable {
     public var workouts: [WhoopWorkoutRow]
     public var journal: [WhoopJournalRow]
     public var summary: ImportSummary
+    /// Kotlin twin: `WhoopCsvImporter.importExport`'s `replacesEvidence` — a canonical-namespace
+    /// import carrying either evidence table replaces the guidance snapshot, even with nothing.
+    public var replacesRecommendationEvidence: Bool
+    /// The raw-joined evidence nights (`recommendationNights`), only populated when
+    /// `replacesRecommendationEvidence`, the read was untruncated, and both tables were present.
+    public var recommendationNights: [DailyRecommendations.Night]
 
     public init(
         cycles: [WhoopCycleRow],
         sleeps: [WhoopSleepRow],
         workouts: [WhoopWorkoutRow],
         journal: [WhoopJournalRow],
-        summary: ImportSummary
+        summary: ImportSummary,
+        replacesRecommendationEvidence: Bool = false,
+        recommendationNights: [DailyRecommendations.Night] = []
     ) {
         self.cycles = cycles
         self.sleeps = sleeps
         self.workouts = workouts
         self.journal = journal
         self.summary = summary
+        self.replacesRecommendationEvidence = replacesRecommendationEvidence
+        self.recommendationNights = recommendationNights
     }
 }
 

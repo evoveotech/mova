@@ -128,6 +128,41 @@ final class LiftSessionController: ObservableObject {
 
     // MARK: - Lifecycle
 
+    /// Flatten a saved program into the plan the session runs and start it — the one path every
+    /// "Start" affordance uses (program rows, tiles, scheduled sessions). The plan is SNAPSHOT at
+    /// start: editing or deleting the program mid-session cannot change what is being tapped
+    /// through. A second session over a running one is refused by surfacing the live session —
+    /// two live sessions would both claim the strap gesture and both write the in-flight snapshot.
+    func startProgram(_ program: LiftProgramRow, store: WhoopStore, deviceId: String) async {
+        let items = (try? await store.liftProgramItems(programId: program.id)) ?? []
+        guard !items.isEmpty else { return }
+        let vocabulary = (try? await store.liftExercises(deviceId: deviceId)) ?? []
+
+        let plan = items.map { item -> LiftPlanItem in
+            // The classification comes from the exercise vocabulary, which is the one place that owns
+            // it — the program line deliberately stores no muscle of its own to drift from.
+            let known = vocabulary.first { $0.name == item.exercise }
+            return LiftPlanItem(exercise: item.exercise,
+                                primaryMuscle: known?.primaryMuscle,
+                                secondaryMuscles: known?.secondaryMuscles ?? [],
+                                targetSets: item.targetSets,
+                                restSec: item.restSec,
+                                targetRepsLow: item.targetRepsLow,
+                                targetRepsHigh: item.targetRepsHigh,
+                                targetRpe: item.targetRpe,
+                                targetWeightKg: item.targetWeightKg,
+                                note: item.note,
+                                // Carried so a set added or dropped mid-session can be written back
+                                // onto the line it came from, and be there next time.
+                                programItemId: item.id)
+        }
+        guard !isActive else {
+            isPresented = true
+            return
+        }
+        start(plan: plan, programId: program.id, programName: program.name)
+    }
+
     func start(plan: [LiftPlanItem], programId: String?, programName: String?) {
         let stamp = Int(Date().timeIntervalSince1970)
         engine = LiftSessionEngine(plan: plan, startTs: stamp)

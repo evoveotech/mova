@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scheduled_section">Gepland</string>
+    <string name="scheduled_window">Komende 7 dagen</string>
+    <string name="scheduled_default_title">Geplande sessie</string>
+    <string name="scheduled_status_planned">Gepland</string>
+    <string name="scheduled_status_moved">Verplaatst</string>
+    <string name="scheduled_status_skipped">Overgeslagen</string>
+    <string name="scheduled_status_done">Klaar</string>
+    <string name="scheduled_status_missed">Gemist</string>
+    <string name="scheduled_start">Begin</string>
+    <string name="scheduled_mark_done">Markeer gedaan</string>
+    <string name="scheduled_move">Verplaats…</string>
+    <string name="scheduled_skip">Overslaan</string>
+    <string name="scheduled_resume">Terug op het plan</string>
+    <string name="scheduled_remove">Verwijderen</string>
+    <string name="scheduled_schedule">Plannen…</string>
+    <string name="scheduled_day_moved_from">%1$s · verplaatst van %2$s</string>
+    <string name="scheduled_tomorrow">Morgen</string>
+    <string name="scheduled_plan_summary">%1$d van %2$d gedaan</string>
+    <string name="scheduled_error">De geplande sessie kon niet worden bijgewerkt.</string>
+</resources>

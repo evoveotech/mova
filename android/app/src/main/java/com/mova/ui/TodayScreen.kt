@@ -3197,6 +3197,7 @@ private fun ScoreHeroRow(
                                 modifier = Modifier.alpha(0.8f),
                                 fraction = carried.value / 100.0,
                                 value = carried.value,
+                                metric = OrganicMetric.Charge,
                                 tint = Palette.recoveryColor(carried.value),
                                 diameter = ring,
                                 showsValue = true,
@@ -3207,6 +3208,7 @@ private fun ScoreHeroRow(
                             HeroScoreVessel(
                                 fraction = recovery / 100.0,
                                 value = recovery,
+                                metric = OrganicMetric.Charge,
                                 tint = Palette.recoveryColor(recovery),
                                 diameter = ring,
                                 showsValue = true,
@@ -3247,6 +3249,7 @@ private fun ScoreHeroRow(
                             HeroScoreVessel(
                                 fraction = restScore / 100.0,
                                 value = restScore,
+                                metric = OrganicMetric.Rest,
                                 tint = if (ChartStylePrefs.style == ChartStyle.CLASSIC) Palette.recoveryColor(restScore) else Palette.restColor,
                                 diameter = ring,
                                 showsValue = true,
@@ -3284,6 +3287,8 @@ private fun ScoreHeroRow(
                         HeroScoreVessel(
                             fraction = if (effortOutOf > 0) effortVal / effortOutOf else 0.0,
                             value = effortVal,
+                            metric = OrganicMetric.Effort,
+                            scaleMaximum = effortOutOf,
                             tint = if (ChartStylePrefs.style == ChartStyle.CLASSIC) Palette.effortTint(strain / 100.0) else Palette.effortColor,
                             diameter = ring,
                             showsValue = true,
@@ -3467,6 +3472,11 @@ private fun HeroScoreVessel(
     value: Double,
     tint: Color,
     diameter: Dp,
+    // Which living ring this is when the "Living score rings" preference is on — the breathing wavy
+    // band replaces whichever still gauge the rings/vessels pref picks (iOS `ScoreRing`). [scaleMaximum]
+    // is the scale the score is read on: 100 for Charge/Rest, the user's effort scale for Effort.
+    metric: OrganicMetric,
+    scaleMaximum: Double = 100.0,
     modifier: Modifier = Modifier,
     showsValue: Boolean = true,
     format: (Double) -> String = { it.roundToInt().toString() },
@@ -3484,7 +3494,21 @@ private fun HeroScoreVessel(
 ) {
     val context = LocalContext.current
     val ringGauges = remember { MovaPrefs.todayRingGauges(context) }
-    if (ringGauges) {
+    val living = remember { MovaPrefs.livingRings(context) }
+    if (living) {
+        // The living ring shows its own counting number; [showsValue] false keeps the ring's shape but
+        // lets the caller's overlay own the centre (iOS `hidesNumber`).
+        LivingScoreRing(
+            score = value,
+            tint = tint,
+            diameter = diameter,
+            metric = metric,
+            modifier = modifier,
+            format = format,
+            scaleMaximum = scaleMaximum,
+            showNumber = showsValue,
+        )
+    } else if (ringGauges) {
         GlowRing(
             fraction = fraction.coerceIn(0.0, 1.0).toFloat(),
             value = value,

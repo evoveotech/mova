@@ -65,6 +65,37 @@ class GoalProgressTest {
     }
 
     @Test
+    fun partitionAgreesWithObservedAndNamesReasons() {
+        val history = WorkoutEditing.dedupCrossSource(listOf(
+            workout(start, "my-whoop"),
+            workout(start.plusSeconds(3600), "lifting-import"),
+            workout(start.minusSeconds(3600), "apple-health"),
+            workout(end.minusSeconds(5), "activity-file"),
+            workout(end, "health-connect").copy(sport = "Tennis"),
+            workout(start.plusSeconds(7200), "activity-file").let { it.copy(endTs = it.startTs) },
+        ))
+        val tracked = goal()
+        val atClose = tracked.partitionWorkouts(week, end, history)
+        assertEquals(tracked.progress(week, end, history).observed, atClose.counted.size)
+        assertEquals(4, atClose.excluded.size)
+        assertEquals(2, atClose.excluded.count { it.second == GoalExclusion.OutsideWeek })
+        assertEquals(1, atClose.excluded.count { it.second == GoalExclusion.ZeroDuration })
+        assertEquals(1, atClose.excluded.count { it.second == GoalExclusion.UnfinishedOrFuture })
+
+        val paused = tracked.copy(intervals = listOf(
+            interval(start, start.plusSeconds(3600)),
+            interval(start.plusSeconds(10_800), null),
+        ))
+        val eligible = listOf(
+            workout(start.plusSeconds(7200), "activity-file"),
+            workout(start.plusSeconds(14_400), "activity-file"),
+        )
+        val duringPause = paused.partitionWorkouts(week, end, eligible)
+        assertEquals(paused.progress(week, end, eligible).observed, duringPause.counted.size)
+        assertEquals(listOf(GoalExclusion.OutsideTracking), duringPause.excluded.map { it.second })
+    }
+
+    @Test
     fun nextWeekTargetDoesNotRewriteHistory() {
         val tracked = goal().copy(targets = goal().targets + WorkoutGoalTarget(1, end.toEpochMilli(), 5))
         assertEquals(3, tracked.progress(week, end, emptyList()).minimum)

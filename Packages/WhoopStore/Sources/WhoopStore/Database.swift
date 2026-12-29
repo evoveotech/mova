@@ -1208,6 +1208,122 @@ extension WhoopStore {
                 CREATE INDEX idx_liftPlanWorkout_program ON liftPlanWorkout (programId);
                 """)
         }
+        // Feature 008's weekly workout-goal tables — Room created these on Android first; this is
+        // the GRDB twin with IDENTICAL column order/types/PKs/FKs (spec 027, parity contract).
+        // Timestamps are epoch MILLISECONDS matching the Kotlin entities. CREATE TABLE only — no
+        // existing data touched; .movabak coverage comes free via the database entry.
+        migrator.registerMigration("v51-workout-goals") { db in
+            try db.execute(sql: """
+                CREATE TABLE workoutGoal (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    createdAt INTEGER NOT NULL,
+                    zoneId TEXT NOT NULL
+                );
+                CREATE TABLE workoutGoalTarget (
+                    goalId INTEGER NOT NULL,
+                    effectiveAt INTEGER NOT NULL,
+                    minimum INTEGER NOT NULL,
+                    PRIMARY KEY (goalId, effectiveAt),
+                    FOREIGN KEY (goalId) REFERENCES workoutGoal (id) ON UPDATE NO ACTION ON DELETE CASCADE
+                );
+                CREATE TABLE workoutGoalInterval (
+                    goalId INTEGER NOT NULL,
+                    startedAt INTEGER NOT NULL,
+                    endedAt INTEGER,
+                    PRIMARY KEY (goalId, startedAt),
+                    FOREIGN KEY (goalId) REFERENCES workoutGoal (id) ON UPDATE NO ACTION ON DELETE CASCADE
+                );
+                """)
+        }
+        migrator.registerMigration("v52-scheduled-sessions") { db in
+            // One dated entry of the plan ledger: "program X on day Y". Programs and plans stay
+            // templates; this row is the dated commitment. `title` snapshots the program's name at
+            // schedule time so the row still reads right after a rename. `done` is either the
+            // wearer's explicit claim (stored) or derived on read from a `workout` row on the day —
+            // never written by a reconciler, so deleting a workout honestly re-opens the session.
+            try db.execute(sql: """
+                CREATE TABLE scheduledSession (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    planId TEXT,
+                    programId TEXT NOT NULL,
+                    day TEXT NOT NULL,
+                    title TEXT NOT NULL DEFAULT '',
+                    status TEXT NOT NULL,
+                    movedFrom TEXT,
+                    createdAt INTEGER NOT NULL,
+                    updatedAt INTEGER NOT NULL,
+                    FOREIGN KEY (planId) REFERENCES liftPlan (id) ON DELETE CASCADE,
+                    FOREIGN KEY (programId) REFERENCES liftProgram (id) ON DELETE CASCADE
+                );
+                CREATE INDEX idx_scheduledSession_day ON scheduledSession (day);
+                CREATE INDEX idx_scheduledSession_plan ON scheduledSession (planId);
+                """)
+        }
+        // v53-body-weight: body weight as a real MEASUREMENT SERIES, not a single profile field.
+        // One row per dated weigh-in the user records in MOVA; a `metricSeries` projection under
+        // `mova-weight` (latest-per-day, same rule the Apple Health import uses) is how the rest of
+        // the app sees it. Additive only: a NEW table, no existing row touched, old readers
+        // unaffected. Room twin: MIGRATION_45_46.
+        migrator.registerMigration("v53-body-weight") { db in
+            try db.execute(sql: """
+                CREATE TABLE bodyWeightEntry (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    deviceId TEXT NOT NULL,
+                    day TEXT NOT NULL,
+                    takenAt INTEGER NOT NULL,
+                    weightKg REAL NOT NULL,
+                    source TEXT NOT NULL,
+                    note TEXT,
+                    waterMark TEXT
+                );
+                CREATE UNIQUE INDEX idx_bodyWeightEntry_natural
+                    ON bodyWeightEntry (deviceId, takenAt, source);
+                CREATE INDEX idx_bodyWeightEntry_device_takenAt
+                    ON bodyWeightEntry (deviceId, takenAt);
+                """)
+        }
+        // v54-food-log: what the wearer ate, entry by entry — manual food logging (spec 032 / F5-A).
+        // `foodEntry` rows carry the LOGICAL day of `loggedAt` (04:00 rollover, `LogicalDay.key`),
+        // banked at write time; the day totals are re-projected into `metricSeries` under `food-log`
+        // in the same transaction, so totals and entries cannot disagree. `fastingWindow` is schema
+        // only here — the fasting timer lands in spec C. Additive only: two NEW tables, no existing
+        // row touched, old readers unaffected. Room twin: MIGRATION_46_47.
+        migrator.registerMigration("v54-food-log") { db in
+            try db.execute(sql: """
+                CREATE TABLE foodEntry (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    deviceId TEXT NOT NULL,
+                    loggedAt INTEGER NOT NULL,
+                    day TEXT NOT NULL,
+                    meal TEXT,
+                    name TEXT NOT NULL,
+                    kcal REAL NOT NULL,
+                    proteinG REAL,
+                    carbsG REAL,
+                    fatG REAL,
+                    note TEXT,
+                    origin TEXT NOT NULL,
+                    createdAt INTEGER NOT NULL,
+                    updatedAt INTEGER NOT NULL
+                );
+                CREATE UNIQUE INDEX idx_foodEntry_natural
+                    ON foodEntry (deviceId, loggedAt, name, kcal);
+                CREATE INDEX idx_foodEntry_device_day
+                    ON foodEntry (deviceId, day, loggedAt);
+                CREATE TABLE fastingWindow (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    deviceId TEXT NOT NULL,
+                    startTs INTEGER NOT NULL,
+                    endTs INTEGER,
+                    targetMinutes INTEGER,
+                    mealAt INTEGER,
+                    endAsked INTEGER NOT NULL DEFAULT 0,
+                    createdTs INTEGER NOT NULL
+                );
+                CREATE INDEX idx_fastingWindow_startTs
+                    ON fastingWindow (deviceId, startTs);
+                """)
+        }
         return migrator
     }
 }

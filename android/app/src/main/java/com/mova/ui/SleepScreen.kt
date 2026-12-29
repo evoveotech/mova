@@ -1306,6 +1306,12 @@ private fun RestHero(score: Double?, asleepMin: Double?, source: String, overlin
  */
 @Composable
 private fun SleepHeroVessel(fraction: Double, value: Double, tint: Color, diameter: Dp) {
+    val context = LocalContext.current
+    if (remember { MovaPrefs.livingRings(context) }) {
+        // Living score rings on: the breathing wavy band replaces the vessel (iOS `ScoreRing`).
+        LivingScoreRing(score = value, tint = tint, diameter = diameter, metric = OrganicMetric.Rest)
+        return
+    }
     Box(modifier = Modifier.size(diameter), contentAlignment = Alignment.Center) {
         LiquidVessel(
             value = fraction.coerceIn(0.0, 1.0),

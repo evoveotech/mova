@@ -43,6 +43,8 @@ import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.DirectionsRun
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ChevronRight
@@ -59,6 +61,7 @@ import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.automirrored.filled.Rule
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.BatteryStd
@@ -68,7 +71,11 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.WaterDrop
-import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.DirectionsRun
+import androidx.compose.material.icons.outlined.MonitorHeart
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -126,7 +133,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -179,11 +185,15 @@ internal enum class Destination(
     // Group: Health
     HealthHome("health_home", R.string.nav_health, Icons.Filled.MonitorHeart),
     Health("health", R.string.nav_health, Icons.Filled.MonitorHeart),
+    Food("food", R.string.nav_food, Icons.Filled.Restaurant),
     Hydration("hydration", R.string.nav_hydration, Icons.Filled.WaterDrop),
     Energy("energy", R.string.nav_energy, Icons.Filled.LocalFireDepartment),
     VitalSigns("vital_signs", R.string.nav_vital_signs, Icons.Filled.HealthAndSafety),
     VitalSignsDetail("vital_detail/{key}", R.string.nav_vital_signs, Icons.Filled.HealthAndSafety),
     LabBook("lab_book", R.string.nav_lab_book, Icons.Filled.HealthAndSafety),
+    // Spec 034: the muscle map, reached ONLY from Health → "Records & sources" — like
+    // CoachSettings, deliberately absent from every [DrawerGroup].
+    Muscles("muscles", R.string.nav_muscles, Icons.Filled.FitnessCenter),
     Rhythm("rhythm", R.string.nav_rhythm, Icons.Filled.MonitorHeart),
     AppleHealth("apple_health", R.string.nav_apple_health, Icons.Filled.HealthAndSafety),
 
@@ -248,10 +258,12 @@ internal data class DrawerGroup(
 internal val drawerGroups: List<DrawerGroup> = listOf(
     DrawerGroup("Insights", R.string.more_group_insights, listOf(
         Destination.InsightsHub, Destination.Intelligence,
-        Destination.Insights, Destination.Explore, Destination.Compare,
+        // Trends and Sleep left the bottom bar for the five-area shape; they keep a row here,
+        // mirroring the iOS More index one-for-one.
+        Destination.Insights, Destination.Trends, Destination.Sleep, Destination.Explore, Destination.Compare,
     ), defaultExpanded = true),
     DrawerGroup("Body", R.string.more_group_body, listOf(
-        Destination.Live, Destination.Workouts, Destination.Goals, Destination.Health, Destination.Energy, Destination.VitalSigns,
+        Destination.Live, Destination.Workouts, Destination.Goals, Destination.Health, Destination.Food, Destination.Energy, Destination.VitalSigns,
         Destination.LabBook, Destination.Stress, Destination.Breathe, Destination.Intervals,
         Destination.Rhythm,
     ), defaultExpanded = true),
@@ -519,7 +531,7 @@ internal fun AppRoot(
     onGuidanceTapHandled: () -> Unit = {},
 ) {
     // The old layout saved branches under a different set of roots.
-    val nav = key("four-primary-tabs") { rememberNavController() }
+    val nav = key("five-primary-tabs") { rememberNavController() }
     var selectedRoute by rememberSaveable { mutableStateOf(Destination.Today.route) }
     val selected = primaryTabs.firstOrNull { it.dest.route == selectedRoute }?.dest ?: Destination.Today
     val backStack by nav.currentBackStackEntryAsState()
@@ -569,7 +581,9 @@ internal fun AppRoot(
     LaunchedEffect(goalAlert, currentRoute) {
         if (goalAlert != null && currentRoute != null) {
             closeNotificationOverlays()
-            selectTab(Destination.Goals)
+            // Goals is reached from More now, not the bar — push it on the current stack so the
+            // highlighted tab stays the one the wearer is actually on.
+            nav.navigate(Destination.Goals.route)
             val entry = nav.currentBackStackEntry
             if (entry?.destination?.route == Destination.Goals.route) {
                 entry.savedStateHandle["goal_alert_focus"] = goalAlert.token + "|" + java.util.UUID.randomUUID()
@@ -687,7 +701,7 @@ internal fun AppRoot(
                         // The leading profile avatar opens Settings (where the photo is set/changed),
                         // mirroring iOS's avatar-leading Today header. The drawer hamburger is unchanged.
                         onOpenSettings = { nav.navigate(Destination.Settings.route) },
-                        onOpenMore = { nav.navigate(Destination.More.route) },
+                        onOpenMore = { selectTab(Destination.More) },
                         // The opt-in Hydration card (only shown when Hydration tracking is on) pushes its
                         // detail. A normal push so the back-stack returns to Today.
                         navigationActions = {
@@ -695,7 +709,7 @@ internal fun AppRoot(
                                 coachEnabled = BottomBarStyleStore.coachEnabled,
                                 onCoach = { nav.navigate(Destination.Coach.route) },
                                 onInsights = { nav.navigate(Destination.Insights.route) },
-                                onMore = { nav.navigate(Destination.More.route) },
+                                onMore = { selectTab(Destination.More) },
                                 showMore = false,
                             )
                         },
@@ -710,7 +724,7 @@ internal fun AppRoot(
                         // Settings. A normal push returns Back to Today (#1515).
                         onOpenStepsCalibration = { nav.navigate(Destination.StepsCalibration.route) },
                         onOpenEnergy = { nav.navigate(Destination.Energy.route) },
-                        onOpenSleep = { nav.navigateTopLevel(Destination.Sleep.route) },
+                        onOpenSleep = { selectTab(Destination.Sleep) },
                         // Optional Coupled view card (task #43): a normal push so back returns to Today.
                         onOpenCoupled = { nav.navigate(Destination.CoupledView.route) },
                         // #1862: the Coach launcher hands off here. Without this the sheet's buttons
@@ -817,6 +831,7 @@ internal fun AppRoot(
                         onVitalClick = { nav.navigate("vital_detail/$it") },
                         onOpenLabBook = { nav.navigate(Destination.LabBook.route) },
                         onOpenFusedRecord = { nav.navigate(Destination.FusedRecord.route) },
+                        onOpenMuscles = { nav.navigate(Destination.Muscles.route) },
                         onOpenSettings = { nav.navigate(Destination.Settings.route) },
                     )
                 }
@@ -830,6 +845,7 @@ internal fun AppRoot(
                     }
                 }
                 composable(Destination.Energy.route) { EnergyScreen(viewModel) }
+                composable(Destination.Food.route) { FoodScreen(viewModel) }
                 composable(Destination.VitalSigns.route) {
                     VitalSignsScreen(
                         vm = viewModel,
@@ -849,6 +865,7 @@ internal fun AppRoot(
                 // --- v5 pillar screens (Wave 3 wiring) ---
                 composable(Destination.InsightsHub.route) { InsightsHubScreen(viewModel) }
                 composable(Destination.LabBook.route) { LabBookScreen(viewModel) }
+                composable(Destination.Muscles.route) { MusclesScreen() }
                 composable(Destination.Rhythm.route) {
                     RhythmRoute(viewModel)
                 }
@@ -995,7 +1012,8 @@ internal fun AppRoot(
                         if (key == UpdateStore.WHATS_NEW_DEEP_LINK) {
                             showWhatsNewFromInbox = true
                         } else {
-                            if (key == "trends") selectTab(Destination.Trends)
+                            // Trends lives under More now — a normal push, not a tab switch.
+                            if (key == "trends") nav.navigate(Destination.Trends.route)
                         }
                     },
                     onRestore = { cardId ->
@@ -1201,16 +1219,36 @@ private fun MoreRow(dest: Destination, onClick: () -> Unit) {
 
 // MARK: - Glass bottom bar
 //
-/** A bottom-bar tab with its own destination and display label. */
-internal data class BarTab(val dest: Destination, val icon: ImageVector, @StringRes val labelRes: Int)
-
-internal val primaryTabs = listOf(
-    BarTab(Destination.Today, Icons.Outlined.GridView, R.string.nav_today),
-    BarTab(Destination.HealthHome, Destination.HealthHome.icon, R.string.nav_health),
-    BarTab(Destination.Workouts, Destination.Workouts.icon, R.string.nav_workout_tab),
-    BarTab(Destination.Trends, Destination.Trends.icon, R.string.nav_trends),
-    BarTab(Destination.Goals, Destination.Goals.icon, R.string.nav_goals),
+/** A bottom-bar tab with its own destination, resting/selected symbols and display label. */
+internal data class BarTab(
+    val dest: Destination,
+    val icon: ImageVector,
+    val iconActive: ImageVector,
+    @StringRes val labelRes: Int,
 )
+
+/** The five primary areas: Today · Training · Sleep · Health · More (2026-12-29). */
+internal val primaryTabs = listOf(
+    BarTab(Destination.Today, Icons.Outlined.WbSunny, Icons.Filled.WbSunny, R.string.nav_today),
+    BarTab(Destination.Workouts, Icons.Outlined.DirectionsRun, Icons.Filled.DirectionsRun, R.string.nav_workout_tab),
+    BarTab(Destination.Sleep, Icons.Outlined.Bedtime, Icons.Filled.Bedtime, R.string.nav_sleep),
+    BarTab(Destination.HealthHome, Icons.Outlined.MonitorHeart, Icons.Filled.MonitorHeart, R.string.nav_health),
+    BarTab(Destination.More, Icons.Outlined.MoreHoriz, Icons.Filled.MoreHoriz, R.string.nav_more),
+)
+
+/**
+ * The slot's accent while its tab is open — each area keeps its own colour, as the iOS bar does
+ * (Today blue, Training orange, Sleep indigo, Health green). [Color.Unspecified] means "use the
+ * chrome accent": the catch-all More tab takes the wearer's chosen accent rather than its own hue.
+ * Pure so the pairs are JVM-testable; [dark] selects the light/dark value.
+ */
+internal fun tabAccent(dest: Destination, dark: Boolean): Color = when (dest) {
+    Destination.Today -> if (dark) Color(0xFF0A84FF) else Color(0xFF007AFF)
+    Destination.Workouts -> if (dark) Color(0xFFFF7A00) else Color(0xFFF05A00)
+    Destination.Sleep -> if (dark) Color(0xFF7D7AFF) else Color(0xFF5856D6)
+    Destination.HealthHome -> if (dark) Color(0xFF3DDC97) else Color(0xFF13896B)
+    else -> Color.Unspecified
+}
 
 @Composable
 private fun GlassBottomBar(
@@ -1258,11 +1296,15 @@ private fun GlassBottomBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
+                val dark = !Palette.isLight
                 primaryTabs.forEach { tab ->
+                    val areaAccent = tabAccent(tab.dest, dark)
                     BarSlot(
                         icon = tab.icon,
+                        iconActive = tab.iconActive,
                         label = stringResource(tab.labelRes),
                         active = selected == tab.dest,
+                        activeTint = if (areaAccent == Color.Unspecified) Palette.accent else areaAccent,
                         modifier = Modifier.weight(1f),
                         onClick = { onTabSelected(tab.dest) },
                     )
@@ -1272,17 +1314,19 @@ private fun GlassBottomBar(
     }
 }
 
-/** One nav slot: an icon over a small label. Active = gold accent (semibold), inactive = textSecondary.
- *  No selection pill, no glow — just the colour swap, matching the iOS bar. */
+/** One nav slot: an icon over a small label. Active = the tab's own accent (filled symbol + semibold
+ *  label) on a neutral pill; inactive = the resting symbol in textSecondary. */
 @Composable
 private fun BarSlot(
     icon: ImageVector,
+    iconActive: ImageVector,
     label: String,
     active: Boolean,
+    activeTint: Color,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val tint = if (active) Palette.accent else Palette.textSecondary
+    val tint = if (active) activeTint else Palette.textSecondary
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(Metrics.actionRadius)
@@ -1290,7 +1334,8 @@ private fun BarSlot(
         modifier = modifier
             .sizeIn(minWidth = Metrics.minTouchTarget, minHeight = Metrics.minTouchTarget)
             .clip(shape)
-            .then(if (active) Modifier.background(Palette.accentMuted, shape) else Modifier)
+            // The selected well is neutral — the area colour lives on the glyph and label only.
+            .then(if (active) Modifier.background(Palette.surfaceBase, shape) else Modifier)
             .then(if (focused) Modifier.border(Metrics.space2, Palette.textPrimary, shape) else Modifier)
             .selectable(
                 selected = active,
@@ -1305,7 +1350,7 @@ private fun BarSlot(
     ) {
         // Icon and label scale together with the padding above, so the slot grows as one piece rather
         // than a bigger box around the same small glyph.
-        Icon(icon, contentDescription = null, tint = tint,
+        Icon(if (active) iconActive else icon, contentDescription = null, tint = tint,
              modifier = Modifier.size(Metrics.iconSmall * BottomBarStyleStore.scale))
         Text(
             label,
@@ -1313,7 +1358,7 @@ private fun BarSlot(
                 fontSize = 10.sp * BottomBarStyleStore.scale,
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
             ),
-            color = if (active) Palette.textPrimary else Palette.textSecondary,
+            color = if (active) tint else Palette.textSecondary,
             textAlign = TextAlign.Center,
         )
     }
@@ -1425,11 +1470,4 @@ fun ComingSoon(text: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Navigate to a top-level destination with single-top + state save/restore. */
-private fun NavHostController.navigateTopLevel(route: String) {
-    navigate(route) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
-    }
-}
+

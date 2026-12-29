@@ -140,6 +140,13 @@ struct SettingsView: View {
     // tilt sensor, without needing system Low Power Mode or system Reduce Motion. Apple-only so far —
     // Android has no such toggle yet and its gate reads two signals, not three (#941).
     @AppStorage(QuietMotionPrefs.enabledKey) private var quietMotion = false
+    // Living score rings: the breathing, glowing Charge/Effort/Rest rings. Default ON; off draws the
+    // still gauges everywhere a score ring shows. Mirrors `MovaPrefs.livingRings` on Android.
+    @AppStorage(LivingRingsPrefs.enabledKey) private var livingRings = LivingRingsPrefs.defaultEnabled
+    // Subordinate motion-effect switch — only reachable while the living rings are on. The rings still
+    // breathe on their own with it off; it only drops the phone's influence.
+    @AppStorage(OrganicScoreMotionPrefs.reactsToMovementKey)
+    private var reactsToMovement = OrganicScoreMotionPrefs.reactsToMovementDefault
     // Hydration tracker (opt-in, MVP). Default OFF — when off the hydration dashboard card + detail are
     // hidden. Mirrors the Android pref so the toggle reads the same on both platforms.
     @AppStorage(HydrationStore.enabledKey) private var hydrationEnabled = false
@@ -1284,6 +1291,37 @@ struct SettingsView: View {
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
+
+                rowDivider
+                // MARK: Living score rings — the breathing, glowing Charge/Effort/Rest rings everywhere a
+                // score ring shows. On by default; off draws the still gauges.
+                Toggle(isOn: $livingRings) {
+                    Text("Living score rings")
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                }
+                .toggleStyle(.switch)
+                .tint(StrandPalette.accent)
+                Text("Draws the Charge, Effort and Rest score rings as softly breathing, glowing rings. Turn it off for the still rings.")
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                if livingRings {
+                    Toggle(isOn: $reactsToMovement) {
+                        Text("React to device movement")
+                            .font(StrandFont.subhead)
+                            .foregroundStyle(StrandPalette.textPrimary)
+                    }
+                    .toggleStyle(.switch)
+                    .tint(StrandPalette.accent)
+                    Text("Lets the living rings lean and shimmer as you tilt the phone. The rings still breathe on their own with this off; it only stops reading the motion sensor.")
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
 
                 rowDivider
                 // MARK: Day-cycle background — the time-of-day scene behind Today (#698). On by default.

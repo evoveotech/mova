@@ -136,6 +136,10 @@ struct WorkoutsView: View {
     /// Derived (never stored) and re-evaluated on every `refreshSeq` publish; empty when detection is
     /// Off or nothing qualifies.
     @State private var reviewItems: [DetectedWorkout] = []
+    /// Scheduled sessions (spec 028): the v52 ledger reconciled, for the Planned section.
+    @State private var planned: [ResolvedScheduled] = []
+    /// Saved programs — a planned row's Start resolves its program here.
+    @State private var liftPrograms: [LiftProgramRow] = []
     /// The bout whose Save tapped through to the confirm-and-label sport picker (FR-04).
     @State private var reviewRelabel: ReviewTarget?
     private struct ReviewTarget: Identifiable {
@@ -211,6 +215,12 @@ struct WorkoutsView: View {
             // Spec 023: the review shelf re-derives with every publish — in Auto mode this first lets
             // the confident remainder commit itself, then shows only what's still undecided.
             reviewItems = await repo.autoDetectReviewItems()
+            // The planned ledger + the programs it can start. Both are small reads; they land after
+            // the list paints so the Planned section appears in place like the heatmap does.
+            planned = await repo.resolvedScheduled()
+            if let store = await repo.storeHandle() {
+                liftPrograms = (try? await store.liftPrograms(deviceId: repo.deviceId)) ?? []
+            }
         }
         .onAppear {
             // Preview-seeded rows skip `.task`; still choose a range that has data.
@@ -340,6 +350,7 @@ struct WorkoutsView: View {
                     zonesSection(z, totalSessions: windowRows.count)
                 }
                 recoveryTrendSection
+                plannedSection
                 sessionsSection(rows: windowRows)
             }
         }
@@ -829,10 +840,23 @@ struct WorkoutsView: View {
                 .foregroundStyle(StrandPalette.effortColor)
             if hasData {
                 ZStack {
-                    // Hero vessel → animated (this is one of the page's live gauges, like the Sleep Rest
+                    // Hero ring → animated (this is one of the page's live gauges, like the Sleep Rest
                     // hero and the Today score cells). Reduce-Motion falls back to the static frame inside
-                    // LiquidVessel itself.
-                    LiquidVessel(value: fraction, tint: StrandPalette.effortColor, animated: true)
+                    // the ring itself.
+                    OrganicScoreHeroClock(dataReady: true) { frame in
+                        ScoreRing(
+                            model: OrganicScoreVisualModel.resolve(metric: .effort, value: displayValue, scaleMaximum: scaleMax),
+                            tint: StrandPalette.effortColor,
+                            score: displayValue,
+                            decimals: 1,
+                            frame: frame,
+                            diameter: diameter,
+                            memoKey: "workouts-typical-effort",
+                            hidesNumber: true
+                        ) {
+                            LiquidVessel(value: fraction, tint: StrandPalette.effortColor, animated: true)
+                        }
+                    }
                         .frame(width: diameter, height: diameter)
                     VStack(spacing: 0) {
                         // `displayValue` is already on the selected scale (0–100 or 0–21), so the count-up
@@ -1245,6 +1269,26 @@ struct WorkoutsView: View {
         #else
         return false
         #endif
+    }
+
+    /// Spec 028: scheduled sessions "appearing on their day in Workout" — overdue opens plus the
+    /// next 7 days, with the same pills and actions the Lift Log's Planned section renders.
+    @ViewBuilder private var plannedSection: some View {
+        if !planned.isEmpty {
+            let zone = TimeZone.current.identifier
+            let now = Int(Date().timeIntervalSince1970)
+            let today = Plans.dayKey(at: now, zoneId: zone)
+            let weekEnd = Plans.dayKey(at: now + 7 * 86_400, zoneId: zone)
+            let shown = planned.filter { entry in
+                entry.isOverdue || (entry.session.day >= today && entry.session.day <= weekEnd)
+            }
+            if !shown.isEmpty {
+                PlannedSessionsSection(entries: shown, programs: liftPrograms, startProgram: nil,
+                                       overline: "Next 7 days") {
+                    planned = await repo.resolvedScheduled()
+                }
+            }
+        }
     }
 
     private func sessionsSection(rows: [WorkoutRow]) -> some View {

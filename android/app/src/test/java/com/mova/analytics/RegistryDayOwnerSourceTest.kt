@@ -81,6 +81,9 @@ class RegistryDayOwnerSourceTest {
         override suspend fun deleteScoreInputProvenanceFor(deviceId: String) {}
         override suspend fun deleteSleepStatesFor(deviceId: String) {}
         override suspend fun deleteLabMarkersFor(deviceId: String) {}
+        override suspend fun deleteBodyWeightsFor(deviceId: String) {}
+        override suspend fun deleteFoodEntriesFor(deviceId: String) {}
+        override suspend fun deleteFastingWindowsFor(deviceId: String) {}
         override suspend fun deleteLiveSessionsFor(deviceId: String) {}
         override suspend fun deleteDismissedWorkoutsFor(deviceId: String) {}
         override suspend fun deleteDismissedSleepsFor(deviceId: String) {}

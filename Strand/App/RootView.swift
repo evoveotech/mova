@@ -15,7 +15,9 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
     case sleep = "Sleep"
     case trends = "Trends"
     case workouts = "Workouts"
+    case goals = "Goals"
     case health = "Health"
+    case food = "Food"
     case stress = "Stress"
     case labBook = "Lab Book"
     case rhythm = "Rhythm"
@@ -50,7 +52,9 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         case .sleep: return "Sleep"
         case .trends: return "Trends"
         case .workouts: return "Workouts"
+        case .goals: return "Goals"
         case .health: return "Health"
+        case .food: return "Food"
         case .stress: return "Stress"
         case .labBook: return "Lab Book"
         case .rhythm: return "Rhythm"
@@ -92,7 +96,9 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         case .sleep: return String(localized: "Sleep")
         case .trends: return String(localized: "Trends")
         case .workouts: return String(localized: "Workouts")
+        case .goals: return String(localized: "Goals")
         case .health: return String(localized: "Health")
+        case .food: return String(localized: "Food")
         case .stress: return String(localized: "Stress")
         case .labBook: return String(localized: "Lab Book")
         case .rhythm: return String(localized: "Rhythm")
@@ -126,7 +132,9 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         case .sleep: return "moon.stars.fill"
         case .trends: return "chart.xyaxis.line"
         case .workouts: return "figure.run"
+        case .goals: return "target"
         case .health: return "heart.text.square.fill"
+        case .food: return "fork.knife"
         case .stress: return "gauge.with.dots.needle.50percent"
         case .labBook: return "books.vertical.fill"
         case .rhythm: return "waveform.path"
@@ -164,7 +172,7 @@ struct NavGroup: Identifiable {
         NavGroup(title: "Today", id: "today", items: [.today]),
         NavGroup(title: "Sleep", id: "sleep", items: [.sleep]),
         NavGroup(title: "Body", id: "body", items: [
-            .workouts, .live, .health, .stress, .intervals, .breathe,
+            .workouts, .goals, .live, .health, .food, .stress, .intervals, .breathe,
         ]),
         // S6: the overlapping insight surfaces (Intelligence / What Moves You / Insights / Insights Hub)
         // all collapse under this single Insights group rather than scattering across the flat list.
@@ -329,6 +337,8 @@ struct RootView: View {
             case .alarms: selection = .smartAlarm
             // Today's avatar routes here on macOS — the real sidebar pane, not an iOS-style sheet.
             case .settings: selection = .settings
+            // The daily-guidance notification tap lands on Today (Android selects the Today tab).
+            case .today: selection = .today
             case nil: break
             }
             if dest != nil { router.requestedDestination = nil }
@@ -439,7 +449,9 @@ struct RootView: View {
         case .sleep: SleepView()
         case .trends: TrendsView()
         case .workouts: WorkoutsView()
+        case .goals: GoalsView()
         case .health: HealthView()
+        case .food: FoodView()
         case .stress: StressView()
         case .labBook: LabBookView()
         case .rhythm: RhythmHost()

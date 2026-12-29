@@ -187,6 +187,16 @@ private fun ForecastCard(f: RecoveryForecast) {
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    val livingCtx = LocalContext.current
+                    if (remember { MovaPrefs.livingRings(livingCtx) }) {
+                        // The living Charge band for the forecast (iOS `ScoreRing` on IntelligenceView).
+                        LivingScoreRing(
+                            score = f.charge,
+                            tint = Palette.recoveryColor(f.charge),
+                            diameter = 168.dp,
+                            metric = OrganicMetric.Charge,
+                        )
+                    } else {
                     GlowRing(
                         fraction = (f.charge / 100.0).coerceIn(0.0, 1.0).toFloat(),
                         value = f.charge,
@@ -194,6 +204,7 @@ private fun ForecastCard(f: RecoveryForecast) {
                         diameter = 168.dp,
                         lineWidth = 168.dp * 0.10f,
                     )
+                    }
                     Text(
                         uiString(R.string.l10n_intelligence_screen_band_ec8a8993, band),
                         style = MovaType.captionNumber,

@@ -39,6 +39,9 @@ final class NavRouter: ObservableObject {
         /// hosting the whole SettingsView renders as a cramped modal there). iPhone/iPad keep the
         /// top-bar sheet; an iOS build running on Mac routes to the More tab's Settings row.
         case settings
+        /// The Today screen itself — the daily-guidance notification's tap-through target
+        /// (`mova://daily-guidance` on Android selects the Today tab).
+        case today
 
         var id: String { rawValue }
 
@@ -76,6 +79,8 @@ final class NavRouter: ObservableObject {
     func openAlarms() { requestedDestination = .alarms }
     /// Ask the shell to open Settings (macOS sidebar pane; iOS → More tab's Settings push).
     func openSettings() { requestedDestination = .settings }
+    /// Ask the shell to land on Today (the daily-guidance notification tap).
+    func openToday() { requestedDestination = .today }
     /// Open the v5 Insights hub (the n-of-1 "what moves your Charge" surface).
     func openInsightsHub() { requestedDestination = .insightsHub }
     /// Open the Lab Book (private health-records logbook).

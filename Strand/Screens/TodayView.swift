@@ -2007,6 +2007,9 @@ struct TodayView: View {
         switch section {
         case .hero:
             classicHeroSection
+            // Kotlin `guidanceAndActions`: the daily-guidance card sits after the
+            // navigation anchor — recovery vitals when visible, else the hero.
+            if !sectionOrder.contains(.recoveryVitals) { guidanceSection }
         case .liveSession:
             if liveSessionsEnabled { liveSessionStartSection }
         case .synthesis:
@@ -2019,6 +2022,7 @@ struct TodayView: View {
             heartRateTrendSection
         case .recoveryVitals:
             recoveryVitalsSection
+            guidanceSection
         case .yourCards:
             yourCardsSection
         case .menstrualCycle:
@@ -2070,6 +2074,13 @@ struct TodayView: View {
 
     private var recoveryVitalsSection: some View {
         recoveryVitalsCard(displayDay)
+    }
+
+    /// Kotlin `daily-guidance` item — today-only (Kotlin `displayedDay == logicalDay`);
+    /// "Open Charge breakdown" opens the same sheet the Charge card's detail affordance does.
+    private var guidanceSection: some View {
+        DailyGuidanceSection(isToday: selectedDayOffset == 0,
+                             onOpenReadiness: { showChargeBreakdown = true })
     }
 
     @ViewBuilder
@@ -3279,6 +3290,7 @@ struct TodayView: View {
         // Design Reset: three EQUAL clean rings (no glow, faint track) in Charge / Effort / Rest order with
         // generous spacing, mirroring the flat mockup. Sized off width so they stay equal on any phone.
         let ring = Self.heroRingDiameter(rowWidth: measured)
+        OrganicScoreHeroClock(dataReady: true) { frame in
         HStack(alignment: .top, spacing: 22) {
             // Component 4: Charge/Rest badge their real per-day merge winner; Effort has no badge.
             // A1 (#514/#706): the Charge ring is TAPPABLE (a small chevron cue overlays the ring's bottom
@@ -3298,19 +3310,20 @@ struct TodayView: View {
             heroRingColumn(section: .charge, domain: .charge, provenanceKey: "recovery",
                            onOpenBreakdown: { showChargeBreakdown = true },
                            caption: score == nil && lastScoredCharge == nil ? scoreEvidence.charge : nil, captionWidth: ring) {
-                chargeRing(score: score, d: d, diameter: ring)
+                chargeRing(score: score, d: d, diameter: ring, frame: frame)
             }
             heroRingColumn(section: .effort, domain: .effort,
                            detailRoute: .metric(HeroRingMetric.effort),
-                           caption: effortStrain(d) == nil ? scoreEvidence.effort : nil, captionWidth: ring) { effortRing(d: d, diameter: ring) }
+                           caption: effortStrain(d) == nil ? scoreEvidence.effort : nil, captionWidth: ring) { effortRing(d: d, diameter: ring, frame: frame) }
             // `provenanceKey` spells the same string the route does and stays a literal on purpose: it
             // asks which SOURCE won this day, not which catalog entry to open. See `HeroRingMetric`.
             heroRingColumn(section: .rest, domain: .rest, provenanceKey: "sleep_performance",
                            detailRoute: .metric(HeroRingMetric.rest),
                            caption: restIsPendingSync ? String(localized: "Pending sync") : restScore == nil ? scoreEvidence.rest : nil,
-                           captionWidth: ring) { restRing(diameter: ring) }
+                           captionWidth: ring) { restRing(diameter: ring, frame: frame) }
         }
         .frame(maxWidth: .infinity, alignment: .center)
+        }
         // Zero-impact width reader: a clear background that publishes the row's width up via preference. It
         // adds no visual and no intrinsic size, so the HStack's own (self-sizing) height is what lays out.
         .background(
@@ -3496,11 +3509,29 @@ struct TodayView: View {
     /// Charge (recovery 0–100) hero ring, the premium animated GlowRing, with a calibrating / no-data
     /// track when nil.
     @ViewBuilder
-    private func chargeRing(score: Double?, d: DailyMetric?, diameter: CGFloat) -> some View {
+    private func chargeRing(score: Double?, d: DailyMetric?, diameter: CGFloat, frame: OrganicScoreFrame) -> some View {
+        // The living ring draws the same value the GlowRing would — today's score, or the carried
+        // last-night Charge (dimmed) while today is unscored.
+        let carried = (score == nil && recoveryCalibration == nil) ? lastScoredCharge : nil
+        ScoreRing(
+            model: OrganicScoreVisualModel.resolve(metric: .charge, value: score ?? carried?.value),
+            tint: StrandPalette.chargeColor,
+            score: score ?? carried?.value,
+            frame: frame,
+            diameter: diameter,
+            memoKey: "today-classic-charge"
+        ) {
+            chargeRingFallback(score: score, carried: carried, diameter: diameter)
+        }
+        .opacity(carried == nil || score != nil ? 1 : 0.8)
+    }
+
+    @ViewBuilder
+    private func chargeRingFallback(score: Double?, carried: (value: Double, caption: String)?, diameter: CGFloat) -> some View {
         if let s = score {
             GlowRing(fraction: s / 100, value: s, format: { "\(Int($0.rounded()))" },
                      color: StrandPalette.recoveryColor(s), diameter: diameter, lineWidth: diameter * 0.10)
-        } else if recoveryCalibration == nil, let carried = lastScoredCharge {
+        } else if let carried {
             // #802: a CARRIED last-night Charge draws as a real (dimmed) ring, matching the Rest ring, rather
             // than a bare number on a faint track, which read as broken next to Rest's filled ring. Same
             // diameter, so the #762 self-sizing hero row is untouched; the dim + the row-level "Last night"
@@ -3516,14 +3547,25 @@ struct TodayView: View {
     /// Effort (strain) hero ring, honouring the 0–100 / WHOOP-0–21 toggle (#313). Integer on the 0–100
     /// axis so it matches Charge/Rest; one decimal on the WHOOP 0–21 axis where the tenth matters.
     @ViewBuilder
-    private func effortRing(d: DailyMetric?, diameter: CGFloat) -> some View {
-        if effortStrain(d) != nil, let gv = effortGaugeValue(d) {
-            GlowRing(fraction: gv / effortGaugeMax, value: gv,
-                     format: { effortScale == .whoop ? String(format: "%.1f", locale: AppLanguage.activeLocale, $0) : "\(Int($0.rounded()))" },
-                     color: StrandPalette.effortColor, diameter: diameter, lineWidth: diameter * 0.10)
-        } else {
-            Self.pendingScoreSlot(diameter: diameter, icon: "bolt.fill", tint: StrandPalette.effortColor,
-                             state: "No data")
+    private func effortRing(d: DailyMetric?, diameter: CGFloat, frame: OrganicScoreFrame) -> some View {
+        let gv = effortStrain(d) != nil ? effortGaugeValue(d) : nil
+        ScoreRing(
+            model: OrganicScoreVisualModel.resolve(metric: .effort, value: gv, scaleMaximum: effortGaugeMax),
+            tint: StrandPalette.effortColor,
+            score: gv,
+            decimals: effortScale == .whoop ? 1 : 0,
+            frame: frame,
+            diameter: diameter,
+            memoKey: "today-classic-effort"
+        ) {
+            if let gv {
+                GlowRing(fraction: gv / effortGaugeMax, value: gv,
+                         format: { effortScale == .whoop ? String(format: "%.1f", locale: AppLanguage.activeLocale, $0) : "\(Int($0.rounded()))" },
+                         color: StrandPalette.effortColor, diameter: diameter, lineWidth: diameter * 0.10)
+            } else {
+                Self.pendingScoreSlot(diameter: diameter, icon: "bolt.fill", tint: StrandPalette.effortColor,
+                                 state: "No data")
+            }
         }
     }
 
@@ -3538,10 +3580,24 @@ struct TodayView: View {
 
     /// Rest (sleep composite 0–100) hero ring.
     @ViewBuilder
-    private func restRing(diameter: CGFloat) -> some View {
+    private func restRing(diameter: CGFloat, frame: OrganicScoreFrame) -> some View {
         // #1164/#2012: when the strap has banked records not yet offloaded, today's Rest is provisional —
         // it may change once the full night lands and `analyzeRecent` re-scores it. That is now SAID, in
         // the column's caption, rather than shown by withholding the number. Past days are final.
+        ScoreRing(
+            model: OrganicScoreVisualModel.resolve(metric: .rest, value: restScore),
+            tint: StrandPalette.restColor,
+            score: restScore,
+            frame: frame,
+            diameter: diameter,
+            memoKey: "today-classic-rest"
+        ) {
+            restRingFallback(diameter: diameter)
+        }
+    }
+
+    @ViewBuilder
+    private func restRingFallback(diameter: CGFloat) -> some View {
         if let s = restScore {
             GlowRing(fraction: s / 100, value: s, format: { "\(Int($0.rounded()))" },
                      color: StrandPalette.restColor, diameter: diameter, lineWidth: diameter * 0.10)

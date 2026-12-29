@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.mova.data.AppleDaily
 import com.mova.data.MetricSeriesRow
+import com.mova.data.WhoopDatabase
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -121,6 +122,7 @@ private fun resolve(series: List<HealthPoint>, requested: AppleRange): Resolved 
 
 @Composable
 fun AppleHealthScreen(vm: AppViewModel) {
+    val context = LocalContext.current
     var loaded by remember { mutableStateOf(false) }
     var data by remember { mutableStateOf(AppleData(emptyList(), emptyMap())) }
     var range by remember { mutableStateOf(AppleRange.Quarter) }
@@ -138,7 +140,19 @@ fun AppleHealthScreen(vm: AppViewModel) {
         series["steps"] = rows.mapNotNull { r -> r.steps?.let { HealthPoint(r.day, it.toDouble()) } }
         series["active_kcal"] = rows.mapNotNull { r -> r.activeKcal?.let { HealthPoint(r.day, it) } }
         series["vo2max"] = rows.mapNotNull { r -> r.vo2max?.let { HealthPoint(r.day, it) } }
-        series["weight"] = rows.mapNotNull { r -> r.weightKg?.let { HealthPoint(r.day, it) } }
+        // Weight is the one key with a MOVA-owned tier (spec 031): the union resolver —
+        // mova-weight weigh-ins over the health-store metricSeries — merged over the appleDaily
+        // weight column (its own imported tier; union wins a shared day), mirroring the Swift
+        // `performAppleHealthLoad` weight branch.
+        run {
+            val store = com.mova.data.BodyWeightStore(WhoopDatabase.get(context.applicationContext))
+            val union = runCatching {
+                store.weightSeries("0000-00-00", "9999-99-99").associate { it.day to it.value }
+            }.getOrDefault(emptyMap())
+            val merged = (rows.mapNotNull { r -> r.weightKg?.let { r.day to it } }.toMap() + union)
+                .toSortedMap()
+            series["weight"] = merged.map { HealthPoint(it.key, it.value) }
+        }
 
         // Everything Apple writes that isn't an appleDaily column lives in metricSeries.
         val seriesKeys = listOf(

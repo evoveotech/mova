@@ -38,6 +38,10 @@ enum TabRoute: Hashable {
     /// Calories eaten vs burned per day — the Energy screen Liquid Today's classic tile tapped through
     /// to via a closure link; the Neo readings grid needs a value route for the same tap.
     case energy
+    /// The muscle map (spec 034) — pushed inside the Health tab's stack from both the Neo tile and
+    /// the classic records row. Not a macOS sidebar destination: the case exists so the shared
+    /// `tabRouteDestinations()` stays exhaustive, and the iOS links are what reach it.
+    case muscles
 }
 
 extension View {
@@ -75,6 +79,7 @@ extension View {
             case .hydration: HydrationView()
             case .coupled: CoupledView()
             case .energy: EnergyView()
+            case .muscles: MusclesView()
             }
         }
     }

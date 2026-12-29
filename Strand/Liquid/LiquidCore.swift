@@ -72,6 +72,17 @@ final class LiquidMotion {
     /// on Mac Catalyst / simulator it simply stays flat, which reads fine.
     private(set) var tilt: Double = 0
 
+    /// The living score rings' two-dimensional input: smoothed gravity plus a damped counter-impulse,
+    /// in SCREEN space (x right, y down). Written on the motion queue under `organicLock`, read from
+    /// the Canvas draw on main. Ephemeral by design — never persisted, logged or exported.
+    private let organicLock = NSLock()
+    private var storedOrganicFilter = OrganicScoreMotionFilter()
+    private var lastOrganicTimestamp: TimeInterval?
+    var organicMotion: OrganicScoreMotionInput {
+        organicLock.lock(); defer { organicLock.unlock() }
+        return OrganicScoreMotionInput(gravity: storedOrganicFilter.gravity, impulse: storedOrganicFilter.impulse)
+    }
+
     #if os(iOS)   // CMMotionManager is iOS/Catalyst only; CoreMotion imports on macOS but the class is unavailable there
     private let manager = CMMotionManager()
     /// Device-motion callbacks land here, OFF the main thread, so 60Hz sensor updates don't contend with
@@ -149,8 +160,27 @@ final class LiquidMotion {
             let upright = LiquidMotion.uprightAttenuation(-m.gravity.y)
             let raw = max(-0.62, min(0.62, m.attitude.roll)) * upright
             self.tilt += (raw - self.tilt) * 0.18   // light smoothing
+            // Device coordinates are y-up; the Canvas is y-down, hence the sign flips.
+            self.updateOrganic(
+                gravity: OrganicScoreVector(x: m.gravity.x, y: -m.gravity.y),
+                acceleration: OrganicScoreVector(x: m.userAcceleration.x, y: -m.userAcceleration.y),
+                timestamp: m.timestamp
+            )
         }
         #endif
+    }
+
+    private func updateOrganic(gravity: OrganicScoreVector, acceleration: OrganicScoreVector, timestamp: TimeInterval) {
+        organicLock.lock(); defer { organicLock.unlock() }
+        let delta = lastOrganicTimestamp.map { timestamp - $0 } ?? (1.0 / 60.0)
+        lastOrganicTimestamp = timestamp
+        storedOrganicFilter.update(gravity: gravity, acceleration: acceleration, deltaTime: delta)
+    }
+
+    private func resetOrganic() {
+        organicLock.lock(); defer { organicLock.unlock() }
+        storedOrganicFilter.reset()
+        lastOrganicTimestamp = nil
     }
 
     /// #1004 — pure uprightness → tilt-response attenuation, mirrored bit-for-bit on Android
@@ -180,6 +210,7 @@ final class LiquidMotion {
         manager.stopDeviceMotionUpdates()
         #endif
         tilt = 0
+        resetOrganic()
     }
 
     /// Re-evaluate after a Low Power Mode / Reduce Motion / in-app-toggle change.

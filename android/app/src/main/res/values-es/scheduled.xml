@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scheduled_section">Planificada</string>
+    <string name="scheduled_window">Próximos 7 días</string>
+    <string name="scheduled_default_title">Sesión programada</string>
+    <string name="scheduled_status_planned">Planificada</string>
+    <string name="scheduled_status_moved">Movida</string>
+    <string name="scheduled_status_skipped">Saltada</string>
+    <string name="scheduled_status_done">Listo</string>
+    <string name="scheduled_status_missed">Perdida</string>
+    <string name="scheduled_start">Iniciar</string>
+    <string name="scheduled_mark_done">Marcar hecha</string>
+    <string name="scheduled_move">Mover…</string>
+    <string name="scheduled_skip">Saltar</string>
+    <string name="scheduled_resume">Volver al plan</string>
+    <string name="scheduled_remove">Eliminar</string>
+    <string name="scheduled_schedule">Programar…</string>
+    <string name="scheduled_day_moved_from">%1$s · movida de %2$s</string>
+    <string name="scheduled_tomorrow">Mañana</string>
+    <string name="scheduled_plan_summary">%1$d de %2$d hechas</string>
+    <string name="scheduled_error">No se pudo actualizar la sesión programada.</string>
+</resources>

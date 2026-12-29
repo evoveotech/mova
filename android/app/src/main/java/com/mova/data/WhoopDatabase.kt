@@ -67,8 +67,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WorkoutGoal::class,
         WorkoutGoalTarget::class,
         WorkoutGoalInterval::class,
+        ScheduledSessionRow::class,
+        BodyWeightEntry::class,
+        FoodEntry::class,
+        FastingWindow::class,
     ],
-    version = 44,
+    version = 47,
     // #775: ON so Room's KSP processor writes the generated schema (every table's exact `CREATE TABLE`,
     // columns in declaration order with affinity/NOT NULL/default, PK and indices) as JSON. That export
     // is what lets a plain JVM test — no device, no Robolectric — read Android's REAL schema and compare
@@ -82,7 +86,11 @@ abstract class WhoopDatabase : RoomDatabase() {
     abstract fun whoopDao(): WhoopDao
     abstract fun liftWorkoutImportDao(): LiftWorkoutImportDao
     abstract fun liftPlanDao(): LiftPlanDao
+    abstract fun muscleMapDao(): MuscleMapDao
     abstract fun workoutGoalDao(): WorkoutGoalDao
+    abstract fun scheduledSessionDao(): ScheduledSessionDao
+    abstract fun bodyWeightDao(): BodyWeightDao
+    abstract fun foodDao(): FoodDao
 
     /** Read-only, schema-neutral snapshots for the opt-in self-hosted push worker. */
     fun pushDao(): PushDao = PushDao(this)
@@ -91,7 +99,7 @@ abstract class WhoopDatabase : RoomDatabase() {
         const val DB_NAME = "mova_whoop.db"
         /** Room schema version — MUST equal the `@Database(version = …)` above. Surfaced in the backup
          *  manifest (#1410) so an export states its schema. Bump both together on a migration. */
-        const val SCHEMA_VERSION = 44
+        const val SCHEMA_VERSION = 47
 
         @Volatile
         private var instance: WhoopDatabase? = null
@@ -1259,6 +1267,109 @@ abstract class WhoopDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_44_45 = object : Migration(44, 45) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Twin of GRDB `v52-scheduled-sessions`: one dated entry of the plan ledger.
+                // `done` is the wearer's explicit claim only — a strap/logged workout on the
+                // scheduled day completes the row by derivation at read time, never by write.
+                db.execSQL(
+                    """
+                    CREATE TABLE scheduledSession (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        planId TEXT,
+                        programId TEXT NOT NULL,
+                        day TEXT NOT NULL,
+                        title TEXT NOT NULL DEFAULT '',
+                        status TEXT NOT NULL,
+                        movedFrom TEXT,
+                        createdAt INTEGER NOT NULL,
+                        updatedAt INTEGER NOT NULL,
+                        FOREIGN KEY (planId) REFERENCES liftPlan (id) ON DELETE CASCADE,
+                        FOREIGN KEY (programId) REFERENCES liftProgram (id) ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX idx_scheduledSession_day ON scheduledSession (day)")
+                db.execSQL("CREATE INDEX idx_scheduledSession_plan ON scheduledSession (planId)")
+            }
+        }
+
+        /**
+         * The SQL is exposed as the [BODY_WEIGHT_MIGRATION_SQL] constants (below) so a plain-JVM
+         * unit test pins it to Room's generated-schema shape (labMarker precedent).
+         */
+        internal val BODY_WEIGHT_CREATE_SQL =
+            "CREATE TABLE IF NOT EXISTS `bodyWeightEntry` (`id` TEXT NOT NULL, " +
+                "`deviceId` TEXT NOT NULL, `day` TEXT NOT NULL, `takenAt` INTEGER NOT NULL, " +
+                "`weightKg` REAL NOT NULL, `source` TEXT NOT NULL, `note` TEXT, " +
+                "`waterMark` TEXT, PRIMARY KEY(`id`))"
+
+        internal val BODY_WEIGHT_INDEX_SQL = listOf(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `idx_bodyWeightEntry_natural` " +
+                "ON `bodyWeightEntry` (`deviceId`, `takenAt`, `source`)",
+            "CREATE INDEX IF NOT EXISTS `idx_bodyWeightEntry_device_takenAt` " +
+                "ON `bodyWeightEntry` (`deviceId`, `takenAt`)",
+        )
+
+        /** All statements the migration runs, in order, the table then its indexes. */
+        internal val BODY_WEIGHT_MIGRATION_SQL: List<String> =
+            listOf(BODY_WEIGHT_CREATE_SQL) + BODY_WEIGHT_INDEX_SQL
+
+        /**
+         * Twin of GRDB `v54-food-log` (spec 032): manual food logging + the fasting-window
+         * schema. Exposed as constants so a plain-JVM unit test pins it to Room's
+         * generated-schema shape (labMarker / bodyWeight precedent).
+         */
+        internal val FOOD_ENTRY_CREATE_SQL =
+            "CREATE TABLE IF NOT EXISTS `foodEntry` (`id` TEXT NOT NULL, " +
+                "`deviceId` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL, `day` TEXT NOT NULL, " +
+                "`meal` TEXT, `name` TEXT NOT NULL, `kcal` REAL NOT NULL, `proteinG` REAL, " +
+                "`carbsG` REAL, `fatG` REAL, `note` TEXT, `origin` TEXT NOT NULL, " +
+                "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+
+        internal val FOOD_ENTRY_INDEX_SQL = listOf(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `idx_foodEntry_natural` " +
+                "ON `foodEntry` (`deviceId`, `loggedAt`, `name`, `kcal`)",
+            "CREATE INDEX IF NOT EXISTS `idx_foodEntry_device_day` " +
+                "ON `foodEntry` (`deviceId`, `day`, `loggedAt`)",
+        )
+
+        internal val FASTING_WINDOW_CREATE_SQL =
+            "CREATE TABLE IF NOT EXISTS `fastingWindow` (`id` TEXT NOT NULL, " +
+                "`deviceId` TEXT NOT NULL, `startTs` INTEGER NOT NULL, `endTs` INTEGER, " +
+                "`targetMinutes` INTEGER, `mealAt` INTEGER, `endAsked` INTEGER NOT NULL DEFAULT 0, " +
+                "`createdTs` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+
+        internal val FASTING_WINDOW_INDEX_SQL = listOf(
+            "CREATE INDEX IF NOT EXISTS `idx_fastingWindow_startTs` " +
+                "ON `fastingWindow` (`deviceId`, `startTs`)",
+        )
+
+        /** All statements the migration runs, in order: each table then its indexes. */
+        internal val FOOD_LOG_MIGRATION_SQL: List<String> =
+            listOf(FOOD_ENTRY_CREATE_SQL) + FOOD_ENTRY_INDEX_SQL +
+                listOf(FASTING_WINDOW_CREATE_SQL) + FASTING_WINDOW_INDEX_SQL
+
+        internal val MIGRATION_45_46 = object : Migration(45, 46) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Twin of GRDB `v53-body-weight` (spec 031): body weight as a real MEASUREMENT
+                // SERIES — one row per dated weigh-in the user records in MOVA; the `mova-weight`
+                // metricSeries projection (latest-per-day) is how the rest of the app sees it.
+                // Additive only.
+                for (stmt in BODY_WEIGHT_MIGRATION_SQL) db.execSQL(stmt)
+            }
+        }
+
+        internal val MIGRATION_46_47 = object : Migration(46, 47) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Twin of GRDB `v54-food-log` (spec 032): what the wearer ate, entry by entry —
+                // `foodEntry` banks the LOGICAL day of `loggedAt` (04:00 rollover) and the day
+                // totals re-project into `metricSeries` under `food-log` in the same transaction.
+                // `fastingWindow` is schema only here; the timer lands in spec C. Additive only.
+                for (stmt in FOOD_LOG_MIGRATION_SQL) db.execSQL(stmt)
+            }
+        }
+
         /**
          * Every migration the builder registers, as a VALUE rather than an argument list.
          *
@@ -1286,7 +1397,8 @@ abstract class WhoopDatabase : RoomDatabase() {
             MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30,
             MIGRATION_30_31, MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35, MIGRATION_35_36,
             MIGRATION_36_37, MIGRATION_37_38, MIGRATION_38_39, MIGRATION_39_40, MIGRATION_40_41,
-            MIGRATION_41_42, MIGRATION_42_43, MIGRATION_43_44,
+            MIGRATION_41_42, MIGRATION_42_43, MIGRATION_43_44, MIGRATION_44_45,
+            MIGRATION_45_46, MIGRATION_46_47,
         )
 
         private fun build(appContext: Context): WhoopDatabase =

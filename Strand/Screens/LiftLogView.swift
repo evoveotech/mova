@@ -34,6 +34,10 @@ struct LiftLogView: View {
     @State private var weekCounts: [LiftMuscle: Double] = [:]
     /// The session whose detail sheet is open.
     @State private var viewing: SessionDetailTarget?
+    /// Scheduled sessions (the v52 plan ledger), reconciled — the Planned section.
+    @State private var planned: [ResolvedScheduled] = []
+    /// The program being scheduled onto a day (nil = the schedule sheet is closed).
+    @State private var scheduling: ScheduleTarget?
 
     @AppStorage(UnitPrefs.systemKey) private var unitSystemRaw = UnitSystem.metric.rawValue
     private var unitSystem: UnitSystem { UnitSystem(rawValue: unitSystemRaw) ?? .metric }
@@ -51,6 +55,7 @@ struct LiftLogView: View {
             VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
                 headerCard
                 programsSection
+                plannedSection
                 weekSection
                 historySection
             }
@@ -59,6 +64,7 @@ struct LiftLogView: View {
             VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
                 headerCard
                 programsSection
+                plannedSection
                 weekSection
                 historySection
             }
@@ -75,6 +81,12 @@ struct LiftLogView: View {
         .sheet(isPresented: $importing) {
             LiftProgramImportSheet { await load() }
         }
+        .sheet(item: $scheduling) { target in
+            ScheduleDaySheet(title: target.program.name, heading: "Schedule…") { day in
+                try? await repo.scheduleProgram(target.program, day: day, planId: nil)
+                await load()
+            }
+        }
         .sheet(item: $viewing) { target in
             LiftSessionDetailSheet(session: target.session) { await load() }
         }
@@ -90,6 +102,7 @@ struct LiftLogView: View {
             } else if let first = programs.first {
                 LiftHeroProgram(program: first, running: session.isActive,
                                 start: { Task { await start(first) } }, edit: { edit(first) })
+                    .contextMenu { scheduleMenu(first) }
                 otherPrograms
             } else {
                 LiftEmptyBlock(title: "No programs yet",
@@ -100,6 +113,8 @@ struct LiftLogView: View {
                 Button("Import") { importing = true }
             }
             .buttonStyle(LiftButtonStyle(kind: .light))
+
+            plannedSection
 
             NeoSectionTitle("Sets per muscle", note: String(localized: "Last 7 days, estimated"))
             if weekCounts.values.contains(where: { $0 > 0 }) {
@@ -141,6 +156,7 @@ struct LiftLogView: View {
     private func programTile(_ program: LiftProgramRow, hue: NeoHue) -> some View {
         LiftProgramTile(program: program, hue: hue, running: session.isActive,
                         start: { Task { await start(program) } }, edit: { edit(program) })
+            .contextMenu { scheduleMenu(program) }
     }
 
     private func edit(_ program: LiftProgramRow) {
@@ -260,44 +276,41 @@ struct LiftLogView: View {
                     .accessibilityLabel("Start this program")
             }
         }
+        .contextMenu { scheduleMenu(program) }
+    }
+
+    /// The program's ledger action: put the program on a day. A context menu — right-click on the
+    /// Mac, long-press on the phone — because scheduling is a plan action, not an everyday tap.
+    private func scheduleMenu(_ program: LiftProgramRow) -> some View {
+        Button(String(localized: "Schedule…")) {
+            scheduling = ScheduleTarget(id: program.id, program: program)
+        }
+    }
+
+    // MARK: - Planned sessions (spec 028)
+
+    private var plannedSection: some View {
+        Group {
+            if !planned.isEmpty {
+                PlannedSessionsSection(entries: planned, programs: programs,
+                                       startProgram: { program in await start(program) },
+                                       overline: "Next 14 days") {
+                    await load()
+                }
+            }
+        }
     }
 
 
     // MARK: - Start a session
 
     /// Flatten a program into the plan the session runs. The plan is SNAPSHOT at start: editing or
-    /// deleting the program mid-session cannot change what is being tapped through.
+    /// deleting the program mid-session cannot change what is being tapped through. The flatten
+    /// itself lives on `LiftSessionController.startProgram` — the one path every "Start"
+    /// affordance (rows here, Neo tiles, scheduled sessions) shares.
     private func start(_ program: LiftProgramRow) async {
         guard let store = await repo.storeHandle() else { return }
-        let items = (try? await store.liftProgramItems(programId: program.id)) ?? []
-        guard !items.isEmpty else { return }
-        let vocabulary = (try? await store.liftExercises(deviceId: repo.deviceId)) ?? []
-
-        let plan = items.map { item -> LiftPlanItem in
-            // The classification comes from the exercise vocabulary, which is the one place that owns
-            // it — the program line deliberately stores no muscle of its own to drift from.
-            let known = vocabulary.first { $0.name == item.exercise }
-            return LiftPlanItem(exercise: item.exercise,
-                                primaryMuscle: known?.primaryMuscle,
-                                secondaryMuscles: known?.secondaryMuscles ?? [],
-                                targetSets: item.targetSets,
-                                restSec: item.restSec,
-                                targetRepsLow: item.targetRepsLow,
-                                targetRepsHigh: item.targetRepsHigh,
-                                targetRpe: item.targetRpe,
-                                targetWeightKg: item.targetWeightKg,
-                                note: item.note,
-                                // Carried so a set added or dropped mid-session can be written back
-                                // onto the line it came from, and be there next time.
-                                programItemId: item.id)
-        }
-        // Refuse to start a second session over a running one: two live sessions would both claim
-        // the strap gesture and both write the in-flight snapshot.
-        guard !session.isActive else {
-            session.isPresented = true
-            return
-        }
-        session.start(plan: plan, programId: program.id, programName: program.name)
+        await session.startProgram(program, store: store, deviceId: repo.deviceId)
     }
 
     // MARK: - This week, per muscle
@@ -454,6 +467,7 @@ struct LiftLogView: View {
         weekCounts = (try? await store.liftSetCounts(deviceId: repo.deviceId,
                                                       fromTs: now - 7 * 86_400,
                                                       toTs: now).fractional) ?? [:]
+        planned = await repo.resolvedScheduled()
         loaded = true
     }
 }
@@ -465,6 +479,13 @@ private struct SessionDetailTarget: Identifiable {
     let session: LiftSessionRow
 }
 
+
+/// The program a schedule sheet is writing onto a day — same `Identifiable`-wrapper convention as
+/// `ProgramEditTarget`.
+private struct ScheduleTarget: Identifiable {
+    let id: String
+    let program: LiftProgramRow
+}
 
 /// Identifies what the editor sheet is editing. A wrapper rather than a retroactive `Identifiable`
 /// on `LiftProgramRow`, so the store's row types stay free of app-layer conformances — and so

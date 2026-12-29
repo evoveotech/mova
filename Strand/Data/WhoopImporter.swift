@@ -13,7 +13,24 @@ enum WhoopImporter {
     @discardableResult
     static func importExport(url: URL, into store: WhoopStore, deviceId: String,
                              ) async throws -> ImportSummary {
-        let result = try ImportCoordinator().importWhoopExport(from: url)
+        // Kotlin twin: `WhoopCsvImporter.importZip` — the whole pass runs inside
+        // `RecommendationSnapshot.withMutation` so a concurrent import can't
+        // interleave between the evidence clear and replace.
+        try await RecommendationSnapshot.withMutation {
+            try await performImport(url: url, into: store, deviceId: deviceId)
+        }
+    }
+
+    private static func performImport(url: URL, into store: WhoopStore, deviceId: String,
+                                      ) async throws -> ImportSummary {
+        let startingRevision = RecommendationSnapshot.revision
+        let result = try ImportCoordinator().importWhoopExport(from: url, deviceId: deviceId)
+
+        // Kotlin order: a canonical import carrying either evidence table CLEARS the
+        // snapshot before the store writes land — stale nights outlive neither an
+        // empty evidence set nor a mid-import crash.
+        let snapshotRevision = result.replacesRecommendationEvidence
+            ? RecommendationSnapshot.clear(expectedRevision: startingRevision) : nil
 
         // physiological_cycles → DailyMetric (one row per sleep-to-sleep day)
         var metrics: [DailyMetric] = []
@@ -182,6 +199,12 @@ enum WhoopImporter {
         }
         let workoutsWritten = try await store.upsertWorkouts(workouts, deviceId: deviceId)
 
+        // Kotlin order: the replacement lands only AFTER the store writes — evidence
+        // references sessions that must exist for the intact-session check to keep it.
+        if let snapshotRevision, !result.recommendationNights.isEmpty {
+            RecommendationSnapshot.replace(result.recommendationNights,
+                                           expectedRevision: snapshotRevision)
+        }
 
         return result.summary
     }

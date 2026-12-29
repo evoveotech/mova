@@ -23,6 +23,10 @@ final class NotificationPresenter: NSObject, UNUserNotificationCenterDelegate {
     /// root has wired it.
     var onCoachBriefTapped: (() -> Void)?
 
+    /// Spec 030: the daily-guidance delivery notification routes to Today. nil is a safe no-op,
+    /// same posture as `onCoachBriefTapped`.
+    var onDailyGuidanceTapped: (() -> Void)?
+
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
@@ -39,8 +43,10 @@ final class NotificationPresenter: NSObject, UNUserNotificationCenterDelegate {
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        if response.notification.request.content.categoryIdentifier == CoachBriefScheduler.notificationCategoryId {
-            onCoachBriefTapped?()
+        switch response.notification.request.content.categoryIdentifier {
+        case CoachBriefScheduler.notificationCategoryId: onCoachBriefTapped?()
+        case DailyGuidanceAlerts.notificationCategoryId: onDailyGuidanceTapped?()
+        default: break
         }
         completionHandler()
     }

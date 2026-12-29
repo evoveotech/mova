@@ -748,4 +748,26 @@ extension WhoopStore {
         }
     }
 
+    /// Performed, non-warmup sets from sessions STARTED within `[fromTs, toTs]` — the
+    /// muscle-map screen's read.
+    ///
+    /// Unlike `liftSetCounts` this deliberately takes NO deviceId and NO importKey:
+    /// a namespace is where a session lives, not whose body did the work, and an imported
+    /// session is real training just like a logged one. Rows return in session order so
+    /// the caller can still pair them if it needs to.
+    ///
+    /// The Kotlin twin is `MuscleMapDao.windowSets` — same SQL, same filters.
+    public nonisolated func liftWindowSets(fromTs: Int, toTs: Int) async throws -> [LiftSetRow] {
+        try syncRead { db in
+            try Row.fetchAll(db, sql: """
+                SELECT s.* FROM liftSet s
+                JOIN liftSession sess ON sess.id = s.sessionId
+                WHERE sess.startTs >= ? AND sess.startTs <= ?
+                  AND s.isWarmup = 0
+                  AND (s.reps IS NULL OR s.reps <> 0)
+                ORDER BY sess.startTs ASC, s.ord ASC
+                """, arguments: [fromTs, toTs]).map(LiftSetRow.decode)
+        }
+    }
+
 }
