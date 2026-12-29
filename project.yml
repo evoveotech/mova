@@ -325,6 +325,9 @@ targets:
         # tracks BUNDLE_ID_PREFIX, and each is registered from StrandiOSApp.init before launch finishes.
         BGTaskSchedulerPermittedIdentifiers:
           - $(PRODUCT_BUNDLE_IDENTIFIER).coachbrief
+          # Spec 030: deferred daily-guidance delivery — best-effort wake at each
+          # quiet-hours/window boundary, re-evaluates from current state on fire.
+          - $(PRODUCT_BUNDLE_IDENTIFIER).dailyguidance
           # Best-effort fallback that writes already-banked WHOOP data to HealthKit when iOS grants
           # background time. Fresh offloads also write immediately from their completion hook.
           - $(PRODUCT_BUNDLE_IDENTIFIER).healthwriteback

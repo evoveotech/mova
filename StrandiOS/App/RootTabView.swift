@@ -254,6 +254,11 @@ struct RootTabView: View {
                 selectedTab = 4
                 tabPaths[4].append(MoreDestination.settings)
                 router.requestedDestination = nil
+            case .today:
+                // The daily-guidance notification tap lands on the Home tab (Android selects the
+                // Today tab the same way).
+                withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) { selectedTab = 0 }
+                router.requestedDestination = nil
             case nil:
                 break
             }
@@ -350,6 +355,8 @@ struct RootTabView: View {
                 // .settings routes to the More tab's own Settings push (handled above); this keeps the
                 // switch exhaustive and falls back to Settings if it ever reaches the pillar host.
                 case .settings: SettingsView()
+                // .today lands on the Home tab (handled above); this keeps the switch exhaustive.
+                case .today: LiquidTodayView()
                 }
             }
             // The Trends/Today fallbacks above emit TabRoute value pushes (#198), which need a

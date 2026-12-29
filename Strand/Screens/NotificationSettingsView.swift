@@ -15,6 +15,9 @@ struct NotificationSettingsView: View {
             VStack(alignment: .leading, spacing: MovaMetrics.sectionSpacing) {
                 masterCard
                     .staggeredAppear(index: 0)
+                // Spec 030 (FR-08): Kotlin mounts `GuidanceSettingsSection` atop
+                // `NotificationsSettingsScreen` — Phone guidance + quiet-hours cards.
+                GuidanceSettingsSection()
                 // #926: the "every pattern buzzes the same on a 5/MG" note that used to sit here is GONE —
                 // the limitation it described is fixed. overallLoop (byte 11 of the maverick haptic body)
                 // is now written as `loops - 1` by `MaverickHaptics.notificationBuzz`, which `send` builds

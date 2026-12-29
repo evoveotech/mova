@@ -333,6 +333,8 @@ struct RootView: View {
             case .alarms: selection = .smartAlarm
             // Today's avatar routes here on macOS — the real sidebar pane, not an iOS-style sheet.
             case .settings: selection = .settings
+            // The daily-guidance notification tap lands on Today (Android selects the Today tab).
+            case .today: selection = .today
             case nil: break
             }
             if dest != nil { router.requestedDestination = nil }

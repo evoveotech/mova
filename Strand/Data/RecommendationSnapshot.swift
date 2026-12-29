@@ -42,9 +42,8 @@ enum RecommendationSnapshot {
     static var testFileURL: URL? = nil
 
     /// Kotlin `replace`. Writes newest-first-trimmed nights sorted by wakeDay,
-    /// `acceptedAt` (epoch ms) and `dailyDeliveryAllowed` (always false here —
-    /// the notification leg is OOS-01 in spec 029; the field is written so the
-    /// document shape stays identical when that spec lands).
+    /// `acceptedAt` (epoch ms) and `dailyDeliveryAllowed` (spec 030 — stamped from
+    /// `DailyGuidanceAlerts.allowedAtAcceptance()`, like the Kotlin call).
     static func replace(_ nights: [DailyRecommendations.Night], expectedRevision: Int? = nil) {
         lock.lock(); defer { lock.unlock() }
         if let expectedRevision, expectedRevision != revisionSubject.value { return }
@@ -67,7 +66,9 @@ enum RecommendationSnapshot {
             "format": FORMAT,
             "nights": rows,
             "acceptedAt": Int(Date().timeIntervalSince1970 * 1000),
-            "dailyDeliveryAllowed": false,
+            // Kotlin `DailyGuidanceAlerts.allowedAtAcceptance(context)` — the opt-in +
+            // authorization answer at the moment the nights were accepted (spec 030).
+            "dailyDeliveryAllowed": DailyGuidanceAlerts.allowedAtAcceptance(),
         ]
         var ok = false
         if let url = fileURL {
@@ -85,6 +86,9 @@ enum RecommendationSnapshot {
         }
         readable = ok
         revisionSubject.value += 1
+        // Kotlin `if (readable) DailyGuidanceAlerts.recheck(context)` — a successful
+        // replace kicks the delivery gate; the recheck itself re-reads the store.
+        if readable { DailyGuidanceAlerts.recheck() }
     }
 
     /// Kotlin `clear` — deletes the document; returns the new revision, or nil

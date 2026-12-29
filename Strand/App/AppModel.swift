@@ -1615,6 +1615,9 @@ final class AppModel: ObservableObject {
                                                   log: { [weak self] line in
                                                       Task { @MainActor in self?.live.append(log: line) }
                                                   })
+        // Spec 030 (FR-09): the wake plan feeds guidance quiet hours — a re-arm moves
+        // the window. Kotlin fires `DailyGuidanceAlerts.recheck` off the same setters.
+        DailyGuidanceAlerts.recheck()
     }
 
     /// Compute the next fire date for the smart alarm, honouring the weekday selection.
