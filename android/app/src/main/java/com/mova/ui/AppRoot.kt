@@ -191,6 +191,9 @@ internal enum class Destination(
     VitalSigns("vital_signs", R.string.nav_vital_signs, Icons.Filled.HealthAndSafety),
     VitalSignsDetail("vital_detail/{key}", R.string.nav_vital_signs, Icons.Filled.HealthAndSafety),
     LabBook("lab_book", R.string.nav_lab_book, Icons.Filled.HealthAndSafety),
+    // Spec 034: the muscle map, reached ONLY from Health → "Records & sources" — like
+    // CoachSettings, deliberately absent from every [DrawerGroup].
+    Muscles("muscles", R.string.nav_muscles, Icons.Filled.FitnessCenter),
     Rhythm("rhythm", R.string.nav_rhythm, Icons.Filled.MonitorHeart),
     AppleHealth("apple_health", R.string.nav_apple_health, Icons.Filled.HealthAndSafety),
 
@@ -828,6 +831,7 @@ internal fun AppRoot(
                         onVitalClick = { nav.navigate("vital_detail/$it") },
                         onOpenLabBook = { nav.navigate(Destination.LabBook.route) },
                         onOpenFusedRecord = { nav.navigate(Destination.FusedRecord.route) },
+                        onOpenMuscles = { nav.navigate(Destination.Muscles.route) },
                         onOpenSettings = { nav.navigate(Destination.Settings.route) },
                     )
                 }
@@ -861,6 +865,7 @@ internal fun AppRoot(
                 // --- v5 pillar screens (Wave 3 wiring) ---
                 composable(Destination.InsightsHub.route) { InsightsHubScreen(viewModel) }
                 composable(Destination.LabBook.route) { LabBookScreen(viewModel) }
+                composable(Destination.Muscles.route) { MusclesScreen() }
                 composable(Destination.Rhythm.route) {
                     RhythmRoute(viewModel)
                 }

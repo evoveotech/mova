@@ -1,4 +1,5 @@
 import Foundation
+import WhoopStore
 
 // MARK: - Exercise → muscle attribution
 //
@@ -35,6 +36,31 @@ public enum MuscleGroup: String, CaseIterable, Sendable, Equatable {
     case quadriceps
     case hamstrings
     case calves
+
+    /// The fine `LiftMuscle` vocabulary this coarse attribution group paints onto a body
+    /// map. A group can spread over several muscles — "shoulders" is the whole deltoid —
+    /// and every muscle listed takes the credit, because the rule table only ever returns
+    /// primary movers.
+    ///
+    /// Pure presentation mapping, never stored. The Kotlin twin is
+    /// `MuscleGroup.liftMuscles` in `com.mova.ingest.MuscleGroups`.
+    public var liftMuscles: [LiftMuscle] {
+        switch self {
+        case .chest: return [.chest]
+        case .upperBack: return [.upperBack, .traps]
+        case .lats: return [.lats]
+        case .shoulders: return [.frontDelts, .sideDelts, .rearDelts]
+        case .biceps: return [.biceps]
+        case .triceps: return [.triceps]
+        case .forearms: return [.forearms]
+        case .abs: return [.abs]
+        case .lowerBack: return [.lowerBack]
+        case .glutes: return [.glutes]
+        case .quadriceps: return [.quads]
+        case .hamstrings: return [.hamstrings]
+        case .calves: return [.calves]
+        }
+    }
 }
 
 public enum MuscleAttribution {

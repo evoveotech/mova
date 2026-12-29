@@ -86,6 +86,7 @@ abstract class WhoopDatabase : RoomDatabase() {
     abstract fun whoopDao(): WhoopDao
     abstract fun liftWorkoutImportDao(): LiftWorkoutImportDao
     abstract fun liftPlanDao(): LiftPlanDao
+    abstract fun muscleMapDao(): MuscleMapDao
     abstract fun workoutGoalDao(): WorkoutGoalDao
     abstract fun scheduledSessionDao(): ScheduledSessionDao
     abstract fun bodyWeightDao(): BodyWeightDao
