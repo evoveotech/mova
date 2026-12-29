@@ -1327,10 +1327,6 @@
       "We're not seeing motion from your WHOOP 5.0 / MG yet. Keep MOVA connected and let strap history finish syncing; the R22 flags are not required. Account or Apple Health imports do not contain the raw strap motion this estimate needs."
     ],
     [
-      "Strand/Screens/SleepModel.swift",
-      "\\(Night.spanFmt.string(from: onsetDay)) → \\(Night.dateFmt.string(from: wakeDay))"
-    ],
-    [
       "Strand/Screens/TrendsReportView.swift",
       "A clean, shareable one-page PDF of your recovery, sleep, HRV, resting heart rate and strain over a date range. Saved on your \\(Platform.deviceNoun). Nothing leaves the device."
     ],
@@ -2844,10 +2840,6 @@
     ],
     [
       "StrandiOS/Neo/ExplorePage.swift",
-      "Food"
-    ],
-    [
-      "StrandiOS/Neo/ExplorePage.swift",
       "From \\(metric.sourceLabel)"
     ],
     [
@@ -3505,10 +3497,6 @@
     [
       "StrandiOS/Neo/IntervalPieces.swift",
       "Work \\(work)s"
-    ],
-    [
-      "StrandiOS/Neo/IntervalPieces.swift",
-      "\\(Self.clock(planned - elapsed)) remaining"
     ],
     [
       "StrandiOS/Neo/IntervalPieces.swift",

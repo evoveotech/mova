@@ -3173,4 +3173,20 @@
     <string name="food_macro_carbs">C %1$d g</string>
     <string name="food_macro_fat">F %1$d g</string>
     <string name="food_kcal_value">%1$d 千卡</string>
+    <string name="fasting_timer">断食计时器</string>
+    <string name="fasting_start">开始</string>
+    <string name="fasting_end">结束断食</string>
+    <string name="fasting_since">自 %1$s 起断食</string>
+    <string name="fasting_length">时长：%1$s</string>
+    <string name="fasting_length_none">未设时长</string>
+    <string name="fasting_hours">%1$d 小时</string>
+    <string name="fasting_left">剩余</string>
+    <string name="fasting_reached">已达成时长</string>
+    <string name="fasting_fasted">已断食 %1$s</string>
+    <string name="fasting_question">这餐是否结束了你的断食？</string>
+    <string name="fasting_keep">继续断食</string>
+    <string name="fasting_delete">删除</string>
+    <string name="fasting_delete_confirm">删除此次断食？</string>
+    <string name="fasting_span">%1$s – %2$s</string>
+    <string name="fasting_delete_action">删除断食</string>
 </resources>

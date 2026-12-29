@@ -6,10 +6,12 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
+import com.mova.analytics.FastingTimer
 import com.mova.analytics.FieldEdit
 import com.mova.analytics.FoodLog
 import java.time.Instant
 import java.time.ZoneId
+import java.util.UUID
 
 /** Room half of `foodEntry` — twin of GRDB `FoodStore.swift` (v54 / Room 47, spec 032 / F5-A).
  *
@@ -123,10 +125,44 @@ interface FoodDao {
         upsertMetricSeries(rows)
     }
 
+    // MARK: - Fasting windows (v54 table; the timer ops are spec 033 / F5-B)
+
+    /** The wearer's fast that runs now, if any: the latest one without an end.
+     *  Swift twin: `WhoopStore.runningFast`. */
+    @Query("SELECT * FROM fastingWindow WHERE deviceId = :deviceId AND endTs IS NULL " +
+           "ORDER BY startTs DESC LIMIT 1")
+    suspend fun runningFast(deviceId: String): FastingWindow?
+
+    /** The wearer's fasts that ended from [from] through [to] (unix seconds), newest first. A
+     *  running fast is not among them. Swift twin: `WhoopStore.endedFasts`. */
+    @Query("SELECT * FROM fastingWindow WHERE deviceId = :deviceId AND endTs IS NOT NULL " +
+           "AND endTs >= :from AND endTs <= :to ORDER BY endTs DESC")
+    suspend fun endedFasts(deviceId: String, from: Long, to: Long): List<FastingWindow>
+
+    /** The wearer's fast most recently started, running or ended: what the next fast offers
+     *  as its length. Swift twin: `WhoopStore.latestFast`. */
+    @Query("SELECT * FROM fastingWindow WHERE deviceId = :deviceId ORDER BY startTs DESC LIMIT 1")
+    suspend fun latestFast(deviceId: String): FastingWindow?
+
+    /** Writes [window], replacing the row with the same id.
+     *  Swift twin: `WhoopStore.saveFastingWindow`. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveFastingWindow(window: FastingWindow)
+
+    /** Removes the fast with [id]; returns the rows removed (0 or 1).
+     *  Swift twin: `WhoopStore.deleteFastingWindow`. */
+    @Query("DELETE FROM fastingWindow WHERE id = :id")
+    suspend fun deleteFastingWindow(id: String): Int
+
     companion object {
         /** The constant device-id MOVA's own food entries are written under (the `mova-weight`
          *  idiom). Swift twin: `WhoopStore.foodDeviceId`. */
         const val FOOD_DEVICE_ID = "mova-food"
+
+        /** The constant device-id MOVA's own fasting windows are written under — the wearer's
+         *  fasts are one device-independent stream, like the log itself.
+         *  Swift twin: `WhoopStore.fastingDeviceId`. */
+        const val FASTING_DEVICE_ID = "mova-fasting"
 
         /** The constant device-id the daily food totals are banked under in `metricSeries`.
          *  Swift twin: `WhoopStore.foodLogSourceId`. */
@@ -164,6 +200,20 @@ internal fun FoodLog.Entry.asFoodEntry(): FoodEntry = FoodEntry(
     id = id, deviceId = deviceId, loggedAt = loggedAt, day = day, meal = meal, name = name,
     kcal = kcal, proteinG = proteinG, carbsG = carbsG, fatG = fatG, note = note,
     origin = origin, createdAt = createdAt, updatedAt = updatedAt,
+)
+
+/** The entity row -> the pure [FastingTimer.Fast] the analytics layer reads. */
+internal fun FastingWindow.asFast(): FastingTimer.Fast = FastingTimer.Fast(
+    id = id, deviceId = deviceId, startTs = startTs, endTs = endTs,
+    targetMinutes = targetMinutes?.toLong(), mealAt = mealAt, endAsked = endAsked,
+    createdTs = createdTs,
+)
+
+/** The pure [FastingTimer.Fast] -> the entity row the DAO writes. */
+internal fun FastingTimer.Fast.asWindow(): FastingWindow = FastingWindow(
+    id = id, deviceId = deviceId, startTs = startTs, endTs = endTs,
+    targetMinutes = targetMinutes?.toInt(), mealAt = mealAt, endAsked = endAsked,
+    createdTs = createdTs,
 )
 
 /**
@@ -204,7 +254,11 @@ internal class FoodStore(
                                        carbsG = carbsG, fatG = fatG, at = at, meal = meal,
                                        note = note, deviceId = FoodDao.FOOD_DEVICE_ID,
                                        now = now())
-        return dao.saveFoodEntries(listOf(entry.asFoodEntry()))
+        return dao.saveFoodEntries(listOf(entry.asFoodEntry())).also { saved ->
+            // A meal eaten during a running fast: the next screen asks once whether it ended
+            // the fast (the fork's `FoodLog.save` hook).
+            if (saved) noteMealIfFasting(listOf(entry.loggedAt))
+        }
     }
 
     /** Apply an edit through `FoodLog.edited` and store the result — day moves re-bank both days.
@@ -221,7 +275,9 @@ internal class FoodStore(
         val next = FoodLog.edited(stored.asLogEntry(), name = name, kcal = kcal,
                                   proteinG = proteinG, carbsG = carbsG, fatG = fatG, at = at,
                                   meal = meal, note = note, now = now())
-        return dao.saveFoodEntries(listOf(next.asFoodEntry()))
+        return dao.saveFoodEntries(listOf(next.asFoodEntry())).also { saved ->
+            if (saved) noteMealIfFasting(listOf(next.loggedAt))
+        }
     }
 
     /** Delete the entry — the day's banked totals follow in the same transaction. Only a
@@ -232,4 +288,92 @@ internal class FoodStore(
         if (stored.deviceId != FoodDao.FOOD_DEVICE_ID) return false
         return dao.deleteFoodEntries(listOf(id)).isNotEmpty()
     }
+
+    // MARK: - Fasting timer (spec 033 / F5-B)
+
+    /** The fast that runs now, if any. Swift twin: `Repository.runningFast`. */
+    suspend fun runningFast(): FastingTimer.Fast? =
+        dao.runningFast(FoodDao.FASTING_DEVICE_ID)?.asFast()
+
+    /** The length the next fast offers: the one chosen for the fast before, or none.
+     *  Swift twin: `FastingTimer.lastTargetMinutes`. */
+    suspend fun lastFastTargetMinutes(): Long? =
+        dao.latestFast(FoodDao.FASTING_DEVICE_ID)?.targetMinutes?.toLong()
+
+    /** Starts a fast at [at] aiming for [targetMinutes] (null: no length). A fast that already
+     *  runs is returned as it is: there is one clock, never two.
+     *  Swift twin: `FastingTimer.start`. */
+    suspend fun startFast(targetMinutes: Long?, at: Instant = now()): FastingTimer.Fast {
+        dao.runningFast(FoodDao.FASTING_DEVICE_ID)?.let { return it.asFast() }
+        val fast = FastingTimer.newFast(id = UUID.randomUUID().toString(),
+                                        deviceId = FoodDao.FASTING_DEVICE_ID,
+                                        now = at.epochSecond, targetMinutes = targetMinutes)
+        dao.saveFastingWindow(fast.asWindow())
+        return fast
+    }
+
+    /** Changes the length of the running fast. Null when no fast runs.
+     *  Swift twin: `FastingTimer.setTarget`. */
+    suspend fun setFastTarget(minutes: Long?): FastingTimer.Fast? {
+        val running = dao.runningFast(FoodDao.FASTING_DEVICE_ID) ?: return null
+        val next = running.copy(targetMinutes = minutes?.takeIf { it > 0 }?.toInt())
+        dao.saveFastingWindow(next)
+        return next.asFast()
+    }
+
+    /** Ends the running fast at [at]. [FastingTimer.StopOutcome.Kept] saves the end;
+     *  [FastingTimer.StopOutcome.Dropped] (a stop within `MINIMUM_SECONDS` of the start)
+     *  removes the row; [FastingTimer.StopOutcome.None] means no fast ran.
+     *  Swift twin: `FastingTimer.stop`. */
+    suspend fun stopFast(at: Instant = now()): FastingTimer.StopOutcome {
+        val running = dao.runningFast(FoodDao.FASTING_DEVICE_ID)
+            ?: return FastingTimer.StopOutcome.None
+        return when (val outcome = FastingTimer.stopping(running.asFast(), at.epochSecond)) {
+            is FastingTimer.StopOutcome.Dropped -> {
+                dao.deleteFastingWindow(running.id)
+                FastingTimer.StopOutcome.Dropped
+            }
+            is FastingTimer.StopOutcome.Kept -> {
+                dao.saveFastingWindow(outcome.fast.asWindow())
+                outcome
+            }
+            is FastingTimer.StopOutcome.None -> outcome
+        }
+    }
+
+    /** Called after meals were saved: the first one eaten during a running fast whose question
+     *  was not asked yet is kept, so the next screen asks once whether it ended the fast.
+     *  Swift twin: `FastingTimer.noteMeal`. */
+    suspend fun noteMealIfFasting(loggedAt: List<Long>, at: Instant = now()) {
+        val running = dao.runningFast(FoodDao.FASTING_DEVICE_ID) ?: return
+        FastingTimer.notingMeal(running.asFast(), loggedAt, at.epochSecond)?.let {
+            dao.saveFastingWindow(it.asWindow())
+        }
+    }
+
+    /** The running fast whose meal question waits to be asked, if any.
+     *  Swift twin: `FastingTimer.pendingQuestion`. */
+    suspend fun pendingFastQuestion(): FastingTimer.Fast? =
+        dao.runningFast(FoodDao.FASTING_DEVICE_ID)?.asFast()?.takeIf { FastingTimer.asksToEnd(it) }
+
+    /** The wearer's answer: `endFast` ends the fast when the meal was eaten; either way the
+     *  fast is not asked again. Swift twin: `FastingTimer.answer`. */
+    suspend fun answerFast(endFast: Boolean, at: Instant = now()): FastingTimer.StopOutcome {
+        val running = dao.runningFast(FoodDao.FASTING_DEVICE_ID)
+            ?: return FastingTimer.StopOutcome.None
+        val answered = FastingTimer.answering(running.asFast(), endFast, at.epochSecond)
+        dao.saveFastingWindow(answered.updated.asWindow())
+        val stopAt = answered.stopAt ?: return FastingTimer.StopOutcome.Kept(answered.updated)
+        return stopFast(Instant.ofEpochSecond(stopAt))
+    }
+
+    /** Fasts that ended in the last [days] days up to [at], newest first.
+     *  Swift twin: `FastingTimer.ended`. */
+    suspend fun endedFasts(days: Int, at: Instant = now()): List<FastingTimer.Fast> {
+        val (from, to) = FastingTimer.endedRange(at.epochSecond, days)
+        return dao.endedFasts(FoodDao.FASTING_DEVICE_ID, from, to).map { it.asFast() }
+    }
+
+    /** Removes a fast. True when a row went. Swift twin: `FastingTimer.delete`. */
+    suspend fun deleteFast(id: String): Boolean = dao.deleteFastingWindow(id) > 0
 }

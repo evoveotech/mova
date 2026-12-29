@@ -2990,4 +2990,20 @@
     <string name="food_macro_carbs">C %1$d g</string>
     <string name="food_macro_fat">F %1$d g</string>
     <string name="food_kcal_value">%1$d kcal</string>
+    <string name="fasting_timer">Vastentimer</string>
+    <string name="fasting_start">Start</string>
+    <string name="fasting_end">Beëindig vasten</string>
+    <string name="fasting_since">Vasten sinds %1$s</string>
+    <string name="fasting_length">Duur: %1$s</string>
+    <string name="fasting_length_none">Geen vaste duur</string>
+    <string name="fasting_hours">%1$d h</string>
+    <string name="fasting_left">Resterend</string>
+    <string name="fasting_reached">Duur bereikt</string>
+    <string name="fasting_fasted">%1$s gevast</string>
+    <string name="fasting_question">Heeft deze maaltijd je vasten beëindigd?</string>
+    <string name="fasting_keep">Blijf vasten</string>
+    <string name="fasting_delete">Verwijderen</string>
+    <string name="fasting_delete_confirm">Dit vasten verwijderen?</string>
+    <string name="fasting_span">%1$s – %2$s</string>
+    <string name="fasting_delete_action">Vasten verwijderen</string>
 </resources>

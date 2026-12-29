@@ -1439,6 +1439,38 @@
    "platform": "swift",
    "rationale": "Private Character convenience for the day-key digit check in DayKeyNumbers.of. The Kotlin twin reads `it in '0'..'9'` inline, which the inventory does not count as a property, so there is nothing to pair; the check's output is pinned byte-identical by the daynum- oracle literals.",
    "identity_sha256": "942e2ca42c898ab0fef14e4ce076843e641293e5842f2ecff8419f7afb334fef"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/WhoopStore/Sources/WhoopStore/FastingStore.swift::decode/1#1",
+   "platform": "swift",
+   "rationale": "GRDB row-to-struct decode in the raw-Row idiom (mirrors FoodStore.decode's disposition). Room materialises @Entity rows itself, so there is no row-decoding seam on the Kotlin side to pair.",
+   "identity_sha256": "d29c301acc0aea4a30ecd94119854af8fa97458d9e52c9561add20434bbe8c0e"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/FoodStore.kt::asFast/0#1",
+   "platform": "kotlin",
+   "rationale": "Entity-to-pure-model row converter (Room row -> FastingTimer.Fast). The Swift twin is FastingStore's GRDB Row decode, a different seam shape that cannot host a Kotlin claim.",
+   "identity_sha256": "801e89a79a7d0ddae9b98ab12178aeca05cd94010c3a1b031d64e9d024649e89"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/FoodStore.kt::asWindow/0#1",
+   "platform": "kotlin",
+   "rationale": "Pure-model-to-entity converter (FastingTimer.Fast -> FastingWindow row) for start/stop/answer writes. The Swift twin assigns the mutated FastingWindow fields inline in FastingTimer's ops, so there is no named Swift function to pair.",
+   "identity_sha256": "2b5ebfc644311dfc3d3ef9d4ae45eafac385011be206b74af3cbbcf6574f5202"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-constant",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/FastingTimer.swift::targetHours",
+   "platform": "swift",
+   "rationale": "The Kotlin twin `FastingTimer.TARGET_HOURS` holds the identical [12, 14, 16, 18, 20, 24] list but is a `val` - list-typed values cannot be `const` in Kotlin, and the inventory only counts `const val`, so there is no Kotlin constant to pair. The menu options are pinned byte-identical by the FastingOracle fixture.",
+   "identity_sha256": "478c489be23e762521637230b09c802d9fc227b5539da8ff1728eb381a6a10aa"
   }
  ]
 }

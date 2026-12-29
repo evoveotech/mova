@@ -45,6 +45,10 @@ extension Repository {
                                        carbsG: carbsG, fatG: fatG, at: at, meal: meal,
                                        note: note?.isEmpty == true ? nil : note)
         guard (try? await store.saveFoodEntries([entry])) == true else { return nil }
+        // A meal eaten during a running fast: the next screen asks once whether it ended the
+        // fast (the fork's `FoodLog.save` hook). Kotlin twin: `FoodStore.logFood`'s `also`.
+        await FastingTimer.noteMeal(store: store, loggedAt: [entry.loggedAt],
+                                    now: Int(Date().timeIntervalSince1970))
         await refresh()
         return entry
     }
@@ -63,6 +67,8 @@ extension Repository {
         let next = FoodLog.edited(existing, name: name, kcal: kcal, proteinG: proteinG,
                                   carbsG: carbsG, fatG: fatG, at: at, meal: meal, note: note)
         guard (try? await store.saveFoodEntries([next])) == true else { return false }
+        await FastingTimer.noteMeal(store: store, loggedAt: [next.loggedAt],
+                                    now: Int(Date().timeIntervalSince1970))
         await refresh()
         return true
     }
@@ -78,5 +84,88 @@ extension Repository {
         else { return false }
         await refresh()
         return true
+    }
+
+    // MARK: - Fasting facade (spec 033 / F5-B)
+
+    /// The fast that runs now, if any. Kotlin twin: `FoodStore.runningFast`.
+    func runningFast() async -> FastingWindow? {
+        guard let store = await storeHandle() else { return nil }
+        return try? await store.runningFast()
+    }
+
+    /// The length the next fast offers: the one chosen for the fast before, or none.
+    /// Kotlin twin: `FoodStore.lastFastTargetMinutes`.
+    func lastFastTargetMinutes() async -> Int? {
+        guard let store = await storeHandle() else { return nil }
+        return await FastingTimer.lastTargetMinutes(store: store)
+    }
+
+    /// Starts a fast at `at` aiming for `targetMinutes` (nil: no length); a running fast is
+    /// returned as is — one clock, never two. Kotlin twin: `FoodStore.startFast`.
+    @discardableResult
+    func startFast(targetMinutes: Int?, at: Date = Date()) async -> FastingWindow? {
+        guard let store = await storeHandle() else { return nil }
+        let fast = try? await FastingTimer.start(store: store,
+                                                 now: Int(at.timeIntervalSince1970),
+                                                 targetMinutes: targetMinutes)
+        await refresh()
+        return fast
+    }
+
+    /// Changes the length of the running fast. Nil when no fast runs.
+    /// Kotlin twin: `FoodStore.setFastTarget`.
+    @discardableResult
+    func setFastTarget(minutes: Int?) async -> FastingWindow? {
+        guard let store = await storeHandle() else { return nil }
+        let fast = try? await FastingTimer.setTarget(store: store, minutes: minutes)
+        await refresh()
+        return fast
+    }
+
+    /// Ends the running fast at `at`. Kotlin twin: `FoodStore.stopFast`.
+    @discardableResult
+    func stopFast(at: Date = Date()) async -> FastingTimer.StopOutcome {
+        guard let store = await storeHandle() else { return .none }
+        let outcome = (try? await FastingTimer.stop(store: store,
+                                                  at: Int(at.timeIntervalSince1970))) ?? .none
+        await refresh()
+        return outcome
+    }
+
+    /// The running fast whose meal question waits to be asked, if any.
+    /// Kotlin twin: `FoodStore.pendingFastQuestion`.
+    func pendingFastQuestion() async -> FastingWindow? {
+        guard let store = await storeHandle() else { return nil }
+        return await FastingTimer.pendingQuestion(store: store)
+    }
+
+    /// The wearer's answer to "did this meal end your fast?".
+    /// Kotlin twin: `FoodStore.answerFast`.
+    @discardableResult
+    func answerFast(endFast: Bool, at: Date = Date()) async -> FastingTimer.StopOutcome {
+        guard let store = await storeHandle() else { return .none }
+        let outcome = (try? await FastingTimer.answer(store: store, endFast: endFast,
+                                                      now: Int(at.timeIntervalSince1970)))
+            ?? .none
+        await refresh()
+        return outcome
+    }
+
+    /// Fasts that ended in the last `days` days up to `at`, newest first.
+    /// Kotlin twin: `FoodStore.endedFasts`.
+    func endedFasts(days: Int, at: Date = Date()) async -> [FastingWindow] {
+        guard let store = await storeHandle() else { return [] }
+        return await FastingTimer.ended(store: store, now: Int(at.timeIntervalSince1970),
+                                        days: days)
+    }
+
+    /// Removes a fast. True when a row went. Kotlin twin: `FoodStore.deleteFast`.
+    @discardableResult
+    func deleteFast(id: String) async -> Bool {
+        guard let store = await storeHandle() else { return false }
+        let removed = await FastingTimer.delete(store: store, id: id)
+        if removed { await refresh() }
+        return removed
     }
 }

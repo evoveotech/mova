@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -17,6 +18,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -39,7 +43,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.HorizontalDivider
 import com.mova.R
+import com.mova.analytics.FastingTimer
 import com.mova.analytics.FoodLog
 import com.mova.analytics.LogicalDay
 import com.mova.data.FoodStore
@@ -51,6 +58,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 // MARK: - Food page (spec 032 / F5-A) — the Android twin of FoodView.swift
@@ -87,6 +95,7 @@ fun FoodScreen(viewModel: AppViewModel) {
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.screenRowSpacing)) {
+            FastingCard(store = store, reloadKey = seq, onChanged = { seq++ })
             FoodDaySwitcher(dayKey = dayKey, todayKey = todayKey,
                             onSelect = { dayKey = it })
             if (loaded) {
@@ -168,6 +177,263 @@ private fun foodDayLabel(dayKey: String, todayKey: String): String {
 /** `dayKey` moved `delta` calendar days (LocalDate steps, so DST cannot skip or repeat). */
 private fun shiftDayKey(dayKey: String, delta: Long): String? =
     runCatching { LocalDate.parse(dayKey).plusDays(delta).toString() }.getOrNull()
+
+// MARK: - Fasting card (spec 033 / F5-B)
+
+/** One clock beside the meals: idle it offers a length and Start; running it shows how long the
+ *  fast has lasted, the time left when a length was chosen, and End. The fasts that ended today
+ *  and yesterday stand under it. No streaks, no badges, no phases: it says how long, nothing
+ *  about what a fast does. Swift twin: `FoodView.fastingCard` + `FoodView.fastTargetName`.
+ *
+ *  `reloadKey` bumps whenever the page's entries reload — a meal logged while a fast runs can
+ *  raise the meal question, so the card re-reads on the same key.
+ */
+@Composable
+private fun FastingCard(store: FoodStore, reloadKey: Int, onChanged: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var running by remember { mutableStateOf<FastingTimer.Fast?>(null) }
+    var ended by remember { mutableStateOf<List<FastingTimer.Line>>(emptyList()) }
+    var lastTarget by remember { mutableStateOf<Long?>(null) }
+    var pending by remember { mutableStateOf(false) }
+    /// The length picked for the next fast; `picked` distinguishes "not picked yet" from the
+    /// wearer's explicit "No set length" (same `Int??` shape the Swift `nextTarget` carries).
+    var nextTarget by remember { mutableStateOf<Long?>(null) }
+    var nextPicked by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<FastingTimer.Line?>(null) }
+    var now by remember { mutableStateOf(Instant.now().epochSecond) }
+
+    fun reload() {
+        scope.launch {
+            running = store.runningFast()
+            ended = store.endedFasts(days = 2).mapNotNull { FastingTimer.line(it) }
+            lastTarget = store.lastFastTargetMinutes()
+            pending = store.pendingFastQuestion() != null
+        }
+    }
+
+    LaunchedEffect(reloadKey) { reload() }
+    // The elapsed figure ticks while a fast runs — the Swift side's `Text(timerInterval:)`.
+    LaunchedEffect(running != null) {
+        if (running != null) {
+            while (true) { delay(1_000); now = Instant.now().epochSecond }
+        }
+    }
+
+    MovaCard {
+        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+            val fast = running
+            if (fast != null) {
+                FastRunningRow(fast, now = now,
+                               onEnd = { scope.launch { store.stopFast(); reload(); onChanged() } },
+                               onTarget = { m ->
+                                   scope.launch { store.setFastTarget(m); reload() }
+                               })
+            } else {
+                FastIdleRow(
+                    selected = if (nextPicked) nextTarget else lastTarget,
+                    onPick = { nextTarget = it; nextPicked = true },
+                    onStart = {
+                        scope.launch {
+                            store.startFast(if (nextPicked) nextTarget else lastTarget)
+                            reload()
+                        }
+                    })
+            }
+            if (pending) {
+                FastQuestionRow(
+                    onAnswer = { endFast ->
+                        scope.launch { store.answerFast(endFast); reload(); onChanged() }
+                    })
+            }
+            ended.forEach { line ->
+                HorizontalDivider(color = Palette.hairline)
+                FastEndedRow(line, onDelete = { deleting = line })
+            }
+        }
+    }
+
+    deleting?.let { line ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(stringResource(R.string.fasting_delete_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleting = null
+                    scope.launch { store.deleteFast(line.id); reload() }
+                }) { Text(stringResource(R.string.fasting_delete_action)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleting = null }) {
+                    Text(stringResource(R.string.food_cancel))
+                }
+            },
+        )
+    }
+}
+
+/** Idle: the timer's name, the length menu (preselected to the last used length), Start.
+ *  Swift twin: `FoodView.idleFastView`. */
+@Composable
+private fun FastIdleRow(selected: Long?, onPick: (Long?) -> Unit, onStart: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+        FastIcon()
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.fasting_timer), style = MovaType.body,
+                 color = Palette.textPrimary)
+            FastLengthMenu(selected = selected, onPick = onPick)
+        }
+        FastActionButton(label = stringResource(R.string.fasting_start),
+                         icon = Icons.Filled.PlayArrow, onClick = onStart)
+    }
+}
+
+/** Running: "Fasting since HH:MM", the live elapsed figure, the length menu (it changes the
+ *  running fast's target), the time left or "Length reached", and End.
+ *  Swift twin: `FoodView.runningFastView`. */
+@Composable
+private fun FastRunningRow(fast: FastingTimer.Fast, now: Long, onEnd: () -> Unit,
+                           onTarget: (Long?) -> Unit) {
+    val status = FastingTimer.status(fast, now)
+    Column(verticalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+        Row(verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+            FastIcon()
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.fasting_since,
+                                    Instant.ofEpochSecond(fast.startTs)
+                                        .atZone(ZoneId.systemDefault()).toLocalTime()
+                                        .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))),
+                     style = MovaType.footnote, color = Palette.textSecondary)
+                Text(status.elapsedText, style = MovaType.title2, color = Palette.textPrimary)
+            }
+            FastActionButton(label = stringResource(R.string.fasting_end),
+                             icon = Icons.Filled.Stop, onClick = onEnd)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+            FastLengthMenu(selected = fast.targetMinutes, onPick = onTarget)
+            Spacer(Modifier.weight(1f))
+            if (status.targetEndTs != null) {
+                if (status.targetReached) {
+                    Text(stringResource(R.string.fasting_reached), style = MovaType.footnote,
+                         color = Palette.textSecondary)
+                } else if (status.remainingText != null) {
+                    Text(stringResource(R.string.fasting_left) + " " + status.remainingText,
+                         style = MovaType.footnote, color = Palette.textSecondary)
+                }
+            }
+        }
+    }
+}
+
+/** The one question a meal during a fast asks: "did this end your fast?" — answered once.
+ *  Swift twin: `FoodView.pendingQuestionRow`. */
+@Composable
+private fun FastQuestionRow(onAnswer: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+        Text(stringResource(R.string.fasting_question), style = MovaType.footnote,
+             color = Palette.textSecondary, modifier = Modifier.weight(1f))
+        TextButton(onClick = { onAnswer(true) }) {
+            Text(stringResource(R.string.fasting_end), style = MovaType.footnote)
+        }
+        TextButton(onClick = { onAnswer(false) }) {
+            Text(stringResource(R.string.fasting_keep), style = MovaType.footnote)
+        }
+    }
+}
+
+/** One ended fast: "Fasted 16 h 10" plus the times it spanned; delete through the dialog.
+ *  Swift twin: `FoodView.endedFastRow`. */
+@Composable
+private fun FastEndedRow(line: FastingTimer.Line, onDelete: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Metrics.space12)) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.fasting_fasted, line.durationText),
+                 style = MovaType.body, color = Palette.textPrimary)
+            val fmt = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+            val from = Instant.ofEpochSecond(line.startTs).atZone(ZoneId.systemDefault())
+                .toLocalTime().format(fmt)
+            val to = Instant.ofEpochSecond(line.endTs).atZone(ZoneId.systemDefault())
+                .toLocalTime().format(fmt)
+            Text(stringResource(R.string.fasting_span, from, to),
+                 style = MovaType.footnote, color = Palette.textSecondary)
+        }
+        IconButton(onClick = onDelete) {
+            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.fasting_delete),
+                 tint = Palette.textSecondary)
+        }
+    }
+}
+
+/** The timer icon — the same glyph circle the Swift card draws. */
+@Composable
+private fun FastIcon() {
+    Icon(Icons.Filled.Timer, contentDescription = null, tint = Palette.accent,
+         modifier = Modifier
+             .size(34.dp)
+             .clip(RoundedCornerShape(17.dp))
+             .background(Palette.accent.copy(alpha = 0.2f))
+             .padding(7.dp))
+}
+
+/** The compact accent action the card's Start/End use — the Swift `.borderedProminent` chip. */
+@Composable
+private fun FastActionButton(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
+                             onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(Metrics.cornerSm))
+            .background(Palette.accent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = Metrics.space12, vertical = Metrics.space8),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Metrics.space4),
+    ) {
+        Icon(icon, contentDescription = null, tint = Palette.surfaceBase,
+             modifier = Modifier.size(14.dp))
+        Text(label, style = MovaType.footnote, color = Palette.surfaceBase)
+    }
+}
+
+/** The length picker: no set length, or one of the timer's plain choices.
+ *  Swift twin: `FoodView.fastLengthMenu`. */
+@Composable
+private fun FastLengthMenu(selected: Long?, onPick: (Long?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(Metrics.cornerSm))
+            .clickable { open = true }
+            .padding(vertical = Metrics.space4),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(selected?.let { stringResource(R.string.fasting_length, fastTargetName(it)) }
+                 ?: fastTargetName(null),
+             style = MovaType.footnote, color = Palette.accent)
+        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Palette.accent,
+             modifier = Modifier.size(12.dp))
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(fastTargetName(null)) },
+                onClick = { onPick(null); open = false })
+            FastingTimer.TARGET_HOURS.forEach { hours ->
+                DropdownMenuItem(
+                    text = { Text(fastTargetName(hours * 60L)) },
+                    onClick = { onPick(hours * 60L); open = false })
+            }
+        }
+    }
+}
+
+/** A length as the picker names it: "16 h", or "No set length".
+ *  Swift twin: `FoodView.fastTargetName`. */
+@Composable
+private fun fastTargetName(minutes: Long?): String =
+    if (minutes != null && minutes > 0) stringResource(R.string.fasting_hours, minutes / 60)
+    else stringResource(R.string.fasting_length_none)
 
 /** The day's summed intake: kcal always, each macro only when some entry knew it. */
 @Composable
