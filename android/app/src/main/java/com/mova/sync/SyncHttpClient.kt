@@ -337,7 +337,8 @@ class SyncHttpClient(
             // 401 → single refresh, then retry once. A second 401 clears tokens.
             if (response.code == 401 && request.header("Authorization") != null) {
                 response.close()
-                val refreshed = refresh().getOrNull()
+                val refreshResult = refresh()
+                val refreshed = refreshResult.getOrNull()
                 if (refreshed != null) {
                     val retry = request.newBuilder()
                         .header("Authorization", "Bearer ${refreshed.accessToken}")
@@ -349,8 +350,16 @@ class SyncHttpClient(
                         throw IOException("Authentication failed after refresh")
                     }
                 } else {
-                    auth.clear()
-                    throw IOException("Token refresh failed")
+                    // Only a DEFINITIVE rejection clears the session: the refresh
+                    // endpoint answered 401. A transport drop, a 5xx or a 429 is
+                    // transient — clearing credentials on it signs the user out
+                    // for a server wobble (Swift twin: SyncHttpClient.execute).
+                    val failure = refreshResult.exceptionOrNull()
+                    if (failure is SyncHttpException && failure.code == 401) {
+                        auth.clear()
+                        throw IOException("Token refresh rejected")
+                    }
+                    throw failure ?: IOException("Token refresh failed")
                 }
             }
             // Rate-limited or server-erroring → wait and retry in-place.

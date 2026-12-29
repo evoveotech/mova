@@ -312,10 +312,26 @@ actor SyncHttpClient {
 
             // 401 → single refresh, then retry once. A second 401 clears tokens.
             if http.statusCode == 401, request.value(forHTTPHeaderField: "Authorization") != nil {
-                let refreshed = try? await refresh()
-                guard let refreshed = refreshed else {
-                    auth.clear()
-                    throw SyncError.authFailed
+                let refreshed: SyncAuthResponse
+                do {
+                    refreshed = try await refresh()
+                } catch let syncError as SyncError {
+                    // Only a DEFINITIVE rejection clears the session: the server
+                    // answered 401 (or a known auth failure surfaced). A transport
+                    // drop, a 5xx, or a 429 is transient — clearing credentials on
+                    // it signs the user out for a server wobble, which is how a
+                    // backgrounded TestFlight pass killed mid-rotation (or a
+                    // redeployed backend) silently logs the account out.
+                    switch syncError {
+                    case .authFailed, .noRefreshToken:
+                        auth.clear()
+                        throw SyncError.authFailed
+                    case .httpError(let status, _) where status == 401:
+                        auth.clear()
+                        throw SyncError.authFailed
+                    default:
+                        throw syncError
+                    }
                 }
                 var retry = request
                 retry.setValue("Bearer \(refreshed.accessToken)", forHTTPHeaderField: "Authorization")

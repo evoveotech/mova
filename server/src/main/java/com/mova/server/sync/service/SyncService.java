@@ -292,9 +292,22 @@ public class SyncService {
                 .collect(Collectors.joining(", "));
         updateSet += (updateSet.isEmpty() ? "" : ", ") + "server_updated_at = extract(epoch from now())::bigint";
 
+        // Echo suppression: mutable tables re-upload their full snapshot every
+        // pass, and each DO UPDATE used to stamp a fresh server_updated_at — so
+        // the very next pull returned the client's own writes, `pulled` was
+        // non-empty every pass, and the mobile dashboard rebuilt every 30 min
+        // (the cpu_resource_fatal kills of Dec 2026). `server_updated_at` must
+        // mean "changed on the server", so a no-op upsert updates nothing.
+        // IS DISTINCT FROM is NULL-safe; rows that truly changed still bump.
+        String changed = desc.columns().stream()
+                .filter(c -> !keyCols.contains(c))
+                .map(c -> desc.name() + "." + c + " IS DISTINCT FROM EXCLUDED." + c)
+                .collect(Collectors.joining(" OR "));
+        String where = changed.isEmpty() ? "" : " WHERE " + changed;
+
         return "INSERT INTO " + desc.name() + " (" +
                 String.join(", ", cols) + ") VALUES (" + placeholders + ") " +
-                "ON CONFLICT (" + String.join(", ", conflictTarget) + ") DO UPDATE SET " + updateSet;
+                "ON CONFLICT (" + String.join(", ", conflictTarget) + ") DO UPDATE SET " + updateSet + where;
     }
 
     private String buildPullSql(TableDescriptor desc) {
