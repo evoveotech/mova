@@ -58,17 +58,12 @@ public enum LiftBodyMap {
 
     /// Every region on one side, base shapes first — draw order is the list order, so a
     /// muscle shape is never covered by a structural one it sits near.
+    /// The Kotlin twin is `LiftBodyMap.regions`.
     public static func regions(on side: LiftBodySide) -> [Region] {
         switch side {
         case .front: return frontRegions
         case .back: return backRegions
         }
-    }
-
-    /// The muscles the side can light, in `LiftMuscle.ordered` order.
-    public static func muscles(on side: LiftBodySide) -> [LiftMuscle] {
-        let present = Set(regions(on: side).compactMap(\.muscle))
-        return LiftMuscle.ordered.filter(present.contains)
     }
 
     // MARK: - Front

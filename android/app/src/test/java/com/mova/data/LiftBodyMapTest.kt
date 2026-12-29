@@ -48,11 +48,14 @@ class LiftBodyMapTest {
         assertEquals(LiftMuscle.entries.toSet(), front + back)
     }
 
-    /** `muscles(side)` returns LiftMuscle declaration order — the row list the screen sorts against. */
+    /** The muscles a side can light, filtered into LiftMuscle declaration order — the row
+     *  list the screen sorts against — must stay a subsequence of declaration order. */
     @Test
     fun muscleListIsInDeclarationOrder() {
         for (side in LiftBodySide.entries) {
-            val positions = LiftBodyMap.muscles(side).map { LiftMuscle.entries.indexOf(it) }
+            val lit = LiftBodyMap.regions(side).mapNotNull { it.muscle }.toSet()
+            val positions = LiftMuscle.entries.filter { it in lit }
+                .map { LiftMuscle.entries.indexOf(it) }
             assertEquals(positions.sorted(), positions)
         }
     }

@@ -234,9 +234,9 @@ struct MusclesView: View {
         guard let store = await repo.storeHandle() else { return }
         let now = Int(Date().timeIntervalSince1970)
         month = (try? await store.liftWindowSets(
-            fromTs: now - Self.balanceWindowDays * 86_400, toTs: now)).map(MuscleWork.summarize)
+            fromTs: now - Self.balanceWindowDays * 86_400, toTs: now)).map { MuscleWork.summarize($0) }
         week = (try? await store.liftWindowSets(
-            fromTs: now - Self.fatigueWindowDays * 86_400, toTs: now)).map(MuscleWork.summarize)
+            fromTs: now - Self.fatigueWindowDays * 86_400, toTs: now)).map { MuscleWork.summarize($0) }
         loaded = true
     }
 }

@@ -756,7 +756,7 @@ extension WhoopStore {
     /// session is real training just like a logged one. Rows return in session order so
     /// the caller can still pair them if it needs to.
     ///
-    /// The Android twin is `MuscleMapDao.windowSets` — same SQL, same filters.
+    /// The Kotlin twin is `MuscleMapDao.windowSets` — same SQL, same filters.
     public nonisolated func liftWindowSets(fromTs: Int, toTs: Int) async throws -> [LiftSetRow] {
         try syncRead { db in
             try Row.fetchAll(db, sql: """

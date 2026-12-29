@@ -37,11 +37,13 @@ final class LiftBodyMapTests: XCTestCase {
                        "every muscle must be drawable on at least one side")
     }
 
-    /// `muscles(on:)` returns `LiftMuscle.ordered` order — the row list the screen sorts against.
+    /// The muscles a side can light, filtered into `LiftMuscle.ordered` order — the row
+    /// list the screen sorts against — must stay a subsequence of declaration order.
     func testMuscleListIsInDeclarationOrder() {
         for side in LiftBodySide.allCases {
-            let listed = LiftBodyMap.muscles(on: side)
-            let positions = listed.map { m in LiftMuscle.ordered.firstIndex(of: m)! }
+            let lit = Set(LiftBodyMap.regions(on: side).compactMap(\.muscle))
+            let positions = LiftMuscle.ordered.filter(lit.contains)
+                .map { m in LiftMuscle.ordered.firstIndex(of: m)! }
             XCTAssertEqual(positions, positions.sorted())
         }
     }

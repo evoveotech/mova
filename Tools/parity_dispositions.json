@@ -1471,6 +1471,30 @@
    "platform": "swift",
    "rationale": "The Kotlin twin `FastingTimer.TARGET_HOURS` holds the identical [12, 14, 16, 18, 20, 24] list but is a `val` - list-typed values cannot be `const` in Kotlin, and the inventory only counts `const val`, so there is no Kotlin constant to pair. The menu options are pinned byte-identical by the FastingOracle fixture.",
    "identity_sha256": "478c489be23e762521637230b09c802d9fc227b5539da8ff1728eb381a6a10aa"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/WhoopDatabase.kt::muscleMapDao/0#1",
+   "identity_sha256": "5c25cdd341127783bf182765e5670169bd8dc2d4de202e70e016c4b6299a31e5",
+   "platform": "kotlin",
+   "rationale": "Room DAO accessor — the Kotlin store boundary wiring. GRDB has no DAO layer (WhoopStore functions issue SQL directly), so no named Swift function exists to pair; siblings scheduledSessionDao, bodyWeightDao and foodDao are one-sided for the same reason."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-constant",
+   "identity": "swift\u0000Packages/WhoopStore/Sources/WhoopStore/LiftBodyMap.swift::frontRegions",
+   "identity_sha256": "3c721ff1ff183b929400853078634b6715866e08a491ad7056e3532e61ad307a",
+   "platform": "swift",
+   "rationale": "The Kotlin twin LiftBodyMap.FRONT holds the identical Region table but is a val — list-typed values cannot be const in Kotlin, and the inventory only counts const val, so there is no Kotlin constant to pair. The geometry is pinned byte-identical by the regions(on:) parity tests."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-constant",
+   "identity": "swift\u0000Packages/WhoopStore/Sources/WhoopStore/LiftBodyMap.swift::backRegions",
+   "identity_sha256": "06b327fcb69739a2bbf9ad7a52a71190063f59d2183aa020b4aa40bd56365810",
+   "platform": "swift",
+   "rationale": "The Kotlin twin LiftBodyMap.BACK holds the identical Region table but is a val — list-typed values cannot be const in Kotlin, and the inventory only counts const val, so there is no Kotlin constant to pair. The geometry is pinned byte-identical by the regions(on:) parity tests."
   }
  ]
 }

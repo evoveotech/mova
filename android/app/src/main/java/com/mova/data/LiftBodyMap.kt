@@ -28,16 +28,11 @@ object LiftBodyMap {
     /** A shape and what it belongs to. Null muscle = structural base (never lights). */
     data class Region(val muscle: LiftMuscle?, val shape: Shape)
 
-    /** Every region on one side, base shapes first — draw order is the list order. */
+    /** Every region on one side, base shapes first — draw order is the list order.
+     *  The Swift twin is `LiftBodyMap.regions`. */
     fun regions(side: LiftBodySide): List<Region> = when (side) {
         LiftBodySide.front -> FRONT
         LiftBodySide.back -> BACK
-    }
-
-    /** The muscles the side can light, in LiftMuscle declaration order. */
-    fun muscles(side: LiftBodySide): List<LiftMuscle> {
-        val present = regions(side).mapNotNull { it.muscle }.toSet()
-        return LiftMuscle.entries.filter { it in present }
     }
 
     private val FRONT: List<Region> = listOf(
