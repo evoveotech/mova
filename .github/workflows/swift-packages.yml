@@ -41,8 +41,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # GitHub-hosted macOS by default. Flip the repo variable CI_MAC_RUNNER to
+  # '["self-hosted","macOS"]' if the GitHub macOS fleet is degraded (same escape
+  # hatch as app-build.yml — jobs land on the maintainer's Mac runner pool).
   test:
-    runs-on: macos-15
+    runs-on: ${{ fromJSON(vars.CI_MAC_RUNNER || '["macos-15"]') }}
     strategy:
       fail-fast: false
       matrix:
@@ -79,7 +82,7 @@ jobs:
   # label-for-label. Without this job the port drifts the first time someone edits a coefficient, and the
   # tool keeps printing confident numbers about a recipe that no longer exists. The check needs no dataset.
   tools:
-    runs-on: macos-15
+    runs-on: ${{ fromJSON(vars.CI_MAC_RUNNER || '["macos-15"]') }}
     strategy:
       fail-fast: false
       matrix:
