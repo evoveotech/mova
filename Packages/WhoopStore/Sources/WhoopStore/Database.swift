@@ -1282,6 +1282,48 @@ extension WhoopStore {
                     ON bodyWeightEntry (deviceId, takenAt);
                 """)
         }
+        // v54-food-log: what the wearer ate, entry by entry — manual food logging (spec 032 / F5-A).
+        // `foodEntry` rows carry the LOGICAL day of `loggedAt` (04:00 rollover, `LogicalDay.key`),
+        // banked at write time; the day totals are re-projected into `metricSeries` under `food-log`
+        // in the same transaction, so totals and entries cannot disagree. `fastingWindow` is schema
+        // only here — the fasting timer lands in spec C. Additive only: two NEW tables, no existing
+        // row touched, old readers unaffected. Room twin: MIGRATION_46_47.
+        migrator.registerMigration("v54-food-log") { db in
+            try db.execute(sql: """
+                CREATE TABLE foodEntry (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    deviceId TEXT NOT NULL,
+                    loggedAt INTEGER NOT NULL,
+                    day TEXT NOT NULL,
+                    meal TEXT,
+                    name TEXT NOT NULL,
+                    kcal REAL NOT NULL,
+                    proteinG REAL,
+                    carbsG REAL,
+                    fatG REAL,
+                    note TEXT,
+                    origin TEXT NOT NULL,
+                    createdAt INTEGER NOT NULL,
+                    updatedAt INTEGER NOT NULL
+                );
+                CREATE UNIQUE INDEX idx_foodEntry_natural
+                    ON foodEntry (deviceId, loggedAt, name, kcal);
+                CREATE INDEX idx_foodEntry_device_day
+                    ON foodEntry (deviceId, day, loggedAt);
+                CREATE TABLE fastingWindow (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    deviceId TEXT NOT NULL,
+                    startTs INTEGER NOT NULL,
+                    endTs INTEGER,
+                    targetMinutes INTEGER,
+                    mealAt INTEGER,
+                    endAsked INTEGER NOT NULL DEFAULT 0,
+                    createdTs INTEGER NOT NULL
+                );
+                CREATE INDEX idx_fastingWindow_startTs
+                    ON fastingWindow (deviceId, startTs);
+                """)
+        }
         return migrator
     }
 }

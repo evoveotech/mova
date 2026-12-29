@@ -224,6 +224,21 @@ public class TableRegistry {
                         "source", "note", "water_mark"),
                 List.of("id"));
 
+        // Food log (iOS v54 / Android MIGRATION_46_47, spec 032) — one row per
+        // thing the wearer ate; `day` is the pre-derived logical day.
+        register("food_entry",
+                List.of("id", "device_id", "logged_at", "day", "meal", "name",
+                        "kcal", "protein_g", "carbs_g", "fat_g", "note",
+                        "origin", "created_at", "updated_at"),
+                List.of("id"));
+
+        // Fasting windows (iOS v54 / Android MIGRATION_46_47, spec 032) — schema
+        // only until the timer lands (spec C); rows are client id-keyed.
+        register("fasting_window",
+                List.of("id", "device_id", "start_ts", "end_ts",
+                        "target_minutes", "meal_at", "end_asked", "created_ts"),
+                List.of("id"));
+
         // BYTEA columns — arrive as base64 strings from JSON, must be decoded to byte[]
         blobColumns.add("raw_batch.frames_blob");
         blobColumns.add("ppg_waveform_sample.samples");

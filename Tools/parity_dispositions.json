@@ -1295,6 +1295,150 @@
    "platform": "swift",
    "rationale": "Swift computed property exposing the `bodyWeightEntry.source` token for WeightSource. The Kotlin twin carries the same token as an enum constructor property (`WeightSource(val storageToken: String)`), which the inventory does not count as a Kotlin property, so nothing pairs; the emitted values are pinned identical by the mergeEntries oracle literals.",
    "identity_sha256": "3f42c08b4fc83f7acb4e12df4dec5ad3fcb5e98c5e01942392c226127d1d9e7b"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/WhoopStore/Sources/WhoopStore/FoodStore.swift::decode/1#1",
+   "platform": "swift",
+   "rationale": "GRDB row-to-struct decode in the raw-Row idiom (mirrors LabMarkerRow.decode and BodyWeightStore's dispositions). Room materialises @Entity rows itself, so there is no row-decoding seam on the Kotlin side to pair.",
+   "identity_sha256": "b20c7fd7ecb5bb4421070affd4f8ceccd0df27b67234587d39f33eff05b7856d"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/analytics/FoodLog.kt::of/1#1",
+   "platform": "kotlin",
+   "rationale": "MealKind.of maps a stored `meal` token to a kind. The Swift twin performs the identical read via the synthesized `MealKind.init(rawValue:)` (entry.meal.flatMap(MealKind.init(rawValue:)) in FoodLog.meals), which the inventory does not count as a function, so there is no Swift function to pair.",
+   "identity_sha256": "14e4d2e127393c41a35c874b165f1792b5bb8dc0a12c7dd60b6301fc20de63aa"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/FoodStore.kt::insertFoodEntriesRaw/1#1",
+   "platform": "kotlin",
+   "rationale": "Room DAO primitive (REPLACE upsert) backing FoodDao.saveFoodEntries. The Swift twin performs the identical INSERT OR REPLACE inline inside WhoopStore.saveFoodEntries, so there is no named Swift function to pair; the transaction method above carries the pair claim.",
+   "identity_sha256": "abe8e0d7b8297ebc592f096260a739074b09e460f41bf0e9441a9f55c66ab43a"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/FoodStore.kt::foodEntriesByIds/1#1",
+   "platform": "kotlin",
+   "rationale": "Room DAO primitive reading entries by id set for update/delete ownership checks. The Swift twin performs the identical lookup inline in WhoopStore.foodEntries' filtered fetch, so there is no named Swift function to pair.",
+   "identity_sha256": "828e02a2f79580421069d88f808b311b607d7ef1abc32a4f489a8450fe601ac5"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/FoodStore.kt::daysOfFoodEntries/1#1",
+   "platform": "kotlin",
+   "rationale": "Room DAO primitive listing the logical days a batch of rows lands on, queried before the write so a day the edit moved away from still re-banks. The Swift twin derives the same set inside WhoopStore.saveFoodEntries before its insert, so there is no named Swift function to pair.",
+   "identity_sha256": "f36f7f39b6a193121e2cf5e883669dd691c5058164865d0838e944aa6c0b16bc"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/FoodStore.kt::foodEntriesForDay/1#1",
+   "platform": "kotlin",
+   "rationale": "Room DAO primitive reading one logical day's rows for the re-bank fold. The Swift twin runs the identical day-scoped select inside WhoopStore.rebankFoodDay, so there is no named Swift function to pair.",
+   "identity_sha256": "a78a78f7325f711ac5c3a3aae6debc5ccad6e8d5562f0f02e7bfa728e2109c92"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/FoodStore.kt::deleteFoodEntriesRaw/1#1",
+   "platform": "kotlin",
+   "rationale": "Room DAO primitive (DELETE by id set) backing FoodDao.deleteFoodEntries. The Swift twin performs the identical delete inline inside WhoopStore.deleteFoodEntries, which carries the pair claim.",
+   "identity_sha256": "ed0f072957ef8b294aecdac4799f691520c72037e161d99ede89ef0a22ec4092"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/FoodStore.kt::upsertMetricSeries/1#1",
+   "platform": "kotlin",
+   "rationale": "Room DAO primitive upserting the banked metricSeries day rows (same idiom as BodyWeightStore.upsertMetricSeries, dispositioned in spec 031). The Swift twin upserts inside WhoopStore.rebankFoodDay's write block, so there is no named Swift function to pair.",
+   "identity_sha256": "45145ec8360ed9340296c956fa88615522308458da19bea148fd9f088c5174db"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/FoodStore.kt::deleteMetricSeriesForKeys/3#1",
+   "platform": "kotlin",
+   "rationale": "Room DAO primitive clearing a day's food-log metricSeries keys before re-writing them (the same delete-then-insert idiom BodyWeightStore.deleteMetricSeriesPoint uses, dispositioned in spec 031). The Swift twin deletes inside WhoopStore.rebankFoodDay, so there is no named Swift function to pair.",
+   "identity_sha256": "2e1a857221f228663360609f6b67cd800fee84da4754aa6c2bfe893fd66595c4"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/FoodStore.kt::asLogEntry/0#1",
+   "platform": "kotlin",
+   "rationale": "Entity-to-pure-model row converter (Room row -> FoodLog.Entry). The Swift twin is FoodStore.decode's GRDB Row read, a different seam shape that cannot host a Kotlin claim.",
+   "identity_sha256": "ee490b0e4faf02ea90a7f79beaf183ce0e38b333623a5a7cd57098ec57068a5c"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/FoodStore.kt::asFoodEntry/0#1",
+   "platform": "kotlin",
+   "rationale": "Pure-model-to-entity converter (FoodLog.Entry -> FoodEntry row) for edit writes. The Swift twin assigns the mutated FoodEntry fields inline in FoodLog.edited and the update path, so there is no named Swift function to pair.",
+   "identity_sha256": "b37be9180a6ff7ac57134a7fcf26ce13e7d6eee7fc01c9ca550ff947998fc48d"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/DeviceRegistryDao.kt::deleteBodyWeightsFor/1#1",
+   "platform": "kotlin",
+   "rationale": "DAO delete for the ah-delete fan-out. The Swift twin enumerates table NAMES in DeviceRegistryStore.deviceScopedTables (bodyWeightEntry is an entry there), so per-table delete methods have no Swift function to pair; DeviceRegistryTest.deleteDeviceDataCallsEveryDaoDeleteMethod guards the wiring.",
+   "identity_sha256": "a1943383116171ddfbc25cf7a0f8054371e52ed3ddce457f43a0525b5c997899"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/DeviceRegistryDao.kt::deleteFoodEntriesFor/1#1",
+   "platform": "kotlin",
+   "rationale": "DAO delete for the ah-delete fan-out. The Swift twin enumerates table NAMES in DeviceRegistryStore.deviceScopedTables (foodEntry is an entry there), so per-table delete methods have no Swift function to pair; DeviceRegistryTest guards the wiring.",
+   "identity_sha256": "5551aecd27c4e5851b943cbaa06cee686d05629fb3af4e81e73f137c276de602"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/DeviceRegistryDao.kt::deleteFastingWindowsFor/1#1",
+   "platform": "kotlin",
+   "rationale": "DAO delete for the ah-delete fan-out. The Swift twin enumerates table NAMES in DeviceRegistryStore.deviceScopedTables (fastingWindow is an entry there), so per-table delete methods have no Swift function to pair; DeviceRegistryTest guards the wiring.",
+   "identity_sha256": "7d5e14af39a56391a6f0ae64453f3738212b2a476ff43d79fd16a5668394b74c"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/WhoopDatabase.kt::foodDao/0#1",
+   "platform": "kotlin",
+   "rationale": "Room database accessor (same idiom as bodyWeightDao/scheduledSessionDao, both dispositioned). GRDB stores are constructed directly rather than through a database accessor, so there is no Swift function to pair.",
+   "identity_sha256": "ce92c20d0851006560c525db71558d1a33f570e9604666a5890cf95749ce0ee9"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-constant",
+   "identity": "swift\u0000Packages/WhoopStore/Sources/WhoopStore/FoodStore.swift::foodLogDayKeys",
+   "platform": "swift",
+   "rationale": "The Kotlin twin `FoodDao.FOOD_LOG_DAY_KEYS` holds the identical column-to-metricSeries-key mapping but is a `val` - list-typed values cannot be `const` in Kotlin, and the inventory only counts `const val`, so there is no Kotlin constant to pair. The banked keys are pinned byte-identical by the FoodStoreTest re-bank assertions against MetricCatalog.",
+   "identity_sha256": "b6987051a4b0d9dc926c25529565b8d5ae99ea2c61cb5c9e6fe2e0abce300eda"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/WhoopDatabase.kt::migrate/1#45",
+   "platform": "kotlin",
+   "rationale": "Room Migration.migrate override of MIGRATION_46_47, the foodEntry/fastingWindow tables (spec 032). GRDB registers the twin as a closure (`v54-food-log`), so there is no Swift function to pair with; the two are paired by the migration identifiers pinned in schema_oracle.json and by the resulting table shape both suites compare against that oracle.",
+   "identity_sha256": "adc57e96eeb18a807d1df0eef3e3d43195682d3a904d399d5192785b30f023a1"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-property",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/LogicalDay.swift::isASCIIDigit@property#1",
+   "platform": "swift",
+   "rationale": "Private Character convenience for the day-key digit check in DayKeyNumbers.of. The Kotlin twin reads `it in '0'..'9'` inline, which the inventory does not count as a property, so there is nothing to pair; the check's output is pinned byte-identical by the daynum- oracle literals.",
+   "identity_sha256": "942e2ca42c898ab0fef14e4ce076843e641293e5842f2ecff8419f7afb334fef"
   }
  ]
 }

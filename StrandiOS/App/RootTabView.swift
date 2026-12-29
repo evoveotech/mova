@@ -524,6 +524,8 @@ struct RootTabView: View {
                     MoreRow("Goals", "target", .goals)
                     MoreRow("Lift Log", "dumbbell.fill", .liftLog)
                     MoreRow("Health", "heart.text.square.fill", .health)
+                    // What the wearer ate, logical day by logical day (spec 032 / F5-A).
+                    MoreRow("Food", "fork.knife", .food)
                     // Calories eaten vs burned per day, and the weight change that implies.
                     MoreRow("Energy", "plusminus.circle.fill", .energy)
                     MoreRow("Lab Book", "books.vertical.fill", .labBook)
@@ -656,7 +658,7 @@ private struct WhoopCommunityView: View {
 /// registration in `moreTab`.
 enum MoreDestination: Hashable {
     case insightsHub, intelligence, coach, insights, explore, compare, trends, sleep
-    case live, workouts, goals, liftLog, health, energy, labBook, stress, breathe, intervals, rhythm
+    case live, workouts, goals, liftLog, health, food, energy, labBook, stress, breathe, intervals, rhythm
     case fusedRecord, appleHealth, miBand, dataSources, backupSync, shortcutsExport
     case alarms, automations, siriShortcuts, powerSaving, settings
 
@@ -675,6 +677,7 @@ enum MoreDestination: Hashable {
         case .goals:           GoalsView()
         case .liftLog:         LiftLogView()
         case .health:          HealthView()
+        case .food:            FoodView()
         case .energy:          EnergyView()
         case .labBook:         LabBookView()
         case .stress:          StressView()

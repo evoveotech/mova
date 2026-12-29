@@ -108,6 +108,88 @@ final class BackupSyncRoundTripTests: XCTestCase {
         XCTAssertEqual(String(cString: sqlite3_column_text(stmt, 4)), "creatine_started")
     }
 
+    /// Spec 032 FR-08: `food_entry` + `fasting_window` cross the `.movabak` boundary verbatim —
+    /// same whole-store copy as every table; there is no per-table whitelist to join.
+    func testFoodTablesSurviveTheBackupRoundTrip() throws {
+        let sourceDB = tmp.appendingPathComponent("source.sqlite")
+        try makeMovaDatabase(at: sourceDB, deviceRows: ["my-whoop"])
+        var db: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(sourceDB.path, &db), SQLITE_OK)
+        defer { sqlite3_close(db) }
+        try exec(db, """
+            CREATE TABLE foodEntry (
+                id TEXT NOT NULL PRIMARY KEY,
+                deviceId TEXT NOT NULL,
+                loggedAt INTEGER NOT NULL,
+                day TEXT NOT NULL,
+                meal TEXT,
+                name TEXT NOT NULL,
+                kcal REAL NOT NULL,
+                proteinG REAL,
+                carbsG REAL,
+                fatG REAL,
+                note TEXT,
+                origin TEXT NOT NULL,
+                createdAt INTEGER NOT NULL,
+                updatedAt INTEGER NOT NULL)
+            """)
+        try exec(db, """
+            CREATE TABLE fastingWindow (
+                id TEXT NOT NULL PRIMARY KEY,
+                deviceId TEXT NOT NULL,
+                startTs INTEGER NOT NULL,
+                endTs INTEGER,
+                targetMinutes INTEGER,
+                mealAt INTEGER,
+                endAsked INTEGER NOT NULL DEFAULT 0,
+                createdTs INTEGER NOT NULL)
+            """)
+        try exec(db, """
+            INSERT INTO foodEntry
+                (id, deviceId, loggedAt, day, meal, name, kcal, proteinG, carbsG, fatG,
+                 note, origin, createdAt, updatedAt)
+            VALUES ('f-1', 'mova-food', 1782000000, '2026-06-20', 'lunch', 'canteen bowl',
+                    640, 32, 70, 22, 'with team', 'quick', 1782000000, 1782000000)
+            """)
+        try exec(db, """
+            INSERT INTO fastingWindow
+                (id, deviceId, startTs, endTs, targetMinutes, mealAt, endAsked, createdTs)
+            VALUES ('w-1', 'mova-food', 1781900000, NULL, 960, NULL, 0, 1781900000)
+            """)
+
+        let backup = tmp.appendingPathComponent(BackupSync.snapshotName(1_782_000_000_000))
+        try DataBackup.writeBackupForTesting(databaseAt: sourceDB, to: backup)
+
+        let liveDB = tmp.appendingPathComponent("live.sqlite")
+        guard case .imported = DataBackup.restore(from: backup, toDatabaseAt: liveDB.path) else {
+            return XCTFail("Restore should succeed")
+        }
+
+        var live: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(liveDB.path, &live), SQLITE_OK)
+        defer { sqlite3_close(live) }
+        var stmt: OpaquePointer?
+        XCTAssertEqual(sqlite3_prepare_v2(live,
+            "SELECT id, day, name, kcal, proteinG, origin FROM foodEntry", -1, &stmt, nil),
+            SQLITE_OK)
+        XCTAssertEqual(sqlite3_step(stmt), SQLITE_ROW, "foodEntry row should survive")
+        XCTAssertEqual(String(cString: sqlite3_column_text(stmt, 0)), "f-1")
+        XCTAssertEqual(String(cString: sqlite3_column_text(stmt, 1)), "2026-06-20")
+        XCTAssertEqual(String(cString: sqlite3_column_text(stmt, 2)), "canteen bowl")
+        XCTAssertEqual(sqlite3_column_double(stmt, 3), 640, accuracy: 1e-9)
+        XCTAssertEqual(sqlite3_column_double(stmt, 4), 32, accuracy: 1e-9)
+        XCTAssertEqual(String(cString: sqlite3_column_text(stmt, 5)), "quick")
+        sqlite3_finalize(stmt)
+
+        XCTAssertEqual(sqlite3_prepare_v2(live,
+            "SELECT id, targetMinutes, endAsked FROM fastingWindow", -1, &stmt, nil),
+            SQLITE_OK)
+        XCTAssertEqual(sqlite3_step(stmt), SQLITE_ROW, "fastingWindow row should survive")
+        XCTAssertEqual(String(cString: sqlite3_column_text(stmt, 0)), "w-1")
+        XCTAssertEqual(sqlite3_column_int(stmt, 1), 960)
+        XCTAssertEqual(sqlite3_column_int(stmt, 2), 0)
+    }
+
     // MARK: - Settings round trip (#1000: restore brings back weight/height/settings)
 
     func testBackupWithSettingsRestoresSettingsAfterDbSwap() throws {

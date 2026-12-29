@@ -59,6 +59,7 @@ import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.automirrored.filled.Rule
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.BatteryStd
@@ -179,6 +180,7 @@ internal enum class Destination(
     // Group: Health
     HealthHome("health_home", R.string.nav_health, Icons.Filled.MonitorHeart),
     Health("health", R.string.nav_health, Icons.Filled.MonitorHeart),
+    Food("food", R.string.nav_food, Icons.Filled.Restaurant),
     Hydration("hydration", R.string.nav_hydration, Icons.Filled.WaterDrop),
     Energy("energy", R.string.nav_energy, Icons.Filled.LocalFireDepartment),
     VitalSigns("vital_signs", R.string.nav_vital_signs, Icons.Filled.HealthAndSafety),
@@ -251,7 +253,7 @@ internal val drawerGroups: List<DrawerGroup> = listOf(
         Destination.Insights, Destination.Explore, Destination.Compare,
     ), defaultExpanded = true),
     DrawerGroup("Body", R.string.more_group_body, listOf(
-        Destination.Live, Destination.Workouts, Destination.Goals, Destination.Health, Destination.Energy, Destination.VitalSigns,
+        Destination.Live, Destination.Workouts, Destination.Goals, Destination.Health, Destination.Food, Destination.Energy, Destination.VitalSigns,
         Destination.LabBook, Destination.Stress, Destination.Breathe, Destination.Intervals,
         Destination.Rhythm,
     ), defaultExpanded = true),
@@ -830,6 +832,7 @@ internal fun AppRoot(
                     }
                 }
                 composable(Destination.Energy.route) { EnergyScreen(viewModel) }
+                composable(Destination.Food.route) { FoodScreen(viewModel) }
                 composable(Destination.VitalSigns.route) {
                     VitalSignsScreen(
                         vm = viewModel,

@@ -124,6 +124,11 @@ interface DeviceRegistryDao {
     @Query("DELETE FROM liftProgramItem WHERE deviceId = :deviceId") suspend fun deleteLiftProgramItemsFor(deviceId: String)
     @Query("DELETE FROM liftSession WHERE deviceId = :deviceId") suspend fun deleteLiftSessionsFor(deviceId: String)
     @Query("DELETE FROM liftSet WHERE deviceId = :deviceId") suspend fun deleteLiftSetsFor(deviceId: String)
+    // v53-body-weight / v54-food-log: wearer-entered weigh-ins, food entries and fasting windows are
+    // deviceId-keyed, so forgetting a device must clear the rows it owns — same delete-means-gone rule.
+    @Query("DELETE FROM bodyWeightEntry WHERE deviceId = :deviceId") suspend fun deleteBodyWeightsFor(deviceId: String)
+    @Query("DELETE FROM foodEntry WHERE deviceId = :deviceId") suspend fun deleteFoodEntriesFor(deviceId: String)
+    @Query("DELETE FROM fastingWindow WHERE deviceId = :deviceId") suspend fun deleteFastingWindowsFor(deviceId: String)
 
     /**
      * Delete individual sets by id, as editing a finished session does when a set is removed. The
