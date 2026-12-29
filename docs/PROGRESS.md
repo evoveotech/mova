@@ -31,6 +31,19 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
 
 ## Log
 
+- 2026-12-29 — Five-tab Forge bottom bar (`a62c15599c` on `epic/forge-port`):
+  both shells now carry the upstream Forge tab set — Today · Training ·
+  Sleep · Health · More — for all users (not gated behind the Neo/design
+  toggles). iOS `RootTabView` rebuilt (Community folded into the More list;
+  reselect-pop, per-tag `tabPaths`/`scrollTop`, day-swipe carve-out on
+  Today, and iOS 26 auto-hide all preserved); Android `primaryTabs` +
+  NavHost gain the same five with `More` as a real route. Per-tab accent
+  tint (blue/orange/indigo/green/neutral) mirrors `ForgeColor.tabTint`.
+  Verified: `xcodebuild` MOVAiOS, `testFullDebugUnitTest` (rewritten
+  `BottomBarTabsTest`), `Tools/check.sh`, i18n baseline refreshed —
+  and a `--demo-seed` screenshot on the iPhone 17 sim (iOS 26.5) showing
+  the selected-today pill + tint. Android visuals unexercised (no adb
+  device attached).
 - 2026-12-29 — Device walkthrough (iPhone 17 sim, iOS 26.5, Neo shell) of specs
   027–033; per-spec results recorded in the table above. Two gaps found and
   fixed: the Food tile was missing from Neo `MorePage` (Food unreachable on the
