@@ -1153,6 +1153,30 @@ object MovaPrefs {
         of(context).edit().putBoolean(KEY_TODAY_RING_GAUGES, enabled).apply()
     }
 
+    /** Living score rings: the breathing, glowing Charge/Effort/Rest rings everywhere a score ring
+     *  shows. Default ON — mirrors `LivingRingsPrefs.enabledKey` on iOS; off draws the still gauges
+     *  (this pref's winner, GlowRing or vessel). */
+    const val KEY_LIVING_RINGS = "mova.livingRings"
+
+    fun livingRings(context: Context): Boolean =
+        of(context).getBoolean(KEY_LIVING_RINGS, true)
+
+    fun setLivingRings(context: Context, enabled: Boolean) {
+        of(context).edit().putBoolean(KEY_LIVING_RINGS, enabled).apply()
+    }
+
+    /** Subordinate motion-effect switch, only reachable while [KEY_LIVING_RINGS] is on. The rings
+     *  still breathe on their own with it off; it only stops reading the motion sensors. Mirrors
+     *  `OrganicScoreMotionPrefs.reactsToMovementKey` on iOS. */
+    const val KEY_LIVING_RINGS_MOTION = "mova.livingRingsReactToMovement"
+
+    fun livingRingsMotion(context: Context): Boolean =
+        of(context).getBoolean(KEY_LIVING_RINGS_MOTION, true)
+
+    fun setLivingRingsMotion(context: Context, enabled: Boolean) {
+        of(context).edit().putBoolean(KEY_LIVING_RINGS_MOTION, enabled).apply()
+    }
+
     /**
      * When the live /models catalogue was last pulled for a provider, epoch millis, keyed per
      * provider so switching does not hide a stale list behind another provider's refresh.

@@ -2705,6 +2705,10 @@
     <string name="l10n_live_screen_reconnect_drops_the_current_link_if_afc27801">重新连接会断开当前连接（如果有）并再次连接戒指。要配对或切换手环，请打开「设备」。</string>
     <string name="l10n_settings_screen_ring_gauges_on_today_7a532de2">今天页面的环形仪表</string>
     <string name="l10n_settings_screen_off_returns_the_liquid_vessels_6bb9236e">关闭后恢复为液态仪表。</string>
+    <string name="l10n_settings_screen_living_score_rings_5679df43">灵动得分圆环</string>
+    <string name="l10n_settings_screen_draws_the_charge_effort_and_rest_e3371728">将能量、消耗和休息的得分圆环绘制为轻柔呼吸、发光的圆环。关闭后恢复为静态圆环。</string>
+    <string name="l10n_settings_screen_react_to_device_movement_f2685dd6">响应设备移动</string>
+    <string name="l10n_settings_screen_lets_the_living_rings_lean_and_5a5c47d3">倾斜手机时，灵动圆环会随之倾斜并闪烁。关闭后圆环仍会自行呼吸；只是不再读取运动传感器。</string>
     <string name="l10n_sleep_screen_low_confidence_99d4ceae">置信度低</string>
     <string name="l10n_sleep_screen_this_night_scored_high_efficiency_but_a11d90eb">这一晚睡眠效率很高，但深睡和快速眼动睡眠极少。这更可能是睡眠阶段判定的误差，而非真正的恢复不足。总计数值保持不变，请谨慎解读各阶段占比。</string>
     <string name="l10n_health_screen_over_reports_r_r_so_no_9d050d53">R-R 间期计数偏多，因此不显示数值</string>

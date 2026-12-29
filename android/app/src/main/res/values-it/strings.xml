@@ -2700,6 +2700,10 @@
     <string name="l10n_live_screen_reconnect_drops_the_current_link_if_afc27801">Riconnetti interrompe il collegamento attuale, se presente, e si ricollega all\'anello. Per abbinare o cambiare fascia, apri Dispositivi.</string>
     <string name="l10n_settings_screen_ring_gauges_on_today_7a532de2">Indicatori ad anello in Oggi</string>
     <string name="l10n_settings_screen_off_returns_the_liquid_vessels_6bb9236e">Disattivato ripristina i contenitori liquidi.</string>
+    <string name="l10n_settings_screen_living_score_rings_5679df43">Anelli del punteggio vivi</string>
+    <string name="l10n_settings_screen_draws_the_charge_effort_and_rest_e3371728">Disegna gli anelli del punteggio di Carica, Sforzo e Riposo come anelli che respirano dolcemente e brillano. Disattivato ripristina gli anelli statici.</string>
+    <string name="l10n_settings_screen_react_to_device_movement_f2685dd6">Reagire al movimento del dispositivo</string>
+    <string name="l10n_settings_screen_lets_the_living_rings_lean_and_5a5c47d3">Permette agli anelli vivi di inclinarsi e scintillare mentre muovi il telefono. Gli anelli continuano a respirare da soli anche se disattivato; smette solo di leggere il sensore di movimento.</string>
     <string name="l10n_sleep_screen_low_confidence_99d4ceae">Bassa affidabilità</string>
     <string name="l10n_sleep_screen_this_night_scored_high_efficiency_but_a11d90eb">Questa notte ha ottenuto un\'alta efficienza ma pochissimo sonno profondo o REM, più probabilmente un errore di stima delle fasi che una reale carenza di recupero. I totali sono mantenuti così come sono; leggi la suddivisione con cautela.</string>
     <string name="l10n_health_screen_over_reports_r_r_so_no_9d050d53">Conta troppi intervalli R-R, quindi nessun valore</string>

@@ -2732,6 +2732,10 @@
     <string name="l10n_live_screen_reconnect_drops_the_current_link_if_afc27801">«Переподключить» разрывает текущее соединение, если оно есть, и снова подключается к кольцу. Чтобы выполнить сопряжение или сменить браслет, откройте раздел «Устройства».</string>
     <string name="l10n_settings_screen_ring_gauges_on_today_7a532de2">Кольцевые шкалы в «Сегодня»</string>
     <string name="l10n_settings_screen_off_returns_the_liquid_vessels_6bb9236e">Выключено возвращает жидкие шкалы.</string>
+    <string name="l10n_settings_screen_living_score_rings_5679df43">Живые кольца показателей</string>
+    <string name="l10n_settings_screen_draws_the_charge_effort_and_rest_e3371728">Рисует кольца показателей Заряда, Усилия и Отдыха как мягко дышащие, светящиеся кольца. Выключено возвращает неподвижные кольца.</string>
+    <string name="l10n_settings_screen_react_to_device_movement_f2685dd6">Реагировать на движение устройства</string>
+    <string name="l10n_settings_screen_lets_the_living_rings_lean_and_5a5c47d3">Позволяет живым кольцам наклоняться и мерцать при наклоне телефона. Кольца продолжают дышать сами по себе и при выключенной опции; она лишь прекращает чтение датчика движения.</string>
     <string name="l10n_sleep_screen_low_confidence_99d4ceae">Низкая достоверность</string>
     <string name="l10n_sleep_screen_this_night_scored_high_efficiency_but_a11d90eb">Этой ночью эффективность высокая, но глубокого сна и REM очень мало. Скорее всего, это ошибка определения фаз, а не реальная нехватка восстановительного сна. Итоги сохранены, читайте распределение с осторожностью.</string>
     <string name="l10n_health_screen_over_reports_r_r_so_no_9d050d53">Завышает число интервалов R-R, поэтому значение не показано</string>

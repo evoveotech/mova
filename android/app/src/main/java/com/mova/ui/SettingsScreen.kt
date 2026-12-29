@@ -986,6 +986,14 @@ fun SettingsScreen(
     // Ring vs vessel gauges on Today (#2311 follow-up), default ON (rings). Unlike quietMotion directly
     // above, this one is NOT live: Today reads it on entry, like the other Today-screen display toggles.
     var todayRingGauges by remember { mutableStateOf(MovaPrefs.todayRingGauges(context)) }
+    // Living score rings (`mova.livingRings` — twin of iOS `LivingRingsPrefs.enabledKey`): the breathing,
+    // glowing Charge/Effort/Rest rings everywhere a score ring shows. On by default; off keeps the still
+    // gauges (the ring/vessel pref above decides which). Like the other display toggles, score surfaces
+    // read it on entry.
+    var livingRings by remember { mutableStateOf(MovaPrefs.livingRings(context)) }
+    // Subordinate motion-effect switch (`mova.livingRingsReactToMovement` — twin of iOS
+    // `OrganicScoreMotionPrefs.reactsToMovementKey`): only reachable while the living rings are on.
+    var livingRingsMotion by remember { mutableStateOf(MovaPrefs.livingRingsMotion(context)) }
     // Today-header weather + place (`mova.todayHeaderWeather` — twin of iOS
     // `HeaderWeather.enabledKey`). On by default; the only Today surface that touches the
     // network, so it still asks for location and can be switched off here. Read once on entry.
@@ -2033,19 +2041,32 @@ fun SettingsScreen(
                 },
             )
 
-            // Which gauge Today draws (#2311 follow-up). Sits with the display toggles rather than in an
-            // section: neither option is a prototype, one replaced the other. Like the
-            // day-cycle background below, the pref is read when Today is entered.
+            // Living score rings (twin of the iOS Settings toggle): the breathing, glowing score rings
+            // everywhere a score ring shows. Off keeps whichever still gauge the pref above picks.
             SettingsRowDivider()
             SettingsToggleRow(
-                title = uiString(R.string.l10n_settings_screen_ring_gauges_on_today_7a532de2),
-                detail = uiString(R.string.l10n_settings_screen_off_returns_the_liquid_vessels_6bb9236e),
-                checked = todayRingGauges,
+                title = uiString(R.string.l10n_settings_screen_living_score_rings_5679df43),
+                detail = uiString(R.string.l10n_settings_screen_draws_the_charge_effort_and_rest_e3371728),
+                checked = livingRings,
                 onCheckedChange = {
-                    todayRingGauges = it
-                    MovaPrefs.setTodayRingGauges(context, it)
+                    livingRings = it
+                    MovaPrefs.setLivingRings(context, it)
                 },
             )
+            if (livingRings) {
+                // Subordinate motion-effect switch: the rings still breathe with it off — it only stops
+                // reading the motion sensor (iOS `OrganicScoreMotionPrefs.reactsToMovementKey`).
+                SettingsRowDivider()
+                SettingsToggleRow(
+                    title = uiString(R.string.l10n_settings_screen_react_to_device_movement_f2685dd6),
+                    detail = uiString(R.string.l10n_settings_screen_lets_the_living_rings_lean_and_5a5c47d3),
+                    checked = livingRingsMotion,
+                    onCheckedChange = {
+                        livingRingsMotion = it
+                        OrganicMotion.setReactsToMovement(context, it)
+                    },
+                )
+            }
 
             // Opt-in Today weather + place (twin of iOS `HeaderWeather.enabledKey`): the header's
             // date line rotates with "icon · temp · city" for a few seconds each. The only row in

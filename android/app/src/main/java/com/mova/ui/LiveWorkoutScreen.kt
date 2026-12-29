@@ -353,12 +353,25 @@ private fun EffortGauge(liveStrain: Double, effortScale: EffortScale) {
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Overline("Effort building", color = Palette.effortColor)
+        val livingCtx = LocalContext.current
+        if (remember { MovaPrefs.livingRings(livingCtx) }) {
+            // The living effort band on the user's scale (iOS `ScoreRing`).
+            LivingScoreRing(
+                score = value,
+                tint = Palette.effortColor,
+                diameter = Metrics.todayGaugeDiameter + Metrics.space24,
+                metric = OrganicMetric.Effort,
+                scaleMaximum = outOf,
+                format = { v -> if (effortScale == EffortScale.WHOOP) String.format(java.util.Locale.US, "%.1f", v) else v.toInt().toString() },
+            )
+        } else {
         GlowRing(
             fraction = (value / outOf).toFloat(), value = value, color = Palette.effortColor,
             diameter = Metrics.todayGaugeDiameter + Metrics.space24, lineWidth = Metrics.space6,
             format = { v -> if (effortScale == EffortScale.WHOOP) String.format(java.util.Locale.US, "%.1f", v) else v.toInt().toString() },
             subtleHalo = true,
         )
+        }
         Text(
             uiString(R.string.l10n_live_workout_screen_of_c5e92da0, outOf.toInt()),
             style = MovaType.captionNumber, color = Palette.textSecondary,

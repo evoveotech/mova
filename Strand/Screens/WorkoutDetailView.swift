@@ -804,9 +804,22 @@ struct WorkoutDetailView: View {
             MovaCard(tint: StrandPalette.effortColor) {
                 HStack(alignment: .center, spacing: 18) {
                     ZStack {
-                        // Static (posed) vessel — a compact liquid gauge inside a card, so it costs a single
-                        // cached frame rather than a live canvas (same call as Trends' pip vessels).
-                        LiquidVessel(value: fraction, tint: StrandPalette.effortColor, animated: false)
+                        OrganicScoreHeroClock(dataReady: true) { frame in
+                            ScoreRing(
+                                model: OrganicScoreVisualModel.resolve(metric: .effort, value: displayValue, scaleMaximum: scaleMax),
+                                tint: StrandPalette.effortColor,
+                                score: displayValue,
+                                decimals: 1,
+                                frame: frame,
+                                diameter: 88,
+                                memoKey: "workout-effort",
+                                hidesNumber: true
+                            ) {
+                                // Static (posed) vessel — a compact liquid gauge inside a card, so it costs
+                                // a single cached frame rather than a live canvas.
+                                LiquidVessel(value: fraction, tint: StrandPalette.effortColor, animated: false)
+                            }
+                        }
                             .frame(width: 88, height: 88)
                         VStack(spacing: 0) {
                             // The session's Effort contribution ticks up to its value — the MOVA signature.

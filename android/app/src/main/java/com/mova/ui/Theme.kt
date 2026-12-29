@@ -73,9 +73,14 @@ object Palette {
     // the flip-able text* tokens now (readable on either fill).
     val heroFill get() = active.heroFill
     val heroBorder get() = active.heroBorder
-    // Light-on-dark text for a GENUINELY-always-dark surface (twin of StrandPalette.onDarkSecondary). The
-    // theme-aware hero no longer uses this; kept for any always-dark chrome.
+    // Light-on-dark text for a GENUINELY-always-dark surface (twins of StrandPalette.onDarkPrimary /
+    // .onDarkSecondary). The theme-aware hero no longer uses these; kept for always-dark chrome.
+    val onDarkPrimary = Color(0xFFF4F6F8)
     val onDarkSecondary = Color(0xFFC8CFD8)
+
+    // The quiet neutral a living score ring falls back to while its value is missing: a legible contour
+    // that implies no score band. Twin of StrandPalette.organicMissing.
+    val organicMissing get() = if (isLight) Color(0xFFAAB2C0) else Color(0xFF8A94A4)
 
     // Glow.
     val glowAmbient get() = active.glowAmbient

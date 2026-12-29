@@ -2634,6 +2634,10 @@
     <string name="l10n_live_screen_reconnect_drops_the_current_link_if_afc27801">การเชื่อมต่อใหม่ จะปล่อยเส้นเชื่อมต่อปัจจุบัน และเชื่อมต่อกับแหวนอีกครั้ง เพื่อจับคู่หรือเปลี่ยนสาย, เปิด Devices</string>
     <string name="l10n_settings_screen_ring_gauges_on_today_7a532de2">เครื่องวัดแหวนในวันนี้</string>
     <string name="l10n_settings_screen_off_returns_the_liquid_vessels_6bb9236e">เปิดคืนกระจกเหลว</string>
+    <string name="l10n_settings_screen_living_score_rings_5679df43">วงแหวนคะแนนที่มีชีวิต</string>
+    <string name="l10n_settings_screen_draws_the_charge_effort_and_rest_e3371728">วาดวงแหวนคะแนนชาร์จ การออกแรง และการพักผ่อน เป็นวงแหวนที่หายใจและเรืองแสงอย่างนุ่มนวล ปิดคืนวงแหวนนิ่ง</string>
+    <string name="l10n_settings_screen_react_to_device_movement_f2685dd6">ตอบสนองต่อการเคลื่อนไหวของอุปกรณ์</string>
+    <string name="l10n_settings_screen_lets_the_living_rings_lean_and_5a5c47d3">ทำให้วงแหวนที่มีชีวิตเอียงและระยิบเมื่อคุณเอียงโทรศัพท์ วงแหวนยังคงหายใจด้วยตัวเองแม้ปิดตัวเลือกนี้ เพียงแค่หยุดอ่านเซ็นเซอร์ตรวจจับการเคลื่อนไหว</string>
     <string name="l10n_sleep_screen_low_confidence_99d4ceae">ความมั่นใจต่ำ</string>
     <string name="l10n_sleep_screen_this_night_scored_high_efficiency_but_a11d90eb">คืนนี้มีประสิทธิภาพสูง แต่มีความลึกมากน้อยหรือ REM, อาจจะพลาดการประเมินระยะเวลามากกว่าความขาดทุนในการฟื้นฟูจริง</string>
     <string name="l10n_health_screen_over_reports_r_r_so_no_9d050d53">รายงาน R-R มากเกินไป ดังนั้นไม่แสดงค่า</string>

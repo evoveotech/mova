@@ -1330,9 +1330,21 @@ struct MetricDetailView: View {
                     if let fraction, let v = value {
                         VStack(spacing: 10) {
                             ZStack {
-                                // The big hero vessel stays live (animated) — the one sloshing gauge on the
+                                // The big hero ring stays live (animated) — the one moving gauge on the
                                 // screen, exactly like the hero gauges on Today.
-                                LiquidVessel(value: heroAnimatedFraction, tint: domain.bright, animated: true)
+                                OrganicScoreHeroClock(dataReady: true) { frame in
+                                    ScoreRing(
+                                        model: OrganicScoreVisualModel.resolve(metric: .charge, value: fraction, scaleMaximum: 1),
+                                        tint: domain.bright,
+                                        score: v,
+                                        frame: frame,
+                                        diameter: 188,
+                                        memoKey: "explorer-\(metric.key)",
+                                        hidesNumber: true
+                                    ) {
+                                        LiquidVessel(value: heroAnimatedFraction, tint: domain.bright, animated: true)
+                                    }
+                                }
                                     .frame(width: 188, height: 188)
                                     .accessibilityHidden(true)
                                 VStack(spacing: 2) {
