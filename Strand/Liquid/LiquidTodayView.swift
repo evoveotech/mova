@@ -442,12 +442,17 @@ struct LiquidTodayView: View {
                         case .hero:
                             heroCard
                             if chargeLegacyRRGap { ChargeLegacyRRGapNote() }
+                            // Kotlin `guidanceAndActions` — after the nav anchor
+                            // (recovery vitals, else hero), today-only.
+                            if !sectionOrder.contains(.recoveryVitals) { guidanceSection }
                         case .liveSession: if liveSessionsEnabled { liveSessionStartRow }
                         case .synthesis: synthesisSection
                         case .keyMetrics: keyMetricsSection
                         case .workouts: lastWorkoutsSection
                         case .heartRate: heartRateSection
-                        case .recoveryVitals: recoveryVitalsSection
+                        case .recoveryVitals:
+                            recoveryVitalsSection
+                            guidanceSection
                         case .yourCards: yourCardsSection
                         case .menstrualCycle:
                             if selectedDayOffset == 0 { MenstrualCycleHomeCard() }
@@ -498,12 +503,17 @@ struct LiquidTodayView: View {
                         case .hero:
                             heroCard
                             if chargeLegacyRRGap { ChargeLegacyRRGapNote() }
+                            // Kotlin `guidanceAndActions` — after the nav anchor
+                            // (recovery vitals, else hero), today-only.
+                            if !sectionOrder.contains(.recoveryVitals) { guidanceSection }
                         case .liveSession: if liveSessionsEnabled { liveSessionStartRow }
                         case .synthesis: synthesisSection
                         case .keyMetrics: keyMetricsSection
                         case .workouts: lastWorkoutsSection
                         case .heartRate: heartRateSection
-                        case .recoveryVitals: recoveryVitalsSection
+                        case .recoveryVitals:
+                            recoveryVitalsSection
+                            guidanceSection
                         case .yourCards: yourCardsSection
                         case .menstrualCycle:
                             if selectedDayOffset == 0 { MenstrualCycleHomeCard() }
@@ -1478,6 +1488,13 @@ struct LiquidTodayView: View {
     }
 
     // MARK: - Recovery vitals
+
+    /// Kotlin `daily-guidance` item — today-only; "Open Charge breakdown" opens the
+    /// Charge scoring-guide section (the liquid twin of classic Today's breakdown sheet).
+    private var guidanceSection: some View {
+        DailyGuidanceSection(isToday: selectedDayOffset == 0,
+                             onOpenReadiness: { guideSection = .charge })
+    }
 
     private var recoveryVitalsSection: some View {
         // PER-FIELD, today-first carry: each vital reads today's own value, else falls back to the prior
@@ -2454,6 +2471,8 @@ private extension LiquidTodayView {
                     TodayNotice(symbol: "info", hue: .plain, title: ChargeBreakdownFormat.chargeLegacyRRGapTitle,
                                 text: ChargeBreakdownFormat.chargeLegacyRRGapDetail)
                 }
+                // Kotlin `guidanceAndActions` — after the nav anchor, today-only.
+                if !plan.sections.contains(.recoveryVitals) { guidanceSection }
             case .liveSession:
                 // The character card already offers this on most days; twice in a row would be noise.
                 if liveSessionsEnabled, !(plan.standardOrder && isToday && advice?.action == .session) {
@@ -2472,6 +2491,7 @@ private extension LiquidTodayView {
                                    night: [.oxygen, .breathing, .skin, .stress]
                                        .filter { $0 == .breathing || !plan.showsElsewhere($0) }.map { reading($0) },
                                    titled: !plan.follows(.heartRate, .recoveryVitals), note: vitalsNote)
+                guidanceSection
             case .keyMetrics:
                 TodayMetricsSection(readings: plan.metricKinds.map { reading($0, window: keyMetricsDetailed ? trendWindow : nil) },
                                     isActivity: plan.metricsAreActivity,

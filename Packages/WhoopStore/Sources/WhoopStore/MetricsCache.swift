@@ -637,6 +637,28 @@ extension WhoopStore {
         }
     }
 
+    /// Kotlin twin: `WhoopDao.observeRecommendationSessions` — every sleep session
+    /// a device owns within a startTs range, unbounded. `GuidanceEvidence` re-verifies
+    /// snapshot nights against these stored rows (same start, same device, unedited,
+    /// unadjusted, same end) before any rule may read them.
+    public nonisolated func recommendationSessions(deviceId: String, from: Int, to: Int) async throws -> [CachedSleepSession] {
+        try syncRead { db in
+            try Row.fetchAll(db, sql: """
+                SELECT startTs, endTs, efficiency, restingHr, avgHrv, stagesJSON, userEdited,
+                       startTsAdjusted, stagingSparse FROM sleepSession
+                WHERE deviceId = ? AND startTs BETWEEN ? AND ?
+                """, arguments: [deviceId, from, to])
+                .map {
+                    CachedSleepSession(startTs: $0["startTs"], endTs: $0["endTs"],
+                                       efficiency: $0["efficiency"], restingHr: $0["restingHr"],
+                                       avgHrv: $0["avgHrv"], stagesJSON: $0["stagesJSON"],
+                                       userEdited: $0["userEdited"], startTsAdjusted: $0["startTsAdjusted"],
+                                       stagingSparse: $0["stagingSparse"],
+                                       deviceId: deviceId)
+                }
+        }
+    }
+
     /// Cached daily metrics for days in [from, to] (lexicographic YYYY-MM-DD compare), oldest first.
     public nonisolated func dailyMetrics(deviceId: String, from: String, to: String) async throws -> [DailyMetric] {
         try syncRead { db in

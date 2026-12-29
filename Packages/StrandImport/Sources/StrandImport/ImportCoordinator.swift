@@ -59,9 +59,11 @@ public struct ImportCoordinator {
                                        hrSampleSink: hrSampleSink).import(from: url)
     }
 
-    /// Parse a Whoop CSV export (`.zip` or folder).
-    public func importWhoopExport(from url: URL) throws -> WhoopImportResult {
-        try whoop.import(from: url)
+    /// Parse a Whoop CSV export (`.zip` or folder). `deviceId` is the store namespace the
+    /// evidence rows claim — Kotlin `WhoopCsvImporter.importExport`'s parameter.
+    /// Kotlin twin: `WhoopCsvImporter.importZip`
+    public func importWhoopExport(from url: URL, deviceId: String = "my-whoop") throws -> WhoopImportResult {
+        try whoop.import(from: url, deviceId: deviceId)
     }
 
     /// Parse a Xiaomi / Mi Band export (the Mi Fitness sandbox folder, a `.zip` of it,

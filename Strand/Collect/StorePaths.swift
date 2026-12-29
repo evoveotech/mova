@@ -72,6 +72,24 @@ enum StorePaths {
         return dir
     }
 
+    /// `<AppSupport>/OpenWhoop/daily-recommendation-evidence.json` — the deterministic-guidance
+    /// evidence snapshot (`RecommendationSnapshot`, spec 029). Device-private by contract: derived
+    /// from a WHOOP export and rebuildable by re-import, so it is excluded from backups (the Kotlin
+    /// twin lives in `noBackupFilesDir` for the same reason).
+    static func recommendationSnapshotFile() throws -> URL {
+        let fm = FileManager.default
+        let appSupport = try fm.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                    appropriateFor: nil, create: true)
+        let dir = macOSProductionContainerAppSupport(defaultingTo: appSupport)
+            .appendingPathComponent("OpenWhoop", isDirectory: true)
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        #if os(iOS)
+        try? fm.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+                              ofItemAtPath: dir.path)
+        #endif
+        return dir.appendingPathComponent("daily-recommendation-evidence.json")
+    }
+
     /// On signed/production macOS builds the app runs sandboxed, so the real
     /// on-disk location is inside `~/Library/Containers/<bundle-id>/Data`. We pin
     /// the store there explicitly so the path is stable regardless of whether the
