@@ -926,23 +926,25 @@ struct LiquidTodayView: View {
     }
     #endif
     private var classicHeroCard: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 4) { classicScoreCells }
-            VStack(spacing: MovaMetrics.space4) { classicScoreCells }
+        OrganicScoreHeroClock(dataReady: dataLoaded) { frame in
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 4) { classicScoreCells(frame: frame) }
+                VStack(spacing: MovaMetrics.space4) { classicScoreCells(frame: frame) }
+            }
         }
         .padding(.vertical, MovaMetrics.space4)
         .padding(.horizontal, MovaMetrics.space3)
         .background(MovaPanelSurface(cornerRadius: 26, elevated: true, surfaceOpacity: cardOpacity))
     }
 
-    @ViewBuilder private var classicScoreCells: some View {
+    @ViewBuilder private func classicScoreCells(frame: OrganicScoreFrame) -> some View {
             // #543 carry: an unscored today shows the last scored night's REAL Charge (labelled as prior by
             // the state pill) rather than an empty vessel, matching the classic Today, the widget/watch/Live
             // Activity (`Repository.widgetAnchor`) and Android. Effort deliberately does NOT carry — it is
             // today's own accumulation, so yesterday's number would be a false statement, not a stale one.
             HeroScoreCell(label: String(localized: "Charge"), score: chargeDisplay.pct,
                           tint: chargeDisplay.pct.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.chargeColor,
-                          animated: dataLoaded, onGuide: { guideSection = .charge },
+                          animated: dataLoaded, metric: .charge, frame: frame, onGuide: { guideSection = .charge },
                           detailRoute: .metric(HeroRingMetric.charge), pendingIcon: "heart.fill",
                           nights: chargeDisplay.nightsBanked, carriedCaption: chargeDisplay.carriedCaption,
                           missingNote: scoreEvidence.charge)
@@ -953,12 +955,13 @@ struct LiquidTodayView: View {
             HeroScoreCell(label: String(localized: "Effort"),
                           score: effortStrain(displayDay).map { UnitFormatter.effortValue($0, scale: effortScale) },
                           tint: StrandPalette.effortColor, animated: dataLoaded,
+                          metric: .effort, frame: frame,
                           onGuide: { guideSection = .effort },
                           maxValue: effortScale == .whoop ? 21 : 100,
                           decimals: effortScale == .whoop ? 1 : 0,
                           detailRoute: .metric(HeroRingMetric.effort), pendingIcon: "bolt.fill", missingNote: scoreEvidence.effort)
             HeroScoreCell(label: String(localized: "Rest"), score: restScore, tint: StrandPalette.restColor,
-                          animated: dataLoaded, onGuide: { guideSection = .rest },
+                          animated: dataLoaded, metric: .rest, frame: frame, onGuide: { guideSection = .rest },
                           detailRoute: .metric(HeroRingMetric.rest), pendingIcon: "moon.stars.fill",
                           needsNight: displayDay?.recovery != nil && displayDay?.totalSleepMin == nil, missingNote: scoreEvidence.rest)
                 .overlay(alignment: .top) {
@@ -2823,6 +2826,10 @@ private struct HeroScoreCell: View {
     let score: Double?            // on whatever scale the caller passes (nil = no data yet)
     let tint: Color
     let animated: Bool
+    /// Which of the three score families this cell draws — the living ring's visual model keys on it.
+    var metric: OrganicScoreMetric = .charge
+    /// The shared hero frame clock's current frame; `.still` when the living rings rest or stand down.
+    var frame: OrganicScoreFrame = .still
     let onGuide: () -> Void
     // The scale `score` is already expressed on — 100 for Charge/Rest, or the user's chosen Effort scale
     // max (100 or 21, #45) — so the vessel fill matches the displayed number.
@@ -2859,22 +2866,31 @@ private struct HeroScoreCell: View {
     }
 
     @ViewBuilder private var scoreContent: some View {
-        if score == nil {
-            TodayView.pendingScoreSlot(diameter: Self.vesselDiameter, icon: pendingIcon, tint: tint,
-                                       state: nights != nil || needsNight ? "Calibrating" : "No data",
-                                       caption: needsNight ? "needs a tracked night" : nil, nightsBanked: nights)
-        } else {
-            LiquidScoreGauge(
-            score: score,
+        ScoreRing(
+            model: OrganicScoreVisualModel.resolve(metric: metric, value: score, scaleMaximum: maxValue),
             tint: tint,
-            diameter: Self.vesselDiameter,
-            animated: animated,
-            maxValue: maxValue,
+            score: score,
             decimals: decimals,
-            tapPassesThrough: detailRoute != nil
-            )
-            .opacity(carriedCaption == nil ? 1 : 0.8)
+            frame: frame,
+            diameter: Self.vesselDiameter
+        ) {
+            if score == nil {
+                TodayView.pendingScoreSlot(diameter: Self.vesselDiameter, icon: pendingIcon, tint: tint,
+                                           state: nights != nil || needsNight ? "Calibrating" : "No data",
+                                           caption: needsNight ? "needs a tracked night" : nil, nightsBanked: nights)
+            } else {
+                LiquidScoreGauge(
+                score: score,
+                tint: tint,
+                diameter: Self.vesselDiameter,
+                animated: animated,
+                maxValue: maxValue,
+                decimals: decimals,
+                tapPassesThrough: detailRoute != nil
+                )
+            }
         }
+        .opacity(carriedCaption == nil || score == nil ? 1 : 0.8)
     }
 
     /// The score as VoiceOver should say it, matching the label row's own phrasing.

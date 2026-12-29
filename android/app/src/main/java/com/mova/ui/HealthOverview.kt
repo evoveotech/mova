@@ -122,7 +122,15 @@ internal fun HealthOverview(vm: AppViewModel, hydrationEnabled: Boolean, onSelec
                         val reading = sleep
                         val score = reading?.score
                         if (score != null && androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.5f) {
-                            GlowRing((score / 100).toFloat(), score, Palette.restColor, Metrics.todayGaugeDiameter, Metrics.space6, format = { "${it.roundToInt()}%" })
+                            val livingCtx = androidx.compose.ui.platform.LocalContext.current
+                            if (remember { MovaPrefs.livingRings(livingCtx) }) {
+                                // The living rest band (iOS `ScoreRing`).
+                                LivingScoreRing(score = score, tint = Palette.restColor,
+                                                diameter = Metrics.todayGaugeDiameter, metric = OrganicMetric.Rest,
+                                                format = { "${it.roundToInt()}%" })
+                            } else {
+                                GlowRing((score / 100).toFloat(), score, Palette.restColor, Metrics.todayGaugeDiameter, Metrics.space6, format = { "${it.roundToInt()}%" })
+                            }
                         }
                         Column(Modifier.weight(1f)) {
                             val minutes = sleep?.minutes?.roundToInt()

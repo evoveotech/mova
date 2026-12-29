@@ -160,13 +160,18 @@ struct RootTabView: View {
             // open tab fills its symbol where a fill variant exists (`figure.run` and `ellipsis`
             // have none — the figure glyph is already the filled style).
             tab(todayTabRoot, "Today", selectedTab == 0 ? "sun.max.fill" : "sun.max",
-                path: $tabPaths[0], scrollSignal: scrollTop[0]).tag(0)
-            tab(WorkoutsView(), "Training", "figure.run", path: $tabPaths[1], scrollSignal: scrollTop[1]).tag(1)
+                path: $tabPaths[0], scrollSignal: scrollTop[0])
+                .environment(\.dashboardIsActive, selectedTab == 0).tag(0)
+            tab(WorkoutsView(), "Training", "figure.run", path: $tabPaths[1], scrollSignal: scrollTop[1])
+                .environment(\.dashboardIsActive, selectedTab == 1).tag(1)
             tab(SleepView(), "Sleep", selectedTab == 2 ? "moon.fill" : "moon",
-                path: $tabPaths[2], scrollSignal: scrollTop[2]).tag(2)
+                path: $tabPaths[2], scrollSignal: scrollTop[2])
+                .environment(\.dashboardIsActive, selectedTab == 2).tag(2)
             tab(HealthView(), "Health", selectedTab == 3 ? "heart.fill" : "heart",
-                path: $tabPaths[3], scrollSignal: scrollTop[3]).tag(3)
-            moreTab(path: $tabPaths[4], scrollSignal: scrollTop[4]).tag(4)
+                path: $tabPaths[3], scrollSignal: scrollTop[3])
+                .environment(\.dashboardIsActive, selectedTab == 3).tag(3)
+            moreTab(path: $tabPaths[4], scrollSignal: scrollTop[4])
+                .environment(\.dashboardIsActive, selectedTab == 4).tag(4)
         }
         // Each area keeps its own colour in the bar while it is open (Today blue, Training
         // orange, Sleep indigo, Health green); the catch-all More takes the chrome accent.

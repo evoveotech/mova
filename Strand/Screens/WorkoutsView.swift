@@ -840,10 +840,23 @@ struct WorkoutsView: View {
                 .foregroundStyle(StrandPalette.effortColor)
             if hasData {
                 ZStack {
-                    // Hero vessel → animated (this is one of the page's live gauges, like the Sleep Rest
+                    // Hero ring → animated (this is one of the page's live gauges, like the Sleep Rest
                     // hero and the Today score cells). Reduce-Motion falls back to the static frame inside
-                    // LiquidVessel itself.
-                    LiquidVessel(value: fraction, tint: StrandPalette.effortColor, animated: true)
+                    // the ring itself.
+                    OrganicScoreHeroClock(dataReady: true) { frame in
+                        ScoreRing(
+                            model: OrganicScoreVisualModel.resolve(metric: .effort, value: displayValue, scaleMaximum: scaleMax),
+                            tint: StrandPalette.effortColor,
+                            score: displayValue,
+                            decimals: 1,
+                            frame: frame,
+                            diameter: diameter,
+                            memoKey: "workouts-typical-effort",
+                            hidesNumber: true
+                        ) {
+                            LiquidVessel(value: fraction, tint: StrandPalette.effortColor, animated: true)
+                        }
+                    }
                         .frame(width: diameter, height: diameter)
                     VStack(spacing: 0) {
                         // `displayValue` is already on the selected scale (0–100 or 0–21), so the count-up

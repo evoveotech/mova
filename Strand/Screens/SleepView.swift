@@ -565,17 +565,40 @@ struct SleepView: View {
                 .accessibilityAddTraits(.isHeader)
 
             if let score {
-                // Same LiquidVessel gauge as Home (`LiquidTodayView` / `HeroScoreCell`).
+                // Same score-ring gauge as Home (`LiquidTodayView` / `HeroScoreCell`) — the living ring
+                // when the wearer has it on, the still LiquidScoreGauge otherwise.
                 VStack(spacing: 8) {
-                    LiquidScoreGauge(
-                        score: score,
-                        tint: StrandPalette.restColor,
-                        diameter: 184,
-                        animated: true,
-                        captionText: String(localized: "of 100"),
-                        numberColor: Color.white.opacity(0.98),
-                        captionColor: Color.white.opacity(0.52)
-                    )
+                    OrganicScoreHeroClock(dataReady: true) { frame in
+                        ScoreRing(
+                            model: OrganicScoreVisualModel.resolve(metric: .rest, value: score),
+                            tint: StrandPalette.restColor,
+                            score: score,
+                            frame: frame,
+                            diameter: 184,
+                            memoKey: "sleep-hero",
+                            hidesNumber: true,
+                            center: {
+                                VStack(spacing: 0) {
+                                    CountUpNumber(value: score, font: StrandFont.rounded(48, weight: .regular))
+                                        .foregroundStyle(Color.white.opacity(0.98))
+                                    Text("of 100")
+                                        .font(StrandFont.caption)
+                                        .foregroundStyle(Color.white.opacity(0.52))
+                                }
+                                .shadow(color: .black.opacity(0.72), radius: 4, y: 1)
+                            }
+                        ) {
+                            LiquidScoreGauge(
+                                score: score,
+                                tint: StrandPalette.restColor,
+                                diameter: 184,
+                                animated: true,
+                                captionText: String(localized: "of 100"),
+                                numberColor: Color.white.opacity(0.98),
+                                captionColor: Color.white.opacity(0.52)
+                            )
+                        }
+                    }
                     Text(sleepScoreWord(score))
                         .font(StrandFont.subhead.weight(.semibold))
                         .foregroundStyle(Color.white.opacity(0.90))

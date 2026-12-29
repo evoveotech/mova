@@ -918,7 +918,8 @@ private fun EffortHero(
     effectiveRange: WorkoutRange,
     groups: List<SportGroup>,
 ) {
-    val effortScale = UnitPrefs.effortScale(LocalContext.current)
+    val livingCtx = LocalContext.current
+    val effortScale = UnitPrefs.effortScale(livingCtx)
     val strains = rows.mapNotNull { it.strain }
     val hasEffort = strains.isNotEmpty()
     val avgStrain = if (strains.isEmpty()) 0.0 else strains.sum() / strains.size
@@ -947,26 +948,39 @@ private fun EffortHero(
             ) {
                 Overline("Typical effort", color = Palette.effortColor)
                 Box(modifier = Modifier.size(140.dp), contentAlignment = Alignment.Center) {
-                    LiquidVessel(
-                        value = fraction,
-                        tint = Palette.effortColor,
-                        // Only slosh once a real Effort value is loaded; an empty window poses static + empty.
-                        animated = hasEffort,
-                        modifier = Modifier.size(140.dp),
-                    )
-                    if (hasEffort) {
-                        // Count-up number over the vessel — white, tabular, a soft shadow for legibility,
-                        // hit-transparent so the tap reaches the vessel (splash). Honours the Effort scale.
-                        CountUpText(
-                            // `shownEffort` is already the display-scaled value, so the interpolated `it` is
-                            // in the user's scale — roll it up with the same one-decimal format as before.
-                            value = shownEffort,
+                    if (hasEffort && remember { MovaPrefs.livingRings(livingCtx) }) {
+                        // The living effort band on the user's scale (iOS `ScoreRing` on WorkoutsView); it
+                        // draws the number itself, so the vessel + CountUpText stay the fallback.
+                        LivingScoreRing(
+                            score = shownEffort,
+                            tint = Palette.effortColor,
+                            diameter = 140.dp,
+                            metric = OrganicMetric.Effort,
+                            scaleMaximum = if (effortScale == EffortScale.WHOOP) 21.0 else 100.0,
                             format = { oneDecimal(it) },
-                            style = MovaType.number(30f, weight = FontWeight.Bold)
-                                .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                            color = Color.White,
-                            modifier = Modifier.clearAndSetSemantics {},
                         )
+                    } else {
+                        LiquidVessel(
+                            value = fraction,
+                            tint = Palette.effortColor,
+                            // Only slosh once a real Effort value is loaded; an empty window poses static + empty.
+                            animated = hasEffort,
+                            modifier = Modifier.size(140.dp),
+                        )
+                        if (hasEffort) {
+                            // Count-up number over the vessel — white, tabular, a soft shadow for legibility,
+                            // hit-transparent so the tap reaches the vessel (splash). Honours the Effort scale.
+                            CountUpText(
+                                // `shownEffort` is already the display-scaled value, so the interpolated `it` is
+                                // in the user's scale — roll it up with the same one-decimal format as before.
+                                value = shownEffort,
+                                format = { oneDecimal(it) },
+                                style = MovaType.number(30f, weight = FontWeight.Bold)
+                                    .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
+                                color = Color.White,
+                                modifier = Modifier.clearAndSetSemantics {},
+                            )
+                        }
                     }
                 }
             }

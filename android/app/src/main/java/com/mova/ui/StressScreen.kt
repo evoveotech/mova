@@ -436,22 +436,36 @@ private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    LiquidVessel(
-                        value = fraction,
-                        tint = bandColor,
-                        animated = true,
-                        modifier = Modifier.size(112.dp),
-                    )
-                    // Count-up value over the vessel — white, tabular, a soft shadow for legibility, and
-                    // hit-transparent so the tap reaches the vessel (splash). Mirrors HeroScoreVessel.
-                    CountUpText(
-                        value = model.score,
-                        format = { String.format(Locale.US, "%.1f", it) },
-                        style = MovaType.number(30f, weight = FontWeight.Bold)
-                            .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                        color = Color.White,
-                        modifier = Modifier.clearAndSetSemantics {},
-                    )
+                    val livingCtx = LocalContext.current
+                    if (remember { MovaPrefs.livingRings(livingCtx) }) {
+                        // The living band on the 0–3 stress axis (iOS `ScoreRing` with scaleMaximum 3);
+                        // it draws the score itself, so the vessel + CountUpText stay the fallback.
+                        LivingScoreRing(
+                            score = model.score,
+                            tint = bandColor,
+                            diameter = 112.dp,
+                            metric = OrganicMetric.Charge,
+                            scaleMaximum = 3.0,
+                            format = { String.format(Locale.US, "%.1f", it) },
+                        )
+                    } else {
+                        LiquidVessel(
+                            value = fraction,
+                            tint = bandColor,
+                            animated = true,
+                            modifier = Modifier.size(112.dp),
+                        )
+                        // Count-up value over the vessel — white, tabular, a soft shadow for legibility, and
+                        // hit-transparent so the tap reaches the vessel (splash). Mirrors HeroScoreVessel.
+                        CountUpText(
+                            value = model.score,
+                            format = { String.format(Locale.US, "%.1f", it) },
+                            style = MovaType.number(30f, weight = FontWeight.Bold)
+                                .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
+                            color = Color.White,
+                            modifier = Modifier.clearAndSetSemantics {},
+                        )
+                    }
                 }
 
                 Column(

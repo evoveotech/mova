@@ -2735,6 +2735,10 @@
     <string name="l10n_live_screen_reconnect_drops_the_current_link_if_afc27801">Reconectar corta el enlace actual, si lo hay, y vuelve a conectar con el anillo. Para emparejar o cambiar de banda, abre Dispositivos.</string>
     <string name="l10n_settings_screen_ring_gauges_on_today_7a532de2">Indicadores de anillo en Hoy</string>
     <string name="l10n_settings_screen_off_returns_the_liquid_vessels_6bb9236e">Desactivado vuelve a los indicadores líquidos.</string>
+    <string name="l10n_settings_screen_living_score_rings_5679df43">Anillos de puntuación vivos</string>
+    <string name="l10n_settings_screen_draws_the_charge_effort_and_rest_e3371728">Dibuja los anillos de puntuación de Carga, Esfuerzo y Descanso como anillos que respiran suavemente y brillan. Desactívalo para ver los anillos quietos.</string>
+    <string name="l10n_settings_screen_react_to_device_movement_f2685dd6">Reaccionar al movimiento del dispositivo</string>
+    <string name="l10n_settings_screen_lets_the_living_rings_lean_and_5a5c47d3">Permite que los anillos vivos se inclinen y brillen al girar el teléfono. Los anillos siguen respirando por sí solos con esto desactivado; solo deja de leer el sensor de movimiento.</string>
     <string name="l10n_sleep_screen_low_confidence_99d4ceae">Confianza baja</string>
     <string name="l10n_sleep_screen_this_night_scored_high_efficiency_but_a11d90eb">Esta noche obtuvo una eficiencia alta pero muy poco sueño profundo o REM. Es más probable que sea un fallo de estimación de las fases que un déficit real de sueño reparador. Los totales se mantienen; interpreta el reparto con cautela.</string>
     <string name="l10n_health_screen_over_reports_r_r_so_no_9d050d53">Cuenta de más los intervalos R-R, por eso no se muestra</string>

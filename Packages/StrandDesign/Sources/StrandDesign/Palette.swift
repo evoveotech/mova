@@ -110,6 +110,10 @@ public enum StrandPalette {
     public static let onDarkSecondary = Color(hex: "#C8CFD8")
     public static let onDarkTertiary  = Color(hex: "#8A94A4")
 
+    /// The quiet neutral an organic score ring falls back to while its value is missing: a legible
+    /// contour that implies no score band.
+    public static let organicMissing = Color(light: "#AAB2C0", dark: "#8A94A4")
+
     // MARK: Liquid hero card surface (#1160/#1161)
     // Was pinned near-black in BOTH themes, which read as a broken dark block in Light mode (#1160) and
     // never honoured card transparency (#1161). Now THEME-AWARE: near-black in Dark, frosted white in

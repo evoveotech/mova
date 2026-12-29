@@ -44,6 +44,25 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
   and a `--demo-seed` screenshot on the iPhone 17 sim (iOS 26.5) showing
   the selected-today pill + tint. Android visuals unexercised (no adb
   device attached).
+- 2026-12-30 — Living score rings port (`epic/forge-port`): the upstream
+  "organic" score rings (wavy, breathing, glowing, motion-reactive) from
+  `noop-upstream/main` `3780fb2544` ported to both platforms behind one
+  binary toggle — `mova.livingRings` (default ON) plus subordinate
+  `mova.livingRingsReactToMovement` — in classic and Neo Settings on both
+  OSes. iOS: `OrganicScoreVisualModel`/`OrganicScorePreparation`/
+  `OrganicScoreMotion`/`ChargeBand` into StrandDesign, renderer +
+  `ScoreRing` fallback-closure wrapper in `Strand/Liquid`,
+  `dashboardIsActive` env per tab, `LiquidMotion` organic filter.
+  Android: `LivingScoreModel` (line-for-line Kotlin), `LivingScoreRing`
+  Compose renderer (60fps `cappedFrameLoop`, `BlurEffect` on API 31+),
+  `OrganicMotion` ref-counted sensor object. Wired at every 0–100/effort
+  score ring (Today trio, Sleep, Coupled ×3, Health Vitality,
+  Intelligence forecast, Stress, MetricExplorer, Workouts/Live effort);
+  tiny chips and non-score vessels excluded. Verified: `swift test`
+  StrandDesign 179/179, `xcodebuild` MOVAiOS, Kotlin golden-vector test
+  3/3 (byte-identical geometry vs Swift at 1e-12), doc-comment + i18n
+  legs of `check.sh`, `--demo-seed` sim screenshot shows the living
+  rings. `testFullDebugUnitTest` blocked by uncommitted spec-034 WIP.
 - 2026-12-29 — Device walkthrough (iPhone 17 sim, iOS 26.5, Neo shell) of specs
   027–033; per-spec results recorded in the table above. Two gaps found and
   fixed: the Food tile was missing from Neo `MorePage` (Food unreachable on the

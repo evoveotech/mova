@@ -1374,7 +1374,19 @@ private struct VitalitySection: View {
                 VStack(alignment: .leading, spacing: MovaMetrics.space1) {
                     Text("Vitality").strandOverline()
                     ZStack {
-                        LiquidVessel(value: max(0, min(1, v / 100)), tint: StrandPalette.chargeColor, animated: true)
+                        OrganicScoreHeroClock(dataReady: true) { frame in
+                            ScoreRing(
+                                model: OrganicScoreVisualModel.resolve(metric: .charge, value: v),
+                                tint: StrandPalette.chargeColor,
+                                score: v,
+                                frame: frame,
+                                diameter: 108,
+                                memoKey: "health-vitality",
+                                hidesNumber: true
+                            ) {
+                                LiquidVessel(value: max(0, min(1, v / 100)), tint: StrandPalette.chargeColor, animated: true)
+                            }
+                        }
                             .frame(width: 108, height: 108)
                         VStack(spacing: 0) {
                             CountUpNumber(value: v, font: StrandFont.rounded(38))

@@ -2652,6 +2652,10 @@
     <string name="l10n_live_screen_reconnect_drops_the_current_link_if_afc27801">Opnieuw verbinden verbreekt de huidige verbinding, als die er is, en verbindt opnieuw met de ring. Open Apparaten om te koppelen of van band te wisselen.</string>
     <string name="l10n_settings_screen_ring_gauges_on_today_7a532de2">Ringmeters op Vandaag</string>
     <string name="l10n_settings_screen_off_returns_the_liquid_vessels_6bb9236e">Uit brengt de vloeibare vaten terug.</string>
+    <string name="l10n_settings_screen_living_score_rings_5679df43">Levende scoreringen</string>
+    <string name="l10n_settings_screen_draws_the_charge_effort_and_rest_e3371728">Tekent de scoreringen van Lading, Inspanning en Rust als zacht ademende, gloeiende ringen. Uit brengt de stille ringen terug.</string>
+    <string name="l10n_settings_screen_react_to_device_movement_f2685dd6">Reageren op apparaatbeweging</string>
+    <string name="l10n_settings_screen_lets_the_living_rings_lean_and_5a5c47d3">Laat de levende ringen meebewegen en glinsteren als je de telefoon kantelt. De ringen ademen uit zichzelf ook als dit uit staat; er wordt alleen geen bewegingssensor meer uitgelezen.</string>
     <string name="l10n_sleep_screen_low_confidence_99d4ceae">Lage betrouwbaarheid</string>
     <string name="l10n_sleep_screen_this_night_scored_high_efficiency_but_a11d90eb">Deze nacht scoorde een hoge efficiëntie maar heel weinig diepe slaap of REM, eerder een misser in de schatting van de fasen dan een echt tekort aan herstel. De totalen blijven zoals ze zijn; lees de verdeling met voorzichtigheid.</string>
     <string name="l10n_health_screen_over_reports_r_r_so_no_9d050d53">Rapporteert te veel R-R, dus er wordt geen waarde getoond</string>

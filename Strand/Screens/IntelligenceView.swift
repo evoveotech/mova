@@ -211,7 +211,19 @@ struct IntelligenceView: View {
                     // 0–100 estimate counting up over it and the ± band + state word beneath (Sleep's
                     // restHero idiom). Live so the fill actually flows on the hero surface.
                     ZStack {
-                        LiquidVessel(value: frac, tint: StrandPalette.recoveryColor(f.charge), animated: true)
+                        OrganicScoreHeroClock(dataReady: true) { frame in
+                            ScoreRing(
+                                model: OrganicScoreVisualModel.resolve(metric: .charge, value: f.charge),
+                                tint: StrandPalette.recoveryColor(f.charge),
+                                score: f.charge,
+                                frame: frame,
+                                diameter: 184,
+                                memoKey: "intelligence-forecast",
+                                hidesNumber: true
+                            ) {
+                                LiquidVessel(value: frac, tint: StrandPalette.recoveryColor(f.charge), animated: true)
+                            }
+                        }
                             .frame(width: 184, height: 184)
                         VStack(spacing: 0) {
                             CountUpText(

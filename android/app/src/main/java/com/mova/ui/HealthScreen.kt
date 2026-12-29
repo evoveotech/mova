@@ -850,6 +850,7 @@ private fun VitalityHero(
                         value = vitality,
                         tint = Palette.chargeColor,
                         diameter = 96.dp,
+                        metric = OrganicMetric.Charge,
                     )
                     Text(uiString(R.string.l10n_health_screen_out_of_100_da0953a8), style = MovaType.footnote, color = Palette.textTertiary)
                 }
@@ -922,10 +923,19 @@ private fun HealthHeroVessel(
     value: Double,
     tint: Color,
     diameter: Dp,
+    // Which living ring this is when the "Living score rings" preference is on; null keeps the still
+    // vessel (Fitness Age stays a vessel — iOS shows it as a bare number, not a ring).
+    metric: OrganicMetric? = null,
     modifier: Modifier = Modifier,
     animated: Boolean = true,
     format: (Double) -> String = { it.roundToInt().toString() },
 ) {
+    val livingCtx = LocalContext.current
+    if (metric != null && remember { MovaPrefs.livingRings(livingCtx) }) {
+        LivingScoreRing(score = value, tint = tint, diameter = diameter, metric = metric,
+                        modifier = modifier, format = format)
+        return
+    }
     Box(modifier = modifier.size(diameter), contentAlignment = Alignment.Center) {
         LiquidVessel(
             value = fraction.coerceIn(0.0, 1.0),

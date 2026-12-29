@@ -747,7 +747,20 @@ private struct StressHeroGauge: View {
 
     var body: some View {
         ZStack {
-            LiquidVessel(value: frac, tint: tint, animated: true)
+            OrganicScoreHeroClock(dataReady: true) { frame in
+                ScoreRing(
+                    model: OrganicScoreVisualModel.resolve(metric: .charge, value: score, scaleMaximum: 3),
+                    tint: tint,
+                    score: score,
+                    decimals: 1,
+                    frame: frame,
+                    diameter: 104,
+                    memoKey: "stress-hero",
+                    hidesNumber: true
+                ) {
+                    LiquidVessel(value: frac, tint: tint, animated: true)
+                }
+            }
                 .frame(width: 104, height: 104)
             VStack(spacing: 0) {
                 // CountUpText self-animates (counts up from 0 on appear, re-rolls on value change),
