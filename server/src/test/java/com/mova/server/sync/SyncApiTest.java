@@ -150,6 +150,51 @@ class SyncApiTest extends BaseIntegrationTest {
     }
 
     @Test
+    void upload_noopUpsert_doesNotEchoBack() throws Exception {
+        // A mutable table re-uploaded unchanged must not bump server_updated_at —
+        // otherwise every pass's own uploads come back on the next pull and
+        // `pulled` is never empty (the mobile CPU-kill echo loop, Dec 2026).
+        String token = registerAndGetToken("echo@mova.app");
+        String row = json.writeValueAsString(Map.of(
+                "table", "device",
+                "rows", List.of(Map.of(
+                        "id", "dev-echo",
+                        "name", "Echo",
+                        "first_seen", 1700000000,
+                        "last_seen", 1700000100))));
+        mvc.perform(post("/api/v1/sync/upload")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(row))
+                .andExpect(status().isOk());
+
+        MvcResult first = mvc.perform(get("/api/v1/sync/pull")
+                        .param("table", "device")
+                        .param("since", "0")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn();
+        long upTo = json.readTree(first.getResponse().getContentAsString())
+                .get("upTo").asLong();
+
+        Thread.sleep(1100); // server_updated_at is second-granularity
+
+        // Same row again — an identical upsert must not re-stamp the timestamp.
+        mvc.perform(post("/api/v1/sync/upload")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(row))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/v1/sync/pull")
+                        .param("table", "device")
+                        .param("since", String.valueOf(upTo))
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows.length()").value(0));
+    }
+
+    @Test
     void pull_incremental_onlyReturnsNewRows() throws Exception {
         String token = registerAndGetToken("incr@mova.app");
 

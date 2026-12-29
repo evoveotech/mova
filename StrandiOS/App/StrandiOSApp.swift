@@ -404,6 +404,9 @@ struct StrandiOSApp: App {
                 Task { await model.runDeferredRescoreIfOwed() }
                 // Hosted-sync catch-up: due-check only, so rapid re-foregrounds stay free.
                 HostedSyncScheduler.shared.appBecameActive()
+                // A pull that landed while backgrounded owed its dashboard rebuild
+                // until now — running it there is what the CPU kills measured.
+                Task { await model.drainHostedSyncRefreshIfOwed() }
                 Task {
                     health.refreshAuthIfPreviouslyGranted()
                     HealthWritebackBackgroundScheduler.updateSchedule(

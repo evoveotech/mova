@@ -317,7 +317,7 @@ final class AppModel: ObservableObject {
         // on the same writes automatically — parity, not a new feature.
         NotificationCenter.default.publisher(for: .movaHostedSyncApplied)
             .sink { [weak self] _ in
-                Task { await self?.repo.refresh() }
+                Task { await self?.refreshAfterHostedSyncPull() }
             }
             .store(in: &hrCancellables)
 
@@ -735,6 +735,35 @@ final class AppModel: ObservableObject {
         // exist. The bridge coalesces a call that lands during an in-flight write-back.
         await healthWriteBack?()
         #endif
+    }
+
+    /// A hosted-sync pull that landed rows while the app was usable: rebuild the
+    /// read models so the new data shows. While BACKGROUNDED the rebuild is owed,
+    /// not run: the pulled rows are already durable in GRDB, and a full
+    /// `repo.refresh()` (~50 store reads over the whole history) plus the view
+    /// republish it triggers are exactly the kind of sustained CPU iOS kills a
+    /// bluetooth-central background process for (`cpu_resource_fatal`, >80% over
+    /// 60 s — the TestFlight kills of 2026-12-23/27/28). The owed flag is drained
+    /// by `drainHostedSyncRefreshIfOwed` on `.active`.
+    private var hostedSyncRefreshOwed = false
+
+    private func refreshAfterHostedSyncPull() async {
+        #if os(iOS)
+        if RescoreBackgroundScheduler.isBackgrounded {
+            hostedSyncRefreshOwed = true
+            return
+        }
+        #endif
+        await repo.refresh()
+    }
+
+    /// Runs the deferred post-pull rebuild once a foreground exists — the same
+    /// contract `runDeferredRescoreIfOwed` keeps for a re-score. A no-op unless
+    /// a pull actually landed rows while backgrounded.
+    func drainHostedSyncRefreshIfOwed() async {
+        guard hostedSyncRefreshOwed else { return }
+        hostedSyncRefreshOwed = false
+        await repo.refresh()
     }
 
     private func refreshAfterCompletedBackfill() async {
