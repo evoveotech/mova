@@ -80,7 +80,13 @@ private struct AppleHealthBody: View {
         let parts = [("Weight", all.weight), ("Lean mass", all.lean), ("Body fat", all.fat), ("BMI", all.bmi)]
             .filter { !$0.1.points.isEmpty }
         if parts.isEmpty {
-            SettingsBody(settingsText("No readings recorded.")).neoBlock(.warm)
+            // Even with no imported readings the weigh-in logbook stays reachable — Android's
+            // Health overview row opens the same sheet on an empty series (spec 031 parity).
+            VStack(alignment: .leading, spacing: MovaMetrics.space4) {
+                SettingsBody(settingsText("No readings recorded."))
+                WeightLogBlock(log: all.weightLog)
+            }
+            .neoBlock(.warm)
         } else {
             VStack(alignment: .leading, spacing: MovaMetrics.space4) {
                 HStack(alignment: .top) {
@@ -98,17 +104,51 @@ private struct AppleHealthBody: View {
                     .init(name: String(localized: String.LocalizationValue(name)),
                           cells: [reading.text(reading.mean), reading.text(reading.lowest), reading.text(reading.highest)])
                 })
-                weightLogBlock
+                WeightLogBlock(log: all.weightLog)
             }
             .neoBlock(.warm)
         }
     }
 
-    /// The weigh-in logbook under the body table (spec 031): trend readout, a Log button, and the
-    /// newest entries. MOVA-owned rows open the sheet; imported days show their store and stay
-    /// inert — `WeightEntry.isEditable` is the gate.
-    @ViewBuilder private var weightLogBlock: some View {
-        let log = all.weightLog
+    /// Only when both parts were measured on the same day, so the two halves belong together.
+    @ViewBuilder private var split: some View {
+        if let lean = all.lean.points.last, let fat = all.fat.points.last, lean.day == fat.day,
+           (1...75).contains(fat.value) {
+            GeometryReader { geo in
+                let fatWidth = max(74, (geo.size.width - 5) * fat.value / 100)
+                HStack(spacing: 5) {
+                    part("Lean mass", all.lean.format(lean.value), ink: .white)
+                        .frame(width: geo.size.width - 5 - fatWidth, height: 64)
+                        .background(NeoHue.warm.solid, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    part("Fat", all.fat.format(fat.value), ink: StrandPalette.textPrimary)
+                        .frame(width: fatWidth, height: 64)
+                        .background(NeoHue.warm.mid, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                }
+            }
+            .frame(height: 64)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func part(_ name: LocalizedStringKey, _ value: String, ink: Color) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(name).font(NeoStyle.label)
+            Text(value).font(NeoStyle.cardTitle).monospacedDigit()
+        }
+        .foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.5)
+        .padding(.horizontal, MovaMetrics.space3)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The weigh-in logbook under the body table (spec 031): trend readout, a Log button, and the
+/// newest entries. MOVA-owned rows open the sheet; imported days show their store and stay
+/// inert — `WeightEntry.isEditable` is the gate. Kept standalone so the owning page can also
+/// mount it in the no-data empty state (Android's Health overview row is always reachable).
+struct WeightLogBlock: View {
+    let log: WeightLogData
+
+    var body: some View {
         if let caption = log.trendCaption {
             Text(caption).font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
         }
@@ -151,36 +191,6 @@ private struct AppleHealthBody: View {
                 }
             }
         }
-    }
-
-    /// Only when both parts were measured on the same day, so the two halves belong together.
-    @ViewBuilder private var split: some View {
-        if let lean = all.lean.points.last, let fat = all.fat.points.last, lean.day == fat.day,
-           (1...75).contains(fat.value) {
-            GeometryReader { geo in
-                let fatWidth = max(74, (geo.size.width - 5) * fat.value / 100)
-                HStack(spacing: 5) {
-                    part("Lean mass", all.lean.format(lean.value), ink: .white)
-                        .frame(width: geo.size.width - 5 - fatWidth, height: 64)
-                        .background(NeoHue.warm.solid, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    part("Fat", all.fat.format(fat.value), ink: StrandPalette.textPrimary)
-                        .frame(width: fatWidth, height: 64)
-                        .background(NeoHue.warm.mid, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                }
-            }
-            .frame(height: 64)
-            .accessibilityElement(children: .combine)
-        }
-    }
-
-    private func part(_ name: LocalizedStringKey, _ value: String, ink: Color) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(name).font(NeoStyle.label)
-            Text(value).font(NeoStyle.cardTitle).monospacedDigit()
-        }
-        .foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.5)
-        .padding(.horizontal, MovaMetrics.space3)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

@@ -228,6 +228,13 @@ struct AppleHealthView: View {
                             .buttonStyle(SettingsButtonStyle(tone: .white))
                     }
                 }
+                // Manual weigh-ins never depend on an import — the logbook stays reachable on an
+                // empty series (spec 031; Android's Health overview row behaves the same way).
+                NeoSectionTitle("Body")
+                VStack(alignment: .leading, spacing: MovaMetrics.space4) {
+                    WeightLogBlock(log: weightLog)
+                }
+                .neoBlock(.warm)
             } else {
                 SettingsPills(label: settingsText("Range"), options: RangeWindow.allCases.map { ($0, $0.label) },
                               selection: $range)
@@ -270,12 +277,17 @@ struct AppleHealthView: View {
             bmi: reading("bmi", "BMI", .plain) { String(format: "%.1f", $0) },
             asleep: reading("asleep_min", "Asleep", .rest, fromZero: true) { durationString($0) },
             workouts: workoutCount,
-            weightLog: WeightLogData(
-                trendCaption: weightTrendCaption,
-                entries: weightEntries,
-                log: { weightDraft = WeightLogDraft(seedKg: weightSeedKg) },
-                edit: { weightDraft = WeightLogDraft(entry: $0) },
-                massLabel: { massLabel($0) }))
+            weightLog: weightLog)
+    }
+
+    /// The weigh-in logbook payload the Neo body card (and the no-data empty state) renders;
+    /// the classic shell uses `weightCard` instead.
+    private var weightLog: WeightLogData {
+        WeightLogData(trendCaption: weightTrendCaption,
+                      entries: weightEntries,
+                      log: { weightDraft = WeightLogDraft(seedKg: weightSeedKg) },
+                      edit: { weightDraft = WeightLogDraft(entry: $0) },
+                      massLabel: { massLabel($0) })
     }
 
     private func reading(_ key: String, _ name: LocalizedStringKey, _ hue: NeoHue, fromZero: Bool = false,
@@ -297,6 +309,10 @@ struct AppleHealthView: View {
                        lazy: true) {
             if loaded && !hasAnyData {
                 ComingSoon(what: "Nothing imported yet. On an iPhone: Health app, tap your photo, Export All Health Data, then import the .zip here in Data Sources.")
+                // Manual weigh-ins never depend on an import — keep the weight card reachable on
+                // an empty series (spec 031; Android's Health overview row behaves the same way).
+                SectionHeader("Body Composition", overline: "Slow threads")
+                weightCard
             } else if !loaded {
                 loadingState
             } else {
