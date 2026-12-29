@@ -3090,4 +3090,26 @@
     <string name="sync_oauth_card_blurb">Le moyen le plus rapide — Google vous connecte et crée le compte dès la première visite.</string>
     <string name="sync_oauth_attest">J\'ai 18 ans ou plus et j\'accepte les Conditions d\'utilisation (v%1$s) et la Politique de confidentialité (v%2$s) — mes données de santé peuvent être stockées sur le serveur de synchronisation.</string>
     <string name="sync_continue_with_google">Continuer avec Google</string>
+    <string name="weight_row_title">Poids</string>
+    <string name="weight_logbook_title">Pesées</string>
+    <string name="weight_trend_label">Tendance</string>
+    <string name="weight_measured_caption">Dernière pesée</string>
+    <string name="weight_no_entries">Aucune pesée pour l\'instant</string>
+    <string name="weight_log_action">Ajouter une pesée</string>
+    <string name="weight_log_title">Enregistrer le poids</string>
+    <string name="weight_edit_title">Modifier la pesée</string>
+    <string name="weight_out_of_range">Saisis un poids entre %1$s et %2$s.</string>
+    <string name="weight_when_label">Quand</string>
+    <string name="weight_note_hint">Facultatif</string>
+    <string name="weight_mark_label">Marque d\'eau</string>
+    <string name="weight_mark_none">Aucune marque</string>
+    <string name="weight_mark_footer">Une marque exclut cette pesée du calcul de ta balance : l\'eau a bougé, pas ton corps.</string>
+    <string name="weight_save">Enregistrer</string>
+    <string name="weight_delete">Supprimer la pesée</string>
+    <string name="weight_source_imported">Importée</string>
+    <string name="weight_mark_creatine_started">Créatine commencée</string>
+    <string name="weight_mark_creatine_stopped">Créatine arrêtée</string>
+    <string name="weight_mark_period">Tes règles</string>
+    <string name="weight_mark_salty">Repas salé ou fête</string>
+    <string name="weight_mark_medicine">Nouveau médicament</string>
 </resources>

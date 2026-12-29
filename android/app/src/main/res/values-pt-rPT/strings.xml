@@ -3083,4 +3083,26 @@
     <string name="sync_oauth_card_blurb">A forma mais rápida de entrar — o Google inicia a sessão e cria a conta na primeira visita.</string>
     <string name="sync_oauth_attest">Tenho 18 anos ou mais e aceito os Termos de Utilização (v%1$s) e a Política de Privacidade (v%2$s) — os meus dados de saúde podem ser armazenados no servidor de sincronização.</string>
     <string name="sync_continue_with_google">Continuar com o Google</string>
+    <string name="weight_row_title">Peso</string>
+    <string name="weight_logbook_title">Pesagens</string>
+    <string name="weight_trend_label">Tendência</string>
+    <string name="weight_measured_caption">Última pesagem</string>
+    <string name="weight_no_entries">Ainda sem pesagens</string>
+    <string name="weight_log_action">Registar pesagem</string>
+    <string name="weight_log_title">Registar peso</string>
+    <string name="weight_edit_title">Editar pesagem</string>
+    <string name="weight_out_of_range">Introduz um peso entre %1$s e %2$s.</string>
+    <string name="weight_when_label">Quando</string>
+    <string name="weight_note_hint">Opcional</string>
+    <string name="weight_mark_label">Marca de água</string>
+    <string name="weight_mark_none">Sem marca</string>
+    <string name="weight_mark_footer">Uma marca exclui esta pesagem do cálculo da tua balança: moveu-se a água, não o teu corpo.</string>
+    <string name="weight_save">Guardar</string>
+    <string name="weight_delete">Eliminar pesagem</string>
+    <string name="weight_source_imported">Importada</string>
+    <string name="weight_mark_creatine_started">Creatina iniciada</string>
+    <string name="weight_mark_creatine_stopped">Creatina suspensa</string>
+    <string name="weight_mark_period">O teu período</string>
+    <string name="weight_mark_salty">Comida salgada ou festa</string>
+    <string name="weight_mark_medicine">Novo medicamento</string>
 </resources>

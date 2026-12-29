@@ -3115,4 +3115,26 @@
     <string name="sync_oauth_card_blurb">最快的登录方式——Google 会在首次访问时为你登录并创建账户。</string>
     <string name="sync_oauth_attest">我已年满 18 岁，并接受使用条款 (v%1$s) 和隐私政策 (v%2$s)——我的健康数据可能会存储在同步服务器上。</string>
     <string name="sync_continue_with_google">使用 Google 继续</string>
+    <string name="weight_row_title">体重</string>
+    <string name="weight_logbook_title">称重记录</string>
+    <string name="weight_trend_label">趋势</string>
+    <string name="weight_measured_caption">最近一次称重</string>
+    <string name="weight_no_entries">还没有称重记录</string>
+    <string name="weight_log_action">记录称重</string>
+    <string name="weight_log_title">记录体重</string>
+    <string name="weight_edit_title">编辑称重</string>
+    <string name="weight_out_of_range">请输入 %1$s 到 %2$s 之间的体重。</string>
+    <string name="weight_when_label">时间</string>
+    <string name="weight_note_hint">可选</string>
+    <string name="weight_mark_label">水分标记</string>
+    <string name="weight_mark_none">无标记</string>
+    <string name="weight_mark_footer">标记会将此次称重排除在体重估算之外：变化的是水分，不是你的身体。</string>
+    <string name="weight_save">保存</string>
+    <string name="weight_delete">删除称重</string>
+    <string name="weight_source_imported">已导入</string>
+    <string name="weight_mark_creatine_started">开始服用肌酸</string>
+    <string name="weight_mark_creatine_stopped">停止服用肌酸</string>
+    <string name="weight_mark_period">生理期</string>
+    <string name="weight_mark_salty">高盐饮食或聚会</string>
+    <string name="weight_mark_medicine">新药</string>
 </resources>

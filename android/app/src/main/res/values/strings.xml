@@ -3176,4 +3176,28 @@
     <string name="onboarding_choose_health_title">Use data already on this phone</string>
     <string name="onboarding_choose_health_body">Activity, sleep and more from apps that write to Health Connect — MOVA reads it on this device.</string>
     <string name="onboarding_health_connect_connect">Connect Health Connect</string>
+    <!-- spec 031: weigh-in logbook (twin of the Swift WeightLogSheet / weight card strings) -->
+    <string name="weight_row_title">Weight</string>
+    <string name="weight_logbook_title">Weigh-ins</string>
+    <string name="weight_trend_label">Trend</string>
+    <string name="weight_measured_caption">Latest weigh-in</string>
+    <string name="weight_no_entries">No weigh-ins yet</string>
+    <string name="weight_log_action">Log weigh-in</string>
+    <string name="weight_log_title">Log weight</string>
+    <string name="weight_edit_title">Edit weigh-in</string>
+    <string name="weight_out_of_range">Enter a weight between %1$s and %2$s.</string>
+    <string name="weight_when_label">When</string>
+    <string name="weight_note_hint">Optional</string>
+    <string name="weight_mark_label">Water mark</string>
+    <string name="weight_mark_none">No mark</string>
+    <string name="weight_mark_footer">A mark leaves this weigh-in out of your scale\'s burn: the water moved, not your body.</string>
+    <string name="weight_save">Save</string>
+    <string name="weight_delete">Delete weigh-in</string>
+    <string name="weight_source_apple" translatable="false">Apple Health</string>
+    <string name="weight_source_imported">Imported</string>
+    <string name="weight_mark_creatine_started">Creatine started</string>
+    <string name="weight_mark_creatine_stopped">Creatine stopped</string>
+    <string name="weight_mark_period">Your period</string>
+    <string name="weight_mark_salty">Salty food or a party</string>
+    <string name="weight_mark_medicine">New medicine</string>
 </resources>

@@ -3592,7 +3592,15 @@ final class Repository: ObservableObject {
         // view. `days` stays at its 4000 default but is IGNORED while `fullHistory` is true.
         var fetched: [String: [(day: String, value: Double)]] = [:]
         for key in seriesKeys {
-            fetched[key] = await series(key: key, source: "apple-health", days: 4000, fullHistory: true)
+            // Weight is the one key with a MOVA-owned tier (spec 031): the union resolver —
+            // mova-weight weigh-ins over apple-health/health-connect — not the apple-health
+            // channel alone, or a logged weigh-in would never appear on its own card.
+            if key == WhoopStore.bodyWeightMetricKey {
+                fetched[key] = await weightSeries(from: "0000-01-01", to: "9999-12-31")
+                    .map { ($0.day, $0.value) }
+            } else {
+                fetched[key] = await series(key: key, source: "apple-health", days: 4000, fullHistory: true)
+            }
         }
 
         let loadedRows = await rows

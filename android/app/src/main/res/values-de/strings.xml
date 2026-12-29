@@ -3159,4 +3159,26 @@
     <string name="sync_oauth_card_blurb">Der schnellste Weg hinein — Google meldet dich an und erstellt das Konto beim ersten Besuch.</string>
     <string name="sync_oauth_attest">Ich bin 18 oder älter und akzeptiere die Nutzungsbedingungen (v%1$s) und die Datenschutzrichtlinie (v%2$s) — meine Gesundheitsdaten dürfen auf dem Sync-Server gespeichert werden.</string>
     <string name="sync_continue_with_google">Mit Google fortfahren</string>
+    <string name="weight_row_title">Gewicht</string>
+    <string name="weight_logbook_title">Wiegungen</string>
+    <string name="weight_trend_label">Trend</string>
+    <string name="weight_measured_caption">Letzte Wiegung</string>
+    <string name="weight_no_entries">Noch keine Wiegungen</string>
+    <string name="weight_log_action">Wiegung eintragen</string>
+    <string name="weight_log_title">Gewicht eintragen</string>
+    <string name="weight_edit_title">Wiegung bearbeiten</string>
+    <string name="weight_out_of_range">Gib ein Gewicht zwischen %1$s und %2$s ein.</string>
+    <string name="weight_when_label">Wann</string>
+    <string name="weight_note_hint">Optional</string>
+    <string name="weight_mark_label">Wassermarke</string>
+    <string name="weight_mark_none">Keine Marke</string>
+    <string name="weight_mark_footer">Eine Marke nimmt diese Wiegung aus der Schätzung deiner Waage heraus: Das Wasser hat sich verschoben, nicht dein Körper.</string>
+    <string name="weight_save">Speichern</string>
+    <string name="weight_delete">Wiegung löschen</string>
+    <string name="weight_source_imported">Importiert</string>
+    <string name="weight_mark_creatine_started">Kreatin gestartet</string>
+    <string name="weight_mark_creatine_stopped">Kreatin abgesetzt</string>
+    <string name="weight_mark_period">Deine Periode</string>
+    <string name="weight_mark_salty">Salziges Essen oder eine Party</string>
+    <string name="weight_mark_medicine">Neues Medikament</string>
 </resources>

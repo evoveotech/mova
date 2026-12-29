@@ -1,4 +1,5 @@
 import SwiftUI
+import StrandAnalytics
 import StrandDesign
 import WhoopStore
 import Foundation
@@ -40,6 +41,7 @@ struct AppleHealthLoadKey: Equatable {
 
 struct AppleHealthView: View {
     @EnvironmentObject var repo: Repository
+    @EnvironmentObject var profile: ProfileStore
 
     // iOS-only: the live two-way HealthKit bridge, injected at StrandiOSApp. macOS has no HealthKit
     // (HealthKitBridge is `#if os(iOS)` in its own file and isn't in the macOS environment), so this
@@ -71,6 +73,14 @@ struct AppleHealthView: View {
 
     // Raw series (day, value) keyed by metric — ALL history, ascending by day.
     @State private var series: [String: [(day: String, value: Double)]] = [:]
+
+    // Weight logbook (spec 031): the smoothed trend readout, the weigh-in history
+    // (newest first — own entries editable, imported days read-only), and the
+    // sheet's draft while it is up. Loaded alongside `series`; the metricSeries
+    // union is what `series["weight"]` already carries.
+    @State private var weightSummary: WeightTrendSummary?
+    @State private var weightEntries: [WeightEntry] = []
+    @State private var weightDraft: WeightLogDraft?
 
     // The active range window. The data goes back years — never hard-cap.
     @State private var range: RangeWindow = .quarter
@@ -193,11 +203,14 @@ struct AppleHealthView: View {
     }
 
     var body: some View {
-        #if os(iOS)
-        if NeoDesign.enabled { neoBody } else { classicBody }
-        #else
-        classicBody
-        #endif
+        Group {
+            #if os(iOS)
+            if NeoDesign.enabled { neoBody } else { classicBody }
+            #else
+            classicBody
+            #endif
+        }
+        .sheet(item: $weightDraft) { weightLogSheet($0) }
     }
     #if os(iOS)
     private var neoBody: some View {
@@ -256,7 +269,13 @@ struct AppleHealthView: View {
             fat: reading("body_fat", "Body fat", .warm) { String(format: "%.1f%%", $0) },
             bmi: reading("bmi", "BMI", .plain) { String(format: "%.1f", $0) },
             asleep: reading("asleep_min", "Asleep", .rest, fromZero: true) { durationString($0) },
-            workouts: workoutCount)
+            workouts: workoutCount,
+            weightLog: WeightLogData(
+                trendCaption: weightTrendCaption,
+                entries: weightEntries,
+                log: { weightDraft = WeightLogDraft(seedKg: weightSeedKg) },
+                edit: { weightDraft = WeightLogDraft(entry: $0) },
+                massLabel: { massLabel($0) }))
     }
 
     private func reading(_ key: String, _ name: LocalizedStringKey, _ hue: NeoHue, fromZero: Bool = false,
@@ -338,8 +357,67 @@ struct AppleHealthView: View {
         appleRows = snapshot.appleRows
         workoutCount = snapshot.workoutCount
         series = snapshot.series
+        async let summary = repo.weightTrendSummary()
+        async let entries = repo.weightEntries()
+        weightSummary = await summary
+        weightEntries = await entries
         rebuildWindowCache()
         loaded = true
+    }
+
+    /// Refetch only the logbook half — after a weigh-in write, without re-running the full
+    /// history read. `refresh()` inside the write already bumped `refreshSeq`, so the `.task(id:)`
+    /// reload brings the union series; this fills in what the task doesn't own.
+    private func reloadWeightLog() async {
+        async let summary = repo.weightTrendSummary()
+        async let entries = repo.weightEntries()
+        weightSummary = await summary
+        weightEntries = await entries
+    }
+
+    /// The sheet's save: insert for a new draft, in-place update for an existing weigh-in. The
+    /// sheet has already converted display units back to kg.
+    private func saveWeight(draft: WeightLogDraft, kg: Double, at: Date, note: String?,
+                            waterMark: BodyWeightRow.WaterMark?) async {
+        if draft.isExisting {
+            _ = await repo.updateWeight(id: draft.id, kg: kg, at: at, note: note, waterMark: waterMark)
+        } else {
+            _ = await repo.logWeight(kg: kg, at: at, note: note, source: .manual, waterMark: waterMark)
+        }
+        await reloadWeightLog()
+    }
+
+    private func deleteWeight(_ draft: WeightLogDraft) async {
+        _ = await repo.deleteWeight(id: draft.id)
+        await reloadWeightLog()
+    }
+
+    /// The weight trend in one caption — "Trend 82.1 kg · −0.3 kg/wk" — or nil when the fold
+    /// has too few readings to call reliable. Display units throughout.
+    private var weightTrendCaption: String? {
+        guard let s = weightSummary, s.isTrendReliable else { return nil }
+        var parts = [String(localized: "Trend") + " " + massLabel(s.trendKg)]
+        if let rate = s.ratePerWeekKg {
+            let shown = unitSystem == .imperial ? UnitFormatter.kgToPounds(rate) : rate
+            parts.append(String(format: "%+.1f %@/wk", shown, UnitFormatter.massUnit(unitSystem)))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// The seed for a fresh weigh-in — the union series' last point — so the field opens on
+    /// something sensible rather than empty.
+    private var weightSeedKg: Double {
+        raw("weight").last?.value ?? weightSummary?.latestKg ?? 75
+    }
+
+    /// The shared weigh-in sheet content — `.sheet(item:)` is applied once in `body` so the
+    /// same sheet serves the classic and Neo shells.
+    private func weightLogSheet(_ draft: WeightLogDraft) -> some View {
+        WeightLogSheet(draft: draft, unitSystem: unitSystem,
+                       onSave: { kg, at, note, mark in
+                           await saveWeight(draft: draft, kg: kg, at: at, note: note, waterMark: mark)
+                       },
+                       onDelete: draft.isExisting ? { await deleteWeight(draft) } : nil)
     }
 
     // MARK: - Range control + header span
@@ -538,9 +616,7 @@ struct AppleHealthView: View {
         VStack(alignment: .leading, spacing: MovaMetrics.gap) {
             SectionHeader("Body Composition", overline: "Slow threads",
                           trailing: range.caption)
-            chartCard(title: "Weight", key: "weight",
-                      gradient: accentGradient, fallback: 50...100,
-                      fmt: { massLabel($0) })
+            weightCard
             chartCard(title: "Body fat", key: "body_fat",
                       gradient: amberGradient, fallback: 8...35,
                       fmt: { String(format: "%.1f%%", $0) })
@@ -550,6 +626,106 @@ struct AppleHealthView: View {
             chartCard(title: "BMI", key: "bmi",
                       gradient: purpleGradient, fallback: 16...35,
                       fmt: { String(format: "%.1f", $0) })
+        }
+    }
+
+    /// The weight chart card, plus the trend readout and the weigh-in logbook (spec 031): the
+    /// union series the chart draws is the same resolution the tile and the trend read from.
+    /// Entry rows are editable only when MOVA owns them (`WeightEntry.isEditable` — an imported
+    /// day is read-only here; it must be edited in the health store it came from).
+    @ViewBuilder
+    private var weightCard: some View {
+        let rows = resolvedWindow("weight")
+        let pts = trendPoints(rows)
+        let vals = rows.map(\.value)
+        ChartCard(
+            title: "Weight",
+            subtitle: rangeNote(forKey: "weight"),
+            trailing: massLabel(WeightSeries.displayWeight(summary: weightSummary,
+                                               profileWeightKg: profile.weightKg).kg),
+            chart: {
+                if pts.count >= 2 {
+                    TrendChart(points: pts, gradient: accentGradient,
+                               valueRange: valueRange(pts, fallback: 50...100),
+                               showsArea: true, height: MovaMetrics.chartHeight,
+                               valueFormat: { massLabel($0) })
+                } else if let only = vals.last {
+                    singlePoint(only, fmt: { massLabel($0) },
+                                accent: StrandPalette.sample(stops: accentGradient.stops, at: 0.85))
+                } else {
+                    emptyChart
+                }
+            },
+            footer: {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .firstTextBaseline) {
+                        if let caption = weightTrendCaption {
+                            Text(caption)
+                                .font(StrandFont.footnote)
+                                .foregroundStyle(StrandPalette.textTertiary)
+                        }
+                        Spacer()
+                        Button {
+                            weightDraft = WeightLogDraft(seedKg: weightSeedKg)
+                        } label: {
+                            Label("Log weigh-in", systemImage: "plus")
+                                .font(StrandFont.caption)
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                    if !weightEntries.isEmpty {
+                        ForEach(weightEntries.prefix(8)) { weightRow($0) }
+                        if weightEntries.count > 8 {
+                            Text("\(weightEntries.count) weigh-ins total")
+                                .font(StrandFont.footnote)
+                                .foregroundStyle(StrandPalette.textTertiary)
+                        }
+                    }
+                }
+            }
+        )
+    }
+
+    /// One logbook row: day, weight, and — for imported days — where it came from. Editable rows
+    /// open the sheet; imported rows are inert.
+    @ViewBuilder
+    private func weightRow(_ entry: WeightEntry) -> some View {
+        let line = HStack(spacing: 8) {
+            Text(entry.day)
+                .font(StrandFont.caption).monospacedDigit()
+                .foregroundStyle(StrandPalette.textSecondary)
+                .frame(width: 82, alignment: .leading)
+            Text(massLabel(entry.value))
+                .font(StrandFont.captionNumber)
+                .foregroundStyle(StrandPalette.textPrimary)
+            if entry.source != .manual {
+                Text(entry.source == .appleHealth ? "Apple Health" : "Imported")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textTertiary)
+            }
+            if let mark = entry.waterMark {
+                Label(WaterMarkText.name(mark), systemImage: "drop.fill")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.metricCyan)
+            }
+            if let note = entry.note, !note.isEmpty {
+                Text(note)
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .lineLimit(1)
+            }
+            Spacer()
+            if entry.isEditable {
+                Image(systemName: "chevron.right")
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textTertiary)
+            }
+        }
+        if entry.isEditable {
+            Button { weightDraft = WeightLogDraft(entry: entry) } label: { line }
+                .buttonStyle(.plain)
+        } else {
+            line
         }
     }
 

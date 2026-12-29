@@ -3167,4 +3167,26 @@
     <string name="sync_oauth_card_blurb">Najszybsza droga — Google loguje Cię i tworzy konto przy pierwszej wizycie.</string>
     <string name="sync_oauth_attest">Mam 18 lat lub więcej i akceptuję Warunki korzystania (v%1$s) oraz Politykę prywatności (v%2$s) — moje dane zdrowotne mogą być przechowywane na serwerze synchronizacji.</string>
     <string name="sync_continue_with_google">Kontynuuj z Google</string>
+    <string name="weight_row_title">Waga</string>
+    <string name="weight_logbook_title">Ważenia</string>
+    <string name="weight_trend_label">Trend</string>
+    <string name="weight_measured_caption">Ostatnie ważenie</string>
+    <string name="weight_no_entries">Brak ważeń</string>
+    <string name="weight_log_action">Zapisz ważenie</string>
+    <string name="weight_log_title">Zapisz wagę</string>
+    <string name="weight_edit_title">Edytuj ważenie</string>
+    <string name="weight_out_of_range">Wpisz wagę między %1$s a %2$s.</string>
+    <string name="weight_when_label">Kiedy</string>
+    <string name="weight_note_hint">Opcjonalnie</string>
+    <string name="weight_mark_label">Znacznik wody</string>
+    <string name="weight_mark_none">Brak znacznika</string>
+    <string name="weight_mark_footer">Znacznik wyklucza to ważenie z obliczeń wagi: przemieszczona została woda, nie twoje ciało.</string>
+    <string name="weight_save">Zapisz</string>
+    <string name="weight_delete">Usuń ważenie</string>
+    <string name="weight_source_imported">Zaimportowane</string>
+    <string name="weight_mark_creatine_started">Rozpoczęcie kreatyny</string>
+    <string name="weight_mark_creatine_stopped">Zakończenie kreatyny</string>
+    <string name="weight_mark_period">Twoja miesiączka</string>
+    <string name="weight_mark_salty">Słone jedzenie lub impreza</string>
+    <string name="weight_mark_medicine">Nowy lek</string>
 </resources>

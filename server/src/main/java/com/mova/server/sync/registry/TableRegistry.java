@@ -217,6 +217,13 @@ public class TableRegistry {
                 List.of("device_id", "ts", "sequence", "record"),
                 List.of("device_id", "ts", "sequence"));
 
+        // Weigh-in book (iOS v53 / Android MIGRATION_45_46, spec 031) — one row
+        // per dated weigh-in; the lab_marker idiom (client id, mutable row).
+        register("body_weight_entry",
+                List.of("id", "device_id", "day", "taken_at", "weight_kg",
+                        "source", "note", "water_mark"),
+                List.of("id"));
+
         // BYTEA columns — arrive as base64 strings from JSON, must be decoded to byte[]
         blobColumns.add("raw_batch.frames_blob");
         blobColumns.add("ppg_waveform_sample.samples");

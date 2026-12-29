@@ -1259,6 +1259,29 @@ extension WhoopStore {
                 CREATE INDEX idx_scheduledSession_plan ON scheduledSession (planId);
                 """)
         }
+        // v53-body-weight: body weight as a real MEASUREMENT SERIES, not a single profile field.
+        // One row per dated weigh-in the user records in MOVA; a `metricSeries` projection under
+        // `mova-weight` (latest-per-day, same rule the Apple Health import uses) is how the rest of
+        // the app sees it. Additive only: a NEW table, no existing row touched, old readers
+        // unaffected. Room twin: MIGRATION_45_46.
+        migrator.registerMigration("v53-body-weight") { db in
+            try db.execute(sql: """
+                CREATE TABLE bodyWeightEntry (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    deviceId TEXT NOT NULL,
+                    day TEXT NOT NULL,
+                    takenAt INTEGER NOT NULL,
+                    weightKg REAL NOT NULL,
+                    source TEXT NOT NULL,
+                    note TEXT,
+                    waterMark TEXT
+                );
+                CREATE UNIQUE INDEX idx_bodyWeightEntry_natural
+                    ON bodyWeightEntry (deviceId, takenAt, source);
+                CREATE INDEX idx_bodyWeightEntry_device_takenAt
+                    ON bodyWeightEntry (deviceId, takenAt);
+                """)
+        }
         return migrator
     }
 }
