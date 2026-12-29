@@ -1,5 +1,7 @@
 package com.mova.ingest
 
+import com.mova.data.LiftMuscle
+
 // MARK: - Exercise → muscle attribution
 //
 // Groundwork for a per-muscle strength view. MOVA already imports lifting sessions (Hevy CSV,
@@ -42,6 +44,33 @@ enum class MuscleGroup {
     QUADRICEPS,
     HAMSTRINGS,
     CALVES,
+    ;
+
+    /**
+     * The fine `LiftMuscle` vocabulary this coarse attribution group paints onto a body
+     * map. A group can spread over several muscles — "shoulders" is the whole deltoid —
+     * and every muscle listed takes the credit, because the rule table only ever returns
+     * primary movers.
+     *
+     * Pure presentation mapping, never stored. The Swift twin is `MuscleGroup.liftMuscles`
+     * in `Packages/StrandImport/Sources/StrandImport/MuscleGroups.swift`.
+     */
+    val liftMuscles: List<LiftMuscle>
+        get() = when (this) {
+            CHEST -> listOf(LiftMuscle.chest)
+            UPPER_BACK -> listOf(LiftMuscle.upperBack, LiftMuscle.traps)
+            LATS -> listOf(LiftMuscle.lats)
+            SHOULDERS -> listOf(LiftMuscle.frontDelts, LiftMuscle.sideDelts, LiftMuscle.rearDelts)
+            BICEPS -> listOf(LiftMuscle.biceps)
+            TRICEPS -> listOf(LiftMuscle.triceps)
+            FOREARMS -> listOf(LiftMuscle.forearms)
+            ABS -> listOf(LiftMuscle.abs)
+            LOWER_BACK -> listOf(LiftMuscle.lowerBack)
+            GLUTES -> listOf(LiftMuscle.glutes)
+            QUADRICEPS -> listOf(LiftMuscle.quads)
+            HAMSTRINGS -> listOf(LiftMuscle.hamstrings)
+            CALVES -> listOf(LiftMuscle.calves)
+        }
 }
 
 object MuscleAttribution {

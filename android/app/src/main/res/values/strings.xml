@@ -3256,4 +3256,45 @@
     <string name="fasting_delete_confirm">Delete this fast?</string>
     <string name="fasting_span">%1$s – %2$s</string>
     <string name="fasting_delete_action">Delete fast</string>
+    <!-- Spec 034 — muscle map screen + its Health entry row -->
+    <string name="nav_muscles">Muscles</string>
+    <string name="muscles_title">Muscles</string>
+    <string name="muscles_subtitle">Where your recent lifting went — estimated.</string>
+    <string name="muscles_row_hint">Balance, weekly sets and best lifts, on a body map.</string>
+    <string name="muscles_lens_balance">Balance</string>
+    <string name="muscles_lens_fatigue">Fatigue</string>
+    <string name="muscles_lens_strength">Strength</string>
+    <string name="muscles_side_front">Front</string>
+    <string name="muscles_side_back">Back</string>
+    <string name="muscles_last_7_days">Last 7 days</string>
+    <string name="muscles_last_28_days">Last 28 days</string>
+    <string name="muscles_body_map">Body map</string>
+    <string name="muscles_coverage">%1$d of %2$d sets attributed · %3$d rated</string>
+    <string name="muscles_estimated_note">Muscles come from your exercise\'s assigned muscles, or are guessed from its name — an estimate, not a measurement.</string>
+    <string name="muscles_empty_title">Nothing to map yet</string>
+    <string name="muscles_empty_body">Log a strength session, or import one in Data Sources, and this shows where the work went.</string>
+    <string name="muscles_pct_of_work">%1$d%% of recent work</string>
+    <string name="muscles_sets_this_week">%1$s sets this week</string>
+    <string name="muscles_est_1rm">est. 1RM %1$s</string>
+    <!-- LiftMuscle display names — the stored tokens are a contract, these labels are not. -->
+    <string name="lift_muscle_chest">Chest</string>
+    <string name="lift_muscle_front_delts">Front delts</string>
+    <string name="lift_muscle_side_delts">Side delts</string>
+    <string name="lift_muscle_rear_delts">Rear delts</string>
+    <string name="lift_muscle_triceps">Triceps</string>
+    <string name="lift_muscle_lats">Lats</string>
+    <string name="lift_muscle_upper_back">Upper back</string>
+    <string name="lift_muscle_traps">Traps</string>
+    <string name="lift_muscle_biceps">Biceps</string>
+    <string name="lift_muscle_forearms">Forearms</string>
+    <string name="lift_muscle_quads">Quads</string>
+    <string name="lift_muscle_hamstrings">Hamstrings</string>
+    <string name="lift_muscle_glutes">Glutes</string>
+    <string name="lift_muscle_adductors">Adductors</string>
+    <string name="lift_muscle_abductors">Abductors</string>
+    <string name="lift_muscle_calves">Calves</string>
+    <string name="lift_muscle_abs">Abs</string>
+    <string name="lift_muscle_obliques">Obliques</string>
+    <string name="lift_muscle_lower_back">Lower back</string>
+    <string name="lift_muscle_neck">Neck</string>
 </resources>

@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Sync
@@ -117,6 +118,7 @@ fun HealthScreen(
     onVitalClick: (String) -> Unit = {},
     onOpenLabBook: () -> Unit = {},
     onOpenFusedRecord: () -> Unit = {},
+    onOpenMuscles: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -250,6 +252,7 @@ fun HealthScreen(
                 RecordsAndSourcesSection(
                     onOpenLabBook = onOpenLabBook,
                     onOpenFusedRecord = onOpenFusedRecord,
+                    onOpenMuscles = onOpenMuscles,
                 )
             }
         }
@@ -393,6 +396,7 @@ private fun syncHelperText(live: LiveState): String = when {
 private fun RecordsAndSourcesSection(
     onOpenLabBook: () -> Unit,
     onOpenFusedRecord: () -> Unit,
+    onOpenMuscles: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader("Records & sources", overline = "On this phone")
@@ -409,6 +413,14 @@ private fun RecordsAndSourcesSection(
             title = uiString(R.string.l10n_health_screen_your_data_fused_a740fd4a),
             subtitle = "The best-sourced number per metric, across your bands.",
             onClick = onOpenFusedRecord,
+        )
+        // Spec 034 — the muscle map, one more Health drill-in.
+        RecordRow(
+            icon = Icons.Filled.FitnessCenter,
+            tint = Palette.effortColor,
+            title = uiString(R.string.muscles_title),
+            subtitle = uiString(R.string.muscles_row_hint),
+            onClick = onOpenMuscles,
         )
     }
 }

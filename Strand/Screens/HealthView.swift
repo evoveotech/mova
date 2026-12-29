@@ -1723,6 +1723,21 @@ private struct HealthHubLinksSection: View {
             linkRow(title: String(localized: "Your Data, Fused"),
                     subtitle: String(localized: "The best-sourced number per metric across every band you use."),
                     symbol: "square.stack.3d.up.fill", tint: StrandPalette.accent) { router.openFusedRecord() }
+            #if os(iOS)
+            // Spec 034 — the muscle map pushes inside the Health stack (the view also compiles for
+            // macOS but has no sidebar entry there, per the spec's scope).
+            NavigationLink(value: TabRoute.muscles) {
+                MovaCard {
+                    rowFace(title: String(localized: "Muscles"),
+                            subtitle: String(localized: "Balance, weekly sets and best lifts, on a body map."),
+                            symbol: "figure.strengthtraining.traditional", tint: StrandPalette.effortColor)
+                }
+            }
+            // Liquid press response — matches the Button rows' settle on touch.
+            .buttonStyle(LiquidPressStyle())
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("\(String(localized: "Muscles")). \(String(localized: "Balance, weekly sets and best lifts, on a body map."))")
+            #endif
         }
     }
 
@@ -1730,31 +1745,35 @@ private struct HealthHubLinksSection: View {
                          action: @escaping () -> Void) -> some View {
         Button(action: action) {
             MovaCard {
-                HStack(spacing: 12) {
-                    Image(systemName: symbol)
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(tint)
-                        .frame(width: 30, height: 30)
-                        .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(title).font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
-                        Text(subtitle)
-                            .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(StrandPalette.textTertiary)
-                        .accessibilityHidden(true)
-                }
+                rowFace(title: title, subtitle: subtitle, symbol: symbol, tint: tint)
             }
         }
         // Liquid press response — every tappable liquid card settles inward on touch (matches Today).
         .buttonStyle(LiquidPressStyle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(title). \(subtitle)")
+    }
+
+    private func rowFace(title: String, subtitle: String, symbol: String, tint: Color) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 30, height: 30)
+                .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
+                Text(subtitle)
+                    .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(StrandPalette.textTertiary)
+                .accessibilityHidden(true)
+        }
     }
 }
 
