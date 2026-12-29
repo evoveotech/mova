@@ -149,6 +149,8 @@ struct MorePage: View {
                 MoreTile(.insights, String(localized: "Insights"), "lightbulb", .warm),
                 MoreTile(.explore, String(localized: "Explore"), "square.grid.2x2", .charge),
                 MoreTile(.compare, String(localized: "Compare"), "rectangle.split.2x1", .charge),
+                // The old Community tab, folded into the index with the five-area bar.
+                MoreTile(.community, String(localized: "Community"), "person.3", .plain),
             ]
             if coachEnabled { out.append(MoreTile(.coach, String(localized: "Coach"), "bubble.left", .rest)) }
             return out

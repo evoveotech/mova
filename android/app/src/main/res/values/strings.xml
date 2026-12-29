@@ -3108,7 +3108,7 @@
 <string name="ground_truth_marker_start">Start</string>
 <string name="l10n_app_changelog_the_test_centre_help_us_fix_af39aa17">The Test Centre: help us fix YOUR specific problem</string>
 <string name="l10n_today_screen_title_detail">%1$s, %2$s</string>
-<string name="nav_workout_tab">Workout</string>
+<string name="nav_workout_tab">Training</string>
 <string name="nav_hydration_enable_in_settings">Enable hydration tracking in Settings to open the hydration log.</string>
 <string name="workout_live_hr_unavailable">Live heart rate unavailable</string>
 <string name="workout_live_gps_off">GPS is off for this workout</string>
