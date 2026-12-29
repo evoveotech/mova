@@ -2969,4 +2969,20 @@
     <string name="food_macro_carbs">C %1$d g</string>
     <string name="food_macro_fat">F %1$d g</string>
     <string name="food_kcal_value">%1$d กิโลแคลอรี</string>
+    <string name="fasting_timer">ตัวจับเวลาการอดอาหาร</string>
+    <string name="fasting_start">เริ่ม</string>
+    <string name="fasting_end">จบการอดอาหาร</string>
+    <string name="fasting_since">อดอาหารตั้งแต่ %1$s</string>
+    <string name="fasting_length">ระยะเวลา: %1$s</string>
+    <string name="fasting_length_none">ไม่มีระยะเวลาที่ตั้งไว้</string>
+    <string name="fasting_hours">%1$d ชม.</string>
+    <string name="fasting_left">เหลือ</string>
+    <string name="fasting_reached">ถึงระยะเวลาแล้ว</string>
+    <string name="fasting_fasted">อดอาหาร %1$s</string>
+    <string name="fasting_question">มื้อนี้จบการอดอาหารของคุณหรือไม่?</string>
+    <string name="fasting_keep">อดต่อ</string>
+    <string name="fasting_delete">ลบ</string>
+    <string name="fasting_delete_confirm">ลบการอดอาหารนี้?</string>
+    <string name="fasting_span">%1$s – %2$s</string>
+    <string name="fasting_delete_action">ลบการอดอาหาร</string>
 </resources>

@@ -3225,4 +3225,20 @@
     <string name="food_macro_carbs">C %1$d g</string>
     <string name="food_macro_fat">F %1$d g</string>
     <string name="food_kcal_value">%1$d kcal</string>
+    <string name="fasting_timer">Licznik postu</string>
+    <string name="fasting_start">Start</string>
+    <string name="fasting_end">Zakończ post</string>
+    <string name="fasting_since">Post od %1$s</string>
+    <string name="fasting_length">Długość: %1$s</string>
+    <string name="fasting_length_none">Bez ustalonej długości</string>
+    <string name="fasting_hours">%1$d h</string>
+    <string name="fasting_left">Pozostało</string>
+    <string name="fasting_reached">Osiągnięto długość</string>
+    <string name="fasting_fasted">Post %1$s</string>
+    <string name="fasting_question">Czy ten posiłek zakończył Twój post?</string>
+    <string name="fasting_keep">Kontynuuj post</string>
+    <string name="fasting_delete">Usuń</string>
+    <string name="fasting_delete_confirm">Usunąć ten post?</string>
+    <string name="fasting_span">%1$s – %2$s</string>
+    <string name="fasting_delete_action">Usuń post</string>
 </resources>

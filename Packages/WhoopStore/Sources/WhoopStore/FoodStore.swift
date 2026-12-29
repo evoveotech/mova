@@ -87,35 +87,6 @@ public struct FoodEntry: Equatable, Codable, Sendable {
     }
 }
 
-/// One fast the wearer started (v54, schema only — the timer lands in spec C).
-/// Kotlin counterpart: the `FastingWindow` Room entity in `com.mova.data`.
-public struct FastingWindow: Equatable, Codable, Sendable {
-    public var id: String
-    public var deviceId: String
-    public var startTs: Int
-    /// nil while the fast runs.
-    public var endTs: Int?
-    public var targetMinutes: Int?
-    /// The first meal logged during the fast while its question is unanswered.
-    public var mealAt: Int?
-    /// Whether the end-of-fast question was asked (SQLite 0/1).
-    public var endAsked: Bool
-    public var createdTs: Int
-
-    public init(id: String, deviceId: String, startTs: Int, endTs: Int? = nil,
-                targetMinutes: Int? = nil, mealAt: Int? = nil, endAsked: Bool = false,
-                createdTs: Int) {
-        self.id = id
-        self.deviceId = deviceId
-        self.startTs = startTs
-        self.endTs = endTs
-        self.targetMinutes = targetMinutes
-        self.mealAt = mealAt
-        self.endAsked = endAsked
-        self.createdTs = createdTs
-    }
-}
-
 extension WhoopStore {
 
     /// The constant device-id MOVA's own food entries are written under (the `mova-weight`

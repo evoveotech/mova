@@ -3149,4 +3149,20 @@
     <string name="food_macro_carbs">C %1$d g</string>
     <string name="food_macro_fat">F %1$d g</string>
     <string name="food_kcal_value">%1$d kcal</string>
+    <string name="fasting_timer">Temporizador de ayuno</string>
+    <string name="fasting_start">Iniciar</string>
+    <string name="fasting_end">Terminar ayuno</string>
+    <string name="fasting_since">Ayuno desde %1$s</string>
+    <string name="fasting_length">Duración: %1$s</string>
+    <string name="fasting_length_none">Sin duración fija</string>
+    <string name="fasting_hours">%1$d h</string>
+    <string name="fasting_left">Restante</string>
+    <string name="fasting_reached">Duración alcanzada</string>
+    <string name="fasting_fasted">Ayuno de %1$s</string>
+    <string name="fasting_question">¿Esta comida termina tu ayuno?</string>
+    <string name="fasting_keep">Seguir ayunando</string>
+    <string name="fasting_delete">Eliminar</string>
+    <string name="fasting_delete_confirm">¿Eliminar este ayuno?</string>
+    <string name="fasting_span">%1$s – %2$s</string>
+    <string name="fasting_delete_action">Eliminar ayuno</string>
 </resources>

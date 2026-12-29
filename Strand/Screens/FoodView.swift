@@ -11,7 +11,8 @@ import Foundation
 // The catalogue, barcode and estimation surfaces stay upstream (spec B+); this is the manual-entry
 // slice — name, kcal, when, an optional meal pick, macros and note.
 //
-// Kotlin twin: `com.mova.ui.FoodScreen` + `FoodScreen.FoodEntrySheet` (same page, Compose).
+// Kotlin twin: `com.mova.ui.FoodScreen` + `FoodScreen.FoodEntrySheet` + `FoodScreen.FastingCard`
+// (same page, Compose). The Fasting card at the top is spec 033 / F5-B.
 
 /// What the entry sheet edits: a new log entry or an existing one. `Identifiable` so `.sheet(item:)`
 /// presents it — which also rebuilds the sheet when a different row is tapped.
@@ -85,6 +86,16 @@ struct FoodView: View {
     @State private var loaded = false
     @State private var refreshing = false
 
+    // Fasting card (spec 033 / F5-B): one running clock, the last length offered, the ended
+    // lines of the last two days, and the one question a mid-fast meal asks.
+    @State private var running: FastingWindow?
+    @State private var endedLines: [FastingTimer.Line] = []
+    @State private var lastTarget: Int?
+    @State private var pendingQuestion = false
+    /// The length picked for the next fast; nil until the wearer picks one, then the last used.
+    @State private var nextTarget: Int??
+    @State private var deletingLine: FastingTimer.Line?
+
     /// Today under the 04:00 rollover — a 02:00 glance still reads yesterday.
     private var todayKey: String { LogicalDay.key(Date()) }
 
@@ -94,6 +105,7 @@ struct FoodView: View {
                        onRefresh: { await refresh() },
                        trailing: { trailingButtons }) {
             VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
+                fastingCard
                 daySwitcher
                 if loaded {
                     totalsCard
@@ -139,6 +151,20 @@ struct FoodView: View {
                                _ = await repo.deleteFood(id: d.id)
                                await reload()
                            } : nil)
+        }
+        .confirmationDialog(Text("Delete this fast?"),
+                            isPresented: Binding(get: { deletingLine != nil },
+                                                 set: { if !$0 { deletingLine = nil } }),
+                            titleVisibility: .visible) {
+            Button(String(localized: "Delete fast"), role: .destructive) {
+                if let line = deletingLine {
+                    Task {
+                        _ = await repo.deleteFast(id: line.id)
+                        await loadFasting()
+                    }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
         }
     }
 
@@ -306,6 +332,198 @@ struct FoodView: View {
         }
     }
 
+    // MARK: - Fasting card (spec 033 / F5-B)
+
+    /// One clock beside the meals: idle it offers a length and Start; running it shows how long
+    /// the fast has lasted, the time left when a length was chosen, and End. The fasts that
+    /// ended today and yesterday stand under it. No streaks, no badges, no phases: it says how
+    /// long, nothing about what a fast does. Kotlin twin: `FoodScreen.FastingCard`.
+    private var fastingCard: some View {
+        MovaCard {
+            VStack(alignment: .leading, spacing: MovaMetrics.gap) {
+                if let running {
+                    runningFastView(running)
+                } else {
+                    idleFastView
+                }
+                if pendingQuestion {
+                    pendingQuestionRow
+                }
+                ForEach(endedLines) { line in
+                    Divider().overlay(StrandPalette.hairline)
+                    endedFastRow(line)
+                }
+            }
+        }
+    }
+
+    /// Idle: the timer's name, the length menu (preselected to the last used length), Start.
+    private var idleFastView: some View {
+        HStack(spacing: MovaMetrics.gap) {
+            fastIcon
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Fasting timer").font(StrandFont.body).foregroundStyle(StrandPalette.textPrimary)
+                fastLengthMenu(selected: nextTarget ?? lastTarget) { nextTarget = .some($0) }
+            }
+            Spacer(minLength: 8)
+            Button {
+                Task {
+                    _ = await repo.startFast(targetMinutes: nextTarget ?? lastTarget)
+                    await loadFasting()
+                }
+            } label: {
+                Label(String(localized: "Start"), systemImage: "play.fill")
+                    .font(StrandFont.footnote.bold())
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(StrandPalette.accent)
+            .accessibilityLabel("Start fast")
+        }
+    }
+
+    /// Running: "Fasting since HH:MM", the live elapsed figure, the length menu (it changes the
+    /// running fast's target), the time left or "Length reached", and End.
+    private func runningFastView(_ fast: FastingWindow) -> some View {
+        let start = Date(timeIntervalSince1970: TimeInterval(fast.startTs))
+        let status = FastingTimer.status(fast, now: Int(Date().timeIntervalSince1970))
+        return VStack(alignment: .leading, spacing: MovaMetrics.gap) {
+            HStack(spacing: MovaMetrics.gap) {
+                fastIcon
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Fasting since \(start.formatted(date: .omitted, time: .shortened))")
+                        .font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
+                    Text(timerInterval: start...Date.distantFuture, countsDown: false)
+                        .font(StrandFont.title2.monospacedDigit())
+                        .foregroundStyle(StrandPalette.textPrimary)
+                }
+                Spacer(minLength: 8)
+                Button {
+                    Task {
+                        _ = await repo.stopFast()
+                        await loadFasting()
+                    }
+                } label: {
+                    Label(String(localized: "End fast"), systemImage: "stop.fill")
+                        .font(StrandFont.footnote.bold())
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(StrandPalette.accent)
+                .accessibilityLabel("End fast")
+            }
+            HStack(spacing: MovaMetrics.gap) {
+                fastLengthMenu(selected: fast.targetMinutes) { minutes in
+                    Task {
+                        _ = await repo.setFastTarget(minutes: minutes)
+                        await loadFasting()
+                    }
+                }
+                Spacer(minLength: 8)
+                if let end = status.targetEndTs.map({ Date(timeIntervalSince1970: TimeInterval($0)) }) {
+                    if status.targetReached {
+                        Text("Length reached")
+                            .font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
+                    } else {
+                        HStack(spacing: 4) {
+                            Text("Left")
+                                .font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
+                            Text(timerInterval: Date()...end, countsDown: true)
+                                .font(StrandFont.footnote.monospacedDigit())
+                                .foregroundStyle(StrandPalette.textPrimary)
+                        }
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    /// The one question a meal during a fast asks: "did this end your fast?" — answered once.
+    private var pendingQuestionRow: some View {
+        HStack(spacing: MovaMetrics.gap) {
+            Text("Did this meal end your fast?")
+                .font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
+            Spacer(minLength: 8)
+            Button(String(localized: "End fast")) {
+                Task {
+                    _ = await repo.answerFast(endFast: true)
+                    await loadFasting()
+                }
+            }
+            .font(StrandFont.footnote.bold())
+            .buttonStyle(.bordered)
+            Button(String(localized: "Keep fasting")) {
+                Task {
+                    _ = await repo.answerFast(endFast: false)
+                    await loadFasting()
+                }
+            }
+            .font(StrandFont.footnote)
+            .buttonStyle(.bordered)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// One ended fast: "Fasted 16 h 10" plus the times it spanned; delete through the dialog.
+    private func endedFastRow(_ line: FastingTimer.Line) -> some View {
+        let from = Date(timeIntervalSince1970: TimeInterval(line.startTs))
+        let to = Date(timeIntervalSince1970: TimeInterval(line.endTs))
+        let span = "\(from.formatted(date: .omitted, time: .shortened)) – " +
+            "\(to.formatted(date: .omitted, time: .shortened))"
+        return HStack(spacing: MovaMetrics.gap) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Fasted \(line.durationText)")
+                    .font(StrandFont.body).foregroundStyle(StrandPalette.textPrimary)
+                Text(verbatim: span)
+                    .font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
+            }
+            Spacer(minLength: 8)
+            Button(role: .destructive) {
+                deletingLine = line
+            } label: {
+                Image(systemName: "trash")
+                    .font(.subheadline).foregroundStyle(StrandPalette.textSecondary)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Delete")
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var fastIcon: some View {
+        Image(systemName: "timer")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(StrandPalette.accent)
+            .frame(width: 34, height: 34)
+            .background(Circle().fill(StrandPalette.accent.opacity(0.2)))
+    }
+
+    /// The length picker: no set length, or one of the timer's plain choices.
+    private func fastLengthMenu(selected: Int?, pick: @escaping (Int?) -> Void) -> some View {
+        Menu {
+            Button(FoodView.fastTargetName(nil)) { pick(nil) }
+            ForEach(FastingTimer.targetHours, id: \.self) { hours in
+                Button(FoodView.fastTargetName(hours * 60)) { pick(hours * 60) }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(selected.map { String(localized: "Length: \(FoodView.fastTargetName($0))") }
+                     ?? FoodView.fastTargetName(nil))
+                Image(systemName: "chevron.up.chevron.down").font(.caption2)
+            }
+            .font(StrandFont.footnote)
+            .foregroundStyle(StrandPalette.accent)
+        }
+    }
+
+    /// A length as the picker names it: "16 h", or "No set length".
+    /// Kotlin twin: `FoodScreen.fastTargetName`.
+    static func fastTargetName(_ minutes: Int?) -> String {
+        guard let minutes, minutes > 0 else { return String(localized: "No set length") }
+        return String(localized: "\(minutes / 60) h")
+    }
+
     // MARK: - Chrome
 
     private var trailingButtons: some View {
@@ -337,7 +555,18 @@ struct FoodView: View {
     private func reload() async {
         guard !dayKey.isEmpty else { return }
         day = await repo.foodDay(dayKey)
+        await loadFasting()
         loaded = true
+    }
+
+    /// The fasting card's slice of state — a meal logged while a fast runs can raise the
+    /// question, so it reloads whenever the day's entries do.
+    private func loadFasting() async {
+        running = await repo.runningFast()
+        let ended = await repo.endedFasts(days: 2)
+        endedLines = ended.compactMap(FastingTimer.line)
+        lastTarget = await repo.lastFastTargetMinutes()
+        pendingQuestion = await repo.pendingFastQuestion() != nil
     }
 
     private func refresh() async {

@@ -3225,4 +3225,20 @@
     <string name="food_macro_carbs">C %1$d g</string>
     <string name="food_macro_fat">F %1$d g</string>
     <string name="food_kcal_value">%1$d ккал</string>
+    <string name="fasting_timer">Таймер голодания</string>
+    <string name="fasting_start">Старт</string>
+    <string name="fasting_end">Завершить голодание</string>
+    <string name="fasting_since">Голодание с %1$s</string>
+    <string name="fasting_length">Длительность: %1$s</string>
+    <string name="fasting_length_none">Без заданной длительности</string>
+    <string name="fasting_hours">%1$d ч</string>
+    <string name="fasting_left">Осталось</string>
+    <string name="fasting_reached">Длительность достигнута</string>
+    <string name="fasting_fasted">Голодание %1$s</string>
+    <string name="fasting_question">Этот приём пищи завершил голодание?</string>
+    <string name="fasting_keep">Продолжить голодание</string>
+    <string name="fasting_delete">Удалить</string>
+    <string name="fasting_delete_confirm">Удалить это голодание?</string>
+    <string name="fasting_span">%1$s – %2$s</string>
+    <string name="fasting_delete_action">Удалить голодание</string>
 </resources>

@@ -3217,4 +3217,20 @@
     <string name="food_macro_carbs">C %1$d g</string>
     <string name="food_macro_fat">F %1$d g</string>
     <string name="food_kcal_value">%1$d kcal</string>
+    <string name="fasting_timer">Fasten-Timer</string>
+    <string name="fasting_start">Start</string>
+    <string name="fasting_end">Fasten beenden</string>
+    <string name="fasting_since">Fasten seit %1$s</string>
+    <string name="fasting_length">Länge: %1$s</string>
+    <string name="fasting_length_none">Keine feste Länge</string>
+    <string name="fasting_hours">%1$d h</string>
+    <string name="fasting_left">Übrig</string>
+    <string name="fasting_reached">Länge erreicht</string>
+    <string name="fasting_fasted">%1$s gefastet</string>
+    <string name="fasting_question">Hat diese Mahlzeit dein Fasten beendet?</string>
+    <string name="fasting_keep">Weiter fasten</string>
+    <string name="fasting_delete">Löschen</string>
+    <string name="fasting_delete_confirm">Dieses Fasten löschen?</string>
+    <string name="fasting_span">%1$s – %2$s</string>
+    <string name="fasting_delete_action">Fasten löschen</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.mova.data
 
+import com.mova.analytics.FastingTimer
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
@@ -70,6 +71,27 @@ class FoodStoreTest {
                                                        keys: List<String>) {
             for (k in keys) series.remove(Triple(sourceId, day, k))
         }
+
+        val fasts = LinkedHashMap<String, FastingWindow>()
+
+        override suspend fun runningFast(deviceId: String): FastingWindow? =
+            fasts.values.filter { it.deviceId == deviceId && it.endTs == null }
+                .maxByOrNull { it.startTs }
+
+        override suspend fun endedFasts(deviceId: String, from: Long, to: Long) =
+            fasts.values.filter {
+                it.deviceId == deviceId && it.endTs != null && it.endTs in from..to
+            }.sortedByDescending { it.endTs }
+
+        override suspend fun latestFast(deviceId: String): FastingWindow? =
+            fasts.values.filter { it.deviceId == deviceId }.maxByOrNull { it.startTs }
+
+        override suspend fun saveFastingWindow(window: FastingWindow) {
+            fasts[window.id] = window
+        }
+
+        override suspend fun deleteFastingWindow(id: String): Int =
+            if (fasts.remove(id) != null) 1 else 0
     }
 
     private fun mk(
@@ -200,5 +222,81 @@ class FoodStoreTest {
         val day = store.foodDay(days.first())
         assertEquals(900.0, day.totals.kcal, 0.0001)
         assertEquals(2, day.meals.size)
+    }
+
+    // MARK: - Fasting timer facade (spec 033 / F5-B)
+
+    private fun at(seconds: Long): Instant = Instant.ofEpochSecond(1_766_000_000 + seconds)
+
+    @Test
+    fun fastingOneClockAtATime() = runBlocking {
+        val store = FoodStore(FakeDao(), zoneId = { ZoneId.of("UTC") })
+        val first = store.startFast(targetMinutes = 960, at = at(0))
+        val again = store.startFast(targetMinutes = null, at = at(100))
+        assertEquals(first, again)
+        val changed = store.setFastTarget(1080)
+        assertEquals(1080L, changed?.targetMinutes)
+        assertEquals(1080L, store.lastFastTargetMinutes())
+    }
+
+    @Test
+    fun fastingStopKeepsTheFastAndASlipIsDropped() = runBlocking {
+        val store = FoodStore(FakeDao(), zoneId = { ZoneId.of("UTC") })
+        store.startFast(targetMinutes = null, at = at(0))
+        assertEquals(FastingTimer.StopOutcome.Dropped, store.stopFast(at = at(30)))
+        assertNull(store.runningFast())
+        assertNull(store.lastFastTargetMinutes())
+        assertEquals(FastingTimer.StopOutcome.None, store.stopFast(at = at(60)))
+
+        store.startFast(targetMinutes = 960, at = at(0))
+        val kept = store.stopFast(at = at(16 * 3600 + 600)) as FastingTimer.StopOutcome.Kept
+        assertEquals(1_766_058_200L, kept.fast.endTs)
+        val lines = store.endedFasts(days = 2, at = at(17 * 3600))
+            .mapNotNull { FastingTimer.line(it) }
+        assertEquals(listOf(kept.fast.id), lines.map { it.id })
+        assertEquals("16 h 10", lines.first().durationText)
+        assertTrue(store.deleteFast(kept.fast.id))
+        assertTrue(store.endedFasts(days = 2, at = at(17 * 3600)).isEmpty())
+        assertFalse(store.deleteFast(kept.fast.id))
+    }
+
+    @Test
+    fun fastingMealDuringAFastAsksOnceAndEndsItWhenEaten() = runBlocking {
+        val store = FoodStore(FakeDao(), zoneId = { ZoneId.of("UTC") })
+        store.startFast(targetMinutes = null, at = at(0))
+        // A meal from before the fast asks nothing.
+        store.noteMealIfFasting(listOf(at(-600).epochSecond), at = at(3600))
+        assertNull(store.pendingFastQuestion())
+        // A meal during it asks; ending ends at the meal, not at the answer.
+        store.noteMealIfFasting(listOf(at(14 * 3600).epochSecond, at(14 * 3600 + 60).epochSecond),
+                                at = at(14 * 3600 + 120))
+        assertEquals(at(14 * 3600).epochSecond, store.pendingFastQuestion()?.mealAt)
+        val ended = store.answerFast(endFast = true, at = at(15 * 3600))
+            as FastingTimer.StopOutcome.Kept
+        assertEquals(at(14 * 3600).epochSecond, ended.fast.endTs)
+        assertNull(store.pendingFastQuestion())
+    }
+
+    @Test
+    fun fastingKeepingTheFastIsNotAskedAgain() = runBlocking {
+        val store = FoodStore(FakeDao(), zoneId = { ZoneId.of("UTC") })
+        store.startFast(targetMinutes = null, at = at(0))
+        store.noteMealIfFasting(listOf(at(3600).epochSecond), at = at(3600))
+        val kept = store.answerFast(endFast = false, at = at(3700))
+            as FastingTimer.StopOutcome.Kept
+        assertNull(kept.fast.endTs)
+        assertTrue(kept.fast.endAsked)
+        store.noteMealIfFasting(listOf(at(7200).epochSecond), at = at(7200))
+        assertNull(store.pendingFastQuestion())
+        assertNotNull(store.runningFast())
+    }
+
+    @Test
+    fun fastingLogFoodDuringAFastNotesTheMeal() = runBlocking {
+        val store = FoodStore(FakeDao(), zoneId = { ZoneId.of("UTC") },
+                              now = { at(3700) })
+        store.startFast(targetMinutes = null, at = at(0))
+        assertTrue(store.logFood("Soup", 200.0, at(3600)))
+        assertEquals(at(3600).epochSecond, store.pendingFastQuestion()?.mealAt)
     }
 }

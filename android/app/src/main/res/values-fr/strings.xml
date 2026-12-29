@@ -3148,4 +3148,20 @@
     <string name="food_macro_carbs">C %1$d g</string>
     <string name="food_macro_fat">F %1$d g</string>
     <string name="food_kcal_value">%1$d kcal</string>
+    <string name="fasting_timer">Minuteur de jeûne</string>
+    <string name="fasting_start">Démarrer</string>
+    <string name="fasting_end">Terminer le jeûne</string>
+    <string name="fasting_since">Jeûne depuis %1$s</string>
+    <string name="fasting_length">Durée : %1$s</string>
+    <string name="fasting_length_none">Pas de durée fixe</string>
+    <string name="fasting_hours">%1$d h</string>
+    <string name="fasting_left">Restant</string>
+    <string name="fasting_reached">Durée atteinte</string>
+    <string name="fasting_fasted">Jeûne de %1$s</string>
+    <string name="fasting_question">Ce repas met-il fin à votre jeûne ?</string>
+    <string name="fasting_keep">Continuer à jeûner</string>
+    <string name="fasting_delete">Supprimer</string>
+    <string name="fasting_delete_confirm">Supprimer ce jeûne ?</string>
+    <string name="fasting_span">%1$s – %2$s</string>
+    <string name="fasting_delete_action">Supprimer le jeûne</string>
 </resources>
