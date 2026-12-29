@@ -54,7 +54,7 @@ object WhoopCsvImporter {
     private const val JOURNAL_NAME = "journal_entries.csv"
 
     /** Per-CSV uncompressed ceiling (zip-bomb guard). Mirrors Swift maxEntryBytes = 256 MB. */
-    private const val MAX_ENTRY_BYTES = 256L shl 20
+    private const val MAX_ENTRY_BYTES = 256L * 1024 * 1024
 
     /** Aggregate RAM ceiling across ALL retained CSVs from one import. The per-entry cap bounds a single
      *  file but NOT the sum of the retained set — this backstops a crafted export from accumulating

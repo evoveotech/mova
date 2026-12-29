@@ -2007,6 +2007,9 @@ struct TodayView: View {
         switch section {
         case .hero:
             classicHeroSection
+            // Kotlin `guidanceAndActions`: the daily-guidance card sits after the
+            // navigation anchor — recovery vitals when visible, else the hero.
+            if !sectionOrder.contains(.recoveryVitals) { guidanceSection }
         case .liveSession:
             if liveSessionsEnabled { liveSessionStartSection }
         case .synthesis:
@@ -2019,6 +2022,7 @@ struct TodayView: View {
             heartRateTrendSection
         case .recoveryVitals:
             recoveryVitalsSection
+            guidanceSection
         case .yourCards:
             yourCardsSection
         case .menstrualCycle:
@@ -2070,6 +2074,13 @@ struct TodayView: View {
 
     private var recoveryVitalsSection: some View {
         recoveryVitalsCard(displayDay)
+    }
+
+    /// Kotlin `daily-guidance` item — today-only (Kotlin `displayedDay == logicalDay`);
+    /// "Open Charge breakdown" opens the same sheet the Charge card's detail affordance does.
+    private var guidanceSection: some View {
+        DailyGuidanceSection(isToday: selectedDayOffset == 0,
+                             onOpenReadiness: { showChargeBreakdown = true })
     }
 
     @ViewBuilder

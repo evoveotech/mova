@@ -908,6 +908,102 @@
    "identity_sha256": "d5ffd8939f2fe954ecc892ab45f6cc7093b741f749ff5417ddc53821f7abfcb9",
    "platform": "kotlin",
    "rationale": "Computed status helper on ScheduledPlan.Status. The Swift twin is ScheduledSession.Status.isOpen - same role, but property pairing keys on name+owner+file-stem and the two owners are deliberately different shapes (Kotlin nests under the ScheduledPlan object, Swift under ScheduledSession)."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/DailyRecommendations.swift::dayKey/2#1",
+   "identity_sha256": "09844714f52e9f03ddb16834bbcee4d4cb77d5e73fa9d9584878465307521359",
+   "platform": "swift",
+   "rationale": "Epoch-to-yyyy-MM-dd helper. The Kotlin twin inlines `endedAt.atZone(zone).toLocalDate()` inside evaluate — no named function to pair."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/DailyRecommendations.swift::dayMinus/2#1",
+   "identity_sha256": "8a2d832d7a7c114b8e9fa2edfed12f4383e8896d8a10d98a1f4c1c59a539f93c",
+   "platform": "swift",
+   "rationale": "yyyy-MM-dd minus N days helper. The Kotlin twin calls LocalDate.minusDays inline — stdlib, no named function to pair."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/DailyRecommendations.swift::single/1#1",
+   "identity_sha256": "1ee08cccb0b80ca517473e9b13900d7440b09d046b7bd8c7c676a986a7d950fe",
+   "platform": "swift",
+   "rationale": "Array extension mirroring Kotlin stdlib `singleOrNull(predicate)`. The Kotlin side is a stdlib call, not a named function."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/RecommendationImportEvidence.swift::zoneOffsetSeconds/1#1",
+   "identity_sha256": "596ef20357e037582e67737cc1f24dd7b8848d6d96f7d9d957022917e4119ff3",
+   "platform": "swift",
+   "rationale": "Swift port of ZoneOffset.of grammar (±h/±hh/±hhmm/±hh:mm/±hhmmss/±hh:mm:ss). The Kotlin twin is the stdlib call itself."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/RecommendationImportEvidence.swift::digits/1#1",
+   "identity_sha256": "9ccd240177a13df9a2ae9f27ce9e0686a3665a693a987ba4c3f824b48080683a",
+   "platform": "swift",
+   "rationale": "Nested all-digits parse helper inside zoneOffsetSeconds — Kotlin uses Integer.parseInt via stdlib, no named function."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/RecommendationImportEvidence.swift::parseOffsetDateTime/1#1",
+   "identity_sha256": "c3f83ef1d75dc94105af6e66010b35dbdcce5d70b27bfe8f8b2df526192add6e",
+   "platform": "swift",
+   "rationale": "Swift re-implementation of java.time.OffsetDateTime.parse for the embedded-offset path — a stdlib call on the Kotlin side."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/RecommendationImportEvidence.swift::parseLocalDateTime/2#1",
+   "identity_sha256": "f06c73ec7f34678e8a8df5463044aae8eba2766fd475aa7484623e6f8de58fa6",
+   "platform": "swift",
+   "rationale": "Swift re-implementation of LocalDateTime.parse(raw).atOffset(offset) — a stdlib call on the Kotlin side."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-property",
+   "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/RecommendationImportEvidence.swift::localDay@property#1",
+   "identity_sha256": "fe300b0e166dbfd35d52a6b41ddb24528919977479935915080b571f7dd6e8b8",
+   "platform": "swift",
+   "rationale": "EvidenceTime calendar-day accessor — the Kotlin twin reads OffsetDateTime.toLocalDate() inline (stdlib, no named property)."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-property",
+   "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/RecommendationImportEvidence.swift::positiveEvidence@property#1",
+   "identity_sha256": "e9c3441cb0fe19627bff25b1948cfa0946c80f9210595f9c26c1f68b991a207a",
+   "platform": "swift",
+   "rationale": "Computed-property twin of Kotlin private extension FUNCTION `Double?.positiveEvidence()` — same semantics, different member kind, so no property pair can form."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-property",
+   "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/RecommendationImportEvidence.swift::single@property#1",
+   "identity_sha256": "7545b59cf26361387396176653fe5b8e3276352836986ec9de9480aeb6c2aee0",
+   "platform": "swift",
+   "rationale": "Array convenience mirroring Kotlin stdlib `singleOrNull()` — a stdlib call on the Kotlin side, no named member."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-property",
+   "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/RecommendationImportEvidence.swift::uniqued@property#1",
+   "identity_sha256": "39ab2f1fbc636e167dd486bc2d4ee62a7ddd2a013d60fd34b2d13967ec39a694",
+   "platform": "swift",
+   "rationale": "Array convenience mirroring Kotlin stdlib `distinct()` — a stdlib call on the Kotlin side, no named member."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-property",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/DailyRecommendations.swift::uniqued@property#1",
+   "identity_sha256": "c45811603e604dd1425ede0080b7a9fdfbfba600668547af7f3dee65490da296",
+   "platform": "swift",
+   "rationale": "Array convenience mirroring Kotlin stdlib `distinct()` — a stdlib call on the Kotlin side, no named member."
   }
  ]
 }
