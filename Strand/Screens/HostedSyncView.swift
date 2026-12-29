@@ -120,7 +120,7 @@ struct HostedSyncView: View {
     private var authCard: some View {
         SyncSectionCard(icon: "person.crop.circle.badge.checkmark",
                    title: mode == .signIn ? "Sign in" : "Create account",
-                   blurb: "One account syncs every device you collect from — straps, rings, and companion apps like the Galaxy Watch bridge.") {
+                   blurb: "One account syncs every device you collect from — straps, rings, and companion apps.") {
             VStack(alignment: .leading, spacing: MovaMetrics.space3) {
                 TextField("Email", text: $email)
                     .syncFieldChrome()
@@ -361,7 +361,7 @@ struct HostedSyncView: View {
 
     private var syncCard: some View {
         SyncSectionCard(icon: "arrow.triangle.2.circlepath", title: "Sync",
-                   blurb: "Uploads rows collected here and pulls rows from your other devices — like a Galaxy Watch paired through the bridge. Local data stays authoritative.") {
+                   blurb: "Uploads rows collected here and pulls rows from your other devices. Local data stays authoritative.") {
             VStack(alignment: .leading, spacing: MovaMetrics.space3) {
                 if let last = store.lastSyncAt {
                     Text("Last synced \(last.formatted(date: .abbreviated, time: .shortened))")
