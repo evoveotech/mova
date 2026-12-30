@@ -1458,8 +1458,9 @@ public final class BLEManager: NSObject, ObservableObject {
                                 ackTrim: { [weak self] trim, endData in
                                     self?.ackHistoricalChunk(trim: trim, endData: endData)
                                 },
-                                onBankedOffload: { [weak self] c in
+                                onBankedOffload: { [weak self] c, changed in
                                     guard let self else { return }
+                                    if changed { self.state.historyDidChange() }
                                     self.offloadChunks += 1
                                     self.offloadHr += c.hr; self.offloadRr += c.rr
                                     self.offloadGravity += c.gravity; self.offloadResp += c.resp
@@ -2554,6 +2555,7 @@ public final class BLEManager: NSObject, ObservableObject {
 
     private func exitBackfilling(reason: String) {
         guard backfilling else { return }
+        let changed = state.historyChangePending
         backfilling = false
         state.backfilling = false
         // #174: a backfill just ended. Start (or extend) the deep-packet cooldown from this instant so
@@ -2636,6 +2638,7 @@ public final class BLEManager: NSObject, ObservableObject {
         else if consecutiveAutoContinues == 0 { consecutiveEmptyOffloads += 1 }
         if reason == "HISTORY_COMPLETE" {
             state.lastSyncedAt = Date().timeIntervalSince1970
+            log("perf offload=complete sensorInserts=\(backfiller?.sessionRowsPersisted ?? 0) dashboard=\(changed ? "requested" : "skipped-unchanged")")
             // #77 / #91: a sync that COMPLETED but discarded records must not read as a clean
             // "History synced" — the wording distinguishes bytes saved on this Mac from bytes the
             // full archive could not preserve, so "saved" is never claimed falsely.

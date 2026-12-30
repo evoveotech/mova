@@ -440,6 +440,15 @@ public final class LiveState: ObservableObject {
     /// Wall time (unix seconds) of the last successfully-completed offload (a sync, even if nothing new
     /// came — i.e. caught up). Drives the sync tile + the staleness nudge.
     @Published public var lastSyncedAt: TimeInterval?
+    /// Store invalidation, not a UI property. Restoring the timestamp must never emit this event.
+    let bankedHistoryChanged = PassthroughSubject<Void, Never>()
+
+    private(set) var historyChangePending = false
+
+    func historyDidChange() {
+        if backfilling { historyChangePending = true }
+        else { bankedHistoryChanged.send() }
+    }
     /// #2869: SET_CLOCK payload form by command seq, so the COMMAND_RESPONSE log can name the form the
     /// strap acked (a 4C strap acked only the 9-byte legacy form on hardware). Log-only; not published.
     public var setClockFormBySeq: [UInt8: String] = [:]
@@ -452,7 +461,16 @@ public final class LiveState: ObservableObject {
 
     /// True while a historical offload session is running, so screens can say "Syncing strap
     /// history…" instead of presenting half-loaded data as final (#77).
-    @Published public var backfilling = false
+    @Published public var backfilling = false {
+        didSet {
+            // A timeout/disconnect also ends a transfer. Already committed chunks are still real;
+            // a write that returns even later goes straight through historyDidChange().
+            if !backfilling, historyChangePending {
+                historyChangePending = false
+                bankedHistoryChanged.send()
+            }
+        }
+    }
     /// #1164 — true when the strap reports banked records newer than our local HR frontier (the strap has
     /// data we haven't ingested yet), even when no offload is actively running. Set by BLEManager from the
     /// GET_DATA_RANGE newest vs. the collector's latest HR sample, with the same 5-min `behindGapSeconds`

@@ -15,6 +15,20 @@ final class DeepCaptureChannelsTests: XCTestCase {
 
     // MARK: - Migration shape
 
+    func testHistoryInvalidationUsesActualTransactionIncludingUncountedChannels() async throws {
+        let s = try await store()
+        let empty = try await s.insertReportingChanges(Streams(), deviceId: "dev1")
+        XCTAssertFalse(empty.changed)
+        let samples = Streams(sleepState: [SleepStateSample(ts: 100, state: 2)])
+        let inserted = try await s.insertReportingChanges(samples, deviceId: "dev1")
+        XCTAssertTrue(inserted.changed)
+        XCTAssertEqual(inserted.counts.hr, 0)
+        for _ in 0..<4 {
+            let replay = try await s.insertReportingChanges(samples, deviceId: "dev1")
+            XCTAssertFalse(replay.changed)
+        }
+    }
+
     func testV31AddsTheAdditiveColumnsAndTheAuxTable() async throws {
         let s = try await store()
         let grav = try await s.columnNamesForTest(table: "gravitySample")

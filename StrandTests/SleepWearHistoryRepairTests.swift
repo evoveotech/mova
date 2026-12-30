@@ -18,7 +18,8 @@ final class SleepWearHistoryRepairTests: XCTestCase {
             "mova.analyzeWatermark", "analyzeRecent.stepsMotionCache.v1",
             "mova.hrvBaselineEpoch", "mova.recoveryBaselineEpoch", UnitPrefs.hrvWindowKey,
             RescoreBackgroundScheduler.owedKey, RescoreBackgroundScheduler.owedTokenKey,
-            RescoreBackgroundScheduler.lastPassSecondsKey, DayCycleMode.storageKey,
+            RescoreBackgroundScheduler.lastPassSecondsKey, RescoreBackgroundScheduler.owedAfterCompletedPassKey,
+            RescoreBackgroundScheduler.lastAttemptStartedAtKey, DayCycleMode.storageKey,
             PuffinFlags.sleepStagerV2Key, PuffinFlags.motionAwareWakeKey,
         ]
         let saved = keys.map { ($0, defaults.object(forKey: $0)) }
@@ -155,6 +156,74 @@ final class SleepWearHistoryRepairTests: XCTestCase {
             task.cancel()
             await task.value
             XCTAssertFalse(UserDefaults.standard.bool(forKey: IntelligenceEngine.sleepWearRescoreFlagKey))
+        }
+    }
+
+    func testOverlappingOffloadsRecheckInputsRatherThanForcingAnotherPass() async throws {
+        for writeDuringPass in [false, true] {
+            try await withPreferences {
+                let store = try await WhoopStore.inMemory()
+                let source = "my-whoop"
+                let now = Int(Date().timeIntervalSince1970)
+                let hr = (0..<800).map { HRSample(ts: now - 900 + $0, bpm: 60) }
+                _ = try await store.insert(Streams(hr: hr), deviceId: source)
+                let repo = Repository(deviceId: source)
+                repo.setStoreForTesting(store)
+                let engine = IntelligenceEngine(repo: repo, profile: ProfileStore(), deviceId: source)
+                let finished = expectation(description: "coalesced request evaluated")
+                var completed = 0, coalesced = 0
+                var overlap: Task<Void, Error>?
+                engine.diagnosticSink = { line in
+                    if line.contains("trigger=fixture"), overlap == nil {
+                        overlap = Task { @MainActor in
+                            if writeDuringPass {
+                                _ = try await store.insert(Streams(hr: [HRSample(ts: now, bpm: 61)]), deviceId: source)
+                            }
+                            for _ in 0..<3 {
+                                await engine.analyzeRecent(maxDays: 2, skipIfUnchanged: true)
+                            }
+                        }
+                    }
+                    if line.contains("perf scoring=coalesced") { coalesced += 1 }
+                    if line.contains("re-score: done") {
+                        completed += 1
+                        if writeDuringPass && completed == 2 { finished.fulfill() }
+                    }
+                    if !writeDuringPass && line.contains("trigger=coalesced newData=no — skipped") {
+                        finished.fulfill()
+                    }
+                }
+                defer { engine.diagnosticSink = nil }
+                await engine.analyzeRecent(maxDays: 2, triggerLabel: "fixture")
+                try await overlap?.value
+                await fulfillment(of: [finished], timeout: 30)
+                XCTAssertEqual(coalesced, 3)
+                XCTAssertEqual(completed, writeDuringPass ? 2 : 1)
+            }
+        }
+    }
+
+    func testCancelledScanLeavesRecoverableDebtAndDoesNotPublishWatermark() async throws {
+        try await withPreferences {
+            let store = try await WhoopStore.inMemory()
+            let source = "my-whoop"
+            let repo = Repository(deviceId: source)
+            repo.setStoreForTesting(store)
+            let now = Int(Date().timeIntervalSince1970)
+            let hr = (0..<800).map { HRSample(ts: now - 900 + $0, bpm: 60) }
+            _ = try await store.insert(Streams(hr: hr), deviceId: source)
+            let engine = IntelligenceEngine(repo: repo, profile: ProfileStore(), deviceId: source)
+            engine.diagnosticSink = { line in
+                if line.contains("trigger=cancel-fixture") { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+            await Task { await engine.analyzeRecent(maxDays: 2, triggerLabel: "cancel-fixture") }.value
+            XCTAssertTrue(RescoreBackgroundScheduler.isRescoreOwed)
+            XCTAssertNil(UserDefaults.standard.string(forKey: "mova.analyzeWatermark"))
+            engine.diagnosticSink = nil
+            await engine.analyzeRecent(maxDays: 2)
+            XCTAssertFalse(RescoreBackgroundScheduler.isRescoreOwed)
+            let fingerprint = try await store.analysisFingerprint()
+            XCTAssertEqual(UserDefaults.standard.string(forKey: "mova.analyzeWatermark"), fingerprint)
         }
     }
 }
