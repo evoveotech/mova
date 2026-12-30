@@ -1,4 +1,5 @@
 import XCTest
+import Combine
 @testable import Strand
 
 /// #245: `SyncChipState.resolve` is the one place the sync status is decided, so a mistake here changes
@@ -10,6 +11,42 @@ import XCTest
 /// renderer on Apple; the Android twin's chip is the one place a bare token is shown.
 @MainActor
 final class SyncChipStateTests: XCTestCase {
+    func testWritesDuringSuspendedRefreshProduceOnlyOneTrailingRead() async {
+        let queue = HistoryRefreshQueue()
+        var reads = 0, merged = 0
+        await queue.run(onCoalesce: { XCTFail("first request must own the drain") }) {
+            reads += 1
+            if reads == 1 {
+                for _ in 0..<5 {
+                    await queue.run(onCoalesce: { merged += 1 }) { XCTFail("overlapping read") }
+                }
+            }
+        }
+        XCTAssertEqual(reads, 2)
+        XCTAssertEqual(merged, 5)
+    }
+
+    func testEmptyTailAndRestoredStatusDoNotInvalidateDashboard() {
+        let live = LiveState()
+        var changes = 0
+        let token = live.bankedHistoryChanged.sink { changes += 1 }
+        defer { token.cancel() }
+        live.lastSyncedAt = 1
+        live.backfilling = true
+        live.historyDidChange()
+        live.historyDidChange()
+        XCTAssertEqual(changes, 0)
+        live.backfilling = false
+        for time in 3...8 {
+            live.backfilling = true
+            live.backfilling = false
+            live.lastSyncedAt = Double(time)
+        }
+        XCTAssertEqual(changes, 1)
+        XCTAssertEqual(live.lastSyncedAt, 8)
+        live.historyDidChange()
+        XCTAssertEqual(changes, 2, "A late commit after disconnect must not wait for another offload")
+    }
 
     func testBackfilling_isSyncingWithChunkCount() {
         let live = LiveState()

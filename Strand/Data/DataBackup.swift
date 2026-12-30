@@ -584,6 +584,10 @@ enum DataBackup {
             // #57 debug: record when a restore swapped the DB, so the export can correlate a restore with a
             // later write stall (a restore not followed by a relaunch is the #57 failure).
             UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "backup.lastRestoreAt")
+            // The restore swapped the whole DB: restored mutable tables can
+            // differ from whatever the server last saw, so stamp them dirty
+            // — the next hosted-sync pass re-uploads once, then goes quiet.
+            SyncCursorStore().markAllMutableDirty()
             return .imported(sidecar: sidecar)
         } catch {
             return .failure(String(localized: "Import failed: \(error.localizedDescription)"))

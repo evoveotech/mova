@@ -59,4 +59,20 @@ final class HealthSyncStatsTests: XCTestCase {
         XCTAssertEqual(HealthSyncStats.summaryLines(),
                        ["Health sync: wakes=1 synced=1 coalesced=0 empty=0 avgSyncMs=0"])
     }
+
+    /// Write-back counters appear on their own line — the observer path and the write path are
+    /// different costs, and folding them into one line would hide which one is running.
+    func testWriteBackReportsItsOwnLine() {
+        HealthSyncStats.recordHRWriteback(buckets: 60, deleted: 40, millis: 250)
+        HealthSyncStats.recordHRWritebackSkipped()
+        XCTAssertEqual(HealthSyncStats.summaryLines(),
+                       ["Health write-back: runs=1 hrSaved=60 hrDeleted=40 writeMs=250 skippedUnchanged=1"])
+    }
+
+    /// A write-back-only session still produces the line without an observer wake.
+    func testWriteBackLineStandsAlone() {
+        HealthSyncStats.recordHRWriteback(buckets: 120, deleted: 0, millis: 90)
+        let lines = HealthSyncStats.summaryLines()
+        XCTAssertEqual(lines, ["Health write-back: runs=1 hrSaved=120 hrDeleted=0 writeMs=90 skippedUnchanged=0"])
+    }
 }

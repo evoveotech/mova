@@ -39,6 +39,9 @@ public enum WidgetTelemetry {
     private static var noWidget = 0
     private static var steadyNoWidget = 0
     private static var installedKnown: Bool?
+    /// Live-Activity pushes admitted by `LiveHRBannerPushPolicy` — each one wakes the widget
+    /// extension to re-render, which is where the Phase-3 trace put the extension's ~21% CPU.
+    private static var bannerPushes = 0
 
     /// A publish that `HRPublishThrottle` let through.
     public static func noteAdmitted(now: Date = Date()) {
@@ -72,6 +75,14 @@ public enum WidgetTelemetry {
     public static func noteDeclined() {
         lock.lock(); defer { lock.unlock() }
         declined += 1
+    }
+
+    /// A live-HR banner update admitted by the push policy (`LiveActivityController`). Not part of
+    /// `offered`/`admitted`/`reloaded` — those describe the home-screen timeline path; a banner push
+    /// spends no reload budget but does wake the extension to re-render, which is the cost this counts.
+    public static func noteBannerPushed() {
+        lock.lock(); defer { lock.unlock() }
+        bannerPushes += 1
     }
 
     /// A reload asked for with no widget installed to receive it.
@@ -115,7 +126,8 @@ public enum WidgetTelemetry {
             declined: declined,
             noWidget: noWidget,
             steadyReloads: steadyReloads,
-            steadyNoWidget: steadyNoWidget
+            steadyNoWidget: steadyNoWidget,
+            bannerPushes: bannerPushes
         )
     }
 
@@ -123,7 +135,7 @@ public enum WidgetTelemetry {
         lock.lock(); defer { lock.unlock() }
         startedAt = nil; steadyStartedAt = nil
         offered = 0; gated = 0; admitted = 0; reloaded = 0; declined = 0; steadyReloads = 0
-        noWidget = 0; steadyNoWidget = 0; installedKnown = nil
+        noWidget = 0; steadyNoWidget = 0; installedKnown = nil; bannerPushes = 0
     }
 
     public struct Snapshot: Sendable, Equatable {
@@ -137,6 +149,8 @@ public enum WidgetTelemetry {
         public let noWidget: Int
         public let steadyReloads: Int
         public let steadyNoWidget: Int
+        /// Banner pushes counted process-side; the extension's render cost scales with this.
+        public let bannerPushes: Int
 
         /// A rate is only quoted once the steady window is long enough to mean something. Five minutes
         /// of ordinary running is a handful of one-a-minute publishes; less is arithmetic.
@@ -172,6 +186,7 @@ public enum WidgetTelemetry {
             }
             if declined > 0 { parts.append("\(declined) unchanged") }
             if noWidget > 0 { parts.append("\(noWidget) with no widget installed") }
+            if bannerPushes > 0 { parts.append("\(bannerPushes) banner pushes") }
             let mins = Int(uptime / 60)
             let span = steadyEnough
                 ? "over \(mins)m"

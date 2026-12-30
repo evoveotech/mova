@@ -1,9 +1,21 @@
 import Dispatch
 import Foundation
 import Combine
+import os
 import WhoopProtocol
 import WhoopStore
 import StrandAnalytics
+
+struct PendingRescore {
+    private(set) var days: Int
+    private(set) var skipIfUnchanged: Bool
+
+    mutating func merge(_ other: Self) {
+        days = max(days, other.days)
+        // An edit or repair can change a score without changing a sensor row.
+        skipIfUnchanged = skipIfUnchanged && other.skipIfUnchanged
+    }
+}
 
 /// On-device "intelligence": computes recovery / day-strain / sleep from the raw strap streams using
 /// the same model shape WHOOP uses (HRV vs personal baseline ~60%, resting HR ~20%, sleep ~15%,
@@ -12,6 +24,7 @@ import StrandAnalytics
 /// itself rather than relying on the values WHOOP computed in the imported CSV.
 @MainActor
 final class IntelligenceEngine: ObservableObject {
+    static let perfTrace = OSSignposter(subsystem: "com.evoveo.mova", category: "HistoryProcessing")
     /// Minimum raw HR samples a day needs before it is scored at all. Mirrors the Kotlin
     /// `IntelligenceEngine.MIN_HR_SAMPLES`, which has been a named constant there while this side carried
     /// the literal in more than one place — so a threshold change had to find every copy on this platform
@@ -39,13 +52,17 @@ final class IntelligenceEngine: ObservableObject {
     @Published var computing = false
     @Published var note: String?
 
-    /// #899-A re-arm: a `force: true` recompute (a post-backfill rescore AppModel kicks off after a sync)
-    /// that arrives while an idle-tick pass already holds the `computing` lock would otherwise be SILENTLY
-    /// dropped, so a freshly-synced night intermittently never gets re-scored until the next cycle and Today
-    /// falls back to the last scored day. Instead the dropped force sets this flag; the in-flight pass's
-    /// `defer` re-invokes `analyzeRecent(force: true)` ONCE when it clears. A single re-arm (the flag is
-    /// cleared BEFORE the re-invoke) bounds it to one extra pass , no recompute storm.
-    private var pendingForcedRescore = false
+    /// One trailing request: preserve both its window and whether raw inputs alone can invalidate it.
+    private var pendingRescore: PendingRescore?
+    private var historyGeneration: UInt64 = 0
+
+    func noteHistoryCommit() { historyGeneration &+= 1 }
+
+    private func enqueueRescore(days: Int, skipIfUnchanged: Bool) {
+        let request = PendingRescore(days: days, skipIfUnchanged: skipIfUnchanged)
+        if pendingRescore == nil { pendingRescore = request }
+        else { pendingRescore?.merge(request) }
+    }
     /// Uptime the pass holding `computing` started at, and how many days it covers; nil when none is running.
     private var runningPassStart: UInt64?
     private var runningPassDays = 0
@@ -68,6 +85,87 @@ final class IntelligenceEngine: ObservableObject {
     /// never crosses `.movabak`. The engine is a single long-lived instance (AppModel), so this survives the
     /// storm's back-to-back passes the drain is made of. See `AnalyzeRecentDayCache` (StrandAnalytics).
     private var dayScanCache: [String: (key: String, scan: DayScan)] = [:]
+
+    /// The `dayScanCache`'s persisted backing (#1005 follow-up): without it, every relaunch into owed
+    /// work paid the FULL 21-night scan — measured at 163 s / 135 s of pure loop on-device, and a
+    /// backgrounded relaunch re-running that pass is exactly what a `cpu_resource_fatal` (bug_type 206)
+    /// kill collects. A file in Caches, not UserDefaults like `stepsMotionCache`: the payload is ~21
+    /// `DayScan`s (sleep sessions + workout detections), an order of magnitude past what an eagerly
+    /// loaded plist should hold. Caches is also the right semantics: iOS may purge it, and a purge just
+    /// costs the cold pass the cache existed to skip.
+    ///
+    /// Safe by the SAME construction as the in-memory cache: every entry is keyed by the per-day
+    /// fingerprint recomputed fresh inside the pass, so a stale, half-written or hostile payload can
+    /// only ever cause a miss (re-score), never wrong scores. Version is in the filename AND the
+    /// payload header, mirroring `stepsMotionCacheDefaultsKey`, so a format change cannot even be read.
+    /// Not part of `.movabak`, not synced — a process-local cache, identical to its in-memory
+    /// predecessor in every way but lifetime. The Kotlin twin's cache is still in-memory; the persisted
+    /// form is platform-internal, so parity is a call-out, not a wire contract.
+    struct DayScanCacheFile: Codable {
+        static let version = 1
+        var version: Int
+        /// The `dayScanCacheConfigSig` the entries were produced under. Seeded back into
+        /// `dayScanCacheConfigSig` on load so the EXISTING config-drop check invalidates a stale
+        /// payload exactly as it would a stale in-memory cache — same rule, same telemetry field.
+        var configSig: String
+        var entries: [String: Entry]
+        struct Entry: Codable { var key: String; var scan: DayScan }
+
+        /// Decode a persisted payload, enforcing the format version. A wrong version, a truncated
+        /// write (process killed mid-flush) or anything that is not this JSON all read the same way:
+        /// nil, which the caller treats as an empty cache. Internal for regression tests.
+        static func decode(_ data: Data) -> DayScanCacheFile? {
+            guard let file = try? JSONDecoder().decode(DayScanCacheFile.self, from: data),
+                  file.version == version else { return nil }
+            return file
+        }
+
+        /// The persisted form. Internal for regression tests.
+        func encoded() -> Data? { try? JSONEncoder().encode(self) }
+    }
+
+    /// Caches/analyzeRecent.dayScanCache.v1.json — see `DayScanCacheFile`.
+    static var dayScanCacheFileURL: URL? {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("analyzeRecent.dayScanCache.v1.json")
+    }
+    /// Whether this process has already tried to seed `dayScanCache` from `dayScanCacheFileURL`.
+    private var dayScanCacheLoaded = false
+    /// The payload currently on disk, so an unchanged cache does not rewrite it — same discipline as
+    /// `stepsMotionCachePersisted` (the back-to-back passes a storm is made of are exactly the ones
+    /// where nothing new was learned to write).
+    private var dayScanCachePersisted = Data()
+
+    /// Seed the in-memory cache + its config signature from the persisted payload. Runs once per
+    /// process, BEFORE the pass's config-signature check: a payload written under a different config
+    /// lands in `dayScanCacheConfigSig`, differs from the fresh signature, and the existing drop logic
+    /// empties it — the very code path that already guards a stale in-memory cache.
+    private func loadPersistedDayCache() {
+        dayScanCacheLoaded = true
+        guard let url = Self.dayScanCacheFileURL,
+              let data = try? Data(contentsOf: url),
+              let file = DayScanCacheFile.decode(data) else { return }
+        dayScanCache = file.entries.mapValues { (key: $0.key, scan: $0.scan) }
+        dayScanCacheConfigSig = file.configSig
+        dayScanCachePersisted = data
+    }
+
+    /// Write the cache back at the end of a completed pass (the caller does this beside the write-back
+    /// of `dayScanCache`, which only a non-cancelled pass reaches). Re-encoded and compared before
+    /// writing — a pass that only reused days emits the same bytes, and rewriting a megabyte to persist
+    /// what is already there is the cost the comparison exists to avoid. `try?` throughout: losing the
+    /// cache costs one cold pass, and a corrupt or absent file is a load miss, never a failure.
+    private func persistDayCache() {
+        guard let url = Self.dayScanCacheFileURL else { return }
+        let file = DayScanCacheFile(version: DayScanCacheFile.version,
+                                    configSig: dayScanCacheConfigSig,
+                                    entries: dayScanCache.mapValues {
+                                        DayScanCacheFile.Entry(key: $0.key, scan: $0.scan) })
+        guard let data = file.encoded(), data != dayScanCachePersisted else { return }
+        try? data.write(to: url, options: .atomic)
+        dayScanCachePersisted = data
+    }
+
     /// UserDefaults key holding the persisted `stepsMotionCache` payload. Versioned in the key as well as
     /// in the payload header so a format change cannot even be read, let alone half-parsed.
     private static let stepsMotionCacheDefaultsKey = "analyzeRecent.stepsMotionCache.v1"
@@ -194,7 +292,9 @@ final class IntelligenceEngine: ObservableObject {
     /// returned a `DayResult` across the `Task.detached` boundary under this project's `minimal` strict-
     /// concurrency setting (SWIFT_STRICT_CONCURRENCY: minimal, Swift 5 mode) , this wraps the same value
     /// type the same way, so it crosses the boundary identically.
-    private struct DayScan {
+    /// Codable + internal (not `private`) so `DayScanCacheFile` can round-trip it and StrandTests can
+    /// pin the persisted form. Still engine-internal by name; nothing outside `analyzeRecent` reads it.
+    struct DayScan: Codable {
         let result: AnalyticsEngine.DayResult
         let rhrLine: String?
         /// #1943 measure-only bin-population line (see `SleepStager.rhrBinGateLogLine`); nil on a clean
@@ -748,6 +848,7 @@ final class IntelligenceEngine: ObservableObject {
                        skipIfUnchanged: Bool = false, triggerLabel: String? = nil,
                        preserveUnscoredHistory: Bool = false,
                        onPersisted: (() -> Void)? = nil) async {
+        diagnosticSink?("perf scoring=request days=\(maxDays) gated=\(!force || skipIfUnchanged)")
         // #899-A: a concurrent pass already holds the lock. A NON-forced idle tick is safe to drop (the
         // in-flight pass already covers the same window). But a FORCED call is a real update path (a
         // post-backfill rescore after a sync) , dropping it would leave a freshly-synced night unscored
@@ -756,11 +857,12 @@ final class IntelligenceEngine: ObservableObject {
             if force {
                 // Said once per running pass, not per trigger: a pass that holds the lock for hours otherwise
                 // turns every post-offload re-score into a silent no-op, and the log shows syncs but no scores.
-                if !pendingForcedRescore, let started = runningPassStart {
+                if pendingRescore == nil, let started = runningPassStart {
                     let heldFor = Int(Double(DispatchTime.now().uptimeNanoseconds &- started) / 1_000_000_000)
                     diagnosticSink?("re-score: queued behind a \(runningPassDays)-day pass running for \(heldFor) s")
                 }
-                pendingForcedRescore = true
+                enqueueRescore(days: maxDays, skipIfUnchanged: skipIfUnchanged)
+                diagnosticSink?("perf scoring=coalesced gated=\(pendingRescore?.skipIfUnchanged == true)")
             }
             return
         }
@@ -773,13 +875,11 @@ final class IntelligenceEngine: ObservableObject {
         defer {
             computing = false
             runningPassStart = nil
-            if pendingForcedRescore {
-                pendingForcedRescore = false
-                // A forced update queued during the upgrade repair owes a normal recent pass,
-                // not another full-history repair (#2606). Its completion belongs to this pass.
-                let followUpDays = preserveUnscoredHistory ? 21 : maxDays
+            if let followUp = pendingRescore {
+                pendingRescore = nil
                 Task {
-                    await self.analyzeRecent(maxDays: followUpDays, force: true)
+                    await self.analyzeRecent(maxDays: followUp.days, force: true,
+                                             skipIfUnchanged: followUp.skipIfUnchanged, triggerLabel: "coalesced")
                 }
             }
         }
@@ -804,13 +904,21 @@ final class IntelligenceEngine: ObservableObject {
         // Oura / Apple Watch / re-added-WHOOP install the per-device read returned 0, so this gate never
         // fired and a night finishing after launch stayed unscored until relaunch. Scoring below still reads
         // the registry's ACTIVE device (`owner`); only this change-detector needed to be cross-device.
+        let generation = historyGeneration
+        let provenDebt = RescoreBackgroundScheduler.isOwedAfterCompletedPass
+            ? RescoreBackgroundScheduler.currentOwedToken : nil
         let wmKey = (try? await store.analysisFingerprint()) ?? ""
         // #1538: read the stored watermark ONCE for both gates and the attribution line below. There is no
         // suspension point between them, so the three reads this replaces could not disagree — but the log
         // line asserting `newData` and the gate deciding whether to run must be the SAME comparison by
         // construction, not by the reader checking for an `await`. Twin of the Android AppViewModel hoist.
         let storedWatermark = UserDefaults.standard.string(forKey: Self.analyzeWatermarkKey)
-        if !force, !wmKey.isEmpty, storedWatermark == wmKey {
+        // Do not accept a negative check if a commit arrived during the store read.
+        // An earlier housekeeping-only write need not invalidate the scoring fingerprint.
+        let unchanged = !wmKey.isEmpty && storedWatermark == wmKey
+            && historyGeneration == generation
+        if !force, unchanged {
+            diagnosticSink?("perf scoring=skipped reason=unchanged trigger=idle")
             return
         }
         // #1196/#1146: a FORCED post-offload pass can opt into the same fingerprint gate. An empty/duplicate
@@ -821,12 +929,13 @@ final class IntelligenceEngine: ObservableObject {
         // `skipIfUnchanged` to the post-offload caller (refreshAfterCompletedBackfill) ONLY, so an
         // import/edit/settings/recalibrate re-score — which changes scores WITHOUT changing the HR
         // fingerprint — always runs. Twin of the Android WhoopBleClient post-offload `newData` gate.
-        if force, skipIfUnchanged, !wmKey.isEmpty, storedWatermark == wmKey {
+        if force, skipIfUnchanged, unchanged {
             // #2238: name the caller that actually skipped. This label was hardcoded while the post-offload
             // path was the only one opting in; the resume opts in now, and a skip reported under someone
             // else's name is the same wrong-caller trail #1538 lost three nights to.
             let skipped = triggerLabel ?? "post-offload"
             diagnosticSink?("re-score: trigger=\(skipped) newData=no — skipped (nothing changed since last run)")
+            RescoreBackgroundScheduler.settleUnchangedCompletedDebt(token: provenDebt)
             return
         }
         // Attribute the re-score that is ABOUT TO RUN. `trigger=post-offload` was previously logged only on
@@ -851,7 +960,7 @@ final class IntelligenceEngine: ObservableObject {
         // pass, and labelling it post-offload would put the investigation on the wrong caller for
         // the second time in this area.
         let trigger = triggerLabel ?? (!force ? "idle" : (skipIfUnchanged ? "post-offload" : "forced"))
-        let hadNew = wmKey.isEmpty || storedWatermark != wmKey
+        let hadNew = !unchanged
         diagnosticSink?("re-score: trigger=\(trigger) "
                         + "newData=\(hadNew ? "yes" : "no (nothing changed since last run)")")
 
@@ -861,6 +970,8 @@ final class IntelligenceEngine: ObservableObject {
         // also counts every minute the process spent suspended mid-pass. One overnight pass suspended by a
         // sleeping phone banked 19 003 s, which then deferred every background re-score after it.
         let reScoreStart = DispatchTime.now().uptimeNanoseconds
+        let interval = Self.perfTrace.beginInterval("Historical scoring", id: Self.perfTrace.makeSignpostID())
+        defer { Self.perfTrace.endInterval("Historical scoring", interval) }
         let reScoreCPUStart = RescoreBackgroundScheduler.processCPUSeconds()
         let reScoreExpiriesAtStart = RescoreBackgroundScheduler.assertionExpiries
         // #1538: the pass is now past every gate and will do real work. Mark it started durably, so that a
@@ -1095,6 +1206,9 @@ final class IntelligenceEngine: ObservableObject {
         // and we write it back after `.value`.
         // #2073: recorded, because a dropped cache leaves no entry to compare and the miss tally would
         // otherwise stay silent on the very case it exists to explain.
+        // Seed the reuse cache from its persisted payload ONCE per process, before the signature check
+        // below: a stale-config payload is emptied by that very check, with the moved field named.
+        if !dayScanCacheLoaded { loadPersistedDayCache() }
         var dayCacheConfigDropped = false
         var dayCacheConfigMoved = ""
         if dayCacheConfigSig != dayScanCacheConfigSig {
@@ -1106,8 +1220,7 @@ final class IntelligenceEngine: ObservableObject {
         }
         let inDayScanCache = dayScanCache
 
-        let (scanned, skippedDayLines, updatedDayScanCache):
-            ([DayScan], [String], [String: (key: String, scan: DayScan)]) = await Task.detached(priority: .utility) {
+        let scanTask = Task.detached(priority: .utility) { () -> ([DayScan], [String], [String: (key: String, scan: DayScan)]) in
             var out: [DayScan] = []
             // Days skipped below (too few HR samples) never get a DayScan, so this diagnostic can't ride
             // along on one; carried out alongside `out` and replayed through `diagnosticSink` on the main
@@ -1173,6 +1286,7 @@ final class IntelligenceEngine: ObservableObject {
             }
             var paceMark = DispatchTime.now().uptimeNanoseconds
             for offset in 0..<maxDays {
+                if Task.isCancelled { break }
                 if offset > 0 { await RescoreBackgroundScheduler.paceIfBackgrounded(since: &paceMark) }
                 let dayStart = nowLocalMidnight - offset * 86_400
                 let day = AnalyticsEngine.dayString(dayStart, offsetSec: tzOffset)
@@ -1836,10 +1950,16 @@ final class IntelligenceEngine: ObservableObject {
                 hrOwnerFlips: hrWindow.ownerFlips, rrOwnerFlips: rrWindow.ownerFlips,
                 hrReuseOff: hrWindow.reuseOffReads, rrReuseOff: rrWindow.reuseOffReads))
             return (out, skippedDayLines, dayScanCacheLocal)
-        }.value
+        }
+        let (scanned, skippedDayLines, updatedDayScanCache) = await withTaskCancellationHandler {
+            await scanTask.value
+        } onCancel: { scanTask.cancel() }
+        // Never reconcile a partial window. The outstanding debt predates the scan.
+        guard !Task.isCancelled else { return }
         // #1005: write the loop's updated reuse cache back to the (main-actor) stored property. The pass ran
         // to completion above (`.value` awaited), so there is no concurrent access.
         dayScanCache = updatedDayScanCache
+        persistDayCache()
         // #714: replay each skipped day's diagnostic now that we're back on the main actor (diagnosticSink
         // is MainActor-bound). Always-on, not gated behind a domain flag, mirroring the Kotlin `diag` sink.
         for line in skippedDayLines { diagnosticSink?(line) }
@@ -2112,6 +2232,7 @@ final class IntelligenceEngine: ObservableObject {
         var paceMark = DispatchTime.now().uptimeNanoseconds
         for night in scoredNights {
             await RescoreBackgroundScheduler.paceIfBackgrounded(since: &paceMark)
+            guard !Task.isCancelled else { return }
             // #299: scope the edits to THIS day before folding. A userEdited row / hand-logged nap belongs
             // to exactly ONE day — the day its night ENDS on, matching the daily's end-day bucket. `endTs`
             // is stable under a bedtime edit (only the onset/`startTsAdjusted` moves), so end-day is the
@@ -2616,9 +2737,7 @@ final class IntelligenceEngine: ObservableObject {
             }
         }
         let inStepsMotionCache = stepsMotionCache
-        let (refStepsByDay, motionByDay, updatedStepsMotionCache, stepsMotionLogLine):
-            ([String: Double], [String: Double], [String: (key: String, motion: Double)], String) =
-            await Task.detached(priority: .utility) {
+        let calibrationTask = Task.detached(priority: .utility) { () -> ([String: Double], [String: Double], [String: (key: String, motion: Double)], String) in
             // Phone reference steps per day, from the apple-health daily rows (steps > 0 only).
             // #693: read `appleDaily`, NOT `dailyMetrics`. Apple-Health import writes the phone step count into
             // `appleDaily.steps` (Int?), never into a dailyMetric `steps` row , so the old `dailyMetrics` read
@@ -2641,6 +2760,7 @@ final class IntelligenceEngine: ObservableObject {
             var motionFolded = 0
             var motionWindow: Set<String> = []
             for off in 0..<stepsCalDays {
+                if Task.isCancelled { break }
                 let dayMid = Self.midnightLocal(nowLocalMidnight - off * 86_400, offsetSec: tzOffset)
                 let dayEnd = dayMid + 86_400 - 1
                 let dayKey = AnalyticsEngine.dayString(dayMid, offsetSec: tzOffset)
@@ -2683,7 +2803,11 @@ final class IntelligenceEngine: ObservableObject {
             let motionLog = StepsMotionCache.logLine(reused: motionReused, folded: motionFolded,
                                                      size: motionCacheLocal.count)
             return (refSteps, motion, motionCacheLocal, motionLog)
-        }.value
+        }
+        let (refStepsByDay, motionByDay, updatedStepsMotionCache, stepsMotionLogLine) = await withTaskCancellationHandler {
+            await calibrationTask.value
+        } onCancel: { calibrationTask.cancel() }
+        guard !Task.isCancelled else { return }
         stepsMotionCache = updatedStepsMotionCache
         // Write the pruned cache back, only when it moved. `serialize` renders sorted, so a pass that reused
         // every day produces the string already stored and skips the write entirely.
@@ -2887,7 +3011,7 @@ final class IntelligenceEngine: ObservableObject {
             // matching the Android one-re-pass bound; the budget restores once a pass heals nothing.
             if !healRearmedThisCycle {
                 healRearmedThisCycle = true
-                pendingForcedRescore = true
+                enqueueRescore(days: preserveUnscoredHistory ? 21 : maxDays, skipIfUnchanged: false)
             }
         } else {
             healRearmedThisCycle = false
@@ -2928,6 +3052,7 @@ final class IntelligenceEngine: ObservableObject {
         // #836/#sleep-sync: record the complete raw-analysis fingerprint this run scored against, so a later
         // NON-forced tick can short-circuit while it's unchanged. Written ONLY at the end of a completed run (never on an
         // early guard-return), so an interrupted/failed run can't advance the watermark past unscored data.
+        guard !Task.isCancelled else { return }
         if !wmKey.isEmpty { UserDefaults.standard.set(wmKey, forKey: Self.analyzeWatermarkKey) }
 
         // #1538: clear the started-mark and bank how long a COMPLETED pass costs on this install. The

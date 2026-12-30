@@ -249,7 +249,10 @@ final class Repository: ObservableObject {
     #if DEBUG
     /// Inject a pre-opened store so unit tests can exercise the read facades (e.g. `timelineSeries`)
     /// against an in-memory `WhoopStore` without touching the on-disk path. DEBUG-only test seam.
-    func setStoreForTesting(_ s: WhoopStore) { self.store = s }
+    func setStoreForTesting(_ s: WhoopStore) {
+        self.store = s
+        cachedSyncLocalDataSource = GrdbSyncLocalDataSource(dbWriter: s.registryWriter)
+    }
     #endif
 
     // MARK: - Union reads (active strap + canonical)
@@ -779,7 +782,13 @@ final class Repository: ObservableObject {
         }
         storeOpenTask = task
         let opened = await task.value
-        if let opened { store = opened }
+        if let opened {
+            store = opened
+            // Build the sync bridge NOW, not on first pass: its GRDB observer
+            // stamps mutable tables dirty on every local write, and a write
+            // before the first pass must still upload on that pass.
+            cachedSyncLocalDataSource = GrdbSyncLocalDataSource(dbWriter: opened.registryWriter)
+        }
         storeOpenTask = nil
         return opened
     }
@@ -800,10 +809,15 @@ final class Repository: ObservableObject {
 
     /// The generic hosted-sync bridge over the on-device store, built lazily
     /// once the store is open. Returns nil until the DB is available — sync
-    /// treats that as a no-op pass rather than an error.
+    /// treats that as a no-op pass rather than an error. Cached: the source
+    /// owns the GRDB observer that stamps mutable tables dirty on local
+    /// writes — a fresh instance per pass would only observe writes DURING a
+    /// pass and silently miss every edit in between.
+    private var cachedSyncLocalDataSource: GrdbSyncLocalDataSource?
+
     func syncLocalDataSource() async -> SyncLocalDataSource? {
-        guard let store = await ensureStore() else { return nil }
-        return GrdbSyncLocalDataSource(dbWriter: store.registryWriter)
+        guard await ensureStore() != nil else { return nil }
+        return cachedSyncLocalDataSource
     }
 
     /// The on-device DATA VOLUME read FRESH from the STORE (never the `@Published` dashboard caches),

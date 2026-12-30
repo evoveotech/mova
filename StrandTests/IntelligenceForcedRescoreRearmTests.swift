@@ -23,6 +23,18 @@ import XCTest
 /// never dropped), so there is nothing to re-arm there.
 final class IntelligenceForcedRescoreRearmTests: XCTestCase {
 
+    func testEditWinsInEitherOrderAndWidestRequestedWindowSurvives() {
+        let edit = PendingRescore(days: 30, skipIfUnchanged: false)
+        let sync = PendingRescore(days: 21, skipIfUnchanged: true)
+        for (first, second) in [(edit, sync), (sync, edit)] {
+            var request = first
+            request.merge(second)
+            request.merge(sync)
+            XCTAssertFalse(request.skipIfUnchanged)
+            XCTAssertEqual(request.days, 30)
+        }
+    }
+
     /// A faithful model of the engine's re-arm state machine. Each method mirrors one decision in
     /// `analyzeRecent`: the entry guard and the `defer`. `reruns` counts how many times the `defer` would
     /// re-invoke `analyzeRecent(force: true)`.

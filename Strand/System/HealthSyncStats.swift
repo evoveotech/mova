@@ -39,17 +39,47 @@ enum HealthSyncStats {
     static func recordCoalesced() { coalesced += 1 }
     static func recordSync(millis: Int) { syncs += 1; syncMillis += max(0, millis) }
 
+    /// Write-back passes that saved HR samples, and the totals they carried.
+    private(set) static var hrWritebacks = 0
+    private(set) static var hrBucketsSaved = 0
+    /// Prior samples the delete removed — counted from the persisted written-map, so a first-run
+    /// write-back (no map) reports what is KNOWN deleted rather than guessing. Cumulative wall
+    /// time inside the delete+save phases, milliseconds.
+    private(set) static var hrBucketsDeleted = 0
+    private(set) static var hrWriteMillis = 0
+    /// Write-back passes whose 48 h HR window was byte-identical to the last write — these used
+    /// to delete + re-save ~3k samples each for no change at all.
+    private(set) static var hrWritebacksSkipped = 0
+
+    static func recordHRWriteback(buckets: Int, deleted: Int, millis: Int) {
+        hrWritebacks += 1; hrBucketsSaved += buckets
+        hrBucketsDeleted += deleted; hrWriteMillis += max(0, millis)
+    }
+    static func recordHRWritebackSkipped() { hrWritebacksSkipped += 1 }
+
     /// Test seam — the counters are process-lifetime, so a suite needs a way back to zero.
-    static func reset() { wakes = 0; syncs = 0; coalesced = 0; emptyWakes = 0; syncMillis = 0 }
+    static func reset() {
+        wakes = 0; syncs = 0; coalesced = 0; emptyWakes = 0; syncMillis = 0
+        hrWritebacks = 0; hrBucketsSaved = 0; hrWritebacksSkipped = 0
+        hrBucketsDeleted = 0; hrWriteMillis = 0
+    }
 
     /// One header line, or nothing at all when the observer path never ran this session.
     ///
     /// Silent-when-unused matters: most logs come from people whose Health sync is off or unauthorized,
     /// and a line of zeros in every one of those would be noise that trains readers to skip the block.
     static func summaryLines() -> [String] {
-        guard wakes > 0 else { return [] }
-        let avg = syncs > 0 ? syncMillis / syncs : 0
-        return ["Health sync: wakes=\(wakes) synced=\(syncs) coalesced=\(coalesced) "
-                + "empty=\(emptyWakes) avgSyncMs=\(avg)"]
+        var lines: [String] = []
+        if wakes > 0 {
+            let avg = syncs > 0 ? syncMillis / syncs : 0
+            lines.append("Health sync: wakes=\(wakes) synced=\(syncs) coalesced=\(coalesced) "
+                         + "empty=\(emptyWakes) avgSyncMs=\(avg)")
+        }
+        if hrWritebacks > 0 || hrWritebacksSkipped > 0 {
+            lines.append("Health write-back: runs=\(hrWritebacks) hrSaved=\(hrBucketsSaved) "
+                         + "hrDeleted=\(hrBucketsDeleted) writeMs=\(hrWriteMillis) "
+                         + "skippedUnchanged=\(hrWritebacksSkipped)")
+        }
+        return lines
     }
 }

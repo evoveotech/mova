@@ -43,7 +43,13 @@ final class LiveActivityController {
     /// suspends MOVA, so no timer of MOVA's can clear the number: iOS's own stale date is what does it, in at most
     /// this long (a tester's log, 23 Sep 2026). A steady number is re-pushed once half of this has passed
     /// (`LiveHRBannerPushPolicy`), so a banner fed by a worn strap never goes stale.
-    static let staleAfter: TimeInterval = 30
+    ///
+    /// CPU: each push wakes the widget extension to re-render the banner + island (~3 cpu-s on a throttled
+    /// 16 Pro Max — the Phase-3 trace showed the extension burning 25.6 cpu-s/120 s, the app's second-biggest
+    /// cost). At 30 s an unchanged banner re-rendered every 15 s; 60 s halves that floor while the strap-off
+    /// case still clears at once (the nil transition is pushed immediately, spacing-free) — only the
+    /// app-suspended worst case stretches 30 → 60 s.
+    static let staleAfter: TimeInterval = 60
 
     /// Follow the strap from process start, not from a screen. iOS starts MOVA in the background — the strap
     /// reconnecting, a sync, the Sync Strap shortcut — and a process started that way need not build any screen (the
@@ -170,6 +176,7 @@ final class LiveActivityController {
             if let shown = shownState, (shown.bpm == nil) != (state.bpm == nil) { logReading(state) }
             lastPush = now
             shownState = state
+            WidgetTelemetry.noteBannerPushed()
             let staleDate = now.addingTimeInterval(Self.staleAfter)
             Task { await activity.update(ActivityContent(state: state, staleDate: staleDate)) }
         } else if start(state, at: now) {

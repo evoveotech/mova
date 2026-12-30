@@ -108,9 +108,10 @@ final class StreamWitnessMemoTests: XCTestCase {
     func testInPlaceEditsRecountTheNight() async throws {
         let store = try await seeded()
         let before = try await witnesses(store)
-        let promotion = try await store.insert(
+        let promotion = try await store.insertReportingChanges(
             Streams(rr: [RRInterval(ts: night.from + 60, rrMs: 1000, srcChannel: .whoop5Historical)]), deviceId: "dev1")
-        XCTAssertEqual(promotion.rr, 0, "the promotion must not land a row, or the frontier alone would see it")
+        XCTAssertEqual(promotion.counts.rr, 0, "the promotion must not land a row, or the frontier alone would see it")
+        XCTAssertTrue(promotion.changed, "an in-place edit must still invalidate the dashboard")
         let promoted = try await witnesses(store)
         XCTAssertNotEqual(before.day, promoted.day)
         let freshPromoted = try await recounted(store)

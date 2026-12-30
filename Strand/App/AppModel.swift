@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import os
 import WhoopProtocol
 import WhoopStore
 import StrandAnalytics
@@ -14,6 +15,24 @@ enum DataSourceImportKind {
     case whoop
     case appleHealth
     case xiaomi
+}
+
+/// Serializes refreshes without dropping the last write that arrived during an await.
+@MainActor
+final class HistoryRefreshQueue {
+    private var running = false
+    private var owed = false
+
+    func run(onCoalesce: () -> Void, work: () async -> Void) async {
+        owed = true
+        guard !running else { onCoalesce(); return }
+        running = true
+        defer { running = false }
+        while owed {
+            owed = false
+            await work()
+        }
+    }
 }
 
 /// Root app state: owns the live BLE connection state and the CoreBluetooth engine.
@@ -436,14 +455,9 @@ final class AppModel: ObservableObject {
         // ~50-read loadAll, all contending with the backfill's bulk writes on the single-connection store.
         // On a heavy + actively-syncing history that stacked into a ~10s freeze. `.debounce` collapses the
         // slice storm: it suppresses the intermediate emissions and fires ONCE, 2s after the stream goes
-        // quiet , i.e. after the LAST slice lands (the backfill is done). Crucially it ALWAYS delivers the
-        // trailing edge, so the dashboard still refreshes with the newly-synced data , freshness is kept,
-        // we just stop re-doing it dozens of times mid-download. removeDuplicates() still drops a slice that
-        // stamped an identical second; the trailing refresh after a real change is never dropped.
-        live.$lastSyncedAt
-            .dropFirst()
-            .compactMap { $0 }
-            .removeDuplicates()
+        // quiet. Only committed history changes enter the debounce: an empty tail must not mask a write.
+        live.bankedHistoryChanged
+            .handleEvents(receiveOutput: { [weak self] in self?.intelligence.noteHistoryCommit() })
             .debounce(for: .seconds(2), scheduler: DispatchQueue.main)
             .sink { [weak self] _ in
                 Task { [weak self] in await self?.refreshAfterCompletedBackfill() }
@@ -766,9 +780,24 @@ final class AppModel: ObservableObject {
         await repo.refresh()
     }
 
+    private let backfillRefresh = HistoryRefreshQueue()
+
     private func refreshAfterCompletedBackfill() async {
+        await backfillRefresh.run {
+            live.append(log: "perf dashboard=coalesced source=backfill")
+        } work: {
+            await applyBackfillRefresh()
+        }
+    }
+
+    private func applyBackfillRefresh() async {
         live.append(log: "Backfill: refreshing dashboard cache from completed sync")
+        let started = DispatchTime.now().uptimeNanoseconds
+        let trace = IntelligenceEngine.perfTrace
+        let interval = trace.beginInterval("Backfill dashboard refresh", id: trace.makeSignpostID())
         await repo.refresh(days: 120)
+        trace.endInterval("Backfill dashboard refresh", interval)
+        live.append(log: "perf dashboard=refreshed source=backfill elapsedMs=\((DispatchTime.now().uptimeNanoseconds - started) / 1_000_000)")
         // Score the freshly-offloaded raw data RIGHT NOW rather than waiting for the next 15-minute
         // analyzeRecent tick , otherwise a just-synced night's Charge / Effort / Rest can take up to
         // 15 minutes to appear on a strap-only (no-import) dashboard. analyzeRecent no-ops if a tick is

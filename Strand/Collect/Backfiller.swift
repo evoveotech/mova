@@ -14,10 +14,20 @@ protocol BackfillStoreWriting: AnyObject {
             spo2: Int, skinTemp: Int, resp: Int, gravity: Int)
     func enqueueRawBatch(_ meta: RawBatchMeta, frames: [[UInt8]]) async throws
     func setCursor(_ name: String, _ value: Int) async throws
+    func insertReportingChanges(_ streams: Streams, deviceId: String) async throws
+        -> (counts: WhoopStore.InsertCounts, changed: Bool)
     func cursor(_ name: String) async throws -> Int?
 }
 
 extension WhoopStore: BackfillStoreWriting {}
+
+extension BackfillStoreWriting {
+    // Writers without transaction-level observation must invalidate conservatively.
+    func insertReportingChanges(_ streams: Streams, deviceId: String) async throws
+        -> (counts: WhoopStore.InsertCounts, changed: Bool) {
+        (try await insert(streams, deviceId: deviceId), true)
+    }
+}
 
 // MARK: - Backfiller
 
@@ -51,8 +61,7 @@ final class Backfiller {
     /// #1635: one offload chunk's accepted-row counts, handed up so `BLEManager` can tally them per LINK.
     /// The offload is the only path that banks gravity/resp/skinTemp/SpO2/steps, so a link summary
     /// without it cannot tell an unbonded strap — which defers backfill — from a healthy one.
-    private let onBankedOffload: (_ counts: (hr: Int, rr: Int, events: Int, battery: Int,
-                                             spo2: Int, skinTemp: Int, resp: Int, gravity: Int)) -> Void
+    private let onBankedOffload: (WhoopStore.InsertCounts, Bool) -> Void
     private let extract: Extractor
     /// Research toggle. When false (DEFAULT) no raw frames are persisted — the chunk's
     /// decoded streams are still durable and the trim is still acked (decoded is the product of
@@ -281,9 +290,7 @@ final class Backfiller {
     init(store: BackfillStoreWriting,
          deviceId: String,
          ackTrim: @escaping (_ trim: UInt32, _ endData: [UInt8]) -> Void,
-         onBankedOffload: @escaping (_ counts: (hr: Int, rr: Int, events: Int, battery: Int,
-                                                spo2: Int, skinTemp: Int, resp: Int,
-                                                gravity: Int)) -> Void = { _ in },
+         onBankedOffload: @escaping (WhoopStore.InsertCounts, Bool) -> Void = { _, _ in },
          log: ((String) -> Void)? = nil,
          rejectedSink: ((_ frames: [[UInt8]], _ trim: UInt32, _ family: DeviceFamily) -> Bool)? = nil,
          onChunk: ((_ decoded: Bool, _ console: Bool) -> Void)? = nil,
@@ -899,8 +906,9 @@ final class Backfiller {
             // has already absorbed part of it.
             let rrCensus = RrEmissionStats.compute(decoded.rr.map { (ts: $0.ts, rrMs: $0.rrMs) })
             do {
-                counts = try await store.insert(decoded, deviceId: deviceId)
-                onBankedOffload(counts)
+                let write = try await store.insertReportingChanges(decoded, deviceId: deviceId)
+                counts = write.counts
+                onBankedOffload(counts, write.changed)
             } catch {
                 // Diag (#601): the decoded rows couldn't be written — this is the "history stalls but live HR
                 // works" class. We return WITHOUT acking so the strap keeps this chunk and re-sends it next

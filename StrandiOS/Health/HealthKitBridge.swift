@@ -1173,11 +1173,14 @@ final class HealthKitBridge: ObservableObject {
     /// ~1 Hz is deliberately downsampled: a fully-worn day is ~86k samples, which bloats the Health
     /// store; 1/min matches Apple Watch's background cadence.
     ///
-    /// Dedup: forward-only cursor plus a 48 h rewrite window. Each run deletes OUR OWN prior HR
-    /// samples in `[windowStart, now]` (source-scoped, date-range predicate — far cheaper than per-
-    /// sample external-UUID keys at this volume) and rewrites the window, so a strap offload that
-    /// backfills a recent night reconciles. Offloads older than 48 h behind the cursor are missed
-    /// until the cursor is cleared — accepted trade-off for not re-walking 14 days every sync.
+    /// Dedup: forward-only cursor plus a 48 h rewrite window, applied DIFFERENTIALLY. Each run
+    /// compares the window against the persisted map of what the last write saved and deletes +
+    /// re-saves only the span from the earliest changed bucket forward — an unchanged window does
+    /// no HealthKit traffic at all, and the routine case (only the newest minutes are new) rewrites
+    /// minutes, not 48 h. A store revision to an older bucket still reconciles: the changed span
+    /// opens at it. The pre-diff behaviour (rewrite the whole window) remains the fallback when no
+    /// map exists yet. Offloads older than 48 h behind the cursor are missed until the cursor is
+    /// cleared — accepted trade-off for not re-walking 14 days every sync.
     private func writeHeartRate(fromTs: Int, nowTs: Int) async throws {
         guard let type = HKQuantityType.quantityType(forIdentifier: .heartRate),
               store.authorizationStatus(for: type) == .sharingAuthorized else { return }
@@ -1188,39 +1191,100 @@ final class HealthKitBridge: ObservableObject {
         let buckets = await repo.hrBuckets(from: windowStart, to: nowTs, bucketSeconds: 60)
         guard !buckets.isEmpty else { return }
 
+        // Diff the window against what the last write-back saved. Unchanged buckets are already
+        // correct in Health — deleting and re-saving ~3k identical samples per offload was the
+        // dominant share of the write-back's healthd cost.
+        let written = loadWrittenHRBuckets()
+        guard let rewriteStart = HealthWriteback.hrRewriteStart(
+            current: buckets.map { HealthWriteback.WrittenBucket(ts: $0.ts, bpm: $0.bpm) },
+            written: written, windowStart: windowStart
+        ) else {
+            HealthSyncStats.recordHRWritebackSkipped()
+            return
+        }
+
         let pred = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForObjects(from: HKSource.default()),
-            HKQuery.predicateForSamples(withStart: Date(timeIntervalSince1970: TimeInterval(windowStart)),
+            HKQuery.predicateForSamples(withStart: Date(timeIntervalSince1970: TimeInterval(rewriteStart)),
                                         end: Date(timeIntervalSince1970: TimeInterval(nowTs) + 60),
                                         options: []),
         ])
+        // Wall-time the delete+save so a field log can separate HealthKit transaction cost from
+        // the store read and diff around it. Deleted is counted from the map: entries in the span
+        // each stood for a real sample of ours — a first run (no map) reports 0 known deletes
+        // rather than guessing at samples nobody counted.
+        let writeStart = DispatchTime.now().uptimeNanoseconds
         _ = try? await store.deleteObjects(of: type, predicate: pred)
 
+        // The delete covers [rewriteStart, now]: re-save every current bucket in that span, not
+        // only the changed ones — an unchanged bucket inside the span was deleted too.
+        let rewrite = buckets.filter { $0.ts >= rewriteStart }
         let unit = HKUnit.count().unitDivided(by: .minute())
-        var samples: [HKQuantitySample] = []
-        samples.reserveCapacity(buckets.count)
-        for b in buckets {
-            let start = Date(timeIntervalSince1970: TimeInterval(b.ts))
-            // Span the bucket, clamped so a bucket at the window edge can't end in the future
-            // (HealthKit rejects future-dated samples).
-            let end = Date(timeIntervalSince1970: TimeInterval(min(b.ts + 60, nowTs)))
-            samples.append(HKQuantitySample(type: type,
-                                            quantity: .init(unit: unit, doubleValue: b.bpm),
-                                            start: start, end: max(start, end)))
-        }
         // First run backfills ~20k samples (14 d × 1440/day); chunk the saves so no single HealthKit
-        // transaction is oversized. Cursor only advances past what actually saved.
+        // transaction is oversized. Cursor and the written map only advance past what actually saved.
         var lastSaved = cursor
-        var pending = samples[...]
-        var pendingTs = buckets.map(\.ts)[...]
+        var pending = rewrite[...]
+        var savedBuckets: [HealthWriteback.WrittenBucket] = []
+        savedBuckets.reserveCapacity(rewrite.count)
         while !pending.isEmpty {
-            let chunk = Array(pending.prefix(5000))
-            let chunkTs = Array(pendingTs.prefix(5000))
-            pending = pending.dropFirst(chunk.count)
-            pendingTs = pendingTs.dropFirst(chunk.count)
+            let chunkBuckets = Array(pending.prefix(5000))
+            pending = pending.dropFirst(chunkBuckets.count)
+            let chunk = chunkBuckets.map { b in
+                let start = Date(timeIntervalSince1970: TimeInterval(b.ts))
+                // Span the bucket, clamped so a bucket at the window edge can't end in the future
+                // (HealthKit rejects future-dated samples).
+                let end = Date(timeIntervalSince1970: TimeInterval(min(b.ts + 60, nowTs)))
+                return HKQuantitySample(type: type,
+                                        quantity: .init(unit: unit, doubleValue: b.bpm),
+                                        start: start, end: max(start, end))
+            }
             try await store.save(chunk)
-            lastSaved = max(lastSaved, chunkTs.last ?? lastSaved)
+            lastSaved = max(lastSaved, chunkBuckets.last?.ts ?? lastSaved)
             UserDefaults.standard.set(lastSaved, forKey: hrWriteCursorKey)
+            savedBuckets.append(contentsOf: chunkBuckets.map { HealthWriteback.WrittenBucket(ts: $0.ts, bpm: $0.bpm) })
+            persistWrittenHRBuckets(savedBuckets, unchanged: written, below: rewriteStart)
+        }
+        HealthSyncStats.recordHRWriteback(
+            buckets: rewrite.count,
+            deleted: (written ?? [:]).keys.filter { $0 >= rewriteStart }.count,
+            millis: Int((DispatchTime.now().uptimeNanoseconds - writeStart) / 1_000_000))
+    }
+
+    /// File holding the `(ts, bpm)` series the last HR write-back actually saved, so the next run
+    /// can diff instead of rewriting blind. Per-strap like the cursor — a device switch restarts
+    /// the stream. Application Support rather than the App Group: nothing outside the app reads it.
+    private var hrWrittenBucketsURL: URL {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("HealthWriteback", isDirectory: true)
+        return dir.appendingPathComponent("hrWritten.v1.\(movaDeviceId).json")
+    }
+
+    /// The saved series as `ts → bpm`, or nil when the file is absent/corrupt — nil makes the next
+    /// write-back rewrite the whole window, the same outcome as before the map existed.
+    private func loadWrittenHRBuckets() -> [Int: Double]? {
+        guard let data = try? Data(contentsOf: hrWrittenBucketsURL),
+              let rows = try? JSONDecoder().decode([HealthWriteback.WrittenBucket].self, from: data)
+        else { return nil }
+        return Dictionary(rows.map { ($0.ts, $0.bpm) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    /// Persist the series as it stands in Health after this write-back: `saved` is what this run
+    /// committed (possibly a partial chunk tail), `unchanged` the prior map for buckets BELOW
+    /// `below` — the span the delete left untouched. A write failure leaves the map on disk
+    /// matching the last successful chunk, so the next run rewrites only what did not land.
+    private func persistWrittenHRBuckets(_ saved: [HealthWriteback.WrittenBucket],
+                                         unchanged: [Int: Double]?, below: Int) {
+        let merged = HealthWriteback.mergeWrittenMap(unchanged: unchanged ?? [:], saved: saved, below: below)
+        let rows = merged.map { HealthWriteback.WrittenBucket(ts: $0.key, bpm: $0.value) }
+            .sorted { $0.ts < $1.ts }
+        do {
+            let url = hrWrittenBucketsURL
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
+                                                    withIntermediateDirectories: true)
+            try JSONEncoder().encode(rows).write(to: url, options: .atomic)
+        } catch {
+            // A map that cannot persist degrades the NEXT run to the old full-window rewrite —
+            // correct, just slower. Not worth failing the write-back over.
         }
     }
 

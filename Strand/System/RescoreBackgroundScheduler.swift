@@ -67,6 +67,15 @@ enum RescoreBackgroundScheduler {
 
     static var currentOwedToken: String? { UserDefaults.standard.string(forKey: owedTokenKey) }
 
+    /// A successful fingerprint check after a completed pass owes no further wake. Never
+    /// consume an interrupted pass or a newer trigger that raced the asynchronous store read.
+    static func settleUnchangedCompletedDebt(token: String?) {
+        guard isOwedAfterCompletedPass, maySettleDebt(capturedToken: token, currentToken: currentOwedToken)
+        else { return }
+        UserDefaults.standard.set(false, forKey: owedKey)
+        UserDefaults.standard.set(false, forKey: owedAfterCompletedPassKey)
+    }
+
     static var lastCompletedPassSeconds: Double? {
         guard UserDefaults.standard.object(forKey: lastPassSecondsKey) != nil else { return nil }
         let value = UserDefaults.standard.double(forKey: lastPassSecondsKey)

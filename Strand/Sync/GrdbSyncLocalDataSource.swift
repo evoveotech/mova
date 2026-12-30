@@ -15,10 +15,13 @@ import GRDB
 ///   Rows pulled from the server land `synced = 1` so they never echo back.
 /// - **Other append tables** (a `ts`/`startTs` column but no `synced`):
 ///   watermark upload — only rows newer than the last uploaded timestamp.
-/// - **Declared-mutable tables** (`SyncStreams.mutable`): full re-upload
-///   each pass, even when they carry a ts-shaped column. Rows get *edited*
-///   (a watermark would silently miss an edited yesterday), and the server
-///   upserts on the natural key anyway.
+/// - **Declared-mutable tables** (`SyncStreams.mutable`): full re-upload of
+///   the snapshot, even when they carry a ts-shaped column — but only when a
+///   real local write committed since the last upload (a watermark would
+///   silently miss an edited yesterday, and the server upserts on the
+///   natural key anyway). The dirty stamp is written by
+///   `MutableTableDirtyObserver`; without it ~26 untouched snapshots would
+///   re-ship on every deep pass.
 ///
 /// Rows a table can't accept (NOT NULL column absent from the payload) fail
 /// inside the coordinator's per-table catch and surface as sync errors — one
@@ -26,10 +29,27 @@ import GRDB
 final class GrdbSyncLocalDataSource: SyncLocalDataSource {
     private let dbWriter: any DatabaseWriter
     private let cursors: SyncCursorStore
+    /// Stamp the last `readDirtyRows` saw per mutable table, so `markSynced`
+    /// records exactly which writes an upload covered — a write that lands
+    /// BETWEEN read and upload keeps the table dirty for the next pass.
+    private var readStamps: [String: Int64] = [:]
+    /// Counts in-flight `upsertPulledRows` writes: pulled rows came FROM the
+    /// server, so letting them stamp tables dirty would echo every pulled
+    /// batch straight back up on the next pass.
+    private let pullWrites = PullWriteCounter()
+    /// Retained so the registration (the `.observerLifetime` default) lives
+    /// exactly as long as this data source — `Repository` caches the shared
+    /// instance, so the observer also covers edits that land BETWEEN passes.
+    private let dirtyObserver: MutableTableDirtyObserver
 
     init(dbWriter: any DatabaseWriter, cursors: SyncCursorStore = SyncCursorStore()) {
         self.dbWriter = dbWriter
         self.cursors = cursors
+        dirtyObserver = MutableTableDirtyObserver(
+            tables: SyncStreams.mutable,
+            suppressed: { [pullWrites] in pullWrites.inFlight },
+            onDirty: { cursors.noteMutableWrite($0) })
+        dbWriter.add(transactionObserver: dirtyObserver)
     }
 
     // MARK: - Upload
@@ -72,7 +92,12 @@ final class GrdbSyncLocalDataSource: SyncLocalDataSource {
             return raw.map { SyncNameMap.toWireRow(dictionary(from: $0)) }
         }
 
-        // Mutable/day-keyed table: re-upload everything (small, edit-safe).
+        // Mutable/day-keyed table: re-upload the snapshot (small, edit-safe)
+        // — but only when a local write committed since the last upload.
+        if SyncStreams.mutable.contains(table) {
+            guard cursors.isMutableDirty(table) else { return [] }
+            readStamps[table] = cursors.mutableStamp(table)
+        }
         // Newest-first where a day key exists, so a capped read still covers
         // the recent days instead of an arbitrary insertion-order slice.
         let order = info.columns.contains(where: { $0.name == "day" }) ? " ORDER BY \"day\" DESC" : ""
@@ -106,11 +131,17 @@ final class GrdbSyncLocalDataSource: SyncLocalDataSource {
             return
         }
 
+        // Mutable: the upload covered writes up to the stamp seen at read
+        // time. A write that landed meanwhile carries a LATER stamp, so the
+        // table stays dirty and re-uploads next pass.
+        if SyncStreams.mutable.contains(table) {
+            cursors.noteMutableUploaded(table, stamp: readStamps.removeValue(forKey: table) ?? 0)
+            return
+        }
+
         // Watermark-driven append streams are the only other kind with a
-        // cursor to advance; declared-mutable tables take the full-upload
-        // path above, so no watermark applies to them.
-        guard !SyncStreams.mutable.contains(table),
-              let watermarkColumn = info.columns.first(where: { Self.watermarkColumns.contains($0.name) }) else { return }
+        // cursor to advance.
+        guard let watermarkColumn = info.columns.first(where: { Self.watermarkColumns.contains($0.name) }) else { return }
         let wire = SyncNameMap.camelToSnake(watermarkColumn.name)
         var max: Int64 = cursors.getUploadWatermark(table)
         for row in rows {
@@ -129,6 +160,12 @@ final class GrdbSyncLocalDataSource: SyncLocalDataSource {
         guard !info.columns.isEmpty else { return }
         let known = Set(info.columns.map(\.name))
 
+        // Pulled rows must not stamp mutable tables dirty (they came FROM the
+        // server — re-uploading them is pure echo). A local write committed
+        // inside this window by another transaction is the rare miss; it
+        // self-heals on the next write to that table.
+        pullWrites.begin()
+        defer { pullWrites.end() }
         try await dbWriter.write { db in
             for row in rows {
                 var local = SyncNameMap.toLocalRow(row).filter { known.contains($0.key) }
@@ -233,4 +270,51 @@ private extension DatabaseValue {
         case .blob(let v): return v
         }
     }
+}
+
+/// Counts `upsertPulledRows` writes in flight so `MutableTableDirtyObserver`
+/// can tell pulled rows (server → device) from real local edits — pulled
+/// rows must not stamp tables dirty or they'd echo straight back up.
+private final class PullWriteCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+    var inFlight: Bool { lock.lock(); defer { lock.unlock() }; return count > 0 }
+    func begin() { lock.lock(); count += 1; lock.unlock() }
+    func end() { lock.lock(); count -= 1; lock.unlock() }
+}
+
+/// Stamps each `SyncStreams.mutable` table dirty in the cursor store when a
+/// real local write commits — that's what lets a pass skip re-uploading an
+/// untouched mutable snapshot. Registered on the data source's `dbWriter`
+/// for its lifetime; pull writes are filtered via `suppressed`.
+private final class MutableTableDirtyObserver: TransactionObserver {
+    /// Local (camelCase) table name → wire (snake_case) name.
+    private let watched: [String: String]
+    private let suppressed: () -> Bool
+    private let onDirty: (String) -> Void
+    private var pending = Set<String>()
+
+    init(tables: [String], suppressed: @escaping () -> Bool, onDirty: @escaping (String) -> Void) {
+        watched = Dictionary(uniqueKeysWithValues: tables.map { (SyncNameMap.mobileTable($0), $0) })
+        self.suppressed = suppressed
+        self.onDirty = onDirty
+    }
+
+    func observes(eventsOfKind eventKind: DatabaseEventKind) -> Bool { true }
+
+    func databaseDidChange() {}
+
+    func databaseDidChange(with event: DatabaseEvent) {
+        if watched[event.tableName] != nil { pending.insert(event.tableName) }
+    }
+
+    func databaseDidCommit(_ db: Database) {
+        defer { pending.removeAll() }
+        guard !suppressed() else { return }
+        for mobile in pending {
+            if let table = watched[mobile] { onDirty(table) }
+        }
+    }
+
+    func databaseDidRollback(_ db: Database) { pending.removeAll() }
 }

@@ -202,6 +202,15 @@ extension WhoopStore {
     public func insert(_ streams: Streams, deviceId: String) async throws
         -> (hr: Int, rr: Int, events: Int, battery: Int,
             spo2: Int, skinTemp: Int, resp: Int, gravity: Int) {
+        try await insertReportingChanges(streams, deviceId: deviceId).counts
+    }
+
+    public typealias InsertCounts = (hr: Int, rr: Int, events: Int, battery: Int,
+                                     spo2: Int, skinTemp: Int, resp: Int, gravity: Int)
+
+    /// Unlike the per-stream insert counts, `changed` includes auxiliary tables and in-place updates.
+    public func insertReportingChanges(_ streams: Streams, deviceId: String) async throws
+        -> (counts: InsertCounts, changed: Bool) {
         try await insert(streams, deviceId: deviceId,
                          v18AuxRetentionRows: WhoopStore.v18AuxRetentionRows,
                          v18AuxPruneEveryRows: WhoopStore.v18AuxPruneEveryRows,
@@ -255,8 +264,7 @@ extension WhoopStore {
                 ppgWaveformPruneEveryRows: Int = WhoopStore.ppgWaveformPruneEveryRows,
                 ecgWaveformRetentionRows: Int = WhoopStore.ecgWaveformRetentionRows,
                 ecgWaveformPruneEveryRows: Int = WhoopStore.ecgWaveformPruneEveryRows) async throws
-        -> (hr: Int, rr: Int, events: Int, battery: Int,
-            spo2: Int, skinTemp: Int, resp: Int, gravity: Int) {
+        -> (counts: InsertCounts, changed: Bool) {
         // Banked rows, accumulated across batches so the sweep does not run on every one.
         var v18Written = 0
         var ppgWaveformWritten = 0
@@ -267,7 +275,8 @@ extension WhoopStore {
         func noteEditedRR(_ lo: Int, _ hi: Int) {
             editedRR = editedRR.map { min($0.lowerBound, lo)...max($0.upperBound, hi) } ?? lo...hi
         }
-        let result: (Int, Int, Int, Int, Int, Int, Int, Int) = try syncWrite { db in
+        let result: (InsertCounts, Bool) = try syncWrite { db in
+            let before = db.totalChangesCount
             var hr = 0, rr = 0, ev = 0, bat = 0
             var spo2 = 0, skin = 0, resp = 0, grav = 0
             // Reuse one prepared statement per table instead of recompiling the same SQL on every
@@ -536,7 +545,7 @@ extension WhoopStore {
                     v18Written += 1
                 }
             }
-            return (hr, rr, ev, bat, spo2, skin, resp, grav)
+            return ((hr, rr, ev, bat, spo2, skin, resp, grav), db.totalChangesCount != before)
         }
         if let span = editedRR {
             StreamEditJournal.shared.noteEdit(table: "rrInterval", deviceId: deviceId,

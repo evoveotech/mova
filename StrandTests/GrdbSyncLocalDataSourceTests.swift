@@ -106,6 +106,57 @@ final class GrdbSyncLocalDataSourceTests: XCTestCase {
         XCTAssertEqual((second[0]["steps"] as? Int64) ?? (second[0]["steps"] as? Int).map(Int64.init), 5000)
     }
 
+    func testMutableTableSkipsWhenNothingChangedLocally() async throws {
+        try await db.write { db in
+            try db.execute(sql: "INSERT INTO dailyMetric (deviceId, day, steps) VALUES ('w', '2026-12-19', 4000)")
+        }
+        let first = try await source.readDirtyRows(table: "daily_metric", limit: 100)
+        XCTAssertEqual(first.count, 1)
+        await source.markSynced(table: "daily_metric", rows: first)
+
+        // No local write since the upload → the snapshot must not re-ship.
+        let second = try await source.readDirtyRows(table: "daily_metric", limit: 100)
+        XCTAssertTrue(second.isEmpty)
+
+        // A real edit re-dirties the table → it ships again.
+        try await db.write { db in
+            try db.execute(sql: "UPDATE dailyMetric SET steps = 9000 WHERE deviceId = 'w'")
+        }
+        let third = try await source.readDirtyRows(table: "daily_metric", limit: 100)
+        XCTAssertEqual(third.count, 1)
+    }
+
+    func testPulledRowsDontStampMutableTableDirty() async throws {
+        try await db.write { db in
+            try db.execute(sql: "INSERT INTO dailyMetric (deviceId, day, steps) VALUES ('w', '2026-12-19', 4000)")
+        }
+        let first = try await source.readDirtyRows(table: "daily_metric", limit: 100)
+        await source.markSynced(table: "daily_metric", rows: first)
+
+        // A server-pushed row lands locally — it must NOT re-dirty the table
+        // (re-uploading pulled rows is pure echo).
+        try await source.upsertPulledRows(table: "daily_metric", rows: [[
+            "device_id": "w", "day": "2026-12-20", "steps": 1234,
+        ]])
+        let second = try await source.readDirtyRows(table: "daily_metric", limit: 100)
+        XCTAssertTrue(second.isEmpty)
+    }
+
+    func testMutableWriteDuringUploadKeepsTableDirty() async throws {
+        try await db.write { db in
+            try db.execute(sql: "INSERT INTO dailyMetric (deviceId, day, steps) VALUES ('w', '2026-12-19', 4000)")
+        }
+        _ = try await source.readDirtyRows(table: "daily_metric", limit: 100)
+        // An edit lands BETWEEN the read and the upload completing — its
+        // stamp is newer than the read's, so markSynced must NOT clear dirty.
+        try await db.write { db in
+            try db.execute(sql: "UPDATE dailyMetric SET steps = 7777 WHERE deviceId = 'w'")
+        }
+        await source.markSynced(table: "daily_metric", rows: [])
+        let next = try await source.readDirtyRows(table: "daily_metric", limit: 100)
+        XCTAssertEqual(next.count, 1)
+    }
+
     func testSyncedFlagDrainsOnceAndPulledRowsDontEcho() async throws {
         // Two locally-written rows (synced defaults to 0) drain once.
         try await db.write { db in
