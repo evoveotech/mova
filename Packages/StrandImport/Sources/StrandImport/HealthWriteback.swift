@@ -261,4 +261,70 @@ public enum HealthWriteback {
     public static func strandedSweepResult(swept: Set<String>, succeededThisRun: Set<String>) -> Set<String> {
         swept.union(succeededThisRun)
     }
+
+    // MARK: - Incremental HR write-back (iOS thermal pass)
+    //
+    // The continuous 1-minute heart-rate write-back used to delete EVERY MOVA sample in a 48 h
+    // trailing window and re-save all of them on each run — ~2,880 delete+save pairs per strap
+    // offload, ~20k on a cursor reset — so `healthd` churned through thousands of journal writes
+    // per offload even when only the newest minutes were new. On-device, healthd measured ~1.8
+    // cores during a capture that included two write-backs. The dedup is a persisted map of the
+    // bucket series last written: only the span that ACTUALLY changed is deleted and re-saved,
+    // and an unchanged window costs one store read and no HealthKit traffic at all.
+
+    /// One persisted `(ts, bpm)` entry: what a single minute bucket last saved to Health.
+    /// `bpm` is compared exactly — `hrBuckets` aggregates over the same stored rows, so a byte-
+    /// identical input reproduces a bit-identical Double; a genuine revision differs for real.
+    public struct WrittenBucket: Equatable, Codable {
+        public let ts: Int
+        public let bpm: Double
+        public init(ts: Int, bpm: Double) {
+            self.ts = ts
+            self.bpm = bpm
+        }
+    }
+
+    /// The earliest bucket ts whose Health copy must be rewritten — or nil when `current` is
+    /// byte-identical to what the last write-back saved and nothing below was lost.
+    ///
+    /// `written == nil` means the map is absent or unreadable (first run after the scheme
+    /// landed, or a cleared container): the honest answer is "rewrite the whole window", so
+    /// `windowStart` comes back — identical to the pre-diff behaviour. An empty `current` means
+    /// the store has nothing in the window at all: still nil, and the caller's existing
+    /// early-return owns that case, so callers must consult this only with a non-empty read.
+    ///
+    /// A `written` key inside the window that `current` no longer contains is a store row that
+    /// vanished (repair, re-baseline): its Health sample is stale and must be deleted, so it
+    /// counts as a change at that ts. Keys BELOW `windowStart` are outside the rewrite window
+    /// by definition — the 48 h contract already accepts they go unreconciled.
+    public static func hrRewriteStart(current: [WrittenBucket], written: [Int: Double]?, windowStart: Int) -> Int? {
+        guard let written else { return windowStart }
+        var earliest: Int? = nil
+        var seen = Set<Int>()
+        for b in current {
+            seen.insert(b.ts)
+            if written[b.ts] != b.bpm {
+                earliest = min(earliest ?? b.ts, b.ts)
+            }
+        }
+        for (ts, _) in written where ts >= windowStart && !seen.contains(ts) {
+            earliest = min(earliest ?? ts, ts)
+        }
+        return earliest
+    }
+
+    /// The written-map state after a write-back: `saved` is what this run committed (possibly a
+    /// partial chunk tail on a mid-save failure), `unchanged` the prior map for buckets BELOW
+    /// `below` — the span the delete left untouched. Entries at or above `below` in the old map
+    /// are dropped: they describe samples the delete removed, and anything still standing there
+    /// was re-saved and so appears in `saved` already.
+    ///
+    /// Pure so the merge is unit-testable without HealthKit: a mid-chunk failure persists exactly
+    /// this merge of the chunks that committed, and the next run's diff treats what did not land
+    /// as missing — it is, the delete took it.
+    public static func mergeWrittenMap(unchanged: [Int: Double], saved: [WrittenBucket], below: Int) -> [Int: Double] {
+        var merged = unchanged.filter { $0.key < below }
+        for b in saved { merged[b.ts] = b.bpm }
+        return merged
+    }
 }

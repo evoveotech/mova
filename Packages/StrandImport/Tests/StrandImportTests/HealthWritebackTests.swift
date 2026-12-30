@@ -354,4 +354,90 @@ final class HealthWritebackTests: XCTestCase {
         XCTAssertTrue(HealthWriteback.nightIsStillOpen(endTs: 1_000, newestHeartRateTs: 1_000, now: 1_000 + 2 * 3_600 - 1))
         XCTAssertFalse(HealthWriteback.nightIsStillOpen(endTs: 1_000, newestHeartRateTs: 1_000, now: 1_000 + 2 * 3_600))
     }
+
+    // MARK: - Incremental HR write-back
+    //
+    // `hrRewriteStart` decides the span the write-back deletes and re-saves. Getting it wrong in
+    // either direction is expensive: too early and we pay the 48 h rewrite it exists to avoid;
+    // too late (or nil when a change exists) and revised strap data never reaches Health.
+
+    private func buckets(_ pairs: [(Int, Double)]) -> [HealthWriteback.WrittenBucket] {
+        pairs.map { HealthWriteback.WrittenBucket(ts: $0.0, bpm: $0.1) }
+    }
+
+    /// First run after the scheme landed (no persisted map): rewrite the whole window, exactly
+    /// what the pre-diff code did every time.
+    func testHRRewriteStartWithNoMapRewritesTheWholeWindow() {
+        let current = buckets([(1_000, 60), (1_060, 62)])
+        XCTAssertEqual(HealthWriteback.hrRewriteStart(current: current, written: nil, windowStart: 1_000), 1_000)
+    }
+
+    /// The routine case the diff exists for: only the newest minutes are new — the rewrite opens
+    /// at the first NEW bucket, not at the window start.
+    func testHRRewriteStartOpensAtTheNewTail() {
+        let written: [Int: Double] = [1_000: 60, 1_060: 62, 1_120: 61]
+        let current = buckets([(1_000, 60), (1_060, 62), (1_120, 61), (1_180, 88), (1_240, 91)])
+        XCTAssertEqual(HealthWriteback.hrRewriteStart(current: current, written: written, windowStart: 1_000), 1_180)
+    }
+
+    /// A window byte-identical to the last write costs no HealthKit traffic at all.
+    func testHRRewriteStartSkipsAnUnchangedWindow() {
+        let written: [Int: Double] = [1_000: 60, 1_060: 62]
+        let current = buckets([(1_000, 60), (1_060, 62)])
+        XCTAssertNil(HealthWriteback.hrRewriteStart(current: current, written: written, windowStart: 1_000))
+    }
+
+    /// A revision deep in the window opens the span THERE — the delete covers it and the save
+    /// re-writes every bucket from that point forward, changed or not.
+    func testHRRewriteStartOpensAtABackfilledRevision() {
+        let written: [Int: Double] = [1_000: 60, 1_060: 62, 1_120: 61, 1_180: 70]
+        let current = buckets([(1_000, 60), (1_060, 63), (1_120, 61), (1_180, 70)])
+        XCTAssertEqual(HealthWriteback.hrRewriteStart(current: current, written: written, windowStart: 1_000), 1_060)
+    }
+
+    /// A bucket the store no longer returns (repair, re-baseline) leaves a stale Health sample:
+    /// its ts counts as a change so the delete span covers it.
+    func testHRRewriteStartCoversABucketThatVanishedFromTheStore() {
+        let written: [Int: Double] = [1_000: 60, 1_060: 62, 1_120: 61]
+        let current = buckets([(1_000, 60), (1_120, 61)])
+        XCTAssertEqual(HealthWriteback.hrRewriteStart(current: current, written: written, windowStart: 1_000), 1_060)
+    }
+
+    /// Map entries BELOW the window start are outside the 48 h rewrite contract by design —
+    /// they must not force a rewrite.
+    func testHRRewriteStartIgnoresEntriesBelowTheWindow() {
+        let written: [Int: Double] = [500: 99, 1_000: 60]
+        let current = buckets([(1_000, 60)])
+        XCTAssertNil(HealthWriteback.hrRewriteStart(current: current, written: written, windowStart: 1_000))
+    }
+
+    /// The merge that persists the map after a write-back: entries below the rewritten span are
+    /// carried, entries inside it are replaced by what actually saved.
+    func testMergeWrittenMapKeepsBelowSpanAndReplacesInside() {
+        let unchanged: [Int: Double] = [900: 55, 1_000: 60, 1_060: 62]
+        let saved = buckets([(1_000, 61), (1_120, 70)])
+        let merged = HealthWriteback.mergeWrittenMap(unchanged: unchanged, saved: saved, below: 1_000)
+        XCTAssertEqual(merged, [900: 55, 1_000: 61, 1_120: 70])
+    }
+
+    /// A mid-chunk failure persists only the chunks that committed: buckets that did not land are
+    /// absent from the map, so the next run's diff treats them as missing — which they are, the
+    /// delete already took them.
+    func testMergeWrittenMapAfterPartialSave() {
+        let unchanged: [Int: Double] = [1_000: 60, 1_060: 62, 1_120: 61]
+        // Chunk 1 committed through 1_060; chunk 2 (1_120) threw.
+        let saved = buckets([(1_000, 60), (1_060, 62)])
+        let merged = HealthWriteback.mergeWrittenMap(unchanged: unchanged, saved: saved, below: 1_000)
+        XCTAssertEqual(merged, [1_000: 60, 1_060: 62])
+        // Next run diff: current still contains 1_120, written does not → change detected there.
+        let current = buckets([(1_000, 60), (1_060, 62), (1_120, 61)])
+        XCTAssertEqual(HealthWriteback.hrRewriteStart(current: current, written: merged, windowStart: 1_000), 1_120)
+    }
+
+    /// An empty prior map (first run after the scheme landed) merges to exactly what saved.
+    func testMergeWrittenMapFromEmpty() {
+        let merged = HealthWriteback.mergeWrittenMap(unchanged: [:],
+                                                     saved: buckets([(1_000, 60), (1_060, 62)]), below: 1_000)
+        XCTAssertEqual(merged, [1_000: 60, 1_060: 62])
+    }
 }
