@@ -609,13 +609,24 @@ final class HealthKitBridge: ObservableObject {
             var a = agg(day); a.waterMl = v; byDay[day] = a
         }
 
-        // Sleep minutes per day (asleep stages summed; attributed to wake day).
-        await collectSleep(start: start, end: end) { day, asleepMin, deepMin, remMin, coreMin, efficiency in
+        // Sleep minutes per day (asleep stages summed; attributed to wake day) — and the staged
+        // sessions themselves. The per-day totals are the aggregate lane; the returned samples are
+        // folded into real `CachedSleepSession` hypnograms below so the Sleep tab can show the
+        // imported night rather than an HR-only on-device re-derivation (the strap-less case that
+        // used to under-detect, e.g. a staged night Health carries but the HR stream only half-covers).
+        let sleepSamples = await collectSleep(start: start, end: end) { day, asleepMin, deepMin, remMin, coreMin, efficiency in
             var a = agg(day)
             a.asleepMin = asleepMin; a.deepMin = deepMin; a.remMin = remMin; a.coreMin = coreMin
             a.sleepEfficiency = efficiency
             byDay[day] = a
         }
+        // The SAME election the export.xml importer runs (`AppleHealthAggregator.sleepSessions`):
+        // cluster by <2h gap, elect the source covering the most staged minutes per cluster, drop
+        // `inBed`/unknown schedule rows — so two overlapping writers can't smear into one night and
+        // an in-bed-only phone night emits nothing. Upserted under `apple-health`, which is what
+        // `IntelligenceEngine`'s `providedSleep` reads for an apple-owned no-gravity day.
+        let importedSleepSessions = AppleHealthImport.cachedSleepSessions(
+            from: AppleHealthAggregator.sleepSessions(from: sleepSamples.map(Self.sleepStageInterval)))
 
         // #2561 follow-up: hold the whole write back if ANY aggregate read failed. Every upsert below
         // assigns `column = excluded.column`, so writing now would replace each failed metric's stored
@@ -724,6 +735,10 @@ final class HealthKitBridge: ObservableObject {
             try await IntelligenceEngine.persistWatchImport(dmRows, store: store, source: appleDeviceId, strap: movaDeviceId)
             try await store.upsertMetricSeries(points, deviceId: appleDeviceId)
             if !workoutRows.isEmpty { try await store.upsertWorkouts(workoutRows, deviceId: appleDeviceId) }
+            // Staged sleep sessions, idempotent on (deviceId, startTs) like the other imports.
+            if !importedSleepSessions.isEmpty {
+                try await store.upsertSleepSessions(importedSleepSessions, deviceId: appleDeviceId)
+            }
             // Imported water (#949) goes to the hydration source, not apple-health, because the hydration
             // screen is what reads it. Every day in the window is written — including the ones with no
             // water at all, as 0 — so deleting a drink in the source app takes it away here on the next
@@ -1680,19 +1695,43 @@ final class HealthKitBridge: ObservableObject {
         }
     }
 
+    /// `HKCategoryValueSleepAnalysis` → the importer's `SleepStage` vocabulary. The raw-value switch
+    /// mirrors `SleepStage.from(rawValue:)`'s numeric cases; anything unrecognised becomes `.unknown`,
+    /// which the session builder treats like `inBed` (a hint, never a staged segment).
+    private static func sleepStageInterval(_ s: HKCategorySample) -> SleepStageInterval {
+        let stage: SleepStage
+        switch s.value {
+        case HKCategoryValueSleepAnalysis.inBed.rawValue:            stage = .inBed
+        case HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue: stage = .asleepUnspecified
+        case HKCategoryValueSleepAnalysis.asleepCore.rawValue:       stage = .asleepCore
+        case HKCategoryValueSleepAnalysis.asleepDeep.rawValue:       stage = .asleepDeep
+        case HKCategoryValueSleepAnalysis.asleepREM.rawValue:        stage = .asleepREM
+        case HKCategoryValueSleepAnalysis.awake.rawValue:            stage = .awake
+        default:                                                    stage = .unknown
+        }
+        return SleepStageInterval(
+            stage: stage, start: s.startDate, end: s.endDate,
+            tzOffsetMin: TimeZone.current.secondsFromGMT(for: s.endDate) / 60,
+            sourceName: s.sourceRevision.source.name)
+    }
+
+    /// Asleep minutes per day (wake-day keyed) AND the raw samples, so the caller can fold the same
+    /// read into staged `CachedSleepSession` rows. Returns the samples that fed the totals — empty
+    /// when the type is unavailable or the query returned nothing.
     private func collectSleep(start: Date, end: Date,
-                              sink: @escaping (String, Double?, Double?, Double?, Double?, Double?) -> Void) async {
-        guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return }
+                              sink: @escaping (String, Double?, Double?, Double?, Double?, Double?) -> Void) async -> [HKCategorySample] {
+        guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return [] }
         let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForSamples(withStart: start, end: end, options: []),
             Self.notMovaAuthored,
         ])
-        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+        return await withCheckedContinuation { (cont: CheckedContinuation<[HKCategorySample], Never>) in
             let q = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+                let sleepSamples = (samples ?? []).compactMap { $0 as? HKCategorySample }
                 var asleep: [String: Double] = [:], deep: [String: Double] = [:]
                 var rem: [String: Double] = [:], core: [String: Double] = [:]
                 var awake: [String: Double] = [:], inBed: [String: Double] = [:]
-                for case let s as HKCategorySample in samples ?? [] {
+                for s in sleepSamples {
                     let mins = s.endDate.timeIntervalSince(s.startDate) / 60
                     let day = HealthKitBridge.dayString(s.endDate)
                     switch s.value {
@@ -1715,7 +1754,7 @@ final class HealthKitBridge: ObservableObject {
                          WearableImporter.measuredSleepEfficiency(asleepMin: asleep[day],
                                                                   inBedMin: inBed[day], awakeMin: awake[day]))
                 }
-                cont.resume()
+                cont.resume(returning: sleepSamples)
             }
             store.execute(q)
         }

@@ -814,6 +814,7 @@ struct SleepView: View {
             return String(localized: "\(bed) in bed · \(efficiency) efficiency")
         }
         let how = repo.activeDeviceIsOura ? String(localized: "raw on-device stages")
+            : night.session.deviceId == Repository.appleHealthSource ? String(localized: "Apple Health")
             : String(localized: "stages approximate (on-device)")
         return String(localized: "\(bed) in bed · \(efficiency) efficiency · \(how)")
     }
@@ -861,6 +862,10 @@ struct SleepView: View {
     private func nightSource(_ night: Night) -> String {
         let wakeDay = Repository.localDayKey(Date(timeIntervalSince1970: TimeInterval(night.session.endTs)))
         if repo.importedSleep[wakeDay] != nil { return String(localized: "Whoop") }
+        // The displayed row IS the apple-health hypnogram HealthKit staged for us (it wins
+        // mergeSleep's imported side whenever apple-health is the active source) — say so rather
+        // than "On-device", which implies MOVA's own sparse-HR detection. (#apple-staged-sleep)
+        if night.session.deviceId == Repository.appleHealthSource { return String(localized: "Apple Health") }
         // An Oura ring PROVIDES the night's stages (its own SleepNet hypnogram, banked as the imported
         // session that wins the merge), so name it "Oura" — not the generic "On-device" that implies a
         // MOVA computation. WHOOP import still wins above; only a night surfaced under a live Oura strap
@@ -1069,6 +1074,8 @@ struct SleepView: View {
         // "stages approximate (on-device)" one that describes MOVA's own sparse-motion staging.
         let stageCaption = repo.activeDeviceIsOura
             ? String(localized: "raw on-device stages")
+            : night.session.deviceId == Repository.appleHealthSource
+            ? String(localized: "Apple Health")
             : String(localized: "stages approximate (on-device)")
         let subtitle = isPersisted
             ? String(localized: "\(durationText(night.timeInBed)) in bed · \(efficiencyText(night)) efficiency · \(stageCaption)")
