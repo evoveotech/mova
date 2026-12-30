@@ -372,6 +372,15 @@ struct HostedSyncView: View {
                         .font(StrandFont.caption)
                         .foregroundStyle(StrandPalette.textTertiary)
                 }
+                if store.restoring != nil {
+                    HStack(spacing: MovaMetrics.space2) {
+                        ProgressView()
+                            .controlSize(.small)
+                        Text("Sync in progress")
+                            .font(StrandFont.caption)
+                            .foregroundStyle(StrandPalette.textSecondary)
+                    }
+                }
                 if let status = store.profileSyncStatus {
                     Text(status).font(StrandFont.caption)
                 }

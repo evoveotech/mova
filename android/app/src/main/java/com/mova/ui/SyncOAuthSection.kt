@@ -2,8 +2,11 @@ package com.mova.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -12,6 +15,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -107,6 +112,26 @@ fun SyncOAuthSection(
             },
             enabled = attested && !controller.busy,
         )
+        // Live progress while the server verifies the token — a bare
+        // "Signing in…" button reads as a hang on a slow first fetch.
+        // Mirror of iOS `SyncOAuthFlow`'s isBusy row.
+        if (controller.busy) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(14.dp),
+                    strokeWidth = 2.dp,
+                    color = Palette.textTertiary,
+                )
+                Text(
+                    stringResource(R.string.sync_signing_in_hint),
+                    style = MovaType.footnote,
+                    color = Palette.textTertiary,
+                )
+            }
+        }
         error?.let {
             Text(it, style = MovaType.footnote, color = Palette.statusCritical)
         }

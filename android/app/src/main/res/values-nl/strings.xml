@@ -2810,6 +2810,8 @@
     <string name="sync_sign_in">Inloggen</string>
     <string name="sync_sign_out">Uitloggen</string>
     <string name="sync_signing_in">Inloggen…</string>
+    <string name="sync_signing_in_hint">Verifiëren bij de server — de eerste aanmelding kan even duren.</string>
+    <string name="sync_in_progress">Synchronisatie bezig</string>
     <string name="sync_summary">%1$d geüpload · %2$d opgehaald</string>
     <string name="sync_update_password">Wachtwoord bijwerken</string>
     <string name="terms_point_independent_body">MOVA is een onofficieel project: niet gelieerd, erkend of gesponsord door WHOOP, Inc., Oura, Polar, Xiaomi of enige andere fabrikant van apparaten. Hun handelsmerken worden alleen gebruikt om de hardware te benoemen waar MOVA mee werkt.</string>

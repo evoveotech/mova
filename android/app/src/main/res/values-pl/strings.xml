@@ -3067,6 +3067,8 @@
 <string name="sync_sign_in">Zaloguj się</string>
 <string name="sync_sign_out">Wyloguj się</string>
 <string name="sync_signing_in">Logowanie…</string>
+    <string name="sync_signing_in_hint">Weryfikacja na serwerze — pierwsze logowanie może chwilę potrwać.</string>
+    <string name="sync_in_progress">Trwa synchronizacja</string>
 <string name="sync_summary">Wysłano: %1$d · pobrano: %2$d</string>
 <string name="sync_update_password">Zaktualizuj hasło</string>
 <string name="terms_point_independent_body">MOVA to nieoficjalny projekt: niepowiązany, niewspierany i niesponsorowany przez WHOOP, Inc., Oura, Polar, Xiaomi ani żadnego innego producenta urządzeń. Ich znaki towarowe są używane wyłącznie do wskazania sprzętu, z którym działa MOVA.</string>

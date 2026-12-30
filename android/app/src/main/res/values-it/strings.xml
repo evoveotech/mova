@@ -3015,6 +3015,8 @@
 <string name="sync_sign_in">Accedi</string>
 <string name="sync_sign_out">Esci</string>
 <string name="sync_signing_in">Accesso…</string>
+    <string name="sync_signing_in_hint">Verifica con il server in corso — il primo accesso può richiedere un momento.</string>
+    <string name="sync_in_progress">Sincronizzazione in corso</string>
 <string name="sync_summary">%1$d caricati · %2$d scaricati</string>
 <string name="sync_update_password">Aggiorna password</string>
 <string name="terms_point_independent_body">MOVA è un progetto non ufficiale: non affiliato, approvato o sponsorizzato da WHOOP, Inc., Oura, Polar, Xiaomi o altri produttori di dispositivi. I loro marchi sono usati solo per indicare l\'hardware con cui MOVA funziona.</string>

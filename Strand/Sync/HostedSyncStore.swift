@@ -9,6 +9,13 @@ extension Notification.Name {
     /// without a relaunch. Android needs no analogue: Room flows emit on the
     /// table writes directly.
     static let movaHostedSyncApplied = Notification.Name("movaHostedSyncApplied")
+
+    /// Posted when ANY `HostedSyncStore` instance finishes a sign-in or clears
+    /// the session — every other surface's store re-reads its credentials so a
+    /// sign-in on one screen (e.g. onboarding) hides the signed-out UI on
+    /// already-composed screens (e.g. the Today upsell) whose `onAppear` never
+    /// fires again.
+    static let movaHostedSyncSessionChanged = Notification.Name("movaHostedSyncSessionChanged")
 }
 
 /// UI-facing orchestrator for hosted sync: owns the `SyncAuthManager`
@@ -37,10 +44,15 @@ final class HostedSyncStore: ObservableObject {
     @Published private(set) var lastSyncAt: Date?
     @Published private(set) var lastSummary: SyncSummary?
     @Published private(set) var profileSyncStatus: String?
+    /// Live progress while a deep pass drains the backlog — (rows applied,
+    /// rows the server reports). Non-nil only mid-drain; the account sheet
+    /// turns it into "Restoring your data — N of ~M".
+    @Published private(set) var restoring: (pulled: Int, expected: Int)?
     @Published var notice: String?          // transient success/info line for the UI
 
     private var auth = SyncAuthManager()
     private var http: SyncHttpClient?
+    private var sessionObserver: NSObjectProtocol?
     private let cursors = SyncCursorStore()
     /// The local DB handle arrives async (Repository opens WhoopStore lazily).
     private let localSourceProvider: () async -> SyncLocalDataSource?
@@ -70,6 +82,15 @@ final class HostedSyncStore: ObservableObject {
             self.phase = .signedIn
             rebuildClient()
         }
+        sessionObserver = NotificationCenter.default.addObserver(
+            forName: .movaHostedSyncSessionChanged, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.reloadSession() }
+        }
+    }
+
+    deinit {
+        if let sessionObserver { NotificationCenter.default.removeObserver(sessionObserver) }
     }
 
     var isSignedIn: Bool { phase == .signedIn }
@@ -182,7 +203,10 @@ final class HostedSyncStore: ObservableObject {
         #if os(iOS)
         HostedSyncBackgroundScheduler.updateSchedule(isConfigured: true)
         #endif
-        Task { _ = await syncNow() }   // first pull lands companion-device data
+        NotificationCenter.default.post(name: .movaHostedSyncSessionChanged, object: nil)
+        // Sign-in is deliberate intent — run the deep pass so a restore starts
+        // draining now instead of waiting for the next charging window.
+        Task { _ = await syncNow(deep: true) }   // first pull lands companion-device data
     }
 
     func signOut() async {
@@ -297,7 +321,27 @@ final class HostedSyncStore: ObservableObject {
         guard let client = http, let local = await localSourceProvider() else {
             return SyncSummary(uploaded: [:], pulled: [:], errors: [])
         }
-        let summary = await SyncCoordinator(http: client, cursors: cursors, local: local).syncOnce(deep: deep)
+        // Deep passes get a restore meter: the server reports how many rows it
+        // holds, the coordinator reports each page applied. `status()` is one
+        // cheap call; a failure just leaves `expected` at 0 (count-only UI).
+        if deep {
+            let expected = (try? await client.status())?.tables
+                .reduce(0) { $0 + Int($1.count) } ?? 0
+            restoring = (0, expected)
+        }
+        let summary = await SyncCoordinator(
+            http: client, cursors: cursors, local: local,
+            onPullProgress: { [weak self] pageRows in
+                guard let self, let current = self.restoring else { return }
+                self.restoring = (current.pulled + pageRows, current.expected)
+            },
+            onHotPhaseDone: {
+                // Newest rows are in — rebuild the rings/charts now; the
+                // backlog drain keeps running behind it.
+                NotificationCenter.default.post(name: .movaHostedSyncApplied, object: nil)
+            }
+        ).syncOnce(deep: deep)
+        restoring = nil
         let now = Date()
         lastSyncAt = now
         lastSummary = summary
@@ -339,6 +383,7 @@ final class HostedSyncStore: ObservableObject {
         // Sign-out/account deletion makes sync dormant — stop asking iOS for wakes.
         HostedSyncBackgroundScheduler.updateSchedule(isConfigured: false)
         #endif
+        NotificationCenter.default.post(name: .movaHostedSyncSessionChanged, object: nil)
     }
 
     private func friendly(_ error: Error) -> String {

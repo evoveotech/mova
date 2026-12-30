@@ -7,6 +7,8 @@ import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.Jwts;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 import java.math.BigInteger;
@@ -83,6 +85,30 @@ public class OAuthTokenVerifier {
         this.googleIssuer = googleIssuer;
         this.appleJwksUri = appleJwksUri;
         this.appleIssuer = appleIssuer;
+    }
+
+    /** Prefetches both providers' JWKS after startup so the first real
+     *  sign-in doesn't pay the cold-network cost — on a freshly booted
+     *  container the first egress handshake can stall for seconds, and a
+     *  user's /oauth call shouldn't be the warm-up. Runs on a daemon thread;
+     *  failures are logged and the request path fetches on demand as usual. */
+    @EventListener(ApplicationReadyEvent.class)
+    public void warmUpJwks() {
+        Thread t = new Thread(() -> {
+            for (Map.Entry<String, String> e : Map.of(
+                    "google", googleJwksUri, "apple", appleJwksUri).entrySet()) {
+                try {
+                    jwksCache.computeIfAbsent(e.getKey(), k -> new JwksCache())
+                            .update(fetchJwks(e.getValue()));
+                    log.info("JWKS warm-up cached the {} document", e.getKey());
+                } catch (Exception ex) {
+                    log.warn("JWKS warm-up failed for {} — first sign-in will fetch on demand: {}",
+                            e.getKey(), ex.toString());
+                }
+            }
+        }, "jwks-warmup");
+        t.setDaemon(true);
+        t.start();
     }
 
     public VerifiedToken verify(String provider, String idToken) {

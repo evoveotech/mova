@@ -120,12 +120,6 @@ targets:
         # HTTPS endpoints are unaffected. No arbitrary-loads blanket exemption.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
-          # TEMPORARY — remove when sync.invito.space gets its Let's Encrypt cert and
-          # MOVA_DEFAULT_SYNC_URL flips to https. Exempts ONLY the current HTTP-only
-          # Oracle test backend so hosted sign-in is testable before then.
-          NSExceptionDomains:
-            149-118-73-78.sslip.io:
-              NSExceptionAllowsInsecureHTTPLoads: true
         # Oura BYO-app OAuth credentials (values come from configFiles above); read at runtime via
         # OuraCredentials.fromBundle. Absent/blank values cleanly disable the Connect-Oura lane.
         OURA_CLIENT_ID: $(OURA_CLIENT_ID)
@@ -363,12 +357,6 @@ targets:
         # are unaffected, so cloud providers stay TLS. Mirrors the macOS target.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
-          # TEMPORARY — remove when sync.invito.space gets its Let's Encrypt cert and
-          # MOVA_DEFAULT_SYNC_URL flips to https. Exempts ONLY the current HTTP-only
-          # Oracle test backend so hosted sign-in is testable before then.
-          NSExceptionDomains:
-            149-118-73-78.sslip.io:
-              NSExceptionAllowsInsecureHTTPLoads: true
         # #155: expose the app's Documents folder to Files/Shortcuts so the user's Siri Shortcut can
         # read the opt-in mova_sync.txt drop file (Apple-Health-free export for sideloaded installs).
         # Both keys are required for the folder to actually appear in Files.

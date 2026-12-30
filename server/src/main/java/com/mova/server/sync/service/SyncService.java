@@ -208,13 +208,28 @@ public class SyncService {
     // == Pull (incremental download) ==
 
     public SyncPullResponse pull(String tableName, long since, int limit) {
+        return pull(tableName, since, limit, "asc", Long.MAX_VALUE);
+    }
+
+    /**
+     * `order=desc` walks the table newest-first: `before` is an INCLUSIVE
+     * upper bound on server_updated_at and `upTo` echoes the MINIMUM stamp in
+     * the page, so the client continues with `before=upTo` (the boundary
+     * second's rows are re-sent — PK upserts dedup them — which is the only
+     * way to page safely while one second can hold a whole upload batch).
+     * Restore passes use this to land the newest rows (today's scores) before
+     * the ascending backlog drain.
+     */
+    public SyncPullResponse pull(String tableName, long since, int limit, String order, long before) {
         UUID userId = SecurityUtils.currentUserId();
         TableDescriptor desc = registry.get(tableName);
+        boolean descending = "desc".equalsIgnoreCase(order);
         int effectiveLimit = Math.min(limit, MAX_BATCH);
 
-        String sql = buildPullSql(desc);
+        String sql = descending ? buildPullSqlDesc(desc) : buildPullSql(desc);
         long start = System.nanoTime();
-        List<Map<String, Object>> rows = jdbc.queryForList(sql, userId, since, effectiveLimit + 1);
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                sql, userId, descending ? before : since, effectiveLimit + 1);
         long duration = System.nanoTime() - start;
 
         boolean hasMore = rows.size() > effectiveLimit;
@@ -222,10 +237,14 @@ public class SyncService {
             rows = rows.subList(0, effectiveLimit);
         }
 
-        long upTo = rows.stream()
-                .mapToLong(r -> ((Number) r.getOrDefault("server_updated_at", 0)).longValue())
-                .max()
-                .orElse(since);
+        long upTo;
+        if (rows.isEmpty()) {
+            upTo = descending ? before : since;
+        } else {
+            var stamps = rows.stream()
+                    .mapToLong(r -> ((Number) r.getOrDefault("server_updated_at", 0)).longValue());
+            upTo = descending ? stamps.min().getAsLong() : stamps.max().getAsLong();
+        }
 
         metrics.recordPull(tableName, rows.size(), duration);
         kpiService.recordSyncActivity(userId, "PULL", tableName, rows.size(), true, null, duration / 1_000_000);
@@ -317,6 +336,15 @@ public class SyncService {
         return "SELECT " + String.join(", ", selectCols) + " FROM " + desc.name() +
                 " WHERE user_id = ? AND server_updated_at > ? " +
                 "ORDER BY server_updated_at ASC LIMIT ?";
+    }
+
+    private String buildPullSqlDesc(TableDescriptor desc) {
+        // Newest-first restore pass — `before` inclusive (see pull() javadoc).
+        List<String> selectCols = new ArrayList<>(desc.columns());
+        selectCols.add("server_updated_at");
+        return "SELECT " + String.join(", ", selectCols) + " FROM " + desc.name() +
+                " WHERE user_id = ? AND server_updated_at <= ? " +
+                "ORDER BY server_updated_at DESC LIMIT ?";
     }
 
     private Object[] buildArgs(TableDescriptor desc, UUID userId, Map<String, Object> row) {

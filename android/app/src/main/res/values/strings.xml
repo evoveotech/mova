@@ -3048,6 +3048,8 @@
 <string name="sync_new_password">New password (8+ characters)</string>
 <string name="sync_sign_in">Sign in</string>
 <string name="sync_signing_in">Signing in…</string>
+    <string name="sync_signing_in_hint">Verifying with the server — the first sign-in can take a moment.</string>
+    <string name="sync_in_progress">Sync in progress</string>
 <string name="sync_create_account">Create account</string>
 <string name="sync_creating">Creating…</string>
 <string name="sync_forgot">Forgot password?</string>

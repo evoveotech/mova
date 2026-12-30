@@ -2789,6 +2789,8 @@
     <string name="sync_sign_in">เข้าสู่ระบบ</string>
     <string name="sync_sign_out">ออกจากระบบ</string>
     <string name="sync_signing_in">กำลังเข้าสู่ระบบ…</string>
+    <string name="sync_signing_in_hint">กำลังตรวจสอบกับเซิร์ฟเวอร์ — การลงชื่อเข้าใช้ครั้งแรกอาจใช้เวลาสักครู่</string>
+    <string name="sync_in_progress">กำลังซิงก์ข้อมูล</string>
     <string name="sync_summary">อัปโหลดแล้ว %1$d · ดึงมาแล้ว %2$d</string>
     <string name="sync_update_password">อัปเดตรหัสผ่าน</string>
     <string name="terms_point_independent_body">MOVA เป็นโครงการที่ไม่เป็นทางการ: ไม่เกี่ยวข้อง ไม่ได้รับการรับรอง หรือสนับสนุนโดย WHOOP, Inc., Oura, Polar, Xiaomi หรือผู้ผลิตอุปกรณ์อื่นใด เครื่องหมายการค้าของพวกเขาถูกใช้เพียงเพื่อระบุฮาร์ดแวร์ที่ MOVA ทำงานด้วย</string>
