@@ -74,12 +74,12 @@ public extension NeoStyle {
     /// The empty part of a bar on a coloured block.
     static let trackOnHue = Color(light: "#FFFFFF", dark: "#12151B")
     static let sectionTitle = Font.system(.title2, weight: .bold)
-    static let heroNumber = Font.system(size: 56, weight: .heavy)
-    static let blockNumber = Font.system(.largeTitle, weight: .heavy)
-    static let tileNumber = Font.system(.title, weight: .heavy)
-    static let factNumber = Font.system(.title2, weight: .heavy)
-    static let unit = Font.system(.footnote, weight: .bold)
-    static let name = Font.system(.subheadline, weight: .bold)
+    static let heroNumber = Font.system(size: 56, weight: .semibold)
+    static let blockNumber = Font.system(.largeTitle, weight: .semibold)
+    static let tileNumber = Font.system(.title, weight: .semibold)
+    static let factNumber = Font.system(.title2, weight: .semibold)
+    static let unit = Font.system(.footnote, weight: .medium)
+    static let name = Font.system(.subheadline, weight: .semibold)
     static let caption = Font.system(.footnote)
 }
 
@@ -482,7 +482,7 @@ public struct NeoPillars<Topper: View>: View {
                 let fill = i == solid ? (own ?? hue.strong) : (own?.opacity(0.5) ?? hue.mid)
                 ctx.fill(Path(roundedRect: rect, cornerRadius: min(g.bar / 2, 16), style: .continuous), with: .color(fill))
                 if g.bar >= 26, rect.height >= 24 {
-                    let words = Text(format(value)).font(.system(size: 13, weight: .heavy)).monospacedDigit()
+                    let words = Text(format(value)).font(.system(size: 13, weight: .semibold)).monospacedDigit()
                         .foregroundColor(i == solid ? NeoStyle.trackOnHue : StrandPalette.textPrimary)
                     let shown = ctx.resolve(words), wide = shown.measure(in: size).width
                     if wide <= g.bar - 4 { ctx.draw(shown, at: CGPoint(x: middle, y: y + 14)) }
@@ -493,7 +493,7 @@ public struct NeoPillars<Topper: View>: View {
             }
             if !item.label.isEmpty {
                 let strong = i == solid
-                let words = ctx.resolve(Text(item.label).font(.system(size: 12, weight: strong ? .heavy : .semibold))
+                let words = ctx.resolve(Text(item.label).font(.system(size: 12, weight: strong ? .semibold : .regular))
                     .foregroundColor(strong ? StrandPalette.textPrimary : StrandPalette.textSecondary))
                 let half = words.measure(in: size).width / 2
                 ctx.draw(words, at: CGPoint(x: min(size.width - half, max(half, middle)), y: height - 8))

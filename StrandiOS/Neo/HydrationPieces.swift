@@ -69,7 +69,7 @@ struct HydrationTank: View {
     private func figures(_ ink: Color) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Today").font(NeoStyle.name)
-            Text(verbatim: litres).font(.system(size: 80, weight: .heavy)).monospacedDigit().frame(height: 84)
+            Text(verbatim: litres).font(.system(size: 80, weight: .semibold)).monospacedDigit().frame(height: 84)
             Text("of \(goal) L").font(NeoStyle.headline)
             Spacer(minLength: 0)
             Text(verbatim: "\(percent)%").font(NeoStyle.blockNumber).monospacedDigit()
@@ -208,7 +208,7 @@ struct HydrationWeek: View {
                         NeoHue.oxygen.pale
                         (today ? NeoHue.oxygen.solid : NeoHue.oxygen.mid).frame(height: fill)
                         Text(verbatim: item.value > 0 ? litres : "–")
-                            .font(.system(size: 14, weight: .heavy))
+                            .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(today && fill > 28 ? Color.white : StrandPalette.textPrimary)
                             .lineLimit(1).minimumScaleFactor(0.6)
                             .padding(.bottom, 8)

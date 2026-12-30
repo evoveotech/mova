@@ -406,7 +406,7 @@ private struct SettingsTile: View {
                     NeoSpot(symbol, hue: hue, size: 44)
                 }
                 Spacer(minLength: MovaMetrics.space3)
-                Text(title).font(.system(.headline, weight: .heavy)).foregroundStyle(StrandPalette.textPrimary)
+                Text(title).font(.system(.headline, weight: .semibold)).foregroundStyle(StrandPalette.textPrimary)
                 Text(note).font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
             }
             .multilineTextAlignment(.leading)

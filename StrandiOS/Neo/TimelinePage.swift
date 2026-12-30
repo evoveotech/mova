@@ -246,7 +246,7 @@ struct TimelineGraph: View {
             inside.fill(Path(roundedRect: CGRect(x: left, y: 0, width: max(2, right - left), height: base), cornerRadius: 20,
                              style: .continuous), with: .color(NeoHue.rest.mid))
             let middle = (left + right) / 2
-            let name = ctx.resolve(Text("Sleep").font(.system(size: 13, weight: .heavy)).foregroundColor(StrandPalette.textPrimary))
+            let name = ctx.resolve(Text("Sleep").font(.system(size: 13, weight: .semibold)).foregroundColor(StrandPalette.textPrimary))
             if right - left > name.measure(in: size).width + 12 {
                 inside.draw(name, at: CGPoint(x: middle, y: 16))
                 if let label = sleep.label {
@@ -306,7 +306,7 @@ struct TimelineGraph: View {
 
         if let reading {
             let text = String(localized: "\(format(reading.value))\(unit) at \(Self.second.string(from: reading.date))")
-            let words = ctx.resolve(Text(text).font(.system(size: 13, weight: .heavy)).foregroundColor(StrandPalette.surfaceRaised))
+            let words = ctx.resolve(Text(text).font(.system(size: 13, weight: .semibold)).foregroundColor(StrandPalette.surfaceRaised))
             let across = words.measure(in: size).width + 24, at = x(reading.date.timeIntervalSince1970)
             let left = min(size.width - across, max(0, at - across / 2))
             ctx.fill(Path(CGRect(x: at - 1, y: 30, width: 2, height: base - 30)), with: .color(StrandPalette.textPrimary.opacity(0.35)))

@@ -173,7 +173,7 @@ private struct MiBandHeartBars: View {
                     ctx.fill(Path(roundedRect: rect, cornerRadius: bar / 2),
                              with: .color(last ? NeoHue.heart.strong : NeoHue.heart.mid))
                     if bar >= 28 {
-                        ctx.draw(Text(verbatim: "\(Int(to.rounded()))").font(.system(size: 13, weight: .heavy))
+                        ctx.draw(Text(verbatim: "\(Int(to.rounded()))").font(.system(size: 13, weight: .semibold))
                             .foregroundColor(last ? NeoStyle.trackOnHue : StrandPalette.textPrimary),
                                  at: CGPoint(x: middle, y: top + 17))
                     }
@@ -198,7 +198,7 @@ private struct MiBandHeartBars: View {
 private enum MiBandAxis {
     static func draw(_ label: String, at x: CGFloat, strong: Bool, in ctx: inout GraphicsContext, size: CGSize) {
         guard !label.isEmpty else { return }
-        let words = ctx.resolve(Text(label).font(.system(size: 12, weight: strong ? .heavy : .semibold))
+        let words = ctx.resolve(Text(label).font(.system(size: 12, weight: strong ? .semibold : .regular))
             .foregroundColor(strong ? StrandPalette.textPrimary : StrandPalette.textSecondary))
         let half = words.measure(in: size).width / 2
         ctx.draw(words, at: CGPoint(x: min(size.width - half, max(half, x)), y: size.height - 8))

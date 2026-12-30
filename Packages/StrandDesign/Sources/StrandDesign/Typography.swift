@@ -26,10 +26,10 @@ public enum StrandFont {
 
     // MARK: Scale (§9.2)
 
-    /// Display 64–80 / Bold — the gauge score number. Helvetica Neue 700 with tight
+    /// Display 64–80 / Semibold — the gauge score number. Helvetica Neue 600 with tight
     /// tracking (≈ -0.04em), tabular digits so a changing value never reflows.
     public static func display(_ size: CGFloat = 72) -> Font {
-        roundedSystem(size, weight: .bold).monospacedDigit()
+        roundedSystem(size, weight: .semibold).monospacedDigit()
     }
 
     /// The tight tracking for big display numbers (≈ -0.04em). Apply alongside
@@ -40,7 +40,7 @@ public enum StrandFont {
 
     /// A Helvetica-Neue numeric style at an arbitrary size/weight — the house
     /// numeral. Tabular so live values align. Use anywhere a score/number is shown.
-    public static func rounded(_ size: CGFloat, weight: Font.Weight = .bold) -> Font {
+    public static func rounded(_ size: CGFloat, weight: Font.Weight = .semibold) -> Font {
         roundedSystem(size, weight: weight).monospacedDigit()
     }
 
@@ -65,7 +65,7 @@ public enum StrandFont {
     /// Footnote 11. Scales with Dynamic Type.
     public static let footnote = Font.system(.footnote, design: design, weight: .regular)
 
-    /// Overline 11 / Bold, +1.4 tracking (apply `.tracking(1.4)` at use site;
+    /// Overline 11 / Semibold, +1.4 tracking (apply `.tracking(1.4)` at use site;
     /// `overlineText(_:)` does it for you). Sparing ALL-CAPS labels. Scales with Dynamic Type.
     ///
     /// Also the face for compact status copy in constrained chrome (the Today header's sync capsule),

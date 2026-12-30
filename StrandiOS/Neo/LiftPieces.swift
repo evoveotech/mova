@@ -488,7 +488,7 @@ struct LiftEffortPicker<NumberField: View>: View {
         let part = number == whole + 1 ? (value ?? 0) - Double(whole) : 0
         let height = 44 + CGFloat(number) * 7
         return Button { text = "\(number)" } label: {
-            Text("\(number)").font(NeoStyle.name.weight(.heavy))
+            Text("\(number)").font(NeoStyle.name.weight(.bold))
                 .lineLimit(1).minimumScaleFactor(0.5)
                 .foregroundStyle(here ? NeoStyle.trackOnHue : StrandPalette.textPrimary)
                 .padding(.bottom, MovaMetrics.space3)
@@ -545,7 +545,7 @@ struct LiftProgressTrack: View {
                         ctx.fill(Path(roundedRect: rect, cornerRadius: min(12, bar / 2), style: .continuous),
                                  with: .color(here ? NeoHue.effort.strong : i < done ? NeoHue.effort.mid : NeoStyle.track))
                         guard bar >= 20, here || i == n - 1 else { continue }
-                        ctx.draw(Text(verbatim: "\(i + 1)").font(.system(size: 14, weight: .heavy))
+                        ctx.draw(Text(verbatim: "\(i + 1)").font(.system(size: 14, weight: .semibold))
                             .foregroundColor(here ? NeoStyle.trackOnHue : StrandPalette.textSecondary),
                                  at: CGPoint(x: rect.midX, y: rect.midY))
                     }

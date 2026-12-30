@@ -16,7 +16,7 @@ struct LiftRestBand: View {
             }
             Spacer(minLength: 0)
             LiftRunningClock(seconds: remaining)
-                .font(.system(.largeTitle, weight: .heavy))
+                .font(.system(.largeTitle, weight: .semibold))
                 .lineLimit(1).minimumScaleFactor(0.6)
         }
         .foregroundStyle(StrandPalette.textPrimary)
@@ -36,7 +36,7 @@ struct LiftBarFigure<Value: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(label).font(NeoStyle.label).foregroundStyle(StrandPalette.textSecondary)
-            value().font(.system(.title2, weight: .heavy)).foregroundStyle(StrandPalette.textPrimary)
+            value().font(.system(.title2, weight: .semibold)).foregroundStyle(StrandPalette.textPrimary)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)
@@ -90,7 +90,7 @@ struct LiftUnfinishedBlock<Choice: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MovaMetrics.space3) {
             HStack(spacing: MovaMetrics.space3) {
-                Text("\(count)").font(.system(size: 48, weight: .heavy)).monospacedDigit()
+                Text("\(count)").font(.system(size: 48, weight: .semibold)).monospacedDigit()
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Unfinished sets").font(NeoStyle.name)
                     Text("Sets not started").font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)

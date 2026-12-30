@@ -113,7 +113,7 @@ struct SleepNightCard: View {
     private var asleep: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(hasStages ? NeoText.duration(night.stages.asleep) : "–")
-                .font(StrandFont.number(44, weight: .heavy)).foregroundStyle(NeoStyle.onNight)
+                .font(StrandFont.number(44, weight: .semibold)).foregroundStyle(NeoStyle.onNight)
             Text("\(night.onsetText) to \(night.wakeText)").font(NeoStyle.body)
         }
         .accessibilityElement(children: .combine)
@@ -125,7 +125,7 @@ struct SleepNightCard: View {
     private func rest(_ side: HorizontalAlignment) -> some View {
         VStack(alignment: side, spacing: 0) {
             Text(score.map { "\(Int($0.rounded()))" } ?? "–")
-                .font(StrandFont.number(36, weight: .heavy)).foregroundStyle(NeoStyle.onNight)
+                .font(StrandFont.number(36, weight: .semibold)).foregroundStyle(NeoStyle.onNight)
             Text("Rest score").font(NeoStyle.body)
             if let word {
                 Text("\(word) · \(Text(scoreSource))").font(NeoStyle.label)

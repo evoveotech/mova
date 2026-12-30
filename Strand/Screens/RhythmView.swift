@@ -411,7 +411,7 @@ struct RhythmView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text("Last night").font(NeoStyle.name).foregroundStyle(StrandPalette.textSecondary)
             Text(chipLabel(night?.overall ?? headlineWindow?.label ?? .unreadable))
-                .font(.system(size: 64, weight: .heavy))
+                .font(.system(size: 64, weight: .semibold))
                 .lineLimit(2).minimumScaleFactor(0.5)
                 .foregroundStyle(StrandPalette.textPrimary)
             HealthWords(headlineDetail, font: NeoStyle.body)

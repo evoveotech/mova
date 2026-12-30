@@ -250,7 +250,7 @@ struct CompareBars: View {
             else if g == 0 { text = CompareLook.date(model.first) }
             else if g == model.groups - 1 { text = CompareLook.date(model.first + model.count - 1) }
             else { continue }
-            let words = ctx.resolve(Text(text).font(.system(size: 13, weight: g == on ? .heavy : .semibold))
+            let words = ctx.resolve(Text(text).font(.system(size: 13, weight: g == on ? .semibold : .regular))
                 .foregroundColor(g == on ? StrandPalette.textPrimary : StrandPalette.textSecondary))
             let half = words.measure(in: size).width / 2
             ctx.draw(words, at: CGPoint(x: min(size.width - half - 4, max(half + 4, x + wide / 2)), y: size.height - 14))

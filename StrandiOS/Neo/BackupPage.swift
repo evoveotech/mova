@@ -45,7 +45,7 @@ struct BackupPage: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Last backup").font(NeoStyle.name)
             Text(lastMs > 0 ? agoText(lastMs) : settingsText("No backup yet"))
-                .font(.system(.largeTitle, weight: .heavy))
+                .font(.system(.largeTitle, weight: .semibold))
                 .lineLimit(2).minimumScaleFactor(0.6)
             Text("A full copy, saved to a folder you choose.").font(NeoStyle.body)
                 .foregroundStyle(StrandPalette.textSecondary)

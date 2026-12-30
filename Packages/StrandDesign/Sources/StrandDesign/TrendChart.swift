@@ -476,16 +476,16 @@ public struct TrendChart: View {
                 guard let value, every || (value == high && !named) else { continue }
                 named = true
                 let words = showsBarValues ? Self.axisNumberLabel(value) : NeoReadout.split(valueFormat(value)).number
-                let wide = ctx.resolve(Text(words).font(.system(size: axisText, weight: .heavy))).measure(in: size).width
+                let wide = ctx.resolve(Text(words).font(.system(size: axisText, weight: .semibold))).measure(in: size).width
                 // A number that fits goes inside its bar, clear of whatever stands on top.
                 if own != nil, !lines, wide <= bar - 6, base - y(value) >= axisText * 1.7 {
-                    text(words, .heavy, solid == nil || solid == i ? StrandPalette.surfaceRaised : StrandPalette.textPrimary,
+                    text(words, .semibold, solid == nil || solid == i ? StrandPalette.surfaceRaised : StrandPalette.textPrimary,
                          at: CGPoint(x: middle(i), y: y(value) + axisText * 1.05))
                     continue
                 }
                 if every, count > 1, wide > step { continue }
                 if topper != nil, let newest, abs(middle(i) - middle(newest)) < (topperSize.width + wide) / 2 { continue }
-                text(words, .heavy, StrandPalette.textPrimary,
+                text(words, .semibold, StrandPalette.textPrimary,
                      at: CGPoint(x: middle(i), y: y(value) - axisText * 0.8 - (lines ? 5 : 0)))
             }
         }

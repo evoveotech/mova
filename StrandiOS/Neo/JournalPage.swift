@@ -175,7 +175,7 @@ struct JournalWeekStrip: View {
                             .background(chosen ? NeoStyle.onScene : isLogged ? NeoHue.rest.solid : .white, in: Circle())
                         Text(offset == 0 ? String(localized: "Today")
                              : JournalDay.date(offset).formatted(.dateTime.weekday(.narrow)))
-                            .font(.system(.footnote, weight: chosen || offset == 0 ? .heavy : .semibold))
+                            .font(.system(.footnote, weight: chosen || offset == 0 ? .semibold : .regular))
                             .foregroundStyle(NeoStyle.onScene)
                             .lineLimit(1).minimumScaleFactor(0.6)
                     }

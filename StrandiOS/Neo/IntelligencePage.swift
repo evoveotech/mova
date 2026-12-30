@@ -70,7 +70,7 @@ struct IntelligenceForecast: View {
     }
 
     private func end(_ text: String, at x: CGFloat, _ w: CGFloat, strong: Bool) -> some View {
-        Text(text).font(.system(size: 13, weight: strong ? .heavy : .semibold)).monospacedDigit()
+        Text(text).font(.system(size: 13, weight: strong ? .semibold : .regular)).monospacedDigit()
             .foregroundStyle(strong ? StrandPalette.textPrimary : StrandPalette.textSecondary)
             .fixedSize()
             .position(x: min(w - 14, max(14, x)), y: 9)

@@ -64,14 +64,14 @@ private struct BreatheCalmLive: View {
             }
             HStack(alignment: .lastTextBaseline) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(model.bpm.map { "\($0)" } ?? "–").font(.system(size: 92, weight: .heavy)).monospacedDigit()
+                    Text(model.bpm.map { "\($0)" } ?? "–").font(.system(size: 92, weight: .semibold)).monospacedDigit()
                     Text("bpm").font(NeoStyle.headline)
                 }
                 Spacer(minLength: MovaMetrics.space2)
                 VStack(alignment: .trailing, spacing: 0) {
                     Text("Target").font(NeoStyle.name)
                     Text(controller.calmTargetBpm.map { String(format: "%.0f", $0) } ?? "–")
-                        .font(.system(size: 44, weight: .heavy)).monospacedDigit()
+                        .font(.system(size: 44, weight: .semibold)).monospacedDigit()
                 }
                 .accessibilityElement(children: .combine)
             }

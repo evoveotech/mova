@@ -47,7 +47,7 @@ struct IntervalTop: View {
             Spacer(minLength: MovaMetrics.space2)
             VStack(alignment: .trailing, spacing: 0) {
                 Text("Round").font(NeoStyle.name)
-                Text("\(round) of \(rounds)").font(.system(size: 30, weight: .heavy)).monospacedDigit()
+                Text("\(round) of \(rounds)").font(.system(size: 30, weight: .semibold)).monospacedDigit()
             }
             .accessibilityElement(children: .combine)
         }
@@ -81,7 +81,7 @@ private struct IntervalCountdown: View {
                 if step == .done {
                     Image(systemName: "checkmark").font(.system(size: 116, weight: .heavy))
                 } else {
-                    Text(verbatim: "\(remaining)").font(.system(size: 168, weight: .heavy)).monospacedDigit()
+                    Text(verbatim: "\(remaining)").font(.system(size: 168, weight: .semibold)).monospacedDigit()
                         .lineLimit(1).minimumScaleFactor(0.4)
                 }
             }
@@ -155,7 +155,7 @@ struct IntervalSession: View {
             bar(&ctx, CGRect(x: x, y: 0, width: w, height: base), Double(elapsed - start) / Double(max(1, work)), .effort)
             if rounds <= 10 || i == 0 || (i + 1) % 5 == 0 {
                 let now = elapsed >= start && elapsed < start + work + rest
-                ctx.draw(Text(verbatim: "\(i + 1)").font(.system(size: 13, weight: now ? .heavy : .semibold))
+                ctx.draw(Text(verbatim: "\(i + 1)").font(.system(size: 13, weight: now ? .semibold : .regular))
                     .foregroundColor(now ? StrandPalette.textPrimary : StrandPalette.textSecondary),
                          at: CGPoint(x: x + w / 2, y: base + 14))
             }
@@ -193,7 +193,7 @@ struct IntervalDial: View {
             button("plus", step, "Increase")
             VStack(spacing: 0) {
                 Text(name).font(NeoStyle.name)
-                Text(verbatim: "\(value)").font(.system(size: 42, weight: .heavy)).monospacedDigit()
+                Text(verbatim: "\(value)").font(.system(size: 42, weight: .semibold)).monospacedDigit()
                 Text(unit).font(NeoStyle.label)
                 Text("\(range.lowerBound) to \(range.upperBound)").font(NeoStyle.label)
             }

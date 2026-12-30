@@ -785,7 +785,7 @@ private struct QuickActionSheet: View {
                     .frame(width: 40, height: 40)
                     .accessibilityHidden(true)
                 Spacer(minLength: 0)
-                Text(title).font(.system(.title3, weight: .heavy))
+                Text(title).font(.system(.title3, weight: .semibold))
                     .multilineTextAlignment(.leading)
                     .lineLimit(2).minimumScaleFactor(0.7)
             }

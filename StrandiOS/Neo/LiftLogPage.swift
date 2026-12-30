@@ -15,7 +15,7 @@ struct LiftHeroProgram: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             LiftBarbell()
-            Text(program.name).font(.system(.largeTitle, weight: .heavy))
+            Text(program.name).font(.system(.largeTitle, weight: .bold))
                 .lineLimit(3).minimumScaleFactor(0.7)
                 .padding(.top, MovaMetrics.space4)
                 .accessibilityAddTraits(.isHeader)

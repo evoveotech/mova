@@ -26,7 +26,7 @@ struct HrvRing: View {
             }
             VStack(spacing: 0) {
                 BreatheCharacter(mood: .steady, width: 104)
-                Text(verbatim: value).font(.system(size: 76, weight: .heavy)).monospacedDigit()
+                Text(verbatim: value).font(.system(size: 76, weight: .semibold)).monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.4)
                     .frame(height: 78)
                 Text("ms RMSSD").font(.system(size: 16, weight: .bold))
@@ -81,7 +81,7 @@ struct HrvResultCard: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(verbatim: HRVSnapshotView.format(result.rmssd, "%.0f"))
-                    .font(.system(size: 84, weight: .heavy)).monospacedDigit()
+                    .font(.system(size: 84, weight: .semibold)).monospacedDigit()
                 Text("ms RMSSD").font(NeoStyle.headline)
             }
             .lineLimit(1).minimumScaleFactor(0.4)

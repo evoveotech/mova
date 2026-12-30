@@ -253,7 +253,7 @@ struct WorkoutDetailView: View {
             HStack(alignment: .lastTextBaseline, spacing: MovaMetrics.space2) {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(distance?.0 ?? active ?? "–").font(.system(size: 68, weight: .heavy)).monospacedDigit()
+                        Text(distance?.0 ?? active ?? "–").font(.system(size: 68, weight: .semibold)).monospacedDigit()
                         if let unit = distance?.1 { Text(unit).font(NeoStyle.tileNumber) }
                     }
                     // Without a distance the time is the headline, and has to say so.

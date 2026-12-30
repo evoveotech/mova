@@ -168,7 +168,7 @@ struct WorkoutDetailEffort: View {
         layout {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Effort").font(NeoStyle.name)
-                Text(value).font(.system(size: 50, weight: .heavy)).monospacedDigit()
+                Text(value).font(.system(size: 50, weight: .semibold)).monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.5)
                 Text(outOf).font(NeoStyle.name)
             }
@@ -298,7 +298,7 @@ struct WorkoutDetailZones: View {
     private func block(_ i: Int, width: CGFloat) -> some View {
         let words: Color = i < 2 ? StrandPalette.textPrimary : i == 4 ? .white : NeoStyle.trackOnHue
         return Text("\(percent(i))%")
-            .font(.system(size: minutes[i] / total > 0.22 ? 22 : 14, weight: .heavy))
+            .font(.system(size: minutes[i] / total > 0.22 ? 22 : 14, weight: .semibold))
             .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
             .foregroundStyle(words)
             .frame(width: width, height: 84)

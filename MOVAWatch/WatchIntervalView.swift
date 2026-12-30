@@ -126,7 +126,7 @@ struct WatchIntervalView: View {
     /// Tinted phase pill (WORK / REST / DONE).
     private var phaseChip: some View {
         Text(phase.label)
-            .font(StrandFont.rounded(13, weight: .heavy))
+            .font(StrandFont.rounded(13, weight: .semibold))
             .tracking(1.5)
             .foregroundStyle(phaseColor)
             .padding(.horizontal, 9)

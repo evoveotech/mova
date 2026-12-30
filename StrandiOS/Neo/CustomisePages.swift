@@ -391,7 +391,7 @@ private struct CustomiseTile: View {
             VStack(alignment: .leading, spacing: 6) {
                 Group {
                     if let place {
-                        Text("\(place + 1)").font(.system(.footnote, weight: .heavy)).monospacedDigit()
+                        Text("\(place + 1)").font(.system(.footnote, weight: .semibold)).monospacedDigit()
                             .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
                     } else {
                         Image(systemName: "plus").font(.system(.footnote, weight: .bold))
