@@ -3287,4 +3287,5 @@
     <string name="lift_muscle_obliques">Косые мышцы</string>
     <string name="lift_muscle_lower_back">Поясница</string>
     <string name="lift_muscle_neck">Шея</string>
+    <string name="l10n_app_changelog_a_calmer_look_sync_restores_newest_5aef8aef">Более спокойный вид — синхронизация сначала восстанавливает свежие дни, Android наравне</string>
 </resources>

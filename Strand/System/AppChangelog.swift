@@ -7,7 +7,7 @@ enum AppChangelog {
 
  /// Bump this when you add a release below. The "What's New" sheet shows automatically when the
  /// stored last-seen version is behind this. (Decoupled from the bundle version on purpose.)
- static let currentVersion = "12.2.0"
+ static let currentVersion = "12.3.0"
 
  struct Release: Identifiable {
  let version: String
@@ -19,6 +19,19 @@ enum AppChangelog {
 
  /// Newest first.
  static let releases: [Release] = [
+        Release(
+            version: "12.3.0",
+            title: "A calmer look — sync restores newest-first, Android at parity",
+            date: "December 2026",
+            items: [
+                "**A calmer type scale.** Every screen's numbers and labels step down a weight — metric numerals now sit at medium–semibold like Apple Health, bold stays only where a heading earns it, and iPhone matches Android's already-lighter look.",
+                "**Restore in minutes, not overnight.** Hosted sync pulls your newest days first, signs in more resiliently, covers the whole database with dedupe-safe records, and no longer burns background CPU on an upload echo loop.",
+                "**Health Connect, full parity.** Deep history, delta sync and a background worker bring Android's device-import path to the same depth as Apple Health on iPhone.",
+                "**Onboarding that starts from the source.** The reworked first run asks which device feeds your data up front, and the new M-pulse heart icon rolls through the app.",
+                "**SpO₂ empty states that say why.** Every surface now explains the reason a reading is missing and what fixes it, instead of showing a bare dash.",
+                "**Smaller corrections.** A reconnected strap can no longer sit 'connected' but dead thanks to the bond-handshake watchdog, Today uses wide windows fully, header weather is on by default, and health processing plus widgets cost less background CPU.",
+            ]
+        ),
         Release(
             version: "12.2.0",
             title: "Every effort counted — auto-detected workouts, fuller scores",

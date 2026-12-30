@@ -3031,4 +3031,5 @@
     <string name="lift_muscle_obliques">กล้ามหน้าท้องด้านข้าง</string>
     <string name="lift_muscle_lower_back">หลังส่วนล่าง</string>
     <string name="lift_muscle_neck">คอ</string>
+    <string name="l10n_app_changelog_a_calmer_look_sync_restores_newest_5aef8aef">ลุคที่สงบลง — ซิงก์กู้คืนวันล่าสุดก่อน และ Android เทียบเท่ากัน</string>
 </resources>

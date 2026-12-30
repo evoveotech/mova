@@ -26,7 +26,7 @@ object AppChangelog {
  * Bump this when you add a release below. The "What's New" sheet shows automatically when the
  * stored last-seen version is behind this. (Decoupled from the bundle version on purpose.)
  */
- const val CURRENT_VERSION = "12.2.0"
+ const val CURRENT_VERSION = "12.3.0"
 
  data class Release(
  val version: String,
@@ -37,6 +37,19 @@ object AppChangelog {
 
  /** Newest first. */
  val releases: List<Release> = listOf(
+        Release(
+            version = "12.3.0",
+            title = uiString(R.string.l10n_app_changelog_a_calmer_look_sync_restores_newest_5aef8aef),
+            date = "December 2026",
+            items = listOf(
+                "**A calmer type scale.** Every screen's numbers and labels step down a weight — metric numerals now sit at medium–semibold like Apple Health, bold stays only where a heading earns it, and iPhone matches Android's already-lighter look.",
+                "**Restore in minutes, not overnight.** Hosted sync pulls your newest days first, signs in more resiliently, covers the whole database with dedupe-safe records, and no longer burns background CPU on an upload echo loop.",
+                "**Health Connect, full parity.** Deep history, delta sync and a background worker bring Android's device-import path to the same depth as Apple Health on iPhone.",
+                "**Onboarding that starts from the source.** The reworked first run asks which device feeds your data up front, and the new M-pulse heart icon rolls through the app.",
+                "**SpO₂ empty states that say why.** Every surface now explains the reason a reading is missing and what fixes it, instead of showing a bare dash.",
+                "**Smaller corrections.** A reconnected strap can no longer sit 'connected' but dead thanks to the bond-handshake watchdog, Today uses wide windows fully, header weather is on by default, and health processing plus widgets cost less background CPU.",
+            ),
+        ),
         Release(
             version = "12.2.0",
             title = uiString(R.string.l10n_app_changelog_every_effort_counted_auto_detected_workouts_b51351d0),
