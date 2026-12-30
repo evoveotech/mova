@@ -39,17 +39,6 @@
 </p>
 <p align="center"><sub>The <b>Liquid Metal</b> look on iPhone: sleep staging with a rest score, stress tracking with guided breathing, vital signs from your strap, and a weekly fitness-age trend — all computed on-device, no account needed. The same design runs on Android &amp; Mac.</sub></p>
 
-<p align="center">
-  <img src="docs/assets/shot-android-today.png" alt="Android Today — Charge, Effort and Rest with key metrics" width="218">
-  &nbsp;&nbsp;
-  <img src="docs/assets/shot-android-trend.png" alt="Android Trends — week in review with insights" width="218">
-  &nbsp;&nbsp;
-  <img src="docs/assets/shot-android-sleep.png" alt="Android Sleep — performance, alarms and sleep marks" width="218">
-  &nbsp;&nbsp;
-  <img src="docs/assets/shot-android-coach.png" alt="Android Coach — bring-your-own-key AI grounded in your metrics" width="218">
-</p>
-<p align="center"><sub>And on Android: living liquid scores, a sky that moves with your day, rebuilt on every screen. One design across iPhone, Android &amp; Mac.</sub></p>
-
 ---
 
 ## Download
