@@ -1,6 +1,7 @@
 # Changelog
 
-MOVA — Evoveo Tech internal release history.
+MOVA's release history includes entries inherited from [NOOP](https://github.com/ryanbr/noop).
+Credits in those entries refer to the original contributions and reports.
 
 ## What to expect
 
@@ -26,20 +27,20 @@ had been claiming slightly more than they could attribute now say only what they
 
 **Today, drawn your way**
 
-- **Ring gauges or liquid vessels (#2311, #2320).** Today's gauges can be rings or
+- **Ring gauges or liquid vessels (#2311, #2320, thanks @andigandhi).** Today's gauges can be rings or
  the liquid vessels, chosen per device, on Android and on Apple. Reduce Motion is honoured in both.
-- **The hero ring, cleaned up (#2410, #2374, #2421).** It draws flat rather than
+- **The hero ring, cleaned up (#2410, #2374, #2421, thanks @mailingjash).** It draws flat rather than
  through a bloom stand-in, its label sits centred on the ring rather than beside it, and the active
  strap's own battery appears in the Liquid header.
-- **Nothing redraws while nothing moves (#2444),** so the sky and the rings
+- **Nothing redraws while nothing moves (#2444, thanks @UtkuDenizAltiok),** so the sky and the rings
  stop re-rendering between ticks.
-- **A Today-only Key Metrics view (#2601),** and the Key Metrics header no longer
- names a window it is not drawing (#2377).
-- **Swipe the day the same way on both platforms (#2379).**
+- **A Today-only Key Metrics view (#2601, thanks @kavemang),** and the Key Metrics header no longer
+  names a window it is not drawing (#2377, thanks @andremiliano).
+- **Swipe the day the same way on both platforms (#2379, thanks @andremiliano).**
 
 **Your strap's heart rate, in any app**
 
-- **Direct Bluetooth heart-rate broadcast on WHOOP 4.0 (#2400).** A 4.0 can advertise
+- **Direct Bluetooth heart-rate broadcast on WHOOP 4.0 (#2400, thanks @don86nl).** A 4.0 can advertise
  the standard heart-rate profile, so another app on your phone reads it live. The Today row says
  Partly rather than Yes, because the 4.0 offers the broadcast and not the rest of what a strap does.
 - **A link that reports its shape (#2399, #2429, #2436, #2411).** The epitaph carries the signal shape
@@ -50,12 +51,12 @@ had been claiming slightly more than they could attribute now say only what they
 
 **Daytime stress, measured against you**
 
-- **A personal daytime lens (#2125, #2430, #2431, #2432, #2452).** Resolved once a
+- **A personal daytime lens (#2125, #2430, #2431, #2432, #2452, thanks @bartmuskala).** Resolved once a
  day instead of once per surface and anchored to real local days. The line ramps down the chart rather
  than across the day, and hours masked by activity now say why they are masked.
-- **Today honours the same baseline the detail screen does (#2450, #2504),** and it
+- **Today honours the same baseline the detail screen does (#2450, #2504, thanks @kavemang),** and it
  loads faster. It stays opt-in and off until you ask for it.
-- **The LF/HF ratio prints through the same arithmetic on both platforms (#2369).**
+- **The LF/HF ratio prints through the same arithmetic on both platforms (#2369, thanks @ayiskakov).**
 
 **ECG on WHOOP MG**
 
@@ -70,65 +71,65 @@ had been claiming slightly more than they could attribute now say only what they
 - **Russian that counts properly.** Grammatical plurals across the app, the Watch complications and the
  Apple catalogues, so counts take the right form instead of always one. Eight mistranslated Android
  strings are corrected, and the copy a widened scanner surfaced is localised.
-- **The coverage gate is diff-scoped again (#524),** and a push is compared
+- **The coverage gate is diff-scoped again (#524, thanks @digitalerdude),** and a push is compared
  against the tip before it rather than against itself (#2329).
 
 **Sleep**
 
-- **A deep base prior of 0.15, on PSG evidence (#2576),** scored subject by
+- **A deep base prior of 0.15, on PSG evidence (#2576, thanks @UtkuDenizAltiok),** scored subject by
  subject rather than in aggregate.
 - **The hypnogram read-out matches its own rows,** in order and in value, and stage rows align with
  chart depth.
-- **Two sources recording one night are collapsed (#2550),** and the dedup heal's
+- **Two sources recording one night are collapsed (#2550, thanks @kavemang),** and the dedup heal's
  bank-recency witness is handed to the computed id alone (#2372).
 
 **Oura**
 
-- **A ring that keeps its place (#2442, #2455, #2457, #2433, #2443).** A sleep-window
+- **A ring that keeps its place (#2442, #2455, #2457, #2433, #2443, thanks @pipiche38).** A sleep-window
  stash survives a reconnect, an interrupted drain banks its resume cursor so the next connect does not
  store again what it already holds, and a night the drain served twice is readable.
-- **A hypnogram tail that is padding, not time (#2564),** so a pass no longer shifts
+- **A hypnogram tail that is padding, not time (#2564, thanks @pipiche38),** so a pass no longer shifts
  early, and the ring's final pass no longer loses to an older one.
-- **A read crossing wake keeps the daytime beats (#2624),** chosen per hour so a
+- **A read crossing wake keeps the daytime beats (#2624, thanks @pipiche38),** chosen per hour so a
  day-wide read does not swap channels.
 - **Early: all-day heart rate and HRV** holds its daytime arming for the learned night rather than
  for every screen-off (#2412).
 
 **Charge**
 
-- **A breakdown that agrees with its headline (#2466).** It reads the headline's
+- **A breakdown that agrees with its headline (#2466, thanks @andremiliano).** It reads the headline's
  own baselines rather than resolving a second set, and there is now a written rule for which nights a
  Charge baseline reads.
-- **An old WHOOP import no longer anchors the baselines (#2666).**
+- **An old WHOOP import no longer anchors the baselines (#2666, thanks @DX23876).**
 
 **A quicker Apple app**
 
-- **Ten performance changes (#2633, #2634, #2635, #2636, #2637, #2639, #2640, #2641, #2642,
-).** Live Today Effort computes off the main actor, resolved Trends windows are reused
+- **Ten performance changes (#2633, #2634, #2635, #2636, #2637, #2639, #2640, #2641, #2642, thanks
+  @AlexSchmidt1999).** Live Today Effort computes off the main actor, resolved Trends windows are reused
  across unrelated publications, HealthKit observer deltas are bounded to the recent sync window, shared
  chart styles resolve once per content update, full-resolution chart selection uses a date-ordered
  lookup, and the shared panel background composites fewer layers.
-- **Re-score passes that behave in the background (#2612, #2616,
-),** spaced at least thirty minutes apart and claiming their pass before a store await.
+- **Re-score passes that behave in the background (#2612, #2616, thanks @UtkuDenizAltiok and
+  @kavemang),** spaced at least thirty minutes apart and claiming their pass before a store await.
 
 **Shortcuts, Health and the Lock Screen**
 
-- **A recorded GPS route through Shortcuts (#2340),** as GPX or FIT, and the picker
+- **A recorded GPS route through Shortcuts (#2340, thanks @rodrigosa7),** as GPX or FIT, and the picker
  says what a FIT leaves out.
 - **Apple Health export names its chart heart-rate sources** and refreshes write authorization.
-- **Android reads your profile weight from Health Connect.**
+- **Android reads your profile weight from Health Connect (thanks @paradix86).**
 - **One Lock Screen switch per thing MOVA shows,** each touching only its own.
 
 **Smaller corrections**
 
 - **Android honours your selected accent in Material controls (#2627)** and rejects a malformed custom
  RGB value.
-- **Vital dates carry their weekday (#2622).**
+- **Vital dates carry their weekday (#2622, thanks @kavemang).**
 - **Today explains when Start session is available,** and the Sleep movement strip says its scale is
  per-night.
-- **Deep Timeline zoom and pan stop snapping back (#2368, #2382),** with x-axis
+- **Deep Timeline zoom and pan stop snapping back (#2368, #2382, thanks @andigandhi),** with x-axis
  labels and per-minute zoom ticks on both platforms.
-- **Saved-workout overlap suppression is measured rather than guessed at (#2527),**
+- **Saved-workout overlap suppression is measured rather than guessed at (#2527, thanks @kavemang),**
  ahead of choosing a duration-aware threshold.
 
 **Still open**
@@ -169,7 +170,7 @@ until the handshake does.
 - **The 1970/71 clock warning takes battery into account (#1818).** It previously offered one remedy at
  any charge level, so people already at 100% were told to charge to 100% and reconnect — advice that was
  not backed by any precondition in the code.
-- **Every disconnect records what actually happened (#1809).** How long the link
+- **Every disconnect records what actually happened (#1809, thanks @supremesynergy).** How long the link
  held, how many frames and bytes arrived, whether the realtime stream was armed, and how it ended. A
  strap log could not previously state whether a strap had transmitted anything; you had to infer it from
  every logged line happening to be outgoing, which measures MOVA's logging rather than the strap.
@@ -183,13 +184,13 @@ until the handshake does.
 
 - **Oversize backups (#1807).** Export warns when an archive exceeds the 2 GiB restore ceiling instead of
  writing one that cannot be restored, and an oversize restore can be allowed through rather than refused.
-- **Home-screen widgets (#1795; #1799).** Heart-rate and HRV values had swapped icons on
+- **Home-screen widgets (#1795, thanks @Sneheth; #1799).** Heart-rate and HRV values had swapped icons on
  Apple. Both platforms' widgets now also read aloud properly, speaking the value rather than a bare
  number.
 - **Live workout no longer shows two overlapping timers (#1814),** and the steps calibration card stops
  asking for data already provided (#1815).
-- **Oura rings that advertise no name (#1797)** label consistently across platforms,
- and Android's standard heart-rate logging is honest about how much it captured (#1796).
+- **Oura rings that advertise no name (#1797, thanks @pipiche38)** label consistently across platforms,
+  and Android's standard heart-rate logging is honest about how much it captured (#1796, thanks @kvnloo).
 
 **Still open**
 
@@ -352,17 +353,17 @@ A major release. Power saving now looks after *your strap's* battery, the AI Coa
 
 **Fixed.**
 
-- **A carried Charge could name the wrong source (#412).** Fixed so a MOVA-computed carried Charge reads "On-device," not "Whoop.".
+- **A carried Charge could name the wrong source (#412).** Fixed so a MOVA-computed carried Charge reads "On-device," not "Whoop." Thanks kavemang.
 - **Sleep accuracy.** Elevated HR on a motionless wrist no longer scores as awake (#462); split nights report the whole night's Asleep total and hypnogram (#345); a wake-staging tune that over-called "awake" for healthy sleepers in the field is reverted (#431); and the "Calibrating N of 4" count no longer stalls after a recalibration (#393).
 - **Today catches up a killed overnight re-score on resume (#386)**, live-BLE installs export their real history instead of an empty CSV (#458), and a stuck Bluetooth-permission banner is fixed (#391, #429).
 
 **For WHOOP 5.0 / MG.**
 
-- **6-axis motion decoded, for research (#423).** MOVA decodes the strap's 100 Hz accelerometer + gyroscope offload buffer and extracts activity features, and can passively capture the high-rate sensor buffers when you enable capture — the groundwork for real activity detection. Byte-identical across all platforms. The v26 raw PPG waveform is now stored too (#156).
+- **6-axis motion decoded, for research (#423).** MOVA decodes the strap's 100 Hz accelerometer + gyroscope offload buffer and extracts activity features, and can passively capture the high-rate sensor buffers when you enable capture — the groundwork for real activity detection. Byte-identical across all platforms. Thanks vishk23 and tanarchytan. The v26 raw PPG waveform is now stored too (#156).
 
 **Localization.**
 
-- A translation safety-net check that catches new untranslated text before release (#452), full German for Trends / Explore / the Deep Timeline (#451), and completed Russian (#457).
+- A translation safety-net check that catches new untranslated text before release (#452), full German for Trends / Explore / the Deep Timeline (#451), and completed Russian (#457). Thanks digitalerdude.
 
 ## 7.9.0: Coupled view, a rebuilt workout list, and numbers in your journal (all platforms)
 
@@ -380,7 +381,7 @@ review turned up. Everything runs on your own device, offline, no account.
  and merge.
 - **Numeric journal entries.** A journal item can hold a number with a unit (caffeine in mg, alcohol
  in units) instead of only yes or no, and those numbers feed the what-moves-your-recovery ranking.
- Items group into sections, and a custom item renames without losing its history.
+  Items group into sections, and a custom item renames without losing its history. Thanks maddognik.
 - **Band sleep state (early).** For WHOOP 5.0 and MG, the band's own sleep-state signal now reaches a
  track in the Deep Timeline and a column in the raw sensor export, and it can gently confirm the
  on-device sleep detection. Early because the codes are still being confirmed against real nights,
@@ -392,16 +393,16 @@ review turned up. Everything runs on your own device, offline, no account.
 **Fixed.**
 
 - **The live heart-rate graph reads true.** The Health screen now samples once a second, so a steady
- rate draws flat instead of a slow phantom ramp.
+  rate draws flat instead of a slow phantom ramp. Thanks ryanbr.
 - **Chart range chips make sense on new accounts.** W, M, 3M, 6M, 1Y and ALL unlock as your history
- grows instead of drawing identical charts in your first week, identical on iPhone, Mac
- Android.
+  grows instead of drawing identical charts in your first week, identical on iPhone, Mac and
+  Android. Thanks ryanbr.
 - **A late-night sleep edit can no longer blank the screen.** An edit that rolled the bed time across
  midnight could hide the whole sleep screen; the editor corrects the obvious case and degrades
- gracefully. Your data was never lost.
+  gracefully. Your data was never lost. Thanks sudden-break.
 - **Week in Review is honest about short weeks.** A week compared against a one or two day week is
  marked as rough rather than dressed up as a trend, and the Effort figure respects your chosen
- scale everywhere including VoiceOver.
+  scale everywhere including VoiceOver. Thanks pikapik487.
 - **Add a device without dropping your strap (Android).** Opening Add a WHOOP no longer tears down a
  live connection or loops on a refused re-bond, and a genuinely stuck strap now gives up cleanly
  instead of draining the battery.
@@ -428,8 +429,9 @@ for the Mac sidebar, an opt-in overnight-only mode for Continuous HRV at about h
 cost, the fix for Charge and Rest pinning to an old night (duplicate sleep from a drifting strap
 clock is now detected, healed and re-scored), the silent Buzz Strap shortcut fixed with
 acknowledged writes, mid-session widget refresh with a budget-aware watch gate, Bowling in the
-sports list, on iPhone and Mac, complete Spanish and Chinese (Simplified and Traditional) with a
-refreshed Italian. Reimplemented under the project.
+sports list, and, on iPhone and Mac, complete Spanish and Chinese (Simplified and Traditional) with a
+refreshed Italian. Community contributions reimplemented with credit: quanturtle, ryanbr, dpguglielmi,
+subscriptiondestroyer. Thank you.
 
 ## 7.7.1: bug fixes (Effort, the widget's day, and Oura reconnect) (all platforms)
 
@@ -481,26 +483,26 @@ The biggest MOVA release yet.
 - **A complete redesign.** Every screen rebuilt around a clean Apple-Fitness-meets-WHOOP look: flat colour rings for Charge/Effort/Rest, a living day-cycle scene behind Today, SF Pro + rounded numbers, borderless cards, pip bars in place of gauges, a green brand mark (gold dropped), a customisable Today, and a softly-glowing header while recording. Same on iPhone, Mac and Android, light or dark.
 - **Hydration tracking (new, opt-in).** A local water log with a daily goal that adapts to your sex and the day's Effort. Tap Sip/Cup/Bottle. Settings → Features. (#685)
 - **Automatic workout detection (new, opt-in).** Spots a probable workout from sustained elevated heart rate after a sync and offers a non-destructive "save it?" card; it never auto-creates a session. Settings → Features. (#683)
-- **Sleep staging V2 (opt-in).** A new cardiorespiratory recipe that recovers Deep and REM better, especially on nights the default stager flattened to "light." Settings → Advanced (Android: Diagnostics).
+- **Sleep staging V2 (opt-in).** A new cardiorespiratory recipe that recovers Deep and REM better, especially on nights the default stager flattened to "light." Settings → Advanced (Android: Diagnostics). Thanks @sunny-noop (#600).
 - **Sleep marks.** Log your own bedtime/wake boundaries from the Sleep screen or a strap double-tap; logging only, never moves the detected night. (#461)
-- **Sleep + recovery tune-ups** reimplemented and verified from PRs: steadier resting-HR floor (#686), motion-weighted step calibration (#682), a 0%-REM-night diagnostic (#688), and side-by-side resting-HR logging (#691).
+- **Sleep + recovery tune-ups** reimplemented and verified from @ryanbr's PRs: steadier resting-HR floor (#686), motion-weighted step calibration (#682), a 0%-REM-night diagnostic (#688), and side-by-side resting-HR logging (#691).
 - **Fixes:** the "fully charged" battery alert now clears itself (#514), Rest derives from the selected day (#614), Hevy imports respect your device timezone (#649), a WHOOP-4 bond-loop reconnect guide (#617), a "remove all Apple Health data" button (#616), the iOS Today top bar no longer hides under the status bar (#611), the Android HR chart updates live as samples land (#605), cross-source workout dedup (#687), backfill diagnostics for stalled history (#601), and a round of Mac chrome polish.
 
 ---
 
 ## 6.2.2 — Deep Timeline day navigation, faster manual workouts, storage clean-up (all platforms)
 
-- **Deep Timeline can reach your other days.** It was today-only; now it steps back through previous days and opens on your most recent day with data instead of a blank today.
-- **Manual workouts fill in immediately + absolute start time.** Average/peak HR, strain and calories now appear straight away from the strap's HR for the window (not on the next background pass), and Android gains the exact start date/time picker the iPhone/Mac already had.
-- **Storage clean-up (iPhone).** A failed/retried Apple Health import could strand a multi-GB unzipped copy the Storage screen never scanned; MOVA now reclaims those leftovers automatically on launch and via Clean up now.
-- **Russian localization** across the Apple app.
-- **Coach tables on Android** render as a real grid instead of raw `|.. |` text.
+- **Deep Timeline can reach your other days.** It was today-only; now it steps back through previous days and opens on your most recent day with data instead of a blank today. Thanks @ruedigermunz (#597).
+- **Manual workouts fill in immediately + absolute start time.** Average/peak HR, strain and calories now appear straight away from the strap's HR for the window (not on the next background pass), and Android gains the exact start date/time picker the iPhone/Mac already had. Thanks @virajshoor, @pilleuspulcher-blip (#598).
+- **Storage clean-up (iPhone).** A failed/retried Apple Health import could strand a multi-GB unzipped copy the Storage screen never scanned; MOVA now reclaims those leftovers automatically on launch and via Clean up now. Thanks @exzanimo (#590).
+- **Russian localization** across the Apple app. Thanks @Te1man (#594).
+- **Coach tables on Android** render as a real grid instead of raw `| ... |` text. Thanks @Divad27 (#593).
 
 ---
 
 ## 6.2.1 — Fix: imported phone steps were being double-counted (all platforms)
 
-- **Your imported steps add up properly now.** If you wear an Apple Watch as well as carrying your iPhone, Apple Health stores both their step counts for the same walk. MOVA was adding them together, so a busy day could read close to double the real number, which also threw off the steps calibration. It now does what the Health app does: it counts each source on its own and keeps the higher one, so a 7,000-step day reads 7,000, not 14,000. Re-import your Apple Health export after updating to clean up past days.
+- **Your imported steps add up properly now.** If you wear an Apple Watch as well as carrying your iPhone, Apple Health stores both their step counts for the same walk. MOVA was adding them together, so a busy day could read close to double the real number, which also threw off the steps calibration. It now does what the Health app does: it counts each source on its own and keeps the higher one, so a 7,000-step day reads 7,000, not 14,000. Re-import your Apple Health export after updating to clean up past days. Thanks @bringiton321 (#589).
 
 ---
 
@@ -511,7 +513,7 @@ A large update built straight from the open board: one big new feature plus a wa
 **See Everything: the Deep Timeline.** Open a metric and pinch or scroll to zoom from a whole day right down to per-second detail. Your strap records far more than the old 5-minute chart buckets ever showed, and now you can actually see it: heart rate, HRV, SpO2, skin temperature, respiration and movement, every reading at full resolution, all on your device. It reads the raw samples adaptively (coarse at day scale, raw seconds when you zoom in) so it stays smooth. Reachable from the Explore tab. Closes #575, serves #574 and #582.
 
 **Sleep**
-- A **movement / restlessness graph** now draws under your hypnogram so you can see how much you stirred (#407).
+- A **movement / restlessness graph** now draws under your hypnogram so you can see how much you stirred (#407, thanks @mad201802).
 - **Tighter sleep dates (#547):** a WHOOP with a wandering internal clock could re-send records stamped with wrong dates and scramble which night was which. MOVA now checks every record against the strap's own data range and drops the impossible ones, while keeping legitimately old history.
 
 **WHOOP 5.0 & sync**
@@ -519,16 +521,16 @@ A large update built straight from the open board: one big new feature plus a wa
 - The Mac now explains that **R22 deep data needs an iPhone or Android** — a Mac structurally can't form the encrypted bond a 5/MG needs (#587).
 
 **Storage, steps, notifications**
-- Fixed an iPhone bug where importing an Apple Health export could **balloon the app's storage** by leaving a duplicate copy behind, and added a **Storage** diagnostics + cleanup screen (#590).
-- **Steps** now tells you exactly how many more overlapping days it needs to calibrate, and shows your imported phone steps directly (#589).
-- **Inactivity nudges and your smart alarm** can now also reach you as a phone notification (#577), and the iOS wrist-alerts master toggle is exposed (#572).
-- **Spot HRV** refuses to give a number when too much of the capture was noise (#585).
+- Fixed an iPhone bug where importing an Apple Health export could **balloon the app's storage** by leaving a duplicate copy behind, and added a **Storage** diagnostics + cleanup screen (#590, thanks @exzanimo).
+- **Steps** now tells you exactly how many more overlapping days it needs to calibrate, and shows your imported phone steps directly (#589, thanks @bringiton321).
+- **Inactivity nudges and your smart alarm** can now also reach you as a phone notification (#577, thanks @hkuehl), and the iOS wrist-alerts master toggle is exposed (#572, thanks @artur01-code).
+- **Spot HRV** refuses to give a number when too much of the capture was noise (#585, thanks @ryanbr).
 - A new **share card** overlays your Charge, Effort and Rest on a photo (#559).
 
 **Android polish**
-- No more **black band under the camera notch** (#578), **profile photos** import the right way up, **Fitbit imports** are faster, and the strap scan **backs off to save battery** during reconnects.
+- No more **black band under the camera notch** (#578, thanks @cooki371 and @Divad27), **profile photos** import the right way up (thanks @ryanbr), **Fitbit imports** are faster (thanks @ryanbr), and the strap scan **backs off to save battery** during reconnects (thanks @ryanbr).
 
-Reimplemented PR are.
+Reimplemented community PRs are credited above. With thanks to everyone who filed an issue, a log, or a PR.
 
 ---
 
@@ -536,7 +538,7 @@ Reimplemented PR are.
 
 A focused follow-up to the 6.1.0 sleep rebuild. If you stirred briefly overnight, the **Sleep tab** could split that one continuous night into a "main" sleep plus one or two phantom naps, even though your recovery and your Today total were already correct (only the tab disagreed). The Sleep tab now resolves your main night the same way the rest of the app does: it stitches a briefly-interrupted or biphasic night's fragments back into one continuous sleep, and only genuinely separate blocks (like an afternoon nap) are shown as naps. The hero now reflects the whole night, so every screen agrees.
 
-. Reported in #555.
+Thanks to **pilleuspulcher** for the strap log that pinned it down. Reported in #555.
 
 ---
 
@@ -545,30 +547,30 @@ A focused follow-up to the 6.1.0 sleep rebuild. If you stirred briefly overnight
 A large update built from the open issues, discussions and PR, cross-referenced so related reports were fixed together rather than one at a time.
 
 **Sleep**
-- **Interrupted nights are counted in full.** A night broken by a short wake is now bridged and summed instead of being scored as just one fragment. (#561)
+- **Interrupted nights are counted in full.** A night broken by a short wake is now bridged and summed instead of being scored as just one fragment. (#561, thanks ryanbr)
 - **No more 12-hour "sleep".** An implausibly long single block from a bad-clock or off-wrist strap is capped, so it can't masquerade as one night. (#547/#531/#509 family)
 - **Phantom morning naps suppressed.** A still stretch right after you wake is no longer mistaken for a second sleep unless there's a clear, sustained re-onset. (#531)
 - **Honest stage confidence.** When the deep/REM split can't be trusted on a quiet night, the stage breakdown says so rather than implying precision. (#469)
 - **Your edits win.** A night you've hand-edited now takes precedence over an imported value, so edits aren't masked by an Apple/WHOOP import. (#509)
-- **On-device nap detection.** Opt in and MOVA spots a likely nap from your motion and offers it for a one-tap add; nothing is auto-logged and your sleep scores are untouched. (PR#569)
-- **WHOOP 4.0 sleep on the v19 offload layout.** Straps that previously banked nothing on this firmware now hand over the motion the stager needs. (#344)
+- **On-device nap detection.** Opt in and MOVA spots a likely nap from your motion and offers it for a one-tap add; nothing is auto-logged and your sleep scores are untouched. (PR#569, thanks @cbarrado)
+- **WHOOP 4.0 sleep on the v19 offload layout.** Straps that previously banked nothing on this firmware now hand over the motion the stager needs. (#344, thanks airtonzanon)
 
 **Devices, glanceable surfaces & features**
 - New 2×2 Android home-screen widget showing Charge, Effort and Rest together. (#516)
 - Opt-in morning-recap and post-workout notifications, off by default, no AI. (#517)
-- Caffeine cutoff window with a gentle late-intake nudge. (#526, PR#566)
-- Per-weekday smart-alarm wake times. (#548, PR#554)
+- Caffeine cutoff window with a gentle late-intake nudge. (#526, PR#566, thanks @mvanhorn)
+- Per-weekday smart-alarm wake times. (#548, PR#554, thanks @MumiZed)
 - Broadcast your heart rate out from a WHOOP 4.0, not just a 5.0. (D#490)
 - Android Devices → Remove now releases the Bluetooth link so the band can re-pair. (#520)
 - Clearer WHOOP 4.0 steps calibration and honest empty-state copy for steps/SpO₂/skin-temp instead of bare dashes. (#316 and the 4.0 "no data" cluster)
 
 **Fixes, polish & tooling**
-- Fixed the iPhone Today score-ring + info-button overlap. (#495, PR#549)
-- Skip the idle 15-minute re-score when nothing new synced, for battery. (PR#565)
-- Last-synced time survives a process restart instead of reverting to "Never". (PR#556)
-- Charging bolt on the Live battery header; charging flag no longer gated to a 45-second window. (PR#568)
-- WHOOP 5/MG v26 record decode corrected (byte 21 is a burst index, not a channel). (PR#553)
-- Linux raw-capture import into Android, and a Linux spot-HRV tool. (PR#542/PR#541)
+- Fixed the iPhone Today score-ring + info-button overlap. (#495, PR#549, thanks @MumiZed)
+- Skip the idle 15-minute re-score when nothing new synced, for battery. (PR#565, thanks @ryanbr)
+- Last-synced time survives a process restart instead of reverting to "Never". (PR#556, thanks @tavelli)
+- Charging bolt on the Live battery header; charging flag no longer gated to a 45-second window. (PR#568, thanks @cbarrado)
+- WHOOP 5/MG v26 record decode corrected (byte 21 is a burst index, not a channel). (PR#553, thanks sunny-noop)
+- Linux raw-capture import into Android, and a Linux spot-HRV tool. (PR#542/PR#541, thanks sunny-noop)
 - **Distribution:** the AltStore source and Homebrew cask are current again and now update automatically with every release (they had silently stuck at 5.3.0). (#560/#562)
 - German localization completed (444/444).
 
@@ -617,7 +619,7 @@ A from-scratch rework of how MOVA picks your main sleep, plus a new layer of in-
 
 ## 6.0.1 — Buzz WHOOP 4 toggle (Android)
 
-- **New: a "Buzz WHOOP 4" toggle in the Smart Alarm screen (Android).** When on, your WHOOP 4.0's firmware alarm is armed at your earliest wake time, so the strap buzzes first and the phone alarm is the guaranteed backup. Off by default. This was credited in 6.0.0 but missed the cut, this is the real thing. (#536)
+- **New: a "Buzz WHOOP 4" toggle in the Smart Alarm screen (Android).** When on, your WHOOP 4.0's firmware alarm is armed at your earliest wake time, so the strap buzzes first and the phone alarm is the guaranteed backup. Off by default. This was credited in 6.0.0 but missed the cut, this is the real thing. Thanks @ujix for the feature and for catching it. (#536)
 
 **Install / update**
 - **Android:** the APK on the Releases page.
@@ -656,10 +658,10 @@ The biggest release yet. MOVA started as a way to read your own WHOOP over Bluet
 - **Sleep totals line up across every screen** now. The day's sleep is your main night, the same one the Sleep tab shows; naps are tracked and listed on their own, not added into one confusing number. (#525)
 - **A fresh or calibrating Charge / Rest / Effort tile** says "building, wear it tonight" instead of a bare dash that looked broken, and the greeting no longer overlaps the Synthesis heading on narrow screens. (#527)
 - **Manual workouts survive the app being killed** mid-session. (#529)
-- **The WHOOP 4.0 scheduled alarm actually buzzes now.** Our payload was two bytes short of the official app's. (#535, #539)
-- **Android: share your metrics out to Health Connect** (heart rate, steps, energy, sleep), opt-in and de-duplicated so it can't double-count its own writes. (#528)
+- **The WHOOP 4.0 scheduled alarm actually buzzes now.** Our payload was two bytes short of the official app's. Thanks @ujix for the capture and fix, plus per-weekday alarm scheduling (thanks @hkuehl). (#535, #539)
+- **Android: share your metrics out to Health Connect** (heart rate, steps, energy, sleep), opt-in and de-duplicated so it can't double-count its own writes. Thanks @sunny-noop. (#528)
 
-Big to everyone who reverse-engineered, reported and tested their way into this one. A pile of 6.0 came straight from your issues and PRs.
+Big thanks to everyone who reverse-engineered, reported and tested their way into this one. A pile of 6.0 came straight from your issues and PRs.
 
 **Install / update**
 - **Mac:** `brew upgrade --cask noopapp/noop/noop`, or the universal app from Releases.
@@ -668,10 +670,10 @@ Big to everyone who reverse-engineered, reported and tested their way into this 
 
 ## 5.3.0 — sleep, Charge and workouts, cleaned up (all platforms)
 
-A big bundled update that clears out a stack of reported issues in one release instead of a string of small ones.
+A big bundled update that clears out a stack of reported issues in one release instead of a string of small ones. Thanks to everyone who reported these.
 
 **Sleep**
-- **Your real night shows as the night again.** When a day had an overnight sleep and an afternoon nap, the Sleep tab was picking whichever block ended *last*, so the nap won and your overnight vanished. It now picks your main sleep (the longest, overnight-anchored block) and shows a clear **Main / Nap(s) / Total** split so you can see what made up your Rest. (#518)
+- **Your real night shows as the night again.** When a day had an overnight sleep and an afternoon nap, the Sleep tab was picking whichever block ended *last*, so the nap won and your overnight vanished. It now picks your main sleep (the longest, overnight-anchored block) and shows a clear **Main / Nap(s) / Total** split so you can see what made up your Rest. (#518, thanks @pikapik487)
 - **Rest is honest about deep sleep now.** A night with normal REM but almost no deep used to still land in the 90s because deep and REM were pooled into one term. Deep now carries its own weight, so a low-deep night reads lower. No invented stages, the deep/light split is still the least certain thing we estimate without EEG, and we say so.
 - A manually added nap's minutes now fold into the day's Rest total (they were being dropped).
 
@@ -684,10 +686,10 @@ A big bundled update that clears out a stack of reported issues in one release i
 - Android: workout durations on the Today "Last Workouts" tiles no longer clip to "4…" next to the calorie chip. (#332)
 
 **Notifications / inbox**
-- **The "New data added" inbox spam is fixed.** It fired every time MOVA re-scored your recent days in the background, even on a week-old import with nothing new. It now announces only a genuinely newer day, once, remembers what it told you across restarts, and stops stacking duplicates. (#521)
+- **The "New data added" inbox spam is fixed.** It fired every time MOVA re-scored your recent days in the background, even on a week-old import with nothing new. It now announces only a genuinely newer day, once, remembers what it told you across restarts, and stops stacking duplicates. (#521, thanks @voodoomusic)
 
 **iPhone & Mac**
-- **New: a daily auto-export of your strap log.** Settings → Diagnostics, pick a time, and MOVA saves a timestamped copy once a day. Off by default, on-device. macOS runs it while MOVA is open (and catches up on launch); iOS fires it when the system next wakes the app near your time, not to the exact minute. Android already had this. (#510)
+- **New: a daily auto-export of your strap log.** Settings → Diagnostics, pick a time, and MOVA saves a timestamped copy once a day. Off by default, on-device. macOS runs it while MOVA is open (and catches up on launch); iOS fires it when the system next wakes the app near your time, not to the exact minute. Android already had this. (#510, thanks @maddognik)
 - The home-screen widgets and the Live Activity now read **Charge**, not Recovery, matching the rest of the app.
 
 **Android**
@@ -698,7 +700,7 @@ A big bundled update that clears out a stack of reported issues in one release i
 **Distribution**
 - AltStore updates no longer fail partway with "file doesn't exist." The iOS download is published under both filename forms so any source resolves it.
 
-The `.noopbak` backup-export fix.
+Credit to @ujix for the `.noopbak` backup-export fix.
 
 ## 5.2.6 — updates check GitHub again (all platforms)
 
@@ -717,7 +719,7 @@ Diagnosed from a strap log (#78): a 5/MG that's bonded to the official WHOOP app
 ## 5.2.4 — Today-card tidy-up + OnePlus pairing fix
 
 - **Fixed (iPhone & Mac):** the greeting and status word on the Today "Synthesis" card could crowd together on smaller iPhones — "Good evening" and the recovery/calibration pill now sit cleanly in the corner without colliding with the card's headline. (#69)
-- **Fixed (Android):** WHOOP 4.0 pairing could loop forever on some OnePlus phones (Android 13). Their Bluetooth stack fires the MTU/connection-setup callback twice with the same value, which wedged the CCCD subscription so the secure handshake never finished. MOVA now ignores the duplicate callback and gives the stack a brief settle before subscribing, so pairing completes. (#50 —)
+- **Fixed (Android):** WHOOP 4.0 pairing could loop forever on some OnePlus phones (Android 13). Their Bluetooth stack fires the MTU/connection-setup callback twice with the same value, which wedged the CCCD subscription so the secure handshake never finished. MOVA now ignores the duplicate callback and gives the stack a brief settle before subscribing, so pairing completes. (#50 — thanks @aldomurph for the rigorous logs.)
 
 ## 5.2.3 — WHOOP 5/MG connection fix (iPhone & Mac)
 
@@ -738,7 +740,7 @@ A security-focused patch. No behaviour changes for normal use; these harden the 
 ## 5.2.1 — delete a sleep, swipe to mark read (all platforms)
 
 - **iPhone:** delete a recorded sleep or nap from **Edit sleep times → Delete this sleep** — the day's Rest/recovery recompute without it and it's suppressed from re-detection (parity with Android). (#68)
-- **Android:** swipe an unread Updates-inbox card to mark it read (same as tapping). Reimplemented from a contributions. (#65)
+- **Android:** swipe an unread Updates-inbox card to mark it read (same as tapping). Reimplemented from a community contribution. (#65)
 
 ## 5.2.0 — connection & sleep fixes (all platforms)
 
@@ -749,7 +751,7 @@ A focused fix release from the board, verified against source on all three platf
 - **Fixed (Android):** the Sleep tab could get stuck on a single night; the date arrows now step by calendar day (parity with iPhone/Mac).
 - **Fixed (Mac):** the Breathe session opened from Stress had no close button — added a **Done** control.
 - **Fixed:** the strap battery badge could overlap the date in the home header (iPhone & Android); the battery still shows on the dashboard.
-- **Smarter reconnect (Android):** exponential backoff when the strap is out of range instead of a fixed-interval rescan (lighter on battery), reset instantly on an explicit Connect — matches iPhone/Mac.
+- **Smarter reconnect (Android):** exponential backoff when the strap is out of range instead of a fixed-interval rescan (lighter on battery), reset instantly on an explicit Connect — matches iPhone/Mac. Thanks to **ryanbr** for the contribution.
 
 ## 5.1.2 — design polish & cross-platform parity (all platforms)
 
@@ -907,17 +909,17 @@ unit-tested with Swift↔Kotlin parity locked across macOS, iOS and Android.
 
 - **Steadier live heart rate (all platforms).** The Health tab and the macOS menu bar now show the
  same spike-filtered reading as the Live screen, so a one-off optical sensor blip no longer flashes a
- wild number like 170+. (.)
+  wild number like 170+. (Thanks @ryanbr and @bringiton321 — #39.)
 - **Deleted sleep stays deleted (Android).** A sleep session you delete is now recorded with a durable
- tombstone, so it no longer reappears after the next on-device recompute. (
- — #33.)
+  tombstone, so it no longer reappears after the next on-device recompute. (Thanks @ryanbr and
+  @pikapik487 — #33.)
 - **Step calibration finds your phone steps (Android).** Calibration now reads your phone's step count
  from both Apple Health and Health Connect imports — previously it read the wrong store and could miss
- them entirely, leaving you stuck on "Not calibrated". (.)
+  them entirely, leaving you stuck on "Not calibrated". (Thanks @pikapik487 and @bringiton321 — #37.)
 - **Homebrew install fixed (macOS).** `brew install` works again — the tap command now points at the
  project's self-hosted home. The old `brew install --cask noopapp/noop/noop` shorthand resolved to a
  host that no longer serves the tap; use `brew tap noopapp/noop https://noop.fans/Evoveo Tech/homebrew-noop
- && brew trust noopapp/noop && brew install --cask noop`. (.)
+  && brew trust noopapp/noop && brew install --cask noop`. (Thanks @tonyjacked — #44.)
 
 ---
 
@@ -933,11 +935,11 @@ unit-tested with Swift↔Kotlin parity locked across macOS, iOS and Android.
 - **New: tap to mark sleep.** Two buttons on the Sleep screen — "Going to sleep" and "I'm awake" — log
  a timestamped mark so you keep your own record of when you turned in and woke up. (#461.)
 - **New: scheduled debug export (Android).** Turn on a daily auto-export of your strap log at a time
- you choose, written with timestamped filenames — handy for attaching to a bug report. (
- — #510.)
+  you choose, written with timestamped filenames — handy for attaching to a bug report. (Thanks
+  @maddognik — #510.)
 - **Clearer steps screen on a WHOOP 4.0.** If your strap hasn't synced any motion yet, the Steps
  calibration screen now explains why it's empty — it needs your strap's banked motion history to sync
- first. (.)
+  first. (Thanks @bringiton321 — #37.)
 
 ---
 
@@ -946,13 +948,13 @@ unit-tested with Swift↔Kotlin parity locked across macOS, iOS and Android.
 - **New: import a Xiaomi Mi Band.** Bring a Mi Band / Smart Band 8, 9 or 10's full history — steps,
  heart rate, resting HR, sleep stages + hypnogram, SpO₂, stress and sleep score — straight from the
  Mi Fitness app's on-device database. Fully offline (no Bluetooth, no Xiaomi account). It gets a
- dedicated page and shows up across Explore, Compare and Correlations. (.)
+  dedicated page and shows up across Explore, Compare and Correlations. (Thanks to @matt — #35.)
 - **Fixed: WHOOP 4.0 sleep tracking.** A 4.0 night is rebuilt from "clumped" motion (dense bursts split
  by long dropouts); the detector was shredding those nights at each dropout into fragments it threw
  away — giving ~0 sleep or a night split in half with the wrong start. It now bridges across the
- dropouts (vouched by heart rate) into one correct night. (.)
+  dropouts (vouched by heart rate) into one correct night. (Thanks @ryanbr — #28, #33.)
 - **Fixed:** a workout's calories rendered with a trend arrow that read as a minus sign ("-874 kcal");
- plain magnitudes now show no arrow. (.)
+  plain magnitudes now show no arrow. (Thanks @Dumbledodge — #41.)
 - **Fixed:** tapping a metric in Explore on iPhone no longer flashes the detail and bounces back. (#38.)
 - **Cleaner Settings on a WHOOP 4.0** — the 5/MG-only opt-in controls are hidden when you're on a
  4.0 (model detected automatically). (#22.)
@@ -960,8 +962,8 @@ unit-tested with Swift↔Kotlin parity locked across macOS, iOS and Android.
  back-to-back instead of stalling between chunks. (#25.)
 - **Bounded local storage** — raw-capture buffers are now size-capped. (#27.)
 - **Apple Health body composition** — MOVA reads weight, body-fat %, lean mass and BMI on iPhone. (#20.)
-- Fixed the misleading "turn on 5/MG raw capture" message a WHOOP 4.0 user could get stuck on. (
- — #32.)
+- Fixed the misleading "turn on 5/MG raw capture" message a WHOOP 4.0 user could get stuck on. (Thanks
+  @ryanbr — #32.)
 
 ## 4.6.4 — Round rings (Android)
 
@@ -977,14 +979,14 @@ unit-tested with Swift↔Kotlin parity locked across macOS, iOS and Android.
  finishes the job: Android now leads with the **three score rings (Charge centred and enlarged, Rest
  Effort flanking)** over the scenic backdrop, the old big gold recovery ring is gone, the Support heart
  moved to the top bar, and the HRV / Resting HR / Respiratory rows sit just below — matching iOS & macOS.
- (Android only; iPhone and Mac were already on this layout in 4.6.2.) to the folks on Reddit who
+  (Android only; iPhone and Mac were already on this layout in 4.6.2.) Thanks to the folks on Reddit who
  flagged that Android still looked different.
 
 ## 4.6.2 — A bolder Today screen (all platforms)
 
 - **The Today scores got a glow-up.** Charge, Effort and Rest now ride on crisp, full-circle gauges
- that sweep in and count up — a cleaner, bolder at-a-glance read on iPhone and Android. (to
- for the iOS redesign — #23.)
+  that sweep in and count up — a cleaner, bolder at-a-glance read on iPhone and Android. (Thanks to
+  @unruffled688 for the iOS redesign — #23.)
 - **Fixed:** the **Releases** links in the README and docs pointed at a path that 404'd on the new
  home — they now go straight to the downloads page. (#26)
 
@@ -1014,20 +1016,20 @@ unit-tested with Swift↔Kotlin parity locked across macOS, iOS and Android.
 
 ## 4.5.3 — Sleep fix for WHOOP 4.0 + accurate WHOOP 5/MG steps (all platforms)
 
-- **#507 REGRESSION FIX — the off-wrist guard no longer drops real WHOOP 4.0 nights.** The v4.5.0 off-wrist guard treats a long heart-rate gap as a proxy for the strap being off the wrist. But a WHOOP 4.0's *synced* night is reconstructed mostly from motion with sparse, derived heart-rate — so a real 4.0 night is naturally full of >20-min HR gaps, which the guard read as ~100% off-wrist and dropped the whole night. The HR-gap proxy is now gated on **HR density**: it only fires when the stream averages at least one sample per `hrDenseSpacingS` (10 min), measured over the whole window so a genuine off-wrist *hole* in an otherwise dense, worn day (#500) is still caught. Self-consistent — a night sparse enough to be falsely >50%-covered is, by definition, below the density floor, so it's spared. Explicit `WRIST_OFF` events remain authoritative regardless of density. Swift + Android, with a "sparse-HR real night is kept" test on both.
-- **WHOOP 5/MG steps are now accurate (#276 / #316).** The firmware's motion/step field at byte `` is the LOW byte of a **cumulative 16-bit counter** at `[57:59]` — reading the byte alone and summing it across records over-counted steps many times over (~24×). MOVA now reads the full little-endian `u16` and sums only the **wrap-aware increments** (`(cur − prev) & 0xFFFF`, dropping deltas ≥ 512 as sync-gap boundaries), so the daily total is sane. It also decodes the per-record **activity class** at `` (0 = still / 1 = walk / 2 = run) — a lightweight, no-cloud activity signal. Swift + Android, with over-count / wrap-around / jump-guard tests.
+- **#507 REGRESSION FIX — the off-wrist guard no longer drops real WHOOP 4.0 nights.** The v4.5.0 off-wrist guard treats a long heart-rate gap as a proxy for the strap being off the wrist. But a WHOOP 4.0's *synced* night is reconstructed mostly from motion with sparse, derived heart-rate — so a real 4.0 night is naturally full of >20-min HR gaps, which the guard read as ~100% off-wrist and dropped the whole night. The HR-gap proxy is now gated on **HR density**: it only fires when the stream averages at least one sample per `hrDenseSpacingS` (10 min), measured over the whole window so a genuine off-wrist *hole* in an otherwise dense, worn day (#500) is still caught. Self-consistent — a night sparse enough to be falsely >50%-covered is, by definition, below the density floor, so it's spared. Explicit `WRIST_OFF` events remain authoritative regardless of density. Swift + Android, with a "sparse-HR real night is kept" test on both. Thanks @Mindfulpaths (#507).
+- **WHOOP 5/MG steps are now accurate (#276 / #316).** The firmware's motion/step field at byte `@57` is the LOW byte of a **cumulative 16-bit counter** at `[57:59]` — reading the byte alone and summing it across records over-counted steps many times over (~24×). MOVA now reads the full little-endian `u16` and sums only the **wrap-aware increments** (`(cur − prev) & 0xFFFF`, dropping deltas ≥ 512 as sync-gap boundaries), so the daily total is sane. It also decodes the per-record **activity class** at `@63` (0 = still / 1 = walk / 2 = run) — a lightweight, no-cloud activity signal. Swift + Android, with over-count / wrap-around / jump-guard tests. Thanks @j0b-dev for the frame analysis.
 
 ## 4.5.2 — Honest labelling for WHOOP 5/MG deep-data diagnostics (all platforms)
 
-- **Corrected the R22 "deep data" telemetry wording (#494).** The diagnostic used to announce *"Deep data is flowing — N R22 packets this session. Please share your strap log!"* (green, celebratory) when it saw `type-0x2F` frames outside our own history sync. #494 established those frames are **historical-offload data** — typically a SECOND BLE client pulling the strap's backlog over the shared notify channel (the burst scales with backlog time, not wall-clock) — and that the `enable_r22_*` SET_CONFIG sequence (accepted 15/15) starts **no** separate live stream; `type-0x2F` is only ever the historical offload (confirmed across #344's v20/v21 captures too). The counter, the strap-log lines, and the Settings text now describe them accurately as historical-offload frames rather than a live-stream "unlock", so nobody is sent chasing a stream that isn't there. **Purely a labelling/doc change — no behaviour difference** (the flag-ACK counting and the trailing-offload cooldown are untouched). Swift + Android.
+- **Corrected the R22 "deep data" telemetry wording (#494).** The diagnostic used to announce *"Deep data is flowing — N R22 packets this session. Please share your strap log!"* (green, celebratory) when it saw `type-0x2F` frames outside our own history sync. #494 established those frames are **historical-offload data** — typically a SECOND BLE client pulling the strap's backlog over the shared notify channel (the burst scales with backlog time, not wall-clock) — and that the `enable_r22_*` SET_CONFIG sequence (accepted 15/15) starts **no** separate live stream; `type-0x2F` is only ever the historical offload (confirmed across #344's v20/v21 captures too). The counter, the strap-log lines, and the Settings text now describe them accurately as historical-offload frames rather than a live-stream "unlock", so nobody is sent chasing a stream that isn't there. **Purely a labelling/doc change — no behaviour difference** (the flag-ACK counting and the trailing-offload cooldown are untouched). Swift + Android. Thanks to community contributor **j0b-dev** (PR #505); reimplemented here as project work.
 
 ## 4.5.1 — Sleep: keep real nights when the strap comes off (all platforms)
 
-- **Refinement to v4.5.0's off-wrist sleep guard (#500, #504).** v4.5.0 dropped a detected sleep block on *any* off-wrist signal (a >20-min HR gap or a single `WRIST_OFF` event inside it), which could discard a genuine night whose detection over-extended into a short off-wrist morning tail (strap removed shortly after waking). The guard is now **fractional**: a block is rejected only when its off-wrist coverage — the union of HR-gap spans (≥20 min) and `WRIST_OFF`→`WRIST_ON` intervals, clipped to the block and merged so overlaps count once — is **≥ 50%** of its duration. A real night with a small off-wrist tail (or a brief mid-night blip) is kept in full; an all-day desk strap (~100% off-wrist) is still ignored. Swift + Android, with tests covering the survives-short-tail case both via HR-gap and explicit-interval paths.
+- **Refinement to v4.5.0's off-wrist sleep guard (#500, #504).** v4.5.0 dropped a detected sleep block on *any* off-wrist signal (a >20-min HR gap or a single `WRIST_OFF` event inside it), which could discard a genuine night whose detection over-extended into a short off-wrist morning tail (strap removed shortly after waking). The guard is now **fractional**: a block is rejected only when its off-wrist coverage — the union of HR-gap spans (≥20 min) and `WRIST_OFF`→`WRIST_ON` intervals, clipped to the block and merged so overlaps count once — is **≥ 50%** of its duration. A real night with a small off-wrist tail (or a brief mid-night blip) is kept in full; an all-day desk strap (~100% off-wrist) is still ignored. Swift + Android, with tests covering the survives-short-tail case both via HR-gap and explicit-interval paths. Thanks to community contributor **j0b-dev** for the sharper fractional approach (PR #504); reimplemented here as project work.
 
 ## 4.5.0 — WHOOP 5/MG deep-sync decode + sleep & workout fixes (all platforms)
 
-- **WHOOP 5/MG historical decode — v20/v21 layouts + richer v18 fields (#344).** Newer 5/MG firmware banks some nights in record layouts MOVA didn't map yet (internally "v20" and "v21"); they were failing the unrecognised-layout path and surfacing as empty nights. Those now decode to timestamps + optical/motion channels, so more 5/MG history syncs through. We also extract additional fields from the existing v18 records (per-record index, higher-precision HR, step cadence, an auxiliary thermal channel, status/sleep-state bitfields) and corrected the skin-temperature scale from /128 to /100 (a worn strap now reads ~30.6 °C instead of an impossible ~22 °C). All offsets were validated against real captured frames and CRC32 integrity; the Swift WhoopProtocol suite is at 164 passing tests.
+- **WHOOP 5/MG historical decode — v20/v21 layouts + richer v18 fields (#344).** Newer 5/MG firmware banks some nights in record layouts MOVA didn't map yet (internally "v20" and "v21"); they were failing the unrecognised-layout path and surfacing as empty nights. Those now decode to timestamps + optical/motion channels, so more 5/MG history syncs through. We also extract additional fields from the existing v18 records (per-record index, higher-precision HR, step cadence, an auxiliary thermal channel, status/sleep-state bitfields) and corrected the skin-temperature scale from /128 to /100 (a worn strap now reads ~30.6 °C instead of an impossible ~22 °C). All offsets were validated against real captured frames and CRC32 integrity; the Swift WhoopProtocol suite is at 164 passing tests. Thanks to community contributor **j0b-dev** for the captured-frame analysis (reimplemented here as project work).
 - **Sleep: off-wrist daytime no longer logged as sleep (#500).** The daytime false-sleep guard now rejects any candidate sleep run that has a long contiguous heart-rate gap (>20 min — a strong off-wrist proxy that works even when the strap emits no explicit marker) or that overlaps a `WRIST_OFF` event. Time on the charger or sat still at a desk is no longer counted as a nap, day or night. The guard never trips on a worn, gap-free night (verified by the existing real-night test suites staying green).
 - **Sleep: wake time no longer clamped to 6 PM (#500).** Past nights whose real wake was later than the read-window edge were truncated to exactly 18:00. Past days now read through to the next local midnight so the stager sees the whole night and reports your true wake.
 - **Workouts: Average HR always matches the recorded trace (#499).** A strap-tracked workout's Average (and Max) HR is now always derived at display time from the exact per-second samples that drive the graph, the zones, and the effort score — they can no longer diverge from a stale or hand-edited value. Imported workouts (Apple Health / Health Connect / CSV) keep their own averages.
@@ -1051,57 +1053,57 @@ unit-tested with Swift↔Kotlin parity locked across macOS, iOS and Android.
 
 ## 4.2.13 — Effort explains a calm-day zero — and scores on the 5.0/MG (all platforms)
 
-- **Effort now explains a calm-day zero instead of just showing "0.0".** Effort is *cardiovascular* load — it only builds while your heart rate is up in your effort zone (roughly the top half of your heart-rate reserve, often ~120 bpm and above). On a genuinely easy day your heart rate never gets there, so the honest answer really is near zero — the same way a WHOOP low-strain day reads low. The number was right, but a bare "0.0" looked broken, so Today now adds a short line explaining it. We also fixed the **WHOOP 5.0/MG** case where Effort could sit un-scored for hours: the 5.0/MG sends live heart rate far less often than a 4.0, and the gauge needed a fixed *number* of readings before it would score — now it scores once it has enough *time* of heart-rate coverage, so a steady 5.0/MG stream counts and the gauge stops falling back to a stale value. Effort still only rewards real exertion — nothing is invented.
-- **History from a long-drained strap lands on the right day again.** When a WHOOP's internal clock had fully reset — it sat uncharged so long its clock fell back to around 1970 — syncing its stored history could date every night decades into the future, silently wiping sleep and recovery from your timeline. MOVA now keeps the real timestamps in that case.
+- **Effort now explains a calm-day zero instead of just showing "0.0".** Effort is *cardiovascular* load — it only builds while your heart rate is up in your effort zone (roughly the top half of your heart-rate reserve, often ~120 bpm and above). On a genuinely easy day your heart rate never gets there, so the honest answer really is near zero — the same way a WHOOP low-strain day reads low. The number was right, but a bare "0.0" looked broken, so Today now adds a short line explaining it. We also fixed the **WHOOP 5.0/MG** case where Effort could sit un-scored for hours: the 5.0/MG sends live heart rate far less often than a 4.0, and the gauge needed a fixed *number* of readings before it would score — now it scores once it has enough *time* of heart-rate coverage, so a steady 5.0/MG stream counts and the gauge stops falling back to a stale value. Effort still only rewards real exertion — nothing is invented. Thanks **@darylbleach** and **@phsycology** (#482, #480).
+- **History from a long-drained strap lands on the right day again.** When a WHOOP's internal clock had fully reset — it sat uncharged so long its clock fell back to around 1970 — syncing its stored history could date every night decades into the future, silently wiping sleep and recovery from your timeline. MOVA now keeps the real timestamps in that case. Thanks **@cataboysbusiness-debug** (#471).
 
 ## 4.2.12 — Fix: app crashing / won't open when Bluetooth is on (Android)
 
-- **Fixed MOVA crashing — or refusing to open at all — whenever Bluetooth was on**, which hit some phones hard (notably WHOOP 5.0 / MG on Android 16). When Bluetooth came on, MOVA's background service reconnected to your saved strap and logged the first frame it received; a bug in the privacy log-redaction code (it masks Bluetooth addresses) threw an error on that line and **crashed the entire app — even while it was closed**, and the bug was in earlier builds too, so downgrading didn't help. Two fixes: the redaction bug itself is gone, and the **logging path is now hardened so a diagnostic line can never crash the app again** (belt-and-suspenders, with a regression test). Your data and history were never at risk. Huge to ** and ** for the reports and the crash trace (#453). *(Android — macOS/iOS use a different, unaffected redaction path.)*
+- **Fixed MOVA crashing — or refusing to open at all — whenever Bluetooth was on**, which hit some phones hard (notably WHOOP 5.0 / MG on Android 16). When Bluetooth came on, MOVA's background service reconnected to your saved strap and logged the first frame it received; a bug in the privacy log-redaction code (it masks Bluetooth addresses) threw an error on that line and **crashed the entire app — even while it was closed**, and the bug was in earlier builds too, so downgrading didn't help. Two fixes: the redaction bug itself is gone, and the **logging path is now hardened so a diagnostic line can never crash the app again** (belt-and-suspenders, with a regression test). Your data and history were never at risk. Huge thanks to **@frazzle28** and **@pawan0305** for the reports and the crash trace (#453). *(Android — macOS/iOS use a different, unaffected redaction path.)*
 
 ## 4.2.11 — Polar H10 & other heart-rate straps connect again (Android fix)
 
-- **Fixed a crash that stopped Polar H10 and other standard Bluetooth heart-rate straps from connecting on Android.** When MOVA went to activate a generic HR strap, an internal log-redaction bug threw an error the instant it wrote the strap's Bluetooth address into the strap log — and that thrown error quietly aborted the connection, so the strap paired but never streamed live data. The strap now connects and streams as intended. **WHOOP straps were never affected** (they only ever log a `<serial>`, never a raw address, so the bug stayed hidden until a generic strap was used). Added a unit test so it can't regress. *(Android only — macOS/iOS were never affected; they stay on 4.2.10.)*
+- **Fixed a crash that stopped Polar H10 and other standard Bluetooth heart-rate straps from connecting on Android.** When MOVA went to activate a generic HR strap, an internal log-redaction bug threw an error the instant it wrote the strap's Bluetooth address into the strap log — and that thrown error quietly aborted the connection, so the strap paired but never streamed live data. The strap now connects and streams as intended. **WHOOP straps were never affected** (they only ever log a `<serial>`, never a raw address, so the bug stayed hidden until a generic strap was used). Added a unit test so it can't regress. Thanks **@pilleuspulcher-blip** for the strap log that pinned it (#421). *(Android only — macOS/iOS were never affected; they stay on 4.2.10.)*
 
 ## 4.2.10 — Week in Review is honest about a half-finished week (all platforms)
 
-- The **Week in Review** summary no longer says "a steady week — nothing moved" when you're only **a day or two into the week**. Early on, MOVA genuinely can't call a week-over-week trend — but the summary used to claim a steady week while the change chips right above it showed big percentage swings off those same one or two days, which read as a contradiction. Now a sparse current week says something like *"Only 2 days into this week so far — too early to call a week-over-week trend yet,"* matching what the chips can and can't tell you. A full week with genuinely flat metrics still reads as steady.
+- The **Week in Review** summary no longer says "a steady week — nothing moved" when you're only **a day or two into the week**. Early on, MOVA genuinely can't call a week-over-week trend — but the summary used to claim a steady week while the change chips right above it showed big percentage swings off those same one or two days, which read as a contradiction. Now a sparse current week says something like *"Only 2 days into this week so far — too early to call a week-over-week trend yet,"* matching what the chips can and can't tell you. A full week with genuinely flat metrics still reads as steady. Thanks **@pikapik487** (#463).
 
 ## 4.2.9 — Respiratory rate & skin temperature in the Trends report (all platforms)
 
-- The shareable Trends report (**Trends → Export**) now includes **Respiratory rate** and **Skin temperature** — two more rows measured from the strap, alongside HRV, Resting HR, Sleep, Recovery and Strain. Each shows its average, min/max with the day it fell on, daily trend and a per-day sparkline over the window you pick. Respiratory rate treats a **rising** trend as *"worth a look"* (a higher resting breathing rate can signal illness or strain — lower is the calmer read). **Skin temperature is shown as the signed deviation from your own baseline** (e.g. `+0.3 °C`), and deliberately carries **no good/bad verdict** — a move in either direction can matter, so the report states the direction and lets you read it. The "How to read this" legend now lists both as measured. *(Workouts and stress in the report are still tracked as the next follow-ups.)*
+- The shareable Trends report (**Trends → Export**) now includes **Respiratory rate** and **Skin temperature** — two more rows measured from the strap, alongside HRV, Resting HR, Sleep, Recovery and Strain. Each shows its average, min/max with the day it fell on, daily trend and a per-day sparkline over the window you pick. Respiratory rate treats a **rising** trend as *"worth a look"* (a higher resting breathing rate can signal illness or strain — lower is the calmer read). **Skin temperature is shown as the signed deviation from your own baseline** (e.g. `+0.3 °C`), and deliberately carries **no good/bad verdict** — a move in either direction can matter, so the report states the direction and lets you read it. The "How to read this" legend now lists both as measured. Thanks @subscriptiondestroyer (#457). *(Workouts and stress in the report are still tracked as the next follow-ups.)*
 
 ## 4.2.8 — Double-tap to log a sleep mark (iPhone & Mac, early)
 
-- A new double-tap action: **"Log a sleep mark."** Set it under **Settings → Automations** (the strap double-tap action), and a double-tap on your band writes a timestamped `Sleep mark @ 23:42` line into your strap log — with a single confirming buzz — so you can mark bedtime, wake, or a mid-night wake with no screenshots and nothing to remember. The marks ride along in your shareable strap log. This is **Phase 1** (just capturing the marks) — the foundation for tap-driven sleep bounds and personal sleep-stage calibration down the line. *(iPhone & Mac first; Android to follow — its strap double-tap doesn't yet have a configurable action.)*
+- A new double-tap action: **"Log a sleep mark."** Set it under **Settings → Automations** (the strap double-tap action), and a double-tap on your band writes a timestamped `Sleep mark @ 23:42` line into your strap log — with a single confirming buzz — so you can mark bedtime, wake, or a mid-night wake with no screenshots and nothing to remember. The marks ride along in your shareable strap log. This is **Phase 1** (just capturing the marks) — the foundation for tap-driven sleep bounds and personal sleep-stage calibration down the line. Thanks @maddognik for the idea (#461). *(iPhone & Mac first; Android to follow — its strap double-tap doesn't yet have a configurable action.)*
 
 ## 4.2.7 — Start a workout from the Workouts screen (iPhone & Mac)
 
-- You can now **start a live workout straight from the Workouts screen** (reached from the centre "+" quick-action or the Workouts tab), not only from the Live screen. A prominent **Start Workout** button begins the session and opens the in-exercise view right away; if one's already running it becomes **View active workout**. This is where people instinctively look for it. *(iPhone & Mac catching up — Android already had a start control on its Workouts screen.)*
+- You can now **start a live workout straight from the Workouts screen** (reached from the centre "+" quick-action or the Workouts tab), not only from the Live screen. A prominent **Start Workout** button begins the session and opens the in-exercise view right away; if one's already running it becomes **View active workout**. This is where people instinctively look for it. Thanks @subscriptiondestroyer (#459). *(iPhone & Mac catching up — Android already had a start control on its Workouts screen.)*
 
 ## 4.2.6 — "Now" dot sits on the trend line (iPhone & Mac)
 
-- Fixed the glowing "now" dot on the Trends graphs (Charge, HRV, Resting HR, Effort) floating *below* or *to the left* of the line instead of landing on the latest point. The dot was positioned by guessing the chart's plot margins; it's now placed using the chart's own coordinate system — the same mapping the line uses — so it sits exactly on the curve's final point. *(iPhone & Mac; Android's trend charts position the dot correctly already.)*
+- Fixed the glowing "now" dot on the Trends graphs (Charge, HRV, Resting HR, Effort) floating *below* or *to the left* of the line instead of landing on the latest point. The dot was positioned by guessing the chart's plot margins; it's now placed using the chart's own coordinate system — the same mapping the line uses — so it sits exactly on the curve's final point. Thanks @subscriptiondestroyer (#458). *(iPhone & Mac; Android's trend charts position the dot correctly already.)*
 
 ## 4.2.5 — Trends report explains its scores (all platforms)
 
-- The shareable Trends report now carries a **"How to read this"** legend, so it's clearer when you hand the PDF to a doctor, coach or friend: HRV, Resting HR and Sleep duration are flagged as **measured** from the strap, while **Recovery and Strain are spelled out as MOVA's own on-device scores (not clinical measures)** — Recovery as a daily readiness composite, Strain as cardiovascular load from heart rate. The numbers stay (they're still useful as your own trend); now nobody reading it has to guess which are measured vs. computed, or how. *(Adding workouts, stress and extra vitals like respiratory rate and skin temp to the report is tracked as a follow-up.)*
+- The shareable Trends report now carries a **"How to read this"** legend, so it's clearer when you hand the PDF to a doctor, coach or friend: HRV, Resting HR and Sleep duration are flagged as **measured** from the strap, while **Recovery and Strain are spelled out as MOVA's own on-device scores (not clinical measures)** — Recovery as a daily readiness composite, Strain as cardiovascular load from heart rate. The numbers stay (they're still useful as your own trend); now nobody reading it has to guess which are measured vs. computed, or how. Thanks @subscriptiondestroyer (#457). *(Adding workouts, stress and extra vitals like respiratory rate and skin temp to the report is tracked as a follow-up.)*
 
 ## 4.2.4 — Trends report export now opens the share sheet on iPhone (iOS fix)
 
-- Fixed the **Export PDF** button on the Trends report doing nothing on iPhone. The report opens in a sheet, but the share sheet was being presented from the wrong place (behind the report that was already on screen), so iOS silently dropped it and the export appeared to fail. MOVA now presents the share sheet from the top-most screen, so it slides up correctly and you can save the PDF to Files, AirDrop it, or send it on. *(iOS-only fix — the macOS and Android exports were unaffected; they're functionally unchanged in this release.)*
+- Fixed the **Export PDF** button on the Trends report doing nothing on iPhone. The report opens in a sheet, but the share sheet was being presented from the wrong place (behind the report that was already on screen), so iOS silently dropped it and the export appeared to fail. MOVA now presents the share sheet from the top-most screen, so it slides up correctly and you can save the PDF to Files, AirDrop it, or send it on. Thanks @subscriptiondestroyer (#455). *(iOS-only fix — the macOS and Android exports were unaffected; they're functionally unchanged in this release.)*
 
 ## 4.2.3 — Deep history backlog drains without manual strap taps (all platforms)
 
-- Fixed a sync stall where a strap that had been fully discharged (or carried a previous owner's history) would offload only one night per connection and then sit idle until you physically tapped the strap to force the next chunk. The cause: such a strap banks records across multiple clock epochs, and the "newest record" the strap reports can latch a stale value (e.g. a 2024 timestamp when your real newest is 2026) — which read as *behind* what MOVA had already saved, so the auto-continue logic wrongly concluded "caught up" and stopped. MOVA now also checks whether the just-finished pass actually handed over real sensor rows: if it did and the strap's trim cursor advanced, the backlog keeps draining in back-to-back passes regardless of a stale "newest" reading. A genuinely caught-up strap still stops (it persists zero new rows), and the per-connection cap still bounds it.
+- Fixed a sync stall where a strap that had been fully discharged (or carried a previous owner's history) would offload only one night per connection and then sit idle until you physically tapped the strap to force the next chunk. The cause: such a strap banks records across multiple clock epochs, and the "newest record" the strap reports can latch a stale value (e.g. a 2024 timestamp when your real newest is 2026) — which read as *behind* what MOVA had already saved, so the auto-continue logic wrongly concluded "caught up" and stopped. MOVA now also checks whether the just-finished pass actually handed over real sensor rows: if it did and the strap's trim cursor advanced, the backlog keeps draining in back-to-back passes regardless of a stale "newest" reading. A genuinely caught-up strap still stops (it persists zero new rows), and the per-connection cap still bounds it. Thanks @claypilat for the precise diagnosis (#451) — this also removes the "have to keep re-triggering it" half of #364.
 - Sync diagnostics now log the strap's full banked-history span (oldest → newest, with an approximate day count) so a deep multi-epoch backlog is visible at a glance in the strap log.
 
 ## 4.2.2 — Sleep stages heal themselves after a sync (all platforms)
 
-- Fixed a bug where editing a night's wake time *before* the strap finished importing that window's raw data produced a wrong stage breakdown that then stayed frozen forever. Stages now re-derive from the real data the moment it arrives — affected nights heal automatically on the next sync — while your bed/wake correction stays locked. Decoupled the user-edit lock from the (re-derivable) stage breakdown; made the stored stage JSON deterministic so the heal is a clean no-op once steady. *(Shipped first on macOS + iOS; Android brought to parity in the same 4.2.2 — the Android stage-JSON encoder was also made deterministic, which it wasn't before.)*
+- Fixed a bug where editing a night's wake time *before* the strap finished importing that window's raw data produced a wrong stage breakdown that then stayed frozen forever. Stages now re-derive from the real data the moment it arrives — affected nights heal automatically on the next sync — while your bed/wake correction stays locked. Decoupled the user-edit lock from the (re-derivable) stage breakdown; made the stored stage JSON deterministic so the heal is a clean no-op once steady. Thanks @claypilat (#449). *(Shipped first on macOS + iOS; Android brought to parity in the same 4.2.2 — the Android stage-JSON encoder was also made deterministic, which it wasn't before.)*
 
 ## 4.2.1 — Optional inactivity nudge
 
-- An opt-in move reminder: MOVA can buzz your strap after you've been sitting still too long (your threshold, default 45 min), within active hours you choose, with a re-nudge cooldown. Off by default, runs from the motion already on your strap, respects quiet hours and only-when-worn. Settings → Automations.
+- An opt-in move reminder: MOVA can buzz your strap after you've been sitting still too long (your threshold, default 45 min), within active hours you choose, with a re-nudge cooldown. Off by default, runs from the motion already on your strap, respects quiet hours and only-when-worn. Settings → Automations. Thanks @cbarrado (#419).
 
 ## 4.2.0 — Open a workout, see what it costs you, and share your trends
 
@@ -1125,8 +1127,8 @@ unit-tested with Swift↔Kotlin parity locked across macOS, iOS and Android.
 
 ## 4.0.4 — Sync visibility & a sharper Stress timeline
 
-- Sync diagnostics: the strap log now shows the newest record your band actually holds, so a "last night didn't sync" report tells us whether the night is banked-but-not-yet-reached vs genuinely not on the strap.
-- Android: the Today stress timeline gets a Y-axis + tap-to-read.
+- Sync diagnostics: the strap log now shows the newest record your band actually holds, so a "last night didn't sync" report tells us whether the night is banked-but-not-yet-reached vs genuinely not on the strap. Thanks @idkwargwanbear (#364).
+- Android: the Today stress timeline gets a Y-axis + tap-to-read. Thanks @ujix (#441).
 
 ---
 
@@ -1135,15 +1137,15 @@ unit-tested with Swift↔Kotlin parity locked across macOS, iOS and Android.
 - **Today's date now matches Intelligence History.** On Android, the Today/Recovery screen could label a
  day with one date while showing the previous day's numbers (when this morning's recovery wasn't scored
  yet), so it disagreed with the same day in Intelligence History. The Today date now names the row
- actually on screen — matching Intelligence and the Mac/iPhone behaviour.
+  actually on screen — matching Intelligence and the Mac/iPhone behaviour. Thanks @pikapik487 (#434).
 - **Clearer diagnostics for non-WHOOP heart-rate straps.** Connecting a generic strap (Polar, Wahoo,
  Coospo…) now records every step of the Bluetooth handshake in the strap log — scan, connect, service
  discovery, notification enable, first reading — so a "connected but no data" report can actually be
  diagnosed instead of showing only WHOOP activity. Adds a single auto-retry on the common Android `133`
- connect error.
+  connect error. Thanks @pilleuspulcher-blip (#421).
 - **UI polish (Android):** the "vs previous month" comparison in Explore no longer clips; the bedtime/wake
  time-scale label isn't cut off; the Insights day order is now Yesterday → Today → Tomorrow; and the
- "Journal" heading stays on one line.
+  "Journal" heading stays on one line. Thanks @nhe (#443).
 
 ---
 
@@ -1163,22 +1165,22 @@ A fix release following a full code review of the v4 line.
 
 - **Today's Effort now updates live through the day.** The Effort ring recomputes over today's heart rate
  as it happens (midnight → now), instead of showing yesterday's completed-day value — or a stale 0.0 early
- in the morning — until the next full re-score.com/Evoveo Tech/noop/issues/402)).
+  in the morning — until the next full re-score. Thanks @rad182 ([#402](https://github.com/Evoveo Tech/noop/issues/402)).
 - **Editing a sleep time can't scramble the night any more.** The wake picker keeps the night on its own
  day, so correcting a bed/wake time re-derives that night's stages cleanly instead of splitting the
  corrected block and its totals across two days. Resting-HR + HRV day-bucketing was also aligned across
- Mac, iPhone and Android.com/Evoveo Tech/noop/issues/406)).
+  Mac, iPhone and Android. Thanks @ujix ([#406](https://github.com/Evoveo Tech/noop/issues/406)).
 - **Late nights and long lie-ins are captured** — the sleep-detection window was widened so a wake after
- noon isn't cut short.com/Evoveo Tech/noop/pull/425)).
+  noon isn't cut short. Thanks @ujix ([#425](https://github.com/Evoveo Tech/noop/pull/425)).
 - **Smart alarm is now honestly flagged as unverified.** The strap acknowledges the alarm, but a
  strap-driven wake hasn't been verified firing yet — on WHOOP 4.0 *or* 5/MG — so the app asks you to keep
- a backup alarm while we confirm the exact firmware buzz pattern.com/Evoveo Tech/noop/issues/428)).
-- **Android: rename your WHOOP's Bluetooth name** — brings Android up to the iPhone/Mac feature.
- ([#422](https://github.com/Evoveo Tech/noop/pull/422)).
+  a backup alarm while we confirm the exact firmware buzz pattern. Thanks Kaliarti ([#428](https://github.com/Evoveo Tech/noop/issues/428)).
+- **Android: rename your WHOOP's Bluetooth name** — brings Android up to the iPhone/Mac feature. Thanks
+  @cbarrado ([#422](https://github.com/Evoveo Tech/noop/pull/422)).
 - **Polish from the review:** your Vitality breakdown now reconciles exactly with the Body Age number it
  explains; the new Age cards always compute on Android (the age control is bounded like iPhone/Mac);
  renaming no longer spins forever if your strap doesn't answer; live workout detection now covers the
- whole calendar day.
+  whole calendar day. Thanks @rad182, @cbarrado, @j0b-dev.
 
 ---
 
@@ -1208,12 +1210,12 @@ from data you already have, all framed honestly as wellness estimates rather tha
 
 ## 3.9.1 — A round of fixes: reconnect, exports and Health setup
 
-- **Mac & iPhone reconnect on their own.** If your strap briefly dropped out of range, or a connection attempt failed mid-handshake (a weak-signal encrypted handshake on a 5/MG at the edge of range), the app used to sit idle until you reconnected by hand — the disconnect path rescheduled a rescan, but the failed-connect path never did. It now retries on its own with a capped exponential back-off (3s → 6s → 12s … up to 60s) and stops the instant it reconnects. macOS/iOS.
-- **Android: GPS workouts write back to Health Connect.** Workouts tracked in MOVA weren't being saved to Health Connect — the `WRITE_EXERCISE` / `WRITE_DISTANCE` permissions were never declared in the manifest, so the runtime request was silently dropped and nothing was written. Declared them and broadened the writeback gate; existing vitals-only writeback users are re-prompted once for exercise + distance.
-- **Raw sensor export no longer runs out of memory.** The raw-sensor CSV export built the entire file in memory (and then a second full copy) before writing, which could OOM on a busy 24-hour window. Both the Android and Mac/iOS exporters now stream rows straight to the file through a buffer, holding only the data itself.
+- **Mac & iPhone reconnect on their own.** If your strap briefly dropped out of range, or a connection attempt failed mid-handshake (a weak-signal encrypted handshake on a 5/MG at the edge of range), the app used to sit idle until you reconnected by hand — the disconnect path rescheduled a rescan, but the failed-connect path never did. It now retries on its own with a capped exponential back-off (3s → 6s → 12s … up to 60s) and stops the instant it reconnects. macOS/iOS. Thanks @phsycology (#414).
+- **Android: GPS workouts write back to Health Connect.** Workouts tracked in MOVA weren't being saved to Health Connect — the `WRITE_EXERCISE` / `WRITE_DISTANCE` permissions were never declared in the manifest, so the runtime request was silently dropped and nothing was written. Declared them and broadened the writeback gate; existing vitals-only writeback users are re-prompted once for exercise + distance. Thanks @andreasc1 (#412).
+- **Raw sensor export no longer runs out of memory.** The raw-sensor CSV export built the entire file in memory (and then a second full copy) before writing, which could OOM on a busy 24-hour window. Both the Android and Mac/iOS exporters now stream rows straight to the file through a buffer, holding only the data itself. Thanks @maddognik (#406).
 - **Android: sleep stage breakdown reads cleanly.** Stage-breakdown values under the sleep chart no longer wrap onto a second line and clip against the card edge (#406).
 - **WHOOP 4.0: no phantom deep-data counter.** The deep-data (R22) packet counter is a WHOOP 5/MG concept; it no longer increments on a WHOOP 4.0, where a type-0x2F frame means something else (#346).
-- **Protocol reference: 5-class (MAVERICK) command numbers** documented in `docs/PROTOCOL.md` and the protocol schema (`SEND_EVENT_PACKETS`, `SET_AFE_PARAMETERS`, `GET_AFE_PARAMETERS`, plus the MAVERICK clock renumbering). Reference only — MOVA does not send these.
+- **Protocol reference: 5-class (MAVERICK) command numbers** documented in `docs/PROTOCOL.md` and the protocol schema (`SEND_EVENT_PACKETS`, `SET_AFE_PARAMETERS`, `GET_AFE_PARAMETERS`, plus the MAVERICK clock renumbering). Reference only — MOVA does not send these. Thanks @j0b-dev (#418).
 
 ---
 
@@ -1236,51 +1238,51 @@ from data you already have, all framed honestly as wellness estimates rather tha
 
 ## 3.7.1 — Tidier Today gauges
 
-- **iPhone/Mac — Today gauges no longer squish (#403):** on larger iPhones the three **Charge / Effort / Rest** synthesis rings rendered cramped, with each ring's state word (LOW / MODERATE / PEAK) overflowing the arc and colliding with the number. Each ring now sizes to its actual card width (with its line width scaling to match), and the state word scales with the ring — pinned to its original size on the big single-score rings (byte-identical there) and shrinking only on the small three-up rings, while keeping Dynamic-Type accessibility scaling. Android's gauges were already responsive, so this is an iPhone/Mac fix.
+- **iPhone/Mac — Today gauges no longer squish (#403):** on larger iPhones the three **Charge / Effort / Rest** synthesis rings rendered cramped, with each ring's state word (LOW / MODERATE / PEAK) overflowing the arc and colliding with the number. Each ring now sizes to its actual card width (with its line width scaling to match), and the state word scales with the ring — pinned to its original size on the big single-score rings (byte-identical there) and shrinking only on the small three-up rings, while keeping Dynamic-Type accessibility scaling. Android's gauges were already responsive, so this is an iPhone/Mac fix. Thanks @claypilat.
 - **Under the hood:** groundwork for connecting more than one device (a device registry + single-active rule + per-day source ownership), shipped behaviour-neutral — no change to your current WHOOP setup. WHOOP support remains the priority.
 
 ---
 
 ## 3.7.0 — A round of fixes: steps, Insights & Health setup
 
-- **Step calibration goes further (#132):** on a WHOOP 5/MG the strap's motion counter can over-report steps by 20× or more, and the per-user calibration divider used to stop at 4×. It now goes all the way to **30×**, and the +/− control uses a variable increment (fine around the 1.0 default, coarser up in the 20s) so a large correction takes a few taps instead of dozens. Floor stays 0.5×; same on iPhone, Mac and Android.
-- **Insights “By Day” stays smooth with a large history (#345):** tapping **All** with a big imported history used to build every day card up-front, which could freeze the app (and trip Android's "close the app?" prompt). The day list now renders lazily — only what's on screen — so it scrolls smoothly regardless of how many days you've imported. Small histories are byte-for-byte unchanged. (No data was ever at risk during the old freeze — that screen only reads already-stored days.). While here, the Stress maths were re-checked end to end: the daily monitor (today vs your 30-day baseline) and the intraday timeline (each hour vs that day's calm hours) are deliberately different references, so they read differently — no calculation bug.
-- **Honest Apple Health guidance on free sideloads (iPhone, #348):** a build installed with a free Apple ID (AltStore / Sideloadly) is re-signed without Apple's HealthKit entitlement, so it can never appear under Settings › Health › Data Access & Devices. MOVA now detects that and stops giving the impossible instruction — it explains the limitation plainly and routes you to the file-import / Shortcuts path instead. Properly-signed installs behave exactly as before.
-- **Better odds of unlocking newer straps (#344):** the on-device archive that collects undecoded history frames (the raw material for reverse-engineering new firmware layouts) had a size cap that, once full, dropped new frames indiscriminately — so a rare never-seen layout could be evicted by common ones. It now keeps a guaranteed floor of samples **per distinct layout version**, so a brand-new version (WHOOP 4.0 v19, 5/MG v20/v21) survives until we can study it.
+- **Step calibration goes further (#132):** on a WHOOP 5/MG the strap's motion counter can over-report steps by 20× or more, and the per-user calibration divider used to stop at 4×. It now goes all the way to **30×**, and the +/− control uses a variable increment (fine around the 1.0 default, coarser up in the 20s) so a large correction takes a few taps instead of dozens. Floor stays 0.5×; same on iPhone, Mac and Android. Thanks @exzanimo.
+- **Insights “By Day” stays smooth with a large history (#345):** tapping **All** with a big imported history used to build every day card up-front, which could freeze the app (and trip Android's "close the app?" prompt). The day list now renders lazily — only what's on screen — so it scrolls smoothly regardless of how many days you've imported. Small histories are byte-for-byte unchanged. (No data was ever at risk during the old freeze — that screen only reads already-stored days.) Thanks @maddognik. While here, the Stress maths were re-checked end to end: the daily monitor (today vs your 30-day baseline) and the intraday timeline (each hour vs that day's calm hours) are deliberately different references, so they read differently — no calculation bug.
+- **Honest Apple Health guidance on free sideloads (iPhone, #348):** a build installed with a free Apple ID (AltStore / Sideloadly) is re-signed without Apple's HealthKit entitlement, so it can never appear under Settings › Health › Data Access & Devices. MOVA now detects that and stops giving the impossible instruction — it explains the limitation plainly and routes you to the file-import / Shortcuts path instead. Properly-signed installs behave exactly as before. Thanks @exzanimo.
+- **Better odds of unlocking newer straps (#344):** the on-device archive that collects undecoded history frames (the raw material for reverse-engineering new firmware layouts) had a size cap that, once full, dropped new frames indiscriminately — so a rare never-seen layout could be evicted by common ones. It now keeps a guaranteed floor of samples **per distinct layout version**, so a brand-new version (WHOOP 4.0 v19, 5/MG v20/v21) survives until we can study it. Thanks @airtonzanon and everyone sending strap logs.
 
 ---
 
 ## 3.6.0 — A fresh look (new gold-on-navy icon) + Android sleep durability
 
 - **New app icon, everywhere:** a bolder Titanium & Gold mark — a **thick gold recovery ring + core on deep navy** — replacing the machined-titanium tile across iPhone, Mac and Android launchers, the in-app `BrandMark`, and the README logo. Generated from `Tools/make_icon.py` (gold ramp `#FCEBA8 → #E8B84B → #C8902F` on navy `#070C16`).
-- **Android durable sleep editing (parity with v3.5.0 on iPhone/Mac):** when you hand-correct a night's bed/wake times, the edit now **survives the next strap sync**. Ports #395 mechanism to Android: a `userEdited` flag + a recompute overlap-guard so the re-detected night can't upsert over the edit, and `startTsAdjusted` keeps `startTs` the immutable detected key (editing the bedtime no longer mutates the primary key / spawns a duplicate row). Additive Room migration v6→v7 (`userEdited`, `startTsAdjusted`), verified clean on an emulator upgrade. Fixes the latent "edited night reappears" bug. Imported WHOOP-export nights keep verbatim export recovery (same scope as iOS).
+- **Android durable sleep editing (parity with v3.5.0 on iPhone/Mac):** when you hand-correct a night's bed/wake times, the edit now **survives the next strap sync**. Ports @claypilat's #395 mechanism to Android: a `userEdited` flag + a recompute overlap-guard so the re-detected night can't upsert over the edit, and `startTsAdjusted` keeps `startTs` the immutable detected key (editing the bedtime no longer mutates the primary key / spawns a duplicate row). Additive Room migration v6→v7 (`userEdited`, `startTsAdjusted`), verified clean on an emulator upgrade. Fixes the latent "edited night reappears" bug. Imported WHOOP-export nights keep verbatim export recovery (same scope as iOS).
 
 ---
 
 ## 3.5.0 — Hand-correct your sleep times + smaller backups
 
-- **Sleep bed/wake editing (iPhone/Mac, #395):** the Sleep tab gains a pencil to hand-correct a night's Asleep/Woke times. The night is **re-staged from the raw sensor data** over the corrected window (real `SleepStager` for strap nights; stage-reclip for imported ones), and the edit is **durable** — a `userEdited` flag + a recompute guard drop any re-detected session that overlaps an edited night, so a later strap sync can't revert the correction. Two additive migrations (`userEdited`, `startTsAdjusted`); `startTs` stays the immutable detected key so editing the bedtime can't spawn a duplicate row. Imported WHOOP-export nights update the displayed session but keep verbatim export recovery/performance.
-- **Compressed `.noopbak` backups (#396):** exports are now a single-entry deflate ZIP (`noop-backup.sqlite` inside), typically 80–90% smaller — small enough to AirDrop/email. Both platforms produce and consume the same container; import sniffs ZIP-vs-raw magic bytes so older uncompressed backups still restore, and the failed-import rollback is preserved.
+- **Sleep bed/wake editing (iPhone/Mac, #395):** the Sleep tab gains a pencil to hand-correct a night's Asleep/Woke times. The night is **re-staged from the raw sensor data** over the corrected window (real `SleepStager` for strap nights; stage-reclip for imported ones), and the edit is **durable** — a `userEdited` flag + a recompute guard drop any re-detected session that overlaps an edited night, so a later strap sync can't revert the correction. Two additive migrations (`userEdited`, `startTsAdjusted`); `startTs` stays the immutable detected key so editing the bedtime can't spawn a duplicate row. Imported WHOOP-export nights update the displayed session but keep verbatim export recovery/performance. Thanks @claypilat.
+- **Compressed `.noopbak` backups (#396):** exports are now a single-entry deflate ZIP (`noop-backup.sqlite` inside), typically 80–90% smaller — small enough to AirDrop/email. Both platforms produce and consume the same container; import sniffs ZIP-vs-raw magic bytes so older uncompressed backups still restore, and the failed-import rollback is preserved. Thanks @ujix.
 
 ---
 
 ## 3.4.0 — Tidier Today hero, strap renaming, smarter journal
 
-- **Today hero (#394):** the three daily scores — Charge / Effort / Rest — now sit in one equal three-up row of rings, instead of the old adaptive grid that fit only two per phone width and orphaned Rest beside an empty cell. Rings shrink to fit and drop the micro wordmark so the number stays legible.
-- **WHOOP 4.0 strap renaming (iPhone/Mac, #393):** rename your strap's BLE advertising name from **Settings → Strap** while it's connected — useful for a second-hand band stuck on a previous owner's name. Uses the documented `SET_ADVERTISING_NAME_HARVARD` (cmd 77, paired with the `GET` MOVA already reads on connect); the strap reboots to apply, reversible any time, WHOOP-4-only.
-- **Android journal pre-fill (#372):** opening today's journal with no entries yet pre-fills last night's answers — **upserting real rows** so the effects engine counts the day and a tap genuinely confirms (or clears) — with a disclosing banner and bigger Yes/No tap targets.
+- **Today hero (#394):** the three daily scores — Charge / Effort / Rest — now sit in one equal three-up row of rings, instead of the old adaptive grid that fit only two per phone width and orphaned Rest beside an empty cell. Rings shrink to fit and drop the micro wordmark so the number stays legible. Thanks @vulnix0x4.
+- **WHOOP 4.0 strap renaming (iPhone/Mac, #393):** rename your strap's BLE advertising name from **Settings → Strap** while it's connected — useful for a second-hand band stuck on a previous owner's name. Uses the documented `SET_ADVERTISING_NAME_HARVARD` (cmd 77, paired with the `GET` MOVA already reads on connect); the strap reboots to apply, reversible any time, WHOOP-4-only. Thanks @rad182.
+- **Android journal pre-fill (#372):** opening today's journal with no entries yet pre-fills last night's answers — **upserting real rows** so the effects engine counts the day and a tap genuinely confirms (or clears) — with a disclosing banner and bigger Yes/No tap targets. Thanks @ujix.
 
 ---
 
 ## 3.3.1 — More quick-relabel sports
 
-- **Workouts (#318):** added **CrossFit, Hiking and Tennis** to the quick re-label presets when you change a detected workout's type (Swift + Kotlin, all platforms). Broader workout-management discoverability improvements (a more visible edit/delete affordance) are being designed as a proper follow-up — the iPhone session table scrolls horizontally, so an always-visible control needs a considered layout change rather than a button bolted to the end of the row.
+- **Workouts (#318):** added **CrossFit, Hiking and Tennis** to the quick re-label presets when you change a detected workout's type (Swift + Kotlin, all platforms). Broader workout-management discoverability improvements (a more visible edit/delete affordance) are being designed as a proper follow-up — the iPhone session table scrolls horizontally, so an always-visible control needs a considered layout change rather than a button bolted to the end of the row. Thanks @marceauboul.
 
 ---
 
 ## 3.3.0 — Strap battery alerts
 
-- **New — strap battery alerts (all platforms):** get a system notification when your WHOOP's battery runs **low (≤15%)** or finishes **charging (100%)**, so you don't get caught out before bed. A shared `BatteryAlertPolicy` fires each alert **at most once per crossing** with a re-arm hysteresis band (low re-arms only above 25% or while charging; full re-arms only after it drops below 100%), and the once-per-crossing flags are **persisted**, so a battery hovering near 15% won't nag and the gate survives an app restart. On by default; toggle under **Settings → Automations**. Reimplemented from starting point with the jitter/restart fixes (#368).
+- **New — strap battery alerts (all platforms):** get a system notification when your WHOOP's battery runs **low (≤15%)** or finishes **charging (100%)**, so you don't get caught out before bed. A shared `BatteryAlertPolicy` fires each alert **at most once per crossing** with a re-arm hysteresis band (low re-arms only above 25% or while charging; full re-arms only after it drops below 100%), and the once-per-crossing flags are **persisted**, so a battery hovering near 15% won't nag and the gate survives an app restart. On by default; toggle under **Settings → Automations**. Reimplemented from @ujix's starting point with the jitter/restart fixes (#368).
 
 ---
 
@@ -1288,34 +1290,34 @@ from data you already have, all framed honestly as wellness estimates rather tha
 
 A maintenance release with no user-facing behaviour change.
 
-- **iPhone/Mac:** migrated the UI off two deprecated SwiftUI/Charts calls (`onChange(of:perform:)` and `plotAreaFrame`) to their current iOS 17 / macOS 14 equivalents, behind a small `onChangeCompat` / `plotRectCompat` shim so the Mac build still compiles and runs on **macOS 13**. A single-parameter shim keeps every call-site closure byte-for-byte unchanged (zero behaviour-change risk); the deprecation is acknowledged exactly once, in the shim. Also migrated the two call sites the original change missed.
+- **iPhone/Mac:** migrated the UI off two deprecated SwiftUI/Charts calls (`onChange(of:perform:)` and `plotAreaFrame`) to their current iOS 17 / macOS 14 equivalents, behind a small `onChangeCompat` / `plotRectCompat` shim so the Mac build still compiles and runs on **macOS 13**. A single-parameter shim keeps every call-site closure byte-for-byte unchanged (zero behaviour-change risk); the deprecation is acknowledged exactly once, in the shim. Also migrated the two call sites the original change missed. Thanks @vulnix0x4 (#331).
 - **Android:** versioned in lockstep; no Android-facing change.
 
 ---
 
 ## 3.1.0 — Accuracy, reliability & accessibility: a big fixes wave
 
-A large wave of fixes, each independently verified and reimplemented under the project.
+A large wave of community-contributed fixes, each independently verified and reimplemented under the project. Credits inline.
 
-- **Smart alarm now re-arms daily (all platforms):** a continuously-connected strap keeps waking you past the first morning instead of firing once and going silent. On WHOOP 5/MG the strap firmware alarm stays gated behind the opt-in toggle until it's confirmed.
-- **More honest numbers:** workout calories count sparse (WHOOP 5/MG) heart-rate streams correctly without over-counting your whole day; heart-rate zones are no longer inflated by an off-wrist gap; daytime stress no longer false-alarms from overnight sleep; the recovery baseline reads imported data cleanly.
-- **Bluetooth & live HR:** WHOOP 5/MG keeps decoding correctly after iOS relaunches the app in the background (#378); the Lock-Screen / Dynamic-Island live HR ends on disconnect instead of freezing a stale number (#386).
-- **Safer data:** a failed import keeps your existing data instead of risking an empty database (#383); the AI Coach never sends a key saved for one provider to a different one (#385).
-- **Accessibility & polish (iPhone/Mac):** Reduce Motion on the breathing orb (#359), VoiceOver on the 24-hour HR chart (#362), Dynamic Type scaling (#381), bigger day-navigator tap targets (#363), 12/24-hour + localized Sleep/Stress times (#361, #388), and a smoother Today screen during live HR (#358). "What's New" is no longer skipped after a combined Terms + version update (#389); the Mac menu-bar live-feed toggle is accurate (#390).
-- **Android:** tappable workout rows with a detail sheet (#370) and a fixed sleep-consistency tile (#367) —; the Rest confidence dot now matches iPhone/Mac (#373).
+- **Smart alarm now re-arms daily (all platforms):** a continuously-connected strap keeps waking you past the first morning instead of firing once and going silent. On WHOOP 5/MG the strap firmware alarm stays gated behind the opt-in toggle until it's confirmed. Thanks @vulnix0x4 (#376, #379).
+- **More honest numbers:** workout calories count sparse (WHOOP 5/MG) heart-rate streams correctly without over-counting your whole day; heart-rate zones are no longer inflated by an off-wrist gap; daytime stress no longer false-alarms from overnight sleep; the recovery baseline reads imported data cleanly. Thanks @vulnix0x4 (#360, #366, #357, #387).
+- **Bluetooth & live HR:** WHOOP 5/MG keeps decoding correctly after iOS relaunches the app in the background (#378); the Lock-Screen / Dynamic-Island live HR ends on disconnect instead of freezing a stale number (#386). Thanks @vulnix0x4.
+- **Safer data:** a failed import keeps your existing data instead of risking an empty database (#383); the AI Coach never sends a key saved for one provider to a different one (#385). Thanks @vulnix0x4.
+- **Accessibility & polish (iPhone/Mac):** Reduce Motion on the breathing orb (#359), VoiceOver on the 24-hour HR chart (#362), Dynamic Type scaling (#381), bigger day-navigator tap targets (#363), 12/24-hour + localized Sleep/Stress times (#361, #388), and a smoother Today screen during live HR (#358). "What's New" is no longer skipped after a combined Terms + version update (#389); the Mac menu-bar live-feed toggle is accurate (#390). Thanks @vulnix0x4.
+- **Android:** tappable workout rows with a detail sheet (#370) and a fixed sleep-consistency tile (#367) — thanks @ujix; the Rest confidence dot now matches iPhone/Mac (#373).
 
 ---
 
 ## 3.0.3 — Large Apple Health imports no longer crash (iPhone/Mac)
 
-- **Fixed (iPhone/Mac):** importing a large, multi-year Apple Health export no longer runs out of memory and closes the app — the importer aggregates day-by-day as it reads instead of holding every sample in memory (Android already worked this way). Also accepts a localised export filename (e.g. `экспорт.xml`) instead of requiring `export.xml`.
+- **Fixed (iPhone/Mac):** importing a large, multi-year Apple Health export no longer runs out of memory and closes the app — the importer aggregates day-by-day as it reads instead of holding every sample in memory (Android already worked this way). Also accepts a localised export filename (e.g. `экспорт.xml`) instead of requiring `export.xml`. Thanks @exzanimo (#355).
 
 ---
 
 ## 3.0.2 — Bluetooth stream + Apple Health sync fixes
 
-- **Fixed:** a corrupt/misaligned Bluetooth frame could wedge the live data stream until a reconnect — MOVA now resyncs to the next real frame. *(Android already carried this guard.)*
-- **Fixed (iPhone):** the two-way Apple Health sync read its own write-backs (your strap + Apple Health could plot the same line; a failed sync could falsely report success) — it now excludes MOVA's own samples on read.
+- **Fixed:** a corrupt/misaligned Bluetooth frame could wedge the live data stream until a reconnect — MOVA now resyncs to the next real frame. Thanks @vulnix0x4 (#374). *(Android already carried this guard.)*
+- **Fixed (iPhone):** the two-way Apple Health sync read its own write-backs (your strap + Apple Health could plot the same line; a failed sync could falsely report success) — it now excludes MOVA's own samples on read. Thanks @vulnix0x4 (#375).
 
 ---
 
@@ -1323,8 +1325,8 @@ A large wave of fixes, each independently verified and reimplemented under the p
 
 - **Changed:** removed the small gold dot in the centre of the Charge / Recovery rings (behind the number) — launch feedback was that it crowded the read-out. The clean ring + number + micro-MOVA wordmark stay; the dot now lives only in the standalone logo.
 - **Fixed:** Steps on Today prefer your strap's own on-device count (WHOOP 5/MG) over Apple Health, matching Android (#276).
-- **Fixed:** a real overnight sleep that runs late (or has a brief morning stir) no longer truncates your wake time to late morning — your true wake time is kept.
-- **Fixed (Android):** HR-zone coaching now persists and buzzes your strap entering your top zone / on recovery — closing the gap with Mac/iPhone.
+- **Fixed:** a real overnight sleep that runs late (or has a brief morning stir) no longer truncates your wake time to late morning — your true wake time is kept. Thanks @vulnix0x4 (#353).
+- **Fixed (Android):** HR-zone coaching now persists and buzzes your strap entering your top zone / on recovery — closing the gap with Mac/iPhone. Thanks @cbarrado (#350).
 - **Internal:** fixed red CI on `main` (a SwiftUI type-check timeout in the stress gauge; two long-standing Liftosaur importer bugs). Added v25-PPG feasibility guard tests (#307/#194).
 
 ---
@@ -1342,67 +1344,67 @@ A complete, ground-up redesign of all three apps. Deep-navy surfaces, a warm gol
 
 ## 2.18.5 — Today tiles no longer cut their value to "10…" (Android)
 
-- **Fixed (Android):** on phones, Today tiles that show a sparkline (Charge, Rest, Respiratory, HRV…) were truncating their value to "10…" or "15…" — the value and the inline trend line were competing for horizontal space. The value now shrinks to fit, the way it already does on Mac/iPhone, so it always reads in full.
+- **Fixed (Android):** on phones, Today tiles that show a sparkline (Charge, Rest, Respiratory, HRV…) were truncating their value to "10…" or "15…" — the value and the inline trend line were competing for horizontal space. The value now shrinks to fit, the way it already does on Mac/iPhone, so it always reads in full. Thanks @asemfahad (#332).
 
 ---
 
 ## 2.18.4 — Dynamic Island toggle now actually turns it off
 
-- **Fixed (iPhone):** turning off "Live heart rate in Dynamic Island" in Settings now genuinely removes it. If the heart had started in an earlier app session, the in-app toggle couldn't reach it to switch it off — only the iOS system switch worked. The app now re-adopts an already-showing Live Activity, so the toggle ends it immediately.
+- **Fixed (iPhone):** turning off "Live heart rate in Dynamic Island" in Settings now genuinely removes it. If the heart had started in an earlier app session, the in-app toggle couldn't reach it to switch it off — only the iOS system switch worked. The app now re-adopts an already-showing Live Activity, so the toggle ends it immediately. Thanks @gingerbeardman (#341).
 
 ---
 
 ## 2.18.3 — Workouts header layout fix (phone)
 
-- **Fixed:** on the Workouts screen, the "Add workout" button was crushed into a tall sliver next to the range selector on phones. The button and the 7D/30D/90D selector now stack cleanly.
+- **Fixed:** on the Workouts screen, the "Add workout" button was crushed into a tall sliver next to the range selector on phones. The button and the 7D/30D/90D selector now stack cleanly. Thanks @RichrdJ (#339).
 
 ---
 
 ## 2.18.2 — Times follow your 12-/24-hour setting
 
-- **Fixed:** the heart-rate chart tooltip and workout time ranges showed a fixed 24-hour clock (e.g. 19:10). They now respect your device's 12-/24-hour setting — "7:10 PM" where you prefer 12-hour, "19:10" where you prefer 24-hour.
+- **Fixed:** the heart-rate chart tooltip and workout time ranges showed a fixed 24-hour clock (e.g. 19:10). They now respect your device's 12-/24-hour setting — "7:10 PM" where you prefer 12-hour, "19:10" where you prefer 24-hour. Thanks @rad182 (#337).
 
 ---
 
 ## 2.18.1 — Toggle the live-HR Dynamic Island
 
-- **New (iPhone):** a toggle to keep your live heart rate out of the Dynamic Island / Lock Screen — **Settings → Strap → "Live heart rate in Dynamic Island"**. On by default.
+- **New (iPhone):** a toggle to keep your live heart rate out of the Dynamic Island / Lock Screen — **Settings → Strap → "Live heart rate in Dynamic Island"**. On by default. Thanks @gingerbeardman (#336).
 
 ---
 
 ## 2.18.0 — Export your raw sensor data (CSV)
 
-- **New (opt-in):** a Settings **Export raw sensor data (CSV)** button dumps the decoded per-sample streams MOVA stores (heart rate, R-R, accelerometer, motion/step counter, SpO2/PPG, events) for the last 24h as a plain CSV — for prototyping your own sleep / activity / VBT algorithms on real data, no BLE coding. On-device only.
+- **New (opt-in):** a Settings **Export raw sensor data (CSV)** button dumps the decoded per-sample streams MOVA stores (heart rate, R-R, accelerometer, motion/step counter, SpO2/PPG, events) for the last 24h as a plain CSV — for prototyping your own sleep / activity / VBT algorithms on real data, no BLE coding. On-device only. Thanks @maddognik / @alacore (#322/#276).
 
 ---
 
 ## 2.17.1 — Charge shows "Calibrating" instead of "No data" for new straps
 
-- **Fixed:** a brand-new strap showed a bare "No data" on Charge while it was still learning your baseline. It now reads "Calibrating — 0 of 4 nights" so it's clearly building, not broken. (Charge needs a few nights of wear; Effort and Rest show right away.).
+- **Fixed:** a brand-new strap showed a bare "No data" on Charge while it was still learning your baseline. It now reads "Calibrating — 0 of 4 nights" so it's clearly building, not broken. (Charge needs a few nights of wear; Effort and Rest show right away.) Thanks @umarXBT (#335).
 
 ---
 
 ## 2.17.0 — iPhone polish + accessibility
 
-- **iPhone:** the floating tab bar no longer hides the last card on scrolling screens.
-- **iPhone:** tappable cards give a subtle press response + light haptic, and the manual-workout sheet has a drag-handle + decimal keypad with Done.
-- **Accessibility:** charts read a one-line VoiceOver summary, and the gauge draw-in respects Reduce Motion.
+- **iPhone:** the floating tab bar no longer hides the last card on scrolling screens. Thanks @vulnix0x4 (#333).
+- **iPhone:** tappable cards give a subtle press response + light haptic, and the manual-workout sheet has a drag-handle + decimal keypad with Done. Thanks @vulnix0x4 (#329, #330).
+- **Accessibility:** charts read a one-line VoiceOver summary, and the gauge draw-in respects Reduce Motion. Thanks @vulnix0x4 (#334).
 
 ---
 
 ## 2.16.1 — Today tiles no longer truncate their value (Android)
 
 - **Fixed (Android):** some Today tiles cut their value off to "…" (Effort, Rest, Respiratory, and the
- Last Workouts durations) — the value now shrinks to fit instead of truncating, matching Mac/iPhone.
+  Last Workouts durations) — the value now shrinks to fit instead of truncating, matching Mac/iPhone. Thanks @asemfahad (#332).
 
 ---
 
 ## 2.16.0 — A round of look-and-feel polish
 
-- **Sleep:** a clearer hypnogram — short stages read as bars not ticks, Deep is more legible, and a time axis marks onset / midpoint / wake.
-- **Live:** the Scan & Connect action is front-and-centre when disconnected, the redundant "Offline" badge is gone, idle tiles read a calm "Offline".
-- **Trends:** reading-count shown once, natural footer units ("Mean 69 ms"), "<1%" for tiny moves, peaks clear the top gridline.
-- **Effort:** gauge + accents brighten across the full amber ramp, and the Week-in-Review Effort gauge honours your 0–100 / 0–21 preference.
+- **Sleep:** a clearer hypnogram — short stages read as bars not ticks, Deep is more legible, and a time axis marks onset / midpoint / wake. Thanks @vulnix0x4 (#323).
+- **Live:** the Scan & Connect action is front-and-centre when disconnected, the redundant "Offline" badge is gone, idle tiles read a calm "Offline". Thanks @vulnix0x4 (#325).
+- **Trends:** reading-count shown once, natural footer units ("Mean 69 ms"), "<1%" for tiny moves, peaks clear the top gridline. Thanks @vulnix0x4 (#326).
+- **Effort:** gauge + accents brighten across the full amber ramp, and the Week-in-Review Effort gauge honours your 0–100 / 0–21 preference. Thanks @vulnix0x4 (#328).
 
 ---
 
@@ -1410,21 +1412,21 @@ A complete, ground-up redesign of all three apps. Deep-navy surfaces, a warm gol
 
 - **Fixed (Android):** GPS workouts could record a route far shorter than reality (a real run saved as
  only tens of metres). The route filter was dropping too many legitimate fixes on weaker GPS signal — it
- now keeps the points it should, so distance and route record properly.
+  now keeps the points it should, so distance and route record properly. Thanks @don86nl (#324).
 
 ---
 
 ## 2.15.2 — Today header date fix (west of UTC)
 
 - **Fixed:** the Today header date could read one day behind the day-nav pill (e.g. "Saturday, 13 June"
- under a "14 Jun" pill) for anyone in a timezone west of UTC — it now matches.
+  under a "14 Jun" pill) for anyone in a timezone west of UTC — it now matches. Thanks @vulnix0x4 (#320).
 
 ---
 
 ## 2.15.1 — Last Workouts tile fix
 
 - **Fixed (Android):** the **Last Workouts** tiles on Today no longer truncate the workout
- duration to "1…" — the duration now gets the room it needs alongside the calorie chip.
+  duration to "1…" — the duration now gets the room it needs alongside the calorie chip. Thanks @nhe (#319).
 
 ---
 
@@ -1435,13 +1437,13 @@ A complete, ground-up redesign of all three apps. Deep-navy surfaces, a warm gol
  Sleep, Recovery, Stress, Workouts, Live, Health, Trends, Insights, Breathe, Coach and Settings,
  on Mac, iPhone and Android. Same data, same on-device privacy.
 - **Fixed (sleep day):** if you fall asleep before midnight and wake before ~4am in a timezone
- other than UTC, Today now shows last night's sleep instead of the night before.
+  other than UTC, Today now shows last night's sleep instead of the night before. Thanks @maddognik (#304).
 - **Fixed (sleep detection):** on WHOOP 5.0 a full night is no longer chopped into tiny fragments
- and dropped — MOVA holds the night together from your heart rate when motion data is sparse.
+  and dropped — MOVA holds the night together from your heart rate when motion data is sparse. Thanks @umarXBT (#308).
 - **Fixed (Effort scale):** the Effort gauge on Today, Live and Workouts now follows your 0–100 /
- 0–21 preference instead of always showing 0–21, and older imported days are re-scored onto the 0–100 axis.
+  0–21 preference instead of always showing 0–21, and older imported days are re-scored onto the 0–100 axis. Thanks @maddognik (#313).
 - **Fixed (Android Bluetooth):** turning Bluetooth off — or flight mode — no longer leaves MOVA
- showing a phantom "connected" or crashing on the next buzz; it cleanly shows disconnected and reconnects when Bluetooth returns.
+  showing a phantom "connected" or crashing on the next buzz; it cleanly shows disconnected and reconnects when Bluetooth returns. Thanks @pilleuspulcher-blip (#314).
 
 ---
 
@@ -1449,9 +1451,9 @@ A complete, ground-up redesign of all three apps. Deep-navy surfaces, a warm gol
 
 - **Fixed:** a long, continuous workout — like a 4-hour ride — no longer fragments into several tiny
  separate workouts. The auto-detector now stitches a sustained effort back into one session across brief
- dips and short signal drops, while a genuine rest still ends the workout.
+  dips and short signal drops, while a genuine rest still ends the workout. Thanks @ck090 (#303).
 - **New (Android):** you can now **delete a sleep session** — tap the trash icon on the Sleep screen to
- remove a mis-detected night.
+  remove a mis-detected night. Thanks @ryanbr (#281).
 
 ---
 
@@ -1469,15 +1471,15 @@ A complete, ground-up redesign of all three apps. Deep-navy surfaces, a warm gol
 
 - **New:** a **WHOOP-style Overview chart** on Today — the 24-hour heart-rate line now carries a sleep
  band, your Charge at wake, your Effort at now, and a sport glyph at each workout's HR peak (Mac,
- iPhone and Android).
-- **New:** the **Sleep** screen shows your **asleep and woke times** at a glance.
+  iPhone and Android). Thanks @rad182.
+- **New:** the **Sleep** screen shows your **asleep and woke times** at a glance. Thanks @vulnix0x4.
 - **New (iPhone):** two-way **Apple Health** you can turn on (now reaching strap-only users), a full
  **accessibility pass** (VoiceOver, Reduce Motion, 44pt touch targets), **pull-to-refresh**, the screen
  staying awake plus haptics during Breathe/Interval sessions, a **Siri & Shortcuts** screen, a readable
- iPad layout, and background strap reconnect via CoreBluetooth state restoration.
+  iPad layout, and background strap reconnect via CoreBluetooth state restoration. Thanks @vulnix0x4.
 - **Fixed:** Apple Health workout counts, secondary screens now refresh after a sync, the Compare chart
  is readable by touch, 'Mark a Moment' stamps the right time, and a long list of iPhone copy/layout
- polish.
+  polish. Thanks @vulnix0x4 and @khalilkm01.
 
 ---
 
@@ -1489,7 +1491,7 @@ A complete, ground-up redesign of all three apps. Deep-navy surfaces, a warm gol
  with background connection enabled on Android) and MOVA keeps the stream open in the background,
  banking roughly an interval a second all night for much sharper overnight HRV, recovery and sleep —
  especially on WHOOP 5.0/MG. It uses more battery, so it's off by default and entirely your call.
- Big to, whose reverse-engineering proved this is reachable without touching
+  Big thanks to @Extazian, whose reverse-engineering proved this is reachable without touching
  anything encrypted (standard HR characteristic, no DTLS, nothing near your WHOOP account).
 
 ---
@@ -1500,7 +1502,7 @@ A complete, ground-up redesign of all three apps. Deep-navy surfaces, a warm gol
  through the day** — new steps and readings stopped showing even though the strap was syncing perfectly.
  MOVA was filing each day by UTC midnight instead of *your* local midnight, so once your clock crossed
  the UTC boundary, fresh data landed in the next day's bucket where the screen wasn't looking. MOVA now
- buckets every day by your local day, everywhere.
+  buckets every day by your local day, everywhere. Thanks @Meriquium (#277).
 
 ---
 
@@ -1508,21 +1510,22 @@ A complete, ground-up redesign of all three apps. Deep-navy surfaces, a warm gol
 
 - **New (Android):** a **smart wake alarm** — set a wake window and MOVA wakes you on a lighter sleep
  phase inside it, with a guaranteed alarm at the end of the window. The guaranteed wake is a real OS
- alarm that fires even if Bluetooth drops or the app is closed.
+  alarm that fires even if Bluetooth drops or the app is closed. Thanks @subscriptiondestroyer (#207).
 - **New:** an evening **wind-down nudge** on every platform — a gentle reminder, timed from your usual
  wake time and sleep need, that it's time to start winding down. (A sideloaded iPhone/Mac app can't
  sound a dependable wake alarm, so those get the nudge, not the wake alarm.)
-- **New:live workout mode** — a full-screen in-exercise view with big live heart rate, your
- current HR zone, elapsed time and live effort.
-- **New:editable Key Metrics** — choose which tiles appear on Today and reorder them to taste.
+- **New:** **live workout mode** — a full-screen in-exercise view with big live heart rate, your
+  current HR zone, elapsed time and live effort. Thanks @subscriptiondestroyer (#238).
+- **New:** **editable Key Metrics** — choose which tiles appear on Today and reorder them to taste.
+  Thanks @umarXBT (#251).
 - **New:** an **Effort scale toggle** — show Effort on MOVA's 0–100 axis or WHOOP's familiar 0–21
- Day-Strain axis, everywhere it appears. Display-only; your stored data is unchanged.
+  Day-Strain axis, everywhere it appears. Display-only; your stored data is unchanged. Thanks @umarXBT (#268).
 - **Improved:** the **sleep hypnogram is smoother** — brief sub-3-minute stage flecks merge into their
  neighbours so the graph reads cleanly, biased toward the lighter stage so it never inflates Deep or
- REM.
-- **New:import your lifting log** from Hevy (CSV) or Liftosaur (JSON) — each workout lands as a
+  REM. Thanks @umarXBT (#274).
+- **New:** **import your lifting log** from Hevy (CSV) or Liftosaur (JSON) — each workout lands as a
  Strength session with an honest training volume-load (weight × reps), kept separate from your
- heart-rate Effort. On-device, nothing uploaded.
+  heart-rate Effort. On-device, nothing uploaded. Thanks @marceauboul and @maddognik (#272/#232).
 
 ---
 
@@ -1535,14 +1538,14 @@ A complete, ground-up redesign of all three apps. Deep-navy surfaces, a warm gol
 - **New:** a **recovery forecast** on the Intelligence screen — an evening estimate of tomorrow
  morning's Charge from today's effort, your planned sleep and your recent baseline. Clearly labelled an
  estimate, with an error band, shown once there's enough history. (#240)
-- **New:navigate Today day by day** — chevrons + a date-picker jump replace the fixed 3-day
- selector, on every platform. (#255)
+- **New:** **navigate Today day by day** — chevrons + a date-picker jump replace the fixed 3-day
+  selector, on every platform. Thanks @ujix. (#255)
 - **New (Android):** a live **strap-battery %** and **recorded-nights streak** on the Today header.
-. (#256)
+  Thanks @ujix. (#256)
 - **Improved (iPhone/Mac):** the Live tab is noticeably **smoother** — the rapid strap stream no longer
- re-renders the whole screen on every frame. (#271)
+  re-renders the whole screen on every frame. Thanks @nick318. (#271)
 - **Fixed (iPhone):** tidied the Today Synthesis card alignment and the manual-workout field widths.
-. (#234)
+  Thanks @RichrdJ. (#234)
 
 ---
 
@@ -1551,23 +1554,24 @@ A complete, ground-up redesign of all three apps. Deep-navy surfaces, a warm gol
 - **Fixed (Android):** GPS workouts now keep tracking with the screen off. Distance was badly
  under-counting (a 2.8 km ride logged as 0.4 km) because tracking ran on the screen — it now runs in
  the always-on background service, so your route survives the screen turning off and the phone going
- in a pocket. (#215)
-- **Fixed:** the "Rest" tile on Today now shows your Rest **score** (out of 100, like Charge
+  in a pocket. Thanks @pilleuspulcher-blip. (#215)
+- **Fixed:** the "Rest" tile on Today now shows your Rest **score** (out of 100, like Charge and
  Effort), with hours-in-bed kept as the caption — it was showing the hours where the score should be.
-. (#248)
-- **New (Android):** the Sleep screen gains in-app bed/wake-time editing — fix a mis-detected night
+  Thanks @subscriptiondestroyer. (#248)
+- **New (Android):** the Sleep screen gains in-app bed/wake-time editing — fix a mis-detected night and
  every metric recomputes live — plus Hours-vs-Needed and Sleep-Consistency cards, night-by-night
- navigation, and tappable metric details.
+  navigation, and tappable metric details. Thanks @ujix.
 - **New:** log journal entries for **tomorrow**, not just today and yesterday — today's activities
- inform tomorrow's recovery. (#237)
+  inform tomorrow's recovery. Thanks @Eph00n. (#237)
 - **Fixed (iPhone):** the Explore list could appear empty even though the data was there — it now
- renders immediately with a brief "scanning" hint instead of a blank list. (#199)
+  renders immediately with a brief "scanning" hint instead of a blank list. Thanks @sebastianwoo. (#199)
 - **Improved:** body vitals now show which source each reading came from (your WHOOP, MOVA's own
- computation, or Apple Health) and merge them field-by-field.
+  computation, or Apple Health) and merge them field-by-field. Thanks @khalilkm01.
 - **New (Android):** tap-and-drag to inspect the Stress chart, and a cleaner Explore metric picker.
+  Thanks @ujix.
 - **New:** an optional, read-only local-access package (MCP) for power users who want to query their
- own on-device MOVA data from local tools — opt-in, nothing leaves the device.
-- Also fixed a heart-rate-ingest startup crash that an ADB log surfaced. (#224)
+  own on-device MOVA data from local tools — opt-in, nothing leaves the device. Thanks @khalilkm01.
+- Also fixed a heart-rate-ingest startup crash that a community ADB log surfaced. Thanks @maddognik. (#224)
 
 ---
 
@@ -1575,24 +1579,24 @@ A complete, ground-up redesign of all three apps. Deep-navy surfaces, a warm gol
 
 - **Fixed (Android):** the Insights tab crashed for anyone with journal entries — a text-matching pattern
  used a flag that works on a computer but not on Android's regex engine, so it threw the moment you opened
- Insights. Fixed, with a regression test. (#224/#267)
+  Insights. Fixed, with a regression test. Thanks @pilleuspulcher-blip and @maddognik. (#224/#267)
 - **New (Android):** if MOVA ever crashes, the details are now captured into the strap log you share — so a
  crash that only reproduces on your device can actually be diagnosed. (#33)
 - **More accurate HRV:** the heart-rate variability MOVA computes from a session now discards stray, irregular
  beats before averaging — the same cleaning the rest of its HRV maths already does — so a noisy WHOOP 5/MG
- optical reading no longer comes out inflated. (#262/#235)
+  optical reading no longer comes out inflated. Thanks @frazzle28. (#262/#235)
 - **Fixed (Mac):** the sidebar and the Settings strap card could disagree about your connection — one saying
- "Connecting…" while the other said "Connected" for the same state. They now share one source.
-. (#266)
+  "Connecting…" while the other said "Connected" for the same state. They now share one source. Thanks
+  @gingerbeardman. (#266)
 - **Fixed (Mac & iPhone):** the WHOOP 5/MG deep-data unlock now requires the full encrypted bond.
  A live-HR-only link (strap still owned by the official app) can't carry the unlock, so the button waits for
- a real bond and tells you to free the strap from the official app first. (#269)
+  a real bond and tells you to free the strap from the official app first. Thanks @Joshsil03. (#269)
 - **New (Android):** the "Start a workout" sport list shows a scrollbar so you can tell it scrolls, and adds
- Tennis, Squash and Table tennis. (#265)
+  Tennis, Squash and Table tennis. Thanks @nhe. (#265)
 - **New (Android & Mac):** the Intelligence "By Day" list gets a W / M / 3M / 6M / 1Y / ALL range filter.
-. (#252)
+  Thanks @ujix. (#252)
 - **New (Android):** the Today heart-rate chart is now tap-and-drag interactive, matching iPhone and Mac.
-. (#254)
+  Thanks @ujix. (#254)
 
 ---
 
@@ -1600,7 +1604,7 @@ A complete, ground-up redesign of all three apps. Deep-navy surfaces, a warm gol
 
 - **Improved:** shared strap logs now record which historical data layout your strap uses (v18/v24/v25/v26)
  and the Bluetooth signal strength at connect — invisible day-to-day, but it makes diagnosing a sync issue
- from a shared log much faster. (#241)
+  from a shared log much faster. Thanks @ryanbr. (#241)
 
 ---
 
@@ -1608,13 +1612,13 @@ A complete, ground-up redesign of all three apps. Deep-navy surfaces, a warm gol
 
 - **New:** each Readiness signal now shows the numbers behind it — e.g. *HRV 72 vs 60 ms*, *Resting HR 46
  vs 52 bpm*, *Training load 7d 10.0 / 28d 10.0* — so you can see exactly why a signal is flagged, not just
- the label.
+  the label. Thanks @khalilkm01.
 - **Fixed (Android):** a workout imported from Health Connect could show no distance even when it was
  recorded — a relay app (e.g. Suunto via Health Sync) often writes the distance with timestamps slightly
- offset from the workout, which MOVA's exact-window match missed. It now matches with a tolerance.
-. (#215)
+  offset from the workout, which MOVA's exact-window match missed. It now matches with a tolerance. Thanks
+  @pilleuspulcher-blip. (#215)
 - **Fixed (iPhone):** on the Explore screen, tapping a metric could bounce you back to the More tab instead
- of opening it — a nested-navigation bug. Drilling into a metric now works. (#199)
+  of opening it — a nested-navigation bug. Drilling into a metric now works. Thanks @sebastianwoo. (#199)
 
 ---
 
@@ -1625,12 +1629,12 @@ A complete, ground-up redesign of all three apps. Deep-navy surfaces, a warm gol
  sideloaded build expires. Shared strap logs now carry the iPhone details (iOS version, lock state,
  background-refresh, low-power) that make iPhone-only issues quick to diagnose, with a one-tap
  Diagnostics screen to copy them.
-- **Fixed:** copy that said "this Mac" now reads correctly on iPhone. (#225)
+- **Fixed:** copy that said "this Mac" now reads correctly on iPhone. Thanks @robin-liquidium. (#225)
 - **Fixed:** the journal could show the same prompt (e.g. magnesium) twice after importing — duplicates
- are now merged, on every platform. (#224)
+  are now merged, on every platform. Thanks @maddognik. (#224)
 - **Improved (WHOOP 5/MG):** the heart rate MOVA derives from the optical sensor on sleeping (sub-60 bpm)
  stretches no longer risks snapping to ~60 bpm from a recording artifact, while a genuine 60 bpm is
- preserved. (#194)
+  preserved. Thanks @ryanbr. (#194)
 
 ---
 
@@ -1638,12 +1642,12 @@ A complete, ground-up redesign of all three apps. Deep-navy surfaces, a warm gol
 
 - **Fixed (iPhone):** importing a WHOOP or Apple Health export could silently do nothing — iOS handed the
  app an iCloud file that hadn't downloaded yet. MOVA now downloads a local copy first (through the system
- Files picker), so imports actually go through. (#179)
+  Files picker), so imports actually go through. Thanks @adrnxq and @Chopin85. (#179)
 - **Fixed (iPhone):** if a MOVA backup from another platform had been restored (e.g. an Android backup onto
  an iPhone), the app could get permanently stuck on "store not ready" — the imported database held the data
  but not the bookkeeping MOVA's database engine needs, so it crashed on every open. MOVA now recovers
  automatically on the next launch, and declines such a backup at import time with a clear explanation (use
- the WHOOP-format CSV export to move history across platforms instead). (#222)
+  the WHOOP-format CSV export to move history across platforms instead). Thanks @NoahMcE. (#222)
 
 ---
 
@@ -1666,7 +1670,7 @@ A complete, ground-up redesign of all three apps. Deep-navy surfaces, a warm gol
  sealed behind the device's data protection while the phone was locked, so a background reconnect
  couldn't open it (macOS and Android were never affected). MOVA now stores its database at the right
  protection level — readable after you first unlock since boot, still encrypted at rest — and retries
- automatically, so sync proceeds. (#222)
+  automatically, so sync proceeds. Thanks @NoahMcE. (#222)
 - **Improved:** store-open failures are now written to the strap log with the real reason instead of
  failing silently, so problems like this are diagnosable at a glance.
 
@@ -1694,51 +1698,53 @@ No new features — these bring Android's numbers into exact agreement with macO
 
 - **Improved (battery):** MOVA backs off history-sync polling when the strap keeps handing over nothing
  (off-wrist / not banking) instead of re-trying every 90s; a manual or reconnect sync still runs
- instantly. (#217)
+  instantly. Thanks @ryanbr. (#217)
 - **Improved:** a just-synced night's Charge / Effort / Rest appear the moment the sync finishes, not up
- to 15 minutes later. (#218)
+  to 15 minutes later. Thanks @FrostDev7. (#218)
 - **Improved (Android, battery):** the persistent notification no longer re-draws with live HR every
- second — it updates only when connection / sync / recovery / battery changes. (#216)
+  second — it updates only when connection / sync / recovery / battery changes. Thanks @Eph00n & @spasypaddy. (#216)
 
 ## 2.8.0 — New: Week in review, a live body console, fresher charts & more
 
-A wave of new features and fixes, reimplemented under the project identity.
+A wave of new features and community contributions, reimplemented under the project identity.
 
 - **New — Week in review (#208):** a deterministic, offline weekly digest (Charge / Effort / Rest,
  HRV, resting HR) with week-over-week + vs-baseline changes and a plain-English read, at the top of
- **Trends**.
+  **Trends**. Thanks @subscriptiondestroyer.
 - **New — live body console (Live screen):** a clearer readout of HR, recent R-R, rolling RMSSD and the
- live connection/signal state.
-- **New — live HR time axis (#198):** the live heart-rate chart now shows the time window.
+  live connection/signal state. Thanks @khalilkm01.
+- **New — live HR time axis (#198):** the live heart-rate chart now shows the time window. Thanks @sebastianwoo.
 - **Improved — freshest-source resolver:** charts/metrics resolve the freshest value per metric
- (imported WHOOP → MOVA-computed → compatible Apple Health).
+  (imported WHOOP → MOVA-computed → compatible Apple Health). Thanks @khalilkm01.
 - **New — personal experiments (Insights):** an n-of-1 section correlating a logged behaviour against
- recovery, gated to behaviours you have data for.
+  recovery, gated to behaviours you have data for. Thanks @khalilkm01.
 - **Improved — AI Coach:** surfaces context-window truncation and caps history sent to local servers.
-- **Improved (Android):** Today + Trends charts gain time/value axis labels.
+  Thanks @witchykinkajou.
+- **Improved (Android):** Today + Trends charts gain time/value axis labels. Thanks @ujix.
 
 ## 2.7.0 — Big fix wave: clock, reconnect, local LLM, Explore, weight and more
 
-A large batch of fixes from reported issues.
+A large batch of fixes from reported issues and community contributions.
 
 - **Fixed (WHOOP 4.0):** straps on firmware 41.17.x silently failed to set their clock → no history,
- no sleep/recovery. MOVA now sends both clock-command formats. (#120)
+  no sleep/recovery. MOVA now sends both clock-command formats. Thanks @rad182. (#120)
 - **Fixed:** strap sometimes wouldn't reconnect after an app update — MOVA rotates the scan between
- WHOOP 4 and 5/MG.
+  WHOOP 4 and 5/MG. Thanks @khalilkm01.
 - **Fixed (AI Coach):** the Custom provider can now reach a local LLM on your LAN (e.g. Ollama at
  `http://192.168.x.x:11434`), not just `localhost`, on Android and iPhone — cloud providers stay
- HTTPS-only. (#187)
+  HTTPS-only. Thanks @andreasc1. (#187)
 - **Fixed (iPhone):** the Backup buttons no longer truncate to `Ex…/Im…/E…`. (#188)
 - **Fixed:** the Explore page was empty for WHOOP 5 live-Bluetooth users with no import — it now reads
- computed daily scores. (#199)
-- **Fixed:** the Today **Weight** tile uses your Settings weight when Apple Health has none.
-. (#204)
-- **Fixed (Android):** imported Health Connect workouts now carry distance. (#215)
+  computed daily scores. Thanks @sebastianwoo. (#199)
+- **Fixed:** the Today **Weight** tile uses your Settings weight when Apple Health has none. Thanks
+  @subscriptiondestroyer. (#204)
+- **Fixed (Android):** imported Health Connect workouts now carry distance. Thanks @pilleuspulcher. (#215)
 - **Fixed (WHOOP 5/MG):** PPG-derived HR now feeds the daily scores, so a PPG-only night is scorable.
-. (#212)
+  Thanks @khalilkm01. (#212)
 - **Fixed (WHOOP 4.0):** an empty history sync now reliably surfaces the charge-to-100% guidance instead
- of silently showing nothing. (#214)
+  of silently showing nothing. Thanks @alberba. (#214)
 - **Fixed (Mac):** the on-device store stays in the app's sandbox container, with a one-time migration.
+  Thanks @khalilkm01.
 - **Fixed (WHOOP 5/MG):** the deep-data telemetry no longer miscounts a trailing history
  frame as a live deep packet.
 
@@ -1755,9 +1761,9 @@ A large batch of fixes from reported issues.
 
 - **Fixed (iPhone):** the **What's New** screen shown after an update was sized for a desktop window
  (560pt wide), so it ran off the edges of the phone — you couldn't read the notes or reach **Got it**.
- It now fits the screen. (#185)
+  It now fits the screen. Thanks @sebastianwoo. (#185)
 - **Fixed (iPhone):** in **Today's Synthesis**, the Charge read-out card is now the same height as the
- ring card beside it, so the two line up instead of leaving a gap. (#186)
+  ring card beside it, so the two line up instead of leaving a gap. Thanks @sebastianwoo. (#186)
 
 ## 2.6.8 — iPhone import: handle iCloud and large export files
 
@@ -1765,20 +1771,20 @@ A large batch of fixes from reported issues.
  the file (the v2.6.3 fix only un-greyed the `.zip` in the picker). MOVA now copies the picked file
  out of iCloud Drive / Files into local storage first — coordinating the read so a **not-yet-downloaded
  iCloud file** or a **very large export** actually opens — and then streams the import. macOS is
- unchanged. (#179)
+  unchanged. Thanks @adrnxq and @Chopin85. (#179)
 
 ## 2.6.7 — More-tab icons stop flickering colour
 
 - **Fixed (iPhone):** the icons on the **More** tab briefly flashed from green to blue a second after
  the screen opened (the list was re-tinting them with iOS's default blue). They now stay the app's
- accent green. (#184)
+  accent green. Thanks @sebastianwoo. (#184)
 
 ## 2.6.6 — iPhone Workouts table fits the screen
 
 - **Fixed (iPhone):** the **Workouts → All Sessions** table ran off the side of the screen, clipping
  the Sport, distance and source columns. It now scrolls sideways so every column is reachable, with a
  hint that you **press and hold** a workout to re-label, edit or delete it. (macOS is wide enough to
- show the full table, so it's unchanged.). (#183)
+  show the full table, so it's unchanged.) Thanks @sebastianwoo. (#183)
 
 ## 2.6.5 — Broadcast your heart rate to Garmin, Zwift and gym kit
 
@@ -1787,35 +1793,35 @@ A large batch of fixes from reported issues.
  Zwift, Peloton or a gym machine can read it directly during a workout. Turn it on under
  **Settings → Advanced**; it's opt-in and reversible (it writes the strap's
  `whoop_live_hr_in_adv_ind_pkt` flag), and re-applied on each connection. WHOOP 5.0/MG only — a Mac
- can't write to a 5/MG. (#181)
+  can't write to a 5/MG. Thanks @mornepousse. (#181)
 
 ## 2.6.4 — Tidier workout names, correct Rest duration
 
 - **Fixed:** workout names from your strap now read as proper words — **Traditional Strength Training**
  instead of `TraditionalStrengthTraining` — on the Today tiles, the Workouts breakdown cards and the
- session list, on all platforms. (#175)
+  session list, on all platforms. Thanks @RichrdJ. (#175)
 - **Fixed:** the Intelligence tab's **Rest** duration could read an hour too high (a 5h 39m night showed
  as 6h 39m) because the hours component was rounded up instead of truncated. It now matches the Sleep
- tab and dashboard exactly. (#180)
+  tab and dashboard exactly. Thanks @FrostDev7. (#180)
 
 ## 2.6.3 — Universal Mac build + iPhone import fix
 
 - **Fixed (Mac):** the download was accidentally an Apple-Silicon-only build, so it couldn't launch on
  Intel Macs at all (`Bad CPU type in executable`). It now ships as a true **universal binary** (x86_64 +
- arm64) that runs natively on both Intel and Apple Silicon. (#177, #165)
+  arm64) that runs natively on both Intel and Apple Silicon. Thanks @stnnnts. (#177, #165)
 - **Fixed (iPhone):** importing a WHOOP export or Apple Health `.zip` on a sideloaded build — the file
  picker was greying out the `.zip` (the `UTType.folder` option, a Mac-only "pick an unzipped folder"
  affordance, blocked file selection in the iOS Files picker). iOS now offers only the file types it can
- actually open, so the `.zip` is selectable again. (#179)
+  actually open, so the `.zip` is selectable again. Thanks @adrnxq. (#179)
 - **New (iPhone):** an **AltStore / SideStore source** for one-tap updates on sideloaded installs — add
  `https://raw.githubusercontent.com/Evoveo Tech/noop/main/altstore-source.json` as a source. Reimplemented
- from. (#178)
+  from @RazvanRex. (#178)
 
 ## 2.6.2 — iPhone button-label polish
 
 - **Fixed (iPhone):** action buttons that wrapped mid-word on a narrow screen — the **Live** screen's
  Re-scan / Buzz strap / Disconnect row and the **Backup** Export / Import / Export CSV row now keep each
- label on one line (shrinking to fit instead of breaking to one character per line). (#175)
+  label on one line (shrinking to fit instead of breaking to one character per line). Thanks @marceauboul. (#175)
 
 ## 2.6.1 — Effort scale fix for imported data
 
@@ -1867,14 +1873,14 @@ A large batch of fixes from reported issues.
  and a split day reads as **one night**: totals summed, the real gap between blocks preserved in the
  hypnogram, the "N nights ago" label counting days (not blocks), and a cross-midnight night showing its
  span ("Fri 13 → Sat 14 Jun"). Implemented from [PR #173](https://github.com/Evoveo Tech/noop/pull/173) —
-. (Android's day totals were already correct; its per-day grouping follows.)
+  thanks **@FrostDev7**. (Android's day totals were already correct; its per-day grouping follows.)
 
 ---
 
 ## 2.3.1 — Skin temperature unblocked on Mac/iOS, plus export fixes
 
-All from working through 's PR #97 code review (which deserved a much faster response
-than it got) and 's logs on #156:
+All from working through @tigercraft4's PR #97 code review (which deserved a much faster response
+than it got) and @sudden-break's logs on #156:
 
 - **Fixed (Mac and iOS):** strap **skin temperature was read on the wrong scale** (raw/128 instead of the
  firmware's centidegrees), which made every real night look impossibly cold and silently discarded it —
@@ -1894,7 +1900,7 @@ than it got) and 's logs on #156:
 - **New (Mac, iOS and Android):** on **WHOOP 5.0/MG**, MOVA now derives a **per-second heart rate from the
  strap's optical (PPG) waveform** to fill gaps where a stored HR isn't available. It's **heart-rate
  continuity only — it does not reconstruct HRV** — and a measured HR always takes priority over a derived
- one. (#156)
+  one. (#156, thanks @j0b-dev)
 - **Fixed (Mac, iOS and Android):** your day now **rolls over in the early morning (~4am)** instead of at
  midnight, so a late-night workout or a 1am glance still counts toward the right day rather than resetting
  underneath you. (#144)
@@ -1915,7 +1921,7 @@ than it got) and 's logs on #156:
 
 - **Fixed (iOS):** the **"Export for Shortcuts"** file is now **truncated when there's nothing new**, so
  a Shortcut automation firing on every app close can't re-import the previous rows into Apple Health —
- exports are strictly differential. (#167)
+  exports are strictly differential. (#167, thanks @alexsas00)
 - **Fixed (Android):** imported **nutrition** (calories-in, protein, carbs, fat) and your **Mood** series
  now appear in **Explore and Compare** with proper names and units — they were stored but invisible to
  the metric pickers.
@@ -1938,7 +1944,7 @@ than it got) and 's logs on #156:
 ## 2.1.0 — Browse past nights, a smarter Coach, workout times, battery & more
 
 - **New (Mac, iOS and Android):** the **Sleep** screen now lets you **browse past nights** — tap ◀/▶ on
- the hypnogram to step back through every recorded night, not just last night. (#160)
+  the hypnogram to step back through every recorded night, not just last night. (#160, thanks @FrostDev7)
 - **Fixed (Android):** the **AI Coach** now sees the recovery, strain, sleep and HRV that MOVA computes
  **on-device** for live-strap users — it had only been reading imported rows, so a Bluetooth-only user's
  Coach wrongly claimed it had no data. (#124)
@@ -1953,10 +1959,10 @@ than it got) and 's logs on #156:
  RMSSD rose from start to finish, and the peak — so you can see the calming effect land.
 - **New (iOS):** an opt-in **"Export for Shortcuts"** that writes your heart rate, HRV and steps to a file
  an Apple Shortcut can log into Apple Health — a HealthKit-free path for sideloaded installs. (#155,
-)
+  thanks @alexsas00)
 - **Hardened (Mac, iOS and Android):** the archived-sleep retro-decode now **retries on the next launch**
  if a save fails midway, instead of giving up — recovered history is never lost to a transient error.
- (#152)
+  (#152, thanks @ryanbr)
 
 ---
 
@@ -2030,7 +2036,7 @@ than it got) and 's logs on #156:
  per-second timestamps, which is exactly what the sleep engine needs. Once your strap banks a night,
  sleep staging and recovery can finally build from it. Heart rate in this layout is derived from the
  optical sensor rather than stored second-by-second, so this unlock is specifically the motion data.
- This was reverse-engineered from real on-wrist captures. (#30)
+  This was reverse-engineered from real on-wrist captures shared by users on #30 — thank you. (#30)
 
 ---
 
@@ -2143,8 +2149,8 @@ than it got) and 's logs on #156:
 - **New (Android):Vital Signs** is now a first-class screen reachable from the menu — resting HR,
  HRV, SpO₂, skin temperature and respiratory rate with their recent history and context in one place.
 - **Improved (Android):** more robust background reconnect — the long-lived connection and its
- persistent notification come back cleanly after an app update or restart.
- (Mac: version bump only.)
+  persistent notification come back cleanly after an app update or restart. _(A community
+  contribution — thank you.)_ (Mac: version bump only.)
 
 ---
 
@@ -2154,7 +2160,7 @@ than it got) and 's logs on #156:
  had banked a few nights of history. The nightly sleep analysis ran a slow scan **on the main
  thread**; it now runs off the main thread, and the scan itself went from **O(n²) to O(n)** — so the
  app stays responsive regardless of how much history accumulates. (Mac was never affected — it
- already ran this off-screen.) (#125)
+  already ran this off-screen.) (#125, thanks to a detailed field report)
 - **Improved (Mac and Android):** the strap log no longer reads a history chunk that's only the
  strap's own diagnostic chatter as "dropped" data, and it now logs undecodable records on
  partially-decoded chunks too. (#120, #123)
@@ -2346,9 +2352,9 @@ A long-requested feature, built on the v1.67 manual workout tracking.
 - **Docs:** corrected the stale "macOS AI Coach is sandbox-blocked" claim in README + PRIVACY_SECURITY —
  the distributed macOS build is unsandboxed, so the opt-in Coach works on both platforms.
 
-## 1.68 — Sleep figures, HR zones, charging, calibration (#88)
+## 1.68 — Sleep figures, HR zones, charging, calibration (thanks iHateSubscriptions, #88)
 
-A large change set (#88), reviewed hard and reimplemented as our own commit onto v1.67.
+A large community contribution (#88), reviewed hard and reimplemented as our own commit onto v1.67.
 Eleven small features from a gap analysis against the official app; adopted on both platforms after a
 full build-verify (Android suite green, both Swift packages + the macOS app target compile).
 
@@ -2375,7 +2381,7 @@ full build-verify (Android suite green, both Swift packages + the macOS app targ
  captured yet; the smart-alarm card now says so. WHOOP 4 path byte-for-byte unchanged.
 - **Cleanup**: removed the dead "light-sleep window" stepper (stored but never read — no wake-window
  watcher exists) and `Tools/translate-de.py` now pins UTF-8 (a Windows run had mojibaked the umlauts).
-- **Kept the macOS AI Coach.** An earlier proposal suggested removing it for an "offline by construction" Mac;
+- **Kept the macOS AI Coach.** The contribution proposed removing it for an "offline by construction" Mac;
  we kept it instead — it's opt-in, bring-your-own-key, and works in the distributed (unsandboxed) build,
  so removing a working feature wasn't the right call. Privacy docs already describe it as the one
  transparent opt-in network exception. Gemini provider support (#89) is on the list, on both platforms.
@@ -2427,9 +2433,9 @@ full build-verify (Android suite green, both Swift packages + the macOS app targ
  root cause first (a Samsung S23+/Android-16 reporter on #77 is the live case). This release exists to
  make that root cause diagnosable from a user's strap log.
 
-## 1.64 — Android: MTU 247, skin-temp, sync status, recovery UI, alarm groundwork (#85)
+## 1.64 — Android: MTU 247, skin-temp, sync status, recovery UI, alarm groundwork (thanks iHateSubscriptions, #85)
 
-Reimplemented (Evoveo Tech-authored) from PR #85, rebased on v1.62.
+Reimplemented (Evoveo Tech-authored, per our external-contribution policy) from PR #85, rebased on v1.62.
 Reviewed part-by-part against current main + the objectivity discipline. **Adopted 4, modified 1, held 1.**
 
 - **MTU 247 (adopt):** negotiate a larger ATT MTU on connect *before* service discovery — the default
@@ -2474,9 +2480,9 @@ Reviewed part-by-part against current main + the objectivity discipline. **Adopt
 - Android already handled both shapes (`SleepScreen.kt` tries JSONObject then JSONArray) — **version
  bump only.**
 
-## 1.62 — WHOOP 5/MG history: the missing clock (#78)
+## 1.62 — WHOOP 5/MG history: the missing clock (thanks tajchert, #78)
 
-Reimplemented (per our external-contribution policy) from **a hardware-validated fork branch**
+Reimplemented (per our external-contribution policy) from **tajchert's hardware-validated fork branch**
 (`whoop5-android-history-sync`), reviewed by a 29-agent adversarial workflow against our v1.61: 25
 recommendations verified → 9 adopted, 26 already-superseded, 1 rejected (his CCCD reordering would have
 killed standard-0x2A37 live HR).
@@ -2659,7 +2665,7 @@ killed standard-0x2A37 live HR).
  owned by the producer, referenced by the consumer); RSA NaNs anything outside it before persisting.
  - Conservative resp gates (size ≥ 10, raised z-thresholds, 2+ flags to fire) so the noisier on-device
  RSA can't trip false illness/readiness flags.
-- Reimplemented onto current main from PR #78, with the migration-safety + RSA-band
+- Reimplemented onto current main from community PR #78 (credited), with the migration-safety + RSA-band
  fixes applied. v1.48–1.52 work untouched.
 - macOS: **version bump only** — it has the same single-pass-baseline gap; recovery-seeding parity is a
  tracked follow-up.
@@ -2682,7 +2688,8 @@ killed standard-0x2A37 live HR).
  which gates the offload). A new `Whoop5OffloadTest` pins the type-56 case the original PR's tests missed.
 - **Please verify on a real strap.** The offsets are cross-confirmed (Swift + Linux tool +
  the hardware-anchored +4), but no captured 5/MG HISTORY_END frame exists in-repo, so 5.0/MG owners:
- please report whether your history actually populates end-to-end. Reimplemented (#78); the v1.48–1.51 reliability work (write queue, resubscribe, sync pill,
+  please report whether your history actually populates end-to-end. Reimplemented from a community
+  contribution (#78), credited; the v1.48–1.51 reliability work (write queue, resubscribe, sync pill,
  family-gated battery) is untouched.
 - macOS: **version bump only** — its 5/MG offload path was already complete and hardware-verified.
 
@@ -2959,7 +2966,7 @@ killed standard-0x2A37 live HR).
 ## 1.34 — WHOOP 5/MG haptics opcode (early, #48)
 
 - **WHOOP 5.0/MG: buzz now sends opcode `0x13`, not the 4.0 `RUN_HAPTICS_PATTERN`
- (79).** Decoding 's real-MG puffin capture showed the strap **rejecting** our
+  (79).** Decoding @james-e-morris's real-MG puffin capture showed the strap **rejecting** our
  opcode 79 (`COMMAND_RESPONSE result=0x03`, while every accepted command — toggle-HR `0x03`,
  historical `0x16`/`0x17` — returns `0x01`), and a working third-party 5.0 app fires the buzz with
  opcode **`0x13` (19)** (`PENDING → HAPTICS_FIRED → SUCCESS`, `VALID_PATTERN`). The `send` puffin
@@ -3266,7 +3273,7 @@ killed standard-0x2A37 live HR).
 
 ## 1.15 — WHOOP 5/MG: the wrist buzz works
 
-- **The haptic buzz now fires on WHOOP 5.0/MG (early), both platforms.** confirming live
+- **The haptic buzz now fires on WHOOP 5.0/MG (early), both platforms.** @jamartif confirming live
  HR on v1.13 proved a 5/MG strap acts on MOVA's puffin-framed commands — so the buzz
  (`RUN_HAPTICS_PATTERN`) is now allowlisted through the same `puffinCommandFrame` transport that the
  realtime-HR toggle uses, in `send` on both `BLEManager.swift` and `WhoopBleClient.kt`. That powers
@@ -3287,7 +3294,7 @@ killed standard-0x2A37 live HR).
  counts, so imported history is clearly labelled as history. No change for a user who has today's data —
  values render normally; only genuinely-absent values show "No Data." Brings Android to parity with the
  Mac Today screen and completes the stale-import work from v1.11/v1.12. Android-only (TodayScreen,
- TrendsScreen comment); reimplemented as MOVA from PR #31 (refs #23).
+  TrendsScreen comment); reimplemented as MOVA from @Brechard's PR #31 (refs #23).
 
 ---
 
@@ -3330,7 +3337,7 @@ killed standard-0x2A37 live HR).
  stale import's newest day. Both platforms now pass the local day key into `evaluate(..)`, and the
  engine treats an explicit-but-absent `today` as *insufficient* rather than falling back to the newest
  row — so on a stale import the readiness card hides instead of showing an old day's read. No-op for
- anyone wearing the strap nightly (today's row exists). Caught via PR #24 (issue #23/#24).
+  anyone wearing the strap nightly (today's row exists). Caught via @Brechard's PR #24 (issue #23/#24).
 
 ---
 
@@ -3369,7 +3376,8 @@ killed standard-0x2A37 live HR).
  let the bond's with-response write fire before the notification subscriptions and starve them as
  BUSY, so the strap looked bonded (commands like buzz worked) but not one notification was ever
  enabled. MOVA now pins all GATT callbacks to the main looper (API 28+) and retries a transiently-BUSY
- subscribe. Reported, diagnosed and hardware-verified on a Pixel 8 / Android 16 (PR #22); reviewed for no regression to the verified WHOOP 4.0 path.
+  subscribe. Reported, diagnosed and hardware-verified (Pixel 8 / Android 16) by a community
+  contributor (PR #22); reviewed for no regression to the verified WHOOP 4.0 path.
 
 ---
 
@@ -3395,7 +3403,7 @@ killed standard-0x2A37 live HR).
  `whoop-decode` CLI that decodes captures with the same `WhoopProtocol` decoder the apps ship — no
  second decoder to drift. Plus hardware-verified WHOOP 5.0 bonding/session notes in
  `docs/BLE_REVERSE_ENGINEERING.md` that confirm the v1.5 just-works-bond approach.
-- Cherry-picked from PR #19 and #20 — reviewed, build-verified,
+- Cherry-picked from community PRs #19 and #20 by @j0b-dev — reviewed, build-verified, and
  reimplemented for the repo.
 
 ---

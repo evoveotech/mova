@@ -4,8 +4,8 @@ Copyright 2026 Evoveo Tech (https://github.com/evoveotech/mova)
 
 Scope and notices:
 
-- This license applies ONLY to MOVA's own original source code and
-  documentation.
+- MOVA includes code and documentation derived from NOOP, licensed under
+  these same terms. Evoveo Tech's copyright covers its own contributions.
 - The protocol facts documented in this repository (BLE service/characteristic
   identifiers, frame layouts, CRC parameters, command/event/packet numbers, byte
   offsets) are uncopyrightable factual information about how bytes appear on a wire.
@@ -14,6 +14,8 @@ Scope and notices:
 - Third-party components keep their own licenses and are not relicensed by this
   file. See NOTICE for the bundled dependency list.
 - Required Notice: Copyright 2026 Evoveo Tech (https://github.com/evoveotech/mova)
+- Required Notice: Copyright 2026 NoopApp
+- Required Notice: Copyright 2026 DX23876 (NOOP Forge) – https://github.com/DX23876/noop_forge
 
 In short: MOVA is source-available and free for personal and other non-commercial
 use - read it, run it, fork it, and contribute. Commercial use is not granted by
