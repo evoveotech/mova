@@ -50,6 +50,19 @@ final class RescoreBackgroundSchedulerTests: XCTestCase {
 
     // MARK: - The durable mark
 
+    func testUnchangedResultOnlySettlesTheCompletedGenerationItChecked() {
+        let running = RescoreBackgroundScheduler.markRescoreOwed()
+        let newer = RescoreBackgroundScheduler.markRescoreOwed()
+        RescoreBackgroundScheduler.markRescoreCompleted(seconds: 10, owedToken: running)
+        RescoreBackgroundScheduler.settleUnchangedCompletedDebt(token: running)
+        XCTAssertTrue(RescoreBackgroundScheduler.isRescoreOwed)
+        RescoreBackgroundScheduler.settleUnchangedCompletedDebt(token: newer)
+        XCTAssertFalse(RescoreBackgroundScheduler.isRescoreOwed)
+        let interrupted = RescoreBackgroundScheduler.markRescoreOwed(passStarting: true)
+        RescoreBackgroundScheduler.settleUnchangedCompletedDebt(token: interrupted)
+        XCTAssertTrue(RescoreBackgroundScheduler.isRescoreOwed)
+    }
+
     /// A pass that starts owes a re-score until it finishes. The mark is what a LATER process reads to
     /// discover that an earlier one was killed — the killed process never gets to report anything itself.
     func testAStartedPassOwesUntilItCompletes() {
