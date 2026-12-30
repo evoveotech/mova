@@ -49,6 +49,10 @@ class HostedSyncController(context: Context) {
     var lastErrorCount by mutableStateOf(0)
         private set
     var profileConfirmed by mutableStateOf<Boolean?>(null)
+    /** Live progress while a deep pass drains the backlog — (rows applied,
+     *  rows the server reports). Non-null only mid-drain; the account screen
+     *  turns it into "Restoring your data — N of ~M". iOS twin: `restoring`. */
+    var restoring by mutableStateOf<Pair<Int, Int>?>(null)
         private set
 
     init {
@@ -157,6 +161,11 @@ class HostedSyncController(context: Context) {
         runCatching {
             http?.let { ProfileSync.syncOnce(it, ProfileStore.from(appContext), auth) }
         }
+        // iOS twin: `finishSignIn` kicks `syncNow(deep: true)` — sign-in is
+        // deliberate intent, so the restore drain starts now instead of
+        // waiting for the worker cadence. (SyncPassGate makes it a no-op if
+        // a pass is already in flight.)
+        runCatching { syncNow() }
     }
 
     /** `GET /api/v1/account` → persist + publish providers/emailVerified/name.
@@ -253,7 +262,15 @@ class HostedSyncController(context: Context) {
             // The only caller is the account screen's "Sync now" — explicit
             // user intent, so the deep pass is allowed even on battery
             // (Swift twin: `syncNow(deep: true)` on the manual button).
-            val summary = SyncCoordinator(client, cursors, local).syncOnce(deep = true)
+            // The deep pass gets a restore meter: the server reports how many
+            // rows it holds, the coordinator reports each page applied.
+            val expected = client.status().getOrNull()
+                ?.tables?.sumOf { it.count.toInt() } ?: 0
+            restoring = 0 to expected
+            val summary = SyncCoordinator(client, cursors, local) { pageRows ->
+                restoring?.let { restoring = (it.first + pageRows) to it.second }
+            }.syncOnce(deep = true)
+            restoring = null
             lastSyncAtMs = System.currentTimeMillis()
             prefs.edit().putLong(KEY_LAST_SYNC, lastSyncAtMs).apply()
             lastUploaded = summary.uploaded.values.sum()

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Badge
@@ -15,6 +16,7 @@ import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -370,6 +372,25 @@ fun SyncAccountScreen() {
                         style = MovaType.footnote,
                         color = Palette.textTertiary,
                     )
+                    // Restore meter while a deep pass drains the backlog —
+                    // mirrors iOS `HostedSyncView`'s `store.restoring` row.
+                    controller.restoring?.let {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(14.dp),
+                                strokeWidth = 2.dp,
+                                color = Palette.textTertiary,
+                            )
+                            Text(
+                                stringResource(R.string.sync_in_progress),
+                                style = MovaType.footnote,
+                                color = Palette.textSecondary,
+                            )
+                        }
+                    }
                     controller.profileConfirmed?.let { confirmed ->
                         Text(stringResource(if (confirmed) R.string.sync_profile_confirmed else R.string.sync_profile_unconfirmed),
                             style = MovaType.footnote)

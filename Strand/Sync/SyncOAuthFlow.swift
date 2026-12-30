@@ -86,6 +86,16 @@ struct SyncOAuthFlow: View {
                 Task { await runGoogle() }
             }
             .disabled(!attested || store.isBusy)
+            if store.isBusy {
+                HStack(spacing: MovaMetrics.space2) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text("Verifying with the server — the first sign-in can take a moment.")
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             if let error {
                 Text(error)
                     .font(StrandFont.caption)

@@ -3094,6 +3094,8 @@
     <string name="sync_oauth_card_blurb">Le moyen le plus rapide — Google vous connecte et crée le compte dès la première visite.</string>
     <string name="sync_oauth_attest">J\'ai 18 ans ou plus et j\'accepte les Conditions d\'utilisation (v%1$s) et la Politique de confidentialité (v%2$s) — mes données de santé peuvent être stockées sur le serveur de synchronisation.</string>
     <string name="sync_continue_with_google">Continuer avec Google</string>
+    <string name="sync_signing_in_hint">Vérification auprès du serveur — la première connexion peut prendre un instant.</string>
+    <string name="sync_in_progress">Synchronisation en cours</string>
     <string name="weight_row_title">Poids</string>
     <string name="weight_logbook_title">Pesées</string>
     <string name="weight_trend_label">Tendance</string>

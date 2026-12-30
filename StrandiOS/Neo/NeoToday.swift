@@ -237,7 +237,10 @@ private struct WorkoutWatcher: View {
 
 /// The signed-out nudge on Neo Today — the `AccountUpsellCard` twin in Neo
 /// chrome: same prefs key, same self-erasing behaviour (renders only while
-/// signed out and until dismissed), same `HostedSyncView` sheet.
+/// signed out and until dismissed), same `HostedSyncView` sheet, same
+/// loss-protection copy. NOT yet placed in NeoToday's layout — wiring it in is
+/// a deliberate placement decision (the classic and liquid Todays carry it
+/// above the reorderable sections).
 struct TodayAccountUpsell: View {
     let repo: Repository
     @AppStorage(AccountUpsellPrefs.dismissedKey) private var dismissed = false
@@ -249,23 +252,42 @@ struct TodayAccountUpsell: View {
         _store = StateObject(wrappedValue: HostedSyncStore { await repo.syncLocalDataSource() })
     }
 
+    private static let isoDay: DateFormatter = {
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+
+    /// Names the user's own oldest data day — "your history since Nov 14" lands
+    /// harder than "your data". Generic hook until the store has its first day.
+    private var hookTitle: String {
+        guard let earliest = repo.freshness.earliestDay,
+              let day = Self.isoDay.date(from: earliest) else {
+            return String(localized: "Your data lives only on this device")
+        }
+        let formatted = day.formatted(.dateTime.month(.wide).day())
+        return String(localized: "Your history since \(formatted) lives only on this device")
+    }
+
     var body: some View {
         if !dismissed && !store.isSignedIn {
             VStack(alignment: .leading, spacing: MovaMetrics.space3) {
                 HStack(alignment: .top, spacing: MovaMetrics.space3) {
-                    NeoSpot("person.crop.circle.badge.plus", hue: .charge, size: 44)
+                    NeoSpot("lock.shield", hue: .charge, size: 44)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("One account, every device").font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary)
-                        Text("Sign in and your recovery, sleep and history follow you to any device — and restore on reinstall.")
+                        Text(hookTitle).font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary)
+                        Text("That's the privacy promise — nothing leaves this device without you asking. But it also means a lost phone or reinstall takes it all. A MOVA account keeps a copy safe and restores it on any device — this one stays the master.")
                             .font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 4)
                     NeoIconButton(symbol: "xmark", label: "Dismiss account suggestion", action: { dismissed = true })
                 }
-                Button("Set up account & sync") { showAccount = true }
+                Button("Protect my data") { showAccount = true }
                     .buttonStyle(NeoButtonStyle())
-                Text("Optional — MOVA works fully without it.")
+                Text("Optional — MOVA works fully offline, account or not.")
                     .font(NeoStyle.label).foregroundStyle(StrandPalette.textTertiary)
             }
             .neoBlock(.charge, radius: NeoStyle.heroRadius)

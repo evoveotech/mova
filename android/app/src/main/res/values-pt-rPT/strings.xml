@@ -3087,6 +3087,8 @@
     <string name="sync_oauth_card_blurb">A forma mais rápida de entrar — o Google inicia a sessão e cria a conta na primeira visita.</string>
     <string name="sync_oauth_attest">Tenho 18 anos ou mais e aceito os Termos de Utilização (v%1$s) e a Política de Privacidade (v%2$s) — os meus dados de saúde podem ser armazenados no servidor de sincronização.</string>
     <string name="sync_continue_with_google">Continuar com o Google</string>
+    <string name="sync_signing_in_hint">A verificar com o servidor — o primeiro início de sessão pode demorar um momento.</string>
+    <string name="sync_in_progress">Sincronização em curso</string>
     <string name="weight_row_title">Peso</string>
     <string name="weight_logbook_title">Pesagens</string>
     <string name="weight_trend_label">Tendência</string>

@@ -3023,6 +3023,8 @@
 <string name="sync_new_password">Neues Passwort (mind. 8 Zeichen)</string>
 <string name="sync_sign_in">Anmelden</string>
 <string name="sync_signing_in">Anmeldung läuft…</string>
+    <string name="sync_signing_in_hint">Wird beim Server geprüft — die erste Anmeldung kann einen Moment dauern.</string>
+    <string name="sync_in_progress">Synchronisierung läuft</string>
 <string name="sync_create_account">Konto erstellen</string>
 <string name="sync_creating">Wird erstellt…</string>
 <string name="sync_forgot">Passwort vergessen?</string>

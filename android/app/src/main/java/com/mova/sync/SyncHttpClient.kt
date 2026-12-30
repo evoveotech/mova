@@ -197,6 +197,18 @@ class SyncHttpClient(
             SyncPullResponse.parse(JSONObject(resp))
         }
 
+    /** Newest-first pull for restore passes: `before` is an inclusive
+     *  server_updated_at bound; continue with `before = upTo` (the boundary
+     *  second is re-sent and deduped — a batch can stamp 5000 rows into one
+     *  second, so an exclusive bound could silently drop rows).
+     *  Swift twin: `SyncHttpClient.pullDesc`. */
+    suspend fun pullDesc(table: String, before: Long, limit: Int): Result<SyncPullResponse> =
+        runCatching {
+            val path = "/api/v1/sync/pull?table=$table&order=desc&before=$before&limit=$limit"
+            val resp = get(path, requireAuth = true)
+            SyncPullResponse.parse(JSONObject(resp))
+        }
+
     suspend fun status(): Result<SyncStatusResponse> =
         runCatching {
             val resp = get("/api/v1/sync/status", requireAuth = true)
@@ -292,8 +304,16 @@ class SyncHttpClient(
         }
     }
 
+    /** Deep passes (explicit restore / external power) pull faster — the
+     *  server allows ~120 pulls/min; ~0.55s pacing stays under it while still
+     *  honouring 429 back-off on stricter self-hosted deploys. */
+    @Volatile private var fastPulls = false
+
+    /** Called by the coordinator at pass start: `deep` → fast pull pacing. */
+    fun setFastPulls(on: Boolean) { fastPulls = on }
+
     private fun paceIntervalMs(key: String): Long = when (key) {
-        "pull" -> 2_050L    // ~29/min sustained
+        "pull" -> if (fastPulls) 550L else 2_050L  // ~109/min deep / ~29/min sustained
         "upload" -> 1_050L  // ~57/min sustained
         else -> 250L
     }

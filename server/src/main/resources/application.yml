@@ -1,5 +1,11 @@
 server:
   port: 8080
+  # Gzip JSON — sync pull pages are repetitive row maps (~10x smaller on the
+  # wire). Clients already send Accept-Encoding by default.
+  compression:
+    enabled: true
+    mime-types: application/json
+    min-response-size: 2048
   tomcat:
     threads:
       max: 400

@@ -2,6 +2,9 @@ package com.mova.sync
 
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
 /**
@@ -20,6 +23,9 @@ class SyncCoordinator(
     private val http: SyncHttpClient,
     private val cursors: SyncCursorStore,
     private val local: SyncLocalDataSource,
+    /** Rows-pulled callback — the controller turns it into a "Restoring your
+     *  data — N" indicator during deep passes. Swift twin: `onPullProgress`. */
+    private val onPullProgress: ((Int) -> Unit)? = null,
 ) {
 
     /**
@@ -33,6 +39,10 @@ class SyncCoordinator(
     suspend fun syncOnce(deep: Boolean): SyncSummary = withContext(Dispatchers.IO) {
         val uploaded = mutableMapOf<String, Int>()
         val pulled = mutableMapOf<String, Int>()
+
+        // Pull pacing tiers with the pass: deep drains at ~110 pulls/min
+        // (server bucket is 120), light passes keep the gentle ~29/min.
+        http.setFastPulls(deep)
         val errors = mutableListOf<String>()
 
         // == Upload phase: push local changes to the server ==
@@ -75,37 +85,190 @@ class SyncCoordinator(
         }
 
         // == Pull phase: pull server changes since the last highwater ==
-        // Bounded like the upload phase — the cursor persists, so a large
-        // server-side backlog drains across passes instead of one pass
-        // hammering the pull bucket (and the app's radio) for minutes.
-        var pullBudget = if (deep) DEEP_PULLS_PER_PASS else LIGHT_BUDGET_PER_PASS
-        for (table in SyncStreams.ALL) {
-            if (pullBudget <= 0) break
-            try {
-                var since = cursors.getHighwater(table)
-                var hasMore = true
-                var totalPulled = 0
-                while (hasMore && pullBudget > 0) {
-                    val resp = http.pull(table, since, SyncProtocol.DEFAULT_PAGE_SIZE).getOrThrow()
-                    pullBudget--
-                    if (resp.rows.isNotEmpty()) {
-                        local.upsertPulledRows(table, resp.rows)
-                        totalPulled += resp.rows.size
+        // Order is restore-priority, not the wire list: the small user-visible
+        // tables (daily_metric, sleep_session, journal…) land first so the UI
+        // lights up within seconds, then the high-frequency sensor bulk
+        // backfills. Light passes stay a sequential round-robin; deep passes
+        // drain across a worker pool — the cursor persists, so a pass that
+        // hits the budget cap resumes cleanly on the next pass.
+        val pullOrder = SyncStreams.MUTABLE + SyncStreams.APPEND
+        if (deep) {
+            // Hot window first: each table's NEWEST pages land (today's and
+            // yesterday's rows — what the rings score from — and Room flows
+            // rebuild the UI as they write), then the ascending drain
+            // backfills the gap and skips the hot region.
+            val hot = hotPull(pullOrder, pulled, errors)
+            deepPull(pullOrder, pulled, errors, hot)
+        } else {
+            var pullBudget = LIGHT_BUDGET_PER_PASS
+            for (table in pullOrder) {
+                if (pullBudget <= 0) break
+                try {
+                    var since = cursors.getHighwater(table)
+                    var hasMore = true
+                    var totalPulled = 0
+                    while (hasMore && pullBudget > 0) {
+                        val resp = http.pull(table, since, SyncProtocol.DEFAULT_PAGE_SIZE).getOrThrow()
+                        pullBudget--
+                        if (resp.rows.isNotEmpty()) {
+                            local.upsertPulledRows(table, resp.rows)
+                            totalPulled += resp.rows.size
+                        }
+                        since = resp.upTo
+                        hasMore = resp.hasMore
                     }
-                    since = resp.upTo
-                    hasMore = resp.hasMore
+                    if (totalPulled > 0) pulled[table] = totalPulled
+                    cursors.setHighwater(table, since)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    break // pass cancelled — stop quietly, cursor persists
+                } catch (e: Exception) {
+                    Log.w(TAG, "Pull failed for $table: ${e.message}")
+                    errors.add("pull:$table:${e.message}")
                 }
-                if (totalPulled > 0) pulled[table] = totalPulled
-                cursors.setHighwater(table, since)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                break // pass cancelled — stop quietly, cursor persists
-            } catch (e: Exception) {
-                Log.w(TAG, "Pull failed for $table: ${e.message}")
-                errors.add("pull:$table:${e.message}")
             }
         }
 
         SyncSummary(uploaded = uploaded, pulled = pulled, errors = errors)
+    }
+
+    /** Restore "hot window": pulls every backloged table NEWEST-FIRST
+     *  (`order=desc`, bounded pages) so the freshest rows — the ones the
+     *  rings score — land within seconds instead of after the full crawl.
+     *  Returns per-table (floor, top) for tables the hot pass only partially
+     *  covered: the ascending drain then runs cursor→floor and jumps to
+     *  `top`. Tables the hot pass covered entirely have their cursor pushed
+     *  to `top` here so the drain skips them outright. Nothing is skipped
+     *  permanently — coverage stays contiguous because `before` paging is
+     *  inclusive at the boundary second. Swift twin: `SyncCoordinator.hotPull`. */
+    private suspend fun hotPull(
+        order: List<String>,
+        pulled: MutableMap<String, Int>,
+        errors: MutableList<String>,
+    ): Map<String, Pair<Long, Long>> = coroutineScope {
+        val status = http.status().getOrNull() ?: return@coroutineScope emptyMap()
+        val tops = status.tables.associate { it.table to it.lastUpdatedAt }
+        val lanes = List(PULL_LANES) { lane ->
+            order.filterIndexed { i, _ -> i % PULL_LANES == lane }
+        }
+        data class HotResult(val table: String, val pulled: Int, val floor: Long,
+                             val top: Long, val complete: Boolean, val error: String?)
+        val results = lanes.map { lane ->
+            async {
+                val out = mutableListOf<HotResult>()
+                for (table in lane) {
+                    val top = tops[table] ?: continue
+                    val cursor = cursors.getHighwater(table)
+                    if (top <= cursor) continue   // already caught up
+                    var before = Long.MAX_VALUE
+                    var floor = Long.MAX_VALUE
+                    var total = 0
+                    var complete = false
+                    var failure: String? = null
+                    for (page in 0 until HOT_PAGES_PER_TABLE) {
+                        try {
+                            val resp = http.pullDesc(table, before, SyncProtocol.MAX_PAGE_SIZE).getOrThrow()
+                            if (resp.rows.isNotEmpty()) {
+                                local.upsertPulledRows(table, resp.rows)
+                                total += resp.rows.size
+                                onPullProgress?.invoke(resp.rows.size)
+                            }
+                            floor = minOf(floor, resp.upTo)
+                            if (!resp.hasMore || resp.upTo <= cursor) {
+                                complete = true  // reached the bottom / the synced region
+                                break
+                            }
+                            if (resp.upTo >= before) break  // same-second wall — drain covers the rest
+                            before = resp.upTo
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            break
+                        } catch (e: Exception) {
+                            failure = "hot-pull:$table:${e.message}"
+                            Log.w(TAG, "Hot pull failed for $table: ${e.message}")
+                            break
+                        }
+                    }
+                    out.add(HotResult(table, total, floor, top, complete, failure))
+                }
+                out
+            }
+        }.awaitAll().flatten()
+        val bounds = mutableMapOf<String, Pair<Long, Long>>()
+        for (r in results) {
+            if (r.pulled > 0) pulled[r.table] = r.pulled
+            r.error?.let { errors.add(it) }
+            if (r.complete) {
+                cursors.setHighwater(r.table, r.top)
+            } else if (r.floor < Long.MAX_VALUE) {
+                bounds[r.table] = r.floor to r.top
+            }
+        }
+        bounds
+    }
+
+    /** Deep-pass pull: [PULL_LANES] workers, each draining a round-robin slice
+     *  of [order] at `MAX_PAGE_SIZE`, drawing pages from a shared budget so a
+     *  lane that finishes early frees room for the giant tables. Per-table
+     *  results are merged after the group so `pulled`/`errors` stay on the
+     *  caller's context. `hot` carries the hot-window bounds: a lane that
+     *  ascends to `floor` jumps its cursor to `top` instead of re-pulling
+     *  the region the hot pass already applied.
+     *  Swift twin: `SyncCoordinator.deepPull`. */
+    private suspend fun deepPull(
+        order: List<String>,
+        pulled: MutableMap<String, Int>,
+        errors: MutableList<String>,
+        hot: Map<String, Pair<Long, Long>> = emptyMap(),
+    ) = coroutineScope {
+        val permits = java.util.concurrent.atomic.AtomicInteger(DEEP_PULLS_PER_PASS)
+        val lanes = List(PULL_LANES) { lane ->
+            order.filterIndexed { i, _ -> i % PULL_LANES == lane }
+        }
+        val results = lanes.map { lane ->
+            async {
+                val out = mutableListOf<Triple<String, Int, String?>>()
+                var stopped = false
+                for (table in lane) {
+                    if (stopped) break
+                    var since = cursors.getHighwater(table)
+                    var hasMore = true
+                    var total = 0
+                    var failure: String? = null
+                    while (hasMore) {
+                        if (permits.getAndDecrement() <= 0) { stopped = true; break }
+                        try {
+                            val resp = http.pull(table, since, SyncProtocol.MAX_PAGE_SIZE).getOrThrow()
+                            if (resp.rows.isNotEmpty()) {
+                                local.upsertPulledRows(table, resp.rows)
+                                total += resp.rows.size
+                                onPullProgress?.invoke(resp.rows.size)
+                            }
+                            since = resp.upTo
+                            hasMore = resp.hasMore
+                            hot[table]?.let { (floor, top) ->
+                                if (since >= floor) {
+                                    since = top   // hot pass owns [floor, top]
+                                    hasMore = false
+                                }
+                            }
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            stopped = true // pass cancelled — cursor persists below
+                            break
+                        } catch (e: Exception) {
+                            failure = "pull:$table:${e.message}"
+                            Log.w(TAG, "Pull failed for $table: ${e.message}")
+                            break
+                        }
+                    }
+                    cursors.setHighwater(table, since)
+                    out.add(Triple(table, total, failure))
+                }
+                out
+            }
+        }.awaitAll().flatten()
+        for ((table, count, failure) in results) {
+            if (count > 0) pulled[table] = count
+            failure?.let { errors.add(it) }
+        }
     }
 
     /**
@@ -140,9 +303,20 @@ class SyncCoordinator(
          *  newest batch/page per table — one round-robin lap — so a sync on
          *  battery is a handful of spaced requests, not a sustained radio
          *  session. Swift twin: `SyncCoordinator`'s deep/light budgets. */
-        private const val DEEP_UPLOADS_PER_PASS = 40
-        private const val DEEP_PULLS_PER_PASS = 30
+        private const val DEEP_UPLOADS_PER_PASS = 160
+        /** Backstop, not a slice: 400 pages × 5,000 rows drains ~2M rows in
+         *  one pass (a full account restore) instead of the ~50 passes the
+         *  old 30-page cap implied. Swift twin: `deepPullsPerPass`. */
+        private const val DEEP_PULLS_PER_PASS = 400
         private val LIGHT_BUDGET_PER_PASS get() = SyncStreams.ALL.size
+        /** Parallel pull lanes for a deep pass. Pages of one table are
+         *  sequential (the `since`→`upTo` cursor is ordered), so concurrency
+         *  is across tables only. Swift twin: `pullLanes`. */
+        private const val PULL_LANES = 4
+        /** Hot-window cap per table: ~8 × 5,000 newest rows land before the
+         *  backlog drain so the rings (today/yesterday) light up within the
+         *  first minute of a restore. Swift twin: `hotPagesPerTable`. */
+        private const val HOT_PAGES_PER_TABLE = 8
     }
 }
 

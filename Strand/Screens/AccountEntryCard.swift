@@ -105,8 +105,11 @@ struct AccountEntryCard: View {
 
 /// The signed-out nudge on Today — renders above the reorderable sections so
 /// it's seen on app open, but self-erases the moment an account exists and
-/// stays gone once dismissed. Copy avoids pressure: the account is optional
-/// and the app works fully without it.
+/// stays gone once dismissed. The pitch is loss-protection, not a feature list:
+/// on-device-only storage is the privacy promise AND the thing a lost phone or
+/// reinstall destroys — naming the user's own oldest day makes that concrete.
+/// The account stays optional: the app works fully without it, and the device
+/// remains the master copy either way.
 struct AccountUpsellCard: View {
     @AppStorage(AccountUpsellPrefs.dismissedKey) private var dismissed = false
     @StateObject private var store: HostedSyncStore
@@ -118,20 +121,39 @@ struct AccountUpsellCard: View {
         _store = StateObject(wrappedValue: HostedSyncStore { await repo.syncLocalDataSource() })
     }
 
+    private static let isoDay: DateFormatter = {
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+
+    /// Names the user's own oldest data day — "your history since Nov 14" lands
+    /// harder than "your data". Generic hook until the store has its first day.
+    private var hookTitle: String {
+        guard let earliest = repo.freshness.earliestDay,
+              let day = Self.isoDay.date(from: earliest) else {
+            return String(localized: "Your data lives only on this device")
+        }
+        let formatted = day.formatted(.dateTime.month(.wide).day())
+        return String(localized: "Your history since \(formatted) lives only on this device")
+    }
+
     var body: some View {
         if !dismissed && !store.isSignedIn {
             StrandCard(padding: MovaMetrics.space5) {
                 VStack(alignment: .leading, spacing: MovaMetrics.space3) {
                     HStack(alignment: .top, spacing: MovaMetrics.space3) {
-                        Image(systemName: "person.crop.circle.badge.plus")
+                        Image(systemName: "lock.shield")
                             .font(.title3)
                             .foregroundStyle(StrandPalette.accent)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("One account, every device")
+                            Text(hookTitle)
                                 .font(StrandFont.subhead)
                                 .foregroundStyle(StrandPalette.textPrimary)
-                            Text("Sign in and your recovery, sleep and history follow you to any device — and restore on reinstall.")
+                            Text("That's the privacy promise — nothing leaves this device without you asking. But it also means a lost phone or reinstall takes it all. A MOVA account keeps a copy safe and restores it on any device — this one stays the master.")
                                 .font(StrandFont.caption)
                                 .foregroundStyle(StrandPalette.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -147,11 +169,11 @@ struct AccountUpsellCard: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel("Dismiss account suggestion")
                     }
-                    MovaButton("Set up account & sync", systemImage: "arrow.right.circle",
+                    MovaButton("Protect my data", systemImage: "shield.lefthalf.filled",
                                kind: .primary, fullWidth: true) {
                         showAccount = true
                     }
-                    Text("Optional — MOVA works fully without it.")
+                    Text("Optional — MOVA works fully offline, account or not.")
                         .font(StrandFont.caption)
                         .foregroundStyle(StrandPalette.textTertiary)
                 }

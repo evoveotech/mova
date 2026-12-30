@@ -27,15 +27,18 @@ public class SyncController {
     /**
      * Pull rows for a table updated since the given server_updated_at timestamp.
      * Returns rows in ascending server_updated_at order so the client can track
-     * the highwater mark for the next pull.
+     * the highwater mark for the next pull. `order=desc` + `before` walks the
+     * table newest-first for restore passes.
      */
     @GetMapping("/pull")
     public ResponseEntity<SyncPullResponse> pull(
             @RequestParam String table,
             @RequestParam(defaultValue = "0") long since,
-            @RequestParam(defaultValue = "1000") int limit
+            @RequestParam(defaultValue = "1000") int limit,
+            @RequestParam(defaultValue = "asc") String order,
+            @RequestParam(defaultValue = "9223372036854775807") long before
     ) {
-        return ResponseEntity.ok(syncService.pull(table, since, limit));
+        return ResponseEntity.ok(syncService.pull(table, since, limit, order, before));
     }
 
     /**

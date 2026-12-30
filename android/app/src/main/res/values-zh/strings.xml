@@ -3015,6 +3015,8 @@
 <string name="sync_sign_in">登录</string>
 <string name="sync_sign_out">退出登录</string>
 <string name="sync_signing_in">登录中…</string>
+    <string name="sync_signing_in_hint">正在向服务器验证，首次登录可能需要稍等片刻。</string>
+    <string name="sync_in_progress">正在同步</string>
 <string name="sync_summary">已上传 %1$d · 已拉取 %2$d</string>
 <string name="sync_update_password">更新密码</string>
 <string name="terms_point_independent_body">MOVA 是一个非官方项目：不隶属于、未获 WHOOP, Inc.、Oura、Polar、Xiaomi 或任何其他设备制造商的认可或赞助。其商标仅用于指代 MOVA 所支持的硬件。</string>

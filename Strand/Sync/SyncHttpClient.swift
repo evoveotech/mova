@@ -149,6 +149,16 @@ actor SyncHttpClient {
         return try JSONDecoder().decode(SyncPullResponse.self, from: resp)
     }
 
+    /// Newest-first pull for restore passes: `before` is an inclusive
+    /// server_updated_at bound; continue with `before = upTo` (the boundary
+    /// second is re-sent and deduped — a batch can stamp 5000 rows into one
+    /// second, so an exclusive bound could silently drop rows).
+    func pullDesc(table: String, before: Int64, limit: Int) async throws -> SyncPullResponse {
+        let path = "/api/v1/sync/pull?table=\(table)&order=desc&before=\(before)&limit=\(limit)"
+        let resp = try await get(path, requireAuth: true)
+        return try JSONDecoder().decode(SyncPullResponse.self, from: resp)
+    }
+
     func status() async throws -> SyncStatusResponse {
         let resp = try await get("/api/v1/sync/status", requireAuth: true)
         return try JSONDecoder().decode(SyncStatusResponse.self, from: resp)
@@ -262,9 +272,17 @@ actor SyncHttpClient {
         return "other"
     }
 
-    private static func paceInterval(forKey key: String) -> TimeInterval {
+    /// Deep passes (explicit restore / external power) pull faster — the
+    /// server allows ~120 pulls/min; ~0.55s pacing stays under it while still
+    /// honouring 429 back-off on stricter self-hosted deploys.
+    private var fastPulls = false
+
+    /// Called by the coordinator at pass start: `deep` → fast pull pacing.
+    func setFastPulls(_ on: Bool) { fastPulls = on }
+
+    private func paceInterval(forKey key: String) -> TimeInterval {
         switch key {
-        case "pull": return 2.05    // ~29/min sustained
+        case "pull": return fastPulls ? 0.55 : 2.05    // ~109/min deep / ~29/min sustained
         case "upload": return 1.05  // ~57/min sustained
         default: return 0.25
         }
@@ -286,7 +304,7 @@ actor SyncHttpClient {
     private func pace(_ request: URLRequest) async throws {
         let key = Self.paceKey(for: request)
         if let last = lastFiredAt[key] {
-            let wait = Self.paceInterval(forKey: key) - Date().timeIntervalSince(last)
+            let wait = paceInterval(forKey: key) - Date().timeIntervalSince(last)
             if wait > 0 {
                 try await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
             }
