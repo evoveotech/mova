@@ -4,7 +4,7 @@
 
 <h1 align="center">MOVA</h1>
 
-<p align="center"><b>Any strap. Your data. Our cloud — we take care of your data. One MOVA account, every device. No account? That's fine — store locally, fully offline for you.</b></p>
+<p align="center"><b>Your fitness history stays on your device by default. Use MOVA offline without an account, or sign in to sync a copy across devices.</b></p>
 
 <p align="center"><sub>Now in the all-new <b>Liquid Metal</b> design: one living look across iPhone, Android and Mac.</sub></p>
 
@@ -38,6 +38,21 @@
   <img src="docs/assets/shot-android-coach.png" alt="Coach — bring-your-own-key AI grounded in your metrics" width="218">
 </p>
 <p align="center"><sub>The <b>Liquid Metal</b> look: living liquid scores, a sky that moves with your day, rebuilt on every screen. Today&rsquo;s Charge, Effort and Rest rings with live key metrics; a week-in-review that reads your trends; sleep performance with alarms and sleep marks; and an on-device Coach you power with your own AI key. One design across iPhone, Android &amp; Mac.</sub></p>
+
+<p align="center">
+  <a href="https://github.com/evoveotech/mova/releases/latest"><img src="docs/assets/hero-mova-ios.png" alt="MOVA on iPhone — Sleep, Liquid Today and Stress" width="820"></a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/shot-ios-today.png" alt="iPhone Today — Charge, Effort and Rest rings with key metrics" width="218">
+  &nbsp;&nbsp;
+  <img src="docs/assets/shot-ios-sleep.png" alt="iPhone Sleep — stages, efficiency and rest score" width="218">
+  &nbsp;&nbsp;
+  <img src="docs/assets/shot-ios-health.png" alt="iPhone Health — vital signs from your strap" width="218">
+  &nbsp;&nbsp;
+  <img src="docs/assets/shot-ios-fitness-age.png" alt="iPhone Fitness age — weekly trend from your metrics" width="218">
+</p>
+<p align="center"><sub>On iPhone: sleep staging with a rest score, stress tracking with guided breathing, vital signs from your strap, and a weekly fitness-age trend — all computed on-device, no account needed.</sub></p>
 
 ---
 
@@ -595,7 +610,8 @@ consent; exports and platform services have their own boundaries.
 
 ## Attribution
 
-MOVA is built and maintained by **Evoveo Tech**. It contains no WHOOP proprietary code,
+MOVA is derived from [NOOP](https://github.com/ryanbr/noop) and maintained by **Evoveo Tech**.
+See [Attribution](ATTRIBUTION.md) for the upstream contributors and projects. MOVA contains no WHOOP proprietary code,
 firmware, logos, or assets, and performs no DRM circumvention. Third-party components
 and protocol-research provenance are credited in [`NOTICE`](NOTICE).
 

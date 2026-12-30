@@ -6,6 +6,11 @@ under the PolyForm Noncommercial License 1.0.0 (see LICENSE).
 Copyright 2026 Evoveo Tech.
 
 Required Notice: Copyright 2026 Evoveo Tech (https://github.com/evoveotech/mova)
+Required Notice: Copyright 2026 NoopApp
+Required Notice: Copyright 2026 DX23876 (NOOP Forge) – https://github.com/DX23876/noop_forge
+
+MOVA is derived from NOOP (https://github.com/ryanbr/noop). The NOOP Forge
+notice applies to contributions from that fork. See ATTRIBUTION.md for credits.
 
 The protocol facts documented in this repository (BLE service/characteristic
 identifiers, frame layouts, CRC parameters, command/event/packet numbers, byte
