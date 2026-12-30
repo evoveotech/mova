@@ -121,7 +121,7 @@ struct SyncCoordinator {
             // yesterday's rows — what the rings score from), then the
             // ascending drain backfills the gap and skips the hot region.
             let hot = await hotPull(order: pullOrder, into: &pulled, errors: &errors)
-            await onHotPhaseDone?()
+            if !pulled.isEmpty { await onHotPhaseDone?() }
             await deepPull(order: pullOrder, hot: hot, into: &pulled, errors: &errors)
         } else {
             var pullBudget = Self.lightBudgetPerPass
