@@ -406,11 +406,11 @@ actor SyncHttpClient {
     }
 
     private func encodeUploadRequest(_ request: SyncUploadRequest) throws -> Data {
-        let dict: [String: Any] = [
-            "table": request.table,
-            "rows": request.rows.map { row in row.mapValues { $0.value } },
-        ]
-        return try JSONSerialization.data(withJSONObject: dict)
+        // JSONSerialization on the raw Any? values is fatal: it cannot encode `Data`
+        // (blob columns — waveform/raw/aux tables) and aborts with an Obj-C exception,
+        // crashing the app mid-sync (the 2026-12-30 SIGABRT loop). `AnyCodable` already
+        // knows the wire encoding — Data → base64, nil → null — so encode the request.
+        try JSONEncoder().encode(request)
     }
 }
 
