@@ -25,21 +25,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/evoveotech/mova/releases/latest"><img src="docs/assets/hero-mova.png" alt="MOVA — Today, Trends, Sleep and Coach on Android" width="820"></a>
-</p>
-
-<p align="center">
-  <img src="docs/assets/shot-android-today.png" alt="Today — Charge, Effort and Rest with key metrics" width="218">
-  &nbsp;&nbsp;
-  <img src="docs/assets/shot-android-trend.png" alt="Trends — week in review with insights" width="218">
-  &nbsp;&nbsp;
-  <img src="docs/assets/shot-android-sleep.png" alt="Sleep — performance, alarms and sleep marks" width="218">
-  &nbsp;&nbsp;
-  <img src="docs/assets/shot-android-coach.png" alt="Coach — bring-your-own-key AI grounded in your metrics" width="218">
-</p>
-<p align="center"><sub>The <b>Liquid Metal</b> look: living liquid scores, a sky that moves with your day, rebuilt on every screen. Today&rsquo;s Charge, Effort and Rest rings with live key metrics; a week-in-review that reads your trends; sleep performance with alarms and sleep marks; and an on-device Coach you power with your own AI key. One design across iPhone, Android &amp; Mac.</sub></p>
-
-<p align="center">
   <a href="https://github.com/evoveotech/mova/releases/latest"><img src="docs/assets/hero-mova-ios.png" alt="MOVA on iPhone — Sleep, Liquid Today and Stress" width="820"></a>
 </p>
 
@@ -52,7 +37,18 @@
   &nbsp;&nbsp;
   <img src="docs/assets/shot-ios-fitness-age.png" alt="iPhone Fitness age — weekly trend from your metrics" width="218">
 </p>
-<p align="center"><sub>On iPhone: sleep staging with a rest score, stress tracking with guided breathing, vital signs from your strap, and a weekly fitness-age trend — all computed on-device, no account needed.</sub></p>
+<p align="center"><sub>The <b>Liquid Metal</b> look on iPhone: sleep staging with a rest score, stress tracking with guided breathing, vital signs from your strap, and a weekly fitness-age trend — all computed on-device, no account needed. The same design runs on Android &amp; Mac.</sub></p>
+
+<p align="center">
+  <img src="docs/assets/shot-android-today.png" alt="Android Today — Charge, Effort and Rest with key metrics" width="218">
+  &nbsp;&nbsp;
+  <img src="docs/assets/shot-android-trend.png" alt="Android Trends — week in review with insights" width="218">
+  &nbsp;&nbsp;
+  <img src="docs/assets/shot-android-sleep.png" alt="Android Sleep — performance, alarms and sleep marks" width="218">
+  &nbsp;&nbsp;
+  <img src="docs/assets/shot-android-coach.png" alt="Android Coach — bring-your-own-key AI grounded in your metrics" width="218">
+</p>
+<p align="center"><sub>And on Android: living liquid scores, a sky that moves with your day, rebuilt on every screen. One design across iPhone, Android &amp; Mac.</sub></p>
 
 ---
 
