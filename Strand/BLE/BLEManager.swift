@@ -727,6 +727,12 @@ public final class BLEManager: NSObject, ObservableObject {
     /// actually advertises. (PR#195)
     private var scanFallbackWorkItem: DispatchWorkItem?
     static let scanFallbackDelaySeconds: TimeInterval = 8
+    /// One-shot cap on a whole connect-initiated scan, armed once on the first leg — the family
+    /// rotation deliberately does NOT re-arm it (that re-arm is how the rotation deferred any cap
+    /// forever). Stops the scan and tells the user why when nothing was found. Battery fix; Android
+    /// twin: `scanTimeoutRunnable` / `SCAN_TIMEOUT_MS`.
+    private var scanTimeoutWorkItem: DispatchWorkItem?
+    static let scanTimeboxSeconds: TimeInterval = 20
     /// #730 diagnostic. A direct `central.connect(p)` to a RESTORED peripheral never scans, so
     /// `scanFallbackWorkItem` (which only fires while `central.isScanning`) does not cover it — and
     /// CoreBluetooth's connect has NO timeout, it pends indefinitely. A reporter's log showed exactly
@@ -1729,6 +1735,7 @@ public final class BLEManager: NSObject, ObservableObject {
     public func disconnect() {
         intentionalDisconnect = true
         cancelScanFallback()
+        cancelScanTimeout()
         // A user-initiated teardown is a clean slate: clear any #80 marginal-radio fallback so the next
         // (manual) reconnect attempts the full R10/R11 stream again rather than inheriting old suspicion.
         marginalRadio.reset()
@@ -1763,6 +1770,7 @@ public final class BLEManager: NSObject, ObservableObject {
         let releasedUUID = peripheralId ?? peripheral?.identifier.uuidString
         intentionalDisconnect = true            // defuses the disconnect→3s-reconnect loop's guard
         cancelScanFallback()
+        cancelScanTimeout()
         readoptingTo = nil                       // abandon any in-flight #52 pin handoff
         // Clear the targeted-connect pin + the iOS state-restoration peripheral if they point at this strap,
         // so connect()/restoration can't re-target it.
@@ -1986,6 +1994,7 @@ public final class BLEManager: NSObject, ObservableObject {
         guard whoopConnectAllowed("background-scan-handoff") else { return }
         log("Left the screen while still scanning - switching to a direct reconnect to the known strap (a background scan rarely finds it)")
         cancelScanFallback()
+        cancelScanTimeout()
         central.stopScan()
         connectCore(model: .persisted)
     }
@@ -2167,6 +2176,7 @@ public final class BLEManager: NSObject, ObservableObject {
             return
         }
         cancelScanFallback()            // no family-rotation timer should fire during a present-scan
+        cancelScanTimeout()             // nor a leftover connect-scan cap stopping the wizard's scan
         isPresentingScan = true
         discoveredWhoops = []           // fresh list each time the wizard opens the scan
         central.stopScan()
@@ -3396,14 +3406,23 @@ public final class BLEManager: NSObject, ObservableObject {
 
     private func startKeepAlive() {
         keepAliveTimer?.cancel()
-        let s = BLEManager.keepAliveIntervalSeconds
+        // 5/MG ticks at half the WHOOP 4 cadence. Everything the tick does on a 5/MG link is already
+        // ~60 s or coarser — the 600 s stall fuse, the time-throttled RSSI and unbonded-battery reads —
+        // except `reconcileRealtime`, whose overnight-window edge then lags by up to an extra 30 s
+        // (one disarm/arm a night; the strap eats the difference, not the user). What remains at 30 s on
+        // 5/MG is only process wakes doing date math: halving the cadence saves ~1,400 of them a day.
+        // WHOOP 4 keeps 30 s: its realtime re-arm and the 120 s fuse need it.
+        let fiveMg = selectedModel.deviceFamily == .whoop5
+        let s = fiveMg ? BLEManager.keepAliveIntervalSeconds * 2 : BLEManager.keepAliveIntervalSeconds
         let t = DispatchSource.makeTimerSource(queue: .main)
-        // Kept EXACT (no leeway): this tick isn't just a liveness check — `keepAliveFire` re-arms the
-        // WHOOP 4 realtime burst (R10/R11) and re-subscribes notifications every cycle so streaming can't
-        // lapse. Coalescing it up to a few seconds late risks a brief realtime-stream gap, for a battery
-        // gain that rounds to nothing on a 30 s timer. The real coalescing win is the offload timer's 60 s
+        // Kept EXACT (no leeway) on WHOOP 4: this tick isn't just a liveness check — `keepAliveFire`
+        // re-arms the WHOOP 4 realtime burst (R10/R11) and re-subscribes notifications every cycle so
+        // streaming can't lapse. Coalescing it up to a few seconds late risks a brief realtime-stream
+        // gap, for a battery gain that rounds to nothing on a 30 s timer. On 5/MG a small leeway lets
+        // iOS coalesce the tick with other wakes. The real coalescing win is the offload timer's 60 s
         // leeway (#1052), which is genuinely loose because the strap banks to flash between syncs.
-        t.schedule(deadline: .now() + .seconds(s), repeating: .seconds(s))
+        t.schedule(deadline: .now() + .seconds(s), repeating: .seconds(s),
+                   leeway: .seconds(fiveMg ? 10 : 0))
         t.setEventHandler { [weak self] in self?.keepAliveFire() }
         t.resume()
         keepAliveTimer = t
@@ -3705,7 +3724,10 @@ public final class BLEManager: NSObject, ObservableObject {
     /// No gate here, deliberately: the ONLY callers are `connectCore` — reached from the user's Connect or
     /// from the already-gated `connectFromSystem` — and this method's own family-rotation timer, which
     /// cannot start a scan that one of those did not. Gating here as well would block the user's Connect.
-    private func startScan(for model: WhoopModel, allowFallback: Bool) {
+    /// `rearmScanTimeout` stays true on the top-level call only: the rotation re-enters this method and
+    /// re-arming per leg would let the family ping-pong defer the time-box forever (Android twin:
+    /// `scanTimeoutRunnable` re-armed per `startScan` had exactly that leak).
+    private func startScan(for model: WhoopModel, allowFallback: Bool, rearmScanTimeout: Bool = true) {
         cancelScanFallback()
         selectedModel = model
         reassembler = Reassembler(family: model.deviceFamily)
@@ -3720,12 +3742,34 @@ public final class BLEManager: NSObject, ObservableObject {
             withServices: diagnosticServices,
             options: [CBCentralManagerScanOptionAllowDuplicatesKey: false]
         )
+        if rearmScanTimeout {
+            // One-shot cap on the whole scan attempt, armed on the FIRST leg only — the rotation
+            // below re-enters startScan without re-arming, so this bounds the total search to
+            // `scanTimeboxSeconds` no matter how many family legs ran. Without it the rotation
+            // ping-ponged the scan forever while nothing was in range (battery; Android twin:
+            // `scanTimeoutRunnable` / `SCAN_TIMEOUT_MS`).
+            scanTimeoutWorkItem?.cancel()
+            let timeout = DispatchWorkItem { [weak self] in
+                guard let self, self.central.isScanning, !self.state.connected else { return }
+                self.cancelScanFallback()
+                self.central.stopScan()
+                self.log("No WHOOP strap found within \(Int(BLEManager.scanTimeboxSeconds))s — stopping the scan")
+                self.state.lastSyncError = "No strap found. Check it's charged and on your wrist, and that the "
+                    + "official WHOOP app isn't connected to it (a strap will only pair with one app "
+                    + "at a time). Then tap Connect again."
+            }
+            scanTimeoutWorkItem = timeout
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + BLEManager.scanTimeboxSeconds,
+                execute: timeout
+            )
+        }
         guard allowFallback else { return }
         let fallback = model.fallbackScanModel
         let work = DispatchWorkItem { [weak self] in
             guard let self, self.central.isScanning, !self.state.connected else { return }
             self.log("No \(model.displayName) found yet — trying \(fallback.displayName)")
-            self.startScan(for: fallback, allowFallback: true)
+            self.startScan(for: fallback, allowFallback: true, rearmScanTimeout: false)
         }
         scanFallbackWorkItem = work
         DispatchQueue.main.asyncAfter(
@@ -3773,6 +3817,14 @@ public final class BLEManager: NSObject, ObservableObject {
     private func cancelScanFallback() {
         scanFallbackWorkItem?.cancel()
         scanFallbackWorkItem = nil
+    }
+
+    /// Cancel the pending scan time-box. Called at the same seam `cancelScanFallback` is — every place
+    /// a scan resolves or is superseded — EXCEPT inside `startScan` itself, where the rotation must not
+    /// cancel the cap it was told not to re-arm.
+    private func cancelScanTimeout() {
+        scanTimeoutWorkItem?.cancel()
+        scanTimeoutWorkItem = nil
     }
 
     private func enableLiveNotifications(reason: String) {
@@ -4515,6 +4567,7 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         // No gate here for the same reason as `startScan`: reaching a discovery means a scan is running,
         // and a scan only runs because the user asked or because the gated system entry allowed it.
         cancelScanFallback()
+        cancelScanTimeout()             // found a strap — the not-found cap is moot
         persistSelectedModel(selectedModel)
         log("Discovered \(safeName) (rssi \(RSSI)) — connecting")
         central.stopScan()
@@ -4525,6 +4578,7 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
     public func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
         armClockSettleTimeout()
         cancelScanFallback()
+        cancelScanTimeout()
         cancelPendingConnectProbe()   // #730: the connect resolved; no pending-connect log needed
         failedConnectAttempts = 0   // a successful connect clears the reconnect backoff (#414)
         // #1809: this link's inbound tally starts empty; the epitaph on disconnect reports exactly what

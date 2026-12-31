@@ -107,6 +107,20 @@ class SmartAlarmStore(private val prefs: SharedPreferences) {
         get() = prefs.getLong(KEY_WINDOW_START_MS, 0L)
         set(v) = prefs.edit().putLong(KEY_WINDOW_START_MS, v).apply()
 
+    /** The three scheduled fields the smart-alarm HR collector reads together. They only move when the
+     *  alarm is armed, advanced or disarmed, so a per-second reader should hold a snapshot refreshed by
+     *  [registerOnChangeListener] rather than hit SharedPreferences on every live-HR emission. */
+    data class Snapshot(val enabled: Boolean, val windowStartMs: Long, val deadlineMs: Long)
+
+    fun snapshot(): Snapshot = Snapshot(enabled, scheduledWindowStartMs, scheduledDeadlineMs)
+
+    /** Re-read hooks for the snapshot idiom — the underlying SharedPreferences notifies on any write. */
+    fun registerOnChangeListener(l: SharedPreferences.OnSharedPreferenceChangeListener) =
+        prefs.registerOnSharedPreferenceChangeListener(l)
+
+    fun unregisterOnChangeListener(l: SharedPreferences.OnSharedPreferenceChangeListener) =
+        prefs.unregisterOnSharedPreferenceChangeListener(l)
+
     companion object {
         private const val PREFS = "mova_smart_alarm"
         private const val KEY_ENABLED = "alarm.enabled"

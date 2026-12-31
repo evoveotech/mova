@@ -24,6 +24,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>mova</string>
+				<string>$(MOVA_GOOGLE_CALLBACK_SCHEME)</string>
 			</array>
 		</dict>
 	</array>

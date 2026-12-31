@@ -334,7 +334,7 @@ class GovernanceRatchetTests(unittest.TestCase):
                 "identity": "swift\0Engine.swift::trial/0#1", "platform": "swift",
                 "identity_sha256": parity_ledger._canonical_sha256("swift\0Engine.swift::trial/0#1"),
                 "issue": "evoveotech/mova#78", "reason": "Time-boxed experiment awaiting parity decision.",
-                "expires_on": "2026-12-31",
+                "expires_on": "2099-12-31",
             }],
         }
         parity_ratchet._validate_dispositions(experimental, "fixture")

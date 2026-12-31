@@ -700,6 +700,14 @@ class WhoopBleClient(
          *  reconnect always scans at LOW_LATENCY. */
         const val SCAN_POWER_BACKOFF_THRESHOLD = 6
 
+        /** How long a link must hold before it counts as recovered for the scan-flap streak
+         *  ([scanFlapAttempts]). A link that drops inside this window is a FLAP: it already zeroed
+         *  [failedReconnectAttempts] at STATE_CONNECTED (deliberate, #173), so without a separate
+         *  streak a flapping strap kept every rescan pinned at LOW_LATENCY forever. 15s is long
+         *  enough that a genuine quick-blip reconnect still restores LOW_LATENCY next drop, short
+         *  enough that edge-of-range flap loops reach [SCAN_POWER_BACKOFF_THRESHOLD] quickly. */
+        private const val SCAN_FLAP_RESET_MS = 15_000L
+
         /** Pure scan-mode decision (PR #588), unit-testable without a BLE stack. An INVOLUNTARY reconnect
          *  scan past [SCAN_POWER_BACKOFF_THRESHOLD] consecutive attempts uses the lower-power BALANCED
          *  mode; everything below that — and EVERY user-initiated connect, where the streak is 0 — stays
@@ -1141,6 +1149,11 @@ class WhoopBleClient(
         // disconnect/reconnect fixes is really a missing keep-alive. We re-arm + poll battery every
         // 30s, and bounce a truly silent link after 120s (the auto version of disconnect+reconnect).
         private const val KEEPALIVE_INTERVAL_MS = 30_000L
+
+        /** The 5/MG keep-alive period — see [keepAliveIntervalMs]. Half the WHOOP 4 cadence because
+         *  nothing on a 5/MG link needs 30 s: the stall fuse is 600 s, and the RSSI + battery reads
+         *  ride the tick counter in 30-s units, so [keepAliveTickStep] keeps them at ~60 s exactly. */
+        private const val KEEPALIVE_INTERVAL_5MG_MS = 60_000L
         /** Delay after the 5/MG connect handshake before the first battery read (0x2A19), so it does not
          *  race the clock writes on a slow stack while still populating the ring within a couple of seconds
          *  of connect. */
@@ -2348,7 +2361,10 @@ class WhoopBleClient(
             val fallback = selectedModel.fallbackScanModel
             log("No ${selectedModel.displayName} found yet — trying ${fallback.displayName}")
             stopScan()   // clears the scanning flag + the LE scan; startScan re-arms both
-            startScan(fallback, allowFallback = true)
+            // rearmScanTimeout = false: the cap armed by the FIRST leg must still bound this leg too —
+            // re-arming per rotation let the family ping-pong defer it forever (iOS twin's leak, now
+            // fixed the same way).
+            startScan(fallback, allowFallback = true, rearmScanTimeout = false)
         }
     }
 
@@ -2728,13 +2744,14 @@ class WhoopBleClient(
      * Wall time (ms) this link reached STATE_CONNECTED, or null while down. Read only to LOG how long a
      * connection was held before it dropped.
      *
-     * Why it is worth a field: reaching STATE_CONNECTED zeroes [failedReconnectAttempts], and that
-     * counter is the ONLY input to [scanModeForReconnectAttempts]. So a strap that connects and drops
-     * repeatedly — edge of range, phone in another room — never accumulates a streak and every rescan
-     * stays on the battery-hungry SCAN_MODE_LOW_LATENCY, which the PR #588 backoff was meant to escape.
-     * The #982 guard covers the never-bonded variant of that loop; a bonded-but-short-lived link is not
-     * covered. Printing the hold time makes the pattern readable in an ordinary strap log: a run of
-     * drops that all say `attempt 1` with a short `held` is that bug, with no instrumentation needed.
+     * Why it is worth a field: reaching STATE_CONNECTED zeroes [failedReconnectAttempts] (deliberate —
+     * #173's co-resident band needs the fast DIRECT reconnects), so a strap that connects and drops
+     * repeatedly — edge of range, phone in another room — never accumulated a streak and every rescan
+     * stayed on the battery-hungry SCAN_MODE_LOW_LATENCY, which the PR #588 backoff was meant to
+     * escape. [scanFlapAttempts] now covers it: it feeds [scanModeForReconnectAttempts] and resets
+     * only after a link survives [SCAN_FLAP_RESET_MS]. Printing the hold time keeps the pattern
+     * readable in an ordinary strap log: a run of drops that all say `attempt 1` with a short `held`
+     * is a flap loop, with no instrumentation needed.
      *
      * Diagnostic only — nothing reads this to make a decision.
      */
@@ -3091,7 +3108,9 @@ class WhoopBleClient(
         // PR #588: an explicit user-driven Connect is never an out-of-range retry — clear the involuntary-
         // reconnect streak so this scan (and any reconnects it spawns) starts back at the snappy
         // LOW_LATENCY scan mode + the 3s backoff base, never inheriting a backed-off lower-power scan.
+        // The flap streak follows the same rule: the user reaching for Connect wants LOW_LATENCY now.
         resetReconnectBackoff()
+        if (userInitiated) resetScanFlapStreak()
         // #1030 (legacy): an explicit user Connect supersedes any pending involuntary reconnect timer.
         cancelPendingReconnect()
         selectedModel = model
@@ -3189,7 +3208,7 @@ class WhoopBleClient(
      * and this method's own family-rotation timeout, which cannot start a scan that one of those did not.
      * Gating here as well would block the user's explicit Connect.
      */
-    private fun startScan(model: WhoopModel, allowFallback: Boolean) {
+    private fun startScan(model: WhoopModel, allowFallback: Boolean, rearmScanTimeout: Boolean = true) {
         // #1635: one advertisement line per SCAN, not per process. The question this answers is whether
         // a strap advertises differently in pairing mode, which is only visible by comparing a scan
         // before it was put into pairing mode against one after — so the latch has to reopen here.
@@ -3213,13 +3232,15 @@ class WhoopBleClient(
                 ScanFilter.Builder().setServiceUuid(ParcelUuid(UUID.fromString(uuid))).build()
             }
         // LOW_LATENCY for a snappy first connect, mirroring the desktop app's eager scan — but PR #588:
-        // a SUSTAINED involuntary-reconnect streak ([failedReconnectAttempts] past the threshold) drops to
-        // the lower-power BALANCED mode so an out-of-range strap stops pinning the radio at full power. A
-        // user Connect resets the streak to 0, so a manual reconnect always scans at LOW_LATENCY.
+        // a SUSTAINED streak of failed-or-flapping reconnects ([scanFlapAttempts] past the threshold;
+        // [failedReconnectAttempts] can't carry it — it zeroes the instant a link comes up, #173) drops
+        // to the lower-power BALANCED mode so an out-of-range or edge-of-range strap stops pinning the
+        // radio at full power. A user Connect resets the streak to 0, so a manual reconnect always
+        // scans at LOW_LATENCY.
         // We do NOT allow duplicates (CBCentralManagerScanOptionAllowDuplicatesKey: false).
-        val scanMode = scanModeForReconnectAttempts(failedReconnectAttempts)
+        val scanMode = scanModeForReconnectAttempts(scanFlapAttempts)
         if (scanMode != ScanSettings.SCAN_MODE_LOW_LATENCY) {
-            log("Scan: backing off to lower-power mode after $failedReconnectAttempts involuntary reconnects (PR #588)")
+            log("Scan: backing off to lower-power mode after $scanFlapAttempts flap/failed reconnects (PR #588)")
         }
         val settings = ScanSettings.Builder()
             .setScanMode(scanMode)
@@ -3244,9 +3265,14 @@ class WhoopBleClient(
             _state.update { it.copy(scanning = false, statusNote = "Couldn't start scanning: ${t.message}") }
             return
         }
-        // Stop and explain if nothing turns up in time.
-        handler.removeCallbacks(scanTimeoutRunnable)
-        handler.postDelayed(scanTimeoutRunnable, SCAN_TIMEOUT_MS)
+        // Stop and explain if nothing turns up in time — armed on the FIRST leg only. The family
+        // rotation re-enters startScan with rearmScanTimeout=false so one connect attempt has ONE
+        // 20s budget across legs, not 20s per leg (the re-arm made this fire effectively never, and
+        // a strap out of range held an always-on LOW_LATENCY scan until the flap streak backed off).
+        if (rearmScanTimeout) {
+            handler.removeCallbacks(scanTimeoutRunnable)
+            handler.postDelayed(scanTimeoutRunnable, SCAN_TIMEOUT_MS)
+        }
         // Before the hard timeout, try the other family once in case the family preference is stale.
         if (allowFallback) {
             handler.postDelayed(scanFallbackRunnable, SCAN_FALLBACK_DELAY_MS)
@@ -4881,11 +4907,36 @@ class WhoopBleClient(
     private var passiveReconnectSinceMs: Long? = null
     private var failedReconnectAttempts = 0
 
+    /** Streak that feeds ONLY [scanModeForReconnectAttempts]. [failedReconnectAttempts] zeroes the
+     *  moment STATE_CONNECTED fires — deliberate (#173): a co-resident band needs the fast DIRECT
+     *  reconnects that escalation gates on. But a strap flapping at the edge of range therefore NEVER
+     *  reaches the BALANCED scan the streak was meant to buy (the [linkUpSinceMs] doc describes the
+     *  leak). This counter takes the same increments but resets only when a link SURVIVES
+     *  [SCAN_FLAP_RESET_MS], so a run of sub-15s drops — or of attempts that never reach
+     *  STATE_CONNECTED — does back the scan off, while a link that genuinely held restores
+     *  LOW_LATENCY next time it drops. */
+    private var scanFlapAttempts = 0
+
+    /** Pending "the link survived" reset for [scanFlapAttempts]; scheduled on STATE_CONNECTED and
+     *  cancelled if the link drops before it fires. */
+    private var scanFlapResetRunnable: Runnable? = null
+
     /** Bump the attempt counter and return the next backoff delay. Called from the disconnect path
      *  in place of the fixed [RECONNECT_DELAY_MS]. */
     private fun nextReconnectDelayMs(): Long {
         failedReconnectAttempts++
+        scanFlapAttempts++
         return ReconnectBackoff.nextDelayMs(failedReconnectAttempts)
+    }
+
+    /** End the flap streak outright — a deliberate (user-driven) Connect wants the snappy
+     *  LOW_LATENCY scan regardless of how the last links behaved. Called only from user-driven
+     *  sites, NOT from STATE_CONNECTED: the whole point is that a short-lived link leaves the
+     *  streak in place. */
+    private fun resetScanFlapStreak() {
+        scanFlapResetRunnable?.let { handler.removeCallbacks(it) }
+        scanFlapResetRunnable = null
+        scanFlapAttempts = 0
     }
 
     /** Clear the backoff so the next reconnect starts back at the 3s base — fired on a successful
@@ -5213,6 +5264,7 @@ class WhoopBleClient(
         // Bonding the dead-pin link is still in teardown here, so route through the normal scan-based
         // connect — onScanResult (pin now null) connects to the working strap when it advertises.
         resetReconnectBackoff()   // a deliberate re-adopt, not an out-of-range retry — start fresh
+        resetScanFlapStreak()     // same — the rescan below should scan LOW_LATENCY
         intentionalDisconnect = false
         // #1040: the FIFTH local-teardown route, and the only one that was never stamped — so the status-22
         // drop it causes printed `via=unknown`, which the reason doc calls out as meaning exactly this: a
@@ -5493,6 +5545,14 @@ class WhoopBleClient(
                     // climb on a flapping co-resident band froze the link, and with it the keep-alive battery
                     // poll and every historical offload: sync + battery stopped updating (regression of #173).
                     resetReconnectBackoff()
+                    // The link is up, but the flap streak ([scanFlapAttempts]) must NOT clear yet: a
+                    // drop inside [SCAN_FLAP_RESET_MS] keeps accumulating so a strap at the edge of
+                    // range still reaches the BALANCED scan backoff (#588) it could never hit before.
+                    // Cancel + reschedule so only a link that HELD the window restores LOW_LATENCY.
+                    scanFlapResetRunnable?.let { handler.removeCallbacks(it) }
+                    val flapReset = Runnable { scanFlapAttempts = 0; scanFlapResetRunnable = null }
+                    scanFlapResetRunnable = flapReset
+                    handler.postDelayed(flapReset, SCAN_FLAP_RESET_MS)
                     // Diagnostic only (see linkUpSinceMs): how long this link is held before it drops is
                     // exactly what distinguishes a healthy connection from the flapping loop that keeps
                     // the reconnect streak — and so the scan mode — pinned at its most power-hungry.
@@ -6991,7 +7051,21 @@ class WhoopBleClient(
     private fun liveLinkStallFuseMs(): Long =
         if (connectedFamily == DeviceFamily.WHOOP5) KEEPALIVE_STALL_5MG_EMPTY_MS else KEEPALIVE_STALL_MS
 
-    /** (Re)start the 30s keep-alive. Called from the connect handshake; cancelled in [reset]. */
+    /** Keep-alive period by family: 30 s on WHOOP 4 (its realtime re-arm and the 120 s fuse need it),
+     *  60 s on 5/MG — everything the tick does there is already ~60 s or coarser (the 600 s stall fuse,
+     *  the ~60 s RSSI and battery reads) except [reconcileRealtime], whose overnight-window edge then
+     *  lags by up to an extra 30 s — one disarm/arm a night. Read at every re-post so the cadence
+     *  follows [connectedFamily] once service discovery establishes it. */
+    private fun keepAliveIntervalMs(): Long =
+        if (connectedFamily == DeviceFamily.WHOOP5) KEEPALIVE_INTERVAL_5MG_MS else KEEPALIVE_INTERVAL_MS
+
+    /** How much [keepAliveTick] advances per fire: the tick is counted in 30-s units because
+     *  [batteryPollDue] (`tick % 2 == 0` → ~60 s) and the odd-tick RSSI phase were written against the
+     *  30-s cadence. Stepping by 2 on a 5/MG's 60-s timer keeps every downstream cadence identical. */
+    private fun keepAliveTickStep(): Int =
+        (keepAliveIntervalMs() / KEEPALIVE_INTERVAL_MS).toInt()
+
+    /** (Re)start the keep-alive. Called from the connect handshake; cancelled in [reset]. */
     private fun startKeepAlive() {
         handler.removeCallbacks(keepAliveRunnable)
         keepAliveTick = 0
@@ -7000,7 +7074,7 @@ class WhoopBleClient(
         // check must not fire on the first tick just because no sample has landed in the first 30 seconds.
         lastLiveHrAtMs = System.currentTimeMillis()
         realtimeReArmedSinceHr = false
-        handler.postDelayed(keepAliveRunnable, KEEPALIVE_INTERVAL_MS)
+        handler.postDelayed(keepAliveRunnable, keepAliveIntervalMs())
     }
 
     private fun stopKeepAlive() {
@@ -7076,7 +7150,7 @@ class WhoopBleClient(
                 // strap rejects WHOOP4-framed commands, so we skip them and rely on re-subscribe + bounce.
                 // Advance the tick for both families so the ~60s battery cadence also fires on 5/MG (it
                 // previously incremented only inside the WHOOP 4 branch).
-                keepAliveTick += 1
+                keepAliveTick += keepAliveTickStep()
                 // #2332: re-read link RSSI on the ODD tick (~60s), for BOTH families. Before this the only
                 // reading came from the one-shot [RSSI_READ_DELAY_MS] read at connect, so a link that
                 // degraded and died at the supervision timeout left a single number from its third second
@@ -7092,7 +7166,9 @@ class WhoopBleClient(
                 // just produces no line this minute, which is why nothing here retries or reports.
                 // safeGatt for the #314 dead-binder case, matching the connect-time read: a signal reading
                 // must never be able to tear the link down.
-                if (keepAliveTick % 2 == 1) {
+                // On a 5/MG's 60-s timer the tick count only ever lands even, so the odd-tick phase
+                // can't fire — read every tick instead, which is the same ~60 s wall-clock cadence.
+                if (keepAliveTick % 2 == 1 || connectedFamily == DeviceFamily.WHOOP5) {
                     gattOps?.let { safeGatt("readRemoteRssi") { it.readRemoteRssiCompat() } }
                 }
                 if (connectedFamily == DeviceFamily.WHOOP4) {
@@ -7153,7 +7229,7 @@ class WhoopBleClient(
 
         // Always re-arm the cadence. After a bounce the pending disconnect cancels this via reset(); a
         // tick that fires while disconnected returns early above — so the keep-alive is never orphaned.
-        handler.postDelayed(keepAliveRunnable, KEEPALIVE_INTERVAL_MS)
+        handler.postDelayed(keepAliveRunnable, keepAliveIntervalMs())
     }
 
     /**
@@ -8931,6 +9007,10 @@ class WhoopBleClient(
 
         val heldSuffix = heldForLogSuffix()
         linkUpSinceMs = null
+        // The link did NOT survive to its flap-reset — cancel it so [scanFlapAttempts] keeps counting
+        // a link that dropped inside [SCAN_FLAP_RESET_MS] as a flap for the rescan's scan-mode choice.
+        scanFlapResetRunnable?.let { handler.removeCallbacks(it) }
+        scanFlapResetRunnable = null
         // #2332: scoped to the link, so it dies with it. Leaving it set would hand the NEXT link's epitaph
         // a reading taken on this one.
         lastRssiDbm = null

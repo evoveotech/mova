@@ -383,6 +383,43 @@ final class HealthKitBridge: ObservableObject {
         // #1578: counted before any early return, so the ratio of wakes to syncs is honest. Coalescing
         // cuts the work per wake, not the wakes — this is what shows whether the wake itself is the cost.
         HealthSyncStats.recordWake()
+
+        // A sync completed moments ago and covered at least the window this wake could touch, so a second
+        // full pass would burn ~15 HealthKit aggregate queries and a write-back to re-derive rows that sync
+        // just wrote. Stand down — the hourly burst of observers collapses into one sync (seven of them
+        // since workouts joined the set, #2265 — a count worth not restating as a literal again).
+        // FOREGROUND catch-up deliberately does not consult this: an explicit resume should always read.
+        // `age >= 0` is not defensive noise. This is WALL-CLOCK time, and it can move backwards — an NTP
+        // correction, or a user changing the date. A negative age satisfies `< window`, so every wake would
+        // skip; and because `lastSync` is only written by a sync that RAN, the skipping would keep it stale
+        // and background Health ingestion would stay dead until a foreground catch-up (which ignores this
+        // gate) broke the loop. Cheap to exclude, so exclude it.
+        //
+        // The CHECK runs on a 1-sample probe, not the full delta read. `fetchTouchedDayWindow` used to
+        // decode every new sample — a worn Watch's .heartRate alone is hundreds an hour — just to learn
+        // the oldest one, and then this gate threw the result away. Instead the probe asks only whether
+        // any sample exists inside the last sync's coverage (floor = one day inside it): a hit means the
+        // touched window cannot exceed `lastSyncDays`, so `window <= lastSyncDays` holds without
+        // computing `window` at all. A wake whose only new samples are OLDER than the floor falls through
+        // to the full delta read — as does one where the covered span holds no samples of this type at
+        // all, which resolves as either a genuinely empty wake or a backfill that needs a wider sync.
+        let sinceLastSync = lastSync.map { Date().timeIntervalSince($0) }
+        if let age = sinceLastSync, age >= 0, age < Self.observerCoalesceWindow, lastSyncDays >= 1 {
+            let cal = Calendar.current
+            if let coveredFloor = cal.date(byAdding: .day, value: -(lastSyncDays - 1),
+                                           to: cal.startOfDay(for: Date())),
+               await existsSample(type: type, since: coveredFloor) {
+                HealthSyncStats.recordCoalesced()
+                // Deliberately do NOT advance the anchor here. Samples that landed AFTER that sync's
+                // reads but before this wake are not in the store yet, and advancing past them would
+                // leave them to be picked up only incidentally — by whatever later sync happens to
+                // re-read the same day. Leaving the anchor put means the next uncoalesced wake sees the
+                // same window and syncs it for certain. The cost is one 1-sample existence query per
+                // covered wake instead of materializing every new sample.
+                return
+            }
+        }
+
         let (touched, newAnchor) = await fetchTouchedDayWindow(type: type)
         // No new samples since the last anchor (a spurious wake): nothing to ingest, so advancing the
         // anchor now loses nothing and skips a redundant re-query next wake.
@@ -396,28 +433,6 @@ final class HealthKitBridge: ObservableObject {
                                           to: cal.startOfDay(for: Date())).day ?? 0
         // Clamp to a sane window: at least today, and never re-walk more than a month from one wake.
         let window = max(1, min(31, daysBack + 1))
-        // A sync completed moments ago and covered at least this wake's window, so a second full pass
-        // would burn ~15 HealthKit aggregate queries and a write-back to re-derive rows that sync just
-        // wrote. Stand down. This is what collapses the hourly burst of observers into one sync (seven of
-        // them since workouts joined the set, #2265 — a count worth not restating as a literal again).
-        // FOREGROUND catch-up deliberately does not consult this: an explicit resume should always read.
-        // `age >= 0` is not defensive noise. This is WALL-CLOCK time, and it can move backwards — an NTP
-        // correction, or a user changing the date. A negative age satisfies `< window`, so every wake would
-        // skip; and because `lastSync` is only written by a sync that RAN, the skipping would keep it stale
-        // and background Health ingestion would stay dead until a foreground catch-up (which ignores this
-        // gate) broke the loop. Cheap to exclude, so exclude it.
-        let sinceLastSync = lastSync.map { Date().timeIntervalSince($0) }
-        if let age = sinceLastSync, age >= 0, age < Self.observerCoalesceWindow,
-           window <= lastSyncDays {
-            HealthSyncStats.recordCoalesced()
-            // Deliberately do NOT advance the anchor here. Samples that landed AFTER that sync's reads but
-            // before this wake are not in the store yet, and advancing past them would leave them to be
-            // picked up only incidentally — by whatever later sync happens to re-read the same day. Leaving
-            // the anchor put means the next wake sees the same window and syncs it for certain. The cost is
-            // one more delta query on that wake, which is the cheap half; the ~15 aggregate reads and the
-            // write-back are what this is avoiding.
-            return
-        }
         // Advance the anchor ONLY after the ingestion commits (). If sync() bails (another sync holds
         // `syncing`, or the store is unavailable), the anchor stays put so the next wake re-fetches this
         // window and re-ingests — sync re-reads aggregates, so the replay is idempotent.
@@ -426,6 +441,24 @@ final class HealthKitBridge: ObservableObject {
             // Manual and foreground sync refresh the dashboard through their caller. An
             // observer can also finish while Today is open; publish that result too.
             if UIApplication.shared.applicationState == .active { await repo.refresh() }
+        }
+    }
+
+    /// Whether HealthKit holds ANY sample of `type` starting at or after `floor` — a 1-sample existence
+    /// query (`syncFromObserver`'s covered-wake probe). Deliberately anchor-free: the question is only
+    /// whether the covered span holds data, so it costs one row instead of the anchored stream's whole
+    /// batch, and it never touches the persisted cursor.
+    private func existsSample(type: HKSampleType, since floor: Date) async -> Bool {
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForSamples(withStart: floor, end: nil, options: []),
+            Self.notMovaAuthored,
+        ])
+        return await withCheckedContinuation { (cont: CheckedContinuation<Bool, Never>) in
+            let q = HKSampleQuery(sampleType: type, predicate: predicate, limit: 1,
+                                  sortDescriptors: nil) { _, samples, _ in
+                cont.resume(returning: samples?.isEmpty == false)
+            }
+            store.execute(q)
         }
     }
 

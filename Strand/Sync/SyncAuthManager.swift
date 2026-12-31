@@ -10,9 +10,18 @@ import Security
 struct SyncAuthManager {
     private static let defaultService = NSClassFromString("XCTestCase") == nil ? "com.mova.sync" : "com.mova.sync.tests"
     private let service: String
+    /// False → reads/writes go to the UserDefaults suite, not the Keychain. False on the simulator
+    /// (always) and on any build where the probe below shows the Keychain is denied — see
+    /// `Self.keychainUsable`. Set once at init: the signing entitlement can't change mid-process.
+    private let useKeychain: Bool
 
     init(service: String = SyncAuthManager.defaultService) {
         self.service = service
+        #if targetEnvironment(simulator)
+        self.useKeychain = false
+        #else
+        self.useKeychain = Self.keychainUsable(service: service)
+        #endif
     }
 
     /// Resolution order: the build-baked `MovaDefaultSyncServerURL` Info.plist
@@ -94,25 +103,52 @@ struct SyncAuthManager {
     // documented `CODE_SIGNING_ALLOWED=NO` fast-compile loop, or any
     // linker-signed/ad-hoc product) gets no `application-identifier`, so
     // securityd denies EVERY SecItem call with -34018 — the session silently
-    // never persists and sign-in appears to do nothing. Simulator builds keep
-    // the session in a UserDefaults suite instead; device builds keep the
-    // keychain. `service` doubles as the suite name so XCTest stays isolated.
-    #if targetEnvironment(simulator)
+    // never persists and sign-in appears to do nothing. The same denial hits
+    // DEVICE and macOS builds signed ad-hoc / unsigned ("Sign to Run Locally"
+    // — how the staging app is normally built), where the previous
+    // simulator-only fallback meant OAuth succeeded server-side but the tokens
+    // were silently dropped and the account "disappeared" on the next
+    // session reload. So the backend is now picked by a live probe at init:
+    // keychain when it answers, the UserDefaults suite when it can't. The suite
+    // is plaintext inside the app sandbox — strictly weaker than the keychain,
+    // but strictly better than a session that never persists; the README/
+    // signed-build path is unchanged. `service` doubles as the suite name so
+    // XCTest stays isolated.
     private var store: UserDefaults { UserDefaults(suiteName: service) ?? .standard }
 
+    /// One write/delete round-trip against a probe item. `errSecSuccess` means the
+    /// build holds a keychain grant; anything else (the usual answer is
+    /// `errSecMissingEntitlement`, -34018) means this signing state has none.
+    private static func keychainUsable(service: String) -> Bool {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: "mova_keychain_probe",
+        ]
+        SecItemDelete(query as CFDictionary)   // clear any stale probe item first
+        var attrs = query
+        attrs[kSecValueData as String] = Data("1".utf8)
+        let status = SecItemAdd(attrs as CFDictionary, nil)
+        SecItemDelete(query as CFDictionary)
+        return status == errSecSuccess
+    }
+
     private func write(_ key: String, _ value: String) {
-        store.set(value, forKey: key)
+        guard useKeychain else { store.set(value, forKey: key); return }
+        keychainWrite(key, value)
     }
 
     private func read(_ key: String) -> String? {
-        store.string(forKey: key)
+        guard useKeychain else { return store.string(forKey: key) }
+        return keychainRead(key)
     }
 
     private func delete(_ key: String) {
-        store.removeObject(forKey: key)
+        guard useKeychain else { store.removeObject(forKey: key); return }
+        keychainDelete(key)
     }
-    #else
-    private func write(_ key: String, _ value: String) {
+
+    private func keychainWrite(_ key: String, _ value: String) {
         let data = Data(value.utf8)
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -125,7 +161,7 @@ struct SyncAuthManager {
         SecItemAdd(attrs as CFDictionary, nil)
     }
 
-    private func read(_ key: String) -> String? {
+    private func keychainRead(_ key: String) -> String? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -139,7 +175,7 @@ struct SyncAuthManager {
         return String(data: data, encoding: .utf8)
     }
 
-    private func delete(_ key: String) {
+    private func keychainDelete(_ key: String) {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -147,5 +183,4 @@ struct SyncAuthManager {
         ]
         SecItemDelete(query as CFDictionary)
     }
-    #endif
 }

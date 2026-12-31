@@ -82,6 +82,14 @@ enum SyncOAuthConfig {
 final class GoogleSignInCoordinator: NSObject {
     private let session: URLSession
     private var anchor: ASPresentationAnchor?
+    /// The in-flight auth session, retained until its completion fires. Without this the
+    /// `ASWebAuthenticationSession` local died when the continuation body returned, the
+    /// session cancelled mid-consent, and — on macOS, where consent runs in the external
+    /// browser — the user could finish signing in there while the callback had already
+    /// gone (surfacing as "signed in, then it disappeared"). Strong capture in the
+    /// completion keeps the coordinator alive until then; nil'ing this field breaks the
+    /// cycle.
+    private var webSession: ASWebAuthenticationSession?
 
     init(session: URLSession = .shared) {
         self.session = session
@@ -119,7 +127,8 @@ final class GoogleSignInCoordinator: NSObject {
         }
 
         let callback: URL = try await withCheckedThrowingContinuation { cont in
-            let webSession = ASWebAuthenticationSession(url: authURL, callbackURLScheme: scheme) { url, error in
+            let session = ASWebAuthenticationSession(url: authURL, callbackURLScheme: scheme) { url, error in
+                self.webSession = nil   // done — release the session (and the retain cycle)
                 if let url {
                     cont.resume(returning: url)
                 } else if (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin {
@@ -128,9 +137,11 @@ final class GoogleSignInCoordinator: NSObject {
                     cont.resume(throwing: SyncOAuthError.failed(error?.localizedDescription ?? "Google sign-in failed."))
                 }
             }
-            webSession.presentationContextProvider = self
-            webSession.prefersEphemeralWebBrowserSession = false
-            if !webSession.start() {
+            session.presentationContextProvider = self
+            session.prefersEphemeralWebBrowserSession = false
+            webSession = session
+            if !session.start() {
+                webSession = nil
                 cont.resume(throwing: SyncOAuthError.failed("Couldn't open the Google sign-in page."))
             }
         }

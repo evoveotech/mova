@@ -136,8 +136,13 @@ targets:
         MovaDefaultSyncServerURL: $(MOVA_DEFAULT_SYNC_URL)
         # Registers the mova:// URL scheme so ASWebAuthenticationSession's OAuth redirect
         # (mova://oura/callback) reaches OuraOAuthProvider instead of bouncing off the OS.
+        # `mova` for the Oura OAuth redirect; the Google reversed-client-ID scheme so macOS
+        # LaunchServices can route `com.googleusercontent.apps.<id>:/oauth2callback` back to the
+        # app — without it the Google sign-in consent completes in the browser and the callback
+        # goes nowhere (iOS's ASWebAuthenticationSession intercepts without the declaration, but
+        # registering there is harmless and matches Google's own setup guide).
         CFBundleURLTypes:
-          - CFBundleURLSchemes: [mova]
+          - CFBundleURLSchemes: [mova, "$(MOVA_GOOGLE_CALLBACK_SCHEME)"]
         # Export compliance: MOVA uses only standard HTTPS/TLS and OS BLE encryption — all exempt
         # under ERN/CAT5. Without this key an uploaded build stalls in "Missing Compliance".
         ITSAppUsesNonExemptEncryption: false
@@ -378,8 +383,13 @@ targets:
         MovaDefaultSyncServerURL: $(MOVA_DEFAULT_SYNC_URL)
         # Registers the mova:// URL scheme so ASWebAuthenticationSession's OAuth redirect
         # (mova://oura/callback) reaches OuraOAuthProvider instead of bouncing off the OS.
+        # `mova` for the Oura OAuth redirect; the Google reversed-client-ID scheme so macOS
+        # LaunchServices can route `com.googleusercontent.apps.<id>:/oauth2callback` back to the
+        # app — without it the Google sign-in consent completes in the browser and the callback
+        # goes nowhere (iOS's ASWebAuthenticationSession intercepts without the declaration, but
+        # registering there is harmless and matches Google's own setup guide).
         CFBundleURLTypes:
-          - CFBundleURLSchemes: [mova]
+          - CFBundleURLSchemes: [mova, "$(MOVA_GOOGLE_CALLBACK_SCHEME)"]
         # Export compliance: MOVA uses only standard HTTPS/TLS and OS BLE encryption — all exempt
         # under ERN/CAT5. Without this key an uploaded build stalls in "Missing Compliance".
         ITSAppUsesNonExemptEncryption: false

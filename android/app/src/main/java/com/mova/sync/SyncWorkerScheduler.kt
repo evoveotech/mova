@@ -1,6 +1,7 @@
 package com.mova.sync
 
 import android.content.Context
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -25,6 +26,12 @@ object SyncWorkerScheduler {
      * 30 minutes). Pinned by a unit test against WorkManager's floor. */
     const val INTERVAL_MINUTES = 30L
 
+    /** Initial backoff when a pass returns `Result.retry()`. WorkManager's
+     * 30-second default means a persistently failing pass (server 5xx, a
+     *  wedged token) spends the whole period cycling radio wakeups that can
+     *  only fail again — five minutes catches a genuine blip without that. */
+    private const val BACKOFF_MINUTES = 5L
+
     /** Arms the worker only when a session is configured — the dormant
      * (signed-out) state should not keep a queue entry it would spend on an
      * immediate no-op. Called at process start so installs that signed in
@@ -43,6 +50,7 @@ object SyncWorkerScheduler {
             .build()
         val request = PeriodicWorkRequestBuilder<SyncWorker>(INTERVAL_MINUTES, TimeUnit.MINUTES)
             .setConstraints(constraints)
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_MINUTES, TimeUnit.MINUTES)
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             SyncWorker.WORK_NAME,
@@ -61,6 +69,7 @@ object SyncWorkerScheduler {
         val deepRequest = PeriodicWorkRequestBuilder<SyncWorker>(INTERVAL_MINUTES, TimeUnit.MINUTES)
             .setConstraints(deepConstraints)
             .setInputData(Data.Builder().putBoolean(SyncWorker.KEY_DEEP, true).build())
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_MINUTES, TimeUnit.MINUTES)
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             SyncWorker.WORK_NAME_DEEP,
