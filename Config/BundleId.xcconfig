@@ -21,6 +21,15 @@ DEVELOPMENT_TEAM =
 // created the client ID in Google Cloud Console, and set the SAME value as the server's
 // mova.oauth.google-client-id (the server's verifier checks the token's audience against it).
 MOVA_GOOGLE_CLIENT_ID =
+// The reversed-client-ID URL scheme that must be declared in CFBundleURLTypes so macOS
+// LaunchServices can route Google's `com.googleusercontent.apps.<id>:/oauth2callback` redirect
+// back to the app — without it the consent completes in the browser and the callback goes nowhere.
+// iOS intercepts it inside ASWebAuthenticationSession regardless, so this is macOS-critical only,
+// but declaring it on both targets is harmless (and what Google's own setup guide says to do).
+// Value: `com.googleusercontent.apps.` + MOVA_GOOGLE_CLIENT_ID with `.apps.googleusercontent.com`
+// removed — set it in BundleIdSecrets.xcconfig next to the client ID. The placeholder below keeps
+// the plist entry a valid scheme on builds that ship no client ID.
+MOVA_GOOGLE_CALLBACK_SCHEME = com.googleusercontent.apps.invalid
 // Hosted-sync endpoint baked into the app as the MovaDefaultSyncServerURL Info.plist key —
 // the sync server is operator-managed (SyncAuthManager reads this; the user-facing URL
 // field was removed). Empty by default: sync stays dormant until a build ships with a
