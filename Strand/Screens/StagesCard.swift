@@ -91,6 +91,8 @@ struct StageDetailView: View {
         // "stages approximate (on-device)" one that describes MOVA's own sparse-motion staging.
         let stageCaption = repo.activeDeviceIsOura
             ? String(localized: "raw on-device stages")
+            : night.session.deviceId == Repository.appleHealthSource
+            ? String(localized: "Apple Health")
             : String(localized: "stages approximate (on-device)")
         let subtitle = isPersisted
             ? String(localized: "\(durationText(night.timeInBed)) in bed · \(efficiencyText(night)) efficiency · \(stageCaption)")

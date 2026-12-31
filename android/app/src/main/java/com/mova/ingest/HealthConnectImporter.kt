@@ -468,9 +468,12 @@ object HealthConnectImporter {
         val totalKcalRecords = ArrayList<KcalRecord>()
         // #983: HC-only users (no strap) had NO sleep at all — the importer collapsed each
         // SleepSessionRecord to a per-day minute total and never wrote a SleepSession row, so the Sleep
-        // screen (which reads repo.sleepSessions) fell to its empty state. Keep each night's bounds +
-        // per-stage minutes here, paired with its wake day for the coveredDays gate at write-out.
+        // screen (which reads repo.sleepSessions) fell to its empty state. The records are BUFFERED
+        // here and folded into day totals + `SleepSession` rows after the read loop: one data-origin
+        // has to be elected per overlapping cluster first (see `electDominantSleepSources`), or two
+        // apps staging the same night smear into stacked rows and double-count the totals.
         val hcSleepSessions = ArrayList<Pair<String, SleepSession>>()
+        val hcSleepRecords = ArrayList<Pair<String, SleepSessionRecord>>()
         // Raw per-sample HR staged for `hrSample` writes — flushed at [HR_BATCH_FLUSH] inside the
         // HeartRateRecord read, remainder written with the rest of the import.
         val hrBatch = ArrayList<HrSample>(HR_BATCH_FLUSH)
@@ -542,30 +545,13 @@ object HealthConnectImporter {
                 b.hrvSum += r.heartRateVariabilityMillis
                 b.hrvCount += 1
             }
-            // --- Sleep sessions -> per-day total sleep minutes, assigned to the WAKE day ---
+            // --- Sleep sessions -> buffered for post-read dominant-source election ---
             readSelected(SleepSessionRecord::class) { r ->
                 // Wake-day keyed, so the END offset is the right one — but a writer that sets only the
                 // start offset is common, and the start is far better evidence of the sleeper's zone than
                 // the phone's zone at import time. Fall through start before giving up.
-                val day = dayOf(r.endTime, r.endZoneOffset ?: r.startZoneOffset)
-                val b = bucket(day)
-                // Prefer summed asleep-stage minutes; fall back to session span when no stages.
-                val asleepMin = asleepMinutes(r)
-                val totalMin = if (asleepMin > 0.0) asleepMin
-                else (r.endTime.epochSecond - r.startTime.epochSecond) / 60.0
-                b.sleepMin += totalMin
-                b.sleepSpanMin += (r.endTime.epochSecond - r.startTime.epochSecond) / 60.0
-                b.hasSleep = true
-                // #983: also keep the session itself so the Sleep screen has a night to show. startTs/endTs
-                // are epoch SECONDS (what repo.sleepSessions queries). Per-stage minutes -> stagesJSON in the
-                // same shape the WHOOP CSV / Xiaomi importers use; a generic-SLEEPING-only night has no
-                // sub-stage breakdown so stagesJSON is null and the row rides on totalSleepMin.
-                hcSleepSessions.add(day to SleepSession(
-                    deviceId = WHOOP,
-                    startTs = r.startTime.epochSecond,
-                    endTs = r.endTime.epochSecond,
-                    stagesJSON = hcStagesJson(r),
-                ))
+                hcSleepRecords.add(
+                    dayOf(r.endTime, r.endZoneOffset ?: r.startZoneOffset) to r)
             }
             // --- SpO2 (%) -> per-day average ---
             readSelected(OxygenSaturationRecord::class) { r ->
@@ -811,6 +797,40 @@ object HealthConnectImporter {
         if (hrBatch.isNotEmpty()) {
             hrSamplesWritten += repo.insertHr(hrBatch).count { it != -1L }
             hrBatch.clear()
+        }
+
+        // --- Sleep sessions -> per-day totals + SleepSession rows, assigned to the WAKE day ---
+        // Runs BEFORE the acc.isEmpty() bail below: a sleep-only import must not report "no data".
+        // `electDominantSleepSources` is the twin of the Apple Health importer's source election —
+        // a watch and a phone app staging the same night must not smear into two stacked nights or
+        // double-count the day totals. Each returned cluster is the winning source's records for ONE
+        // night, merged into a single row the way Apple emits one session per cluster.
+        for (cluster in electDominantSleepSources(hcSleepRecords)) {
+            val sessStart = cluster.minOf { it.second.startTime.epochSecond }
+            val sessEnd = cluster.maxOf { it.second.endTime.epochSecond }
+            // Wake-day key from the record that ENDS the night (its day was computed with the
+            // end-offset rule at read time).
+            val day = cluster.maxByOrNull { it.second.endTime }!!.first
+            val b = bucket(day)
+            // Prefer summed asleep-stage minutes; fall back to the merged span when no stages.
+            var asleepMin = 0.0
+            for ((_, r) in cluster) asleepMin += asleepMinutes(r)
+            val totalMin = if (asleepMin > 0.0) asleepMin else (sessEnd - sessStart) / 60.0
+            b.sleepMin += totalMin
+            b.sleepSpanMin += (sessEnd - sessStart) / 60.0
+            b.hasSleep = true
+            // #983: the session itself so the Sleep screen has a night to show. startTs/endTs are
+            // epoch SECONDS (what repo.sleepSessions queries). stagesJSON carries the REAL stage
+            // timeline in the same [{start,end,stage}] shape the Oura/Xiaomi importers write — a
+            // generic-SLEEPING-only or stage-less night has no breakdown, so stagesJSON is null and
+            // the row rides on totalSleepMin.
+            hcSleepSessions.add(day to SleepSession(
+                deviceId = WHOOP,
+                startTs = sessStart,
+                endTs = sessEnd,
+                efficiency = hcClusterEfficiency(cluster),
+                stagesJSON = hcStagesJson(cluster),
+            ))
         }
 
         // Zero-fill the whole hydration window and write it, BEFORE the "nothing found" bail below:
@@ -1358,7 +1378,7 @@ object HealthConnectImporter {
     // MARK: - field mapping helpers
 
     /** Sum of asleep-stage durations (minutes). Excludes AWAKE / OUT_OF_BED / UNKNOWN. */
-    private fun asleepMinutes(r: SleepSessionRecord): Double {
+    internal fun asleepMinutes(r: SleepSessionRecord): Double {
         if (r.stages.isEmpty()) return 0.0
         var min = 0.0
         for (stage in r.stages) {
@@ -1367,6 +1387,78 @@ object HealthConnectImporter {
             }
         }
         return min
+    }
+
+    /**
+     * A nap and a night are never merged, but an overnight bathroom gap chains: sleep records that
+     * start within this many seconds of the running cluster end belong to the same night. Twin of
+     * the Apple Health importer's `sleepSessionGapS`.
+     */
+    internal const val SLEEP_SESSION_GAP_S = 2L * 3600L
+
+    /**
+     * Elect ONE data-origin per overlapping cluster of sleep records. Health Connect (like Apple
+     * Health) lets multiple apps record the same night; summing across origins would double-count the
+     * day totals and stack duplicate nights, so per cluster only the origin covering the most ASLEEP
+     * stage-minutes keeps its records — awake/stage-less records stake no claim, mirroring the Apple
+     * lane where awake and in-bed intervals never vote.
+     *
+     * Returns the elected clusters — each the winning source's (day, record) pairs in start order —
+     * so the caller merges each into ONE SleepSession row, matching Apple's one-session-per-cluster
+     * output. Swift twin: `AppleHealthAggregator.electedSleepClusters`.
+     */
+    internal fun electDominantSleepSources(
+        records: List<Pair<String, SleepSessionRecord>>,
+    ): List<List<Pair<String, SleepSessionRecord>>> {
+        if (records.isEmpty()) return emptyList()
+        val sorted = records.sortedBy { it.second.startTime }
+        val out = ArrayList<List<Pair<String, SleepSessionRecord>>>()
+        var i = 0
+        while (i < sorted.size) {
+            // Chain records whose start falls within SLEEP_SESSION_GAP_S of the running cluster end —
+            // sorted-by-start + a running max end mirrors the Apple lane's interval clustering.
+            var j = i
+            var clusterEnd = sorted[i].second.endTime.epochSecond
+            val cluster = ArrayList<Pair<String, SleepSessionRecord>>()
+            while (j < sorted.size &&
+                sorted[j].second.startTime.epochSecond - clusterEnd <= SLEEP_SESSION_GAP_S
+            ) {
+                cluster.add(sorted[j])
+                clusterEnd = maxOf(clusterEnd, sorted[j].second.endTime.epochSecond)
+                j++
+            }
+            val asleepMinBySource = HashMap<String, Double>()
+            for ((_, r) in cluster) {
+                val src = r.metadata.dataOrigin.packageName
+                asleepMinBySource[src] = (asleepMinBySource[src] ?: 0.0) + asleepMinutes(r)
+            }
+            val winner = asleepMinBySource.maxByOrNull { it.value }?.key
+            val owned = cluster.filter { it.second.metadata.dataOrigin.packageName == winner }
+                .sortedBy { it.second.startTime }
+            if (owned.isNotEmpty()) out.add(owned)
+            i = j
+        }
+        return out
+    }
+
+    /**
+     * Asleep fraction (0–1) over the merged cluster's stage segments — asleep stage-seconds / merged
+     * span, capped at 1: clusters with no staged records return null rather than a fabricated 1.0.
+     * Swift twin: `WearableImporter.efficiency`.
+     */
+    internal fun hcClusterEfficiency(cluster: List<Pair<String, SleepSessionRecord>>): Double? {
+        val start = cluster.minOf { it.second.startTime.epochSecond }
+        val end = cluster.maxOf { it.second.endTime.epochSecond }
+        if (end <= start || cluster.all { it.second.stages.isEmpty() }) return null
+        var asleepSec = 0.0
+        for ((_, r) in cluster) {
+            for (s in r.stages) {
+                if (s.stage in ASLEEP_STAGES) {
+                    asleepSec += (s.endTime.epochSecond - s.startTime.epochSecond)
+                }
+            }
+        }
+        return minOf(1.0, asleepSec / (end - start))
     }
 
     /** Honest capability list for the registry row, derived from the data this import actually saw. */
@@ -1391,30 +1483,36 @@ object HealthConnectImporter {
         return minOf(1.0, asleepMin / (asleepMin + awakeMin))
     }
 
-    /** Build the `[{stage,min},...]` stagesJSON (same shape as the WHOOP CSV / Xiaomi importers) from a
-     *  Health Connect sleep session's per-stage segments (#983). Returns null when the session carries no
-     *  sub-stage breakdown (e.g. a generic STAGE_TYPE_SLEEPING-only record), so the night rides on its
-     *  total minutes alone. */
-    private fun hcStagesJson(r: SleepSessionRecord): String? {
-        if (r.stages.isEmpty()) return null
-        var light = 0.0; var deep = 0.0; var rem = 0.0; var awake = 0.0
-        for (s in r.stages) {
-            val min = (s.endTime.epochSecond - s.startTime.epochSecond) / 60.0
-            when (s.stage) {
-                SleepSessionRecord.STAGE_TYPE_LIGHT -> light += min
-                SleepSessionRecord.STAGE_TYPE_DEEP -> deep += min
-                SleepSessionRecord.STAGE_TYPE_REM -> rem += min
-                SleepSessionRecord.STAGE_TYPE_AWAKE -> awake += min
-                else -> {}   // SLEEPING (generic) / UNKNOWN: counted in totalSleepMin, no sub-stage split
-            }
+    /** Build the `[{start,end,stage},...]` stagesJSON — the real stage TIMELINE, same shape and byte
+     *  order the Oura / Xiaomi importers write (`OuraSleepSessionMapping`) and the iOS Apple-Health
+     *  lane stores — from the elected cluster's per-stage segments (all records share the winning
+     *  data-origin). Returns null when the cluster carries no usable breakdown (e.g. generic
+     *  STAGE_TYPE_SLEEPING-only records), so the night rides on its total minutes alone. Stage tokens
+     *  use the canonical `wake/light/deep/rem` vocabulary (`SleepStageVocabulary` twin). */
+    internal fun hcStagesJson(cluster: List<Pair<String, SleepSessionRecord>>): String? {
+        val stages = cluster.flatMap { it.second.stages }.sortedBy { it.startTime }
+        if (stages.isEmpty()) return null
+        val segs = ArrayList<String>(stages.size)
+        for (s in stages) {
+            val stage = when (s.stage) {
+                SleepSessionRecord.STAGE_TYPE_LIGHT -> "light"
+                SleepSessionRecord.STAGE_TYPE_DEEP -> "deep"
+                SleepSessionRecord.STAGE_TYPE_REM -> "rem"
+                SleepSessionRecord.STAGE_TYPE_AWAKE,
+                SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED,
+                SleepSessionRecord.STAGE_TYPE_OUT_OF_BED -> "wake"
+                // generic asleep, no sub-stage — the Apple lane's asleepUnspecified -> "light" twin
+                SleepSessionRecord.STAGE_TYPE_SLEEPING -> "light"
+                else -> null   // UNKNOWN stakes no claim — never a fabricated segment
+            } ?: continue
+            val start = s.startTime.epochSecond
+            val end = s.endTime.epochSecond
+            if (end <= start) continue
+            // Built by hand in the FIXED `start`,`end`,`stage` key order OuraSleepSessionMapping
+            // pins — JSONObject key order is an implementation detail, not a stored-data contract.
+            segs.add("{\"start\":$start,\"end\":$end,\"stage\":\"$stage\"}")
         }
-        if (light == 0.0 && deep == 0.0 && rem == 0.0 && awake == 0.0) return null
-        val arr = org.json.JSONArray()
-        fun seg(stage: String, min: Double) {
-            if (min > 0.0) arr.put(org.json.JSONObject().put("stage", stage).put("min", min))
-        }
-        seg("light", light); seg("deep", deep); seg("rem", rem); seg("awake", awake)
-        return if (arr.length() == 0) null else arr.toString()
+        return if (segs.isEmpty()) null else "[${segs.joinToString(",")}]"
     }
 
     /** SleepSessionRecord stage ints that count as "asleep". */

@@ -121,8 +121,14 @@ final class HealthKitBridge: ObservableObject {
     // noisier and surfaces a privacy ask we don't honour.
     private static let quantityReadIds: [HKQuantityTypeIdentifier] = [
         .heartRate, .restingHeartRate, .heartRateVariabilitySDNN, .oxygenSaturation,
-        .respiratoryRate, .bodyTemperature, .stepCount, .activeEnergyBurned,
+        .respiratoryRate, .stepCount, .activeEnergyBurned,
         .basalEnergyBurned, .vo2Max,
+        // Watch-vital aggregates the export lane already imports (walking-HR average, sleeping
+        // wrist temperature). `.appleSleepingWristTemperature` is share-denied (see writeDenied)
+        // but READING it is allowed — it feeds `skinTempDevC` like the export lane's wristTempC.
+        // Health Connect has no walking-HR record type and its skin-temperature type is a rarely
+        // populated delta stream, so these stay iOS-only like caffeine does.
+        .walkingHeartRateAverage, .appleSleepingWristTemperature,
         // Body composition — READ-ONLY (#20). Imported under the apple-health source like the file
         // importer already ingests; deliberately NOT in quantityWriteIds (we never write these back).
         .bodyMass, .bodyFatPercentage, .leanBodyMass, .bodyMassIndex,
@@ -545,7 +551,7 @@ final class HealthKitBridge: ObservableObject {
             var a = agg(day); a.respRate = v; byDay[day] = a
         }
         note(respiratoryRateRead, "respiratoryRate")
-        let stepsReadOk = await collect(.stepCount, unit: .count(), start: start, end: end, op: .cumulativeSum) { day, v in
+        let stepsReadOk = await collect(.stepCount, unit: .count(), start: start, end: end, op: .cumulativeSum, dedupeSources: true) { day, v in
             var a = agg(day); a.steps = v; byDay[day] = a
         }
         // Steps is in the ledger as well as behind its own guard below. The guard returns first and so
@@ -560,11 +566,11 @@ final class HealthKitBridge: ObservableObject {
             lastError = String(localized: "Apple Health sync failed: \(String(localized: "Steps"))")
             return false
         }
-        let activeEnergyBurnedRead = await collect(.activeEnergyBurned, unit: .kilocalorie(), start: start, end: end, op: .cumulativeSum) { day, v in
+        let activeEnergyBurnedRead = await collect(.activeEnergyBurned, unit: .kilocalorie(), start: start, end: end, op: .cumulativeSum, dedupeSources: true) { day, v in
             var a = agg(day); a.activeKcal = v; byDay[day] = a
         }
         note(activeEnergyBurnedRead, "activeEnergyBurned")
-        let basalEnergyBurnedRead = await collect(.basalEnergyBurned, unit: .kilocalorie(), start: start, end: end, op: .cumulativeSum) { day, v in
+        let basalEnergyBurnedRead = await collect(.basalEnergyBurned, unit: .kilocalorie(), start: start, end: end, op: .cumulativeSum, dedupeSources: true) { day, v in
             var a = agg(day); a.basalKcal = v; byDay[day] = a
         }
         note(basalEnergyBurnedRead, "basalEnergyBurned")
@@ -576,6 +582,15 @@ final class HealthKitBridge: ObservableObject {
             var a = agg(day); a.vo2max = v; byDay[day] = a
         }
         note(vo2MaxRead, "vo2Max")
+        // Watch vitals the export lane already fills (`walkingHr`, `skinTempDevC` as absolute °C).
+        let walkingHrRead = await collect(.walkingHeartRateAverage, unit: HKUnit.count().unitDivided(by: .minute()), start: start, end: end, op: .discreteAverage) { day, v in
+            var a = agg(day); a.walkingHr = v; byDay[day] = a
+        }
+        note(walkingHrRead, "walkingHeartRateAverage")
+        let wristTempRead = await collect(.appleSleepingWristTemperature, unit: .degreeCelsius(), start: start, end: end, op: .discreteAverage) { day, v in
+            var a = agg(day); a.wristTempC = v; byDay[day] = a
+        }
+        note(wristTempRead, "appleSleepingWristTemperature")
 
         // Body composition — READ-ONLY import under the apple-health source (#20). Weight, lean mass
         // and BMI are point-in-time readings, so take the latest-of-day; body-fat reads fine as a
@@ -609,13 +624,24 @@ final class HealthKitBridge: ObservableObject {
             var a = agg(day); a.waterMl = v; byDay[day] = a
         }
 
-        // Sleep minutes per day (asleep stages summed; attributed to wake day).
-        await collectSleep(start: start, end: end) { day, asleepMin, deepMin, remMin, coreMin, efficiency in
+        // Sleep minutes per day (asleep stages summed; attributed to wake day) — and the staged
+        // sessions themselves. The per-day totals are the aggregate lane; the returned samples are
+        // folded into real `CachedSleepSession` hypnograms below so the Sleep tab can show the
+        // imported night rather than an HR-only on-device re-derivation (the strap-less case that
+        // used to under-detect, e.g. a staged night Health carries but the HR stream only half-covers).
+        let sleepSamples = await collectSleep(start: start, end: end) { day, asleepMin, deepMin, remMin, coreMin, efficiency in
             var a = agg(day)
             a.asleepMin = asleepMin; a.deepMin = deepMin; a.remMin = remMin; a.coreMin = coreMin
             a.sleepEfficiency = efficiency
             byDay[day] = a
         }
+        // The SAME election the export.xml importer runs (`AppleHealthAggregator.sleepSessions`):
+        // cluster by <2h gap, elect the source covering the most staged minutes per cluster, drop
+        // `inBed`/unknown schedule rows — so two overlapping writers can't smear into one night and
+        // an in-bed-only phone night emits nothing. Upserted under `apple-health`, which is what
+        // `IntelligenceEngine`'s `providedSleep` reads for an apple-owned no-gravity day.
+        let importedSleepSessions = AppleHealthImport.cachedSleepSessions(
+            from: AppleHealthAggregator.sleepSessions(from: sleepSamples.map(Self.sleepStageInterval)))
 
         // #2561 follow-up: hold the whole write back if ANY aggregate read failed. Every upsert below
         // assigns `column = excluded.column`, so writing now would replace each failed metric's stored
@@ -637,7 +663,7 @@ final class HealthKitBridge: ObservableObject {
             AppleDaily(day: day, steps: a.steps.map { Int($0) },
                        activeKcal: a.activeKcal, basalKcal: a.basalKcal, vo2max: a.vo2max,
                        avgHr: a.avgHr.map { Int($0.rounded()) }, maxHr: a.maxHr.map { Int($0.rounded()) },
-                       walkingHr: nil, weightKg: a.weightKg)
+                       walkingHr: a.walkingHr.map { Int($0.rounded()) }, weightKg: a.weightKg)
         }
         // Days whose only reads were metrics DailyMetric doesn't carry (water,
         // weight, dietary kcal, …) used to emit an all-NULL row that synced up
@@ -654,7 +680,7 @@ final class HealthKitBridge: ObservableObject {
                                deepMin: a.deepMin, remMin: a.remMin, lightMin: a.coreMin, disturbances: nil,
                                restingHr: a.restingHr.map { Int($0.rounded()) }, avgHrv: a.hrv,
                                recovery: nil, strain: nil, exerciseCount: nil,
-                               spo2Pct: a.spo2, skinTempDevC: nil, respRateBpm: a.respRate,
+                               spo2Pct: a.spo2, skinTempDevC: a.wristTempC, respRateBpm: a.respRate,
                                steps: a.steps.map { Int($0) },
                                avgSdnn: a.hrv)   // Apple's HRV IS SDNN — mirror it into the SDNN field too
         }
@@ -674,6 +700,7 @@ final class HealthKitBridge: ObservableObject {
                 respRate: a.respRate,
                 avgHr: a.avgHr,
                 maxHr: a.maxHr,
+                walkingHr: a.walkingHr,
                 steps: a.steps,
                 activeKcal: a.activeKcal,
                 basalKcal: a.basalKcal,
@@ -685,7 +712,8 @@ final class HealthKitBridge: ObservableObject {
                 asleepMin: a.asleepMin,
                 deepMin: a.deepMin,
                 remMin: a.remMin,
-                coreMin: a.coreMin
+                coreMin: a.coreMin,
+                wristTempC: a.wristTempC
             )
         }
         let points = AppleHealthAggregator.metricPoints(aggregates)
@@ -724,6 +752,10 @@ final class HealthKitBridge: ObservableObject {
             try await IntelligenceEngine.persistWatchImport(dmRows, store: store, source: appleDeviceId, strap: movaDeviceId)
             try await store.upsertMetricSeries(points, deviceId: appleDeviceId)
             if !workoutRows.isEmpty { try await store.upsertWorkouts(workoutRows, deviceId: appleDeviceId) }
+            // Staged sleep sessions, idempotent on (deviceId, startTs) like the other imports.
+            if !importedSleepSessions.isEmpty {
+                try await store.upsertSleepSessions(importedSleepSessions, deviceId: appleDeviceId)
+            }
             // Imported water (#949) goes to the hydration source, not apple-health, because the hydration
             // screen is what reads it. Every day in the window is written — including the ones with no
             // water at all, as 0 — so deleting a drink in the source app takes it away here on the next
@@ -1532,6 +1564,7 @@ final class HealthKitBridge: ObservableObject {
         var sleepEfficiency: Double?
         var waterMl: Double?
         var dietaryKcal: Double?
+        var walkingHr: Double?; var wristTempC: Double?
     }
 
     /// Excludes MOVA's own write-back samples from reads, so the two-way sync never reads its own
@@ -1574,8 +1607,12 @@ final class HealthKitBridge: ObservableObject {
             Self.notMovaAuthored,
         ])
         return try await withCheckedThrowingContinuation { (cont: CheckedContinuation<[(ts: Int, steps: Int)], Error>) in
+            // `.separateBySource` + max: an iPhone and a Watch both step-counting the same walk
+            // would double-count under a plain `.cumulativeSum` — the same per-source election the
+            // daily step read and the export lane's `stepsBySource.values.max()` apply.
             let q = HKStatisticsCollectionQuery(quantityType: type, quantitySamplePredicate: predicate,
-                                                options: .cumulativeSum, anchorDate: anchor,
+                                                options: [.cumulativeSum, .separateBySource],
+                                                anchorDate: anchor,
                                                 intervalComponents: DateComponents(hour: 1))
             q.initialResultsHandler = { _, results, error in
                 if let error {
@@ -1584,9 +1621,11 @@ final class HealthKitBridge: ObservableObject {
                 }
                 var rows: [(ts: Int, steps: Int)] = []
                 results?.enumerateStatistics(from: start, to: end) { stats, _ in
-                    if let sum = stats.sumQuantity() {
-                        let steps = Int(sum.doubleValue(for: .count()).rounded())
-                        rows.append((ts: Int(stats.startDate.timeIntervalSince1970), steps: steps))
+                    let best = (stats.sources ?? []).lazy
+                        .compactMap { stats.sumQuantity(for: $0)?.doubleValue(for: .count()) }
+                        .max()
+                    if let best {
+                        rows.append((ts: Int(stats.startDate.timeIntervalSince1970), steps: Int(best.rounded())))
                     }
                 }
                 cont.resume(returning: rows)
@@ -1613,8 +1652,16 @@ final class HealthKitBridge: ObservableObject {
         case failed
     }
 
+    /// `dedupeSources` applies to `.cumulativeSum` reads: several devices and apps write the SAME
+    /// activity (an iPhone and a Watch both count one walk; watchOS and a tracker both estimate the
+    /// same burn), and a raw sum double-counts them. With it set, the query gains `.separateBySource`
+    /// and the day keeps the LARGEST single source — the same rule `stepsBySource.values.max()` runs
+    /// on the export lane and `*BySource.max()` runs on Health Connect. Deliberately NOT applied to
+    /// intake types (water, dietary energy): two apps logging two different drinks or meals are not
+    /// duplicates, so those keep a plain sum.
     private func collect(_ id: HKQuantityTypeIdentifier, unit: HKUnit, start: Date, end: Date,
-                         op: HKStatisticsOptions, sink: @escaping (String, Double) -> Void) async -> HealthRead {
+                         op: HKStatisticsOptions, dedupeSources: Bool = false,
+                         sink: @escaping (String, Double) -> Void) async -> HealthRead {
         guard let type = HKQuantityType.quantityType(forIdentifier: id) else { return .unavailable }
         let cal = Calendar.current
         let anchor = cal.startOfDay(for: start)
@@ -1622,9 +1669,11 @@ final class HealthKitBridge: ObservableObject {
             HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate),
             Self.notMovaAuthored,
         ])
+        let queryOp: HKStatisticsOptions = (op == .cumulativeSum && dedupeSources)
+            ? [op, .separateBySource] : op
         return await withCheckedContinuation { (cont: CheckedContinuation<HealthRead, Never>) in
             let q = HKStatisticsCollectionQuery(quantityType: type, quantitySamplePredicate: predicate,
-                                                options: op, anchorDate: anchor,
+                                                options: queryOp, anchorDate: anchor,
                                                 intervalComponents: DateComponents(day: 1))
             q.initialResultsHandler = { _, results, error in
                 // A nil `results` with an error is a FAILED read, not an empty one: it says nothing
@@ -1632,15 +1681,20 @@ final class HealthKitBridge: ObservableObject {
                 // found nothing resumes `.read`, because absence is then a real answer.
                 guard error == nil, let results else { cont.resume(returning: .failed); return }
                 results.enumerateStatistics(from: start, to: end) { stats, _ in
-                    let q: HKQuantity?
+                    let v: Double?
                     switch op {
-                    case .cumulativeSum:     q = stats.sumQuantity()
-                    case .discreteAverage:   q = stats.averageQuantity()
-                    case .discreteMax:       q = stats.maximumQuantity()
-                    case .discreteMostRecent: q = stats.mostRecentQuantity()
-                    default:                 q = stats.averageQuantity()
+                    case .cumulativeSum:
+                        v = dedupeSources
+                            ? (stats.sources ?? []).lazy
+                                .compactMap { stats.sumQuantity(for: $0)?.doubleValue(for: unit) }
+                                .max()
+                            : stats.sumQuantity()?.doubleValue(for: unit)
+                    case .discreteAverage:   v = stats.averageQuantity()?.doubleValue(for: unit)
+                    case .discreteMax:       v = stats.maximumQuantity()?.doubleValue(for: unit)
+                    case .discreteMostRecent: v = stats.mostRecentQuantity()?.doubleValue(for: unit)
+                    default:                 v = stats.averageQuantity()?.doubleValue(for: unit)
                     }
-                    if let q { sink(HealthKitBridge.dayString(stats.startDate), q.doubleValue(for: unit)) }
+                    if let v { sink(HealthKitBridge.dayString(stats.startDate), v) }
                 }
                 cont.resume(returning: .read)
             }
@@ -1680,42 +1734,50 @@ final class HealthKitBridge: ObservableObject {
         }
     }
 
+    /// `HKCategoryValueSleepAnalysis` → the importer's `SleepStage` vocabulary. The raw-value switch
+    /// mirrors `SleepStage.from(rawValue:)`'s numeric cases; anything unrecognised becomes `.unknown`,
+    /// which the session builder treats like `inBed` (a hint, never a staged segment).
+    private nonisolated static func sleepStageInterval(_ s: HKCategorySample) -> SleepStageInterval {
+        let stage: SleepStage
+        switch s.value {
+        case HKCategoryValueSleepAnalysis.inBed.rawValue:            stage = .inBed
+        case HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue: stage = .asleepUnspecified
+        case HKCategoryValueSleepAnalysis.asleepCore.rawValue:       stage = .asleepCore
+        case HKCategoryValueSleepAnalysis.asleepDeep.rawValue:       stage = .asleepDeep
+        case HKCategoryValueSleepAnalysis.asleepREM.rawValue:        stage = .asleepREM
+        case HKCategoryValueSleepAnalysis.awake.rawValue:            stage = .awake
+        default:                                                    stage = .unknown
+        }
+        return SleepStageInterval(
+            stage: stage, start: s.startDate, end: s.endDate,
+            tzOffsetMin: TimeZone.current.secondsFromGMT(for: s.endDate) / 60,
+            sourceName: s.sourceRevision.source.name)
+    }
+
+    /// Asleep minutes per day (wake-day keyed) AND the raw samples, so the caller can fold the same
+    /// read into staged `CachedSleepSession` rows. Returns the samples that fed the totals — empty
+    /// when the type is unavailable or the query returned nothing.
     private func collectSleep(start: Date, end: Date,
-                              sink: @escaping (String, Double?, Double?, Double?, Double?, Double?) -> Void) async {
-        guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return }
+                              sink: @escaping (String, Double?, Double?, Double?, Double?, Double?) -> Void) async -> [HKCategorySample] {
+        guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return [] }
         let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForSamples(withStart: start, end: end, options: []),
             Self.notMovaAuthored,
         ])
-        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+        return await withCheckedContinuation { (cont: CheckedContinuation<[HKCategorySample], Never>) in
             let q = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
-                var asleep: [String: Double] = [:], deep: [String: Double] = [:]
-                var rem: [String: Double] = [:], core: [String: Double] = [:]
-                var awake: [String: Double] = [:], inBed: [String: Double] = [:]
-                for case let s as HKCategorySample in samples ?? [] {
-                    let mins = s.endDate.timeIntervalSince(s.startDate) / 60
-                    let day = HealthKitBridge.dayString(s.endDate)
-                    switch s.value {
-                    case HKCategoryValueSleepAnalysis.asleepDeep.rawValue:
-                        deep[day, default: 0] += mins; asleep[day, default: 0] += mins
-                    case HKCategoryValueSleepAnalysis.asleepREM.rawValue:
-                        rem[day, default: 0] += mins; asleep[day, default: 0] += mins
-                    case HKCategoryValueSleepAnalysis.asleepCore.rawValue, HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue:
-                        core[day, default: 0] += mins; asleep[day, default: 0] += mins
-                    case HKCategoryValueSleepAnalysis.awake.rawValue:
-                        awake[day, default: 0] += mins
-                    case HKCategoryValueSleepAnalysis.inBed.rawValue:
-                        inBed[day, default: 0] += mins
-                    default:
-                        break
-                    }
+                let sleepSamples = (samples ?? []).compactMap { $0 as? HKCategorySample }
+                // Totals come from the same cluster election the session import
+                // uses: a tracker mirroring watch stages into Health would
+                // double-count the day under a plain all-writers sum.
+                let daily = AppleHealthAggregator.sleepDailyElected(
+                    sleepSamples.map(Self.sleepStageInterval))
+                for (day, n) in daily {
+                    sink(day, n.asleep, n.deep, n.rem, n.core,
+                         WearableImporter.measuredSleepEfficiency(asleepMin: n.asleep,
+                                                                  inBedMin: n.inBed, awakeMin: n.awake))
                 }
-                for day in Set(asleep.keys).union(inBed.keys) {
-                    sink(day, asleep[day], deep[day], rem[day], core[day],
-                         WearableImporter.measuredSleepEfficiency(asleepMin: asleep[day],
-                                                                  inBedMin: inBed[day], awakeMin: awake[day]))
-                }
-                cont.resume()
+                cont.resume(returning: sleepSamples)
             }
             store.execute(q)
         }

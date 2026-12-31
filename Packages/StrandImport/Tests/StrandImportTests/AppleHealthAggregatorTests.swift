@@ -52,9 +52,10 @@ final class AppleHealthAggregatorTests: XCTestCase {
         _ stage: SleepStage,
         from start: Date,
         to end: Date,
-        offset: Int = 0
+        offset: Int = 0,
+        source: String = "Test"
     ) -> SleepStageInterval {
-        SleepStageInterval(stage: stage, start: start, end: end, tzOffsetMin: offset, sourceName: "Test")
+        SleepStageInterval(stage: stage, start: start, end: end, tzOffsetMin: offset, sourceName: source)
     }
 
     private func agg(_ daily: [AppleDailyAggregate], _ day: String) -> AppleDailyAggregate? {
@@ -250,7 +251,7 @@ final class AppleHealthAggregatorTests: XCTestCase {
             sleep(.awake, from: remEnd, to: awakeEnd),
             sleep(.inBed, from: awakeEnd, to: inBedEnd),
         ]
-        let m = AppleHealthAggregator.sleepDaily(intervals)
+        let m = AppleHealthAggregator.sleepDailyElected(intervals)
         let night = try! XCTUnwrap(m["2024-03-10"])
         XCTAssertEqual(night.core, 60, accuracy: 1e-9)
         XCTAssertEqual(night.deep, 30, accuracy: 1e-9)
@@ -265,7 +266,7 @@ final class AppleHealthAggregatorTests: XCTestCase {
         // An interval that starts before midnight but ends after -> wake day.
         let start = Fixtures.utc(2024, 3, 11, 23, 30, 0)
         let end = Fixtures.utc(2024, 3, 12, 0, 30, 0) // 60 min, wakes on the 12th
-        let m = AppleHealthAggregator.sleepDaily([sleep(.asleepCore, from: start, to: end)])
+        let m = AppleHealthAggregator.sleepDailyElected([sleep(.asleepCore, from: start, to: end)])
         XCTAssertNil(m["2024-03-11"])
         XCTAssertEqual(m["2024-03-12"]!.core, 60, accuracy: 1e-9)
     }
@@ -273,7 +274,7 @@ final class AppleHealthAggregatorTests: XCTestCase {
     func testLegacyAsleepUnspecifiedCountsAsAsleep() {
         let start = Fixtures.utc(2024, 3, 13, 1, 0, 0)
         let end = Fixtures.utc(2024, 3, 13, 1, 30, 0) // 30 min
-        let m = AppleHealthAggregator.sleepDaily([sleep(.asleepUnspecified, from: start, to: end)])
+        let m = AppleHealthAggregator.sleepDailyElected([sleep(.asleepUnspecified, from: start, to: end)])
         let n = try! XCTUnwrap(m["2024-03-13"])
         XCTAssertEqual(n.asleep, 30, accuracy: 1e-9)
         // Not attributed to a specific stage bucket.
@@ -285,11 +286,100 @@ final class AppleHealthAggregatorTests: XCTestCase {
     func testUnknownSleepStageIgnored() {
         let start = Fixtures.utc(2024, 3, 14, 1, 0, 0)
         let end = Fixtures.utc(2024, 3, 14, 2, 0, 0)
-        let m = AppleHealthAggregator.sleepDaily([sleep(.unknown, from: start, to: end)])
-        let n = try! XCTUnwrap(m["2024-03-14"])
-        XCTAssertEqual(n.asleep, 0, accuracy: 1e-9)
-        XCTAssertEqual(n.awake, 0, accuracy: 1e-9)
-        XCTAssertEqual(n.inBed, 0, accuracy: 1e-9)
+        // `.unknown` never forms a staged cluster, so the day emits no row.
+        XCTAssertTrue(AppleHealthAggregator.sleepDailyElected(
+            [sleep(.unknown, from: start, to: end)]).isEmpty)
+    }
+
+    // MARK: - Elected sleep daily totals
+
+    func testSleepDailyElectedKeepsOnlyWinningSource() {
+        // The watch stages a 180-min night; a tracker app mirrors an overlapping
+        // 90-min copy into Health. A plain all-writers sum would report 270
+        // asleep minutes — the election must keep only the winner's 180.
+        let intervals = [
+            sleep(.asleepCore, from: Fixtures.utc(2024, 3, 9, 23, 0, 0),
+                  to: Fixtures.utc(2024, 3, 10, 1, 0, 0), source: "Watch"),   // 120m
+            sleep(.asleepDeep, from: Fixtures.utc(2024, 3, 10, 1, 0, 0),
+                  to: Fixtures.utc(2024, 3, 10, 2, 0, 0), source: "Watch"),   // 60m
+            sleep(.asleepCore, from: Fixtures.utc(2024, 3, 9, 23, 30, 0),
+                  to: Fixtures.utc(2024, 3, 10, 1, 0, 0), source: "Mirror"),  // 90m
+        ]
+        let m = AppleHealthAggregator.sleepDailyElected(intervals)
+        let night = try! XCTUnwrap(m["2024-03-10"])
+        XCTAssertEqual(night.asleep, 180, accuracy: 1e-9)
+        XCTAssertEqual(night.core, 120, accuracy: 1e-9)
+        XCTAssertEqual(night.deep, 60, accuracy: 1e-9)
+    }
+
+    func testSleepDailyElectedWakeMinutesStayWithinWinner() {
+        // A losing writer's wake rows must not inflate the winner's night.
+        let intervals = [
+            sleep(.asleepCore, from: Fixtures.utc(2024, 3, 9, 23, 0, 0),
+                  to: Fixtures.utc(2024, 3, 10, 2, 0, 0), source: "Watch"),   // 180m
+            sleep(.awake, from: Fixtures.utc(2024, 3, 10, 0, 0, 0),
+                  to: Fixtures.utc(2024, 3, 10, 0, 30, 0), source: "Mirror"), // 30m awake
+        ]
+        let m = AppleHealthAggregator.sleepDailyElected(intervals)
+        let night = try! XCTUnwrap(m["2024-03-10"])
+        XCTAssertEqual(night.asleep, 180, accuracy: 1e-9)
+        XCTAssertEqual(night.awake, 0, accuracy: 1e-9)
+    }
+
+    func testSleepDailyElectedInBedOnlyFromDayWinner() {
+        // inBed minutes count only when their source won a cluster that day —
+        // a bedtime-schedule writer that never stages a night adds nothing.
+        let intervals = [
+            sleep(.asleepCore, from: Fixtures.utc(2024, 3, 9, 23, 0, 0),
+                  to: Fixtures.utc(2024, 3, 10, 1, 0, 0), source: "Watch"),   // 120m
+            sleep(.inBed, from: Fixtures.utc(2024, 3, 9, 22, 30, 0),
+                  to: Fixtures.utc(2024, 3, 10, 0, 30, 0), source: "Watch"),  // 120m winner
+            sleep(.inBed, from: Fixtures.utc(2024, 3, 9, 22, 45, 0),
+                  to: Fixtures.utc(2024, 3, 10, 1, 0, 0), source: "Phone"),   // 135m loser
+        ]
+        let m = AppleHealthAggregator.sleepDailyElected(intervals)
+        let night = try! XCTUnwrap(m["2024-03-10"])
+        XCTAssertEqual(night.asleep, 120, accuracy: 1e-9)
+        XCTAssertEqual(night.inBed, 120, accuracy: 1e-9)
+    }
+
+    func testSleepDailyElectedDropsInBedOnlyDay() {
+        // A day carrying nothing but an in-bed schedule hint emits no row:
+        // `sleepSessions` claims no sleep for it, so the totals lane cannot.
+        let intervals = [
+            sleep(.inBed, from: Fixtures.utc(2024, 3, 15, 23, 0, 0),
+                  to: Fixtures.utc(2024, 3, 16, 7, 0, 0), source: "Phone"),
+        ]
+        XCTAssertTrue(AppleHealthAggregator.sleepDailyElected(intervals).isEmpty)
+    }
+
+    func testSleepDailyElectedDropsAllAwakeCluster() {
+        // A staged cluster with no asleep interval is not a claimed sleep.
+        let intervals = [
+            sleep(.awake, from: Fixtures.utc(2024, 3, 15, 2, 0, 0),
+                  to: Fixtures.utc(2024, 3, 15, 3, 0, 0), source: "Watch"),
+        ]
+        XCTAssertTrue(AppleHealthAggregator.sleepDailyElected(intervals).isEmpty)
+    }
+
+    func testSleepDailyElectedElectsPerClusterNotPerDay() {
+        // A nap and a night on the same wake day may belong to different
+        // winning writers — election is per cluster, so both winners count.
+        let intervals = [
+            // Morning nap (source A wins it): 60m ending 10:00
+            sleep(.asleepCore, from: Fixtures.utc(2024, 3, 16, 9, 0, 0),
+                  to: Fixtures.utc(2024, 3, 16, 10, 0, 0), source: "Ring"),
+            // Night (source B wins it): 240m ending 2024-03-17 06:00 — wake day
+            // differs from the nap, so the day rows stay separate too.
+            sleep(.asleepCore, from: Fixtures.utc(2024, 3, 16, 23, 0, 0),
+                  to: Fixtures.utc(2024, 3, 17, 3, 0, 0), source: "Watch"),   // 240m
+            // Loser overlapping the night.
+            sleep(.asleepCore, from: Fixtures.utc(2024, 3, 17, 0, 0, 0),
+                  to: Fixtures.utc(2024, 3, 17, 2, 0, 0), source: "Phone"),   // 120m
+        ]
+        let m = AppleHealthAggregator.sleepDailyElected(intervals)
+        XCTAssertEqual(try XCTUnwrap(m["2024-03-16"]).asleep, 60, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(m["2024-03-17"]).asleep, 240, accuracy: 1e-9)
     }
 
     // MARK: - Full merge

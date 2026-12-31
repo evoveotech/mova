@@ -179,7 +179,7 @@ public enum AppleHealthAggregator {
     /// usual start-bucket day would split one night across two civil days at
     /// midnight. Shifting each sample's END forward 6h keys the night by its
     /// WAKE day (evening onset and morning end both land on the same day) —
-    /// the same convention `sleepDaily` uses for stage minutes.
+    /// the same convention `sleepDailyElected` uses for stage minutes.
     static let wristWakeShiftS: TimeInterval = 6 * 3600
 
     // MARK: Day bucketing
@@ -213,80 +213,37 @@ public enum AppleHealthAggregator {
 
     // MARK: - Sleep daily aggregation
 
-    /// Collapse sleep-stage intervals into per-night totals keyed by the **wake
-    /// day** — the local civil day of each interval's `end`. Minutes are summed
-    /// per stage; `asleep = core + deep + rem` (+ any legacy "asleep
-    /// unspecified" intervals, which Apple emitted before staged sleep).
-    public static func sleepDaily(
-        _ intervals: [SleepStageInterval]
-    ) -> [String: (asleep: Double, deep: Double, rem: Double, core: Double, awake: Double, inBed: Double)] {
-        struct Night {
-            var deep = 0.0, rem = 0.0, core = 0.0, unspecified = 0.0, awake = 0.0, inBed = 0.0
-        }
-        var byDay: [String: Night] = [:]
-
-        for iv in intervals {
-            let minutes = max(0, iv.end.timeIntervalSince(iv.start)) / 60.0
-            // Wake day = local day of the interval end.
-            let day = localDay(iv.end, tzOffsetMin: iv.tzOffsetMin)
-            var n = byDay[day] ?? Night()
-            switch iv.stage {
-            case .asleepDeep:        n.deep += minutes
-            case .asleepREM:         n.rem += minutes
-            case .asleepCore:        n.core += minutes
-            case .asleepUnspecified: n.unspecified += minutes
-            case .awake:             n.awake += minutes
-            case .inBed:             n.inBed += minutes
-            case .unknown:           break
-            }
-            byDay[day] = n
-        }
-
-        var out: [String: (asleep: Double, deep: Double, rem: Double, core: Double, awake: Double, inBed: Double)] = [:]
-        for (day, n) in byDay {
-            let asleep = n.core + n.deep + n.rem + n.unspecified
-            out[day] = (asleep: asleep, deep: n.deep, rem: n.rem, core: n.core, awake: n.awake, inBed: n.inBed)
-        }
-        return out
-    }
-
-    // MARK: - Sleep sessions (staged hypnogram)
-
     /// A gap longer than this between consecutive staged intervals ends one
     /// session and opens the next (night vs. nap vs. next night). Two hours is
     /// deliberately wide: an overnight bathroom gap stays inside the session.
     static let sleepSessionGapS: TimeInterval = 2 * 3600
 
-    /// Collapse raw `SleepAnalysis` intervals into per-night sessions carrying a
-    /// staged segment timeline — the Apple lane's equivalent of the Fitbit
-    /// `levels.data` hypnogram `WearableImporter` persists, so `SleepMerge`'s
-    /// imported-over-computed rule and the Sleep screens see a real hypnogram
-    /// for watch-only nights instead of stage-minute totals only.
-    ///
-    /// Rules, all honest-data:
-    /// - `inBed` / `unknown` records are schedule hints, not detected stages —
-    ///   excluded from segments. A cluster with no asleep-stage interval emits
-    ///   no session (an in-bed-only night is not a claimed sleep).
-    /// - Each cluster elects ONE `sourceName` — the one covering the most
-    ///   staged (non-wake) minutes — so a watch stream overlapping a
-    ///   third-party tracker can't smear two hypnograms into one session, and a
-    ///   phone's in-bed rows never outrank the watch's staged ones.
-    /// - Stage → canonical segment vocabulary: `deep`/`rem` keep their names;
-    ///   `core` and legacy `unspecified` → `"light"`; `awake` → `"wake"`.
-    public static func sleepSessions(from intervals: [SleepStageInterval]) -> [WearableSleepSession] {
-        func stageName(_ s: SleepStage) -> String? {
-            switch s {
-            case .asleepDeep:        return "deep"
-            case .asleepREM:         return "rem"
-            case .asleepCore, .asleepUnspecified: return "light"
-            case .awake:             return "wake"
-            case .inBed, .unknown:   return nil
-            }
+    /// Stage → canonical segment vocabulary: `deep`/`rem` keep their names;
+    /// `core` and legacy `unspecified` → `"light"`; `awake` → `"wake"`;
+    /// `inBed` / `unknown` → nil (schedule hints, never staged segments).
+    static func sleepSegmentName(_ s: SleepStage) -> String? {
+        switch s {
+        case .asleepDeep:        return "deep"
+        case .asleepREM:         return "rem"
+        case .asleepCore, .asleepUnspecified: return "light"
+        case .awake:             return "wake"
+        case .inBed, .unknown:   return nil
         }
+    }
 
-        // Cluster staged intervals into sessions: a new cluster opens when the
-        // next interval starts after a >gap silence.
-        let staged = intervals.filter { stageName($0.stage) != nil }
+    /// The shared election both `sleepSessions` (hypnograms) and
+    /// `sleepDailyElected` (day totals) run, so the two can never disagree
+    /// about which writer owned a night. Clusters staged intervals on the
+    /// `<sleepSessionGapS` gap rule; each cluster elects ONE `sourceName` —
+    /// the one covering the most staged (non-wake) minutes — so a watch
+    /// stream overlapping a third-party tracker can't smear two hypnograms
+    /// into one session, and a phone's in-bed rows never outrank the watch's
+    /// staged ones. Kotlin twin: `electDominantSleepSources` in
+    /// `HealthConnectImporter.kt`.
+    static func electedSleepClusters(
+        _ intervals: [SleepStageInterval]
+    ) -> [(winner: String, owned: [SleepStageInterval])] {
+        let staged = intervals.filter { sleepSegmentName($0.stage) != nil }
             .sorted { $0.start < $1.start }
         var clusters: [[SleepStageInterval]] = []
         var clusterEnd: Date?
@@ -300,7 +257,7 @@ public enum AppleHealthAggregator {
             }
         }
 
-        var sessions: [WearableSleepSession] = []
+        var elected: [(winner: String, owned: [SleepStageInterval])] = []
         for cluster in clusters {
             // Elect the single source covering the most ASLEEP minutes (wake
             // intervals don't stake a claim — a tracker writing only "awake"
@@ -314,10 +271,88 @@ public enum AppleHealthAggregator {
             guard let winner = stagedMinBySource.max(by: { $0.value < $1.value })?.key else { continue }
             let owned = cluster.filter { ($0.sourceName ?? "") == winner }
                 .sorted { $0.start < $1.start }
+            elected.append((winner: winner, owned: owned))
+        }
+        return elected
+    }
 
+    /// Per-day sleep totals restricted to the writer that WON each night —
+    /// summing every writer double-counts when two apps stage the same night
+    /// (e.g. a tracker app mirroring watch stages into Health), so the day
+    /// totals run the same election the session lane does. Each cluster lands
+    /// wholly on the wake day of its last staged interval — the same
+    /// `dayOf(endTime)` key Health Connect records take — and contributes only
+    /// the winning `sourceName`'s minutes. `inBed` counts only when its source
+    /// won a cluster that day; an in-bed-only day emits no row (it never was a
+    /// claimed sleep). `asleep = core + deep + rem` (+ any legacy "asleep
+    /// unspecified" intervals, which Apple emitted before staged sleep).
+    public static func sleepDailyElected(
+        _ intervals: [SleepStageInterval]
+    ) -> [String: (asleep: Double, deep: Double, rem: Double, core: Double, awake: Double, inBed: Double)] {
+        struct Night {
+            var deep = 0.0, rem = 0.0, core = 0.0, unspecified = 0.0, awake = 0.0, inBed = 0.0
+        }
+        var byDay: [String: Night] = [:]
+        var winnersByDay: [String: Set<String>] = [:]
+
+        for (winner, owned) in electedSleepClusters(intervals) {
+            guard let lastIv = owned.max(by: { $0.end < $1.end }) else { continue }
+            let day = localDay(lastIv.end, tzOffsetMin: lastIv.tzOffsetMin)
+            var n = byDay[day] ?? Night()
+            for iv in owned {
+                let minutes = max(0, iv.end.timeIntervalSince(iv.start)) / 60.0
+                switch iv.stage {
+                case .asleepDeep:        n.deep += minutes
+                case .asleepREM:         n.rem += minutes
+                case .asleepCore:        n.core += minutes
+                case .asleepUnspecified: n.unspecified += minutes
+                case .awake:             n.awake += minutes
+                case .inBed, .unknown:   break
+                }
+            }
+            // An all-"wake" cluster claims no sleep: `sleepSessions` drops it,
+            // so the totals lane must too or the two would disagree.
+            guard n.deep + n.rem + n.core + n.unspecified > 0 else { continue }
+            byDay[day] = n
+            winnersByDay[day, default: []].insert(winner)
+        }
+
+        // inBed rows are schedule hints kept per-interval on their own end-day,
+        // but only from a source that actually won a cluster that day — a
+        // bedtime-schedule writer that never staged a night adds nothing.
+        for iv in intervals where iv.stage == .inBed {
+            let day = localDay(iv.end, tzOffsetMin: iv.tzOffsetMin)
+            guard winnersByDay[day]?.contains(iv.sourceName ?? "") == true,
+                  var n = byDay[day] else { continue }
+            n.inBed += max(0, iv.end.timeIntervalSince(iv.start)) / 60.0
+            byDay[day] = n
+        }
+
+        var out: [String: (asleep: Double, deep: Double, rem: Double, core: Double, awake: Double, inBed: Double)] = [:]
+        for (day, n) in byDay {
+            out[day] = (asleep: n.core + n.deep + n.rem + n.unspecified,
+                        deep: n.deep, rem: n.rem, core: n.core, awake: n.awake, inBed: n.inBed)
+        }
+        return out
+    }
+
+    /// Collapse raw `SleepAnalysis` intervals into per-night sessions carrying a
+    /// staged segment timeline — the Apple lane's equivalent of the Fitbit
+    /// `levels.data` hypnogram `WearableImporter` persists, so `SleepMerge`'s
+    /// imported-over-computed rule and the Sleep screens see a real hypnogram
+    /// for watch-only nights instead of stage-minute totals only.
+    ///
+    /// Rules, all honest-data:
+    /// - `inBed` / `unknown` records are schedule hints, not detected stages —
+    ///   excluded from segments. A cluster with no asleep-stage interval emits
+    ///   no session (an in-bed-only night is not a claimed sleep).
+    /// - Each cluster elects ONE `sourceName` (see `electedSleepClusters`).
+    public static func sleepSessions(from intervals: [SleepStageInterval]) -> [WearableSleepSession] {
+        var sessions: [WearableSleepSession] = []
+        for (_, owned) in electedSleepClusters(intervals) {
             var segments: [WearableSleepStageInterval] = []
             for iv in owned {
-                guard let name = stageName(iv.stage), iv.end > iv.start else { continue }
+                guard let name = sleepSegmentName(iv.stage), iv.end > iv.start else { continue }
                 segments.append(WearableSleepStageInterval(stage: name, start: iv.start, end: iv.end))
             }
             let asleepMin = segments.filter { $0.stage != "wake" }
@@ -343,7 +378,7 @@ public enum AppleHealthAggregator {
         let sampleDaily = result.sampleDailies.isEmpty
             ? daily(samples: result.samples)
             : result.sampleDailies
-        let sleep = sleepDaily(result.sleepIntervals)
+        let sleep = sleepDailyElected(result.sleepIntervals)
 
         var byDay: [String: AppleDailyAggregate] = [:]
         for d in sampleDaily { byDay[d.day] = d }

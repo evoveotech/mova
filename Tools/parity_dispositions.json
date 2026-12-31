@@ -20,14 +20,6 @@
   {
    "type": "platform_specific",
    "kind": "add-unpaired-function",
-   "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/AppleHealthAggregator.swift::stageName/1#1",
-   "identity_sha256": "58cab477414e0242e0b7c92f490f342fd51ae3a6af83e6cff07c244615b1c5b2",
-   "platform": "swift",
-   "rationale": "Label mapping used only by the Apple-export sleepSessions fold. Android's export.xml lane writes stage-minute aggregates without session staging, so there is no Kotlin counterpart to pair."
-  },
-  {
-   "type": "platform_specific",
-   "kind": "add-unpaired-function",
    "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/AppleHealthImporter.swift::flushHrBatch/0#1",
    "identity_sha256": "9314c0c474b78ba9ead9f7b272e4b4b07b07487a1eee46aed5460dd11f604739",
    "platform": "swift",
@@ -88,14 +80,6 @@
    "identity_sha256": "36c1ea8c370f5f3c7aa32ab6225395ca59dd0e97f9ecf577571d2202add35866",
    "platform": "swift",
    "rationale": "Day-key shift constant folding a night of wrist-temperature samples onto its wake day. Kotlin's export lane aggregates no wrist temperature, so there is no twin constant."
-  },
-  {
-   "type": "platform_specific",
-   "kind": "add-unpaired-constant",
-   "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/AppleHealthAggregator.swift::sleepSessionGapS",
-   "identity_sha256": "0260b11313f052947b4b1b2460e846783b4ebce64ebd9fc13a251f772ca761b2",
-   "platform": "swift",
-   "rationale": "Split threshold for clustering exported sleep intervals into sessions. Android's export.xml lane folds stage minutes only; its session persistence lives in the HealthConnectImporter lane, not this parser."
   },
   {
    "type": "platform_specific",
@@ -1519,6 +1503,22 @@
    "identity_sha256": "06b327fcb69739a2bbf9ad7a52a71190063f59d2183aa020b4aa40bd56365810",
    "platform": "swift",
    "rationale": "The Kotlin twin LiftBodyMap.BACK holds the identical Region table but is a val \u2014 list-typed values cannot be const in Kotlin, and the inventory only counts const val, so there is no Kotlin constant to pair. The geometry is pinned byte-identical by the regions(on:) parity tests."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/AppleHealthAggregator.swift::sleepSegmentName/1#1",
+   "identity_sha256": "1e73fc6dbf957ddf404374a096f9d46af849dde63d2b9a8afa64f546d451d660",
+   "platform": "swift",
+   "rationale": "Stage-to-canonical-vocabulary mapping used by the Apple-export session and elected-totals folds. Android's Health Connect lane inlines the same switch inside hcStagesJson with no named helper, so there is no Kotlin counterpart to pair."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/AppleHealthAggregator.swift::sleepDailyElected/1#1",
+   "identity_sha256": "da3c180519b45e2d4608b1695430272c715ccb1271c300462e9bb70b551e7328",
+   "platform": "swift",
+   "rationale": "Elected per-day sleep totals for the Apple lane. Health Connect folds the same rule inline: electDominantSleepSources (twinned to electedSleepClusters) returns records the read loop sums directly into day buckets, so no named Kotlin function exists to pair."
   }
  ]
 }

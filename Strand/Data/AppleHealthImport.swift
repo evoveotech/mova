@@ -22,6 +22,29 @@ enum AppleHealthImport {
     /// half-away-from-zero and Kotlin's `Math.round` is half-up, which differ only for negatives.
     static func stepsInt(_ v: Double) -> Int { Int(v.rounded()) }
 
+    /// `WearableSleepSession` → `CachedSleepSession`: the per-stage intervals become the
+    /// `[{start,end,stage}]` stagesJSON `decodeStages` reads, efficiency comes from the segments'
+    /// non-wake fraction of the span (never the 1.0 a stage-less guess would imply). Shared with the
+    /// iOS live-HealthKit lane (`HealthKitBridge`), which feeds the same `sleepSessions` output so the
+    /// on-device Sleep screen sees the imported hypnogram instead of re-deriving one from sparse HR.
+    static func cachedSleepSessions(from sessions: [WearableSleepSession]) -> [CachedSleepSession] {
+        sessions.map { s in
+            let startTs = Int(s.start.timeIntervalSince1970)
+            let endTs = Int(s.end.timeIntervalSince1970)
+            let segs: [[String: Any]] = s.stages.map {
+                ["start": Int($0.start.timeIntervalSince1970),
+                 "end": Int($0.end.timeIntervalSince1970),
+                 "stage": $0.stage]
+            }
+            let json = segs.isEmpty ? nil : (try? JSONSerialization.data(withJSONObject: segs))
+                .flatMap { String(data: $0, encoding: .utf8) }
+            return CachedSleepSession(
+                startTs: startTs, endTs: endTs,
+                efficiency: WearableImporter.efficiency(segs: segs, start: startTs, end: endTs),
+                restingHr: nil, avgHrv: nil, stagesJSON: json)
+        }
+    }
+
 
     /// The Apple Health mapping revision, stamped into the import-diagnostics parser line. Bump when this
     /// importer's aggregate->store mapping changes. v3: raw `HeartRate` samples
@@ -130,22 +153,7 @@ enum AppleHealthImport {
         // nights rather than stage-minute totals only. Sessions the export didn't stage
         // (in-bed-only phone nights) emit nothing — never fabricated.
         let sleepSessions = AppleHealthAggregator.sleepSessions(from: result.sleepIntervals)
-        var cachedSleeps: [CachedSleepSession] = []
-        for s in sleepSessions {
-            let startTs = Int(s.start.timeIntervalSince1970)
-            let endTs = Int(s.end.timeIntervalSince1970)
-            let segs: [[String: Any]] = s.stages.map {
-                ["start": Int($0.start.timeIntervalSince1970),
-                 "end": Int($0.end.timeIntervalSince1970),
-                 "stage": $0.stage]
-            }
-            let json = segs.isEmpty ? nil : (try? JSONSerialization.data(withJSONObject: segs))
-                .flatMap { String(data: $0, encoding: .utf8) }
-            cachedSleeps.append(CachedSleepSession(
-                startTs: startTs, endTs: endTs,
-                efficiency: WearableImporter.efficiency(segs: segs, start: startTs, end: endTs),
-                restingHr: nil, avgHrv: nil, stagesJSON: json))
-        }
+        let cachedSleeps = Self.cachedSleepSessions(from: sleepSessions)
         let sleepsWritten = try await store.upsertSleepSessions(cachedSleeps, deviceId: deviceId)
 
         // Everything, generically, for the metric explorer.
