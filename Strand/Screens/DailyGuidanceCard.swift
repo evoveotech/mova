@@ -102,6 +102,10 @@ struct DailyGuidanceSection: View {
     var body: some View {
         // Kotlin mount gate: `guidance != null && guidance != NoMatch`.
         Group {
+            // The pump's `.task` only fires once a view has appeared; an empty
+            // Group never appears, so without this zero-size anchor the evaluation
+            // loop never started and the card stayed nil forever.
+            Color.clear.frame(width: 0, height: 0).accessibilityHidden(true)
             if let result, result != .noMatch {
                 DailyGuidanceCard(result: result, onOpenReadiness: onOpenReadiness)
             }

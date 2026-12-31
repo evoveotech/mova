@@ -627,6 +627,12 @@ enum DemoScreens {
         // + self-service pairing guidance, screenshot-able WITHOUT reproducing the bond refusal on real
         // hardware.
         case "bondrefused": return AnyView(BondRefusedDemoScreen())
+        // Forge spec surfaces (027–034) — seeded by `--demo-seed`'s spec-surface rows.
+        case "goals":    return AnyView(GoalsView())
+        case "food":     return AnyView(FoodView())
+        case "muscles":  return AnyView(MusclesView())
+        case "liftlog":  return AnyView(LiftLogView())
+        case "applehealth": return AnyView(AppleHealthView())
         default:         return nil
         }
     }
