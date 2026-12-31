@@ -2,6 +2,7 @@
 import Foundation
 import WhoopStore
 import WhoopProtocol
+import StrandAnalytics
 
 // MARK: - DEBUG-only demo seed (Apple parity with Android's DemoSeeder)
 // Seeds a comprehensive, self-contained synthetic dataset so a DEBUG build can walk every screen —
@@ -37,6 +38,11 @@ enum AppleDemoSeeder {
     /// DEBUG/demo-only variant: seed Apple-Health-shaped INPUT rows without WHOOP's own scores, so
     /// the simulator exercises MOVA's no-strap scoring path instead of merely displaying seeded scores.
     static var importOnlyRequested: Bool { CommandLine.arguments.contains("--demo-import-only") }
+
+    /// DEBUG/demo-only: with `--demo-guidance` (pair with `--demo-seed`), stamp the daily-guidance
+    /// opt-in before the evidence snapshot is written so the spec-030 delivery path can run on the
+    /// seeded nights — authorization permitting (it is the one thing a launch flag cannot grant).
+    static var guidanceRequested: Bool { CommandLine.arguments.contains("--demo-guidance") }
 
     /// Seed only if requested AND the store is empty. Safe to call on every launch.
     static func seedIfRequested(into store: WhoopStore) async {
@@ -96,6 +102,7 @@ enum AppleDemoSeeder {
         var workouts: [WorkoutRow] = []
         var journal: [JournalEntry] = []
         var hrSamples: [HRSample] = []
+        var guidanceNights: [DailyRecommendations.Night] = []
 
         var weight = 79.5
         var fitness = 0.0  // slow upward drift: HRV rises, resting-HR falls, VO2max climbs
@@ -117,7 +124,9 @@ enum AppleDemoSeeder {
             let nWorkouts = !trains ? 0 : (rng.nextDouble() < 0.22 ? 2 : 1)
 
             // --- sleep architecture ---
-            let totalSleep = gauss(&rng, 430.0, 35.0).clamped(300.0, 540.0)
+            // The last night is deliberately short: it is the evidence that resolves spec 029's
+            // daily-guidance card to `.sleepOpportunity` on launch, deterministically.
+            let totalSleep = i == DAYS - 1 ? 300.0 : gauss(&rng, 430.0, 35.0).clamped(300.0, 540.0)
             let efficiency = gauss(&rng, 89.0, 4.0).clamped(72.0, 98.0)
             let deep = (totalSleep * gauss(&rng, 0.20, 0.03)).clamped(35.0, 130.0)
             let rem = (totalSleep * gauss(&rng, 0.23, 0.03)).clamped(45.0, 150.0)
@@ -171,7 +180,8 @@ enum AppleDemoSeeder {
                 value: round1((18.0 - fitness * 0.2 + gauss(&rng, 0.0, 0.4)).clamped(10.0, 24.0))))
             // Export-verbatim sleep figures (same metricSeries keys the importers write), so the demo
             // Sleep tiles exercise the prefer-imported path.
-            let demoNeedMin = (totalSleep + gauss(&rng, 25.0, 20.0)).clamped(420.0, 560.0)
+            let demoNeedMin = i == DAYS - 1 ? 540.0
+                : (totalSleep + gauss(&rng, 25.0, 20.0)).clamped(420.0, 560.0)
             if !importOnly {
                 series.append(MetricPoint(day: day, key: "sleep_performance",
                     value: round1(min(totalSleep / demoNeedMin * 100.0, 100.0))))
@@ -181,6 +191,13 @@ enum AppleDemoSeeder {
                 series.append(MetricPoint(day: day, key: "sleep_debt_min",
                     value: round1((demoNeedMin - totalSleep).atLeast(0.0))))
             }
+
+            // The spec-029 evidence a WHOOP CSV import would leave behind for this night —
+            // kept in lockstep with the stored session so `intactGuidanceNights` re-verifies it.
+            guidanceNights.append(DailyRecommendations.Night(
+                sourceId: whoop, wakeDay: day, startedAt: onset, endedAt: onset + inBedSec,
+                asleepMinutes: totalSleep, needMinutes: demoNeedMin,
+                hrv: round1(hrv), restingHr: rhr))
 
             // --- Apple Health daily aggregate ---
             let steps = Int(gauss(&rng, 8500.0, 2600.0).clamped(1200.0, 19000.0))
@@ -270,8 +287,201 @@ enum AppleDemoSeeder {
         if !hrSamples.isEmpty { _ = try store.insertHrSamples(hrSamples, deviceId: apple) }
         if !workouts.isEmpty { _ = try await store.upsertWorkouts(workouts, deviceId: scoreInputSource) }
         if !journal.isEmpty { _ = try await store.upsertJournal(journal, deviceId: scoreInputSource) }
+        try await seedSpecSurfaces(into: store, cal: cal, zone: zone, isoFmt: isoFmt,
+                                   latestWeightKg: weight, guidanceNights: guidanceNights,
+                                   importOnly: importOnly)
         NSLog("AppleDemoSeeder: seeded \(daily.count) days, \(workouts.count) workouts" +
               "\(importOnly ? " in import-only mode" : "").")
+    }
+
+    // MARK: - spec-surface rows (027–034)
+
+    /// Wearer-data rows the Forge specs need for a no-strap walkthrough: a tracked workout goal,
+    /// scheduled lift sessions, food entries, a running fast, lift sessions + sets for the muscle
+    /// map and a MOVA weigh-in — plus the guidance-evidence document a WHOOP CSV import would have
+    /// left behind (nights intact-check against the sessions seeded above). All the real tables,
+    /// under the same constant device-ids the surfaces write to.
+    private static func seedSpecSurfaces(into store: WhoopStore, cal: Calendar, zone: TimeZone,
+                                         isoFmt: DateFormatter, latestWeightKg: Double,
+                                         guidanceNights: [DailyRecommendations.Night],
+                                         importOnly: Bool) async throws {
+        let now = Int(Date().timeIntervalSince1970)
+        let zoneId = zone.identifier
+        func dayKey(_ offset: Int) -> String {
+            isoFmt.string(from: cal.date(byAdding: .day, value: offset,
+                                         to: cal.startOfDay(for: Date()))!)
+        }
+        func at(_ offset: Int, _ hour: Int, _ minute: Int = 0) -> Int {
+            let base = cal.date(byAdding: .day, value: offset,
+                                to: cal.startOfDay(for: Date()))!
+            return Int(base.timeIntervalSince1970) + hour * 3600 + minute * 60
+        }
+
+        // 027 — a 5-week-old "at least 3 workouts a week" goal: the week-history strip has
+        // pages to page and the current week has counted sessions behind it.
+        let createdMs = Int64(now - 35 * 86_400) * 1000
+        _ = try await store.createGoal(minimum: 3,
+                                       effectiveAtMs: Goals.goalWeek(at: createdMs, zoneId: zoneId).startMs,
+                                       nowMs: createdMs, zoneId: zoneId)
+
+        // 028 — two programs plus a ledger covering every pill: yesterday `planned` but
+        // trained (the spec's derived-done leg — `Plans.reconcile` answers Done on read),
+        // day-before `skipped`, today `planned`, tomorrow `moved` (from today).
+        let push = "demo-program-push", pull = "demo-program-pull"
+        _ = try await store.upsertLiftPrograms([
+            LiftProgramRow(id: push, deviceId: whoop, name: "Push Day", note: nil,
+                           createdAt: now - 40 * 86_400, updatedAt: now - 86_400, archived: false),
+            LiftProgramRow(id: pull, deviceId: whoop, name: "Pull Day", note: nil,
+                           createdAt: now - 40 * 86_400, updatedAt: now - 86_400, archived: false)])
+        _ = try await store.replaceLiftProgramItems(programId: push, items: [
+            LiftProgramItemRow(id: "demo-pi-1", deviceId: whoop, programId: push, ord: 0,
+                               exercise: "Bench Press", targetSets: 4, targetRepsLow: 6,
+                               targetRepsHigh: 8, targetRpe: 8, targetWeightKg: 80,
+                               restSec: 150, note: nil),
+            LiftProgramItemRow(id: "demo-pi-2", deviceId: whoop, programId: push, ord: 1,
+                               exercise: "Overhead Press", targetSets: 3, targetRepsLow: 8,
+                               targetRepsHigh: 10, targetRpe: 8, targetWeightKg: 40,
+                               restSec: 120, note: nil)])
+        _ = try await store.replaceLiftProgramItems(programId: pull, items: [
+            LiftProgramItemRow(id: "demo-pi-3", deviceId: whoop, programId: pull, ord: 0,
+                               exercise: "Pull Up", targetSets: 4, targetRepsLow: 6,
+                               targetRepsHigh: 8, targetRpe: 8, targetWeightKg: nil,
+                               restSec: 150, note: nil)])
+        for row in [
+            ScheduledSessionRow(id: "demo-sched-skipped", planId: nil, programId: pull,
+                                day: dayKey(-2), title: "Pull Day", status: "skipped",
+                                movedFrom: nil, createdAt: now - 3 * 86_400,
+                                updatedAt: now - 2 * 86_400),
+            ScheduledSessionRow(id: "demo-sched-trained", planId: nil, programId: pull,
+                                day: dayKey(-1), title: "Pull Day", status: "planned",
+                                movedFrom: nil, createdAt: now - 3 * 86_400,
+                                updatedAt: now - 3 * 86_400),
+            ScheduledSessionRow(id: "demo-sched-today", planId: nil, programId: push,
+                                day: dayKey(0), title: "Push Day", status: "planned",
+                                movedFrom: nil, createdAt: now - 86_400, updatedAt: now - 86_400),
+            ScheduledSessionRow(id: "demo-sched-moved", planId: nil, programId: pull,
+                                day: dayKey(1), title: "Pull Day", status: "moved",
+                                movedFrom: dayKey(0), createdAt: now - 86_400,
+                                updatedAt: now - 3_600),
+        ] { try await store.upsertScheduledSession(row) }
+
+        // 034 — four weekly lift sessions whose sets light front and back on the muscle
+        // map. "Smith Machine Press" names no rule on purpose (the unattributed bucket),
+        // and one set carries a stored classification to exercise that read path too. The
+        // day-1 session doubles as the recorded workout that derives spec 028's Done.
+        let sessionPlans: [(day: Int, name: String?, program: String?,
+                            sets: [(String, Double?, Int, Double)] )] = [
+            (-1, "Pull Day", pull, [("Pull Up", nil, 4, 8.5), ("Barbell Row", 60, 4, 8.0),
+                                    ("Bicep Curl", 15, 3, 8.0), ("Face Pull", 20, 3, 7.5)]),
+            (-8, "Push Day", push, [("Bench Press", 82.5, 4, 8.5), ("Overhead Press", 42.5, 3, 8.0),
+                                    ("Tricep Pushdown", 27.5, 3, 7.5), ("Smith Machine Press", 60, 2, 8.0)]),
+            (-15, "Leg Day", nil, [("Squat", 100, 4, 9.0), ("Leg Curl", 45, 3, 8.0),
+                                   ("Calf Raise", 60, 4, 8.5), ("Plank", nil, 3, 7.0)]),
+            (-22, "Hinge Day", nil, [("Deadlift", 140, 4, 9.0), ("Romanian Deadlift", 70, 3, 8.5),
+                                     ("Back Extension", nil, 3, 7.5)]),
+        ]
+        var liftSessions: [LiftSessionRow] = []
+        var liftSets: [LiftSetRow] = []
+        var liftWorkouts: [WorkoutRow] = []
+        for (n, session) in sessionPlans.enumerated() {
+            let start = at(session.day, 17, 45)
+            let sessionId = "demo-lift-\(n)"
+            liftSessions.append(LiftSessionRow(
+                id: sessionId, deviceId: whoop, startTs: start, endTs: start + 75 * 60,
+                sport: "Strength Training", programId: session.program,
+                programName: session.name, sessionRpe: 8, note: nil))
+            liftWorkouts.append(WorkoutRow(
+                startTs: start, endTs: start + 75 * 60, sport: "Strength Training",
+                source: whoop, durationS: 75 * 60, energyKcal: 380, avgHr: 118, maxHr: 152,
+                strain: 55, distanceM: nil, zonesJSON: nil, notes: nil, steps: nil))
+            var ord = 0
+            for (exercise, kg, nSets, rpe) in session.sets {
+                liftSets.append(LiftSetRow(
+                    id: "\(sessionId)-w\(ord)", deviceId: whoop, sessionId: sessionId,
+                    ord: ord, exercise: exercise,
+                    primaryMuscle: nil, secondaryMuscles: [],
+                    setIndex: 0, weightKg: kg.map { $0 * 0.7 }, reps: 15, rpe: nil,
+                    isWarmup: true, startTs: start + ord * 240,
+                    endTs: start + ord * 240 + 60, restSec: nil, note: nil))
+                ord += 1
+                for setIndex in 1...nSets {
+                    // One stored-classification set exercises that read path — all the rest
+                    // let `MuscleAttribution` name-guess from the exercise string.
+                    let stored = (exercise == "Smith Machine Press")
+                    liftSets.append(LiftSetRow(
+                        id: "\(sessionId)-s\(ord)", deviceId: whoop, sessionId: sessionId,
+                        ord: ord, exercise: exercise,
+                        primaryMuscle: stored ? .chest : nil,
+                        secondaryMuscles: stored ? [.frontDelts] : [],
+                        setIndex: setIndex, weightKg: kg, reps: exercise == "Plank" ? 1 : 8,
+                        rpe: rpe, isWarmup: false,
+                        startTs: start + ord * 240, endTs: start + ord * 240 + 90,
+                        restSec: 150, note: nil))
+                    ord += 1
+                }
+            }
+        }
+        _ = try await store.upsertLiftSessions(liftSessions)
+        _ = try await store.upsertLiftSets(liftSets)
+        _ = try await store.upsertWorkouts(liftWorkouts, deviceId: whoop)
+
+        // 032 — food entries across the 04:00 logical-day boundary: the 03:30 bite is
+        // logged "today" but the rollover rule files it under yesterday.
+        let nightBite = at(0, 3, 30)
+        _ = try await store.saveFoodEntries([
+            FoodEntry(id: "demo-food-1", deviceId: WhoopStore.foodDeviceId, loggedAt: nightBite,
+                      day: LogicalDay.key(Date(timeIntervalSince1970: TimeInterval(nightBite))),
+                      meal: "snack", name: "Midnight yoghurt", kcal: 180,
+                      proteinG: 12, carbsG: 15, fatG: 4, note: nil,
+                      origin: "manual", createdAt: now, updatedAt: now),
+            FoodEntry(id: "demo-food-2", deviceId: WhoopStore.foodDeviceId, loggedAt: at(-1, 19, 20),
+                      day: dayKey(-1), meal: "dinner", name: "Salmon, rice & greens", kcal: 640,
+                      proteinG: 38, carbsG: 58, fatG: 24, note: nil,
+                      origin: "manual", createdAt: now, updatedAt: now),
+            FoodEntry(id: "demo-food-3", deviceId: WhoopStore.foodDeviceId, loggedAt: at(0, 8, 10),
+                      day: dayKey(0), meal: "breakfast", name: "Oats & berries", kcal: 430,
+                      proteinG: 15, carbsG: 63, fatG: 12, note: nil,
+                      origin: "manual", createdAt: now, updatedAt: now),
+            FoodEntry(id: "demo-food-4", deviceId: WhoopStore.foodDeviceId, loggedAt: at(0, 12, 45),
+                      day: dayKey(0), meal: "lunch", name: "Chicken salad bowl", kcal: 520,
+                      proteinG: 41, carbsG: 30, fatG: 22, note: "work canteen",
+                      origin: "manual", createdAt: now, updatedAt: now)])
+
+        // 033 — a running 16 h fast (live elapsed + target) and the one that ended
+        // yesterday for the range list.
+        try await store.saveFastingWindow(FastingWindow(
+            id: "demo-fast-ended", deviceId: WhoopStore.fastingDeviceId,
+            startTs: at(-2, 20, 15), endTs: at(-1, 12, 30), targetMinutes: 16 * 60,
+            createdTs: at(-2, 20, 15)))
+        try await store.saveFastingWindow(FastingWindow(
+            id: "demo-fast-running", deviceId: WhoopStore.fastingDeviceId,
+            startTs: at(-1, 20, 45), targetMinutes: 16 * 60, createdTs: at(-1, 20, 45)))
+
+        // 031 — a MOVA weigh-in this morning: the union card then draws the mova-weight
+        // source next to the imported tier the rows below write.
+        _ = try await store.upsertBodyWeights([BodyWeightRow(
+            id: "demo-weighin-today", deviceId: WhoopStore.movaWeightSourceId, day: dayKey(0),
+            takenAt: now - 45 * 60, weightKg: latestWeightKg, source: "manual")])
+        // 031 — imported tier of the union: an Apple-Health weight series so the weigh-in
+        // log shows manual-shadows-imported on day 0 (imported reads 0.4 kg heavier) and
+        // imported-only cells for the days before.
+        let appleWeight = (0...13).map { back in
+            MetricPoint(day: dayKey(-back), key: WhoopStore.bodyWeightMetricKey,
+                        value: round2(latestWeightKg + Double(back) * 0.12 + (back == 0 ? 0.4 : 0)))
+        }
+        _ = try await store.upsertMetricSeries(appleWeight, deviceId: Repository.appleHealthSource)
+
+        // 029/030 — the evidence document a WHOOP import would leave. With `--demo-guidance`
+        // the opt-in is stamped first so the snapshot records `dailyDeliveryAllowed`
+        // honestly (needs notification authorization, which no launch flag can grant).
+        if !importOnly {
+            if guidanceRequested {
+                _ = await DailyGuidanceAlerts.refreshAuthorization()
+                DailyGuidanceAlerts.settings.setOptedIn(
+                    .dailyGuidance, enabled: true, nowMs: Int64(now) * 1000 - 60_000)
+            }
+            RecommendationSnapshot.replace(guidanceNights)
+        }
     }
 
     // MARK: - helpers
