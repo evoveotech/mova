@@ -323,7 +323,7 @@ class GovernanceRatchetTests(unittest.TestCase):
             "identity": identity, "platform": identity.split("\0", 1)[0],
             "identity_sha256": parity_ledger._canonical_sha256(identity),
             "issue": issue, "reason": "Time-boxed synthetic experiment awaiting its parity implementation.",
-            "expires_on": "2026-12-31",
+            "expires_on": "2099-12-31",
         }]}
 
     def test_typed_dispositions_require_explicit_platform_and_lifecycle_fields(self) -> None:
@@ -334,7 +334,7 @@ class GovernanceRatchetTests(unittest.TestCase):
                 "identity": "swift\0Engine.swift::trial/0#1", "platform": "swift",
                 "identity_sha256": parity_ledger._canonical_sha256("swift\0Engine.swift::trial/0#1"),
                 "issue": "evoveotech/mova#78", "reason": "Time-boxed experiment awaiting parity decision.",
-                "expires_on": "2026-12-31",
+                "expires_on": "2099-12-31",
             }],
         }
         parity_ratchet._validate_dispositions(experimental, "fixture")
