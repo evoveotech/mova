@@ -229,6 +229,19 @@ class WhoopConnectionService : Service() {
     /** The smart-alarm HR collector, alive for the life of the service. */
     private var alarmJob: Job? = null
 
+    /** Cached smart-alarm prefs for the ~1 Hz HR collector below: the scheduled fields used to be
+     *  re-read from SharedPreferences on every live emission, all day. They only move when the alarm is
+     *  armed, advanced or disarmed, so a change listener refreshes this and the collector reads it. */
+    private var alarmSnapshot = SmartAlarmStore.Snapshot(enabled = false, windowStartMs = 0L, deadlineMs = 0L)
+    private var alarmPrefsListener: android.content.SharedPreferences.OnSharedPreferenceChangeListener? = null
+    private var alarmPrefsOwner: SmartAlarmStore? = null
+
+    /** Last illness alert the collector evaluated, for the per-emission dedupe. `illnessEvaluatedOnce`
+     *  keeps the null-alert case honest: the first evaluation must always run so a persisted
+     *  raised-state from a prior process is still cleared. */
+    private var illnessEvaluatedOnce = false
+    private var lastIllnessRaw: String? = null
+
     private val ble get() = (application as MovaApplication).ble
     private val repo get() = (application as MovaApplication).repository
 
@@ -389,10 +402,20 @@ class WhoopConnectionService : Service() {
                 // for an alert that never transitioned. Reporting the clear ones is what lets the next
                 // genuine transition be recognised.
                 if (dayState.days.size >= 14) {
-                    IllnessAlertNotifier.onEvaluated(this@WhoopConnectionService,
-                        dayState.illness?.let {
-                            IllnessAlertNotifier.withWindow(this@WhoopConnectionService, it, dayState.days)
-                        })
+                    // Evaluate only when the alert itself moved. An identical evaluation can only
+                    // re-derive the same write/notify decision — and the prefs reads + notification
+                    // pipeline otherwise ride every emission on this ~1 Hz stream. The transition the
+                    // notifier's persisted edge recognises IS the alert value changing, so keying the
+                    // skip on it is faithful: same value in, same decision out.
+                    val raw = dayState.illness
+                    if (!illnessEvaluatedOnce || raw != lastIllnessRaw) {
+                        illnessEvaluatedOnce = true
+                        lastIllnessRaw = raw
+                        IllnessAlertNotifier.onEvaluated(this@WhoopConnectionService,
+                            raw?.let {
+                                IllnessAlertNotifier.withWindow(this@WhoopConnectionService, it, dayState.days)
+                            })
+                    }
                 }
                 // Evaluated only when (SoC, charging) actually MOVES — see [lastBatteryAlertKey]. Both policies
                 // are once-per-crossing and persisted, so re-running them on an unchanged pair can only repeat
@@ -600,11 +623,23 @@ class WhoopConnectionService : Service() {
         alarmJob?.cancel()
         alarmJob = scope.launch {
             val store = SmartAlarmStore.from(this@WhoopConnectionService)
+            // The collector fires per live-HR emission (~1 Hz all day); the three scheduled fields
+            // used to be three SharedPreferences reads per tick. They only move on arm/advance/disarm,
+            // so a change listener refreshes the snapshot and the tick reads memory. A repeated
+            // onStartCommand re-enters here: swap any earlier listener, never stack them.
+            alarmPrefsListener?.let { alarmPrefsOwner?.unregisterOnChangeListener(it) }
+            alarmSnapshot = store.snapshot()
+            val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+                alarmSnapshot = store.snapshot()
+            }
+            store.registerOnChangeListener(listener)
+            alarmPrefsListener = listener
+            alarmPrefsOwner = store
             ble.state
                 .map { it.heartRate ?: 0 }
                 .conflate()
                 .collect { hr ->
-                    if (!store.enabled || store.scheduledDeadlineMs <= 0L) {
+                    if (!alarmSnapshot.enabled || alarmSnapshot.deadlineMs <= 0L) {
                         // Disarmed while we were inside the window. SmartAlarmReceiver zeroes the
                         // edges before re-arming, and an explicit disable zeroes them for good, so
                         // without this the end-of-window line is simply lost — and a window line with
@@ -622,7 +657,7 @@ class WhoopConnectionService : Service() {
                         return@collect
                     }
                     val now = System.currentTimeMillis()
-                    val inWindow = now in store.scheduledWindowStartMs until store.scheduledDeadlineMs
+                    val inWindow = now in alarmSnapshot.windowStartMs until alarmSnapshot.deadlineMs
                     if (inWindow && !inAlarmWindow) {
                         sleepWatcher.reset()   // fresh night
                         loggedAlarmWindowHr = false
@@ -655,7 +690,7 @@ class WhoopConnectionService : Service() {
                     if (!inWindow) return@collect
                     if (hr > 0 && !loggedAlarmWindowHr) {
                         loggedAlarmWindowHr = true
-                        val mins = (store.scheduledDeadlineMs - now) / 60_000L
+                        val mins = (alarmSnapshot.deadlineMs - now) / 60_000L
                         ble.externalLog("Smart alarm: in wake window with live HR $hr bpm, deadline in $mins min")
                     }
                     if (sleepWatcher.shouldWake(hr)) {
@@ -824,6 +859,9 @@ class WhoopConnectionService : Service() {
     }
 
     override fun onDestroy() {
+        alarmPrefsListener?.let { alarmPrefsOwner?.unregisterOnChangeListener(it) }
+        alarmPrefsListener = null
+        alarmPrefsOwner = null
         if (bluetoothReceiverRegistered) {
             // unregisterReceiver throws if it was never registered; the flag guards that, and runCatching
             // covers the rare case the OS already reclaimed it.

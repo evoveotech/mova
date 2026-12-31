@@ -144,6 +144,9 @@ final class AppModel: ObservableObject {
         /// Defaults to the catalogue default ("Other") when started without a pick. (#519)
         var sport: String = WorkoutCatalog.defaultSportName
         var samples: [HRSample] = []
+        /// Running sum of `samples`' bpm, so `avgHr` doesn't re-fold the whole window every second.
+        /// Kept by `recordSample` and recomputed once on rehydrate; always derivable from `samples`.
+        var bpmSum: Int = 0
         var liveStrain: Double = 0
         var avgHr: Int = 0
         var peakHr: Int = 0
@@ -170,6 +173,7 @@ final class AppModel: ObservableObject {
                 return false
             }
             samples.append(sample)
+            bpmSum += sample.bpm
             return true
         }
 
@@ -222,6 +226,9 @@ final class AppModel: ObservableObject {
     /// Which live R-R packet `rrBuf` last took, so each packet enters it once (`RRPacketCursor`).
     private var stressPackets = RRPacketCursor()
     private var stressState = BiofeedbackPrefs.loadStressState()
+    /// When the stress-detector state was last flushed to `UserDefaults` — the per-packet save is
+    /// throttled in `evaluateStress` so an R-R tick doesn't cost a plist write every second.
+    private var lastStressStateSave: Date = .distantPast
 
     /// Import source currently writing to the local store, if any.
     @Published private var activeImportSource: DataSourceImportKind?
@@ -896,13 +903,24 @@ final class AppModel: ObservableObject {
         buzz(loops: 1, gate: HapticPrefs.workout)
     }
 
+    /// How often the in-flight manual workout is re-snapshotted from the per-second capture path
+    /// (`captureWorkoutSample`): durable against a kill at the cost of at most this many seconds of a
+    /// session — vs rewriting a samples array that grows to thousands on every beat. Android's
+    /// `persistNonGpsWorkout` throttle matches it.
+    nonisolated static let workoutSnapshotInterval: TimeInterval = 30
+
+    /// When `persistActiveWorkout` last wrote, for the capture-path throttle. `distantPast` means a
+    /// session's first sample always lands a snapshot.
+    private var lastWorkoutSnapshotAt: Date = .distantPast
+
     /// Persist the in-flight manual workout to `UserDefaults` so it survives the app being killed mid-
-    /// session (#529). Called on start + each captured sample. A no-op when nothing is running. The Apple
-    /// analogue of Android's `persistNonGpsWorkout`. A distance workout records a route as well, and its
-    /// fixes are banked separately by `ActiveRouteStore`: keeping them out of here is what lets this stay
-    /// a small per-sample write instead of rewriting a growing route on every beat.
+    /// session (#529). Called on start + pause/resume + at `workoutSnapshotInterval` from the sample
+    /// path. A no-op when nothing is running. The Apple analogue of Android's `persistNonGpsWorkout`. A
+    /// distance workout records a route as well, and its fixes are banked separately by `ActiveRouteStore`:
+    /// keeping them out of here is what lets this stay a small write instead of rewriting a growing route.
     private func persistActiveWorkout() {
         guard let w = activeWorkout else { return }
+        lastWorkoutSnapshotAt = Date()
         ActiveWorkoutPersistence.store(
             ActiveWorkoutPersistence.Snapshot(
                 startSec: Int(w.start.timeIntervalSince1970),
@@ -924,6 +942,7 @@ final class AppModel: ObservableObject {
         var w = ActiveWorkout(start: Date(timeIntervalSince1970: TimeInterval(snap.startSec)),
                               sport: snap.sport)
         w.samples = snap.samples
+        w.bpmSum = snap.samples.map(\.bpm).reduce(0, +)
         w.avgHr = snap.avgHr
         w.peakHr = snap.peakHr
         w.liveStrain = snap.liveStrain
@@ -1089,12 +1108,17 @@ final class AppModel: ObservableObject {
             return
         }
         w.peakHr = max(w.peakHr, hr)
-        w.avgHr = Int((Double(w.samples.map(\.bpm).reduce(0, +)) / Double(w.samples.count)).rounded())
+        w.avgHr = Int((Double(w.bpmSum) / Double(w.samples.count)).rounded())
         w.liveStrain = StrainScorer.strain(w.samples, maxHR: Double(profile.hrMax),
                                               method: PuffinFlags.effortMethod, sex: profile.sex) ?? 0
         activeWorkout = w
-        // Re-snapshot the durable session so a kill keeps the latest accumulated HR window (#529).
-        persistActiveWorkout()
+        // Re-snapshot the durable session so a kill keeps the accumulated HR window (#529) — but the
+        // snapshot re-serializes the whole samples array, so doing it per second made a long session an
+        // O(n²) UserDefaults grind. Once every `workoutSnapshotInterval` is durable enough: a kill loses
+        // at most that much of a session measured in minutes or hours. Pauses still persist at once.
+        if Date().timeIntervalSince(lastWorkoutSnapshotAt) >= Self.workoutSnapshotInterval {
+            persistActiveWorkout()
+        }
     }
 
     /// Drop the smoothing window and blank the hero number so a resume / re-attach shows ","
@@ -1135,8 +1159,20 @@ final class AppModel: ObservableObject {
             config: cfg,
             nowSec: Int(Date().timeIntervalSince1970),
             tzOffsetSec: TimeZone.current.secondsFromGMT())
+        // The detector state advances on most packets (the slow EMA drifts), but a plist write per
+        // second for a state that only matters across a relaunch is a steady disk cost. Replay safety
+        // lives in the edge + rate-limit fields, not every EMA step: persist at once when those move,
+        // otherwise flush at most once a minute. Android's twin hook runs per offload (~7-15 min), so
+        // it never had this problem.
+        let previous = stressState
         stressState = decision.nextState
-        BiofeedbackPrefs.saveStressState(decision.nextState)
+        if decision.nextState.wasBelow != previous.wasBelow
+            || decision.nextState.lastFireAt != previous.lastFireAt
+            || decision.nextState.pendingEdgeAt != previous.pendingEdgeAt
+            || Date().timeIntervalSince(lastStressStateSave) >= 60 {
+            BiofeedbackPrefs.saveStressState(decision.nextState)
+            lastStressStateSave = Date()
+        }
         guard decision.shouldNudge else { return }
         if canBuzz { buzz(loops: UInt8(clamping: decision.buzzLoops)) }
         stressNudgeCenter.present(fastRMSSD: decision.fastRMSSD, baselineRMSSD: decision.baselineRMSSD)

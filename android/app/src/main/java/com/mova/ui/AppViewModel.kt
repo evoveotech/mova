@@ -1525,6 +1525,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val hasLiveStrain: Boolean = false,
         val avgHr: Int = 0,
         val peakHr: Int = 0,
+        /** Running sum of [samples]' bpm, so [avgHr] doesn't re-fold the whole window every second.
+         *  Kept by [captureWorkoutSample] and recomputed once on rehydrate; derivable from [samples]. */
+        val sampleSum: Int = 0,
         val pausedAtMs: Long? = null,
         val pausedDurationMs: Long = 0L,
     )
@@ -1560,6 +1563,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  and rehydrate on launch so an interrupted session can still be ended and saved. */
     private val activeWorkoutStore = ActiveWorkoutStore.from(appContext)
 
+    /** How often the in-flight non-GPS workout is re-snapshotted from the per-second capture path:
+     *  durable against a kill at the cost of at most this much of a session — vs rewriting a samples
+     *  list that grows to thousands on every beat. iOS `workoutSnapshotInterval` matches it. */
+    private val NON_GPS_SNAPSHOT_INTERVAL_MS = 30_000L
+
+    /** When [persistNonGpsWorkout] last wrote, for the capture-path throttle. 0 means a session's first
+     *  sample always lands a snapshot. */
+    private var lastNonGpsSnapshotAtMs = 0L
+
     /** Mirrors the process-level [GpsSession] route into [_activeWorkout] for live display. The route
      *  itself is collected by [WhoopConnectionService], not here, so it survives the screen turning off
      *  (#215) — this observer just republishes it to the UI while the ViewModel is alive. */
@@ -1591,6 +1603,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  process-level [GpsSession] already makes that durable) or when nothing is running. */
     private fun persistNonGpsWorkout(w: ActiveWorkout?) {
         if (w == null || w.gpsEnabled) return
+        lastNonGpsSnapshotAtMs = System.currentTimeMillis()
         runCatching {
             activeWorkoutStore.save(
                 ActiveWorkoutPersistence.Snapshot(
@@ -1653,6 +1666,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _activeWorkout.value = ActiveWorkout(
             startMs = snap.startMs, sport = sport, gpsEnabled = false,
             samples = snap.samples, avgHr = snap.avgHr, peakHr = snap.peakHr, liveStrain = snap.liveStrain,
+            sampleSum = snap.samples.sumOf { it.bpm },
             // Legacy snapshots use zero for both an unavailable score and a calculated zero.
             hasLiveStrain = snap.liveStrain != 0.0 || calculateLiveWorkoutStrain(snap.samples) == 0.0,
             pausedAtMs = snap.pausedAtMs, pausedDurationMs = snap.pausedDurationMs,
@@ -1812,15 +1826,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         val s = w.samples + HrSample(deviceId = deviceId, ts = ts, bpm = bpm)
+        val newSum = w.sampleSum + bpm
         val strain = calculateLiveWorkoutStrain(s)
         val updated = w.copy(
             // Grown by comparison, not recomputed from `s`, so a peak folded in from a repeated second is kept.
-            samples = s, avgHr = s.sumOf { it.bpm } / s.size, peakHr = maxOf(w.peakHr, bpm), liveStrain = strain ?: 0.0,
+            samples = s, avgHr = newSum / s.size, sampleSum = newSum, peakHr = maxOf(w.peakHr, bpm),
+            liveStrain = strain ?: 0.0,
             hasLiveStrain = strain != null,
         )
         _activeWorkout.value = updated
-        // Re-snapshot the durable non-GPS session so a process kill keeps the latest accumulated HR (#529).
-        persistNonGpsWorkout(updated)
+        // Re-snapshot the durable non-GPS session so a process kill keeps the accumulated HR (#529) — but
+        // the snapshot re-serializes the whole samples list, so per-second snapshots made a long session
+        // an O(n²) SharedPreferences grind. Once every NON_GPS_SNAPSHOT_INTERVAL_MS is durable enough: a
+        // kill loses at most that much of a session measured in minutes or hours. Pauses persist at once.
+        if (System.currentTimeMillis() - lastNonGpsSnapshotAtMs >= NON_GPS_SNAPSHOT_INTERVAL_MS) {
+            persistNonGpsWorkout(updated)
+        }
     }
 
     // MARK: - Workouts screen (load + manual edit · relabel · dismiss · delete) (#107)

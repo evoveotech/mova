@@ -133,7 +133,10 @@ class HuamiHrSource(
             return
         }
         // No ScanFilter (broad scan); the callback filters by recognised name.
-        val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
+        // BALANCED, not LOW_LATENCY: this same scan serves the SourceCoordinator's connect-less
+        // fallback, which has no timeout and can hold the radio for the life of the device session —
+        // LOW_LATENCY there is an all-day cost for a sub-second wizard benefit.
+        val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_BALANCED).build()
         sc.startScan(null, settings, scanCallback)
     }
 
