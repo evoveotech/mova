@@ -1405,7 +1405,7 @@ object HealthConnectImporter {
      *
      * Returns the elected clusters — each the winning source's (day, record) pairs in start order —
      * so the caller merges each into ONE SleepSession row, matching Apple's one-session-per-cluster
-     * output. Swift twin: `AppleHealthAggregator.sleepSessions`.
+     * output. Swift twin: `AppleHealthAggregator.electedSleepClusters`.
      */
     internal fun electDominantSleepSources(
         records: List<Pair<String, SleepSessionRecord>>,
