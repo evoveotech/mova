@@ -30,6 +30,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
@@ -408,9 +410,10 @@ class AiCoach(
      * Kept well under ~1500 tokens. If there is no data at all, says so explicitly so the
      * model doesn't invent numbers.
      */
-    fun buildContext(days: List<DailyMetric>): String {
+    fun buildContext(days: List<DailyMetric>, today: LocalDate = LocalDate.now()): String {
         if (days.isEmpty()) {
-            return "USER DATA: No wearable data is available yet (no synced days). " +
+            return todayLine(today) + "\n" +
+                "USER DATA: No wearable data is available yet (no synced days). " +
                 "Do not invent specific numbers; give general guidance and encourage the user " +
                 "to sync their strap so future advice can reference their real metrics."
         }
@@ -420,6 +423,9 @@ class AiCoach(
         val last14 = days.takeLast(14)
 
         val sb = StringBuilder()
+        // The one line that tells the model which day it is coaching: the table's dates carry no
+        // weekday, so an unanchored "week ahead" plan was pinned to Monday and listed past days.
+        sb.append(todayLine(today)).append('\n')
         sb.append("USER DATA (most recent first; figures rounded; a dash means not recorded that day).\n\n")
 
         // --- Recent daily table (newest first for readability) ---
@@ -1439,7 +1445,7 @@ class AiCoach(
                 "accumulating effort debt. Optimise workouts with progressive overload, polarised ~80/20 " +
                 "intensity, spacing hard sessions, deloads/periodisation, and treat sleep as the " +
                 "biggest recovery lever. Always cite the user's ACTUAL numbers, give a concrete plan " +
-                "(today and the week), and be specific, punchy and motivating. If no data is " +
+                "(today and the rest of the week), and be specific, punchy and motivating. If no data is " +
                 "provided, coach generally and invite them to enable data access. You are NOT a " +
                 "doctor - never diagnose; suggest a professional for genuine health concerns. " +
                 "Format replies in simple Markdown, chat-sized: short paragraphs, **bold** for key " +
@@ -1459,7 +1465,20 @@ class AiCoach(
             "Based on the data above, give me TODAY'S coaching brief in three short parts: " +
                 "(1) my readiness in one line, citing charge, HRV and rest; " +
                 "(2) exactly what training to do today and what to avoid; " +
-                "(3) one specific thing to improve my charge. Be punchy and motivating."
+                "(3) one specific thing to improve my charge. " +
+                "If you sketch the days ahead, start from today and never include days that have " +
+                "already passed. Be punchy and motivating."
+
+        /**
+         * "Today is Wednesday, 2026-06-17." — the one line that tells the model which day it is
+         * coaching. The day table's dates carry no weekday, so a "week ahead" plan anchored itself
+         * at Monday and recommended days that had already passed. English weekday name (US locale)
+         * to match the rest of the context; the date is the device's LOCAL day, keyed the same way
+         * `DailyMetric.day` is stored. Pure, so tests pin it without a repo or a clock. Swift twin:
+         * `AICoachEngine.todayLine`.
+         */
+        fun todayLine(today: LocalDate): String =
+            "Today is " + today.format(DateTimeFormatter.ofPattern("EEEE, yyyy-MM-dd", Locale.US)) + "."
 
         /**
          * The system prompt actually sent: the user's edited override from [MovaPrefs] when it is

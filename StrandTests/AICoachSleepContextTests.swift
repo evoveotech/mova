@@ -49,4 +49,22 @@ final class AICoachSleepContextTests: XCTestCase {
         // Above a fraction but below the percentage split: not a value this can honestly render.
         XCTAssertEqual(e.efficiencyPercentOrDash(1.2), "—")
     }
+
+    /// The stale-weekday fix, twin of the Kotlin `theContextSaysWhichDayTodayIs`: the morning
+    /// brief's "week ahead" plan used to include days that had already passed, because the context
+    /// named dates but never said which day TODAY was — so the model anchored the week at Monday.
+    /// The context now opens with the local day + weekday, and the shared brief instruction forbids
+    /// past days outright.
+    func testContextOpensWithToday() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "UTC")!
+        let wed = cal.date(from: DateComponents(year: 2026, month: 6, day: 17))!
+        XCTAssertEqual(AICoachEngine.todayLine(wed, calendar: cal),
+                       "Today is Wednesday, 2026-06-17.")
+
+        // The engine-level context — even the no-data path — leads with it.
+        XCTAssertTrue(engine().buildContext().hasPrefix("Today is "))
+        // And the shared brief instruction forbids past days outright (Kotlin twin: BRIEF_INSTRUCTION).
+        XCTAssertTrue(AICoachEngine.briefInstruction.contains("never include days that have already passed"))
+    }
 }

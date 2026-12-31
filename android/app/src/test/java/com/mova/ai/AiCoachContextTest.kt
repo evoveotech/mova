@@ -8,6 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.lang.reflect.Proxy
+import java.time.LocalDate
 
 /**
  * Pins the #124 fix: the coach grounds itself in the MERGED raw+computed daily view
@@ -153,5 +154,29 @@ class AiCoachContextTest {
         assertFalse("invented HRV", Regex("HRV \\d").containsMatchIn(ctx))
         // Data exists (sleep), so the no-data sentinel is still wrong here.
         assertFalse("no-data sentinel leaked", ctx.contains("No wearable data is available yet"))
+    }
+
+    /**
+     * The stale-weekday fix: the morning brief's "week ahead" plan used to include days that had
+     * already passed, because the context named dates but never said which day TODAY was — so the
+     * model anchored the week at Monday. The context now opens with the local day + weekday, and
+     * the brief instruction forbids past days outright.
+     */
+    @Test
+    fun theContextSaysWhichDayTodayIs() {
+        // 2026-06-17 is a Wednesday.
+        assertEquals("Today is Wednesday, 2026-06-17.", AiCoach.todayLine(LocalDate.of(2026, 6, 17)))
+
+        val merged = WhoopRepository.mergeDaily(
+            imported = emptyList(),
+            computed = (1..14).map { computedRow(june(it)) },
+        )
+        val ctx = coach().buildContext(merged, today = LocalDate.of(2026, 6, 17))
+        assertTrue("context opens with today", ctx.startsWith("Today is Wednesday, 2026-06-17.\n"))
+
+        assertTrue(
+            "the brief forbids days already past",
+            AiCoach.BRIEF_INSTRUCTION.contains("never include days that have already passed"),
+        )
     }
 }

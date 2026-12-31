@@ -313,7 +313,7 @@ final class AICoachEngine: ObservableObject {
     (Zone 2, mobility, extra sleep) and protect against accumulating effort debt.
     • Workout optimisation: progressive overload, polarised ~80/20 intensity, space hard sessions, \
     program deloads/periodisation, and treat sleep as the single biggest recovery lever.
-    • Always cite the user's ACTUAL numbers, give a concrete plan (today and the week ahead), and \
+    • Always cite the user's ACTUAL numbers, give a concrete plan (today and the rest of the week), and \
     be specific, punchy and motivating - like a coach who knows them.
     If no data is provided, coach generally and invite them to turn on data access for personalised \
     advice. You are NOT a doctor - never diagnose; suggest a professional for genuine health concerns.
@@ -1054,12 +1054,15 @@ final class AICoachEngine: ObservableObject {
 
     /// K5: The brief instruction shared by the interactive `startBriefIfNeeded()` (streamed into the
     /// chat) and the headless `generateBrief()` below (used by the scheduled morning-brief notification).
-    /// Kept in one place so the two paths never drift.
-    private static let briefInstruction = """
+    /// Kept in one place so the two paths never drift. `internal` (not private) so the tests can pin
+    /// the text the Kotlin `BRIEF_INSTRUCTION` is byte-identical to.
+    static let briefInstruction = """
     Based on the data above, give me TODAY'S coaching brief in three short parts: \
     (1) my readiness in one line, citing charge, HRV and rest; \
     (2) exactly what training to do today and what to avoid; \
-    (3) one specific thing to improve my charge. Be punchy and motivating.
+    (3) one specific thing to improve my charge. \
+    If you sketch the days ahead, start from today and never include days that have already passed. \
+    Be punchy and motivating.
     """
 
     /// K5: Generate today's coaching brief WITHOUT touching the visible chat transcript. Used by the
@@ -1374,10 +1377,12 @@ final class AICoachEngine: ObservableObject {
     /// recent workouts. Kept well under ~1500 tokens. If there's no data, it says so.
     func buildContext(days shown: Int = 14) -> String {
         let days = repo.days // oldest → newest
-        var lines: [String] = ["USER BIOMETRIC SUMMARY (the user's own wearable data):"]
+        var lines: [String] = [Self.todayLine(),
+                               "USER BIOMETRIC SUMMARY (the user's own wearable data):"]
 
         guard !days.isEmpty else {
             return """
+            \(Self.todayLine())
             USER BIOMETRIC SUMMARY:
             No wearable data is available yet. Acknowledge this and give general, encouraging guidance \
             while inviting the user to sync their device so future advice can reference real numbers.
@@ -1410,6 +1415,20 @@ final class AICoachEngine: ObservableObject {
                      + ", active energy: \(avgInt(last30.compactMap { $0.activeKcalEst }))kcal/day")
 
         return lines.joined(separator: "\n")
+    }
+
+    /// "Today is Wednesday, 2026-06-17." — the one line that tells the model which day it is coaching.
+    /// The day table's dates carry no weekday, so a "week ahead" plan anchored itself at Monday and
+    /// recommended days that had already passed. English weekday name (POSIX) to match the rest of the
+    /// context; the date is the device's LOCAL day, keyed the same way `DailyMetric.day` is stored.
+    /// `nonisolated` and injectable so tests pin it without an engine or a clock. Kotlin twin:
+    /// `AiCoach.todayLine`.
+    nonisolated static func todayLine(_ date: Date = Date(), calendar: Calendar = .current) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = calendar
+        f.dateFormat = "EEEE, yyyy-MM-dd"
+        return "Today is " + f.string(from: date) + "."
     }
 
     /// Append recent workouts to an existing context string. Async (workouts are read from the store),
