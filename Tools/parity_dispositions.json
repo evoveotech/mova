@@ -1519,6 +1519,48 @@
    "identity_sha256": "da3c180519b45e2d4608b1695430272c715ccb1271c300462e9bb70b551e7328",
    "platform": "swift",
    "rationale": "Elected per-day sleep totals for the Apple lane. Health Connect folds the same rule inline: electDominantSleepSources (twinned to electedSleepClusters) returns records the read loop sums directly into day buckets, so no named Kotlin function exists to pair."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-constant",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/Baselines.swift::metricPriors",
+   "platform": "swift",
+   "rationale": "Population-prior table for the MOVA measurement methods. The Kotlin twin is a `val` in `object Baselines` (Baselines.kt), which the ledger's Kotlin constant scan does not index - the pair is real and byte-pinned by the shared MeasurementMethod oracle tests; only the Swift half is visible to the inventory.",
+   "identity_sha256": "8093fcf7f51e8e0b6bf6fc7cffea5a6ea7ac1fbb6deefc0405bc05c1ce8cc53b"
+  },
+  {
+   "type": "out_of_scope_twin",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/WhoopRepository.kt::scoreInputSources/4#1",
+   "platform": "kotlin",
+   "twin_path": "Strand/Data/Repository.swift",
+   "rationale": "Repository-layer bulk day->sourceId provenance read feeding ChargeBaselines.resolveMethod's per-day method partition. The Swift counterpart is the chargeBaselines block in Repository.swift (excluded app shell), which calls the paired DAO-level ScoreInputProvenanceStore.scoreInputSources.",
+   "identity_sha256": "f911bf52a8e80ad1e72eef04fdbd4e12d24332059ce902749df9a3c94bad2b60"
+  },
+  {
+   "type": "out_of_scope_twin",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/analytics/IntelligencePersistence.kt::historyRepairIsPending/3#1",
+   "platform": "kotlin",
+   "twin_path": "Strand/Data/IntelligenceEngine.swift",
+   "rationale": "One-shot history-repair gate over the effort, sleep-wear and charge-method-rescore flags. The Swift twin is IntelligenceEngine.historyRepairIsPending in the excluded app shell (Strand/ is outside the scanned roots).",
+   "identity_sha256": "67e671fff6be118d4eb354ee3b2fce345b02b631428d6447c827fc8aeadb8bc6"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-property",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/Baselines.swift::scoreable@property#1",
+   "platform": "swift",
+   "rationale": "Computed `usable || priorAnchored` convenience on BaselineState for the Charge score gates. The Kotlin twin `val BaselineState.scoreable` sits in AnalyticsModels.kt - the two types live in differently-named files, so the ledger cannot pair them (same shape as usable/trusted).",
+   "identity_sha256": "e4cacb31032c08cae986f156a0d3f6f43981c6f67a021475ddfe85469992b77b"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-property",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/analytics/AnalyticsModels.kt::scoreable@property#1",
+   "platform": "kotlin",
+   "rationale": "Computed `usable || priorAnchored` convenience on BaselineState for the Charge score gates. The Swift twin `var BaselineState.scoreable` sits in Baselines.swift - the two types live in differently-named files, so the ledger cannot pair them (same shape as usable/trusted).",
+   "identity_sha256": "acd0d6be8ecf7c8380f77c4e187751209619ef4e17c47f0e7fd6aa0836c8e3c3"
   }
  ]
 }

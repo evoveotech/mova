@@ -27,11 +27,14 @@ public enum ScoreConfidence: String, Equatable, Sendable, Codable {
     // MARK: - Derivations (one per score; mirror the Android helpers exactly)
 
     /// Charge (recovery) confidence.
-    /// - calibrating: no score (HRV baseline not usable / cold-start) → the number is absent.
+    /// - calibrating: no score (HRV baseline not usable / cold-start) → the number is absent;
+    ///                OR the score is prior-anchored — the number shown is an honest provisional
+    ///                estimate while the personal baseline is still building (< minNightsSeed).
     /// - solid:       a score exists AND the HRV baseline is fully trusted.
     /// - building:    a score exists but the HRV baseline is only provisional.
     public static func charge(recovery: Double?, hrvBaseline: BaselineState?) -> ScoreConfidence {
-        guard recovery != nil, let b = hrvBaseline, b.usable else { return .calibrating }
+        guard recovery != nil, let b = hrvBaseline, b.scoreable else { return .calibrating }
+        if b.priorAnchored { return .calibrating }
         return b.trusted ? .solid : .building
     }
 

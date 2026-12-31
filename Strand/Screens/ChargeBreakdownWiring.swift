@@ -35,12 +35,12 @@ enum ChargeBreakdownWiring {
                           sleepPerfPercent: Double?) -> (drivers: [ChargeDriver], confidence: ScoreConfidence)? {
         guard let hrv = row.avgHrv, let rhr = row.restingHr else { return nil }
         let hrvBase = baselines.hrv
-        guard hrvBase.usable else { return nil }
+        guard hrvBase.scoreable else { return nil }
         let drivers = RecoveryScorer.chargeDrivers(
             hrv: hrv, rhr: Double(rhr), resp: row.respRateBpm,
             hrvBaseline: hrvBase,
             rhrBaseline: baselines.restingHR,
-            respBaseline: baselines.resp.usable ? baselines.resp : nil,
+            respBaseline: baselines.resp.scoreable ? baselines.resp : nil,
             sleepPerf: sleepPerfPercent.map { $0 / 100.0 },
             skinTempDev: row.skinTempDevC)
         return (drivers, ScoreConfidence.charge(recovery: row.recovery, hrvBaseline: hrvBase))

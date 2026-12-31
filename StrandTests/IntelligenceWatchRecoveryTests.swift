@@ -8,8 +8,9 @@ import StrandAnalytics
 /// aggregates (SDNN HRV + resting HR) but no raw stream, so the raw-HR scoring loop never scores their days
 /// and the import leaves `recovery: nil`. `IntelligenceEngine.watchRecoveries(appleRows:strapRecoveryDays:)`
 /// folds the TRAILING SDNN+RHR history into the cross-lane `WatchRecovery` engine and writes a recovery +
-/// confidence onto each day, staying nil/`.calibrating` until there's enough baseline (never a fabricated
-/// number). Pure (no store) — the SAME logic `analyzeRecent` ships per day, tested directly like
+/// confidence onto each day — thin history scores provisionally against the population prior (marked
+/// `.calibrating`) rather than returning nil, and the personal baseline takes over as nights accumulate.
+/// Pure (no store) — the SAME logic `analyzeRecent` ships per day, tested directly like
 /// `IntelligenceDaySourceTests`. WHOOP recovery still wins where both exist (the strap-day skip below).
 final class IntelligenceWatchRecoveryTests: XCTestCase {
 
@@ -38,17 +39,19 @@ final class IntelligenceWatchRecoveryTests: XCTestCase {
                           "enough nights of SDNN baseline → past the calibrating gate")
     }
 
-    /// The earliest days have too little trailing history, so they stay honest: nil recovery, `.calibrating`.
-    func testEarlyDaysStayCalibrating() {
+    /// The earliest days have too little trailing history for a personal baseline, so they score
+    /// provisionally against the population prior — a real number, marked `.calibrating`.
+    func testEarlyDaysScoreProvisionallyButStayCalibrating() {
         let rows = (1...10).map { i in
             appleRow(day: String(format: "2026-06-%02d", i), hrv: 45.0, rhr: 52)
         }
         let scored = IntelligenceEngine.watchRecoveries(appleRows: rows)
 
-        // Day 1 has zero prior history; day 2 has one prior night — both well under the baseline minimum.
-        XCTAssertNil(scored[0].recovery)
+        // Day 1 has zero prior history; day 2 has one prior night — both prior-anchored, and the watch
+        // lane's `minBaselineNights` (7) floor keeps confidence calibrating well past the strap's seed.
+        XCTAssertNotNil(scored[0].recovery)
         XCTAssertEqual(scored[0].confidence, .calibrating)
-        XCTAssertNil(scored[1].recovery)
+        XCTAssertNotNil(scored[1].recovery)
         XCTAssertEqual(scored[1].confidence, .calibrating)
     }
 
@@ -56,7 +59,7 @@ final class IntelligenceWatchRecoveryTests: XCTestCase {
         let rows = (1...8).map { appleRow(day: "day-\($0)", hrv: 45, rhr: 52) }
         let first = IntelligenceEngine.scoredWatchImport(incoming: rows, stored: [])
         let score = try XCTUnwrap(first.last?.recovery)
-        XCTAssertNil(first[6].recovery)
+        XCTAssertNotNil(first[6].recovery)
         XCTAssertEqual(IntelligenceEngine.scoredWatchImport(incoming: rows, stored: first), first)
         XCTAssertNil(IntelligenceEngine.scoredWatchImport(incoming: rows, stored: first, preferredDays: ["day-8"]).last?.recovery)
         let changed = appleRow(day: "day-8", hrv: 58, rhr: 48)
@@ -214,14 +217,15 @@ final class IntelligenceWatchRecoveryTests: XCTestCase {
         XCTAssertNil(WearableImporter.measuredSleepEfficiency(asleepMin: 400, inBedMin: nil, awakeMin: 0))
     }
 
-    /// #823 honesty: a sparse import (only a couple of days) must NOT fabricate a Charge , it stays nil +
-    /// calibrating, exactly like a cold-start strap. Only real, sufficient imported signal yields a score.
-    func testSparseImportStaysCalibratingNeverFabricated() {
+    /// #823 honesty: a sparse import (only a couple of days) scores PROVISIONALLY against the population
+    /// prior — a real number, not a blank — but every day reports `.calibrating` so the provisional
+    /// estimate is never shown as trusted. Kotlin twin: `sparseImportScoresProvisionallyNeverSilently`.
+    func testSparseImportScoresProvisionallyNeverSilently() {
         let importRows = (1...3).map { i in
             appleRow(day: String(format: "2026-06-%02d", i), hrv: 50.0, rhr: 50)
         }
         let scored = IntelligenceEngine.watchRecoveries(appleRows: importRows)
-        XCTAssertTrue(scored.allSatisfy { $0.recovery == nil })
+        XCTAssertTrue(scored.allSatisfy { $0.recovery != nil })
         XCTAssertTrue(scored.allSatisfy { $0.confidence == .calibrating })
     }
 }

@@ -787,7 +787,7 @@ public enum AnalyticsEngine {
                                                     family: skinTempFamily, anchorRaw: skinTempAnchorRaw,
                                                     wornToleranceSec: skinTempWornToleranceSec)
         let skinTempDevC: Double? = nightlySkinTempC.flatMap { (v: Double) -> Double? in
-            guard let b = baselines.skinTemp, b.usable else { return nil }
+            guard let b = baselines.skinTemp, b.scoreable else { return nil }
             return round2(Baselines.deviation(v, state: b).delta)
         }
 

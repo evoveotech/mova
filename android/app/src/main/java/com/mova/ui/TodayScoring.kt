@@ -69,12 +69,12 @@ internal fun recoveryChargeDrivers(
     val rhr = day.restingHr?.toDouble() ?: return emptyList()
 
     val hrvBase = resolved.hrv
-    if (!hrvBase.usable) return emptyList()
+    if (!hrvBase.scoreable) return emptyList()
     // Passed on ungated, unlike respBase below, and that is deliberate since #1988: chargeDrivers
     // gates this one itself, for its score AND for the row it builds from the baseline directly.
     // Gating again here would be harmless but would suggest the callee does not, which it does.
     val rhrBase = resolved.restingHR
-    val respBase = resolved.resp.takeIf { it.usable }
+    val respBase = resolved.resp.takeIf { it.scoreable }
 
     // sleepPerf: the Rest COMPOSITE (/100) when stages exist, else raw efficiency, the SAME derivation
     // recomputeRecovery uses, so the Sleep driver scores against the headline's own input.

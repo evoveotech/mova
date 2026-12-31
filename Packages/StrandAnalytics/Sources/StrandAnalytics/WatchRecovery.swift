@@ -21,11 +21,20 @@ import Foundation
 // dominant driver either way.
 //
 // The hard honesty rule: we return nil recovery + `.calibrating` when today's SDNN is
-// missing, OR the SDNN baseline isn't usable yet, OR the baseline has accepted fewer than
-// `minBaselineNights` nights. We NEVER fabricate a number to fill a sparse week. Confidence comes
-// straight from the existing `ScoreConfidence.charge(recovery:hrvBaseline:)`, so the watch
-// "calibrating → building → solid" arc is the same one the strap uses.
+// missing, OR the baseline has nothing honest to anchor on — a fold with personal nights
+// (`usable`) or the population prior (`priorAnchored`) both satisfy `scoreable`; only an
+// unanchored empty fold does not. We NEVER fabricate a number to fill a sparse week. The
+// population prior covers the first `minNightsSeed` nights provisionally and the personal
+// baseline takes over from there. Confidence comes straight from the existing
+// `ScoreConfidence.charge(recovery:hrvBaseline:)`, so the watch "calibrating → building →
+// solid" arc is the same one the strap uses (a prior-anchored score reports `.calibrating`).
 public enum WatchRecovery {
+
+    /// Minimum PERSONAL nights before a watch score reports past `.calibrating` — a deliberately
+    /// higher bar than the strap lane's seed (`Baselines.minNightsSeed` = 4), because watch SDNN
+    /// history is sparser and noisier. Scoring itself is honest from night 1 through the population
+    /// prior; this floors the CONFIDENCE, not the score.
+    public static let minBaselineNights = 7
 
     /// Result of a watch-recovery computation: the score (nil while calibrating) and its
     /// confidence tier. Same shape the strap path carries onto a DailyMetric.
@@ -41,14 +50,6 @@ public enum WatchRecovery {
         }
     }
 
-    /// Minimum VALID nights (nights the baseline accepted, `BaselineState.nValid`) before we'll score
-    /// recovery from the watch — not raw history entries. The spec's
-    /// honesty stance is to keep recovery "calibrating" for about a week of nights rather than
-    /// ship a misleading number off a thin baseline. This sits ABOVE the baseline's own seed
-    /// gate (`Baselines.minNightsSeed` = 4) deliberately: a strap user crosses the seed faster
-    /// on dense data, but the watch's sparse SDNN deserves a longer warm-up before we trust it.
-    public static let minBaselineNights = 7
-
     /// Compute recovery/Charge from the watch's daily SDNN + resting HR vs the person's own baseline.
     ///
     /// - Parameters:
@@ -58,44 +59,47 @@ public enum WatchRecovery {
     ///   - sdnnHistory: ordered nightly SDNN values (oldest → newest), the baseline input.
     ///   - rhrHistory:  ordered nightly resting-HR values (oldest → newest).
     /// - Returns: a `Result` with recovery in [0,100] and a confidence tier, or nil recovery +
-    ///   `.calibrating` when today's SDNN is missing, the baseline isn't usable, or history is thin.
+    ///   `.calibrating` when today's SDNN is missing or the baseline has no anchor at all.
     public static func compute(todaySDNN: Double?, todayRHR: Int?,
                                sdnnHistory: [Double], rhrHistory: [Double]) -> Result {
         // Build both baselines through the production model (Winsorized EWMA + cold-start gating),
         // exactly as the strap path does. SDNN feeds the HRV config; resting HR feeds the RHR config.
-        let hrvBase = Baselines.foldHistory(sdnnHistory.map { Optional($0) }, cfg: Baselines.hrvCfg)
-        let rhrBase = Baselines.foldHistory(rhrHistory.map { Optional($0) }, cfg: Baselines.restingHRCfg)
+        // The population prior anchors the fold while the watch's sparse history is below
+        // `minNightsSeed`, so a first watch night already scores provisionally — matching the strap
+        // path's prior-anchored cold start rather than returning nothing for days. SDNN is a
+        // DIFFERENT measurement method than whole-night RMSSD, so it anchors on its own prior entry.
+        let hrvBase = Baselines.applyPrior(
+            Baselines.foldHistory(sdnnHistory.map { Optional($0) }, cfg: Baselines.hrvCfg),
+            prior: Baselines.metricPriors["hrv_sdnn"])
+        let rhrBase = Baselines.applyPrior(
+            Baselines.foldHistory(rhrHistory.map { Optional($0) }, cfg: Baselines.restingHRCfg),
+            prior: Baselines.metricPriors["resting_hr"])
 
         // Confidence is the SAME helper the strap Charge uses, so the calibrating → building → solid
-        // arc matches. It reads .calibrating whenever recovery would be nil (no usable HRV baseline),
-        // and below it we ALSO nil-out recovery, so the two stay consistent.
-        let conf = ScoreConfidence.charge(recovery: todaySDNN, hrvBaseline: hrvBase)
+        // arc matches — floored at `minBaselineNights`: watch SDNN holds calibrating longer than the
+        // strap's own seed, so a provisional (or thin-personal) score still reports calibrating until
+        // enough personal nights back it.
+        let conf = hrvBase.nValid >= minBaselineNights
+            ? ScoreConfidence.charge(recovery: todaySDNN, hrvBaseline: hrvBase)
+            : .calibrating
 
-        // Honesty gate: no number unless we have today's SDNN, a usable baseline, AND at least a
-        // week of nights. Any miss → nil recovery + calibrating, never a fabricated value.
-        // The week is counted in nights the baseline ACCEPTED (`nValid`), not in raw history entries:
-        // a physiologically implausible reading is skip-and-held by `Baselines.update` and contributes
-        // nothing to the baseline, so counting it would let rejected values buy a score a week early.
-        guard let sdnn = todaySDNN,
-              hrvBase.usable,
-              hrvBase.nValid >= minBaselineNights else {
+        // Honesty gate: no number unless we have today's SDNN and a baseline that can honestly
+        // anchor a score — personal nights (usable) or the population prior (priorAnchored).
+        guard let sdnn = todaySDNN, hrvBase.scoreable else {
             return Result(recovery: nil, confidence: .calibrating)
         }
 
         // Reuse the canonical Charge engine. Drop the resp / sleep / skin-temp terms (the watch
         // daily aggregate doesn't carry them here) — RecoveryScorer renormalises to HRV + RHR.
-        // RHR is optional: the term needs BOTH today's reading AND a usable personal RHR baseline.
-        // An empty or all-implausible RHR history folds to `foldHistory`'s synthetic midpoint (the
-        // config's min/max mean, e.g. 75 bpm), which is nobody's resting HR — scoring against it would
-        // move Charge on a fabricated baseline. Same `usable ? state : nil` gate the strap Charge
-        // surfaces already apply (TodayView / CoupledView); without a usable RHR baseline we fall back
-        // to the documented HRV-only path, exactly as when today's reading is missing.
+        // RHR is optional: the term needs BOTH today's reading AND a scoreable RHR baseline
+        // (personal or prior-anchored); without one we fall back to the documented HRV-only path,
+        // exactly as when today's reading is missing.
         let recovery = RecoveryScorer.recovery(
             hrv: sdnn,
             rhr: todayRHR.map(Double.init) ?? rhrBase.baseline,   // missing RHR → at-baseline (z≈0, neutral term)
             resp: nil,
             hrvBaseline: hrvBase,
-            rhrBaseline: (todayRHR != nil && rhrBase.usable) ? rhrBase : nil,
+            rhrBaseline: (todayRHR != nil && rhrBase.scoreable) ? rhrBase : nil,
             respBaseline: nil,
             sleepPerf: nil
         )

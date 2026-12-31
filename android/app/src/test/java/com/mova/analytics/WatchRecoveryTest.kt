@@ -1,6 +1,7 @@
 package com.mova.analytics
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -10,9 +11,10 @@ import org.junit.Test
  * Kotlin twin of the macOS WatchRecoveryTests: the honesty-critical recovery-from-daily-aggregate engine
  * behind source-only Charge (Apple Watch / Health Connect / Oura-Fitbit-Garmin import, #823). A daily
  * source gives a sparse HRV + resting HR rather than the strap's dense R-R stream, so these fixtures pin the
- * BEHAVIOUR (at-baseline ~ mid, high-HRV / low-RHR -> high, thin history / missing today -> null +
- * calibrating) regardless of the exact logistic constants, which are inherited unchanged from RecoveryScorer
- * so source-only recovery and strap recovery sit on the same scale.
+ * BEHAVIOUR (at-baseline ~ mid, high-HRV / low-RHR -> high, thin history -> PROVISIONAL score at
+ * calibrating confidence via the population prior, missing today -> null + calibrating) regardless of the
+ * exact logistic constants, which are inherited unchanged from RecoveryScorer so source-only recovery and
+ * strap recovery sit on the same scale.
  */
 class WatchRecoveryTest {
 
@@ -44,11 +46,51 @@ class WatchRecoveryTest {
         assertTrue(out.recovery!! < 40.0)
     }
 
+    // --- Prior-anchored cold start ---
+
+    /** Two nights of history: below the seed gate the population prior anchors the baseline, so the
+     *  wearer gets a real provisional score — labelled calibrating, never a fabricated certainty and
+     *  never a misleading blank. */
     @Test
-    fun insufficientHistoryCalibrates() {
+    fun thinHistoryScoresProvisionallyAtCalibrating() {
         val out = WatchRecovery.compute(todayHrv = 45.0, todayRhr = 52, hrvHistory = listOf(45.0, 46.0), rhrHistory = listOf(52.0, 51.0))
-        assertNull(out.recovery)
+        assertNotNull(out.recovery)
+        assertTrue(out.recovery!! in 0.0..100.0)
         assertEquals(ScoreConfidence.CALIBRATING, out.confidence)
+    }
+
+    /** One SDNN night alone already scores: the prior carries the remaining weight. */
+    @Test
+    fun aSingleNightScoresProvisionally() {
+        val out = WatchRecovery.compute(todayHrv = 45.0, todayRhr = 52, hrvHistory = listOf(45.0), rhrHistory = listOf(52.0))
+        assertNotNull(out.recovery)
+        assertEquals(ScoreConfidence.CALIBRATING, out.confidence)
+    }
+
+    /** Four valid nights clear the seed gate: the personal baseline stands alone and the score is
+     *  real — but the watch lane's minBaselineNights (7) floor keeps the confidence CALIBRATING,
+     *  since SDNN history is deliberately held to a higher bar than the strap's. */
+    @Test
+    fun fourValidNightsStayCalibratingUnderWatchFloor() {
+        val out = WatchRecovery.compute(
+            todayHrv = 45.0, todayRhr = 52,
+            hrvHistory = listOf(45.0, 46.0, 44.0, 45.0), rhrHistory = listOf(52.0, 51.0, 52.0, 53.0),
+        )
+        assertNotNull(out.recovery)
+        assertEquals(ScoreConfidence.CALIBRATING, out.confidence)
+    }
+
+    /** Seven personal nights clear the watch floor: the score now reports past calibrating. */
+    @Test
+    fun sevenValidNightsLiftOffCalibrating() {
+        val out = WatchRecovery.compute(
+            todayHrv = 45.0, todayRhr = 52,
+            hrvHistory = listOf(45.0, 46.0, 44.0, 45.0, 45.0, 46.0, 44.0),
+            rhrHistory = listOf(52.0, 51.0, 52.0, 53.0, 52.0, 51.0, 52.0),
+        )
+        assertNotNull(out.recovery)
+        assertNotEquals(ScoreConfidence.CALIBRATING, out.confidence)
+        assertNotEquals("seven nights is building, not trusted", ScoreConfidence.SOLID, out.confidence)
     }
 
     @Test
@@ -59,43 +101,33 @@ class WatchRecoveryTest {
         assertEquals(ScoreConfidence.CALIBRATING, out.confidence)
     }
 
-    // --- Week gate counts ACCEPTED nights, not raw entries (fork issue #62) ---
+    // --- Seed gate counts ACCEPTED nights, not raw entries (fork issue #62) ---
 
     /**
-     * Seven RAW history entries of which only four are physiologically valid must NOT clear the week gate:
-     * [WatchRecovery.minBaselineNights] means nights the baseline ACCEPTED (nValid), so the rejected
-     * -1 / 0 / 999 readings cannot buy a score a week early. Swift twin:
-     * `testSevenRawNightsWithFourValidCalibrates`.
+     * Seven RAW history entries of which only four are physiologically valid clear the seed gate on
+     * ACCEPTED nights: the rejected -1 / 0 / 999 readings can't buy a score early, the four real ones
+     * fold a provisional personal baseline — still CALIBRATING under the watch floor.
+     * Swift twin: `testSevenRawNightsWithFourValidScoreButStayCalibrating`.
      */
     @Test
-    fun sevenRawNightsWithFourValidCalibrates() {
+    fun sevenRawNightsWithFourValidScoreButStayCalibrating() {
         val out = WatchRecovery.compute(
             todayHrv = 45.0, todayRhr = null,
             hrvHistory = listOf(45.0, 46.0, 47.0, 48.0, -1.0, 0.0, 999.0), rhrHistory = emptyList(),
         )
-        assertNull(out.recovery)
+        assertNotNull(out.recovery)
         assertEquals(ScoreConfidence.CALIBRATING, out.confidence)
     }
 
-    /** Seven raw entries of which only three are valid: below the baseline's own seed gate too. */
+    /** Seven raw entries of which only three are valid: still under the seed gate, so the prior
+     *  anchors — a provisional score at calibrating, not a blank. */
     @Test
-    fun sevenRawNightsWithThreeValidCalibrates() {
+    fun sevenRawNightsWithThreeValidScoresProvisionally() {
         val out = WatchRecovery.compute(
             todayHrv = 45.0, todayRhr = null,
             hrvHistory = listOf(45.0, 46.0, 47.0, -1.0, 0.0, 999.0, 1000.0), rhrHistory = emptyList(),
         )
-        assertNull(out.recovery)
-        assertEquals(ScoreConfidence.CALIBRATING, out.confidence)
-    }
-
-    /** Six raw entries, all six valid -> still one accepted night short of the gate. */
-    @Test
-    fun sixRawNightsWithSixValidCalibrates() {
-        val out = WatchRecovery.compute(
-            todayHrv = 45.0, todayRhr = null,
-            hrvHistory = listOf(45.0, 46.0, 47.0, 48.0, 45.0, 46.0), rhrHistory = emptyList(),
-        )
-        assertNull(out.recovery)
+        assertNotNull(out.recovery)
         assertEquals(ScoreConfidence.CALIBRATING, out.confidence)
     }
 
@@ -111,12 +143,14 @@ class WatchRecoveryTest {
         assertTrue(out.confidence != ScoreConfidence.CALIBRATING)
     }
 
-    // --- RHR term needs a USABLE RHR baseline (fork issue #61) ---
+    // --- The RHR term needs an honest RHR baseline (fork issue #61, reworked by the prior anchor) ---
 
     /**
-     * An empty RHR history yields foldHistory's synthetic midpoint baseline (75 bpm), which must never
-     * score today's reading: with no usable RHR baseline the result is the documented HRV-only path,
-     * exactly as if today's RHR were missing. Swift twin: `testEmptyRHRHistoryScoresLikeMissingRHR`.
+     * An empty RHR history no longer folds the synthetic midpoint #1988 rejected — the population
+     * prior anchors it, so today's reading scores against a real estimate (62 bpm centre). A 52 bpm
+     * RHR is comfortably below the population centre and LIFTS the score above the HRV-only number —
+     * the honest direction, and one the old fabricated-midpoint path could never produce.
+     * Swift twin: `testEmptyRHRHistoryScoresAgainstThePrior`.
      *
      * The pinned literal is the Swift value, produced by a standalone oracle executable linked against
      * the production `StrandAnalytics` package (so it cannot drift from the Swift source):
@@ -125,36 +159,37 @@ class WatchRecoveryTest {
      *   let hist = Array(repeating: 45.0, count: 7)
      *   print(WatchRecovery.compute(todaySDNN: 45.0, todayRHR: 52,
      *                               sdnnHistory: hist, rhrHistory: []).recovery!)
-     *   // -> 57.932425214874954
+     *   // -> 70.83795324161494
      */
     @Test
-    fun emptyRhrHistoryScoresLikeMissingRhr() {
+    fun emptyRhrHistoryScoresAgainstThePrior() {
         val hist = List(7) { 45.0 }
         val withRhr = WatchRecovery.compute(todayHrv = 45.0, todayRhr = 52, hrvHistory = hist, rhrHistory = emptyList())
         val hrvOnly = WatchRecovery.compute(todayHrv = 45.0, todayRhr = null, hrvHistory = hist, rhrHistory = emptyList())
         assertNotNull(withRhr.recovery)
         assertNotNull(hrvOnly.recovery)
-        assertEquals(hrvOnly.recovery!!, withRhr.recovery!!, 1e-12)
-        assertEquals(57.932425214874954, withRhr.recovery!!, 1e-12)
+        assertTrue("a below-prior RHR must lift the score, not sit neutrally",
+            withRhr.recovery!! > hrvOnly.recovery!!)
+        assertEquals(70.83795324161494, withRhr.recovery!!, 1e-12)
     }
 
     /**
-     * An RHR history that is entirely out of physiological range accepts no night at all, so its baseline
-     * is the same synthetic midpoint — likewise dropped.
+     * An RHR history that is entirely out of physiological range accepts no night at all — the same
+     * prior-anchored state as an empty history, so the term contributes identically.
      */
     @Test
-    fun unusableRhrHistoryScoresLikeMissingRhr() {
+    fun unusableRhrHistoryScoresLikeThePriorAnchoredEmptyCase() {
         val hist = List(7) { 45.0 }
         val junk = List(7) { 300.0 }   // above restingHRCfg.maxVal (120)
-        val withRhr = WatchRecovery.compute(todayHrv = 45.0, todayRhr = 52, hrvHistory = hist, rhrHistory = junk)
-        val hrvOnly = WatchRecovery.compute(todayHrv = 45.0, todayRhr = null, hrvHistory = hist, rhrHistory = junk)
-        assertNotNull(withRhr.recovery)
-        assertEquals(hrvOnly.recovery!!, withRhr.recovery!!, 1e-12)
+        val withJunk = WatchRecovery.compute(todayHrv = 45.0, todayRhr = 52, hrvHistory = hist, rhrHistory = junk)
+        val withEmpty = WatchRecovery.compute(todayHrv = 45.0, todayRhr = 52, hrvHistory = hist, rhrHistory = emptyList())
+        assertNotNull(withJunk.recovery)
+        assertEquals(withEmpty.recovery!!, withJunk.recovery!!, 1e-12)
     }
 
     /**
-     * Once the RHR baseline IS usable (>= Baselines.minNightsSeed accepted nights) the term returns: a
-     * resting HR above baseline must pull the score below the HRV-only number.
+     * Once the RHR baseline IS personal (>= Baselines.minNightsSeed accepted nights) the prior drops
+     * out entirely: a resting HR above baseline must pull the score below the HRV-only number.
      */
     @Test
     fun usableRhrHistoryStillContributes() {

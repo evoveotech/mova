@@ -142,42 +142,53 @@ final class VendorRespRateTests: XCTestCase {
     // MARK: - The baseline the value feeds
 
     /// The composition IntelligenceEngine performs, pinned here because the wiring itself lives in the
-    /// app target where no test runs: a respiration history that crosses brands must fold from the
-    /// CURRENT era only. A WHOOP export reports ~16.1 and the ring ~14.6; pooled, the switch reads as a
-    /// multi-sigma drop — a device artifact scored as physiology.
-    func testRespBaselineFoldsTheCurrentDeviceEraOnly() {
+    /// app target where no test runs: a respiration history that crosses measurement methods must fold
+    /// PER METHOD, never pooled. WHOOP-strap own nights read ~16.1 (RSA estimate) and the ring's own
+    /// measured rate reads ~14.6; pooled, the switch reads as a multi-sigma drop — a device artifact
+    /// scored as physiology. Since the method-isolation rework the partition is per tag, which subsumes
+    /// #459's era boundary (it also separates methods within one brand and across alternating devices).
+    func testRespBaselineFoldsTheCurrentMeasurementMethodOnly() {
         guard let cfg = Baselines.metricCfg["resp"] else { return XCTFail("no resp cfg") }
-        var dayKeys: [String] = []
-        var values: [Double?] = []
-        var sources: [(day: String, sourceId: String)] = []
-        // 20 WHOOP-import nights at ~16.1, then 10 ring nights at ~14.6.
+        var nights: [(day: String, value: Double?, tag: String)] = []
+        // 20 strap-method nights at ~16.1, then 10 ring-method nights at ~14.6.
         for i in 0..<30 {
             let day = String(format: "2026-07-%02d", i + 1)
             let isRing = i >= 20
-            dayKeys.append(day)
-            values.append(isRing ? 14.6 : 16.1)
-            sources.append((day: day, sourceId: isRing ? ring : "my-whoop"))
+            nights.append((day: day, value: isRing ? 14.6 : 16.1,
+                           tag: Baselines.measurementMethodBucket(isRing ? ring : "my-whoop")))
         }
-        let epoch = Baselines.deviceEraEpoch(sources)
-        XCTAssertGreaterThan(epoch, 0, "a brand switch must open a new era")
+        let anchor = "2026-07-30"
+        let histories = ChargeBaselines.ownHistories(own: nights, anchorDay: anchor, cfg: cfg,
+                                                     baselineEpoch: 0)
+        XCTAssertEqual(Set(histories.keys), ["whoop", "oura"],
+                       "the two methods must produce two independent folds")
 
-        let scoped = Baselines.foldHistory(values, dayKeys: dayKeys, cfg: cfg, baselineEpoch: epoch)
-        let pooled = Baselines.foldHistory(values, dayKeys: dayKeys, cfg: cfg, baselineEpoch: 0)
+        let ringH = histories["oura"]!
+        let scoped = Baselines.foldHistory(ringH.values, dayKeys: ringH.dayKeys, cfg: cfg,
+                                           baselineEpoch: 0)
+        let pooled = Baselines.foldHistory(nights.map(\.value), dayKeys: nights.map(\.day),
+                                           cfg: cfg, baselineEpoch: 0)
+        XCTAssertEqual(ringH.values.compactMap { $0 }.count, 10)
         XCTAssertEqual(scoped.baseline, 14.6, accuracy: 0.05,
-                       "the era-scoped baseline sits on the ring's own nights")
+                       "the method-scoped baseline sits on the ring's own nights")
         XCTAssertGreaterThan(pooled.baseline, scoped.baseline + 0.2,
-                             "the pooled baseline is dragged up by the previous strap — the defect")
+                             "the pooled baseline is dragged up by the other method — the defect")
         // And the consequence that matters: against the pooled baseline a normal ring night reads as a
         // large deviation, which is what would reach the illness watch.
         XCTAssertLessThan(Baselines.deviation(14.6, state: scoped).z.magnitude, 1.0)
         XCTAssertGreaterThan(Baselines.deviation(14.6, state: pooled).z.magnitude, 1.0)
     }
 
-    /// A single-brand history is untouched: `deviceEraEpoch` returns 0 for every WHOOP-origin id, so an
+    /// A single-method history produces a single fold: every WHOOP-origin id buckets to "whoop", so an
     /// existing user's baseline folds exactly as it did before.
-    func testASingleBrandHistoryIsUnscoped() {
-        let days = (1...30).map { (day: String(format: "2026-07-%02d", $0),
-                                   sourceId: $0 % 2 == 0 ? "my-whoop" : "my-whoop-mova") }
-        XCTAssertEqual(Baselines.deviceEraEpoch(days), 0.0, accuracy: 0.0)
+    func testASingleMethodHistoryStaysOneFold() {
+        let days = (1...30).map { (day: String(format: "2026-07-%02d", $0), value: 16.0,
+                                   tag: Baselines.measurementMethodBucket(
+                                       $0 % 2 == 0 ? "my-whoop" : "whoop-EA:DC:0C:67:20:04")) }
+        let histories = ChargeBaselines.ownHistories(own: days, anchorDay: "2026-07-30",
+                                                     cfg: Baselines.respCfg, baselineEpoch: 0)
+        XCTAssertEqual(Set(histories.keys), ["whoop"])
+        XCTAssertEqual(histories["whoop"]!.values.compactMap { $0 }.count, 21,
+                       "the window keeps the newest 21 of the 30 nights")
     }
 }

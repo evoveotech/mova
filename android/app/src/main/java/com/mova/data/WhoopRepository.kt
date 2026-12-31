@@ -906,6 +906,11 @@ class WhoopRepository(
     suspend fun scoreInputSource(deviceId: String, day: String, key: String): String? =
         dao.scoreInputSource(deviceId, day, key)
 
+    /** Bulk day→sourceId read for one computed metric key — Swift `WhoopStore.scoreInputSources`.
+     *  Feeds [ChargeBaselines.resolveMethod]'s per-day measurement-method partition. */
+    suspend fun scoreInputSources(deviceId: String, key: String, from: String, to: String): Map<String, String> =
+        dao.scoreInputSources(deviceId, key, from, to).associate { it.day to it.sourceId }
+
     suspend fun upsertMetricSeriesWithProvenance(
         rows: List<MetricSeriesRow>,
         provenance: List<ScoreInputProvenanceRow>,

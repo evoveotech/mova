@@ -224,6 +224,96 @@ object Baselines {
     /** Personal daytime/waking RMSSD baseline config — see the `daytime_rmssd` comment above. */
     val daytimeRMSSDCfg: MetricCfg get() = metricCfg.getValue("daytime_rmssd")
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // Population priors (method-aware cold start)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /** A population prior for one measurement method of one metric: the value a
+     *  baseline blends toward while the personal history is below [minNightsSeed].
+     *  `spread` is in the SAME internal units `BaselineState.spread` uses
+     *  (EWMA-abs-dev; ≈ Gaussian σ / 1.253).
+     *
+     *  A prior is bound to a MEASUREMENT METHOD, not a metric in the abstract:
+     *  MOVA's own whole-night RMSSD has a different distribution than a vendor
+     *  export's HRV figure, so the MOVA-method prior below must never be applied
+     *  to vendor-method values. These are priors, not corrections — personal data
+     *  pulls the blend to the wearer within [minNightsSeed] nights.
+     *  Byte-identical twin of the Swift `Baselines.MetricPrior`. */
+    data class MetricPrior(val mean: Double, val spread: Double)
+
+    /** Population priors for the MOVA-COMPUTED measurement methods (the values
+     *  `nightlyHrvByDay`/`nightlyRhrByDay`/`nightlyRespByDay`/`nightlySkinByDay`
+     *  carry). Spreads are deliberately wide — the prior only anchors the first
+     *  [minNightsSeed] nights and must not manufacture a tight personal sigma.
+     *  Byte-identical twin of the Swift `Baselines.metricPriors`. */
+    val metricPriors: Map<String, MetricPrior> = mapOf(
+        // Whole-night RMSSD (ms): broad adult distribution; ~40 ms centre, ~20 ms σ.
+        "hrv" to MetricPrior(mean = 40.0, spread = 16.0),
+        // Daily SDNN (ms), the watch/daily-aggregate method (`WatchRecovery`): same units but a
+        // systematically different estimator than whole-night RMSSD — a distinct method, so a
+        // distinct prior entry. ~50 ms centre, ~25 ms σ, deliberately wide.
+        "hrv_sdnn" to MetricPrior(mean = 50.0, spread = 20.0),
+        // Nightly resting HR (bpm): ~62 bpm centre, ~7.5 bpm σ.
+        "resting_hr" to MetricPrior(mean = 62.0, spread = 6.0),
+        // MOVA RSA-derived respiration (bpm): ~15 bpm centre, ~1.5 bpm σ.
+        "resp" to MetricPrior(mean = 15.0, spread = 1.2),
+        // Absolute nightly wrist skin temperature (°C): ~33.5 °C centre, ~0.5 °C σ.
+        "skin_temp" to MetricPrior(mean = 33.5, spread = 0.4),
+    )
+
+    /** The measurement-method bucket an own (MOVA-computed) night belongs to,
+     *  keyed by the SOURCE that measured its streams. Distinct measurement
+     *  methods produce systematically different values for the same metric —
+     *  strap-RR RMSSD vs watch-RR RMSSD vs ring-RR RMSSD — so each bucket keeps
+     *  its own baseline fold (`ChargeBaselines.ownHistories`), exactly as #459's
+     *  era boundary intended but per-method rather than per-brand.
+     *
+     *  Unlike the removed `brandBucket` (deliberately coarse for the vendor-era
+     *  boundary), `apple-health` / `health-connect` get their OWN buckets here:
+     *  when a watch or Health Connect stream is the night's measurement source,
+     *  its values are NOT on the strap's scale. Unknown ids conservatively keep
+     *  their own bucket — isolation can only under-share a baseline, never mix
+     *  scales. Byte-twin of the Swift `measurementMethodBucket`. */
+    fun measurementMethodBucket(sourceId: String): String {
+        // A "-mova" suffix marks the MOVA-computed namespace of a source: same streams, same
+        // measurement method — strip it so "my-whoop-mova" buckets with "my-whoop".
+        val id = if (sourceId.endsWith("-mova")) sourceId.dropLast(5) else sourceId
+        return when {
+            id.startsWith("oura") -> "oura"
+            id.startsWith("fitbit") -> "fitbit"
+            id.startsWith("garmin") -> "garmin"
+            id == "apple-health" -> "apple-health"
+            id == "health-connect" -> "health-connect"
+            // WHOOP strap ids are the literal "my-whoop" seed or "whoop-<uuid>" registry
+            // ids — both are the same RR sensor method. Import namespaces carry vendor
+            // values but never reach here: only own (computed) nights get tagged.
+            id == "my-whoop" || id.startsWith("whoop") -> "whoop"
+            else -> "other:$id"
+        }
+    }
+
+    /** Blend a folded state toward [prior] while the personal history is below
+     *  [minNightsSeed]. The prior supplies exactly the missing weight —
+     *  `baseline' = (n·b + (seed−n)·μ₀) / seed` — so the result is prior-only at
+     *  n=0, half-personal at n=2, and EXACTLY the personal fold at n=seed: the
+     *  blend adds nothing once the history stands alone, keeping established
+     *  users byte-identical to the pre-prior fold. `nValid`/status keep counting
+     *  REAL nights only (`priorAnchored` marks the blend for the scoreable gate
+     *  and confidence tier). Pure; mirror the Swift twin exactly.
+     *  Swift twin: `Baselines.applyPrior`. */
+    fun applyPrior(state: BaselineState, prior: MetricPrior?): BaselineState {
+        if (prior == null || state.nValid >= minNightsSeed) return state
+        val w = (minNightsSeed - state.nValid).toDouble()
+        val n = state.nValid.toDouble()
+        val seed = minNightsSeed.toDouble()
+        return BaselineState(
+            baseline = (n * state.baseline + w * prior.mean) / seed,
+            spread = (n * state.spread + w * prior.spread) / seed,
+            nValid = state.nValid, nightsSinceUpdate = state.nightsSinceUpdate,
+            status = state.status, priorAnchored = true,
+        )
+    }
+
     /** Convert a half-life in nights to an EWMA smoothing factor. */
     internal fun lambda(halfLife: Double): Double = 1.0 - 0.5.pow(1.0 / halfLife)
 
@@ -421,15 +511,15 @@ object Baselines {
 
     /**
      * Replay an ordered sequence of nightly values (oldest first) to build state.
-     * `null` entries are treated as missing nights (skip-and-hold).
+     * `null` entries are treated as missing nights (skip-and-hold). A caller that wants the
+     * population-prior cold-start anchors the result with [applyPrior].
      */
     fun foldHistory(values: List<Double?>, cfg: MetricCfg,
                     rejectHardOutliers: Boolean = true): BaselineState {
         var state: BaselineState? = null
         for (v in values) state = update(state, v, cfg, rejectHardOutliers)
-        state?.let { return it }
         val seed = (cfg.minVal + cfg.maxVal) / 2.0
-        return BaselineState(
+        return state ?: BaselineState(
             baseline = seed, spread = cfg.floorSpread, nValid = 0,
             nightsSinceUpdate = 0, status = BaselineStatus.CALIBRATING,
         )
@@ -447,7 +537,9 @@ object Baselines {
      *
      * When [baselineEpoch] <= 0 (the default / no recalibration) this is byte-identical to the plain
      * [foldHistory]. The caller reads the persisted epoch from SharedPreferences (the analytics layer
-     * is Context-free) — exact same key string as the iOS UserDefaults key. Mirrors the Swift overload.
+     * is Context-free) — exact same key string as the iOS UserDefaults key. Mirrors the Swift
+     * overload. A caller that wants the population-prior cold-start anchors the result with
+     * [applyPrior].
      */
     fun foldHistory(
         values: List<Double?>,
@@ -469,84 +561,11 @@ object Baselines {
             }
             state = update(state, values[i], cfg)
         }
-        state?.let { return it }
         val seed = (cfg.minVal + cfg.maxVal) / 2.0
-        return BaselineState(
+        return state ?: BaselineState(
             baseline = seed, spread = cfg.floorSpread, nValid = 0,
             nightsSinceUpdate = 0, status = BaselineStatus.CALIBRATING,
         )
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Device-era boundary (#459)
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * The recalibration epoch (seconds, UTC start-of-day) at the LATEST device-era boundary in a
-     * source-tagged nightly history, for feeding [foldHistory]'s `baselineEpoch` so a baseline can't
-     * mix two brands' incompatible HRV scales (#459: an Oura→WHOOP switch has Oura RMSSD ~120–155 ms
-     * vs WHOOP ~72–112 ms with no overlap nights, so a straddling 30-night window reads the first
-     * WHOOP nights as "suppressed" against an Oura-inflated mean — a device artifact, not physiology).
-     *
-     * CONTRACT: [sourceDays] is exactly ONE `(dayKey "yyyy-MM-dd", sourceId)` per night — the day's
-     * WINNING source (the same per-day merge winner whose value the fold uses), NOT one row per source.
-     * The "current era" is read off the NEWEST day's brand, so an overlap day carrying two brands would,
-     * under the deterministic (day, sourceId) sort, let the lexically-later source (e.g. "oura-import" >
-     * "my-whoop") masquerade as the current brand. Passing one-per-day-winner makes that impossible; the
-     * same-day-tie handling below is only a determinism backstop, not a licence to pass raw multi-source
-     * rows. Any order is fine (it is sorted here).
-     *
-     * The epoch is the start of the first day of the LATEST contiguous single-brand era: walk
-     * newest→oldest while the brand matches the newest night's brand, and return that run's first day's
-     * start (a lone off-brand day inside the current era truncates it — fail-safe: it drops MORE history,
-     * never mixes scales). Returns 0.0 (no recalibration → [foldHistory] is byte-identical) when the
-     * whole history is ONE brand — so a single-device user, and a WHOOP user whose imported + computed +
-     * strap ids all bucket to "whoop", is completely unaffected.
-     *
-     * The brand bucket is intentionally coarse and NOT [DeviceFamily] (that only splits WHOOP 4 vs 5,
-     * both the same HRV scale): every WHOOP-origin id (the canonical import, the active strap, the
-     * "-mova" computed sibling, Health-Connect/Apple rows that ride the strap source) is ONE brand;
-     * each wearable-export brand (oura/fitbit/garmin) is its own. Pure + unit-pinned; the caller
-     * assembles [sourceDays] from the ORIGINAL per-source reads (brand is lost once a wearable day is
-     * re-homed under the computed WHOOP id, so detection must precede the merge). Mirrors the Swift twin.
-     */
-    fun deviceEraEpoch(sourceDays: List<Pair<String, String>>): Double {
-        if (sourceDays.isEmpty()) return 0.0
-        // Total order by (day, sourceId) — a same-day mixed-brand row (an overlap night) must break the
-        // tie IDENTICALLY to the Swift twin, so a plain by-day sort (stable in Kotlin, unstable in Swift)
-        // can't diverge the computed epoch across platforms.
-        val sorted = sourceDays.sortedWith(compareBy({ it.first }, { it.second }))
-        val currentBrand = brandBucket(sorted.last().second)
-        // No brand change anywhere → no epoch (byte-identical fold for every single-brand user).
-        if (sorted.none { brandBucket(it.second) != currentBrand }) return 0.0
-        // Walk back over the contiguous current-brand suffix; its first day opens the current era.
-        var eraStartDay = sorted.last().first
-        for (i in sorted.indices.reversed()) {
-            if (brandBucket(sorted[i].second) != currentBrand) break
-            eraStartDay = sorted[i].first
-        }
-        return runCatching {
-            java.time.LocalDate.parse(eraStartDay)
-                .atStartOfDay(java.time.ZoneOffset.UTC).toEpochSecond().toDouble()
-        }.getOrDefault(0.0)
-    }
-
-    /**
-     * Coarse HRV-scale brand for a source id (#459). Every WHOOP-origin id shares ONE scale; each
-     * wearable-export brand is its own. Unknown ids bucket to "whoop" (the strap source and its Apple/
-     * Health-Connect riders), so only a positively-identified wearable export changes the era. Mirrors
-     * the Swift twin.
-     */
-    internal fun brandBucket(sourceId: String): String = when {
-        // `startsWith` deliberately catches BOTH the export id ("oura-import") and the cloud id
-        // ("oura-api"), so an Oura-cloud era and an Oura-export era read as the same brand.
-        sourceId.startsWith("oura") -> "oura"
-        sourceId.startsWith("fitbit") -> "fitbit"
-        sourceId.startsWith("garmin") -> "garmin"
-        // "apple-health" / "health-connect" fall through to "whoop" ON PURPOSE: MOVA's Apple/HC daily
-        // rows ride the strap source's scale, and HC is a pass-through whose true origin is unknowable,
-        // so they must NOT open a false era boundary against WHOOP nights.
-        else -> "whoop"
     }
 
     // ─────────────────────────────────────────────────────────────────────────

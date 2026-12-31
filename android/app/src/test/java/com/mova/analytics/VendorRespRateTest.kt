@@ -158,43 +158,51 @@ class VendorRespRateTest {
 
     /**
      * The composition IntelligenceEngine performs, pinned here because the wiring itself lives in the app
-     * module's engine: a respiration history that crosses brands must fold from the CURRENT era only. A
-     * WHOOP export reports ~16.1 and the ring ~14.6; pooled, the switch reads as a multi-sigma drop — a
-     * device artifact scored as physiology.
+     * module's engine: a respiration history that crosses measurement methods must fold PER METHOD, never
+     * pooled. WHOOP-strap own nights read ~16.1 (RSA estimate) and the ring's own measured rate reads
+     * ~14.6; pooled, the switch reads as a multi-sigma drop — a device artifact scored as physiology.
+     * Since the method-isolation rework the partition is per tag, which subsumes #459's era boundary (it
+     * also separates methods within one brand and across alternating devices).
      */
     @Test
-    fun respBaselineFoldsTheCurrentDeviceEraOnly() {
+    fun respBaselineFoldsTheCurrentMeasurementMethodOnly() {
         val cfg = Baselines.metricCfg["resp"]!!
-        val dayKeys = ArrayList<String>()
-        val values = ArrayList<Double?>()
-        val sources = ArrayList<Pair<String, String>>()
+        val nights = ArrayList<Triple<String, Double?, String>>()
         for (i in 0 until 30) {
             val d = "2026-07-%02d".format(i + 1)
             val isRing = i >= 20
-            dayKeys.add(d)
-            values.add(if (isRing) 14.6 else 16.1)
-            sources.add(d to if (isRing) ring else "my-whoop")
+            nights.add(Triple(d, if (isRing) 14.6 else 16.1,
+                Baselines.measurementMethodBucket(if (isRing) ring else "my-whoop")))
         }
-        val epoch = Baselines.deviceEraEpoch(sources)
-        assertTrue("a brand switch must open a new era", epoch > 0.0)
+        val histories = ChargeBaselines.ownHistories(nights, "2026-07-30", cfg, 0.0)
+        assertEquals("the two methods must produce two independent folds",
+            setOf("whoop", "oura"), histories.keys)
 
-        val scoped = Baselines.foldHistory(values, dayKeys, cfg, epoch)
-        val pooled = Baselines.foldHistory(values, dayKeys, cfg, 0.0)
-        assertEquals("the era-scoped baseline sits on the ring's own nights", 14.6, scoped.baseline, 0.05)
+        val ringH = histories.getValue("oura")
+        val scoped = Baselines.foldHistory(ringH.values, ringH.dayKeys, cfg, 0.0)
+        val pooled = Baselines.foldHistory(nights.map { it.second }, nights.map { it.first }, cfg, 0.0)
+        assertEquals(10, ringH.values.count { it != null })
+        assertEquals("the method-scoped baseline sits on the ring's own nights", 14.6, scoped.baseline, 0.05)
         assertTrue(
-            "the pooled baseline is dragged up by the previous strap — the defect",
+            "the pooled baseline is dragged up by the other method — the defect",
             pooled.baseline > scoped.baseline + 0.2,
         )
         assertTrue(abs(Baselines.deviation(14.6, scoped).z) < 1.0)
         assertTrue(abs(Baselines.deviation(14.6, pooled).z) > 1.0)
     }
 
-    /** A single-brand history is untouched: every WHOOP-origin id buckets to one brand. */
+    /** A single-method history produces a single fold: every WHOOP-origin id buckets to "whoop", so an
+     *  existing user's baseline folds exactly as it did before. */
     @Test
-    fun aSingleBrandHistoryIsUnscoped() {
+    fun aSingleMethodHistoryStaysOneFold() {
         val days = (1..30).map {
-            "2026-07-%02d".format(it) to if (it % 2 == 0) "my-whoop" else "my-whoop-mova"
+            Triple("2026-07-%02d".format(it), 16.0,
+                Baselines.measurementMethodBucket(
+                    if (it % 2 == 0) "my-whoop" else "whoop-EA:DC:0C:67:20:04"))
         }
-        assertEquals(0.0, Baselines.deviceEraEpoch(days), 0.0)
+        val histories = ChargeBaselines.ownHistories(days, "2026-07-30", Baselines.respCfg, 0.0)
+        assertEquals(setOf("whoop"), histories.keys)
+        assertEquals("the window keeps the newest 21 of the 30 nights",
+            21, histories.getValue("whoop").values.count { it != null })
     }
 }

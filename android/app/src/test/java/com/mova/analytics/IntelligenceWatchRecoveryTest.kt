@@ -14,8 +14,10 @@ import org.junit.Test
  * import-only user (Health Connect / Oura-Fitbit-Garmin / Apple Health) has DAILY aggregates (HRV + resting
  * HR, recovery null) but no raw stream, so the raw-HR scoring loop never scores their days.
  * [IntelligenceEngine.watchRecoveries] folds the TRAILING HRV+RHR history into the cross-lane
- * [WatchRecovery] engine and writes a recovery + confidence per day, staying null/CALIBRATING until there is
- * enough baseline (never a fabricated number). Pure (no Room) , the SAME logic analyzeRecent ships per day.
+ * [WatchRecovery] engine and writes a recovery + confidence per day — thin history scores
+ * provisionally against the population prior (marked CALIBRATING) rather than returning null, and the
+ * personal baseline takes over as nights accumulate. Pure (no Room) , the SAME logic analyzeRecent
+ * ships per day.
  */
 class IntelligenceWatchRecoveryTest {
 
@@ -36,12 +38,16 @@ class IntelligenceWatchRecoveryTest {
     }
 
     @Test
-    fun earlyDaysStayCalibrating() {
+    fun earlyDaysScoreProvisionallyButStayCalibrating() {
         val rows = (1..10).map { importRow("2026-06-%02d".format(it), 50.0, 50) }
         val scored = IntelligenceEngine.watchRecoveries(rows)
-        assertNull(scored[0].recovery)
+        // Prior-anchored: day 1 (zero priors) and day 2 (one prior) already produce a provisional
+        // score instead of a blank, but confidence holds CALIBRATING until 7 personal nights
+        // (WatchRecovery.minBaselineNights — the watch lane's stricter bar).
+        assertNotNull(scored[0].recovery)
         assertEquals(ScoreConfidence.CALIBRATING, scored[0].confidence)
-        assertNull(scored[1].recovery)
+        assertNotNull(scored[1].recovery)
+        assertEquals(ScoreConfidence.CALIBRATING, scored[1].confidence)
     }
 
     @Test
@@ -53,10 +59,12 @@ class IntelligenceWatchRecoveryTest {
     }
 
     @Test
-    fun sparseImportStaysCalibratingNeverFabricated() {
+    fun sparseImportScoresProvisionallyNeverSilently() {
+        // Three sparse days: every day now gets a provisional (prior-anchored) score — the P0 fix —
+        // but every one reports CALIBRATING, so the provisional number is never shown as trusted.
         val rows = (1..3).map { importRow("2026-06-%02d".format(it), 50.0, 50) }
         val scored = IntelligenceEngine.watchRecoveries(rows)
-        assertTrue(scored.all { it.recovery == null })
+        assertTrue(scored.all { it.recovery != null })
         assertTrue(scored.all { it.confidence == ScoreConfidence.CALIBRATING })
     }
 

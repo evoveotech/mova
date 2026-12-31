@@ -982,6 +982,19 @@ final class Repository: ObservableObject {
         let chargeAnchorDay = AnalyticsEngine.dayString(nowTs, offsetSec: TimeZone.current.secondsFromGMT(for: now))
         let hrvEpoch = Baselines.hrvBaselineEpoch()
         let recoveryEpoch = Baselines.recoveryBaselineEpoch()
+        let chargeDefaultTag = Baselines.measurementMethodBucket(deviceId)
+        // Method isolation: which SOURCE measured each stored computed night's Charge inputs — the
+        // persisted scoring provenance ("recovery" rows), so the dashboard's resolved baselines fold
+        // each night under the same measurement method the engine scored it with. First-wins across
+        // `computedReadIds` matches the active-strap dedup precedence `unionComputedDailyMetrics` uses.
+        var chargeSourceByDay: [String: String] = [:]
+        for id in computedReadIds {
+            for (day, src) in (try? await store.scoreInputSources(deviceId: id, key: "recovery",
+                                                                  from: fromDay, to: toDay)) ?? [:]
+            where chargeSourceByDay[day] == nil {
+                chargeSourceByDay[day] = src
+            }
+        }
 
         // Export-verbatim sleep figures (long-format metricSeries rows from WhoopImporter).
         // SleepView prefers these per day over its APPROXIMATE recomputations.
@@ -1010,11 +1023,18 @@ final class Repository: ObservableObject {
                     into: Self.mergeDaily(imported: imported, computed: computed, userEditedDays: editedDays),
                     activityFile
                 ),
-                // From the two buckets BEFORE `mergeDaily` blends them: the rule needs to know which nights
-                // are imported and which are the wearer's own.
-                chargeBaselines: ChargeBaselines.resolve(imported: imported, own: computed,
-                                                         anchorDay: chargeAnchorDay,
-                                                         hrvEpoch: hrvEpoch, recoveryEpoch: recoveryEpoch),
+                // From the computed bucket BEFORE `mergeDaily` blends it with the import — imported
+                // vendor rows never join a method-isolated fold. `sourceByDay` carries the scoring
+                // provenance so each night folds under its own measurement method. With no provenance
+                // rows (a pre-provenance history) every computed night sits in one fold either way,
+                // so the legacy `resolve` entry point resolves identically.
+                chargeBaselines: chargeSourceByDay.isEmpty
+                    ? ChargeBaselines.resolve(imported: [], own: computed, anchorDay: chargeAnchorDay,
+                                              hrvEpoch: hrvEpoch, recoveryEpoch: recoveryEpoch)
+                    : ChargeBaselines.resolveMethod(own: computed, sourceByDay: chargeSourceByDay,
+                                                    defaultTag: chargeDefaultTag,
+                                                    anchorDay: chargeAnchorDay,
+                                                    hrvEpoch: hrvEpoch, recoveryEpoch: recoveryEpoch),
                 sleeps: Self.mergeSleep(imported: impSleep, computed: compSleep),
                 vitalRows: Self.sourceRows(imported: imported, computed: computed, apple: apple),
                 freshness: Self.computeFreshness(imported: imported, computed: computed, apple: apple,

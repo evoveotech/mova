@@ -1543,6 +1543,20 @@ object MovaPrefs {
         of(context).edit().putBoolean(KEY_SLEEP_WEAR_RESCORE_DONE, true).apply()
     }
 
+    /** One-shot Charge-baseline method-isolation repair: existing users whose computed rows were
+     *  scored against a fold contaminated by WHOOP vendor-imported values get exactly ONE
+     *  full-history pass under the method-aware baselines; sync carries the correction to the
+     *  account's other devices. Idempotent; no manual Recalibrate. Twin of the Swift
+     *  `IntelligenceEngine.chargeMethodRescoreFlagKey`. */
+    const val KEY_CHARGE_METHOD_RESCORE_DONE = "intelligence.chargeMethodRescore.v1.done"
+
+    fun chargeMethodRescoreDone(context: Context): Boolean =
+        of(context).getBoolean(KEY_CHARGE_METHOD_RESCORE_DONE, false)
+
+    fun setChargeMethodRescoreDone(context: Context) {
+        of(context).edit().putBoolean(KEY_CHARGE_METHOD_RESCORE_DONE, true).apply()
+    }
+
     /** Whether the one-shot #547 implausible-timestamp heal has run. Set true once it completes so the
      *  on-upgrade purge of bad-strap-clock rows (far-past / future-dated) never re-runs. Re-running is
      *  harmless (the deletes are idempotent), but the flag avoids the work on every launch. */

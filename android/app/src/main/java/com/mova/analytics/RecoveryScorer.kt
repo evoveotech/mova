@@ -428,16 +428,18 @@ object RecoveryScorer {
         // #1988: an UNUSABLE resting-HR baseline is treated as absent. foldHistory returns the
         // config's synthetic midpoint (about 75 bpm) for an empty or all-implausible history, which is
         // nobody's resting HR, so scoring against it moved Charge on a baseline the user never had.
-        // Gated here, in the one place every BaselineState caller passes through, rather than at each
-        // call site: the headline and the driver breakdown then agree by construction. Mirrors how
-        // hrvBaselineUsable is already derived below.
-        rhrBaseline = rhrBaseline?.takeIf { it.usable }?.let { DriverBaseline(it) },
-        respBaseline = respBaseline?.takeIf { it.usable }?.let { DriverBaseline(it) },
+        // A PRIOR-ANCHORED state (`scoreable`) is different: its mean/spread come from the documented
+        // population prior, a real estimate, so the term scores honestly while the personal history
+        // builds. Gated here, in the one place every BaselineState caller passes through, rather than
+        // at each call site: the headline and the driver breakdown then agree by construction.
+        // Mirrors how hrvBaselineUsable is already derived below.
+        rhrBaseline = rhrBaseline?.takeIf { it.scoreable }?.let { DriverBaseline(it) },
+        respBaseline = respBaseline?.takeIf { it.scoreable }?.let { DriverBaseline(it) },
         sleepPerf = sleepPerf,
         skinTempDev = skinTempDev,
-        hrvBaselineUsable = hrvBaseline.usable,
+        hrvBaselineUsable = hrvBaseline.scoreable,
         recoveryIndexSlope = recoveryIndexSlope,
-        effortBaseline = effortBaseline?.takeIf { it.usable }?.let { DriverBaseline(it) },
+        effortBaseline = effortBaseline?.takeIf { it.scoreable }?.let { DriverBaseline(it) },
         priorDayEffort = priorDayEffort,
     )
 }

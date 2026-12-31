@@ -2,11 +2,14 @@ import XCTest
 @testable import StrandAnalytics
 import WhoopStore
 
-/// Which nights the Charge baselines are folded from (#2525).
+/// Which nights the Charge baselines are folded from (#2525 + measurement-method isolation).
 ///
-/// The defect these pin: the imported vendor history was folded in full while the wearer's own nights
-/// entered only from the scan window, so the import kept about a third of the weight however long MOVA had
-/// been worn. Byte-identical twin: Kotlin `ChargeBaselinesTest` (same cases, same oracle literal).
+/// The defect these pin: vendor-imported nightly values and MOVA's own computed values are different
+/// measurement methods on different scales (a WHOOP export's HRV ~65–121 ms vs MOVA whole-night RMSSD
+/// ~20–46 ms), and the old seeded merge folded them together — every own night read ~3–5 σ low and
+/// Charge collapsed to ~0. The fix partitions the fold per measurement-method tag and anchors
+/// cold-start on the method's population prior instead of on incompatible history.
+/// Byte-identical twin: Kotlin `ChargeBaselinesTest` (same cases, same oracle literal).
 final class ChargeBaselinesTests: XCTestCase {
 
     private let hrvCfg = Baselines.hrvCfg
@@ -29,13 +32,24 @@ final class ChargeBaselinesTests: XCTestCase {
 
     /// 2026-09-30 as a day count from 1970-01-01.
     private static let anchorEpochDay = 20_726
+    private static let anchor = dayKey(anchorEpochDay)
 
-    /// `count` consecutive nights ending `endBack` days before the anchor, all at `value`.
-    private static func run(_ count: Int, endBack: Int, value: Double?) -> [(day: String, value: Double?)] {
-        (0..<count).map { i in (day: dayKey(anchorEpochDay - endBack - (count - 1 - i)), value: value) }
+    private static let whoop = "whoop"          // the strap's method tag
+    private static let watch = "apple-health"   // a second method's tag
+
+    /// `count` consecutive nights ending `endBack` days before the anchor, all at `value`, under `tag`.
+    private static func run(_ count: Int, endBack: Int, value: Double?,
+                            tag: String = whoop) -> [(day: String, value: Double?, tag: String)] {
+        (0..<count).map { i in
+            (day: dayKey(anchorEpochDay - endBack - (count - 1 - i)), value: value, tag: tag)
+        }
     }
 
-    private static let anchor = dayKey(anchorEpochDay)
+    private static func history(_ own: [(day: String, value: Double?, tag: String)],
+                                cfg: MetricCfg = Baselines.hrvCfg,
+                                epoch: Double = 0) -> [String: ChargeBaselines.History] {
+        ChargeBaselines.ownHistories(own: own, anchorDay: anchor, cfg: cfg, baselineEpoch: epoch)
+    }
 
     // MARK: - The window
 
@@ -45,229 +59,243 @@ final class ChargeBaselinesTests: XCTestCase {
 
     /// The window holds the anchor and the 20 days before it; the 21st day back and any later day are out.
     func testTheWindowKeepsTwentyOneCalendarDaysEndingOnTheAnchor() {
-        let own: [(day: String, value: Double?)] = [
-            (day: Self.dayKey(Self.anchorEpochDay - 21), value: 50),
-            (day: Self.dayKey(Self.anchorEpochDay - 20), value: 51),
-            (day: Self.anchor, value: 52),
-            (day: Self.dayKey(Self.anchorEpochDay + 1), value: 53),
+        let own: [(day: String, value: Double?, tag: String)] = [
+            (day: Self.dayKey(Self.anchorEpochDay - 21), value: 50, tag: Self.whoop),
+            (day: Self.dayKey(Self.anchorEpochDay - 20), value: 51, tag: Self.whoop),
+            (day: Self.anchor, value: 52, tag: Self.whoop),
+            (day: Self.dayKey(Self.anchorEpochDay + 1), value: 53, tag: Self.whoop),
         ]
-        let h = ChargeBaselines.history(imported: [], own: own, anchorDay: Self.anchor, cfg: hrvCfg, baselineEpoch: 0)
+        let h = Self.history(own)[Self.whoop]!
         XCTAssertEqual(h.dayKeys, ["2026-09-10", "2026-09-30"])
         XCTAssertEqual(h.values, [51, 52])
+        XCTAssertEqual(h.tag, Self.whoop)
     }
 
-    /// An import that ended before the window has nothing left to seed with, however few own nights exist.
-    func testAnImportOlderThanTheWindowDoesNotSeed() {
-        let imported = Self.run(300, endBack: 25, value: 40)
-        let own = Self.run(3, endBack: 0, value: 60)
-        let h = ChargeBaselines.history(imported: imported, own: own, anchorDay: Self.anchor, cfg: hrvCfg,
-                                        baselineEpoch: 0)
-        XCTAssertFalse(h.seededByImport)
-        XCTAssertEqual(h.values, [60, 60, 60])
-        XCTAssertEqual(h.importedNights, 0)
+    /// A nil value registers the day as a missing night — it reaches the fold as a gap, not an absence.
+    func testANightWithoutAValueStillRegistersTheDay() {
+        let own = Self.run(2, endBack: 1, value: 50) + Self.run(1, endBack: 0, value: nil)
+        let h = Self.history(own)[Self.whoop]!
+        XCTAssertEqual(h.dayKeys.count, 3)
+        XCTAssertEqual(h.values.last!, nil)
+        XCTAssertEqual(h.ownValidNights, 2)
     }
 
-    // MARK: - The handoff
-
-    /// Thirteen valid own nights are not yet a trusted baseline, so the import still seeds; the fourteenth
-    /// hands over and the import drops out entirely.
-    func testImportSeedsUntilTheOwnNightsAloneAreTrusted() {
-        let imported = Self.run(7, endBack: 14, value: 40)
-        let seeding = ChargeBaselines.history(imported: imported, own: Self.run(13, endBack: 0, value: 60),
-                                              anchorDay: Self.anchor, cfg: hrvCfg, baselineEpoch: 0)
-        XCTAssertTrue(seeding.seededByImport)
-        XCTAssertEqual(seeding.ownValidNights, 13)
-        XCTAssertEqual(seeding.importedNights, 7)
-        XCTAssertEqual(seeding.dayKeys.count, 20)
-
-        let handedOff = ChargeBaselines.history(imported: imported, own: Self.run(14, endBack: 0, value: 60),
-                                                anchorDay: Self.anchor, cfg: hrvCfg, baselineEpoch: 0)
-        XCTAssertFalse(handedOff.seededByImport)
-        XCTAssertEqual(handedOff.ownValidNights, 14)
-        XCTAssertEqual(handedOff.importedNights, 0)
-        XCTAssertEqual(handedOff.values, Array(repeating: 60, count: 14))
+    /// A repeated (day, tag) pair keeps the last value — deterministic regardless of input order.
+    func testARepeatedDayKeepsItsLastValue() {
+        let own: [(day: String, value: Double?, tag: String)] = [
+            (day: Self.anchor, value: 48, tag: Self.whoop),
+            (day: Self.anchor, value: 62, tag: Self.whoop),
+        ]
+        XCTAssertEqual(Self.history(own)[Self.whoop]!.values, [62])
     }
 
-    /// Own nights without a value exist but are not valid, so they do not bring the handoff forward.
-    func testOwnNightsWithoutAValueDoNotCountTowardTheHandoff() {
-        let own = Self.run(13, endBack: 1, value: 60) + Self.run(1, endBack: 0, value: nil)
-        let h = ChargeBaselines.history(imported: Self.run(6, endBack: 14, value: 40), own: own,
-                                        anchorDay: Self.anchor, cfg: hrvCfg, baselineEpoch: 0)
-        XCTAssertTrue(h.seededByImport)
-        XCTAssertEqual(h.ownValidNights, 13)
-    }
-
-    /// Own nights before the recalibration epoch are dropped by the fold, so they must not count here either.
-    func testOwnNightsBeforeTheEpochDoNotCountTowardTheHandoff() {
+    /// Nights before the recalibration epoch are dropped by the fold, so they do not count as valid.
+    func testNightsBeforeTheEpochDoNotCountAsValid() {
         let own = Self.run(30, endBack: 0, value: 60)
         let epoch = Double(Self.anchorEpochDay - 9) * 86_400   // the last ten own nights survive
-        let h = ChargeBaselines.history(imported: Self.run(3, endBack: 18, value: 40), own: own,
-                                        anchorDay: Self.anchor, cfg: hrvCfg, baselineEpoch: epoch)
+        let h = Self.history(own, epoch: epoch)[Self.whoop]!
+        XCTAssertEqual(h.dayKeys.count, 21, "in-window days still register — the fold drops them, not the report")
         XCTAssertEqual(h.ownValidNights, 10)
-        XCTAssertTrue(h.seededByImport)
-    }
-
-    // MARK: - Seeding precedence (carried over from the pre-#2525 `mergeNightlyIntoHistory` pins)
-
-    private func seed(imported: [(day: String, value: Double?)],
-                      own: [(day: String, value: Double?)]) -> ChargeBaselines.History {
-        ChargeBaselines.history(imported: imported, own: own, anchorDay: Self.anchor, cfg: hrvCfg, baselineEpoch: 0)
-    }
-
-    /// An imported value wins a day the own nights also cover (import users keep their seed).
-    func testWhileSeedingAnImportedValueWinsASharedDay() {
-        let h = seed(imported: [(day: Self.anchor, value: 62)], own: [(day: Self.anchor, value: 48)])
-        XCTAssertTrue(h.seededByImport)
-        XCTAssertEqual(h.values, [62])
-    }
-
-    /// An own night fills a day the import does not cover.
-    func testWhileSeedingAnOwnNightFillsADayTheImportLacks() {
-        let yesterday = Self.dayKey(Self.anchorEpochDay - 1)
-        let h = seed(imported: [(day: yesterday, value: 62)], own: [(day: Self.anchor, value: 48)])
-        XCTAssertEqual(h.dayKeys, [yesterday, Self.anchor])
-        XCTAssertEqual(h.values, [62, 48])
-    }
-
-    /// A blank imported row must not shadow a night the strap measured, or an import whose rows are blank
-    /// for a metric blankets every strap night and the baseline never seeds ("Needs the strap").
-    func testWhileSeedingABlankImportedRowIsFilledByTheOwnNight() {
-        let h = seed(imported: [(day: Self.anchor, value: nil)], own: [(day: Self.anchor, value: 48)])
-        XCTAssertEqual(h.values, [48])
-    }
-
-    /// A blank imported row with no own night stays a missing night (an honest gap).
-    func testWhileSeedingABlankImportedRowWithNoOwnNightStaysMissing() {
-        let yesterday = Self.dayKey(Self.anchorEpochDay - 1)
-        let h = seed(imported: [(day: yesterday, value: nil), (day: Self.anchor, value: 62)], own: [])
-        XCTAssertTrue(h.seededByImport)
-        XCTAssertEqual(h.dayKeys, [yesterday, Self.anchor])
-        XCTAssertEqual(h.values, [nil, 62])
-    }
-
-    /// An own night without a value neither overwrites an imported value nor removes a blank imported day.
-    func testWhileSeedingABlankOwnNightDisturbsNothing() {
-        let d1 = Self.dayKey(Self.anchorEpochDay - 2), d2 = Self.dayKey(Self.anchorEpochDay - 1)
-        let h = seed(imported: [(day: d1, value: 62), (day: d2, value: nil)],
-                     own: [(day: d1, value: nil), (day: d2, value: nil), (day: Self.anchor, value: nil)])
-        XCTAssertEqual(h.dayKeys, [d1, d2, Self.anchor])
-        XCTAssertEqual(h.values, [62, nil, nil])
-    }
-
-    /// The starvation report's shape: a week of imported rows, all blank for HRV, over nights the strap
-    /// scored. The seven measured nights must reach the fold so the baseline can seed.
-    func testWhileSeedingAWeekOfBlankImportedRowsStillSeedsFromTheStrap() {
-        let imported = Self.run(7, endBack: 0, value: nil)
-        let own = (0..<7).map { i in (day: Self.dayKey(Self.anchorEpochDay - 6 + i), value: Optional(50.0 + Double(i))) }
-        let h = seed(imported: imported, own: own)
-        XCTAssertEqual(h.values.compactMap { $0 }.count, 7)
-        let folded = Baselines.foldHistory(h.values, dayKeys: h.dayKeys, cfg: hrvCfg, baselineEpoch: 0)
-        XCTAssertGreaterThanOrEqual(folded.nValid, Baselines.minNightsSeed)
     }
 
     /// Nothing that cannot be placed on the calendar is folded.
     func testUnparseableKeysAreDroppedAndAnUnparseableAnchorYieldsNothing() {
-        let own: [(day: String, value: Double?)] = [(day: "garbage", value: 50), (day: Self.anchor, value: 51)]
-        let h = ChargeBaselines.history(imported: [], own: own, anchorDay: Self.anchor, cfg: hrvCfg, baselineEpoch: 0)
-        XCTAssertEqual(h.dayKeys, [Self.anchor])
-        let none = ChargeBaselines.history(imported: [], own: own, anchorDay: "not-a-day", cfg: hrvCfg,
-                                           baselineEpoch: 0)
-        XCTAssertEqual(none.dayKeys, [])
-        XCTAssertFalse(none.seededByImport)
+        let own: [(day: String, value: Double?, tag: String)] = [
+            (day: "garbage", value: 50, tag: Self.whoop),
+            (day: Self.anchor, value: 51, tag: Self.whoop),
+        ]
+        XCTAssertEqual(Self.history(own)[Self.whoop]!.dayKeys, [Self.anchor])
+        XCTAssertTrue(ChargeBaselines.ownHistories(own: own, anchorDay: "not-a-day", cfg: hrvCfg,
+                                                 baselineEpoch: 0).isEmpty)
     }
 
-    // MARK: - The defect (#2525)
+    // MARK: - Method isolation (the reported defect)
 
-    /// A wearer whose resting HR fell from 58 during their vendor subscription to 52 since. Under the old
-    /// rule (the whole import plus the last 21 own nights) the baseline stays about a third of the way back
-    /// towards 58 however long MOVA has been worn; under this rule it follows the wearer to 52.
-    func testTheBaselineFollowsTheWearerInsteadOfTheImport() {
-        let imported = Self.run(700, endBack: 181, value: 58)
-        let own = Self.run(180, endBack: 0, value: 52)
-        let oldRule = Baselines.foldHistory(imported.map(\.value) + own.suffix(21).map(\.value), cfg: rhrCfg)
-        XCTAssertEqual(oldRule.baseline, 54.1, accuracy: 0.2,
-                       "the pinned third: 52 + 6 x 0.5^(21/14) is about 54.1")
-
-        let h = ChargeBaselines.history(imported: imported, own: own, anchorDay: Self.anchor, cfg: rhrCfg,
-                                        baselineEpoch: 0)
-        let folded = Baselines.foldHistory(h.values, dayKeys: h.dayKeys, cfg: rhrCfg, baselineEpoch: 0)
-        XCTAssertEqual(folded.baseline, 52, accuracy: 1e-9)
+    /// The same days under two method tags produce two independent histories — a night's value only ever
+    /// folds under the method that measured it.
+    func testEachMethodTagFoldsItsOwnNightsOnly() {
+        let strap = Self.run(10, endBack: 0, value: 30, tag: Self.whoop)
+        let watch = Self.run(10, endBack: 5, value: 65, tag: Self.watch)
+        let hs = Self.history(strap + watch)
+        XCTAssertEqual(Set(hs.keys), [Self.whoop, Self.watch])
+        XCTAssertEqual(hs[Self.whoop]!.values.compactMap { $0 }, Array(repeating: 30, count: 10))
+        XCTAssertEqual(hs[Self.watch]!.values.compactMap { $0 }, Array(repeating: 65, count: 10))
     }
 
-    /// Once the own nights have taken over, the import has no weight at all: moving every imported value
-    /// leaves the baseline exactly where it was.
-    func testOnceHandedOffTheImportCarriesNoWeight() {
-        let own = Self.run(60, endBack: 0, value: 52)
-        let base = ChargeBaselines.history(imported: Self.run(200, endBack: 10, value: 58), own: own,
-                                           anchorDay: Self.anchor, cfg: rhrCfg, baselineEpoch: 0)
-        let shifted = ChargeBaselines.history(imported: Self.run(200, endBack: 10, value: 68), own: own,
-                                              anchorDay: Self.anchor, cfg: rhrCfg, baselineEpoch: 0)
-        XCTAssertEqual(base, shifted)
-    }
-
-    /// The own nights of a varied 60-night history, as a full-history repair pass would score them.
-    private static func variedOwnNights() -> [(day: String, value: Double?)] {
-        (0..<60).map { i in
-            (day: dayKey(anchorEpochDay - 59 + i), value: i % 9 == 0 ? nil : 45 + Double((i * 7) % 13))
+    /// The production regression: own whole-night RMSSD ~20–46 ms (tag `whoop`) previously folded WITH
+    /// WHOOP-exported vendor HRV ~65–121 ms into one baseline ≈ 75–80 ms, so every own night read
+    /// ~3–5 σ low and Charge rendered 0. Now the vendor method cannot reach the own fold at all: the
+    /// strap's baseline sits on the strap's own scale and a normal own night scores mid-range.
+    func testVendorScaleValuesNeverContaminateTheOwnFold() {
+        // Eleven valid own nights at the reported MOVA scale (under the 14-night trust gate — exactly
+        // the failing window in the report).
+        let ownHrv: [Double] = [20.3, 45.7, 22.8, 31.0, 38.4, 27.5, 41.2, 33.6, 25.9, 44.0, 29.7]
+        let own = (0..<ownHrv.count).map { i in
+            (day: Self.dayKey(Self.anchorEpochDay - (ownHrv.count - 1 - i)), value: ownHrv[i],
+             tag: Self.whoop)
         }
+        let h = Self.history(own)[Self.whoop]!
+        let fold = Baselines.foldHistory(h.values, dayKeys: h.dayKeys, cfg: hrvCfg, baselineEpoch: 0)
+        XCTAssertLessThan(fold.baseline, 50.0,
+                          "the baseline sits on the MOVA scale (~30 ms), never dragged toward the vendor's ~75–80")
+        // A typical own night now reads near baseline — |z| well under the ~3–5 σ the defect produced.
+        XCTAssertLessThan(Baselines.deviation(30.0, state: fold).z.magnitude, 1.5)
+
+        // Contrast with the defect itself: folding those same own nights TOGETHER with vendor-scale
+        // values (what the removed seeded merge did) produces the contaminated baseline.
+        var contaminatedValues: [Double?] = ownHrv.map { Optional($0) }
+        var contaminatedKeys = h.dayKeys
+        for i in 0..<18 {
+            contaminatedValues.insert(65 + Double(i * 3 % 57), at: 0)
+            contaminatedKeys.insert(Self.dayKey(Self.anchorEpochDay - 11 - i), at: 0)
+        }
+        let contaminated = Baselines.foldHistory(contaminatedValues, dayKeys: contaminatedKeys,
+                                                 cfg: hrvCfg, baselineEpoch: 0)
+        XCTAssertGreaterThan(contaminated.baseline, 55.0,
+                             "sanity: the old merge really does inflate the baseline")
+        XCTAssertGreaterThan(Baselines.deviation(30.0, state: contaminated).z.magnitude, 2.0,
+                             "sanity: and reads a normal own night as a large negative deviation")
     }
 
-    /// Without an import nothing changes on the 21-day pass: the history is exactly the nights the old rule
-    /// folded (the scan window's own nights), and the folded baseline is identical.
-    func testWithoutAnImportTheTwentyOneDayPassIsUnchanged() {
-        let scanWindow = Array(Self.variedOwnNights().suffix(21))
-        let oldRule = Baselines.foldHistory(scanWindow.map(\.value), dayKeys: scanWindow.map(\.day),
-                                            cfg: hrvCfg, baselineEpoch: 0)
-        let h = ChargeBaselines.history(imported: [], own: scanWindow, anchorDay: Self.anchor, cfg: hrvCfg,
-                                        baselineEpoch: 0)
-        XCTAssertEqual(h.dayKeys, scanWindow.map(\.day))
-        XCTAssertEqual(Baselines.foldHistory(h.values, dayKeys: h.dayKeys, cfg: hrvCfg, baselineEpoch: 0), oldRule)
-    }
-
-    /// A full-history repair pass scores every day it can; the window trims it to the same 21, so the
-    /// baseline no longer depends on which pass ran last.
-    func testARepairPassFoldsTheSameTwentyOneDays() {
-        let all = Self.variedOwnNights()
-        let repair = ChargeBaselines.history(imported: [], own: all, anchorDay: Self.anchor, cfg: hrvCfg,
-                                             baselineEpoch: 0)
-        let tick = ChargeBaselines.history(imported: [], own: Array(all.suffix(21)), anchorDay: Self.anchor,
-                                           cfg: hrvCfg, baselineEpoch: 0)
+    /// A repair pass folds the same in-window days as the 21-day tick — method isolation does not change
+    /// which pass ran last.
+    func testARepairPassFoldsTheSameInWindowDays() {
+        var all = Self.run(60, endBack: 0, value: 45)
+        for i in stride(from: 0, to: 60, by: 9) { all[i].value = nil }
+        let repair = Self.history(all)[Self.whoop]!
+        let tick = Self.history(Array(all.suffix(21)))[Self.whoop]!
         XCTAssertEqual(repair, tick)
+    }
+
+    // MARK: - Cold start (population prior)
+
+    /// With no personal nights the resolved baselines are prior-anchored: scoreable immediately, the
+    /// prior's mean and spread, nValid still 0 (the prior anchors the VALUE — it never fakes evidence).
+    func testNoHistoryResolvesAPriorAnchoredBaseline() {
+        let r = ChargeBaselines.resolveMethod(own: [], sourceByDay: [:], defaultTag: Self.whoop,
+                                        anchorDay: Self.anchor, hrvEpoch: 0, recoveryEpoch: 0)
+        XCTAssertEqual(r.tag, Self.whoop)
+        for base in [r.hrv, r.restingHR, r.resp] {
+            XCTAssertTrue(base.priorAnchored)
+            XCTAssertTrue(base.scoreable)
+            XCTAssertFalse(base.usable, "the prior anchors the value; it must not pretend to be personal evidence")
+            XCTAssertEqual(base.nValid, 0)
+        }
+        XCTAssertEqual(r.hrv.baseline, Baselines.metricPriors["hrv"]!.mean, accuracy: 1e-9)
+    }
+
+    /// 1–3 valid own nights blend prior + personal evidence; at `minNightsSeed` the blend is exactly the
+    /// personal fold (`priorAnchored` clears) — the progressive handoff the spec requires.
+    func testThePriorBlendHandsOverAtTheSeedGate() {
+        let prior = Baselines.metricPriors["hrv"]!
+        for n in 0...Baselines.minNightsSeed {
+            let own = Self.run(n, endBack: 0, value: 60)
+            let h = Self.history(own)[Self.whoop]
+            let fold = Baselines.applyPrior(
+                Baselines.foldHistory(h?.values ?? [], dayKeys: h?.dayKeys ?? [], cfg: hrvCfg,
+                                      baselineEpoch: 0), prior: prior)
+            XCTAssertEqual(fold.nValid, n)
+            if n < Baselines.minNightsSeed {
+                XCTAssertTrue(fold.priorAnchored, "n=\(n) must stay prior-anchored")
+                XCTAssertTrue(fold.scoreable)
+            } else {
+                XCTAssertFalse(fold.priorAnchored, "at the seed gate the prior adds nothing")
+                XCTAssertTrue(fold.usable)
+            }
+        }
+        // n=1: the blend is exactly (1·own + 3·prior)/4.
+        let one = Self.run(1, endBack: 0, value: 60)
+        let h = Self.history(one)[Self.whoop]!
+        let fold = Baselines.applyPrior(
+                Baselines.foldHistory(h.values, dayKeys: h.dayKeys, cfg: hrvCfg,
+                                      baselineEpoch: 0), prior: prior)
+        XCTAssertEqual(fold.baseline, (60.0 + 3 * prior.mean) / 4.0, accuracy: 1e-9)
+    }
+
+    // MARK: - Legacy signatures (signature-stable companions kept for the declared pair)
+
+    /// The pre-method-isolation `history(imported:…)` signature folds own nights only: imported rows
+    /// are a different measurement method and are counted in `importedNights`, never folded.
+    func testHistoryIgnoresImportedRowsUnderMethodIsolation() {
+        let imported = Self.run(18, endBack: 0, value: 80).map { (day: $0.day, value: $0.value) }
+        let own = Self.run(4, endBack: 0, value: 30).map { (day: $0.day, value: $0.value) }
+        let h = ChargeBaselines.history(imported: imported, own: own, anchorDay: Self.anchor,
+                                        cfg: hrvCfg, baselineEpoch: 0)
+        XCTAssertEqual(h.dayKeys.count, 4)
+        XCTAssertEqual(h.ownValidNights, 4)
+        XCTAssertFalse(h.seededByImport, "vendor nights never seed an own-method fold")
+        XCTAssertEqual(h.importedNights, 18, "seen but not folded — diagnostic only")
     }
 
     // MARK: - Resolved (the dashboard's view)
 
+    private static func row(_ back: Int, rhr: Int?, hrv: Double? = 50) -> DailyMetric {
+        DailyMetric(day: dayKey(anchorEpochDay - back), totalSleepMin: nil, efficiency: nil,
+                    deepMin: nil, remMin: nil, lightMin: nil, disturbances: nil, restingHr: rhr,
+                    avgHrv: hrv, recovery: nil, strain: nil, exerciseCount: nil)
+    }
+
     /// Resting HR follows the Charge-wide recalibration epoch in the dashboard as it does in the engine.
     func testResolveFoldsRestingHROnTheRecoveryEpoch() {
-        func row(_ back: Int, rhr: Int) -> DailyMetric {
-            DailyMetric(day: Self.dayKey(Self.anchorEpochDay - back), totalSleepMin: nil, efficiency: nil,
-                        deepMin: nil, remMin: nil, lightMin: nil, disturbances: nil, restingHr: rhr,
-                        avgHrv: 50, recovery: nil, strain: nil, exerciseCount: nil)
-        }
-        let own = (0..<20).map { row($0, rhr: $0 < 5 ? 50 : 60) }
+        let own = (0..<20).map { Self.row($0, rhr: $0 < 5 ? 50 : 60) }
         let epoch = Double(Self.anchorEpochDay - 4) * 86_400
-        let r = ChargeBaselines.resolve(imported: [], own: own, anchorDay: Self.anchor, hrvEpoch: 0,
-                                        recoveryEpoch: epoch)
+        let r = ChargeBaselines.resolveMethod(own: own, sourceByDay: [:], defaultTag: Self.whoop,
+                                        anchorDay: Self.anchor, hrvEpoch: 0, recoveryEpoch: epoch)
         XCTAssertEqual(r.restingHR.nValid, 5)
         XCTAssertEqual(r.restingHR.baseline, 50, accuracy: 1e-9)
         XCTAssertEqual(r.hrv.nValid, 20)
     }
 
+    /// The resolved tag defaults to the method that owns the NEWEST in-window own night — a surface
+    /// asking for "today's baseline" gets the method that measured it. `forTag` overrides.
+    func testResolvePicksTheTagOfTheNewestNightAndForTagOverrides() {
+        // strap nights up to 3 days back, then a watch night on the anchor.
+        var own = (1...10).map { Self.row($0, rhr: 55, hrv: 40) }
+        own.append(Self.row(0, rhr: 58, hrv: 44))
+        var sources: [String: String] = [:]
+        for m in own.dropLast() { sources[m.day] = "my-whoop" }
+        sources[own.last!.day] = "apple-health"
+
+        let newest = ChargeBaselines.resolveMethod(own: own, sourceByDay: sources, defaultTag: Self.whoop,
+                                             anchorDay: Self.anchor, hrvEpoch: 0, recoveryEpoch: 0)
+        XCTAssertEqual(newest.tag, Self.watch)
+        XCTAssertEqual(newest.hrvHistory.values.compactMap { $0 }, [44],
+                       "the watch-method fold holds only the watch-owned night")
+
+        let forced = ChargeBaselines.resolveMethod(own: own, sourceByDay: sources, defaultTag: Self.whoop,
+                                             forTag: Self.whoop, anchorDay: Self.anchor,
+                                             hrvEpoch: 0, recoveryEpoch: 0)
+        XCTAssertEqual(forced.tag, Self.whoop)
+        XCTAssertEqual(forced.hrv.nValid, 10)
+        XCTAssertEqual(forced.hrv.baseline, 40, accuracy: 1e-9)
+    }
+
+    /// A day without provenance falls back to the default tag — old rows written before provenance
+    /// existed still fold under the strap's method.
+    func testDaysWithoutProvenanceFoldUnderTheDefaultTag() {
+        let own = (0..<5).map { Self.row($0, rhr: 55, hrv: 40) }
+        let r = ChargeBaselines.resolveMethod(own: own, sourceByDay: [:], defaultTag: Self.whoop,
+                                        anchorDay: Self.anchor, hrvEpoch: 0, recoveryEpoch: 0)
+        XCTAssertEqual(r.tag, Self.whoop)
+        XCTAssertEqual(r.hrv.nValid, 5)
+    }
+
     // MARK: - Diagnostic line
 
     func testLogLineNamesEachMetricsComposition() {
-        let seeded = ChargeBaselines.History(dayKeys: [], values: [], seededByImport: true,
-                                             ownValidNights: 9, importedNights: 40)
-        let own = ChargeBaselines.History(dayKeys: [], values: [], seededByImport: false,
-                                          ownValidNights: 45, importedNights: 0)
-        XCTAssertEqual(ChargeBaselines.logLine(anchorDay: "2026-09-30", hrv: own, restingHR: seeded,
-                                               resp: own, skin: own),
-                       "charge baseline anchor=2026-09-30 window=21d hrv=own/45 rhr=seed/9+40 resp=own/45 skin=own/45")
+        let thin = ChargeBaselines.History(dayKeys: [], values: [], seededByImport: false,
+                                           ownValidNights: 9, importedNights: 0)
+        let deep = ChargeBaselines.History(dayKeys: [], values: [], seededByImport: false,
+                                           ownValidNights: 45, importedNights: 0)
+        XCTAssertEqual(ChargeBaselines.logLine(anchorDay: "2026-09-30",
+                                               hrv: deep, restingHR: thin, resp: deep, skin: deep),
+                       "charge baseline anchor=2026-09-30 window=21d " +
+                       "hrv=own/45 rhr=own/9 resp=own/45 skin=own/45")
     }
 
     // MARK: - Oracle (shared with Kotlin)
 
-    /// A deterministic spread of imported/own histories, anchors and epochs. The same generator runs in the
+    /// A deterministic spread of tagged own histories, anchors and epochs. The same generator runs in the
     /// Kotlin twin and both assert the same literal, so either side drifting fails its own suite.
     static func oracleLines() -> [String] {
         var s: UInt64 = 2525
@@ -275,32 +303,30 @@ final class ChargeBaselinesTests: XCTestCase {
             s = s &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
             return Int(s >> 33)
         }
+        let tags = ["whoop", "apple-health", "oura"]
         var lines: [String] = []
         for c in 0..<40 {
             let anchorDay = 20_089 + next() % 400
-            var imported: [(day: String, value: Double?)] = []
-            let nImported = next() % 120
-            let importEndBack = next() % 40
-            for i in 0..<nImported {
-                let value: Double? = next() % 10 == 0 ? nil : 40 + Double(next() % 60) / 2
-                imported.append((day: dayKey(anchorDay - importEndBack - (nImported - 1 - i)), value: value))
-            }
-            var own: [(day: String, value: Double?)] = []
+            var own: [(day: String, value: Double?, tag: String)] = []
             let nOwn = next() % 30
             let ownEndBack = next() % 10
             for i in 0..<nOwn {
                 let value: Double? = next() % 8 == 0 ? nil : 35 + Double(next() % 80) / 2
-                own.append((day: dayKey(anchorDay - ownEndBack - (nOwn - 1 - i)), value: value))
+                own.append((day: dayKey(anchorDay - ownEndBack - (nOwn - 1 - i)), value: value,
+                            tag: tags[next() % tags.count]))
             }
-            if next() % 7 == 0 { own.append((day: dayKey(anchorDay + 1), value: 50)) }
+            if next() % 7 == 0 { own.append((day: dayKey(anchorDay + 1), value: 50, tag: tags[0])) }
             let epoch = next() % 5 == 0 ? Double(anchorDay - next() % 60) * 86_400 : 0
-            let h = ChargeBaselines.history(imported: imported, own: own, anchorDay: dayKey(anchorDay),
-                                            cfg: Baselines.hrvCfg, baselineEpoch: epoch)
-            let present = h.values.compactMap { $0 }
-            lines.append("c=\(c) anchor=\(dayKey(anchorDay)) n=\(h.dayKeys.count) " +
-                         "first=\(h.dayKeys.first ?? "-") last=\(h.dayKeys.last ?? "-") " +
-                         "seeded=\(h.seededByImport ? 1 : 0) own=\(h.ownValidNights) imp=\(h.importedNights) " +
-                         "nils=\(h.values.count - present.count) sum=\(String(format: "%.1f", present.reduce(0, +)))")
+            let hs = ChargeBaselines.ownHistories(own: own, anchorDay: dayKey(anchorDay),
+                                                  cfg: Baselines.hrvCfg, baselineEpoch: epoch)
+            for tag in hs.keys.sorted() {
+                let h = hs[tag]!
+                let present = h.values.compactMap { $0 }
+                lines.append("c=\(c) tag=\(tag) anchor=\(dayKey(anchorDay)) n=\(h.dayKeys.count) " +
+                             "first=\(h.dayKeys.first ?? "-") last=\(h.dayKeys.last ?? "-") " +
+                             "own=\(h.ownValidNights) nils=\(h.values.count - present.count) " +
+                             "sum=\(String(format: "%.1f", present.reduce(0, +)))")
+            }
         }
         return lines
     }
@@ -310,45 +336,113 @@ final class ChargeBaselinesTests: XCTestCase {
     }
 
     static let oracleLiteral = """
-    c=0 anchor=2026-01-25 n=7 first=2026-01-10 last=2026-01-16 seeded=0 own=7 imp=0 nils=0 sum=377.0
-    c=1 anchor=2025-07-07 n=7 first=2025-06-17 last=2025-07-07 seeded=1 own=2 imp=5 nils=1 sum=322.0
-    c=2 anchor=2025-12-01 n=13 first=2025-11-11 last=2025-11-25 seeded=1 own=9 imp=3 nils=3 sum=645.0
-    c=3 anchor=2025-06-15 n=8 first=2025-05-26 last=2025-06-15 seeded=1 own=2 imp=6 nils=0 sum=435.5
-    c=4 anchor=2025-08-01 n=15 first=2025-07-13 last=2025-07-27 seeded=0 own=13 imp=0 nils=2 sum=718.0
-    c=5 anchor=2025-11-29 n=14 first=2025-11-14 last=2025-11-27 seeded=0 own=11 imp=0 nils=3 sum=626.5
-    c=6 anchor=2025-05-06 n=12 first=2025-04-19 last=2025-04-30 seeded=0 own=11 imp=0 nils=1 sum=574.5
-    c=7 anchor=2025-10-16 n=14 first=2025-10-01 last=2025-10-14 seeded=0 own=13 imp=0 nils=1 sum=673.5
-    c=8 anchor=2026-01-27 n=12 first=2026-01-07 last=2026-01-18 seeded=0 own=10 imp=0 nils=2 sum=531.5
-    c=9 anchor=2026-02-02 n=10 first=2026-01-13 last=2026-01-28 seeded=1 own=3 imp=7 nils=1 sum=456.5
-    c=10 anchor=2025-02-01 n=14 first=2025-01-12 last=2025-01-28 seeded=1 own=5 imp=6 nils=5 sum=460.0
-    c=11 anchor=2025-12-06 n=13 first=2025-11-22 last=2025-12-04 seeded=1 own=13 imp=2 nils=0 sum=687.0
-    c=12 anchor=2025-07-27 n=21 first=2025-07-07 last=2025-07-27 seeded=1 own=11 imp=21 nils=0 sum=1110.0
-    c=13 anchor=2025-04-30 n=9 first=2025-04-17 last=2025-04-25 seeded=0 own=8 imp=0 nils=1 sum=425.5
-    c=14 anchor=2025-05-17 n=12 first=2025-04-27 last=2025-05-08 seeded=1 own=12 imp=6 nils=0 sum=603.0
-    c=15 anchor=2025-06-17 n=19 first=2025-05-30 last=2025-06-17 seeded=0 own=16 imp=0 nils=3 sum=929.0
-    c=16 anchor=2025-11-04 n=14 first=2025-10-16 last=2025-10-29 seeded=0 own=11 imp=0 nils=3 sum=628.5
-    c=17 anchor=2025-07-22 n=10 first=2025-07-10 last=2025-07-19 seeded=0 own=8 imp=0 nils=2 sum=462.5
-    c=18 anchor=2025-08-09 n=9 first=2025-07-20 last=2025-07-28 seeded=1 own=0 imp=9 nils=1 sum=402.5
-    c=19 anchor=2025-01-01 n=17 first=2024-12-12 last=2024-12-28 seeded=0 own=16 imp=0 nils=1 sum=873.0
-    c=20 anchor=2025-09-06 n=14 first=2025-08-19 last=2025-09-01 seeded=0 own=13 imp=0 nils=1 sum=716.5
-    c=21 anchor=2025-02-05 n=2 first=2025-01-26 last=2025-01-27 seeded=0 own=2 imp=0 nils=0 sum=140.5
-    c=22 anchor=2025-09-03 n=15 first=2025-08-14 last=2025-08-28 seeded=1 own=5 imp=10 nils=3 sum=701.0
-    c=23 anchor=2025-11-14 n=14 first=2025-10-25 last=2025-11-07 seeded=1 own=3 imp=13 nils=0 sum=819.0
-    c=24 anchor=2025-02-26 n=20 first=2025-02-06 last=2025-02-25 seeded=0 own=18 imp=0 nils=2 sum=989.0
-    c=25 anchor=2025-01-27 n=15 first=2025-01-07 last=2025-01-21 seeded=0 own=13 imp=0 nils=2 sum=655.5
-    c=26 anchor=2025-07-12 n=14 first=2025-06-22 last=2025-07-05 seeded=0 own=11 imp=0 nils=3 sum=583.5
-    c=27 anchor=2025-12-20 n=12 first=2025-11-30 last=2025-12-11 seeded=0 own=11 imp=0 nils=1 sum=637.5
-    c=28 anchor=2025-06-07 n=16 first=2025-05-18 last=2025-06-02 seeded=0 own=15 imp=0 nils=1 sum=867.0
-    c=29 anchor=2025-05-29 n=18 first=2025-05-09 last=2025-05-26 seeded=0 own=14 imp=0 nils=4 sum=835.0
-    c=30 anchor=2025-06-16 n=13 first=2025-05-27 last=2025-06-08 seeded=1 own=12 imp=10 nils=0 sum=644.0
-    c=31 anchor=2025-08-10 n=15 first=2025-07-21 last=2025-08-04 seeded=1 own=9 imp=10 nils=1 sum=785.0
-    c=32 anchor=2026-01-17 n=14 first=2025-12-28 last=2026-01-10 seeded=0 own=14 imp=0 nils=0 sum=863.5
-    c=33 anchor=2026-01-10 n=21 first=2025-12-21 last=2026-01-10 seeded=1 own=12 imp=21 nils=1 sum=1130.0
-    c=34 anchor=2025-08-30 n=6 first=2025-08-25 last=2025-08-30 seeded=0 own=4 imp=0 nils=2 sum=223.5
-    c=35 anchor=2026-01-31 n=13 first=2026-01-11 last=2026-01-31 seeded=1 own=4 imp=9 nils=0 sum=722.5
-    c=36 anchor=2025-06-22 n=5 first=2025-06-15 last=2025-06-19 seeded=0 own=5 imp=0 nils=0 sum=295.0
-    c=37 anchor=2026-01-28 n=18 first=2026-01-08 last=2026-01-25 seeded=1 own=12 imp=11 nils=2 sum=844.0
-    c=38 anchor=2025-05-08 n=16 first=2025-04-18 last=2025-05-03 seeded=0 own=13 imp=0 nils=3 sum=757.0
-    c=39 anchor=2025-10-01 n=14 first=2025-09-11 last=2025-09-24 seeded=1 own=12 imp=8 nils=1 sum=714.5
+    c=0 tag=apple-health anchor=2026-01-25 n=3 first=2026-01-18 last=2026-01-21 own=3 nils=0 sum=190.5
+    c=0 tag=oura anchor=2026-01-25 n=1 first=2026-01-17 last=2026-01-17 own=1 nils=0 sum=43.0
+    c=0 tag=whoop anchor=2026-01-25 n=1 first=2026-01-19 last=2026-01-19 own=1 nils=0 sum=39.5
+    c=1 tag=apple-health anchor=2025-08-12 n=5 first=2025-07-25 last=2025-08-05 own=5 nils=0 sum=316.5
+    c=1 tag=oura anchor=2025-08-12 n=10 first=2025-07-23 last=2025-08-11 own=10 nils=0 sum=559.0
+    c=1 tag=whoop anchor=2025-08-12 n=6 first=2025-07-27 last=2025-08-12 own=6 nils=0 sum=373.0
+    c=2 tag=apple-health anchor=2025-04-15 n=5 first=2025-04-02 last=2025-04-10 own=2 nils=3 sum=138.5
+    c=2 tag=oura anchor=2025-04-15 n=5 first=2025-03-31 last=2025-04-09 own=3 nils=2 sum=148.5
+    c=2 tag=whoop anchor=2025-04-15 n=2 first=2025-03-30 last=2025-04-07 own=2 nils=0 sum=103.5
+    c=4 tag=whoop anchor=2025-01-30 n=2 first=2025-01-29 last=2025-01-30 own=2 nils=0 sum=112.5
+    c=5 tag=apple-health anchor=2025-01-19 n=1 first=2025-01-10 last=2025-01-10 own=1 nils=0 sum=59.5
+    c=5 tag=oura anchor=2025-01-19 n=4 first=2025-01-11 last=2025-01-14 own=3 nils=1 sum=136.0
+    c=5 tag=whoop anchor=2025-01-19 n=4 first=2025-01-15 last=2025-01-18 own=4 nils=0 sum=222.5
+    c=6 tag=apple-health anchor=2025-07-31 n=7 first=2025-07-13 last=2025-07-31 own=5 nils=2 sum=283.5
+    c=6 tag=oura anchor=2025-07-31 n=9 first=2025-07-11 last=2025-07-28 own=7 nils=2 sum=434.0
+    c=6 tag=whoop anchor=2025-07-31 n=5 first=2025-07-22 last=2025-07-29 own=4 nils=1 sum=238.5
+    c=7 tag=apple-health anchor=2025-06-18 n=1 first=2025-06-13 last=2025-06-13 own=1 nils=0 sum=56.0
+    c=7 tag=oura anchor=2025-06-18 n=1 first=2025-06-14 last=2025-06-14 own=1 nils=0 sum=56.0
+    c=7 tag=whoop anchor=2025-06-18 n=2 first=2025-06-15 last=2025-06-16 own=2 nils=0 sum=106.0
+    c=9 tag=apple-health anchor=2025-05-28 n=5 first=2025-05-13 last=2025-05-21 own=4 nils=1 sum=173.5
+    c=9 tag=oura anchor=2025-05-28 n=10 first=2025-05-09 last=2025-05-25 own=8 nils=2 sum=452.0
+    c=9 tag=whoop anchor=2025-05-28 n=3 first=2025-05-08 last=2025-05-24 own=1 nils=2 sum=42.5
+    c=10 tag=apple-health anchor=2025-04-30 n=4 first=2025-04-11 last=2025-04-22 own=4 nils=0 sum=193.0
+    c=10 tag=oura anchor=2025-04-30 n=6 first=2025-04-14 last=2025-04-26 own=4 nils=2 sum=232.5
+    c=10 tag=whoop anchor=2025-04-30 n=7 first=2025-04-10 last=2025-04-25 own=6 nils=1 sum=347.0
+    c=11 tag=apple-health anchor=2025-11-09 n=2 first=2025-10-29 last=2025-11-04 own=1 nils=1 sum=73.0
+    c=11 tag=oura anchor=2025-11-09 n=5 first=2025-11-01 last=2025-11-07 own=4 nils=1 sum=197.5
+    c=11 tag=whoop anchor=2025-11-09 n=3 first=2025-10-30 last=2025-11-03 own=3 nils=0 sum=125.0
+    c=12 tag=apple-health anchor=2026-01-21 n=4 first=2026-01-02 last=2026-01-14 own=2 nils=0 sum=214.5
+    c=12 tag=oura anchor=2026-01-21 n=3 first=2026-01-08 last=2026-01-12 own=3 nils=0 sum=181.5
+    c=12 tag=whoop anchor=2026-01-21 n=7 first=2026-01-01 last=2026-01-13 own=5 nils=2 sum=291.5
+    c=13 tag=apple-health anchor=2025-02-14 n=6 first=2025-01-26 last=2025-02-06 own=4 nils=2 sum=202.5
+    c=13 tag=oura anchor=2025-02-14 n=4 first=2025-01-30 last=2025-02-05 own=4 nils=0 sum=223.5
+    c=13 tag=whoop anchor=2025-02-14 n=6 first=2025-01-25 last=2025-02-09 own=6 nils=0 sum=340.5
+    c=14 tag=apple-health anchor=2025-12-24 n=7 first=2025-12-04 last=2025-12-16 own=5 nils=2 sum=231.5
+    c=14 tag=oura anchor=2025-12-24 n=4 first=2025-12-06 last=2025-12-17 own=3 nils=1 sum=150.0
+    c=14 tag=whoop anchor=2025-12-24 n=3 first=2025-12-08 last=2025-12-15 own=3 nils=0 sum=152.5
+    c=15 tag=apple-health anchor=2025-03-08 n=6 first=2025-02-19 last=2025-03-01 own=5 nils=1 sum=295.0
+    c=15 tag=oura anchor=2025-03-08 n=4 first=2025-02-22 last=2025-02-28 own=3 nils=1 sum=163.5
+    c=15 tag=whoop anchor=2025-03-08 n=5 first=2025-02-16 last=2025-03-02 own=5 nils=0 sum=303.0
+    c=16 tag=apple-health anchor=2025-10-29 n=8 first=2025-10-11 last=2025-10-28 own=8 nils=0 sum=414.0
+    c=16 tag=oura anchor=2025-10-29 n=4 first=2025-10-12 last=2025-10-21 own=4 nils=0 sum=239.0
+    c=16 tag=whoop anchor=2025-10-29 n=7 first=2025-10-10 last=2025-10-24 own=6 nils=1 sum=307.0
+    c=17 tag=apple-health anchor=2026-01-22 n=4 first=2026-01-12 last=2026-01-16 own=4 nils=0 sum=245.5
+    c=17 tag=oura anchor=2026-01-22 n=9 first=2026-01-02 last=2026-01-17 own=8 nils=1 sum=444.0
+    c=17 tag=whoop anchor=2026-01-22 n=4 first=2026-01-06 last=2026-01-18 own=4 nils=0 sum=215.5
+    c=18 tag=apple-health anchor=2025-04-25 n=4 first=2025-04-11 last=2025-04-16 own=2 nils=2 sum=93.5
+    c=18 tag=oura anchor=2025-04-25 n=2 first=2025-04-12 last=2025-04-17 own=2 nils=0 sum=103.0
+    c=18 tag=whoop anchor=2025-04-25 n=1 first=2025-04-15 last=2025-04-15 own=1 nils=0 sum=64.5
+    c=19 tag=apple-health anchor=2025-10-23 n=4 first=2025-10-14 last=2025-10-20 own=3 nils=1 sum=149.0
+    c=19 tag=oura anchor=2025-10-23 n=7 first=2025-10-08 last=2025-10-21 own=7 nils=0 sum=391.0
+    c=19 tag=whoop anchor=2025-10-23 n=3 first=2025-10-09 last=2025-10-17 own=2 nils=1 sum=93.0
+    c=20 tag=oura anchor=2025-04-07 n=1 first=2025-04-01 last=2025-04-01 own=1 nils=0 sum=38.0
+    c=20 tag=whoop anchor=2025-04-07 n=3 first=2025-04-02 last=2025-04-04 own=2 nils=1 sum=90.0
+    c=21 tag=apple-health anchor=2025-03-13 n=4 first=2025-02-23 last=2025-03-06 own=4 nils=0 sum=198.5
+    c=21 tag=oura anchor=2025-03-13 n=5 first=2025-02-24 last=2025-03-03 own=4 nils=1 sum=177.5
+    c=21 tag=whoop anchor=2025-03-13 n=5 first=2025-02-21 last=2025-03-05 own=4 nils=1 sum=189.5
+    c=22 tag=apple-health anchor=2025-10-29 n=7 first=2025-10-15 last=2025-10-24 own=6 nils=1 sum=311.0
+    c=22 tag=oura anchor=2025-10-29 n=4 first=2025-10-12 last=2025-10-22 own=4 nils=0 sum=210.5
+    c=22 tag=whoop anchor=2025-10-29 n=2 first=2025-10-14 last=2025-10-18 own=2 nils=0 sum=132.5
+    c=23 tag=apple-health anchor=2025-09-19 n=4 first=2025-08-31 last=2025-09-18 own=3 nils=1 sum=159.5
+    c=23 tag=oura anchor=2025-09-19 n=10 first=2025-09-01 last=2025-09-16 own=9 nils=1 sum=536.5
+    c=23 tag=whoop anchor=2025-09-19 n=6 first=2025-09-03 last=2025-09-19 own=5 nils=1 sum=289.5
+    c=24 tag=apple-health anchor=2025-11-29 n=4 first=2025-11-11 last=2025-11-20 own=4 nils=0 sum=224.0
+    c=24 tag=oura anchor=2025-11-29 n=4 first=2025-11-09 last=2025-11-18 own=4 nils=0 sum=202.5
+    c=24 tag=whoop anchor=2025-11-29 n=4 first=2025-11-12 last=2025-11-19 own=3 nils=1 sum=181.0
+    c=25 tag=apple-health anchor=2025-03-23 n=7 first=2025-03-04 last=2025-03-16 own=5 nils=2 sum=252.0
+    c=25 tag=oura anchor=2025-03-23 n=4 first=2025-03-03 last=2025-03-14 own=3 nils=1 sum=152.5
+    c=25 tag=whoop anchor=2025-03-23 n=3 first=2025-03-05 last=2025-03-15 own=3 nils=0 sum=181.5
+    c=26 tag=apple-health anchor=2025-11-20 n=3 first=2025-11-02 last=2025-11-08 own=3 nils=0 sum=178.5
+    c=26 tag=oura anchor=2025-11-20 n=9 first=2025-11-04 last=2025-11-16 own=8 nils=1 sum=442.5
+    c=26 tag=whoop anchor=2025-11-20 n=5 first=2025-11-05 last=2025-11-18 own=5 nils=0 sum=206.0
+    c=27 tag=apple-health anchor=2025-11-25 n=3 first=2025-11-15 last=2025-11-25 own=3 nils=0 sum=170.5
+    c=27 tag=oura anchor=2025-11-25 n=4 first=2025-11-19 last=2025-11-24 own=3 nils=1 sum=176.0
+    c=27 tag=whoop anchor=2025-11-25 n=4 first=2025-11-16 last=2025-11-22 own=3 nils=1 sum=136.5
+    c=28 tag=apple-health anchor=2025-11-11 n=3 first=2025-10-31 last=2025-11-03 own=3 nils=0 sum=138.5
+    c=28 tag=whoop anchor=2025-11-11 n=3 first=2025-10-29 last=2025-11-01 own=2 nils=1 sum=141.5
+    c=29 tag=apple-health anchor=2025-06-24 n=3 first=2025-06-06 last=2025-06-09 own=0 nils=2 sum=54.0
+    c=29 tag=oura anchor=2025-06-24 n=7 first=2025-06-04 last=2025-06-15 own=0 nils=0 sum=336.0
+    c=29 tag=whoop anchor=2025-06-24 n=3 first=2025-06-05 last=2025-06-16 own=0 nils=0 sum=159.5
+    c=30 tag=apple-health anchor=2025-02-07 n=5 first=2025-01-23 last=2025-02-02 own=3 nils=2 sum=135.5
+    c=30 tag=oura anchor=2025-02-07 n=5 first=2025-01-18 last=2025-02-03 own=5 nils=0 sum=206.0
+    c=30 tag=whoop anchor=2025-02-07 n=7 first=2025-01-19 last=2025-01-31 own=6 nils=1 sum=316.5
+    c=31 tag=apple-health anchor=2025-11-06 n=2 first=2025-11-02 last=2025-11-03 own=2 nils=0 sum=121.5
+    c=31 tag=whoop anchor=2025-11-06 n=2 first=2025-11-04 last=2025-11-05 own=2 nils=0 sum=126.0
+    c=32 tag=apple-health anchor=2025-06-08 n=8 first=2025-05-19 last=2025-06-04 own=8 nils=0 sum=448.0
+    c=32 tag=oura anchor=2025-06-08 n=6 first=2025-05-20 last=2025-06-05 own=6 nils=0 sum=306.5
+    c=32 tag=whoop anchor=2025-06-08 n=4 first=2025-05-26 last=2025-06-03 own=4 nils=0 sum=228.0
+    c=33 tag=apple-health anchor=2025-10-21 n=5 first=2025-10-01 last=2025-10-09 own=4 nils=1 sum=217.0
+    c=33 tag=oura anchor=2025-10-21 n=3 first=2025-10-05 last=2025-10-11 own=2 nils=1 sum=90.0
+    c=33 tag=whoop anchor=2025-10-21 n=5 first=2025-10-04 last=2025-10-13 own=5 nils=0 sum=268.5
+    c=34 tag=apple-health anchor=2025-12-09 n=7 first=2025-11-19 last=2025-12-03 own=6 nils=1 sum=336.0
+    c=34 tag=oura anchor=2025-12-09 n=5 first=2025-11-24 last=2025-11-29 own=5 nils=0 sum=260.0
+    c=34 tag=whoop anchor=2025-12-09 n=3 first=2025-11-23 last=2025-12-02 own=3 nils=0 sum=131.5
+    c=35 tag=apple-health anchor=2025-09-13 n=6 first=2025-08-24 last=2025-09-04 own=6 nils=0 sum=338.5
+    c=35 tag=oura anchor=2025-09-13 n=3 first=2025-08-25 last=2025-09-03 own=1 nils=2 sum=39.0
+    c=35 tag=whoop anchor=2025-09-13 n=3 first=2025-08-27 last=2025-08-31 own=2 nils=1 sum=117.0
+    c=36 tag=apple-health anchor=2025-06-24 n=8 first=2025-06-06 last=2025-06-20 own=8 nils=0 sum=417.5
+    c=36 tag=oura anchor=2025-06-24 n=6 first=2025-06-04 last=2025-06-23 own=4 nils=2 sum=209.5
+    c=36 tag=whoop anchor=2025-06-24 n=7 first=2025-06-08 last=2025-06-24 own=4 nils=3 sum=183.5
+    c=37 tag=apple-health anchor=2025-11-29 n=3 first=2025-11-16 last=2025-11-20 own=3 nils=0 sum=167.5
+    c=37 tag=oura anchor=2025-11-29 n=3 first=2025-11-14 last=2025-11-17 own=3 nils=0 sum=189.5
+    c=37 tag=whoop anchor=2025-11-29 n=6 first=2025-11-10 last=2025-11-21 own=6 nils=0 sum=272.0
+    c=38 tag=apple-health anchor=2025-09-12 n=9 first=2025-08-23 last=2025-09-07 own=7 nils=2 sum=363.5
+    c=38 tag=oura anchor=2025-09-12 n=4 first=2025-08-24 last=2025-09-09 own=4 nils=0 sum=231.5
+    c=38 tag=whoop anchor=2025-09-12 n=5 first=2025-08-26 last=2025-09-04 own=4 nils=1 sum=207.5
+    c=39 tag=apple-health anchor=2025-05-24 n=1 first=2025-05-20 last=2025-05-20 own=1 nils=0 sum=46.5
+    c=39 tag=oura anchor=2025-05-24 n=2 first=2025-05-18 last=2025-05-19 own=2 nils=0 sum=111.5
     """
 }

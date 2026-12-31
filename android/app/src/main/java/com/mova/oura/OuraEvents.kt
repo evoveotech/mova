@@ -432,9 +432,10 @@ data class OuraRealStepsFields(val tag: Int, val ringTimestamp: Long, val fields
  * in milli-bpm under the ring's own deviceId, and `AnalyticsEngine` takes the night's median of those
  * rows as `dailyMetric.respRateBpm`: on a ring night that replaces an RSA-from-banked-R-R estimate which
  * carries no breathing information at all (shuffling the night returns the same 13.3333 bpm). The
- * baseline that value feeds is scoped to the current device era (`Baselines.deviceEraEpoch`, #459) so a
- * strap switch - WHOOP reads ~16.1, the ring ~14.6 - is not folded into one 28-day mean and read as
- * physiology. It still never reaches the sleep STAGER (`OuraRespScale.forScoring`): that stream is read
+ * baseline that value feeds is scoped to the night's measurement method
+ * (`Baselines.measurementMethodBucket` -> `ChargeBaselines.ownHistories`, the per-method partition
+ * that subsumed #459's device era) so a strap switch - WHOOP reads ~16.1, the ring ~14.6 - is not
+ * folded into one baseline and read as physiology. It still never reaches the sleep STAGER (`OuraRespScale.forScoring`): that stream is read
  * there as a ~1 Hz raw ADC waveform and a per-window rate is the wrong shape for a peak detector,
  * however good the rate. `averageHrBpm` stays diagnostic-only: it must not join the beat-derived HR
  * series at a different cadence and a different provenance.

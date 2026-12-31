@@ -113,4 +113,22 @@ extension WhoopStore {
                 """, arguments: [deviceId, day, key])
         }
     }
+
+    /// All stored input sources for one computed metric key over a day range, `day → sourceId`.
+    /// Bulk twin of `scoreInputSource`: the Charge baseline resolver needs every day's measurement
+    /// source in one read to partition the fold by measurement method. Missing days have no entry —
+    /// a score that predates provenance storage is simply absent, exactly as the single-row read.
+    /// Kotlin twin: `WhoopDao.scoreInputSources`.
+    public nonisolated func scoreInputSources(deviceId: String, key: String,
+                                              from: String, to: String) async throws -> [String: String] {
+        try syncRead { db in
+            let rows = try Row.fetchAll(db, sql: """
+                SELECT day, sourceId FROM scoreInputProvenance
+                WHERE deviceId = ? AND key = ? AND day >= ? AND day <= ?
+                """, arguments: [deviceId, key, from, to])
+            var out: [String: String] = [:]
+            for row in rows { out[row["day"]] = row["sourceId"] }
+            return out
+        }
+    }
 }

@@ -1,82 +1,132 @@
 import Foundation
 import WhoopStore
 
-// ChargeBaselines.swift — which nights the Charge baselines are folded from (#2525).
+// ChargeBaselines.swift — which nights the Charge baselines are folded from (#2525, method-aware).
 //
 // Charge scores a night against personal baselines for HRV, resting HR, respiration and skin
-// temperature. Before #2525 those baselines were folded from the WHOLE imported vendor history plus only
-// the nights of the current scan window (21 by default). The wearer's own older nights dropped out on
-// every pass while the import never did, so an import kept roughly a third of the weight for good, pinned
-// to the wearer's state at the end of their subscription however old that was.
+// temperature. Two rules decide which nights a baseline may fold:
 //
-// The rule here is a correction of which nights count, not a new scoring method:
-//   - Only nights inside a fixed calendar window (`windowDays`, counted back from the anchor day) count.
-//     The window is the scan window's own 21 days, so a wearer with no import folds exactly the nights the
-//     21-day pass always folded; what changes is that an imported night ages out like an own one, and
-//     that a full-history repair pass folds the same 21 days instead of the whole history.
-//   - The wearer's own (MOVA-computed) nights are the baseline. Imported vendor nights only SEED it: they
-//     take part while the own nights alone would not yet make a trusted baseline (`handoffNights`, the
-//     model's own `minNightsTrust`), and drop out entirely once they would. The two sources are different
-//     algorithms, so they are never mixed past the cold start.
-//   - The rule keeps no state. Every call decides from the nights it is given.
+//   - Only nights inside a fixed calendar window (`windowDays`, counted back from the anchor day)
+//     count. The window is the scan window's own 21 days, so a wearer with no history folds exactly
+//     the nights the 21-day pass always folded, and a full-history repair pass folds the same 21.
 //
-// Pure and database-free; the engine feeds it this pass's fresh values, the dashboard the stored rows.
-// Byte-identical twin of the Kotlin `ChargeBaselines`.
+//   - A baseline folds ONE measurement method only. Vendor-imported nightly values (a WHOOP export's
+//     HRV/RHR/resp figures) and MOVA's own computed values (whole-night RMSSD from raw R-R, nightly
+//     resting HR, RSA-derived respiration) are DIFFERENT measurement methods on different scales —
+//     and two MOVA methods differ too when a different sensor supplied the stream (strap R-R vs
+//     watch R-R). Folding them together silently re-baselines the wearer: a WHOOP-exported HRV
+//     ~65–121 ms next to a MOVA whole-night RMSSD ~20–46 ms made every own night read ~3–5 σ low,
+//     producing Charge ≈ 0 (the seeded-baseline collapse this file fixes). #459 named the same
+//     failure across brands; the fix here is stronger: isolation is per METHOD, so it also holds
+//     within a brand (vendor import vs strap own nights) and across alternating devices.
+//
+//   Cold start is no longer served by seeding from incompatible methods: `Baselines.applyPrior`
+//   anchors the first `minNightsSeed` nights to the MOVA-method population prior, so the
+//   first own night already scores provisionally and the personal baseline takes over progressively.
+//
+// Pure and database-free; the engine feeds it this pass's fresh values, the dashboard the stored
+// rows. Byte-identical twin of the Kotlin `ChargeBaselines`.
 public enum ChargeBaselines {
 
     /// Calendar days of nightly history a Charge baseline reads, counted back from the anchor day and
-    /// including it. Deliberately the default scan window (`analyzeRecent(maxDays: 21)`), so the own nights
-    /// a baseline reads are the ones the pass has just scored, and nothing changes for a wearer with no
-    /// import.
+    /// including it. Deliberately the default scan window (`analyzeRecent(maxDays: 21)`), so the own
+    /// nights a baseline reads are the ones the pass has just scored.
     public static let windowDays: Int = 21
 
-    /// One metric's nightly history for a Charge baseline, oldest first, ready for
-    /// `Baselines.foldHistory(_:dayKeys:cfg:baselineEpoch:)`, plus the counts the diagnostic line reports.
+    /// One metric's nightly history for ONE measurement-method tag, oldest first, ready for
+    /// `Baselines.foldHistory(_:dayKeys:cfg:baselineEpoch:)` (optionally wrapped in
+    /// `Baselines.applyPrior`), plus the counts the diagnostic line reports.
     public struct History: Equatable, Sendable {
         /// `yyyy-MM-dd` keys, ascending, parallel to `values`.
         public let dayKeys: [String]
         /// The nightly values; nil is a night that exists but carried no value (skip-and-hold).
         public let values: [Double?]
-        /// True while imported vendor nights still take part (the own nights are not yet trusted on
-        /// their own and the window holds at least one imported night).
+        /// Kept for shape compatibility: always false — an imported vendor night never joins an
+        /// own-method fold (see the file header; the seeding merge was the contamination vector).
         public let seededByImport: Bool
-        /// Valid own nights on or after the epoch inside the window: the count the handoff is decided on.
+        /// Valid own nights on or after the epoch inside the window.
         public let ownValidNights: Int
-        /// Imported nights this history carries (0 once the own nights have taken over).
+        /// Imported vendor nights seen in the window — diagnostic only; they are never folded
+        /// (see `seededByImport`).
         public let importedNights: Int
+        /// The measurement-method tag these nights were folded under
+        /// (`Baselines.measurementMethodBucket`).
+        public var tag: String
 
         public init(dayKeys: [String], values: [Double?], seededByImport: Bool,
-                    ownValidNights: Int, importedNights: Int) {
+                    ownValidNights: Int, importedNights: Int, tag: String = "") {
             self.dayKeys = dayKeys
             self.values = values
             self.seededByImport = seededByImport
             self.ownValidNights = ownValidNights
             self.importedNights = importedNights
+            self.tag = tag
         }
     }
 
-    /// Build one metric's Charge history from the imported and own nights (#2525).
+    /// Group one metric's own nights into per-method histories (#2525 + method isolation).
     ///
     /// - Parameters:
-    ///   - imported: imported vendor nights as `(day, value)`; a nil value is a night the import covers
-    ///     without that metric. A repeated day keeps its last value.
+    ///   - own: MOVA-computed nights as `(day, value, tag)`; `tag` is the night's measurement-method
+    ///     bucket (`Baselines.measurementMethodBucket` of the day's resolved owner). A repeated day
+    ///     keeps its last value; a repeated (day, tag) pair likewise.
+    ///   - anchorDay: the `yyyy-MM-dd` day the window ends on (the scoring pass's local today).
+    ///   - cfg: the metric's baseline configuration, used to count the valid nights exactly as the
+    ///     fold will.
+    ///   - baselineEpoch: the epoch (seconds) the caller's fold will drop earlier nights by (the
+    ///     manual recalibration epoch). Nights before it do not count toward `ownValidNights`,
+    ///     because the fold will not use them.
+    ///   - windowDays: see `windowDays`.
+    ///
+    /// - Returns: a `History` per tag that holds at least one in-window day (a nil value still
+    ///   registers the day as a missing night, exactly as a sparse history did before).
+    ///
+    /// Days are filtered with pure civil-day arithmetic (no time zone), keeping only days on or
+    /// before the anchor and fewer than `windowDays` days before it. An unparseable key is dropped;
+    /// an unparseable anchor yields an empty map. Kotlin twin: `ChargeBaselines.ownHistories`.
+    public static func ownHistories(own: [(day: String, value: Double?, tag: String)],
+                                    anchorDay: String,
+                                    cfg: MetricCfg,
+                                    baselineEpoch: Double,
+                                    windowDays: Int = ChargeBaselines.windowDays) -> [String: History] {
+        var byTag: [String: [(day: String, value: Double?)]] = [:]
+        for night in own { byTag[night.tag, default: []].append((day: night.day, value: night.value)) }
+
+        var out: [String: History] = [:]
+        for (tag, nights) in byTag {
+            var h = history(imported: [], own: nights, anchorDay: anchorDay, cfg: cfg,
+                            baselineEpoch: baselineEpoch, windowDays: windowDays)
+            guard !h.dayKeys.isEmpty else { continue }
+            h.tag = tag
+            out[tag] = h
+        }
+        return out
+    }
+
+    /// One metric's history for ONE measurement-method fold, oldest first — the single-tag builder
+    /// `ownHistories` delegates to once the nights are grouped.
+    ///
+    /// - Parameters:
+    ///   - imported: imported vendor nights as `(day, value)`. Under method isolation imported rows
+    ///     are a DIFFERENT measurement method and never join this fold — they are counted in
+    ///     `importedNights` for the diagnostic only. The parameter remains because the declared
+    ///     signature predates method isolation; callers that still hold imported rows pass them and
+    ///     they are deliberately not folded.
     ///   - own: MOVA-computed nights, same shape. A repeated day keeps its last value.
     ///   - anchorDay: the `yyyy-MM-dd` day the window ends on (the scoring pass's local today).
-    ///   - cfg: the metric's baseline configuration, used to count the valid own nights exactly as the
-    ///     fold will.
-    ///   - baselineEpoch: the epoch (seconds) the caller's fold will drop earlier nights by: the manual
-    ///     recalibration epoch, or a later device-era cut. Own nights before it do not count toward the
-    ///     handoff, because the fold will not use them.
+    ///   - cfg: the metric's baseline configuration, used to count the valid own nights exactly as
+    ///     the fold will.
+    ///   - baselineEpoch: the epoch (seconds) the caller's fold will drop earlier nights by: the
+    ///     manual recalibration epoch. Own nights before it do not count, because the fold will not
+    ///     use them.
     ///   - windowDays: see `windowDays`.
-    ///   - handoffNights: valid own nights at which the imported nights stop taking part.
+    ///   - handoffNights: retained for signature compatibility — there is no longer a handoff,
+    ///     because imported nights never take part.
     ///
-    /// Days are filtered with pure civil-day arithmetic (no time zone), keeping only days on or before the
-    /// anchor and fewer than `windowDays` days before it. An unparseable key is dropped; an unparseable
-    /// anchor yields an empty history, so a caller can only ever under-state a baseline, never read one
-    /// from nights it cannot place. While seeding, an imported value wins a day both sources cover; an own
-    /// night fills a day the import does not cover or covers without a value (the precedence of the
-    /// dashboard's `mergeDaily` and of the engine merge before #2525, so a blank imported row can never
-    /// shadow a night the strap measured). Kotlin twin: `ChargeBaselines.history`.
+    /// Days are filtered with pure civil-day arithmetic (no time zone), keeping only days on or
+    /// before the anchor and fewer than `windowDays` days before it. An unparseable key is dropped;
+    /// an unparseable anchor yields an empty history, so a caller can only ever under-state a
+    /// baseline, never read one from nights it cannot place. Kotlin twin: `ChargeBaselines.history`.
     public static func history(imported: [(day: String, value: Double?)],
                                own: [(day: String, value: Double?)],
                                anchorDay: String,
@@ -84,7 +134,8 @@ public enum ChargeBaselines {
                                baselineEpoch: Double,
                                windowDays: Int = ChargeBaselines.windowDays,
                                handoffNights: Int = Baselines.minNightsTrust) -> History {
-        let empty = History(dayKeys: [], values: [], seededByImport: false, ownValidNights: 0, importedNights: 0)
+        let empty = History(dayKeys: [], values: [], seededByImport: false, ownValidNights: 0,
+                            importedNights: 0)
         guard windowDays > 0, let anchor = Baselines.isoEpochDay(anchorDay) else { return empty }
         let inWindow: (String) -> Bool = { day in
             guard let d = Baselines.isoEpochDay(day) else { return false }
@@ -98,32 +149,17 @@ public enum ChargeBaselines {
         let ownValid = Baselines.foldHistory(ownValues, dayKeys: ownKeys, cfg: cfg,
                                              baselineEpoch: baselineEpoch).nValid
 
-        var importedByDay: [String: Double?] = [:]
-        for night in imported where inWindow(night.day) { importedByDay[night.day] = night.value }
+        var importedCount = 0
+        for night in imported where inWindow(night.day) { importedCount += 1 }
 
-        // Handed off, or nothing to seed with: the own nights are the whole history.
-        if ownValid >= handoffNights || importedByDay.isEmpty {
-            return History(dayKeys: ownKeys, values: ownValues, seededByImport: false,
-                           ownValidNights: ownValid, importedNights: 0)
-        }
-
-        // Seeding: every imported night in the window, then the own nights on the days it leaves open. The
-        // map's values are Optional, so `merged[day]` is `.some(nil)` for an imported night without a value:
-        // that slot is open too, and the own night fills it. An own night without a value still registers
-        // the day (a missing night), exactly as it would with no import.
-        var merged = importedByDay
-        for (day, value) in ownByDay {
-            if let existing = merged[day], existing != nil { continue }   // an imported value wins
-            merged[day] = value
-        }
-        let keys = merged.keys.sorted()
-        return History(dayKeys: keys, values: keys.map { merged[$0]! }, seededByImport: true,
-                       ownValidNights: ownValid, importedNights: importedByDay.count)
+        return History(dayKeys: ownKeys, values: ownValues, seededByImport: false,
+                       ownValidNights: ownValid, importedNights: importedCount)
     }
 
-    /// The Charge baselines the dashboard reads, resolved from the stored daily rows with the same rule the
-    /// engine's pass-2 fold applies (#2525), so the "What shaped it" rows, the calibration count and the
-    /// confidence tier describe the baseline the Charge headline was scored against.
+    /// The Charge baselines the dashboard reads, resolved from the stored daily rows with the same
+    /// method-isolated rule the engine's pass-2 fold applies, so the "What shaped it" rows, the
+    /// calibration count and the confidence tier describe the baseline the Charge headline was
+    /// scored against.
     public struct Resolved: Equatable, Sendable {
         public let hrvHistory: History
         public let restingHRHistory: History
@@ -131,49 +167,99 @@ public enum ChargeBaselines {
         public let hrv: BaselineState
         public let restingHR: BaselineState
         public let resp: BaselineState
+        /// The measurement-method tag these baselines were folded for.
+        public let tag: String
 
         public init(hrvHistory: History, restingHRHistory: History, respHistory: History,
-                    hrv: BaselineState, restingHR: BaselineState, resp: BaselineState) {
+                    hrv: BaselineState, restingHR: BaselineState, resp: BaselineState,
+                    tag: String = "") {
             self.hrvHistory = hrvHistory
             self.restingHRHistory = restingHRHistory
             self.respHistory = respHistory
             self.hrv = hrv
             self.restingHR = restingHR
             self.resp = resp
+            self.tag = tag
         }
     }
 
-    /// Resolve HRV, resting-HR and respiration baselines from stored rows: `imported` are the imported
-    /// vendor rows, `own` the MOVA-computed ("-mova") rows. HRV folds on `hrvEpoch`, resting HR and
-    /// respiration on `recoveryEpoch`, exactly as the engine does. The engine additionally cuts respiration
-    /// at a device-era boundary (#459), which needs a per-night source the stored rows do not carry; the
-    /// two agree for every single-brand history. Kotlin twin: `ChargeBaselines.resolve`.
-    public static func resolve(imported: [DailyMetric], own: [DailyMetric], anchorDay: String,
-                               hrvEpoch: Double, recoveryEpoch: Double) -> Resolved {
-        let hrvCfg = Baselines.hrvCfg, rhrCfg = Baselines.restingHRCfg, respCfg = Baselines.respCfg
-        let hrvHistory = history(imported: imported.map { (day: $0.day, value: $0.avgHrv) },
-                                 own: own.map { (day: $0.day, value: $0.avgHrv) },
-                                 anchorDay: anchorDay, cfg: hrvCfg, baselineEpoch: hrvEpoch)
-        let rhrHistory = history(imported: imported.map { (day: $0.day, value: $0.restingHr.map(Double.init)) },
-                                 own: own.map { (day: $0.day, value: $0.restingHr.map(Double.init)) },
-                                 anchorDay: anchorDay, cfg: rhrCfg, baselineEpoch: recoveryEpoch)
-        let respHistory = history(imported: imported.map { (day: $0.day, value: $0.respRateBpm) },
-                                  own: own.map { (day: $0.day, value: $0.respRateBpm) },
-                                  anchorDay: anchorDay, cfg: respCfg, baselineEpoch: recoveryEpoch)
+    /// Resolve HRV, resting-HR and respiration baselines for ONE measurement-method tag from stored
+    /// rows: `own` are the MOVA-computed ("-mova") rows and `sourceByDay` maps a stored day to the
+    /// SOURCE id that measured it (the scoring pass's resolved day owner, persisted in
+    /// `scoreInputProvenance`); a day without a known source falls back to `defaultTag`
+    /// (the strap's method bucket). Imported vendor rows are no longer an input at all —
+    /// they are a different measurement method and can never share this fold.
+    ///
+    /// - Parameter forTag: the tag to resolve for — pass the tag of the day the surface is
+    ///   displaying. Nil resolves the tag of the newest in-window own night, so a surface that
+    ///   simply wants "today's baseline" gets the method that measured it.
+    ///   Kotlin twin: `ChargeBaselines.resolveMethod`.
+    public static func resolveMethod(own: [DailyMetric], sourceByDay: [String: String],
+                                     defaultTag: String,
+                                     forTag: String? = nil, anchorDay: String,
+                                     hrvEpoch: Double, recoveryEpoch: Double) -> Resolved {
+        let tagOf: (String) -> String = {
+            sourceByDay[$0].map(Baselines.measurementMethodBucket) ?? defaultTag
+        }
+        let hrvHistories = ownHistories(own: own.map { (day: $0.day, value: $0.avgHrv, tag: tagOf($0.day)) },
+                                        anchorDay: anchorDay, cfg: Baselines.hrvCfg,
+                                        baselineEpoch: hrvEpoch)
+        let rhrHistories = ownHistories(own: own.map { (day: $0.day, value: $0.restingHr.map(Double.init), tag: tagOf($0.day)) },
+                                        anchorDay: anchorDay, cfg: Baselines.restingHRCfg,
+                                        baselineEpoch: recoveryEpoch)
+        let respHistories = ownHistories(own: own.map { (day: $0.day, value: $0.respRateBpm, tag: tagOf($0.day)) },
+                                         anchorDay: anchorDay, cfg: Baselines.respCfg,
+                                         baselineEpoch: recoveryEpoch)
+        // The tag to resolve: the caller's pick, else the tag owning the newest in-window own night,
+        // else the default (a no-history install still returns a prior-anchored Resolved). A day can sit
+        // in two folds when the input carries it under two tags; the smallest tag name tie-breaks so both
+        // platforms pick identically (Dictionary/HashMap order is not a contract).
+        let newestDay = hrvHistories.values.flatMap { $0.dayKeys }.max()
+        let newestTag = newestDay.flatMap { d in
+            hrvHistories.keys.filter { hrvHistories[$0]!.dayKeys.contains(d) }.sorted().first
+        }
+        let tag = forTag ?? newestTag ?? defaultTag
+        let hrvH = pick(hrvHistories, tag: tag), rhrH = pick(rhrHistories, tag: tag),
+            respH = pick(respHistories, tag: tag)
         return Resolved(
-            hrvHistory: hrvHistory, restingHRHistory: rhrHistory, respHistory: respHistory,
-            hrv: Baselines.foldHistory(hrvHistory.values, dayKeys: hrvHistory.dayKeys, cfg: hrvCfg,
-                                       baselineEpoch: hrvEpoch),
-            restingHR: Baselines.foldHistory(rhrHistory.values, dayKeys: rhrHistory.dayKeys, cfg: rhrCfg,
-                                             baselineEpoch: recoveryEpoch),
-            resp: Baselines.foldHistory(respHistory.values, dayKeys: respHistory.dayKeys, cfg: respCfg,
-                                        baselineEpoch: recoveryEpoch))
+            hrvHistory: hrvH, restingHRHistory: rhrH, respHistory: respH,
+            hrv: Baselines.applyPrior(
+                Baselines.foldHistory(hrvH.values, dayKeys: hrvH.dayKeys, cfg: Baselines.hrvCfg,
+                                      baselineEpoch: hrvEpoch),
+                prior: Baselines.metricPriors["hrv"]),
+            restingHR: Baselines.applyPrior(
+                Baselines.foldHistory(rhrH.values, dayKeys: rhrH.dayKeys, cfg: Baselines.restingHRCfg,
+                                      baselineEpoch: recoveryEpoch),
+                prior: Baselines.metricPriors["resting_hr"]),
+            resp: Baselines.applyPrior(
+                Baselines.foldHistory(respH.values, dayKeys: respH.dayKeys, cfg: Baselines.respCfg,
+                                      baselineEpoch: recoveryEpoch),
+                prior: Baselines.metricPriors["resp"]),
+            tag: tag)
     }
 
-    /// The Recovery-diagnostics line naming what each Charge baseline was folded from this pass. Per metric,
-    /// `own/N` means the own nights alone, N of them valid; `seed/N+M` means N valid own nights still seeded
-    /// by M imported nights. It reports only the composition the engine decided, not why the wearer's values
-    /// moved. Kotlin twin: `ChargeBaselines.logLine`, byte-identical.
+    /// The method's fold for `tag`, or an empty one so a tag with no in-window own nights still
+    /// resolves a prior-anchored fold. Kotlin twin: `ChargeBaselines.pick`.
+    static func pick(_ histories: [String: History], tag: String) -> History {
+        histories[tag] ?? History(dayKeys: [], values: [], seededByImport: false,
+                                  ownValidNights: 0, importedNights: 0, tag: tag)
+    }
+
+    /// Signature-stable companion of `resolveMethod` for callers that carry no per-day provenance:
+    /// folds every own night under one method tag. `imported` is accepted for source compatibility
+    /// and is never folded — vendor rows are a different measurement method. Kotlin twin:
+    /// `ChargeBaselines.resolve`.
+    public static func resolve(imported: [DailyMetric], own: [DailyMetric], anchorDay: String,
+                               hrvEpoch: Double, recoveryEpoch: Double) -> Resolved {
+        resolveMethod(own: own, sourceByDay: [:], defaultTag: "", forTag: nil,
+                      anchorDay: anchorDay, hrvEpoch: hrvEpoch, recoveryEpoch: recoveryEpoch)
+    }
+
+    /// The Recovery-diagnostics line naming what each Charge baseline was folded from this pass. Per
+    /// metric, `own/N` means the own nights alone, N of them valid; `seed/N+M` means N valid own
+    /// nights still seeded by M imported nights (no longer reachable — method isolation never seeds —
+    /// but kept so the line stays byte-identical across platforms). Kotlin twin:
+    /// `ChargeBaselines.logLine`, byte-identical.
     public static func logLine(anchorDay: String, hrv: History, restingHR: History, resp: History,
                                skin: History, windowDays: Int = ChargeBaselines.windowDays) -> String {
         let part: (History) -> String = { h in

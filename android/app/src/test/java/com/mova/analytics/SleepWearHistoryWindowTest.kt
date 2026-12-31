@@ -8,10 +8,17 @@ import org.junit.Test
 
 class SleepWearHistoryWindowTest {
     @Test fun eitherPendingFlagSchedulesTheSharedRepairOnce() {
-        assertTrue(IntelligencePersistence.historyRepairIsPending(effortDone = false, sleepWearDone = false))
-        assertTrue(IntelligencePersistence.historyRepairIsPending(effortDone = true, sleepWearDone = false))
-        assertTrue(IntelligencePersistence.historyRepairIsPending(effortDone = false, sleepWearDone = true))
-        assertFalse(IntelligencePersistence.historyRepairIsPending(effortDone = true, sleepWearDone = true))
+        assertTrue(IntelligencePersistence.historyRepairIsPending(
+            effortDone = false, sleepWearDone = false, chargeMethodDone = false))
+        assertTrue(IntelligencePersistence.historyRepairIsPending(
+            effortDone = true, sleepWearDone = false, chargeMethodDone = true))
+        assertTrue(IntelligencePersistence.historyRepairIsPending(
+            effortDone = false, sleepWearDone = true, chargeMethodDone = true))
+        // The Charge method-isolation repair is its own trigger: both legacy flags done, charge pending.
+        assertTrue(IntelligencePersistence.historyRepairIsPending(
+            effortDone = true, sleepWearDone = true, chargeMethodDone = false))
+        assertFalse(IntelligencePersistence.historyRepairIsPending(
+            effortDone = true, sleepWearDone = true, chargeMethodDone = true))
     }
 
     @Test fun repairNeverWidensWritesAcrossUnscoredHistory() {

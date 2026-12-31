@@ -788,17 +788,41 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         combine(
             repository.importedDailyUnionFlow(deviceId, from, "9999-12-31"),
             repository.computedDailyUnionFlow(deviceId, from, "9999-12-31"),
-        ) { imported, own ->
+        ) { _, own ->
             val nowSec = System.currentTimeMillis() / 1000L
             val tz = java.util.TimeZone.getDefault().getOffset(nowSec * 1000L) / 1000L
             val prefs = MovaPrefs.of(appContext)
-            ChargeBaselines.resolve(
-                imported = imported,
-                own = own,
-                anchorDay = AnalyticsEngine.dayString(nowSec, tz),
-                hrvEpoch = prefs.getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble(),
-                recoveryEpoch = prefs.getLong(Baselines.recoveryBaselineEpochKey, 0L).toDouble(),
-            )
+            // Method isolation: which SOURCE measured each stored computed night's Charge inputs —
+            // the persisted scoring provenance ("recovery" rows), so each night folds under the same
+            // measurement method the engine scored it with. First-wins across `computedSourceIds`
+            // matches the active-strap dedup precedence `computedDailyUnionFlow` uses. Mirrors the
+            // Swift `Repository.chargeSourceByDay` build.
+            val sourceByDay = HashMap<String, String>()
+            for (id in repository.computedSourceIds(deviceId)) {
+                for ((day, src) in repository.scoreInputSources(id, "recovery", from, "9999-12-31")) {
+                    if (!sourceByDay.containsKey(day)) sourceByDay[day] = src
+                }
+            }
+            // With no provenance rows (a pre-provenance history) every computed night sits in one
+            // fold either way, so the legacy `resolve` entry point resolves identically.
+            if (sourceByDay.isEmpty()) {
+                ChargeBaselines.resolve(
+                    imported = emptyList(),
+                    own = own,
+                    anchorDay = AnalyticsEngine.dayString(nowSec, tz),
+                    hrvEpoch = prefs.getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble(),
+                    recoveryEpoch = prefs.getLong(Baselines.recoveryBaselineEpochKey, 0L).toDouble(),
+                )
+            } else {
+                ChargeBaselines.resolveMethod(
+                    own = own,
+                    sourceByDay = sourceByDay,
+                    defaultTag = Baselines.measurementMethodBucket(deviceId),
+                    anchorDay = AnalyticsEngine.dayString(nowSec, tz),
+                    hrvEpoch = prefs.getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble(),
+                    recoveryEpoch = prefs.getLong(Baselines.recoveryBaselineEpochKey, 0L).toDouble(),
+                )
+            }
         }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -1208,11 +1232,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         !IntelligencePersistence.historyRepairIsPending(
                             effortDone = MovaPrefs.effortRescoreDone(appContext),
                             sleepWearDone = MovaPrefs.sleepWearRescoreDone(appContext),
+                            chargeMethodDone = MovaPrefs.chargeMethodRescoreDone(appContext),
                         )
                     },
                     flagSet = {
                         MovaPrefs.setEffortRescoreDone(appContext)
                         MovaPrefs.setSleepWearRescoreDone(appContext)
+                        MovaPrefs.setChargeMethodRescoreDone(appContext)
                     },
                     // #1567: this rewrites the FULL history once, so a missing owner source would bake the
                     // WHOOP5 skin-temp scale into every day of it.

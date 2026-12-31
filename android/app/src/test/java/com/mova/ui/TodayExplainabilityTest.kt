@@ -124,18 +124,18 @@ class TodayExplainabilityTest {
         )
 
         // SINCE #2525: the window drops all fourteen, so the fold is empty and the count is 0.
-        val history = ChargeBaselines.history(
-            imported = emptyList(),
-            own = oldNights,
+        val histories = ChargeBaselines.ownHistories(
+            own = oldNights.map { (day, value) ->
+                Triple(day, value, Baselines.measurementMethodBucket("my-whoop"))
+            },
             anchorDay = anchor,
             cfg = Baselines.hrvCfg,
             baselineEpoch = 0.0,
         )
-        assertEquals(0, history.ownValidNights)
-        assertTrue("nights outside the window must not reach the fold", history.values.isEmpty())
+        assertTrue("nights outside the window must not reach the fold", histories.isEmpty())
 
         val n = recoveryCalibrationNights(
-            history.values, history.dayKeys, hasRecovery = false, hrvBaselineEpoch = 0.0,
+            emptyList(), emptyList(), hasRecovery = false, hrvBaselineEpoch = 0.0,
         )
         assertEquals(0, n)
 

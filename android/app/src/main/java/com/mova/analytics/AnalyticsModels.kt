@@ -223,6 +223,11 @@ data class BaselineState(
     val nightsSinceUpdate: Int,
     /** Cold-start / staleness status. */
     val status: BaselineStatus,
+    /** True when the personal history is below `minNightsSeed` and the state has
+     *  been blended toward the metric's population prior (`applyPrior`).
+     *  `nValid` still counts REAL nights only, so `status` stays `CALIBRATING` —
+     *  the prior anchors the VALUE, it never pretends to be personal evidence. */
+    val priorAnchored: Boolean = false,
 ) {
     /** True iff fully trusted (not calibrating or stale). */
     val trusted: Boolean get() = status == BaselineStatus.TRUSTED
@@ -230,6 +235,12 @@ data class BaselineState(
     /** True iff at least provisionally usable (nValid ≥ MIN_NIGHTS_SEED). */
     val usable: Boolean
         get() = status == BaselineStatus.PROVISIONAL || status == BaselineStatus.TRUSTED
+
+    /** True iff scoring against this baseline is honest: provisionally usable on
+     *  real nights, OR anchored by the population prior while too thin to stand
+     *  alone. The ONLY widening over [usable] — a prior-anchored value is a real,
+     *  documented estimate, not the synthetic config midpoint #1988 rejected. */
+    val scoreable: Boolean get() = usable || priorAnchored
 }
 
 /** Three forms of deviation from a personal baseline. Mirrors Swift `Deviation`. */

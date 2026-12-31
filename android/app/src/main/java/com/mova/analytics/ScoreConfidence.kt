@@ -41,7 +41,10 @@ enum class ScoreConfidence(val raw: String) {
          * @param hrvBaseline the HRV baseline driving the cold-start gate (nullable).
          */
         fun forCharge(score: Double?, hrvBaseline: BaselineState?): ScoreConfidence {
-            if (score == null || hrvBaseline == null || !hrvBaseline.usable) return CALIBRATING
+            if (score == null || hrvBaseline == null || !hrvBaseline.scoreable) return CALIBRATING
+            // A prior-anchored score is the honest provisional estimate while the personal baseline
+            // builds — surface the calibrating tier, same as the Swift twin.
+            if (hrvBaseline.priorAnchored) return CALIBRATING
             return if (hrvBaseline.nValid < buildingNightsThreshold || !hrvBaseline.trusted) {
                 BUILDING
             } else {

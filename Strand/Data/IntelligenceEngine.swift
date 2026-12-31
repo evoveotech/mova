@@ -760,10 +760,17 @@ final class IntelligenceEngine: ObservableObject {
     /// Cached-only days are preserved, changing the old Effort-only repair from broad-window writes to
     /// writes only for days that were recomputed.
     static let sleepWearRescoreFlagKey = "intelligence.sleepWearRescore.v1.done"
+    /// One-shot flag for the Charge-baseline method-isolation repair: existing users whose
+    /// `-mova` rows were scored against a fold contaminated by WHOOP vendor-imported values need
+    /// exactly ONE full-history pass under the method-aware baselines, after which every stored
+    /// recovery value is honest and sync carries the correction to the account's other devices.
+    /// Idempotent (the pass is deterministic) and requires no manual Recalibrate.
+    static let chargeMethodRescoreFlagKey = "intelligence.chargeMethodRescore.v1.done"
     private var sleepWearRescoreRunning = false
 
-    static func historyRepairIsPending(effortDone: Bool, sleepWearDone: Bool) -> Bool {
-        !effortDone || !sleepWearDone
+    static func historyRepairIsPending(effortDone: Bool, sleepWearDone: Bool,
+                                       chargeMethodDone: Bool) -> Bool {
+        !effortDone || !sleepWearDone || !chargeMethodDone
     }
 
     func runSleepWearRescoreIfNeeded(historyDays: Int = 4000) async {
@@ -773,7 +780,8 @@ final class IntelligenceEngine: ObservableObject {
     private func runHistoryRepairIfNeeded(historyDays: Int) async {
         guard Self.historyRepairIsPending(
                   effortDone: UserDefaults.standard.bool(forKey: Self.effortRescoreFlagKey),
-                  sleepWearDone: UserDefaults.standard.bool(forKey: Self.sleepWearRescoreFlagKey)),
+                  sleepWearDone: UserDefaults.standard.bool(forKey: Self.sleepWearRescoreFlagKey),
+                  chargeMethodDone: UserDefaults.standard.bool(forKey: Self.chargeMethodRescoreFlagKey)),
               !sleepWearRescoreRunning, !computing, !Task.isCancelled,
               !RescoreBackgroundScheduler.isBackgrounded else { return }
         // Launch and scene activation can overlap while the store handle is being awaited.
@@ -783,6 +791,7 @@ final class IntelligenceEngine: ObservableObject {
                             preserveUnscoredHistory: true) {
             UserDefaults.standard.set(true, forKey: Self.effortRescoreFlagKey)
             UserDefaults.standard.set(true, forKey: Self.sleepWearRescoreFlagKey)
+            UserDefaults.standard.set(true, forKey: Self.chargeMethodRescoreFlagKey)
         }
     }
 
@@ -2020,98 +2029,103 @@ final class IntelligenceEngine: ObservableObject {
                                  detectionFunnel: res.detectionFunnel))
         }
 
-        // ── Charge baselines (#2525). Each baseline is folded from the wearer's OWN nights over the last
-        // `ChargeBaselines.windowDays` calendar days, counted back from today; imported vendor nights only
-        // SEED it until the own nights alone would be trusted, then drop out (see `ChargeBaselines`). This
-        // is still the BLE-only recovery fix: the "-mova" nightly avgHrv/restingHr feed the baseline so a
-        // strap-only user crosses Baselines.minNightsSeed and recovery lights up.
+        // ── Charge baselines, measurement-method aware (#2525 + method isolation). Each baseline is
+        // folded from the wearer's OWN nights over the last `ChargeBaselines.windowDays` calendar days —
+        // but only nights produced by the SAME measurement method as the night being scored. A WHOOP
+        // export's vendor HRV/RHR/resp figures are a different method on a different scale than MOVA's
+        // own whole-night RMSSD / nightly resting HR / RSA-derived respiration, and two MOVA methods
+        // differ too when a different sensor supplied the stream (strap R-R vs watch R-R). Folding them
+        // together silently re-baselines the wearer — the seeded-baseline collapse where WHOOP-exported
+        // HRV ~65–121 ms inflated the baseline against MOVA RMSSD ~20–46 ms and every own night scored
+        // ~3–5σ low → Charge ≈ 0. `hist` (the imported vendor rows) therefore never enters a fold here;
+        // it stays stored for provenance and the dashboard merge only.
         //
-        // Before #2525 the own nights came from this pass's scan window while `hist` (every imported row,
-        // however old) was folded in full, so the import kept about a third of the weight for good. The
-        // window is the scan window's own 21 days, so the own nights are exactly this pass's fresh values
-        // (a full-history repair pass scores more days; the window trims it to the same 21), and a wearer
-        // with no import folds the same nights as before.
+        // `resolvedScoreOwnerByDay` — THIS PASS's freshly resolved per-day owner (`resolveDayOwner`,
+        // straight off `DayOwnerResolver`, BEFORE any re-homing) — names which SOURCE measured each
+        // scored night, and `measurementMethodBucket` maps that to the method tag the night's fold is
+        // partitioned under. Nights with no resolved owner bucket to the strap's method.
         let oldestDay = AnalyticsEngine.dayString(nowLocalMidnight - (maxDays - 1) * 86_400,
                                                   offsetSec: tzOffset)
         let newestDay = AnalyticsEngine.dayString(nowLocalMidnight, offsetSec: tzOffset)
-        func importedNights(_ value: (DailyMetric) -> Double?) -> [(day: String, value: Double?)] {
-            hist.map { (day: $0.day, value: value($0)) }
+        let defaultMethodTag = Baselines.measurementMethodBucket(deviceId)
+        var methodTagByDay: [String: String] = [:]
+        for (day, owner) in resolvedScoreOwnerByDay {
+            methodTagByDay[day] = Baselines.measurementMethodBucket(owner)
         }
-        func ownNights(_ byDay: [String: Double?]) -> [(day: String, value: Double?)] {
-            byDay.map { (day: $0.key, value: $0.value) }
+        func methodTag(_ day: String) -> String { methodTagByDay[day] ?? defaultMethodTag }
+        func taggedNights(_ byDay: [String: Double?]) -> [(day: String, value: Double?, tag: String)] {
+            byDay.map { (day: $0.key, value: $0.value, tag: methodTag($0.key)) }
         }
 
-        // Which SOURCE measured each night's respiration — the input `Baselines.deviceEraEpoch` (#459)
-        // needs, and respiration is a metric that requires it: a WHOOP export reports its OWN measured rate
-        // (~16.1 for this history) while an Oura ring reports the rate its firmware measured (~14.6), and
-        // MOVA's own RSA estimate is a third method again. Pooling them in one baseline turns a strap SWITCH
-        // into a ~3σ illness-ward step against a ~0.52 bpm spread — a device artifact scored as physiology,
-        // which is exactly the failure #459 named for HRV (Oura RMSSD ~120-155 ms vs WHOOP ~72-112 ms).
-        //
-        // `resolvedScoreOwnerByDay` — THIS PASS's freshly resolved per-day owner (`resolveDayOwner`,
-        // straight off `DayOwnerResolver`, BEFORE any re-homing) — is the only per-night source this pass
-        // knows, and it covers every own night the window holds. The imported rows in `hist` are stored
-        // under `deviceId` (the import id) and are tagged `deviceId`, which buckets to WHOOP; the days this
-        // engine scores are written under `computedId`, never into `hist`.
-        var respSourceByDay: [String: String] = [:]
-        for (day, owner) in resolvedScoreOwnerByDay { respSourceByDay[day] = owner }
-        let respCandidateDays = Set(hist.map(\.day)).union(nightlyRespByDay.keys).sorted()
         // rhr/resp/skin honour the Charge-wide recalibration epoch (mova.recoveryBaselineEpoch); 0 = no-op,
         // so the manual Recalibrate re-anchors the whole Charge build-up (HRV + resting HR + resp + skin)
-        // together. The respiration baseline is additionally scoped to the CURRENT device era.
-        // `deviceEraEpoch` returns 0.0 for a single-brand history — every WHOOP-origin id (import, strap,
-        // the "-mova" computed sibling, the Apple/HC riders) buckets to one brand — so a WHOOP-only user is
-        // unaffected; `max` keeps whichever cut is LATER, since both mean "ignore nights before this".
-        // KNOWN GAP, and pre-existing: the bucket is per BRAND, so it does not separate an imported WHOOP
-        // vendor rate from MOVA's own RSA estimate on WHOOP nights; since #2525 the two meet only while the
-        // import seeds. #459's primitive is likewise still unwired for the HRV and resting-HR baselines it
-        // was written for; that is #459's own scope, not this change's.
+        // together. Method isolation replaces #459's device-era epoch entirely: the per-method partition
+        // is strictly stronger (it also separates an imported vendor method from MOVA's own method on
+        // nights of the SAME brand, which the brand bucket could not).
         let recoveryEpoch = Baselines.recoveryBaselineEpoch()
-        let respEraEpoch = Baselines.deviceEraEpoch(respCandidateDays.map { (day: $0, sourceId: respSourceByDay[$0] ?? deviceId) })
-        let respEpoch = max(recoveryEpoch, respEraEpoch)
         // The HRV epoch is read ONCE, here, and handed to the history, the scored fold and the #1614 trace.
         // Baselines+Trace is deliberately pure so it cannot read the pref itself, and letting the scored
         // fold take its UserDefaults default while the trace read its own copy would leave a window -
         // however small - where a diagnostic describes a fold the score did not perform.
         let hrvEpoch = Baselines.hrvBaselineEpoch()
-        let hrvHistory = ChargeBaselines.history(imported: importedNights { $0.avgHrv }, own: ownNights(nightlyHrvByDay),
-                                                 anchorDay: newestDay, cfg: hrvCfg, baselineEpoch: hrvEpoch)
-        let rhrHistory = ChargeBaselines.history(imported: importedNights { $0.restingHr.map(Double.init) },
-                                                 own: ownNights(nightlyRhrByDay),
-                                                 anchorDay: newestDay, cfg: rhrCfg, baselineEpoch: recoveryEpoch)
-        let respHistory = ChargeBaselines.history(imported: importedNights { $0.respRateBpm }, own: ownNights(nightlyRespByDay),
-                                                  anchorDay: newestDay, cfg: respCfg, baselineEpoch: respEpoch)
+        let hrvHistories = ChargeBaselines.ownHistories(own: taggedNights(nightlyHrvByDay),
+                                                       anchorDay: newestDay, cfg: hrvCfg,
+                                                       baselineEpoch: hrvEpoch)
+        let rhrHistories = ChargeBaselines.ownHistories(own: taggedNights(nightlyRhrByDay),
+                                                       anchorDay: newestDay, cfg: rhrCfg,
+                                                       baselineEpoch: recoveryEpoch)
+        let respHistories = ChargeBaselines.ownHistories(own: taggedNights(nightlyRespByDay),
+                                                        anchorDay: newestDay, cfg: respCfg,
+                                                        baselineEpoch: recoveryEpoch)
         // Skin temperature has no imported counterpart (imported rows carry skinTempDevC, not the raw mean),
-        // so its history is the own nights alone.
-        let skinHistory = ChargeBaselines.history(imported: [], own: ownNights(nightlySkinByDay),
-                                                  anchorDay: newestDay, cfg: skinCfg, baselineEpoch: recoveryEpoch)
-        // Resp baseline gated on `usable`: RecoveryScorer includes the resp term whenever a
-        // baseline object is present , a CALIBRATING (<4-night) baseline would let one noisy
-        // RSA night move recovery (mirrors the skin-temp use-site gate; honest cold-start).
-        let respFold = Baselines.foldHistory(respHistory.values, dayKeys: respHistory.dayKeys, cfg: respCfg,
-                                             baselineEpoch: respEpoch)
-        // Skin-temp gated the same way for consistency: its only use-site re-checks `.usable`
-        // (AnalyticsEngine's skinTempDevC guard) so this is belt-and-suspenders, but it stops a
-        // future use-site from trusting a CALIBRATING baseline. (PR #97 review.)
-        let skinFold = Baselines.foldHistory(skinHistory.values, dayKeys: skinHistory.dayKeys, cfg: skinCfg,
-                                             baselineEpoch: recoveryEpoch)
-        // #1614: the per-night HRV fold, traced. HRV ONLY, deliberately: it is Charge's dominant driver
-        // and the one whose spread the score divides by, so tracing all four baselines would quadruple
-        // the log for the three that are not the question being asked. Capped at the last 14 nights,
-        // which is enough to see whether the spread is lifting without an established user's history
-        // burying the rest of the export. The whole history is still folded, so the state is unchanged
-        // and the trace cannot describe a baseline the scorer is not using. #2525 adds one line naming
-        // what each of the four baselines was folded from (own nights, or own nights still seeded by the
-        // import), read off the same histories the folds below consume.
-        let baselines2 = AnalyticsEngine.ProfileBaselines(
-            // HRV honours mova.hrvBaselineEpoch; rhr/resp/skin honour mova.recoveryBaselineEpoch via their
-            // parallel day keys, so the manual Recalibrate restarts the whole Charge build-up together.
-            hrv: Baselines.foldHistory(hrvHistory.values, dayKeys: hrvHistory.dayKeys, cfg: hrvCfg,
-                                       baselineEpoch: hrvEpoch),
-            restingHR: Baselines.foldHistory(rhrHistory.values, dayKeys: rhrHistory.dayKeys, cfg: rhrCfg,
-                                             baselineEpoch: recoveryEpoch),
-            resp: respFold.usable ? respFold : nil,
-            skinTemp: skinFold.usable ? skinFold : nil)
+        // so its history is the own nights alone — still partitioned per method, since different sensors'
+        // absolute wrist temps differ.
+        let skinHistories = ChargeBaselines.ownHistories(own: taggedNights(nightlySkinByDay),
+                                                        anchorDay: newestDay, cfg: skinCfg,
+                                                        baselineEpoch: recoveryEpoch)
+
+        // One `ProfileBaselines` PER measurement-method tag present in the window (plus the strap's
+        // method, so a tag with no in-window nights still resolves a prior-anchored fold). Each fold is
+        // prior-anchored: while a method's own history is below `minNightsSeed`, its baseline blends
+        // toward that method's population prior, so the FIRST own night already scores provisionally
+        // and the personal baseline takes over progressively — honest cold start, no 4-night wait and
+        // no synthetic-midpoint baseline (#1988's gate is `scoreable`, which a prior anchor satisfies).
+        func foldTag(_ tag: String) -> AnalyticsEngine.ProfileBaselines {
+            func hist(_ m: [String: ChargeBaselines.History]) -> ChargeBaselines.History {
+                m[tag] ?? ChargeBaselines.History(dayKeys: [], values: [], seededByImport: false,
+                                                  ownValidNights: 0, importedNights: 0, tag: tag)
+            }
+            let hH = hist(hrvHistories), rH = hist(rhrHistories)
+            let pH = hist(respHistories), sH = hist(skinHistories)
+            let respFold = Baselines.applyPrior(
+                Baselines.foldHistory(pH.values, dayKeys: pH.dayKeys, cfg: respCfg,
+                                      baselineEpoch: recoveryEpoch),
+                prior: Baselines.metricPriors["resp"])
+            let skinFold = Baselines.applyPrior(
+                Baselines.foldHistory(sH.values, dayKeys: sH.dayKeys, cfg: skinCfg,
+                                      baselineEpoch: recoveryEpoch),
+                prior: Baselines.metricPriors["skin_temp"])
+            return AnalyticsEngine.ProfileBaselines(
+                // HRV honours mova.hrvBaselineEpoch; rhr/resp/skin honour mova.recoveryBaselineEpoch via
+                // their parallel day keys, so the manual Recalibrate restarts the whole Charge build-up.
+                hrv: Baselines.applyPrior(
+                    Baselines.foldHistory(hH.values, dayKeys: hH.dayKeys, cfg: hrvCfg,
+                                          baselineEpoch: hrvEpoch),
+                    prior: Baselines.metricPriors["hrv"]),
+                restingHR: Baselines.applyPrior(
+                    Baselines.foldHistory(rH.values, dayKeys: rH.dayKeys, cfg: rhrCfg,
+                                          baselineEpoch: recoveryEpoch),
+                    prior: Baselines.metricPriors["resting_hr"]),
+                resp: respFold.scoreable ? respFold : nil,
+                skinTemp: skinFold.scoreable ? skinFold : nil)
+        }
+        let methodTags = Set(hrvHistories.keys).union(rhrHistories.keys).union(respHistories.keys)
+            .union(skinHistories.keys).union([defaultMethodTag])
+        var baselinesByTag: [String: AnalyticsEngine.ProfileBaselines] = [:]
+        for tag in methodTags { baselinesByTag[tag] = foldTag(tag) }
+        func baselinesFor(_ day: String) -> AnalyticsEngine.ProfileBaselines {
+            baselinesByTag[methodTag(day)] ?? baselinesByTag[defaultMethodTag] ?? AnalyticsEngine.ProfileBaselines()
+        }
 
         // Real (non-detected) workouts in the scored window, used to de-duplicate detected bouts so a
         // user who BOTH has real sessions AND wears the strap doesn't see the same session twice (the
@@ -2243,8 +2257,12 @@ final class IntelligenceEngine: ObservableObject {
             var daily = sleepEditedDaily(night.daily, detected: night.cachedSleep, editsByStart: editsByStart,
                                          habitualMidsleepSec: habitualMidsleepSec)
             daily = DayCycleIntelligenceIntegration.applying(physiologicalSteps, to: daily)
+            // Method isolation: THIS night scores against the baseline folded from nights of the SAME
+            // measurement method (its resolved owner's method bucket) — never a fold that mixed vendor
+            // and MOVA-method scales.
+            let nightBaselines = baselinesFor(night.daily.day)
             daily = Self.recomputeRecoveryDaily(daily, nightlySkinTempC: night.nightlySkin,
-                                               baselines: baselines2)
+                                               baselines: nightBaselines)
             let recovery = daily.recovery
             let skinDev = daily.skinTempDevC
             // Charge term-breakdown trace (Group G): only when the Recovery diagnostics gate is on. Emits which
@@ -2255,12 +2273,12 @@ final class IntelligenceEngine: ObservableObject {
             // SHARED CONTRACT enrichment: the ordered Charge driver list + the relative skin-temp marker,
             // built from the SAME inputs `recomputeRecovery` reads so the rows can never disagree with the
             // headline. Both are empty/nil pre-baseline (cold-start), matching the score's own null-honesty.
-            let drivers = recomputeChargeDrivers(daily, baselines2)
+            let drivers = recomputeChargeDrivers(daily, nightBaselines)
             let skinRel = RecoveryScorer.skinTempRelative(deviationC: skinDev)
             // Honest per-day Charge confidence (A3): the strap night reads `.solid`/`.building`/`.calibrating`
             // off the HRV baseline state rather than a blanket `.solid`, so a thin/provisional baseline shows
             // EST. not REL. Pure presentation upstream of the UI; the score itself is unchanged.
-            let chargeConf = ScoreConfidence.charge(recovery: recovery, hrvBaseline: baselines2.hrv)
+            let chargeConf = ScoreConfidence.charge(recovery: recovery, hrvBaseline: nightBaselines.hrv)
             out.append(Computed(day: daily.day, recovery: recovery, strain: daily.strain,
                                 sleepMin: daily.totalSleepMin, hrv: daily.avgHrv,
                                 rhr: daily.restingHr, source: source, confidence: chargeConf,
@@ -3328,10 +3346,11 @@ final class IntelligenceEngine: ObservableObject {
     }
 
     /// Re-score ONLY the recovery composite for a day against a (re-seeded) baseline. Every other field
-    /// in `daily` is baseline-independent and already final from pass 1. Returns nil until the HRV
-    /// baseline is usable (RecoveryScorer gates on `hrvBaseline.usable`, i.e. ≥ minNightsSeed valid
-    /// nights) , so the honest null-until-4-nights cold-start is free. Mirrors AnalyticsEngine's own
-    /// recovery call + Android IntelligenceEngine.recomputeRecovery. (#78)
+    /// in `daily` is baseline-independent and already final from pass 1. Returns nil only when the HRV
+    /// baseline has nothing honest to anchor on (RecoveryScorer gates on `hrvBaseline.scoreable` —
+    /// personal nights OR the population prior) , so a first night already scores provisionally and the
+    /// personal baseline takes over progressively. Mirrors AnalyticsEngine's own recovery call +
+    /// Android IntelligenceEngine.recomputeRecovery. (#78)
     private static func recomputeRecovery(_ daily: DailyMetric, _ baselines: AnalyticsEngine.ProfileBaselines) -> Double? {
         guard let hrvVal = daily.avgHrv, let rhrVal = daily.restingHr, let hrvBase = baselines.hrv else { return nil }
         // Charge enrichment: feed the Rest COMPOSITE (÷100) as the sleep-quality term instead of raw
@@ -3348,8 +3367,8 @@ final class IntelligenceEngine: ObservableObject {
     /// SAME inputs `recomputeRecovery` reads (the SAME `restQuality` derivation) into
     /// `RecoveryScorer.chargeDrivers`, whose per-term deltas come from `RecoveryScorer.recovery` verbatim, so
     /// the rows can never diverge from the Charge number written for the day. Empty when a hard input
-    /// (HRV / RHR / HRV-baseline) is missing or the baseline isn't usable yet, mirroring `recomputeRecovery`'s
-    /// own early-nil so a cold-start night shows the calibrating state rather than fabricated rows.
+    /// (HRV / RHR / HRV-baseline) is missing or the baseline has no anchor at all, mirroring
+    /// `recomputeRecovery`'s own early-nil; a prior-anchored night shows provisional rows.
     private func recomputeChargeDrivers(_ daily: DailyMetric,
                                         _ baselines: AnalyticsEngine.ProfileBaselines) -> [ChargeDriver] {
         guard let hrvVal = daily.avgHrv, let rhrVal = daily.restingHr, let hrvBase = baselines.hrv else {
@@ -3519,10 +3538,11 @@ final class IntelligenceEngine: ObservableObject {
 
     /// Re-derive the skin-temperature deviation (°C) for a night against the freshly-seeded personal
     /// baseline, mirroring the avgHrv→recovery re-score. Nil when the night had no wear-gated mean or
-    /// the skin-temp baseline isn't usable yet (< minNightsSeed) , honest cold-start. Rounded to 2 dp
-    /// to match the imported/demo precision. APPROXIMATE.
+    /// the skin-temp baseline can't anchor a score — personal nights (`usable`) or the population
+    /// prior (`priorAnchored`) both satisfy `scoreable`; only an unanchored empty fold does not.
+    /// Rounded to 2 dp to match the imported/demo precision. APPROXIMATE.
     private static func recomputeSkinTempDev(_ nightly: Double?, _ base: BaselineState?) -> Double? {
-        guard let v = nightly, let b = base, b.usable else { return nil }
+        guard let v = nightly, let b = base, b.scoreable else { return nil }
         return (Baselines.deviation(v, state: b).delta * 100.0).rounded() / 100.0
     }
 

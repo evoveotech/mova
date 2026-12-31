@@ -391,8 +391,10 @@ public enum RecoveryScorer {
         return max(0.0, min(100.0, score))
     }
 
-    /// Convenience overload taking BaselineState directly. HRV must be usable for a score;
-    /// unusable optional personal baselines are omitted before weight renormalization.
+    /// Convenience overload taking BaselineState directly. HRV must be scoreable for a score —
+    /// provisionally usable on real nights OR anchored by the population prior while the personal
+    /// history is thin (`BaselineState.scoreable`); unanchored optional baselines are omitted
+    /// before weight renormalization.
     public static func recovery(hrv: Double,
                                 rhr: Double,
                                 resp: Double?,
@@ -411,16 +413,19 @@ public enum RecoveryScorer {
                  // #1988: an UNUSABLE resting-HR baseline is treated as absent. foldHistory returns
                  // the config's synthetic midpoint (about 75 bpm) for an empty or all-implausible
                  // history, which is nobody's resting HR, so scoring against it moved Charge on a
-                 // baseline the user never had. Gated here, in the one place every BaselineState
-                 // caller passes through, rather than at each call site: the headline and the driver
-                 // breakdown then agree by construction. Mirrors hrvBaselineUsable below.
-                 rhrBaseline: rhrBaseline.flatMap { $0.usable ? $0 : nil }.map(DriverBaseline.init),
-                 respBaseline: respBaseline.flatMap { $0.usable ? $0 : nil }.map(DriverBaseline.init),
+                 // baseline the user never had. A PRIOR-ANCHORED state (`scoreable`) is different:
+                 // its mean/spread come from the documented population prior, a real estimate, so
+                 // the term scores honestly while the personal history builds. Gated here, in the
+                 // one place every BaselineState caller passes through, rather than at each call
+                 // site: the headline and the driver breakdown then agree by construction.
+                 // Mirrors hrvBaselineUsable below.
+                 rhrBaseline: rhrBaseline.flatMap { $0.scoreable ? $0 : nil }.map(DriverBaseline.init),
+                 respBaseline: respBaseline.flatMap { $0.scoreable ? $0 : nil }.map(DriverBaseline.init),
                  sleepPerf: sleepPerf,
                  skinTempDev: skinTempDev,
-                 hrvBaselineUsable: hrvBaseline.usable,
+                 hrvBaselineUsable: hrvBaseline.scoreable,
                  recoveryIndexSlope: recoveryIndexSlope,
-                 effortBaseline: effortBaseline.flatMap { $0.usable ? $0 : nil }.map(DriverBaseline.init),
+                 effortBaseline: effortBaseline.flatMap { $0.scoreable ? $0 : nil }.map(DriverBaseline.init),
                  priorDayEffort: priorDayEffort)
     }
 }

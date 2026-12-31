@@ -534,6 +534,17 @@ interface WhoopDao : DeviceRegistryDao {
     )
     suspend fun scoreInputSource(deviceId: String, day: String, key: String): String?
 
+    /** All stored input sources for one computed metric key over a day range, `day → sourceId`.
+     *  Bulk twin of [scoreInputSource]: the Charge baseline resolver needs every day's measurement
+     *  source in one read to partition the fold by measurement method. Missing days have no entry —
+     *  a score that predates provenance storage is simply absent.
+     *  Swift twin: `ScoreInputProvenanceStore.scoreInputSources`. */
+    @Query(
+        "SELECT day, sourceId FROM scoreInputProvenance " +
+            "WHERE deviceId = :deviceId AND `key` = :key AND day >= :from AND day <= :to"
+    )
+    suspend fun scoreInputSources(deviceId: String, key: String, from: String, to: String): List<ScoreInputSourceDay>
+
     @Query(
         "DELETE FROM scoreInputProvenance " +
             "WHERE deviceId = :deviceId AND day >= :from AND day <= :to " +

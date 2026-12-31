@@ -134,9 +134,9 @@ extension RecoveryScorer {
         // through recovery(...), so gating the scorer alone would emit an RHR row scored against the
         // synthetic midpoint while the headline excluded it. Normalised once here so every use below,
         // score and row alike, sees the same thing. Twin of the Kotlin `rhrB`.
-        let rhrB = rhrBaseline.flatMap { $0.usable ? $0 : nil }
+        let rhrB = rhrBaseline.flatMap { $0.scoreable ? $0 : nil }
         // Only eligible personal baselines may appear in respiration rows or diagnostic terms.
-        let respB = respBaseline.flatMap { $0.usable ? $0 : nil }
+        let respB = respBaseline.flatMap { $0.scoreable ? $0 : nil }
         guard let full = recovery(hrv: hrv, rhr: rhr, resp: resp,
                                   hrvBaseline: hrvBaseline, rhrBaseline: rhrB,
                                   respBaseline: respB, sleepPerf: sleepPerf,

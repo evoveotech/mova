@@ -122,16 +122,16 @@ final class TodayExplainabilityTests: XCTestCase {
                        .carriedLastNight(date: "14 Jan", stale: true))
 
         // SINCE #2525: the window drops all fourteen, so the fold is empty and the count is 0.
-        let history = ChargeBaselines.history(imported: [],
-                                              own: oldNights,
-                                              anchorDay: anchor,
-                                              cfg: Baselines.hrvCfg,
-                                              baselineEpoch: 0)
-        XCTAssertEqual(history.ownValidNights, 0)
-        XCTAssertTrue(history.values.isEmpty, "nights outside the window must not reach the fold")
+        let histories = ChargeBaselines.ownHistories(
+            own: oldNights.map { (day: $0.day, value: $0.value,
+                                  tag: Baselines.measurementMethodBucket("my-whoop")) },
+            anchorDay: anchor,
+            cfg: Baselines.hrvCfg,
+            baselineEpoch: 0)
+        XCTAssertTrue(histories.isEmpty, "nights outside the window must not reach the fold")
 
-        let n = RecoveryScorer.calibrationNights(nightlyHrv: history.values,
-                                                 dayKeys: history.dayKeys,
+        let n = RecoveryScorer.calibrationNights(nightlyHrv: [],
+                                                 dayKeys: [],
                                                  hasRecovery: false)
         XCTAssertEqual(n, 0)
         XCTAssertEqual(MetricTileState.resolve(hasTodayValue: false,

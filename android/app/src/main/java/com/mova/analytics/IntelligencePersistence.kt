@@ -8,8 +8,9 @@ import com.mova.data.WhoopRepository
 
 /** Persistence-only helpers kept out of the already large scoring orchestrator. */
 internal object IntelligencePersistence {
-    fun historyRepairIsPending(effortDone: Boolean, sleepWearDone: Boolean): Boolean =
-        !effortDone || !sleepWearDone
+    fun historyRepairIsPending(effortDone: Boolean, sleepWearDone: Boolean,
+                               chargeMethodDone: Boolean): Boolean =
+        !effortDone || !sleepWearDone || !chargeMethodDone
 
     data class LegacyScoreSnapshot(
         val avgHrv: Double,

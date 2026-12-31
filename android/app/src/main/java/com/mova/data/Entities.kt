@@ -459,6 +459,13 @@ data class ScoreInputProvenanceRow(
     val sourceId: String,
 )
 
+/** Projection for the bulk day→sourceId read ([WhoopDao.scoreInputSources]): the Charge baseline
+ *  resolver's per-day measurement-source map. */
+data class ScoreInputSourceDay(
+    val day: String,
+    val sourceId: String,
+)
+
 /** Estimator identity persisted beside a `vo2max_est` point in [ScoreInputProvenanceRow.sourceId].
  *  Existing points have no such row and therefore remain explicitly unknown; never infer their method
  *  from the user's current profile because a waist measurement may have changed since they were scored. */

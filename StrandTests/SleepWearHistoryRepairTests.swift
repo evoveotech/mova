@@ -15,6 +15,7 @@ final class SleepWearHistoryRepairTests: XCTestCase {
             "profile.stepsCalibrationConfidence", "profile.stepsCalibrationManual",
             "profile.stepsManualCoefficient", "profile.stepsHasBankedMotion",
             IntelligenceEngine.effortRescoreFlagKey, IntelligenceEngine.sleepWearRescoreFlagKey,
+            IntelligenceEngine.chargeMethodRescoreFlagKey,
             "mova.analyzeWatermark", "analyzeRecent.stepsMotionCache.v1",
             "mova.hrvBaselineEpoch", "mova.recoveryBaselineEpoch", UnitPrefs.hrvWindowKey,
             RescoreBackgroundScheduler.owedKey, RescoreBackgroundScheduler.owedTokenKey,
@@ -37,10 +38,17 @@ final class SleepWearHistoryRepairTests: XCTestCase {
     }
 
     func testEitherPendingFlagSchedulesExactlyOneSharedRepair() {
-        XCTAssertTrue(IntelligenceEngine.historyRepairIsPending(effortDone: false, sleepWearDone: false))
-        XCTAssertTrue(IntelligenceEngine.historyRepairIsPending(effortDone: true, sleepWearDone: false))
-        XCTAssertTrue(IntelligenceEngine.historyRepairIsPending(effortDone: false, sleepWearDone: true))
-        XCTAssertFalse(IntelligenceEngine.historyRepairIsPending(effortDone: true, sleepWearDone: true))
+        XCTAssertTrue(IntelligenceEngine.historyRepairIsPending(effortDone: false, sleepWearDone: false,
+                                                                chargeMethodDone: false))
+        XCTAssertTrue(IntelligenceEngine.historyRepairIsPending(effortDone: true, sleepWearDone: false,
+                                                                chargeMethodDone: true))
+        XCTAssertTrue(IntelligenceEngine.historyRepairIsPending(effortDone: false, sleepWearDone: true,
+                                                                chargeMethodDone: true))
+        // The Charge method-isolation repair is its own trigger: both legacy flags done, charge pending.
+        XCTAssertTrue(IntelligenceEngine.historyRepairIsPending(effortDone: true, sleepWearDone: true,
+                                                                chargeMethodDone: false))
+        XCTAssertFalse(IntelligenceEngine.historyRepairIsPending(effortDone: true, sleepWearDone: true,
+                                                                 chargeMethodDone: true))
     }
 
     func testRepairsOlderThan21DaysPersistsAndRunsOnlyOnce() async throws {

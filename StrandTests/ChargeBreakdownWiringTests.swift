@@ -11,8 +11,11 @@ import WhoopStore
 /// derivation lifted out unchanged.
 ///
 /// Case mapping against the Kotlin suite, stated so the gap is legible rather than implied:
-///   * `rhrRowIsAbsentWhenTheRestingHrBaselineIsNotUsable` - twinned below.
-///   * `coldStartHistoryProducesNoRows` - twinned below.
+///   * `rhrRowIsPresentAgainstThePriorAnchoredBaseline` - twinned below (was
+///     `rhrRowIsAbsentWhenTheRestingHrBaselineIsNotUsable` before the prior anchor: a thin RHR history is
+///     now prior-anchored and honest to score against, so the row is present rather than hidden).
+///   * `coldStartHistoryProducesProvisionalRows` - twinned below (was `coldStartHistoryProducesNoRows`:
+///     two nights is enough for the prior anchor to score provisionally, at calibrating confidence).
 ///   * `scoredDayProducesDriverRows` - twinned below, and it carries the confidence assertion too, since
 ///     this API returns the tier in the same tuple where Kotlin has a separate `chargeConfidenceTier`.
 ///   * `nullDayProducesNoRows` - deliberately NOT twinned. This API takes a non-optional row, so the
@@ -25,21 +28,23 @@ final class ChargeBreakdownWiringTests: XCTestCase {
                     exerciseCount: nil)
     }
 
-    /// Mirror of `Repository.chargeBaselines` for a stored-row list: every row here is an "own" row and no
-    /// recalibration epoch is armed (0 = no manual reset, matching `Baselines.*BaselineEpoch` defaults).
+    /// Mirror of `Repository.chargeBaselines` for a stored-row list: every row here is an "own" row with
+    /// strap provenance and no recalibration epoch is armed (0 = no manual reset, matching
+    /// `Baselines.*BaselineEpoch` defaults).
     private func baselines(for days: [DailyMetric], anchor: String) -> ChargeBaselines.Resolved {
-        ChargeBaselines.resolve(imported: [], own: days, anchorDay: anchor,
-                                hrvEpoch: 0, recoveryEpoch: 0)
+        ChargeBaselines.resolveMethod(own: days, sourceByDay: [:],
+                                      defaultTag: Baselines.measurementMethodBucket("my-whoop"),
+                                      anchorDay: anchor, hrvEpoch: 0, recoveryEpoch: 0)
     }
 
-    /// A history with no banked resting HR folds to `foldHistory`'s synthetic midpoint (about 75 bpm),
-    /// which is nobody's resting HR, so the row must be absent. The HRV row still stands, since that
-    /// baseline is real. The display day itself carries a reading, so this pins the BASELINE being
-    /// unusable rather than the reading being missing.
+    /// A banked resting-HR history of one valid night yields a PRIOR-ANCHORED baseline (scoreable):
+    /// the personal fold blends toward the resting-HR population prior, so the RHR row stands against
+    /// a documented estimate rather than the synthetic midpoint #1988 hid the row over. The display day
+    /// itself carries a reading, so this pins the baseline being scoreable.
     ///
     /// The gate is not in this file: `RecoveryScorer.chargeDrivers` applies it (#1990). This pins the end
     /// of the path, the surface a user actually sees.
-    func testRhrRowIsAbsentWhenTheRestingHrBaselineIsNotUsable() {
+    func testRhrRowIsPresentAgainstThePriorAnchoredBaseline() {
         let history = (1...6).map { day(String(format: "2026-01-%02d", $0), rhr: nil) }
         let today = day("2026-01-07", rhr: 55)
         let allDays = history + [today]
@@ -48,16 +53,19 @@ final class ChargeBreakdownWiringTests: XCTestCase {
         let labels = (out?.drivers ?? []).map(\.label)
         XCTAssertTrue(labels.contains("Heart rate variability"),
                       "the HRV baseline is real, so its row must still be there: \(labels)")
-        XCTAssertFalse(labels.contains("Resting heart rate"),
-                       "no usable resting-HR baseline, so no RHR row: \(labels)")
+        XCTAssertTrue(labels.contains("Resting heart rate"),
+                      "the prior-anchored RHR baseline is honest to score, so its row must show: \(labels)")
     }
 
-    /// Two nights only: the HRV baseline is not usable yet, so there are no honest drivers and the sheet
-    /// hides rather than showing fabricated rows.
-    func testColdStartHistoryProducesNoBreakdown() {
+    /// Two nights only: the prior anchors both baselines, so the sheet shows provisional driver rows at
+    /// calibrating confidence rather than hiding — the honest cold-start the scoring contract requires.
+    func testColdStartHistoryProducesProvisionalRows() {
         let days = [day("2026-01-01"), day("2026-01-02")]
-        XCTAssertNil(ChargeBreakdownWiring.breakdown(baselines: baselines(for: days, anchor: days[1].day),
-                                                    row: days[1], sleepPerfPercent: 85))
+        let out = ChargeBreakdownWiring.breakdown(baselines: baselines(for: days, anchor: days[1].day),
+                                                 row: days[1], sleepPerfPercent: 85)
+        XCTAssertNotNil(out)
+        XCTAssertFalse(out?.drivers.isEmpty ?? true, "the prior anchor makes the first nights scoreable")
+        XCTAssertEqual(out?.confidence, .calibrating)
     }
 
     /// The usable-baseline half of the pair: a real history banks both baselines, so both rows appear and
