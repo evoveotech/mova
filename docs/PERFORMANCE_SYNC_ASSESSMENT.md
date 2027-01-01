@@ -123,6 +123,24 @@ adding replicas, Redis, partitions or another service. Consider a transactional
 summary per stream only if exact counts remain the limiting read cost; it adds
 write amplification and must reconcile with deletes and older writers.
 
+`RateLimitFilter` keeps per-user or per-IP Bucket4j buckets in process-local
+maps. Replica-local quotas multiply with replica count and old keys can remain
+resident. Measure key cardinality and heap over a sustained multi-tenant run;
+bound retention before introducing a shared limiter. Keep limits for large
+backups distinct from interactive reads. `SyncMetrics` measures the JDBC
+portion of upload/pull, not the cost of validation, quota, serialization or
+waiting for admission: collect route latency alongside it.
+
+For rendering, `SleepView.dataKey` includes `repo.refreshSeq`; broad refreshes
+can invalidate its cached model even with unchanged sleep inputs. On Android
+`SleepScreen` already projects the live state into a backfill note and freshness
+snapshot; `TodayScreen` uses a derived live snapshot but also reads `live`
+directly in parts of its UI. Instrument recompositions by subtree before
+introducing another global state holder. Count delivered samples and rendered
+HR updates separately: suppressing the latter must never drop the former.
+For Recovery/Sleep/Strain, include an edit in the *middle* of the cached
+history with unchanged row count and endpoints in the dependency test.
+
 | Order | Milestone and acceptance gate |
 |---|---|
 | 1 | Measure actual status service percentiles on isolated PostgreSQL. Reduce round trips only if correctness is unchanged for empty, populated and other-tenant tables. No wire change or mobile migration. |
@@ -138,3 +156,97 @@ battery and crash diagnostics; do not introduce app analytics. No payloads,
 phrases, headers, share tokens, raw account identifiers or health values in
 benchmark output or logs. Production latency, battery life, crash-free sessions
 and million-user capacity are not established by this document.
+
+## First measurements and changes
+
+### Hosted status (TESTED)
+
+Local Apple M4, arm64, JDK 21, PostgreSQL 16 in Colima. One tenant, one
+synthetic HR observation per hour, one unrelated tenant row, all other tables
+empty. Each benchmark invokes the real Spring service with a transaction-bound
+connection: ten warm-ups, then 100 individual calls, nearest-rank percentiles.
+Fixture generation, assertions, HTTP, authentication and UI are outside the
+timer. Each before/after run used a fresh migrated database.
+
+| Fixture | Before p50 / p95 / p99 (ms) | After p50 / p95 / p99 (ms) |
+|---|---:|---:|
+| Empty | 26.207 / 46.541 / 64.144 | 1.972 / 4.240 / 5.306 |
+| 30 days (720) | 32.384 / 45.943 / 53.588 | 1.582 / 2.820 / 3.044 |
+| 365 days (8,760) | 32.596 / 50.430 / 57.034 | 2.138 / 3.924 / 5.035 |
+| 1,095 days (26,280) | 34.322 / 46.878 / 71.643 | 3.376 / 6.146 / 6.440 |
+
+`fc64544574` replaces 84 JDBC calls with one `UNION ALL` over registry-owned
+tables, preserving explicit tenant predicates and registry order. The service
+still counts rows: this reduces round trips, not the asymptotic cost of exact
+counts. No client or schema changes. The benchmark checks every returned
+table, including empty tables and exclusion of the other tenant, on every run.
+
+Reproduce with `TEST_DB_URL` pointing to a **disposable** PostgreSQL 16
+database and `TEST_DB_USERNAME` / `TEST_DB_PASSWORD` set for that database:
+`mvn -f server/pom.xml -Dtest=SyncStatusBenchmark test`. For the baseline
+use the same benchmark class on the parent of `fc64544574`. No health
+fixtures or account credentials are needed from a running MOVA installation.
+
+### Step coverage (TESTED)
+
+The physiological-day owner loop calls `WhoopStore.stepTimestampCoverage`
+for every candidate device and day. Its combined `MIN(ts), MAX(ts)` visits
+the entire matching primary-key range. The Kotlin DAO already seeks in both
+directions with `ORDER BY ts LIMIT 1`. `63f51ce842` applies those two seeks in
+one statement and one read snapshot on Apple. No additional index, schema
+migration, cache or stored-value change.
+
+Swift 6.3.3, debug build on the same M4; real migrated in-memory GRDB store,
+86,400 synthetic steps in one day. Ten warm-ups, 100 timed store calls:
+
+| Measurement | Before p50 / p95 / p99 | After p50 / p95 / p99 |
+|---|---:|---:|
+| One device, one dense day | 3.231 / 4.505 / 6.098 ms | 0.054 / 0.075 / 0.093 ms |
+
+`EXPLAIN QUERY PLAN` reports a covering `(deviceId, ts)` range search in the
+old plan and two covering scalar subqueries in the new one. The improvement
+comes from stopping after one entry per subquery, not from avoiding a table
+scan. The boundary test covers another owner, singleton and empty ranges,
+and inclusive-start/exclusive-end behavior. Run
+`MOVA_BENCH_STEP_COVERAGE=1 swift test --package-path Packages/WhoopStore --filter StepSampleTests`.
+These timings are neither phone wall times nor whole-day scoring latency.
+
+### Verification boundaries
+
+- 36 sync API tests and four status benchmark cases passed on the measured
+  server implementation. Full `mvn verify` on the `main` baseline plus the
+  optimization: **135 run, 11 failed**, in `MeDataApiTest`, `ShareApiTest`
+  and `E2eApiTest`. The checkout's independent repair `ab831bfc47` is not on
+  local `main`. Applying only the status change to that existing head
+  (`48018650e5`) and running `mvn verify` against a third fresh PostgreSQL
+  instance: **135 passed**. No branches merged.
+- The full `WhoopStore` suite exited 0 with the dense benchmark enabled.
+  The matched before/after `StepSampleTests` runs each passed all ten tests.
+- A single-threaded service benchmark is not a concurrent user load test.
+  No physical Android or connected Apple device was identified for a wear
+  trace. Device interaction p95, battery, live BLE and sustained multi-user
+  capacity remain unverified. No hosted CI run, push or deployment.
+
+### Account tier confirmation (TESTED on the mobile coordinators)
+
+`f54ed50fd` changes both `SyncCoordinator` implementations: a confirmed
+missing bundle (the protocol's 404) selects the at-rest tier; failure to look
+up or parse the bundle stops the row pass with `e2e:tier-unconfirmed`.
+Previously, both outcomes selected the at-rest tier. This change does not set
+a locked flag, clear keys, advance cursors or mark rows uploaded on uncertainty.
+It does not change crypto primitives or govern the separate profile/backup
+APIs. The account-settings display also needs an explicit unknown state.
+Server-side enforcement for older clients and concurrent mode changes remains
+a separate enrollment/protocol requirement.
+
+Mac `StrandTests/SyncCoordinatorPullGateTests`: 7/7 passed. Android
+`ProfileSyncSessionTest`: 4/4 passed, then `assembleFullDebug
+testFullDebugUnitTest` succeeded (6,433 reported, eight skipped, zero failures
+or errors). Both coordinator tests feed a malformed bundle through a local
+transport and assert the same diagnostic and exactly one bundle request, no
+data request. These are deterministic application integration tests, not a
+completed two-phone recovery drill.
+
+`Tools/check.sh --quick --base main`: source hygiene and i18n passed; tools
+Python failed two parity-governance inventory/baseline assertions. There is
+no all-green CI claim. Do not rewrite governance baselines to hide failures.
