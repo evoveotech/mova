@@ -82,6 +82,17 @@ final class SyncCoordinatorPullGateTests: XCTestCase {
         return SyncCoordinator(http: http, cursors: cursors, local: local)
     }
 
+    func testUnconfirmedTierStopsBeforeDataSync() async throws {
+        let cursors = SyncCursorStore(defaults: UserDefaults(suiteName: "test_\(UUID().uuidString)")!)
+        let coord = makeCoordinator(statusBody: "", pullBody: "", cursors: cursors)
+        RecordingProtocol.paths = []
+        RecordingProtocol.handler = { _ in (200, Data("{}".utf8)) }
+
+        let summary = await coord.syncOnce(deep: false)
+        XCTAssertEqual(summary.errors, ["e2e:tier-unconfirmed"])
+        XCTAssertEqual(RecordingProtocol.paths.compactMap { URL(string: $0)?.path }, ["/api/v1/e2e/bundle"])
+    }
+
     func testUnchangedLightPassIssuesNoPulls() async throws {
         RecordingProtocol.paths = []
         let cursors = SyncCursorStore(defaults: UserDefaults(suiteName: "test_\(UUID().uuidString)")!)

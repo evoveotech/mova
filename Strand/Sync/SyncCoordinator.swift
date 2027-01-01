@@ -90,9 +90,9 @@ struct SyncCoordinator {
     /// Resolves `.auto`: bundle present → unlocked when the device holds the
     /// DEK, locked otherwise; no bundle → plaintext. One GET per pass, only
     /// when needed.
-    private func resolveE2e() async -> E2eMode {
+    private func resolveE2e() async throws -> E2eMode {
         guard case .auto = e2e else { return e2e }
-        guard (try? await http.e2eBundle()) != nil else { return .plaintext }
+        guard try await http.e2eBundle() != nil else { return .plaintext }
         if let dek = SyncAuthManager().e2eDek {
             return .unlocked(dek: dek)
         }
@@ -183,7 +183,12 @@ struct SyncCoordinator {
 
         // Spec 010 — resolve the channel BEFORE any traffic: a locked E2E
         // account must produce zero plaintext sync (FR-06/NFR-04).
-        let mode = await resolveE2e()
+        let mode: E2eMode
+        do {
+            mode = try await resolveE2e()
+        } catch {
+            return SyncSummary(uploaded: [:], pulled: [:], errors: ["e2e:tier-unconfirmed"])
+        }
         if case .locked = mode {
             return SyncSummary(uploaded: [:], pulled: [:], errors: [Self.e2eLockedSentinel])
         }
