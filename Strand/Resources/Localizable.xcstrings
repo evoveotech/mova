@@ -118662,6 +118662,158 @@
         }
       }
     },
+    "Firmware %@ is reported to lock this strap to the official app — updating through it can drop MOVA's access.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firmware %1$@ soll dieses Armband an die offizielle App binden — ein Update darüber kann den Zugriff von MOVA unterbrechen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firmware %@ is reported to lock this strap to the official app — updating through it can drop MOVA's access."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se informa que el firmware %1$@ vincula esta correa a la app oficial — actualizar a través de ella puede cortar el acceso de MOVA."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le firmware %1$@ est signalé comme verrouillant ce bracelet à l'app officielle — une mise à jour via celle-ci peut couper l'accès de MOVA."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il firmware %1$@ è segnalato per vincolare questo cinturino all'app ufficiale — aggiornare tramite essa può interrompere l'accesso di MOVA."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firmware %1$@ zou deze band aan de officiële app binden — updaten daarmee kan de toegang van MOVA verbreken."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firmware %1$@ podobno wiąże ten pasek z oficjalną aplikacją — aktualizacja przez nią może odciąć dostęp MOVA."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O firmware %1$@ é reportado por vincular esta banda à app oficial — atualizar através dela pode cortar o acesso do MOVA."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сообщается, что прошивка %1$@ привязывает этот ремешок к официальному приложению — обновление через него может лишить MOVA доступа."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "มีรายงานว่าเฟิร์มแวร์ %1$@ ล็อกสายนี้กับแอปอย่างเป็นทางการ — การอัปเดตผ่านแอปนั้นอาจตัดการเข้าถึงของ MOVA"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "据报道，固件 %1$@ 会将此手环锁定到官方应用 — 通过该应用更新可能会中断 MOVA 的访问。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "據報告，固件 %1$@ 會將此手環鎖定到官方應用程式 — 透過該應用程式更新可能會中斷 MOVA 的存取。"
+          }
+        }
+      }
+    },
+    "Firmware update risk": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firmware-Update-Risiko"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firmware update risk"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riesgo de actualización de firmware"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Risque de mise à jour du firmware"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rischio aggiornamento firmware"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Risico firmware-update"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ryzyko aktualizacji firmware’u"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Risco de atualização de firmware"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Риск обновления прошивки"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ความเสี่ยงในการอัปเดตเฟิร์มแวร์"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "固件更新风险"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "韌體更新風險"
+          }
+        }
+      }
+    },
     "Firmware version %@": {
       "localizations": {
         "de": {

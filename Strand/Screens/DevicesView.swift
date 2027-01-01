@@ -867,6 +867,21 @@ struct DeviceCard: View {
                         .accessibilityLabel(warning)
                 }
 
+                // A strap-locking WHOOP build (50.43.1.0/50.43.2.0 — see FirmwareAdvisory) outranks
+                // every other footnote: the user needs it BEFORE opening the official app, which is
+                // what triggers the forced update. The version is named in the text and an icon leads
+                // it — tinting the "· FW x" label and hoping the colour is noticed would be the
+                // color-only signaling NFR-003 bans.
+                if FirmwareAdvisory.isLockRisk(liveFirmware) {
+                    Label(
+                        String(localized: "Firmware \(liveFirmware ?? "") is reported to lock this strap to the official app — updating through it can drop MOVA's access."),
+                        systemImage: "exclamationmark.triangle.fill"
+                    )
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.statusWarning)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+
                 HStack(spacing: 6) {
                     Text(lastSeenLine)
                         .font(StrandFont.footnote)
