@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 035 — per-stream sync status surface (SyncAccountScreen). -->
+    <string name="sync_streams_title">Sincronizzazione per flusso</string>
+    <string name="sync_stream_heart">Frequenza cardiaca</string>
+    <string name="sync_stream_sleep">Sonno</string>
+    <string name="sync_stream_workouts">Allenamenti</string>
+    <string name="sync_stream_activity">Attività</string>
+    <string name="sync_stream_vitals">Parametri vitali</string>
+    <string name="sync_stream_scores">Metriche</string>
+    <string name="sync_stream_body">Corpo e cibo</string>
+    <string name="sync_stream_lift">Registro pesi</string>
+    <string name="sync_stream_devices">Dispositivi</string>
+    <string name="sync_stream_journal">Diario</string>
+    <string name="sync_stream_system">Eventi dell\'app</string>
+    <string name="sync_stream_synced">Sincronizzato</string>
+    <string name="sync_stream_pending">In sospeso</string>
+    <string name="sync_stream_attention">Attenzione</string>
+    <string name="sync_stream_never">Non ancora sincronizzato</string>
+    <string name="sync_stream_server_newer">Il server ha dati più recenti</string>
+    <string name="sync_stream_local_newer">Modifiche locali in attesa</string>
+    <string name="sync_stream_server_rows">%1$d righe sul server</string>
+    <string name="sync_stream_up_to_date">Aggiornato</string>
+    <string name="sync_stream_no_data">Ancora nessun dato</string>
+</resources>

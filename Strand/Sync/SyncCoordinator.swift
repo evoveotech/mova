@@ -376,6 +376,11 @@ protocol SyncLocalDataSource: AnyObject {
 
     /// Upserts server-pulled rows into the local store (local stays authoritative).
     func upsertPulledRows(table: String, rows: [[String: Any?]]) async throws
+
+    /// Spec 035 — per-stream status: does the table hold rows/edits the next
+    /// pass would upload? Mirrors `readDirtyRows`' taxonomy (`synced` flag,
+    /// watermark, mutable dirty-stamp); status-only, never called mid-pass.
+    func hasUnsyncedRows(table: String) async throws -> Bool
 }
 
 extension Array {

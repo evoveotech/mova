@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 035 — per-stream sync status surface (SyncAccountScreen). -->
+    <string name="sync_streams_title">Sync per stream</string>
+    <string name="sync_stream_heart">Hartslag</string>
+    <string name="sync_stream_sleep">Slaap</string>
+    <string name="sync_stream_workouts">Workouts</string>
+    <string name="sync_stream_activity">Activiteit</string>
+    <string name="sync_stream_vitals">Vitale waarden</string>
+    <string name="sync_stream_scores">Meetwaarden</string>
+    <string name="sync_stream_body">Lichaam &amp; eten</string>
+    <string name="sync_stream_lift">Krachttrainingslog</string>
+    <string name="sync_stream_devices">Apparaten</string>
+    <string name="sync_stream_journal">Dagboek</string>
+    <string name="sync_stream_system">App-gebeurtenissen</string>
+    <string name="sync_stream_synced">Gesynchroniseerd</string>
+    <string name="sync_stream_pending">In afwachting</string>
+    <string name="sync_stream_attention">Let op</string>
+    <string name="sync_stream_never">Nog niet gesynct</string>
+    <string name="sync_stream_server_newer">Server heeft nieuwere gegevens</string>
+    <string name="sync_stream_local_newer">Lokale wijzigingen wachten</string>
+    <string name="sync_stream_server_rows">%1$d rijen op de server</string>
+    <string name="sync_stream_up_to_date">Bijgewerkt</string>
+    <string name="sync_stream_no_data">Nog geen gegevens</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 035 — per-stream sync status surface (SyncAccountScreen). -->
+    <string name="sync_streams_title">按数据流同步</string>
+    <string name="sync_stream_heart">心率</string>
+    <string name="sync_stream_sleep">睡眠</string>
+    <string name="sync_stream_workouts">运动</string>
+    <string name="sync_stream_activity">活动</string>
+    <string name="sync_stream_vitals">生命体征</string>
+    <string name="sync_stream_scores">指标</string>
+    <string name="sync_stream_body">身体与饮食</string>
+    <string name="sync_stream_lift">力量日志</string>
+    <string name="sync_stream_devices">设备管理</string>
+    <string name="sync_stream_journal">日志</string>
+    <string name="sync_stream_system">应用事件</string>
+    <string name="sync_stream_synced">已同步</string>
+    <string name="sync_stream_pending">待处理</string>
+    <string name="sync_stream_attention">注意</string>
+    <string name="sync_stream_never">尚未同步</string>
+    <string name="sync_stream_server_newer">服务器有更新的数据</string>
+    <string name="sync_stream_local_newer">有待同步的本地更改</string>
+    <string name="sync_stream_server_rows">服务器上有 %1$d 行</string>
+    <string name="sync_stream_up_to_date">已是最新</string>
+    <string name="sync_stream_no_data">暂无数据</string>
+</resources>
