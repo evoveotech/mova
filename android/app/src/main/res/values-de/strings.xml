@@ -493,6 +493,7 @@
     <string name="l10n_devices_screen_name_709a2322">Name</string>
     <string name="l10n_devices_screen_pack_voltage_9af3c3ff">%1$.2f V</string>
     <string name="l10n_devices_screen_pack_charge_0e9589da">Pack %1$.1f%%</string>
+    <string name="l10n_devices_screen_firmware_is_reported_to_lock_96c0e983">Firmware %1$s soll dieses Armband an die offizielle App binden — ein Update darüber kann den Zugriff von MOVA unterbrechen.</string>
     <string name="l10n_devices_screen_paired_locally_mova_owns_this_ring_30c16190">Lokal gekoppelt. MOVA besitzt diesen Ring, solange es den Schlüssel hält. Wenn du ihn erneut zurücksetzt oder in der Oura-App einrichtest, besitzt MOVA ihn nicht mehr, und du müsstest ihn zum Übernehmen neu hinzufügen.</string>
     <string name="l10n_devices_screen_pick_a_new_active_strap_edd73542">Neuen aktiven Strap auswählen</string>
     <string name="l10n_devices_screen_rename_device_ee233604">Gerät umbenennen</string>
@@ -2800,6 +2801,7 @@
 <string name="coupled_screen_classic_one_glance_read_mova_s">Ein klassischer Überblick über MOVAs eigene Werte auf einen Blick. Gleiche Daten, andere Perspektive.</string>
 <string name="workouts_screen_active_calories">Aktive Kalorien</string>
 <string name="workouts_screen_active_calorie_heatmap_last_13_weeks">Heatmap der aktiven Kalorien, letzte 13 Wochen</string>
+<string name="l10n_workouts_screen_active_calorie_heatmap_total_kcal_6b7ed1db">Aktivkalorien-Heatmap, letzte 13 Wochen — %1$s kcal gesamt</string>
 <string name="workouts_screen_add_workout">Workout hinzufügen</string>
 <string name="compare_screen_add_metric">Metrik hinzufügen</string>
 <string name="smart_alarm_screen_armed_strap_itself_so_can_buzz">Bewaffnet auf dem gurt selbst, so dass es zu ihrer wachzeit summen kann, auch wenn ihr telefon schläft oder MOVA geschlossen ist. Sendet den genauen Alarmbefehl, den die offizielle App sendet, bestätigtes Summen auf einem echten WHOOP 4.0 (öffentliches Wire-Capture + On-Device-Test, #535). Halte einen Backup-Alarm für alles, was du wirklich nicht verpassen kannst.</string>

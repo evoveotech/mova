@@ -551,6 +551,7 @@
     <string name="l10n_devices_screen_name_709a2322">Nome</string>
     <string name="l10n_devices_screen_pack_voltage_9af3c3ff">%1$.2f V</string>
     <string name="l10n_devices_screen_pack_charge_0e9589da">Pack %1$.1f%%</string>
+    <string name="l10n_devices_screen_firmware_is_reported_to_lock_96c0e983">Il firmware %1$s è segnalato per vincolare questo cinturino all\'app ufficiale — aggiornare tramite essa può interrompere l\'accesso di MOVA.</string>
     <string name="l10n_devices_screen_paired_locally_mova_owns_this_ring_30c16190">Abbinato localmente. MOVA possiede questo anello finché ne detiene la chiave. Se lo ripristini di nuovo o lo configuri nell\'app Oura, MOVA non lo possiede più e dovresti riaggiungerlo per prenderne il controllo.</string>
     <string name="l10n_devices_screen_pick_a_new_active_strap_edd73542">Scegli una nuova fascia attiva</string>
     <string name="l10n_devices_screen_rename_device_ee233604">Rinomina dispositivo</string>
@@ -2753,6 +2754,7 @@
 <string name="coupled_screen_classic_one_glance_read_mova_s">Una lettura classica, a colpo d\'occhio, dei punteggi di MOVA. Stessi dati, prospettiva diversa.</string>
 <string name="workouts_screen_active_calories">Calorie attive</string>
 <string name="workouts_screen_active_calorie_heatmap_last_13_weeks">Mappa di calore delle calorie attive, ultime 13 settimane</string>
+<string name="l10n_workouts_screen_active_calorie_heatmap_total_kcal_6b7ed1db">Mappa calorie attive, ultime 13 settimane — %1$s kcal totali</string>
 <string name="workouts_screen_add_workout">Aggiungi allenamento</string>
 <string name="compare_screen_add_metric">Aggiungi metrica</string>
 <string name="smart_alarm_screen_armed_strap_itself_so_can_buzz">Impostata direttamente sulla fascia, così può vibrare all\'orario di sveglia anche se il telefono è in standby o MOVA è chiuso. Invia esattamente lo stesso comando sveglia dell\'app ufficiale, con vibrazione confermata su un vero WHOOP 4.0 (cattura del traffico + test sul dispositivo, #535). Tieni una sveglia di riserva per tutto ciò che non puoi assolutamente perdere.</string>

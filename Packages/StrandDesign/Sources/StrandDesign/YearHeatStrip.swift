@@ -244,7 +244,10 @@ public struct YearHeatStrip: View {
             return String(localized: "Recovery calendar, no data", bundle: .module)
         }
         let avg = scored.reduce(0, +) / Double(scored.count)
-        return String(localized: "Recovery calendar, \(scored.count) days, average \(Int(avg.rounded())), low \(Int(lo.rounded())), high \(Int(hi.rounded()))", bundle: .module)
+        // The band words ride the numbers because the cells' banding is colour alone — a bare
+        // "average 74" leaves a VoiceOver user without the DEPLETED→PEAK meaning sighted users
+        // read off the ramp (NFR-003). `recoveryState` is already localized in this catalog.
+        return String(localized: "Recovery calendar, \(scored.count) days, average \(Int(avg.rounded())) \(StrandPalette.recoveryState(avg)), low \(Int(lo.rounded())) \(StrandPalette.recoveryState(lo)), high \(Int(hi.rounded())) \(StrandPalette.recoveryState(hi))", bundle: .module)
     }
 
     // MARK: Grid geometry

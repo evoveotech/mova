@@ -21,7 +21,20 @@ public enum StrandFont {
     static var design: Font.Design { NeoDesign.enabled ? .default : .rounded }
 
     private static func roundedSystem(_ size: CGFloat, weight: Font.Weight) -> Font {
-        .system(size: size, weight: weight, design: design)
+        #if canImport(UIKit)
+        // `Font.system(size:)` is FIXED — it never responds to Dynamic Type, which left every score
+        // numeral (the dominant on-screen text) frozen for low-vision users while only named-style
+        // labels scaled (NFR-003). Route through UIFontMetrics like overlineScaled does: the font
+        // carries its metrics and re-resolves when the category changes, anchored to the named text
+        // style nearest its size so large display numbers grow on the large-title curve.
+        let base = UIFont.systemFont(ofSize: size, weight: uiWeight(weight))
+        let descriptor = base.fontDescriptor.withDesign(labelDesign) ?? base.fontDescriptor
+        let resolved = UIFont(descriptor: descriptor, size: size)
+        return Font(UIFontMetrics(forTextStyle: textStyle(for: size)).scaledFont(for: resolved))
+        #else
+        // macOS has no Dynamic Type — fixed sizing is correct there.
+        return .system(size: size, weight: weight, design: design)
+        #endif
     }
 
     // MARK: Scale (§9.2)
@@ -121,6 +134,41 @@ public enum StrandFont {
 
     #if canImport(UIKit)
     private static var labelDesign: UIFontDescriptor.SystemDesign { NeoDesign.enabled ? .default : .rounded }
+
+    /// `Font.Weight` → `UIFont.Weight` for the UIFontMetrics path in `roundedSystem`.
+    private static func uiWeight(_ weight: Font.Weight) -> UIFont.Weight {
+        switch weight {
+        case .ultraLight: return .ultraLight
+        case .thin: return .thin
+        case .light: return .light
+        case .regular: return .regular
+        case .medium: return .medium
+        case .semibold: return .semibold
+        case .bold: return .bold
+        case .heavy: return .heavy
+        case .black: return .black
+        default: return .regular
+        }
+    }
+
+    /// The named text style whose default size is nearest `size` — the scaling-curve anchor for
+    /// `roundedSystem`, so a 72pt gauge numeral follows the generous large-title curve while a 13pt
+    /// tile value follows subheadline's modest one.
+    private static func textStyle(for size: CGFloat) -> UIFont.TextStyle {
+        switch size {
+        case 34...: return .largeTitle
+        case 28..<34: return .title1
+        case 22..<28: return .title2
+        case 20..<22: return .title3
+        case 17..<20: return .headline
+        case 15..<17: return .body
+        case 13..<15: return .callout
+        case 12..<13: return .subheadline
+        case 11..<12: return .footnote
+        case 10..<11: return .caption1
+        default: return .caption2
+        }
+    }
     #elseif canImport(AppKit)
     private static let labelDesign: NSFontDescriptor.SystemDesign = .rounded
     #endif

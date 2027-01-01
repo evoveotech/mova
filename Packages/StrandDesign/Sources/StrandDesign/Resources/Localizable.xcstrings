@@ -2025,75 +2025,80 @@
         "th": {"stringUnit": {"state": "translated", "value": "พร้อมฝึก"}}
       }
     },
-    "Recovery calendar, %lld days, average %lld, low %lld, high %lld": {
+    "Recovery calendar, %lld days, average %lld %@, low %lld %@, high %lld %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erholungskalender, %lld Tage, Durchschnitt %lld, niedrigster Wert %lld, höchster Wert %lld"
+            "value": "Erholungskalender, %1$lld Tage, Durchschnitt %2$lld %3$@, niedrigster Wert %4$lld %5$@, höchster Wert %6$lld %7$@"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recovery calendar, %lld days, average %lld, low %lld, high %lld"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calendário de recuperação, %lld dias, média %lld, baixa %lld, alta %lld"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Календарь восстановления, %lld дней, среднее %lld, минимум %lld, максимум %lld"
+            "value": "Recovery calendar, %lld days, average %lld %@, low %lld %@, high %lld %@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Calendario de recuperación, días %1$lld, promedio %2$lld, bajo %3$lld, alto %4$lld"
+            "value": "Calendario de recuperación, %1$lld días, promedio %2$lld %3$@, bajo %4$lld %5$@, alto %6$lld %7$@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Calendrier de récupération, %1$lld jours, moyenne %2$lld, faible %3$lld, haut %4$lld"
+            "value": "Calendrier de récupération, %1$lld jours, moyenne %2$lld %3$@, faible %4$lld %5$@, haut %6$lld %7$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Calendario recupero, %lld giorni, media %lld, minimo %lld, massimo %lld"
+            "value": "Calendario recupero, %1$lld giorni, media %2$lld %3$@, minimo %4$lld %5$@, massimo %6$lld %7$@"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Herstelkalender, %lld dagen, gemiddeld %lld, laagste %lld, hoogste %lld"
+            "value": "Herstelkalender, %1$lld dagen, gemiddeld %2$lld %3$@, laagste %4$lld %5$@, hoogste %6$lld %7$@"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Regeneracja kalendarz, %lld dni, średnia %lld, niska %lld, wysoka %lld"
+            "value": "Regeneracja kalendarz, %1$lld dni, średnia %2$lld %3$@, niska %4$lld %5$@, wysoka %6$lld %7$@"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendário de recuperação, %1$lld dias, média %2$lld %3$@, baixa %4$lld %5$@, alta %6$lld %7$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Календарь восстановления, %1$lld дней, среднее %2$lld %3$@, минимум %4$lld %5$@, максимум %6$lld %7$@"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ประจำวันการฟื้นตัว %1$lld วัน กลาง %2$lld %3$@ ต่ำ %4$lld %5$@ สูง %6$lld %7$@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "恢复日历，%lld 天，平均 %lld，最低 %lld，最高 %lld"
+            "value": "恢复日历，%1$lld 天，平均 %2$lld %3$@，最低 %4$lld %5$@，最高 %6$lld %7$@"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "恢復日曆，%lld 天，平均 %lld，最低 %lld，最高 %lld"
+            "value": "恢復日曆，%1$lld 天，平均 %2$lld %3$@，最低 %4$lld %5$@，最高 %6$lld %7$@"
           }
-        },
-        "th": {"stringUnit": {"state": "translated", "value": "ประจำวันการฟื้นตัว %lld วัน กลาง %lld ,ต่ำ %lld ,สูง %lld"}}
+        }
       }
     },
     "Recovery calendar, no data": {

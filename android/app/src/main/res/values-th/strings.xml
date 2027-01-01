@@ -531,6 +531,7 @@
     <string name="l10n_devices_screen_name_709a2322">ชื่อ</string>
     <string name="l10n_devices_screen_pack_voltage_9af3c3ff">%1$.2f V</string>
     <string name="l10n_devices_screen_pack_charge_0e9589da">กล่อง %1$.1f %%</string>
+    <string name="l10n_devices_screen_firmware_is_reported_to_lock_96c0e983">มีรายงานว่าเฟิร์มแวร์ %1$s ล็อกสายนี้กับแอปอย่างเป็นทางการ — การอัปเดตผ่านแอปนั้นอาจตัดการเข้าถึงของ MOVA</string>
     <string name="l10n_devices_screen_paired_locally_mova_owns_this_ring_30c16190">จัดคู่ในพื้นที่. MOVA เป็นเจ้าของแหวนนี้ ในขณะที่มันถือกุญแจ. ถ้าคุณรีเซ็ตมันอีกครั้งหรือตั้งมันขึ้นในแอพ Oura, MOVA ไม่เป็นเจ้าของมันอีกต่อไปและคุณจะเพิ่มมันใหม่เพื่อเอาไปครอง</string>
     <string name="l10n_devices_screen_pick_a_new_active_strap_edd73542">เลือกสายใหม่</string>
     <string name="l10n_devices_screen_rename_device_ee233604">เครื่องเปลี่ยนชื่อ</string>
@@ -3032,4 +3033,5 @@
     <string name="lift_muscle_lower_back">หลังส่วนล่าง</string>
     <string name="lift_muscle_neck">คอ</string>
     <string name="l10n_app_changelog_a_calmer_look_sync_restores_newest_5aef8aef">ลุคที่สงบลง — ซิงก์กู้คืนวันล่าสุดก่อน และ Android เทียบเท่ากัน</string>
+    <string name="l10n_workouts_screen_active_calorie_heatmap_total_kcal_6b7ed1db">แผนที่แคลอรีที่ใช้ไป 13 สัปดาห์ล่าสุด — รวม %1$s กิโลแคลอรี</string>
 </resources>
