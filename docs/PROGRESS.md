@@ -6,7 +6,7 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
 
 | Spec | Branch | Status | Automated checks | Manual / hardware validation | Reviewer | Next action |
 |------|--------|--------|------------------|------------------------------|----------|-------------|
-| [001 Polar PMD live source](../specs/001-polar-pmd-live-source.md) | `devin/001-polar-pmd-live-source` (landed via `3fd1cd3106`) + gate fix on `devin/001-polar-pmd-gate` | IN REVIEW | `swift test` PolarProtocol 32/32 (incl. `hrContribution` gate parity pin); `compileFullDebugKotlin` + `testFullDebugUnitTest` green; xcodebuild macOS app build green | — pending (needs OH1/Verity strap; PPI flag polarity + 0xF0 layout unconfirmed) | — | Review + merge gate-pin PR; hardware validation on a PPI-capable Polar |
+| [001 Polar PMD live source](../specs/001-polar-pmd-live-source.md) | `devin/001-polar-pmd-live-source` (landed via `3fd1cd3106`) + gate fix on `devin/001-polar-pmd-gate` | IN REVIEW | `swift test` PolarProtocol 32/32 (incl. `hrContribution` gate parity pin); `compileFullDebugKotlin` + `testFullDebugUnitTest` green; xcodebuild macOS app build green | — pending (needs OH1/Verity strap; PPI flag polarity + 0xF0 layout unconfirmed) | Pending (PR #2410) | Review + merge gate-pin PR; hardware validation on a PPI-capable Polar |
 | [002 Fitbit / Google Health import](../specs/002-fitbit-google-health-import.md) | — | DRAFT | — | — | — | Spec review; Fitbit Web API sunsets Sept 2026 — confirm Google Health API surface |
 | [003 Garmin deep data](../specs/003-garmin-deep-data.md) | — | DRAFT | — | — | — | Spec review |
 | [004 Amazfit / Zepp deep streams](../specs/004-amazfit-zepp-deep-streams.md) | — | DRAFT | — | — | — | Spec review; key-paste UX precedent exists in Huami lane |
