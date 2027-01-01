@@ -30,7 +30,10 @@ import WhoopStore
 
 struct LabBookView: View {
     @EnvironmentObject var repo: Repository
-    @EnvironmentObject var live: LiveState
+    // spec 036 FR-14: no `@EnvironmentObject var live` — the import path only ever CALLS
+    // `live.append(log:)` inside an async action; subscribing the page rebuilt it per strap packet.
+    // `LabBookLiveRefBinder` (a zero-size leaf) hands the weak box the real instance instead.
+    private let importLogRef = LabBookLiveRef()
 
     /// All readings, grouped + ordered for display. Loaded off the store on appear/refresh.
     @State private var markers: [LabMarkerRow] = []
@@ -51,6 +54,7 @@ struct LabBookView: View {
 
     var body: some View {
         page
+        .background(LabBookLiveRefBinder(ref: importLogRef))
         .task(id: repo.refreshSeq) { await load() }
         .sheet(isPresented: $showingEditor) {
             MarkerEditorView { drafts in
@@ -482,7 +486,7 @@ struct LabBookView: View {
     /// (issue #421 parity): COUNTS only, never a file name, a path, or any health value.
     /// Same shape as DataSourcesView.logImport.
     private func logImport(_ line: String) {
-        live.append(log: "[\(AppModel.logTimeFormatter.string(from: Date()))] Import \(line)")
+        importLogRef.live?.append(log: "[\(AppModel.logTimeFormatter.string(from: Date()))] Import \(line)")
     }
 
     // MARK: - Empty state (honest)
@@ -1378,6 +1382,22 @@ enum LabBookSignals {
     static func correlationColor(_ r: Double) -> Color {
         let base = r >= 0 ? StrandPalette.statusPositive : StrandPalette.statusCritical
         return base.opacity(0.55 + 0.45 * min(abs(r), 1.0))
+    }
+}
+
+// MARK: - Import-log LiveState channel (spec 036 FR-14)
+
+/// Weak box so `logImport` can reach `LiveState` without `LabBookView` subscribing — a strap's ~1 Hz
+/// publish used to rebuild the whole page for a call that only runs inside the CSV-import action.
+private final class LabBookLiveRef { weak var live: LiveState? }
+
+/// Zero-size leaf that owns the `LiveState` subscription and points the box at it.
+private struct LabBookLiveRefBinder: View {
+    let ref: LabBookLiveRef
+    @EnvironmentObject private var live: LiveState
+    var body: some View {
+        Color.clear.frame(width: 0, height: 0)
+            .onAppear { ref.live = live }
     }
 }
 

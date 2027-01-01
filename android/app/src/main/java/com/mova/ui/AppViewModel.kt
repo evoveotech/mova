@@ -1268,6 +1268,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // since the last COMPLETED run. Mirrors the Swift analyzeRecent(force:false) gate; the watermark
                 // advances only on success (below), so an interrupted run can never hide unscored data.
                 val analyzeFp = repository.analysisFingerprint()
+                // 036/FR-01: gate on the COMPLETED-DAY fingerprint — every stream frontier read only over
+                // rows before local midnight. The live transports write hr/rr/event rows for the day in
+                // progress, so the full fingerprint advances every second while a strap streams and this
+                // gate could never skip (a ~21-day pass every tick for the whole app-open session). Rows
+                // for already-complete days arrive only via real commits — offloads, hosted pulls, heals —
+                // which the cutoff witness still sees; today's rows feed the Today views' live compute and
+                // the forced post-offload passes, not this gate. Twin of the Swift analyzeRecent tick gate.
+                val tickNowSec = System.currentTimeMillis() / 1000L
+                val tickCutoff = IntelligenceEngine.midnightLocal(
+                    tickNowSec, TimeZone.getDefault().getOffset(tickNowSec * 1000L) / 1000L
+                )
+                val tickFp = repository.analysisFingerprintBefore(tickCutoff)
                 // #1538: attribute the tick that is about to run. An idle-tick pass previously emitted NO
                 // trigger line at all — a "re-score: done" with nothing before it — so a strap log could not
                 // be read by pairing trigger->done, and a stalled background pass was easy to misattribute to
@@ -1276,7 +1288,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // the gate IS the fingerprint-changed test. Twin of the Swift analyzeRecent(force:)
                 // attribution. Read the watermark ONCE — the gate and the log line must agree, and a second
                 // read could straddle a concurrent write from a completing pass.
-                val analyzeHasNewData = analyzeFp != MovaPrefs.analyzeWatermark(appContext)
+                val analyzeHasNewData = tickFp != MovaPrefs.analyzeTickWatermark(appContext)
                 if (analyzeHasNewData) ble.externalLog("re-score: trigger=idle newData=yes")
                 if (analyzeHasNewData) runCatching {
                     // #1816: set the motion sink before the pass so the Today tile can name the right
@@ -1322,6 +1334,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         // re-folds (see StepsMotionCache).
                         stepsMotionCacheGet = { MovaPrefs.stepsMotionCache(appContext) },
                         stepsMotionCacheSet = { MovaPrefs.setStepsMotionCache(appContext, it) },
+                        // 036/FR-10: persisted per-night heal witnesses — same Context-free pattern as
+                        // the motion cache above; key arrives fully formed ("healRawFp.v1.<id>.<ts>").
+                        healWitnessGet = { k -> MovaPrefs.healWitness(appContext, k) },
+                        healWitnessSet = { k, v -> MovaPrefs.setHealWitness(appContext, k, v) },
                         // Manual "Recalibrate baseline" anchor (Settings → Charge advanced). The analytics
                         // layer is Context-free, so read the epoch (whole seconds, written as a Long by the
                         // button) here and thread it down — foldHistory drops every HRV night before it.
@@ -1353,6 +1369,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     // own cancellation — rethrow it so onCleared() actually stops the loop. (#125)
                 }.onSuccess {
                     MovaPrefs.setAnalyzeWatermark(appContext, analyzeFp)
+                    // 036/FR-01: advance the completed-day tick watermark too — this pass covered
+                    // everything the cutoff fingerprint witnesses.
+                    MovaPrefs.setAnalyzeTickWatermark(appContext, tickFp)
                     // #1735: the watermark says WHAT was scored, never WHEN. "re-score: done" goes only to
                     // the live log, so hours later the rolling buffer has dropped it and an export cannot
                     // tell a pass that ran from one that never did - which is half of "my ride still is not
@@ -1554,6 +1573,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         /** Running sum of [samples]' bpm, so [avgHr] doesn't re-fold the whole window every second.
          *  Kept by [captureWorkoutSample] and recomputed once on rehydrate; derivable from [samples]. */
         val sampleSum: Int = 0,
+        /** spec 036 FR-16: O(1)-per-sample TRIMP accumulator for [liveStrain] — the batch
+         *  [StrainScorer.strain] call re-folded the whole window every second, an O(n²) grind over a
+         *  long session. null until the first sample; rebuilt when config/count desyncs (rehydrate
+         *  / settings change). Mutable instance held in an immutable record — same role as iOS's
+         *  value-type `strainAcc`. */
+        val strainAcc: StrainScorer.LiveStrainAccumulator? = null,
         val pausedAtMs: Long? = null,
         val pausedDurationMs: Long = 0L,
     )
@@ -1853,12 +1878,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         val s = w.samples + HrSample(deviceId = deviceId, ts = ts, bpm = bpm)
         val newSum = w.sampleSum + bpm
-        val strain = calculateLiveWorkoutStrain(s)
+        // spec 036 FR-16: incremental strain — the accumulator folds the new sample in O(1) instead
+        // of `strain` re-walking the whole window per second. The count guard self-heals a desync
+        // (rehydrate left `strainAcc` null; samples already exist) and the key rebuilds on a
+        // mid-session settings change. Twin of iOS `captureWorkoutSample`.
+        val maxHR = profileStore.hrMax.toDouble()
+        val method = MovaPrefs.effortMethod(appContext)
+        val sex = profileStore.sex
+        val acc = w.strainAcc.takeIf {
+            it != null &&
+                it.configKey == StrainScorer.LiveStrainAccumulator.configKey(maxHR, method = method, sex = sex) &&
+                it.count == s.size - 1
+        }?.also { it.append(ts = ts, bpm = bpm) }
+            ?: StrainScorer.LiveStrainAccumulator.folding(s, maxHR, method = method, sex = sex)
+        val strain = acc.strain
         val updated = w.copy(
             // Grown by comparison, not recomputed from `s`, so a peak folded in from a repeated second is kept.
             samples = s, avgHr = newSum / s.size, sampleSum = newSum, peakHr = maxOf(w.peakHr, bpm),
             liveStrain = strain ?: 0.0,
             hasLiveStrain = strain != null,
+            strainAcc = acc,
         )
         _activeWorkout.value = updated
         // Re-snapshot the durable non-GPS session so a process kill keeps the accumulated HR (#529) — but
@@ -2035,6 +2074,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // re-folds (see StepsMotionCache).
                 stepsMotionCacheGet = { MovaPrefs.stepsMotionCache(appContext) },
                 stepsMotionCacheSet = { MovaPrefs.setStepsMotionCache(appContext, it) },
+                healWitnessGet = { k -> MovaPrefs.healWitness(appContext, k) },
+                healWitnessSet = { k, v -> MovaPrefs.setHealWitness(appContext, k, v) },
                 baselineEpoch = MovaPrefs.of(appContext)
                     .getLong(Baselines.hrvBaselineEpochKey, 0L).toDouble(),
                 recoveryEpoch = MovaPrefs.of(appContext)

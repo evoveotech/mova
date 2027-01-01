@@ -286,6 +286,9 @@ final class Backfiller {
     /// on EVERY export, not only in Connection mode. Called UNCONDITIONALLY (it is observability, not gated)
     /// once per distinct layout this session. Default nil (inert) so tests / non-prod inits are untouched.
     private let firmwareLayout: ((Int) -> Void)?
+    /// 036/FR-09: the full-parse seam `ingest` calls only for frames the type peek says are
+    /// METADATA. Tests inject a counter.
+    private let metaParse: ([UInt8], DeviceFamily) -> ParsedFrame
 
     init(store: BackfillStoreWriting,
          deviceId: String,
@@ -303,7 +306,11 @@ final class Backfiller {
         extract: @escaping Extractor = { extractHistoricalStreams($0, deviceClockRef: $1, wallClockRef: $2,
                                                                     family: $3,
                                                                     sessionOldestUnix: $4, sessionNewestUnix: $5,
-                                                                    subLagInterp: PuffinFlags.ppgHrSubLagInterpEnabled) }) {
+                                                                    subLagInterp: PuffinFlags.ppgHrSubLagInterpEnabled) },
+        // 036/FR-09: the full parse ingest pays only for METADATA frames — everything else is
+        // byte-peeked via frameTypeName. Injectable so a test can count parses per frame class.
+        metaParse: @escaping ([UInt8], DeviceFamily) -> ParsedFrame = { parseFrame($0, family: $1) }) {
+        self.metaParse = metaParse
         self.store = store
         self.deviceId = deviceId
         self.ackTrim = ackTrim
@@ -369,7 +376,16 @@ final class Backfiller {
 
     /// Feed one raw BLE frame into the state machine. May trigger async store operations.
     func ingest(_ frame: [UInt8]) async {
-        switch classifyHistoricalMeta(parseFrame(frame, family: family)) {
+        // 036/FR-09: only METADATA frames drive the state machine — a chunk is ~99% type-47 records,
+        // and the old form paid a full parseFrame on the main actor for every one just to learn the
+        // type. Byte-peek the name first; a METADATA frame still gets the full parse because
+        // classifyHistoricalMeta reads decoded fields AND the integrity verdict (a forged END must
+        // never ack a trim). Every other frame goes straight to the chunk buffer unparsed.
+        guard frameTypeName(frame, family: family) == "METADATA" else {
+            if chunkOpen { chunk.append(frame) }
+            return
+        }
+        switch classifyHistoricalMeta(metaParse(frame, family)) {
         case .start:
             isBackfilling = true
             chunk.removeAll(keepingCapacity: true)
@@ -664,9 +680,11 @@ final class Backfiller {
             let oldest = sessionOldestUnix, newest = sessionNewestUnix
             let extractFn = extract   // keep the injected Extractor seam (tests override it); prod == extractHistoricalStreams
             let d = await Task.detached(priority: .utility) { () -> DecodedChunk in
+                // 036/FR-09: ONE parse per frame feeds every consumer — the extractor, the reject
+                // classifier (which used to re-parse every type-47), and the layout/dump passes below.
                 let parsed = frames.map { parseFrame($0, family: fam) }
                 let decoded = extractFn(parsed, dev, wall, fam, oldest, newest)
-                let rejected = rejectedHistoricalRecords(frames, family: fam)
+                let rejected = rejectedHistoricalRecords(frames, parsed: parsed, family: fam)
                 return DecodedChunk(parsed: parsed, decoded: decoded, rejected: rejected)
             }.value
             let parsed = d.parsed

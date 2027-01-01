@@ -286,6 +286,27 @@ final class BackfillerSessionTallyTests: XCTestCase {
         XCTAssertTrue(joined.contains("fully charge it"))
     }
 
+    // MARK: - 036/FR-09: ingest pays a full parse only for METADATA frames
+
+    /// A chunk is ~99% type-47 records; the old ingest ran `parseFrame` on every frame just to
+    /// classify it. Now the type is byte-peeked (`frameTypeName`) and only METADATA frames pay the
+    /// decode — start/end/complete need the decoded fields AND the integrity verdict.
+    @MainActor func testIngestParsesOnlyMetadataFrames() async {
+        var parseCalls = 0
+        let backfiller = Backfiller(
+            store: TallyStore(),
+            deviceId: "test",
+            ackTrim: { _, _ in },
+            metaParse: { f, fam in parseCalls += 1; return parseFrame(f, family: fam) })
+        backfiller.begin(family: .whoop4)
+        for f in v25RecordFrames { await backfiller.ingest(f) }      // N type-47 records, 0 parses
+        await backfiller.ingest(historyEndFrame(trim: 0xFFFFFFFF))   // 1 METADATA = 1 parse
+        XCTAssertEqual(parseCalls, 1,
+                       "only the METADATA frame may pay a full parse; records were byte-peeked")
+        XCTAssertTrue(backfiller.sessionRowsPersisted > 0,
+                      "the records still decoded and persisted via the chunk pass")
+    }
+
     // MARK: - #1683: the stale counterpart to futureRtcLine
 
     /// A strap that stopped banking weeks ago and one that is caught up produced the SAME "banked no

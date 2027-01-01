@@ -66,9 +66,14 @@ struct FullDayChartView: View {
     /// The visible window the chart's gestures mutate. nil → full day (the chart falls back to `dayBounds`).
     @State private var zoomDomain: ClosedRange<Date>? = nil
     @State private var loading = true
-    #if os(iOS)
     /// Counts reads, so the graph knows when its data is new.
     @State private var reads = 0
+    /// spec 036 FR-15: memo for `displayPoints` — the °F conversion maps every point, and the map
+    /// used to re-run on EVERY body eval, including each `zoomDomain` frame of a pinch/drag. Keyed
+    /// on the series version (`reads` bumps exactly when `series` reloads) + the unit axis.
+    @State private var displayCache: (version: Int, fahrenheit: Bool, points: [TrendPoint]) =
+        (-1, false, [])
+    #if os(iOS)
     /// The whole day in small, read only while zoomed in.
     @State private var daySpans: [NeoCapsules.Span?] = []
     @State private var span: TimelineSpan = .day
@@ -92,6 +97,9 @@ struct FullDayChartView: View {
 
     var body: some View {
         page
+        .onAppear { refreshDisplayCache() }
+        .onChangeCompat(of: reads) { _ in refreshDisplayCache() }
+        .onChangeCompat(of: temperatureUnit) { _ in refreshDisplayCache() }
         .task(id: taskKey) { await reload() }
         .task(id: annotationKey) { await reloadAnnotations() }
         .task { await landOnLatestDayIfNeeded() }
@@ -404,10 +412,22 @@ struct FullDayChartView: View {
     /// not just the readout label. The timeline series is the ABSOLUTE skin temp (`skinTempCelsius`), so
     /// the absolute °C→°F conversion (×9/5 + 32) is the right one here — not a deviation rescale.
     private var displayPoints: [TrendPoint] {
-        guard metric == .skinTemp, temperatureUnit == .fahrenheit else { return series.points }
+        let fahrenheit = metric == .skinTemp && temperatureUnit == .fahrenheit
+        if displayCache.version == reads && displayCache.fahrenheit == fahrenheit {
+            return displayCache.points
+        }
+        // Miss: compute for THIS render only; `page` persists it via onAppear/onChangeCompat so
+        // subsequent frames hit the cache (the resultCache idiom — never mutating @State mid-body).
+        guard fahrenheit else { return series.points }
         return series.points.map {
             TrendPoint(date: $0.date, value: UnitFormatter.celsiusToFahrenheit($0.value))
         }
+    }
+
+    private func refreshDisplayCache() {
+        let fahrenheit = metric == .skinTemp && temperatureUnit == .fahrenheit
+        guard displayCache.version != reads || displayCache.fahrenheit != fahrenheit else { return }
+        displayCache = (reads, fahrenheit, displayPoints)
     }
 
     private var chart: some View {
@@ -553,9 +573,7 @@ struct FullDayChartView: View {
         guard !Task.isCancelled else { return }
         series = result
         loading = false
-        #if os(iOS)
         reads += 1
-        #endif
     }
 
     /// #979 spin-off — load the shown day's sleep + workouts and scope them EXACTLY like the classic

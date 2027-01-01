@@ -77,9 +77,22 @@ struct ProfileAvatarView: View {
 
     /// Decode the stored bytes through the platform bitmap type (`NSImage`/`UIImage`) into a
     /// SwiftUI `Image` via the shared `Image(platformImage:)` bridge. nil on no data / bad bytes.
+    /// spec 036 FR-15: this ran a full JPEG decode on EVERY `body` evaluation (the avatar sits on
+    /// the Today header, which re-renders at the live-HR cadence). The photo changes only when the
+    /// user picks a new one, so decode once per distinct byte payload and memoize the result —
+    /// a failed decode is memoized too, so bad bytes don't retry forever. One entry is enough:
+    /// every avatar instance shows the SAME stored photo.
     private var decodedImage: Image? {
-        guard let imageData, let platform = PlatformImage(data: imageData) else { return nil }
-        return Image(platformImage: platform)
+        guard let imageData else { return nil }
+        if let cache = DecodeCache.current, cache.data == imageData { return cache.image }
+        let image = PlatformImage(data: imageData).map { Image(platformImage: $0) }
+        DecodeCache.current = (imageData, image)
+        return image
+    }
+
+    /// Single-entry decode memo, keyed by exact bytes. `body` runs on the main thread, so no lock.
+    private enum DecodeCache {
+        static var current: (data: Data, image: Image?)? = nil
     }
 }
 

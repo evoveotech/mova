@@ -37,6 +37,36 @@ internal const val ANALYSIS_FINGERPRINT_SQL =
         "'|registry' || (SELECT COALESCE(GROUP_CONCAT(identity, ';'), '') FROM " +
         "(SELECT QUOTE(id) || ':' || QUOTE(brand) || ':' || QUOTE(model) || ':' || QUOTE(status) AS identity FROM pairedDevice ORDER BY id))"
 
+/** 036/FR-01: the TICK witness — the same fingerprint read only over rows with `ts < :cutoff`
+ * (local midnight). The idle backstop gates on it so a live HR/RR/event stream, which writes only
+ * in-progress-day rows, can no longer move the frontier every second and force a full rescore every
+ * tick. A completed-day insert (offload, hosted pull, heal) still moves it; today's offloaded rows are
+ * witnessed by the post-offload pass's own forced/newData path instead. Twin of Swift
+ * `WhoopStore.analysisFingerprint(cutoffSeconds:)`.
+ *
+ * Each frontier is `(SELECT rowid … ORDER BY rowid DESC LIMIT 1)`: rowid-descending scan stops at the
+ * first completed-day row, where `MAX(rowid) WHERE ts < :cutoff` would be the same value but a
+ * full-table walk (no stream index leads with ts). `w7`/`tagged` emit literal 0 — live WHOOP 5 R-R
+ * lands on srcChannel 6/7 and would move them every insert; `w5`/`w4history` count historical-only
+ * channels, so they stay. Registry unchanged. */
+internal const val ANALYSIS_FINGERPRINT_CUTOFF_SQL =
+    "SELECT 'v6c|' || " +
+        "'h' || (SELECT COALESCE((SELECT rowid FROM hrSample WHERE ts < :cutoff ORDER BY rowid DESC LIMIT 1), 0)) || '|' || " +
+        "'p' || (SELECT COALESCE((SELECT rowid FROM ppgHrSample WHERE ts < :cutoff ORDER BY rowid DESC LIMIT 1), 0)) || '|' || " +
+        "'r' || (SELECT COALESCE((SELECT rowid FROM rrInterval WHERE ts < :cutoff ORDER BY rowid DESC LIMIT 1), 0)) || '|' || " +
+        "'x' || (SELECT COALESCE((SELECT rowid FROM respSample WHERE ts < :cutoff ORDER BY rowid DESC LIMIT 1), 0)) || '|' || " +
+        "'g' || (SELECT COALESCE((SELECT rowid FROM gravitySample WHERE ts < :cutoff ORDER BY rowid DESC LIMIT 1), 0)) || '|' || " +
+        "'s' || (SELECT COALESCE((SELECT rowid FROM sleepStateSample WHERE ts < :cutoff ORDER BY rowid DESC LIMIT 1), 0)) || '|' || " +
+        "'e' || (SELECT COALESCE((SELECT rowid FROM event WHERE ts < :cutoff ORDER BY rowid DESC LIMIT 1), 0)) || '|' || " +
+        "'o' || (SELECT COALESCE((SELECT rowid FROM spo2Sample WHERE ts < :cutoff ORDER BY rowid DESC LIMIT 1), 0)) || '|' || " +
+        "'t' || (SELECT COALESCE((SELECT rowid FROM skinTempSample WHERE ts < :cutoff ORDER BY rowid DESC LIMIT 1), 0)) || '|' || " +
+        "'z' || (SELECT COALESCE((SELECT rowid FROM stepSample WHERE ts < :cutoff ORDER BY rowid DESC LIMIT 1), 0)) || " +
+        "'|w5' || (SELECT COUNT(*) FROM rrInterval WHERE srcChannel = 5 AND (tsSuspect IS NULL OR tsSuspect <> 1)) || " +
+        "'|w7' || 0 || '|tagged' || 0 || " +
+        "'|w4history' || (SELECT COUNT(*) FROM rrInterval WHERE srcChannel = 8) || " +
+        "'|registry' || (SELECT COALESCE(GROUP_CONCAT(identity, ';'), '') FROM " +
+        "(SELECT QUOTE(id) || ':' || QUOTE(brand) || ':' || QUOTE(model) || ':' || QUOTE(status) AS identity FROM pairedDevice ORDER BY id))"
+
 /** Per-day, per-owner witness of every scored stream the HR fingerprint does NOT cover (#29).
  *
  * [ANALYSIS_FINGERPRINT_SQL] answers "did anything change anywhere"; the analyzeRecent per-day reuse cache
@@ -521,6 +551,25 @@ interface WhoopDao : DeviceRegistryDao {
      *  The repository decodes it to `List<Int>?`. */
     @Query("SELECT sleepStateJSON FROM sleepSession WHERE deviceId = :deviceId AND startTs = :sessionStart")
     suspend fun sessionSleepStateJson(deviceId: String, sessionStart: Long): String?
+
+    /** spec 036 FR-13: batch twin of [sleepSession] — `upsertSleepSessions`'s completeness check used
+     *  to issue one SELECT per candidate, an N+1 inside its own transaction (~40/night rescore pass). */
+    @Query("SELECT * FROM sleepSession WHERE deviceId = :deviceId AND startTs IN (:starts)")
+    suspend fun sleepSessions(deviceId: String, starts: List<Long>): List<SleepSession>
+
+    /** spec 036 FR-13: the rescore tail's batch twin of [updateSessionMotion]/[updateSessionSleepState].
+     *  Each call used to run in its own autocommit (an fsync per session per series); both maps land in
+     *  ONE transaction here. Same semantics per entry: `null` json clears the column, an absent start
+     *  is untouched. Swift twin: `WhoopStore.persistSessionSignals`. */
+    @Transaction
+    suspend fun updateSessionSignals(
+        deviceId: String,
+        motionJsonByStart: Map<Long, String?>,
+        sleepStateJsonByStart: Map<Long, String?>,
+    ) {
+        for ((start, json) in motionJsonByStart) updateSessionMotion(deviceId, start, json)
+        for ((start, json) in sleepStateJsonByStart) updateSessionSleepState(deviceId, start, json)
+    }
 
     @Upsert
     suspend fun upsertMetricSeries(rows: List<MetricSeriesRow>)
@@ -1312,6 +1361,14 @@ interface WhoopDao : DeviceRegistryDao {
     )
     suspend fun workouts(deviceId: String, from: Long, to: Long, limit: Int): List<WorkoutRow>
 
+    /** spec 036 FR-11: (startTs, endTs, source) projection of [workouts] for exclusion-set scans that
+     *  never read a row's HR/zones/notes. Twin of WhoopStore `workoutSpans`. */
+    @Query(
+        "SELECT startTs, endTs, source FROM workout WHERE deviceId = :deviceId " +
+            "AND startTs >= :from AND startTs <= :to ORDER BY startTs ASC LIMIT :limit"
+    )
+    suspend fun workoutSpans(deviceId: String, from: Long, to: Long, limit: Int): List<WorkoutSpan>
+
     /** Scalar COUNT twin of [workouts] (no row limit — a count badge wants the exact total), for
      *  badges that were materializing the row list for `.size`. */
     @Query("SELECT COUNT(*) FROM workout WHERE deviceId = :deviceId AND startTs >= :from AND startTs <= :to")
@@ -1425,6 +1482,10 @@ interface WhoopDao : DeviceRegistryDao {
      * gate must move when any scoring input changes, not only when measured HR changes. */
     @Query(ANALYSIS_FINGERPRINT_SQL)
     suspend fun analysisFingerprint(): String
+    /** 036/FR-01: completed-day-only fingerprint — the idle tick's change witness (see
+     *  [ANALYSIS_FINGERPRINT_CUTOFF_SQL]). Live-streamed rows (ts >= local midnight) cannot move it. */
+    @Query(ANALYSIS_FINGERPRINT_CUTOFF_SQL)
+    suspend fun analysisFingerprintBefore(cutoff: Long): String
     // #1005: per-day (device + window) HR fingerprint — row count + newest ts — for analyzeRecent's per-day
     // reuse cache. Cheap COUNT/MAX aggregate over the (deviceId, ts) index, never a row fetch; mirrors Swift
     // WhoopStore.hrFingerprint(deviceId:from:to:). COALESCE(MAX) → 0 for an empty window.

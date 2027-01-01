@@ -31,7 +31,7 @@ struct TrainingLoadCard: View {
     }()
 
     /// `internal` (not `private`): `TrainingLoadChart` (its own file) plots these.
-    struct Row: Identifiable {
+    struct Row: Identifiable, Equatable {
         let date: Date
         let ctl: Double
         let atl: Double

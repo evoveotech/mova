@@ -79,7 +79,58 @@ public struct OverviewHRChart: View {
     /// Tint for the workout glyph badges (MOVA's warm strain accent by default).
     public var workoutTint: Color
 
-    private let averageValue: Double
+    /// spec 036 FR-15: the per-series transforms (full-resolution copy vs min/max bucket, mean +
+    /// min/max for the fill gradient and VoiceOver) used to run in `init` — i.e. on EVERY parent
+    /// body eval, including the Deep Timeline's per-frame zoom/pan `zoomDomain` updates. Now a
+    /// `@State` memo keyed on the exact inputs, same `Prepared`/`refresh` idiom as `TrendChart`.
+    private struct Prepared: Equatable {
+        var displayPoints: [TrendPoint]
+        var average: Double
+        var lowest: Double
+        var highest: Double
+    }
+
+    private struct PrepareKey: Equatable {
+        var points: [TrendPoint]
+        /// The `zoomBounds != nil` discriminator `init` documented: full resolution for the Deep
+        /// Timeline, bucketed for the static Today chart. Set once per call site, never toggles.
+        var fullResolution: Bool
+        var emptyAverage: Double
+    }
+
+    @State private var preparedKey: PrepareKey?
+    @State private var preparedCache: Prepared?
+
+    private var prepareKey: PrepareKey {
+        PrepareKey(points: points, fullResolution: zoomBounds != nil,
+                   emptyAverage: valueRange.lowerBound)
+    }
+
+    private var prepared: Prepared {
+        if preparedKey == prepareKey, let preparedCache { return preparedCache }
+        return Self.prepare(sorted: points, key: prepareKey)
+    }
+
+    private func refreshPrepared() {
+        let key = prepareKey
+        guard key != preparedKey else { return }
+        preparedKey = key
+        preparedCache = Self.prepare(sorted: points, key: key)
+    }
+
+    private static func prepare(sorted: [TrendPoint], key: PrepareKey) -> Prepared {
+        Prepared(
+            displayPoints: key.fullResolution ? sorted
+                : ChartDownsample.minMaxBucketed(sorted, threshold: ChartDownsample.markThreshold,
+                                                 targetCount: ChartDownsample.targetVertices),
+            average: sorted.isEmpty ? key.emptyAverage
+                : sorted.map(\.value).reduce(0, +) / Double(sorted.count),
+            lowest: sorted.map(\.value).min() ?? 0,
+            highest: sorted.map(\.value).max() ?? 0
+        )
+    }
+
+    private var averageValue: Double { prepared.average }
 
     public init(
         points: [TrendPoint],
@@ -99,8 +150,13 @@ public struct OverviewHRChart: View {
         valueFormat: @escaping (Double) -> String = { String(Int($0.rounded())) },
         dateFormat: @escaping (Date) -> String = { TrendChart.defaultDateString($0) }
     ) {
-        let sorted = points.sorted { $0.date < $1.date }
-        self.points = sorted
+        // Fast-path the sort (spec 036 FR-15): the series is already ordered on every known call
+        // site, so a linear monotonicity check reuses it instead of copying on every init.
+        var isSorted = true
+        for (prev, next) in zip(points, points.dropFirst()) where next.date < prev.date {
+            isSorted = false; break
+        }
+        self.points = isSorted ? points : points.sorted { $0.date < $1.date }
         self.sleep = sleep
         self.workouts = workouts
         self.recovery = recovery
@@ -116,17 +172,11 @@ public struct OverviewHRChart: View {
         self.zoomBounds = zoomBounds
         self.valueFormat = valueFormat
         self.dateFormat = dateFormat
-        self.averageValue = sorted.isEmpty
-            ? valueRange.lowerBound
-            : sorted.map(\.value).reduce(0, +) / Double(sorted.count)
         // Deep Timeline (the only caller that supplies `zoomBounds`) keeps full resolution so pinch-zoom
         // into sub-windows stays crisp. The default-binding case here is `zoomBounds == nil`, so the
         // static Today chart downsamples. `zoomBounds` is the stable discriminator (set once, never
-        // toggles) — unlike the live `zoomDomain`, which is nil until the user first zooms.
-        self.displayPoints = (zoomBounds != nil)
-            ? sorted
-            : ChartDownsample.minMaxBucketed(sorted, threshold: ChartDownsample.markThreshold,
-                                             targetCount: ChartDownsample.targetVertices)
+        // toggles) — unlike the live `zoomDomain`, which is nil until the user first zooms. The point
+        // set itself now comes from the `Prepared` memo — see the declaration above.
     }
 
     @State private var hoverX: CGFloat? = nil
@@ -141,9 +191,9 @@ public struct OverviewHRChart: View {
     /// are sub-pixel pure draw cost. This is the point set actually handed to the line/area marks:
     /// full resolution in the Deep Timeline (where the user pinches into sub-windows), else
     /// min/max-per-bucket down to ~the plot pixel width. Min/max bucketing keeps every visible spike, so
-    /// the static Today chart is pixel-identical. Computed ONCE in `init` (not per body/hover eval) so
-    /// it's memoized on `points`; hover / markers / accessibility stay on the full `points`.
-    private let displayPoints: [TrendPoint]
+    /// the static Today chart is pixel-identical. From the `Prepared` memo (not per body/hover eval);
+    /// hover / markers / accessibility stay on the full `points`.
+    private var displayPoints: [TrendPoint] { prepared.displayPoints }
 
     /// Smallest zoom window we allow (1 minute) — past this the line is just two points and pinch jitters.
     public static let minZoomSpan: TimeInterval = 60
@@ -472,6 +522,10 @@ public struct OverviewHRChart: View {
 
     public var body: some View {
         Chart { marks }
+        // Persist the memoized transforms so the next render's `prepared` hits the cache.
+        .onAppear { refreshPrepared() }
+        .onChangeCompat(of: points) { _ in refreshPrepared() }
+        .onChangeCompat(of: zoomBounds) { _ in refreshPrepared() }
         .chartXScale(domain: xDomain)
         .chartYScale(domain: valueRange)
         // catmullRom overshoots past the data on sharp turns and the area gradient draws
@@ -571,9 +625,7 @@ public struct OverviewHRChart: View {
     /// OverviewHRChart semantics).
     private var accessibilitySummary: String {
         guard !points.isEmpty else { return String(localized: "No heart-rate data", bundle: .module) }
-        let values = points.map(\.value)
-        let lo = values.min() ?? valueRange.lowerBound
-        let hi = values.max() ?? valueRange.upperBound
+        let lo = prepared.lowest, hi = prepared.highest
         var parts = [String(localized: "\(points.count) readings", bundle: .module),
                      String(localized: "average \(valueFormat(averageValue)) bpm", bundle: .module),
                      String(localized: "range \(valueFormat(lo)) to \(valueFormat(hi))", bundle: .module)]

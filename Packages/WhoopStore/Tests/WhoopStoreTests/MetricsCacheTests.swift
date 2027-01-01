@@ -82,6 +82,25 @@ final class MetricsCacheTests: XCTestCase {
                        "the fuller, previously-stored night must survive untouched")
     }
 
+    /// Same guard, but both candidates arrive in ONE batch — the completeness read is a snapshot
+    /// taken before the loop (FR-13), so a duplicate startTs later in the same batch must compare
+    /// against the row the earlier candidate just wrote, not the empty snapshot.
+    func testUpsertSleepSessionsIntraBatchDuplicateSeesTheWriteOverlay() async throws {
+        let store = try await WhoopStore.inMemory()
+        let full = CachedSleepSession(startTs: 1_000_000, endTs: 1_032_531, efficiency: 0.886,
+                                      restingHr: 50, avgHrv: 60,
+                                      stagesJSON: "[{\"start\":1000000,\"end\":1032531,\"stage\":\"light\"}]")
+        let holedTail = CachedSleepSession(startTs: 1_000_000, endTs: 1_032_532, efficiency: 0.99,
+                                           restingHr: 48, avgHrv: 58,
+                                           stagesJSON: "[{\"start\":1029411,\"end\":1032532,\"stage\":\"rem\"}]")
+        try await store.upsertSleepSessions([full, holedTail], deviceId: "oura-ring")
+
+        let rows = try await store.sleepSessions(deviceId: "oura-ring", from: 0, to: 2_000_000, limit: 100)
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertEqual(rows[0], readBack(full, from: "oura-ring"),
+                       "the fuller first write must survive the poorer same-batch duplicate")
+    }
+
     /// The mirror case: a candidate that IMPROVES on a holed stored row (fills in more of the same span)
     /// must still win — the guard compares richness, it does not freeze the row forever.
     func testUpsertSleepSessionsAcceptsAMoreCompleteCandidate() async throws {

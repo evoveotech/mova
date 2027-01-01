@@ -29,6 +29,11 @@ import GRDB
 final class GrdbSyncLocalDataSource: SyncLocalDataSource {
     private let dbWriter: any DatabaseWriter
     private let cursors: SyncCursorStore
+    /// Memoized `PRAGMA table_info` per mobile table — a store's schema is
+    /// fixed for the connection's lifetime, and the PRAGMA was being run once
+    /// per table per pass (~44 passes' worth of metadata reads that can never
+    /// change). Keyed on the post-mapping local name.
+    private let infoCache = LockedBox<[String: TableInfo]>([:])
     /// Stamp the last `readDirtyRows` saw per mutable table, so `markSynced`
     /// records exactly which writes an upload covered — a write that lands
     /// BETWEEN read and upload keeps the table dirty for the next pass.
@@ -113,19 +118,53 @@ final class GrdbSyncLocalDataSource: SyncLocalDataSource {
 
         if info.hasSynced {
             // Flip the dirty flag on exactly the uploaded rows (matched by
-            // primary key). `IS ?` keeps the comparison NULL-safe.
+            // primary key). Rows whose pk args are all non-NULL go through a
+            // chunked `IN (VALUES …)` update — one statement per ~300 rows
+            // instead of one compile+step per uploaded row; a NULL pk arg
+            // keeps the old per-row `IS ?` path, which `IN` equality can't
+            // express (`IS` is NULL-safe, `=`/`IN` never match NULL).
             let pk = info.pkColumns
             guard !pk.isEmpty else { return }
-            let whereClause = pk.map { "\"\($0)\" IS ?" }.joined(separator: " AND ")
             try? await dbWriter.write { db in
+                var tuples: [[DatabaseValueConvertible?]] = []
+                var nullArgRows: [[String: Any?]] = []
                 for row in rows {
                     let args: [DatabaseValueConvertible?] = pk.map {
                         Self.convert(row[SyncNameMap.camelToSnake($0)] ?? nil)
                     }
+                    if args.contains(where: { $0 == nil }) {
+                        nullArgRows.append(row)
+                    } else {
+                        tuples.append(args)
+                    }
+                }
+                let lhs = "(" + pk.map { "\"\($0)\"" }.joined(separator: ", ") + ")"
+                // SQLite's SQLITE_MAX_VARIABLE_NUMBER is 999 on the oldest
+                // supported builds; keep the bound-variable count under it.
+                let chunkSize = Swift.max(1, 900 / pk.count)
+                var index = 0
+                while index < tuples.count {
+                    let chunk = tuples[index ..< min(index + chunkSize, tuples.count)]
+                    let marks = chunk
+                        .map { "(" + $0.map { _ in "?" }.joined(separator: ",") + ")" }
+                        .joined(separator: ",")
                     try db.execute(
-                        sql: "UPDATE \"\(mobile)\" SET synced = 1 WHERE \(whereClause)",
-                        arguments: StatementArguments(args)
+                        sql: "UPDATE \"\(mobile)\" SET synced = 1 WHERE \(lhs) IN (VALUES \(marks))",
+                        arguments: StatementArguments(chunk.flatMap { $0 })
                     )
+                    index += chunkSize
+                }
+                if !nullArgRows.isEmpty {
+                    let whereClause = pk.map { "\"\($0)\" IS ?" }.joined(separator: " AND ")
+                    for row in nullArgRows {
+                        let args: [DatabaseValueConvertible?] = pk.map {
+                            Self.convert(row[SyncNameMap.camelToSnake($0)] ?? nil)
+                        }
+                        try db.execute(
+                            sql: "UPDATE \"\(mobile)\" SET synced = 1 WHERE \(whereClause)",
+                            arguments: StatementArguments(args)
+                        )
+                    }
                 }
             }
             return
@@ -185,10 +224,13 @@ final class GrdbSyncLocalDataSource: SyncLocalDataSource {
                 let cols = keys.map { "\"\($0)\"" }.joined(separator: ", ")
                 let marks = keys.map { _ in "?" }.joined(separator: ", ")
                 let values: [DatabaseValueConvertible?] = keys.map { Self.convert(local[$0] ?? nil) }
-                try db.execute(
-                    sql: "INSERT OR REPLACE INTO \"\(mobile)\" (\(cols)) VALUES (\(marks))",
-                    arguments: StatementArguments(values)
-                )
+                // cachedStatement reuses the compiled INSERT for every row
+                // with the same column set — pulled batches share one shape,
+                // so this replaces one sqlite3_prepare per row with one per
+                // distinct signature.
+                let stmt = try db.cachedStatement(
+                    sql: "INSERT OR REPLACE INTO \"\(mobile)\" (\(cols)) VALUES (\(marks))")
+                try stmt.execute(arguments: StatementArguments(values))
             }
         }
     }
@@ -218,11 +260,12 @@ final class GrdbSyncLocalDataSource: SyncLocalDataSource {
     }
 
     private func tableInfo(_ mobileTable: String) async throws -> TableInfo {
+        if let cached = infoCache.with({ $0[mobileTable] }) { return cached }
         let rows = try await dbWriter.read { db in
             try Row.fetchAll(db, sql: "PRAGMA table_info(\"\(mobileTable)\")")
         }
         // A GRDB Row is a collection of (columnName, DatabaseValue) pairs.
-        return TableInfo(columns: rows.compactMap { row in
+        let info = TableInfo(columns: rows.compactMap { row in
             var name: String?
             var type = ""
             var pkRank = 0
@@ -236,6 +279,8 @@ final class GrdbSyncLocalDataSource: SyncLocalDataSource {
             }
             return name.map { TableInfo.Column(name: $0, pkRank: pkRank, type: type) }
         })
+        infoCache.with { $0[mobileTable] = info }
+        return info
     }
 
     private func dictionary(from row: Row) -> [String: Any?] {
@@ -269,6 +314,19 @@ private extension DatabaseValue {
         case .string(let v): return v
         case .blob(let v): return v
         }
+    }
+}
+
+/// Lock-protected box for the memoized `tableInfo` map — the data source's
+/// methods are `async` and the coordinator calls them from multiple tasks.
+private final class LockedBox<Value>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: Value
+    init(_ value: Value) { self.value = value }
+    func with<R>(_ body: (inout Value) -> R) -> R {
+        lock.lock()
+        defer { lock.unlock() }
+        return body(&value)
     }
 }
 

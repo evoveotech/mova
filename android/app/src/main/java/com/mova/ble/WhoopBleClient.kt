@@ -2509,6 +2509,16 @@ class WhoopBleClient(
                 // this brings Android into lockstep. Captured before the run, written only on success, so an
                 // interrupted/failed pass can never advance the watermark past unscored data.
                 val analyzeFp = repository.analysisFingerprint()
+                // 036/FR-01: this pass must advance the idle tick's completed-day watermark too —
+                // a forced pass covers everything the cutoff fingerprint witnesses. Same
+                // captured-before-the-run discipline as analyzeFp below.
+                val tickNowSec = System.currentTimeMillis() / 1000L
+                val tickFp = repository.analysisFingerprintBefore(
+                    IntelligenceEngine.midnightLocal(
+                        tickNowSec,
+                        java.util.TimeZone.getDefault().getOffset(tickNowSec * 1000L) / 1000L
+                    )
+                )
                 // Attribute this forced post-offload re-score. A completed offload ALWAYS re-scores (#836),
                 // so an EMPTY/duplicate offload (rows=0, common on a flapping link) still pays for a full
                 // ~18-day pass over the whole raw store (#1146). Compare the pre-run raw-input fingerprint
@@ -2574,6 +2584,8 @@ class WhoopBleClient(
                         // re-folds (see StepsMotionCache).
                         stepsMotionCacheGet = { MovaPrefs.stepsMotionCache(context) },
                         stepsMotionCacheSet = { MovaPrefs.setStepsMotionCache(context, it) },
+                        healWitnessGet = { k -> MovaPrefs.healWitness(context, k) },
+                        healWitnessSet = { k, v -> MovaPrefs.setHealWitness(context, k, v) },
                         // Manual "Recalibrate baseline" anchor (mova.hrvBaselineEpoch, whole seconds in a
                         // Long). The analytics layer is Context-free, so read it here and thread it down so
                         // the post-backfill scoring pass honours the recalibration too — not just the UI's
@@ -2611,6 +2623,9 @@ class WhoopBleClient(
                 }.onSuccess {
                     // Advance the shared watermark so the next 15-min tick sees no change and skips (#836).
                     MovaPrefs.setAnalyzeWatermark(context, analyzeFp)
+                    // 036/FR-01: advance the completed-day tick watermark alongside (twin of Swift
+                    // analyzeRecent writing both keys at the end of every completed pass).
+                    MovaPrefs.setAnalyzeTickWatermark(context, tickFp)
                     // #1735: stamp the post-sync pass too, not just the idle one in AppViewModel. This is
                     // the pass that runs right after an offload, so it is the one a "synced but nothing
                     // appeared" report is actually asking about.

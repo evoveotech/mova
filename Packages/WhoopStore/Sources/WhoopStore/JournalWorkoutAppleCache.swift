@@ -260,6 +260,23 @@ extension WhoopStore {
         }
     }
 
+    /// spec 036 FR-11: (startTs, endTs, source) projection of `workouts` — the exclusion-set shape
+    /// `Repository.autoDetectScan` actually needs. Skips the full `WorkoutRow` decode (sport, zones,
+    /// notes, energy…) AND, more importantly, never enters `Repository.workoutRows`' per-row HR
+    /// reconcile. `source` rides along so the caller can still apply the dismissed-detected filter.
+    /// Kotlin twin: `WhoopDao.workoutSpans`.
+    public nonisolated func workoutSpans(deviceId: String, from: Int, to: Int, limit: Int) async throws
+        -> [(startTs: Int, endTs: Int, source: String)] {
+        try syncRead { db in
+            try Row.fetchAll(db, sql: """
+                SELECT startTs, endTs, source FROM workout
+                WHERE deviceId = ? AND startTs >= ? AND startTs <= ?
+                ORDER BY startTs ASC LIMIT ?
+                """, arguments: [deviceId, from, to, limit])
+                .map { (startTs: $0["startTs"], endTs: $0["endTs"], source: $0["source"]) }
+        }
+    }
+
     /// #1058: sum per-session `steps` over one source's workouts whose startTs is in [from, to). Used to
     /// recompute an activity-file day's step total from ALL its sessions, so a second file on the same day
     /// adds rather than clobbers — and re-importing a file is idempotent (its row's steps are replaced,

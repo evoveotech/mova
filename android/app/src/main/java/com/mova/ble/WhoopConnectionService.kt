@@ -89,6 +89,7 @@ internal data class NotifyDayState(
     val widgetEffort: Int?,
     val illness: String?,
     val days: List<DailyMetric>,
+    val typicalSleepHours: Double?,
 )
 
 /**
@@ -134,6 +135,11 @@ internal class NotifyDayStateCache(
                 illnessEvaluator(days)
             } else null,
             days = days,
+            // spec 036 FR-15: folded over every days row on each SoC-change battery event before —
+            // memoized here under the same days-identity token as the rest of NotifyDayState.
+            typicalSleepHours = BatteryEstimator.typicalSleepHours(
+                days.mapNotNull { d -> d.totalSleepMin?.let { it / 60.0 } },
+            ),
         )
         cachedDays = days
         cachedLogicalKey = logicalKey
@@ -235,6 +241,31 @@ class WhoopConnectionService : Service() {
     private var alarmSnapshot = SmartAlarmStore.Snapshot(enabled = false, windowStartMs = 0L, deadlineMs = 0L)
     private var alarmPrefsListener: android.content.SharedPreferences.OnSharedPreferenceChangeListener? = null
     private var alarmPrefsOwner: SmartAlarmStore? = null
+
+    /** spec 036 FR-18: `MovaPrefs.illnessWatch` was a SharedPreferences read on every ~1 Hz
+     *  live-state tick in the notification collector. Same fix as the alarm snapshot: read once,
+     *  refresh via change listener, tick reads memory. null = not yet read. */
+    @Volatile private var illnessEnabledCached: Boolean? = null
+    private var movaPrefsListener: android.content.SharedPreferences.OnSharedPreferenceChangeListener? = null
+    private var movaPrefsOwner: android.content.SharedPreferences? = null
+
+    private fun illnessEnabled(): Boolean {
+        illnessEnabledCached?.let { return it }
+        val prefs = getSharedPreferences(MovaPrefs.NAME, Context.MODE_PRIVATE)
+        val initial = prefs.getBoolean(MovaPrefs.KEY_ILLNESS_WATCH, true)
+        illnessEnabledCached = initial
+        if (movaPrefsListener == null) {
+            val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                if (key == MovaPrefs.KEY_ILLNESS_WATCH) {
+                    illnessEnabledCached = prefs.getBoolean(key, true)
+                }
+            }
+            prefs.registerOnSharedPreferenceChangeListener(listener)
+            movaPrefsListener = listener
+            movaPrefsOwner = prefs
+        }
+        return initial
+    }
 
     /** Last illness alert the collector evaluated, for the per-emission dedupe. `illnessEvaluatedOnce`
      *  keeps the null-alert case honest: the first evaluation must always run so a persisted
@@ -383,7 +414,7 @@ class WhoopConnectionService : Service() {
                         // The preference remains part of the per-tick cache key, so toggling the opt-out
                         // still takes effect on the next live-state emission without re-running the
                         // evaluation while the value is unchanged.
-                        illnessEnabled = MovaPrefs.illnessWatch(this@WhoopConnectionService),
+                        illnessEnabled = illnessEnabled(),
                     ),
                 )
             }.catch { /* belt-and-braces: a frozen notification beats a dead process */ }
@@ -479,9 +510,7 @@ class WhoopConnectionService : Service() {
                             this@WhoopConnectionService,
                             nowSecOfDay = localSecOfDayNow(),
                             habitualMidsleepSec = habitualMidsleepCache,
-                            typicalSleepHours = BatteryEstimator.typicalSleepHours(
-                                dayState.days.mapNotNull { d -> d.totalSleepMin?.let { it / 60.0 } },
-                            ),
+                            typicalSleepHours = dayState.typicalSleepHours,
                             usableRemainingHours = estimate?.let { BatteryEstimator.usableRemainingHours(it) },
                             charging = state.charging,
                         )
@@ -862,6 +891,9 @@ class WhoopConnectionService : Service() {
         alarmPrefsListener?.let { alarmPrefsOwner?.unregisterOnChangeListener(it) }
         alarmPrefsListener = null
         alarmPrefsOwner = null
+        movaPrefsListener?.let { movaPrefsOwner?.unregisterOnSharedPreferenceChangeListener(it) }
+        movaPrefsListener = null
+        movaPrefsOwner = null
         if (bluetoothReceiverRegistered) {
             // unregisterReceiver throws if it was never registered; the flag guards that, and runCatching
             // covers the rare case the OS already reclaimed it.

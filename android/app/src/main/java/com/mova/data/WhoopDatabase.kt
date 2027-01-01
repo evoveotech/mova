@@ -72,7 +72,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         FoodEntry::class,
         FastingWindow::class,
     ],
-    version = 47,
+    version = 49,
     // #775: ON so Room's KSP processor writes the generated schema (every table's exact `CREATE TABLE`,
     // columns in declaration order with affinity/NOT NULL/default, PK and indices) as JSON. That export
     // is what lets a plain JVM test — no device, no Robolectric — read Android's REAL schema and compare
@@ -99,7 +99,7 @@ abstract class WhoopDatabase : RoomDatabase() {
         const val DB_NAME = "mova_whoop.db"
         /** Room schema version — MUST equal the `@Database(version = …)` above. Surfaced in the backup
          *  manifest (#1410) so an export states its schema. Bump both together on a migration. */
-        const val SCHEMA_VERSION = 47
+        const val SCHEMA_VERSION = 49
 
         @Volatile
         private var instance: WhoopDatabase? = null
@@ -1371,6 +1371,57 @@ abstract class WhoopDatabase : RoomDatabase() {
         }
 
         /**
+         * Twin of GRDB `v55-sync-drain-index` (spec 036 FR-04): the hosted-sync upload drains
+         * each flagged stream `WHERE synced = 0 ORDER BY ts DESC` (RoomSyncLocalDataSource) and
+         * without an index every pass table-scans the whole stream history. The index is declared
+         * on the entities (`@Index(["synced","ts"])`, prefix equality + sorted range — Room's
+         * onUpgrade validator rejects any index not in the declared schema), so fresh installs get
+         * it from createAllTables and upgraders from here. The GRDB twin keeps the tighter PARTIAL
+         * `(synced, ts) WHERE synced = 0` — same name + columns, so the oracle reads them identically;
+         * the WHERE clause is invisible to TableInfo comparison.
+         *
+         * The table set is Android's own flagged set (every entity carrying `synced`) — GRDB's
+         * v55 covers iOS's eight; stepSample/ppgHrSample carry the flag on this platform only
+         * (the `android-orphan-synced-column` divergence, live since hosted sync landed).
+         */
+        internal val SYNC_DRAIN_INDEX_MIGRATION_SQL: List<String> =
+            listOf(
+                "hrSample", "ppgHrSample", "rrInterval", "event", "battery",
+                "spo2Sample", "skinTempSample", "stepSample", "respSample", "gravitySample",
+            ).map { table ->
+                // Identical to the entity-declared @Index — Room's onUpgrade validator compares
+                // migrated tables against the generated schema and a drain index absent from the
+                // @Entity declaration fails upgrades hard.
+                "CREATE INDEX IF NOT EXISTS `idx_${table}_syncedDrain` " +
+                    "ON `$table` (`synced`, `ts`)"
+            }
+
+        internal val MIGRATION_47_48 = object : Migration(47, 48) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                for (stmt in SYNC_DRAIN_INDEX_MIGRATION_SQL) db.execSQL(stmt)
+            }
+        }
+
+        /**
+         * spec 036 FR-13, twin of GRDB `v56-rr-device-channel`: `hasWhoop5RrSource`'s probe
+         * `WHERE deviceId = ? AND srcChannel IN (5,6,7)` had no usable index —
+         * `rrInterval_source_suspect` leads with srcChannel (no deviceId), so the EXISTS scanned every
+         * tagged beat of EVERY strap until a match. The deviceId prefix bounds it to the owner's rows
+         * and also serves the flag-filtered scorable reads. Declared on the entity so Room's onUpgrade
+         * validator accepts it; `rrInterval_source_suspect` stays for the fingerprint's global
+         * per-channel COUNTs.
+         */
+        internal const val RR_DEVICE_CHANNEL_INDEX_SQL =
+            "CREATE INDEX IF NOT EXISTS `idx_rrInterval_deviceChannel` " +
+                "ON `rrInterval` (`deviceId`, `srcChannel`, `tsSuspect`)"
+
+        internal val MIGRATION_48_49 = object : Migration(48, 49) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(RR_DEVICE_CHANNEL_INDEX_SQL)
+            }
+        }
+
+        /**
          * Every migration the builder registers, as a VALUE rather than an argument list.
          *
          * It was previously spelled inline in `addMigrations(...)`, which meant nothing could check it. A
@@ -1398,7 +1449,7 @@ abstract class WhoopDatabase : RoomDatabase() {
             MIGRATION_30_31, MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35, MIGRATION_35_36,
             MIGRATION_36_37, MIGRATION_37_38, MIGRATION_38_39, MIGRATION_39_40, MIGRATION_40_41,
             MIGRATION_41_42, MIGRATION_42_43, MIGRATION_43_44, MIGRATION_44_45,
-            MIGRATION_45_46, MIGRATION_46_47,
+            MIGRATION_45_46, MIGRATION_46_47, MIGRATION_47_48, MIGRATION_48_49,
         )
 
         private fun build(appContext: Context): WhoopDatabase =
@@ -1428,6 +1479,8 @@ abstract class WhoopDatabase : RoomDatabase() {
                                 "('my-whoop', 'WHOOP', 'WHOOP', NULL, 'liveBLE', " +
                                 "'${WhoopLiveCapabilities.encoded("WHOOP")}', 'active', $now, $now)",
                         )
+                        // The v48 drain indexes need no onCreate twin: they are declared on
+                        // the entities, so Room's createAllTables emits them on fresh installs.
                     }
                 })
                 .build()

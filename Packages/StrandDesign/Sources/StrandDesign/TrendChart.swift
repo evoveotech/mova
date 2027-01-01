@@ -53,7 +53,7 @@ public func hrGapSegments(bucketTs: [Int], bucketSeconds: Int) -> [String] {
 }
 
 /// One point on a trend line.
-public struct TrendPoint: Identifiable, Sendable {
+public struct TrendPoint: Identifiable, Sendable, Equatable {
     public var date: Date
     public var value: Double
     /// Sequential line-segment identity. Points with different ids are rendered as separate lines, so a
@@ -170,12 +170,72 @@ public struct TrendChart: View {
     /// Optional elapsed time window for a workout trace, with workout-relative tick labels.
     public var workoutTimeAxis: ClosedRange<Date>?
 
-    /// Mean of all point values, computed once in `init` so the area fill's gradient
-    /// stop doesn't run an O(n) reduce for every mark on every render.
-    private let averageValue: Double
+    /// spec 036 FR-15: the heavy per-series transforms below used to run in `init` — which runs on
+    /// EVERY parent body eval (the chart is a value type rebuilt wherever it's used), so a parent
+    /// redrawing at pointer/zoom cadence re-sorted, re-bucketed and re-averaged the whole series each
+    /// frame. They're now memoized in `@State`, keyed on the exact inputs, following the
+    /// `resultCache`/`modelKey` idiom the app targets use: a body accessor that returns the cache on
+    /// hit (computing just for this render on a miss), plus `.onAppear`/`.onChangeCompat` refresh.
+    private struct Prepared: Equatable {
+        var displayPoints: [TrendPoint]
+        var slots: TrendSlots
+        var average: Double
+        var lowest: Double
+        var highest: Double
+    }
 
-    /// One-line VoiceOver summary (count + mean + range), built once in `init`.
-    private let a11ySummary: String
+    private struct PrepareKey: Equatable {
+        var points: [TrendPoint]
+        var window: ClosedRange<Date>?
+        var neo: Bool
+        var emptyAverage: Double
+    }
+
+    @State private var preparedKey: PrepareKey?
+    @State private var preparedCache: Prepared?
+
+    private var prepareKey: PrepareKey {
+        PrepareKey(points: points, window: workoutTimeAxis, neo: NeoDesign.enabled,
+                   emptyAverage: valueRange.lowerBound)
+    }
+
+    /// Returns the memoized transforms when the inputs match, else computes for THIS render only
+    /// (never mutating `@State` mid-body — the refresh below persists it for the next render).
+    private var prepared: Prepared {
+        if preparedKey == prepareKey, let preparedCache { return preparedCache }
+        return Self.prepare(sorted: points, key: prepareKey)
+    }
+
+    private func refreshPrepared() {
+        let key = prepareKey
+        guard key != preparedKey else { return }
+        preparedKey = key
+        preparedCache = Self.prepare(sorted: points, key: key)
+    }
+
+    private static func prepare(sorted: [TrendPoint], key: PrepareKey) -> Prepared {
+        let vals = sorted.map(\.value)
+        return Prepared(
+            displayPoints: key.neo ? []
+                : ChartDownsample.minMaxBucketed(sorted, threshold: ChartDownsample.markThreshold,
+                                                 targetCount: ChartDownsample.targetVertices),
+            slots: key.neo ? TrendSlots(sorted, window: key.window) : TrendSlots([], window: key.window),
+            average: sorted.isEmpty ? key.emptyAverage : vals.reduce(0, +) / Double(sorted.count),
+            lowest: vals.min() ?? 0,
+            highest: vals.max() ?? 0
+        )
+    }
+
+    /// Mean of all point values — from `prepared`, so the area fill's gradient
+    /// stop doesn't run an O(n) reduce for every mark on every render.
+    private var averageValue: Double { prepared.average }
+
+    /// One-line VoiceOver summary (count + mean + range). Re-formatted per render from the memoized
+    /// stats — cheap, and stays honest if the caller's `valueFormat` changes over the same points.
+    private var a11ySummary: String {
+        if points.isEmpty { return String(localized: "No data", bundle: .module) }
+        return String(localized: "\(points.count) points, mean \(valueFormat(prepared.average)), range \(valueFormat(prepared.lowest)) to \(valueFormat(prepared.highest))", bundle: .module)
+    }
 
     public init(
         points: [TrendPoint],
@@ -196,8 +256,14 @@ public struct TrendChart: View {
         showsBarValues: Bool = false,
         largeSelection: Bool = false
     ) {
-        let sorted = points.sorted { $0.date < $1.date }
-        self.points = sorted
+        // Fast-path the sort: callers almost always hand over an already-ordered series, so a linear
+        // monotonicity check reuses the array instead of paying O(n log n) + a copy on every init
+        // (this init runs on every parent body eval — spec 036 FR-15).
+        var isSorted = true
+        for (prev, next) in zip(points, points.dropFirst()) where next.date < prev.date {
+            isSorted = false; break
+        }
+        self.points = isSorted ? points : points.sorted { $0.date < $1.date }
         self.gradient = gradient
         self.valueRange = valueRange
         self.showsArea = showsArea
@@ -214,35 +280,10 @@ public struct TrendChart: View {
         self.yAxisStep = yAxisStep
         self.showsBarValues = showsBarValues
         self.largeSelection = largeSelection
-        let avg = sorted.isEmpty
-            ? valueRange.lowerBound
-            : sorted.map(\.value).reduce(0, +) / Double(sorted.count)
-        self.averageValue = avg
-
-        // The point set handed to the marks: full resolution up to the threshold, else min/max-bucketed
-        // to ~the plot pixel width (pixel-identical line, far fewer GPU vertices). Computed once here.
-        // NeoDesign chooses which point set the marks draw from; the unused side stays empty.
-        if NeoDesign.enabled {
-            self.slots = TrendSlots(sorted, window: workoutTimeAxis)
-            self.displayPoints = []
-        } else {
-            self.slots = TrendSlots([], window: workoutTimeAxis)
-            self.displayPoints = ChartDownsample.minMaxBucketed(sorted, threshold: ChartDownsample.markThreshold,
-                                                                targetCount: ChartDownsample.targetVertices)
-        }
-
-        // VoiceOver one-liner: count + mean + range — formatted with the SAME valueFormat the
-        // tooltip uses, so units match. Computed once here, not per render.
-        if sorted.isEmpty {
-            self.a11ySummary = String(localized: "No data", bundle: .module)
-        } else {
-            let vals = sorted.map(\.value)
-            let lo = vals.min()!, hi = vals.max()!
-            self.a11ySummary = String(localized: "\(sorted.count) points, mean \(valueFormat(avg)), range \(valueFormat(lo)) to \(valueFormat(hi))", bundle: .module)
-        }
     }
 
-    private let slots: TrendSlots
+    /// `prepared.slots` — see the `Prepared` memo note above.
+    private var slots: TrendSlots { prepared.slots }
     private var ownHue: NeoHue?
     private var topper: AnyView?
     private var topperSize = CGSize.zero
@@ -268,9 +309,9 @@ public struct TrendChart: View {
     /// draw cost. `displayPoints` is the point set actually handed to the marks: full resolution up to a
     /// threshold, else min/max-per-bucket down to roughly the plot pixel width. Min/max bucketing keeps
     /// every visible peak and trough, so the rendered line is pixel-identical on a normal-width chart.
-    /// Computed ONCE in `init` (not per body/hover eval), so it's memoized on `points`; hover / now-cap /
+    /// From the `Prepared` memo (not per body/hover eval); hover / now-cap /
     /// accessibility stay on the full-resolution `points` so those readouts are unchanged.
-    private let displayPoints: [TrendPoint]
+    private var displayPoints: [TrendPoint] { prepared.displayPoints }
 
     private static let sharedDateFormatter: DateFormatter = {
         let f = DateFormatter(); f.dateFormat = "EEE d MMM"; return f
@@ -325,13 +366,19 @@ public struct TrendChart: View {
     /// reason.
     var plotYDomain: ClosedRange<Double> {
         if let step = yAxisStep, step > 0 {
-            return 0...max(step, ceil((points.map(\.value).max() ?? 0) / step) * step)
+            return 0...max(step, ceil((points.isEmpty ? 0 : prepared.highest) / step) * step)
         }
         return showsBars ? min(0, resolvedYDomain.lowerBound)...resolvedYDomain.upperBound : resolvedYDomain
     }
 
     public var body: some View {
-        if NeoDesign.enabled { neoBody } else { classicBody }
+        Group {
+            if NeoDesign.enabled { neoBody } else { classicBody }
+        }
+        // Persist the memoized transforms so the next render's `prepared` hits the cache.
+        .onAppear { refreshPrepared() }
+        .onChangeCompat(of: points) { _ in refreshPrepared() }
+        .onChangeCompat(of: workoutTimeAxis) { _ in refreshPrepared() }
     }
     @ViewBuilder private var neoBody: some View {
         let selection = selectedPoint.flatMap { picked in nearestTrendPoint(to: picked.date, in: points) }
@@ -806,7 +853,7 @@ public struct TrendChart: View {
 
 /// The bars a series becomes: one per reading while they fit, else one per stretch of time holding the
 /// average of its readings. A stretch with no reading stays nil, so a gap is drawn as a gap.
-struct TrendSlots {
+struct TrendSlots: Equatable {
     /// The most bars that still read as bars across a phone.
     static let limit = 40
 

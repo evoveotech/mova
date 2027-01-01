@@ -43,15 +43,21 @@ struct SyncCoordinator {
     /// `movaHostedSyncApplied` so Today rebuilds with the recent rows while
     /// the backlog is still draining.
     let onHotPhaseDone: (@MainActor () -> Void)?
+    /// spec 036 FR-18: a `status()` response the caller already fetched this pass — the store's
+    /// deep-pass restore meter makes the identical call one line above the coordinator, so a deep
+    /// pass paid the request twice. nil means "fetch it yourself" (light passes, failed probe).
+    private let knownStatus: SyncStatusResponse?
 
     init(http: SyncHttpClient, cursors: SyncCursorStore, local: SyncLocalDataSource,
          onPullProgress: (@MainActor (Int) -> Void)? = nil,
-         onHotPhaseDone: (@MainActor () -> Void)? = nil) {
+         onHotPhaseDone: (@MainActor () -> Void)? = nil,
+         knownStatus: SyncStatusResponse? = nil) {
         self.http = http
         self.cursors = cursors
         self.local = local
         self.onPullProgress = onPullProgress
         self.onHotPhaseDone = onHotPhaseDone
+        self.knownStatus = knownStatus
     }
 
     /// Runs one sync pass: upload local changes for all syncable tables,
@@ -124,8 +130,23 @@ struct SyncCoordinator {
             if !pulled.isEmpty { await onHotPhaseDone?() }
             await deepPull(order: pullOrder, hot: hot, into: &pulled, errors: &errors)
         } else {
+            // Server-side change probe before pulling: `status()` is ONE
+            // request and reports each table's last write time, so a pass with
+            // nothing new costs that call alone — the un-gated version issued
+            // a paced pull (~2 s of radio spacing each) for all ~43 tables
+            // every 30 minutes. A status failure degrades to pulling every
+            // table — the pre-gate behavior — rather than skipping coverage.
+            let tops: [String: Int64]?
+            if let knownStatus {
+                tops = Dictionary(uniqueKeysWithValues: knownStatus.tables.map { ($0.table, $0.lastUpdatedAt) })
+            } else {
+                tops = (try? await http.status()).map { status in
+                    Dictionary(uniqueKeysWithValues: status.tables.map { ($0.table, $0.lastUpdatedAt) })
+                }
+            }
             var pullBudget = Self.lightBudgetPerPass
-            for table in pullOrder where pullBudget > 0 {
+            for table in Self.lightPullTargets(order: pullOrder, tops: tops,
+                                               highwaterOf: cursors.getHighwater) where pullBudget > 0 {
                 do {
                     var since = cursors.getHighwater(table)
                     var hasMore = true
@@ -157,6 +178,18 @@ struct SyncCoordinator {
         return SyncSummary(uploaded: uploaded, pulled: pulled, errors: errors)
     }
 
+    /// The light pass's pull set: when `status()` answered (`tops` non-nil),
+    /// only tables whose server `lastUpdatedAt` is newer than the pulled
+    /// highwater have anything to fetch — the same comparison `hotPull`
+    /// applies (`top > cursor`). `tops == nil` means the probe failed, and
+    /// the pass pulls everything it would have before the gate existed.
+    /// Extracted so the gating decision is unit-testable without HTTP.
+    static func lightPullTargets(order: [String], tops: [String: Int64]?,
+                                 highwaterOf: (String) -> Int64) -> [String] {
+        guard let tops else { return order }
+        return order.filter { (tops[$0] ?? 0) > highwaterOf($0) }
+    }
+
     /// Restore "hot window": pulls every backloged table NEWEST-FIRST
     /// (`order=desc`, bounded pages) so the freshest rows — the ones the
     /// rings score — land within seconds instead of after the full crawl.
@@ -169,7 +202,9 @@ struct SyncCoordinator {
     private func hotPull(order: [String],
                          into pulled: inout [String: Int],
                          errors: inout [String]) async -> [String: (floor: Int64, top: Int64)] {
-        guard let status = try? await http.status() else { return [:] }
+        var resolvedStatus = knownStatus
+        if resolvedStatus == nil { resolvedStatus = try? await http.status() }
+        guard let status = resolvedStatus else { return [:] }
         let tops = Dictionary(uniqueKeysWithValues: status.tables.map { ($0.table, $0.lastUpdatedAt) })
         let lanes: [[String]] = (0..<Self.pullLanes).map { lane in
             order.enumerated().compactMap { $0.offset % Self.pullLanes == lane ? $0.element : nil }

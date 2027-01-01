@@ -412,7 +412,10 @@ struct StrandiOSApp: App {
                     HealthWritebackBackgroundScheduler.updateSchedule(
                         isAuthorized: health.auth == .authorized)
                     await HealthSyncRefreshCoordinator.run(
-                        sync: { await health.sync() },
+                        // 036/FR-05: interval-floor the Health catch-up — a sync younger than
+                        // `foregroundSyncFloor` already read anything new, unless an observer wake
+                        // marked data pending. The refresh/widget/watch tail stays unconditional.
+                        sync: { if health.foregroundCatchUpDue() { await health.sync() } },
                         refresh: {
                             await model.refreshAfterAppleHealthSync(
                                 authorized: health.auth == .authorized)

@@ -19,7 +19,9 @@ import WhoopProtocol
 /// falls back to the same grouped cards the Mac shows when it's off.
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
-    @EnvironmentObject var live: LiveState
+    // spec 036 FR-14: no `@EnvironmentObject var live` here — a strap publishes ~1 Hz and used to
+    // rebuild this whole page per packet. The strap card subscribes through `SettingsLiveHost`
+    // below; nothing else on Settings reads LiveState.
     @EnvironmentObject var profile: ProfileStore
     #if os(iOS)
     /// Opens straight on one group's page instead of the top page.
@@ -1412,7 +1414,14 @@ struct SettingsView: View {
 
     // MARK: - Strap
 
+    /// spec 036 FR-14: the strap card owns the ONLY `LiveState` subscription on this screen — the
+    /// ~1 Hz strap tick re-runs `SettingsLiveHost`, not the whole Settings page (SettingsView itself
+    /// no longer declares `live`). The card's body reads the host's `live` param, not an env object.
     private var strapCard: some View {
+        SettingsLiveHost { strapCard(live: $0) }
+    }
+
+    private func strapCard(live: LiveState) -> some View {
         SettingsSection(
             icon: "antenna.radiowaves.left.and.right",
             title: "Strap",
@@ -1420,7 +1429,7 @@ struct SettingsView: View {
         ) {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 12) {
-                    StatePill("\(strapStatusTitle)", tone: strapTone, pulsing: live.connected)
+                    StatePill("\(strapStatusTitle(live: live))", tone: strapTone(live: live), pulsing: live.connected)
                     if let pct = live.batteryPct {
                         StatePill(live.charging == true
                                   ? "Battery \(Int(pct.rounded()))% · Charging"
@@ -1476,7 +1485,7 @@ struct SettingsView: View {
                 // MARK: Strap name — rename the WHOOP 4.0's BLE advertising name (Harvard command set).
                 if live.connected && selectedWhoopModelRaw == WhoopModel.whoop4.rawValue {
                     rowDivider
-                    strapNameControl
+                    strapNameControl(live: live)
                 }
 
             }
@@ -1487,7 +1496,7 @@ struct SettingsView: View {
     /// Rename the WHOOP 4.0's BLE advertising name. Shows the current name (read back from firmware in
     /// the connect handshake → `LiveState.advertisingName`) and writes a new one via `renameStrap`. The
     /// strap reboots to apply, so the new name lands on the next connect. WHOOP 4.0 only (Harvard).
-    @ViewBuilder private var strapNameControl: some View {
+    @ViewBuilder private func strapNameControl(live: LiveState) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Strap name").strandOverline()
             Text("Current: \(live.advertisingName ?? "—")")
@@ -1523,9 +1532,9 @@ struct SettingsView: View {
     }
 
     // Shares LiveState.connectionStatus* with the sidebar footer (RootView) so the two never drift (#266).
-    private var strapStatusTitle: String { live.connectionStatusLabel }
+    private func strapStatusTitle(live: LiveState) -> String { live.connectionStatusLabel }
 
-    private var strapTone: StrandTone {
+    private func strapTone(live: LiveState) -> StrandTone {
         if live.connectionStatusIsActive { return .positive }
         if live.connectionStatusIsIdle { return .warning }
         return .critical
@@ -2265,6 +2274,15 @@ struct SettingsView: View {
             .frame(height: 1)
             .padding(.vertical, 4)
     }
+}
+
+/// spec 036 FR-14: the ONLY `LiveState` subscriber on the Settings screen. A strap's ~1 Hz publish
+/// re-runs this leaf's `content(live)` — one strap card — instead of the whole page (the
+/// `BondStatePill`/`DeviceSyncStatusCard` precedent).
+private struct SettingsLiveHost<Content: View>: View {
+    @EnvironmentObject private var live: LiveState
+    @ViewBuilder let content: (LiveState) -> Content
+    var body: some View { content(live) }
 }
 
 // MARK: - Advanced disclosure (S3)

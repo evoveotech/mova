@@ -34,6 +34,7 @@ class ImportedEfficiencyUnitTest {
             when (method.name) {
                 "device" -> null
                 "sleepSession" -> null       // read side of the merge-upsert: nothing stored yet
+                "sleepSessions" -> emptyList<Any>()   // batch twin of the read above (036/FR-13)
                 "upsertDevice", "upsertMetricSeries" -> Unit
                 "upsertDailyMetrics" -> {
                     @Suppress("UNCHECKED_CAST")

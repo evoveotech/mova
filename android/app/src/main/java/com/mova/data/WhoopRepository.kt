@@ -772,6 +772,8 @@ class WhoopRepository(
     /** Complete cross-device scoring-input change detector. Unlike [hrFingerprint], this also moves when
      * a trailing sleep-critical stream (especially gravity) lands after HR in the same history sync. */
     suspend fun analysisFingerprint(): String = dao.analysisFingerprint()
+    /** 036/FR-01: completed-day-only fingerprint for the idle tick gate. */
+    suspend fun analysisFingerprintBefore(cutoff: Long): String = dao.analysisFingerprintBefore(cutoff)
 
     /** #1005 — per-day (device + window) HR fingerprint as (count, newestTs) for analyzeRecent's per-day
      *  reuse cache. Cheap COUNT/MAX aggregate, never a row fetch; mirrors Swift
@@ -846,13 +848,24 @@ class WhoopRepository(
     suspend fun upsertSleepSessions(sessions: List<SleepSession>) {
         if (sessions.isEmpty()) return
         transactor.run {
+            // spec 036 FR-13: one chunked IN-read per device namespace instead of a SELECT per
+            // candidate — the rescore tail upserts ~40 rows per pass. `stored` is overlaid with
+            // each write so a duplicate (deviceId, startTs) later in the same batch merges against
+            // the row it just wrote, exactly as the per-candidate SELECT used to see it.
+            val stored = sessions.groupBy { it.deviceId }.flatMap { (id, group) ->
+                group.map { it.startTs }.chunked(900)
+                    .flatMap { dao.sleepSessions(id, it) }
+            }.associateBy { it.deviceId to it.startTs }.toMutableMap()
             for (candidate in sessions) {
-                val existing = dao.sleepSession(candidate.deviceId, candidate.startTs)
+                val key = candidate.deviceId to candidate.startTs
+                val existing = stored[key]
                 if (existing == null) {
                     dao.insertSleepSession(candidate)
+                    stored[key] = candidate
                 } else {
                     SleepSessionUpsertPolicy.merge(existing, candidate)?.let {
                         dao.updateSleepSession(it)
+                        stored[key] = it
                     }
                 }
             }
@@ -1199,6 +1212,20 @@ class WhoopRepository(
      *  Empty clears to NULL. Returns rows changed. */
     suspend fun persistSessionSleepState(deviceId: String, sessionStart: Long, states: List<Int>): Int =
         dao.updateSessionSleepState(deviceId, sessionStart, if (states.isEmpty()) null else encodeIntArray(states))
+
+    /** spec 036 FR-13: batch twin of the two single-session persists — the rescore tail used to pay one
+     *  autocommit fsync per session per series; both maps land in one @Transaction. Same semantics:
+     *  an empty series clears its column, an absent start is untouched. Swift twin:
+     *  `WhoopStore.persistSessionSignals`. */
+    suspend fun persistSessionSignals(
+        deviceId: String,
+        motionByStart: Map<Long, List<Double>>,
+        sleepStateByStart: Map<Long, List<Int>>,
+    ) = dao.updateSessionSignals(
+        deviceId,
+        motionByStart.mapValues { (_, v) -> if (v.isEmpty()) null else encodeDoubleArray(v) },
+        sleepStateByStart.mapValues { (_, v) -> if (v.isEmpty()) null else encodeIntArray(v) },
+    )
 
     /** The persisted decoded v18 band sleep_state per epoch for one session, or null when unset. */
     suspend fun sessionSleepState(deviceId: String, sessionStart: Long): List<Int>? =
@@ -2243,6 +2270,23 @@ class WhoopRepository(
     suspend fun detectedWorkoutsUnion(deviceId: String, from: Long, to: Long, limit: Int = DEFAULT_LIMIT): List<WorkoutRow> =
         dedupWorkoutsByKey(rawWhoopSourceIds(deviceId).map { "$it-mova" }
             .flatMap { dao.workouts(it, from, to, limit) })
+
+    /** spec 036 FR-11 twin of Swift `Repository.savedWorkoutSpans`: (startTs, endTs) of EVERY saved
+     *  workout across all source namespaces, read via the [WhoopDao.workoutSpans] projection — the
+     *  exclusion set `autoDetectScan` needs, without materializing [WorkoutRow]s. Kotlin never applied
+     *  a dismissed filter to this set (every saved row's window is exclusionary) and a span union needs
+     *  no cross-source collapse: keeping a collapsed pair's dropped window is a superset, strictly safer
+     *  for "already handled" exclusion. */
+    suspend fun savedWorkoutSpans(deviceId: String, from: Long, to: Long,
+                                  limit: Int = DEFAULT_LIMIT): List<Pair<Long, Long>> {
+        val rawIds = rawWhoopSourceIds(deviceId)
+        val namespaces = rawIds + rawIds.map { "$it-mova" } +
+            listOf(APPLE_HEALTH_SOURCE, HEALTH_CONNECT_SOURCE,
+                   com.mova.ingest.LiftingImporter.SOURCE_ID, ACTIVITY_FILE_SOURCE)
+        return namespaces.flatMap { dao.workoutSpans(it, from, to, limit) }
+            .distinctBy { it.startTs to it.endTs }
+            .map { it.startTs to it.endTs }
+    }
 
     /** Cached daily metrics for the inclusive day range [from, to] (YYYY-MM-DD), oldest first. */
     suspend fun dailyMetrics(deviceId: String, from: String, to: String): List<DailyMetric> =

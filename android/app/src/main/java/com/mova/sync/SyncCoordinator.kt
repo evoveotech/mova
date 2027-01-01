@@ -26,6 +26,11 @@ class SyncCoordinator(
     /** Rows-pulled callback — the controller turns it into a "Restoring your
      *  data — N" indicator during deep passes. Swift twin: `onPullProgress`. */
     private val onPullProgress: ((Int) -> Unit)? = null,
+    /** spec 036 FR-18: a `status()` response the caller already fetched this pass — the
+     *  controller's deep-pass restore meter makes the identical call one line above the
+     *  coordinator, so a deep pass paid the request twice. null means "fetch it yourself"
+     *  (light passes, failed probe). Swift twin: `knownStatus`. */
+    private val knownStatus: SyncStatusResponse? = null,
 ) {
 
     /**
@@ -100,8 +105,16 @@ class SyncCoordinator(
             val hot = hotPull(pullOrder, pulled, errors)
             deepPull(pullOrder, pulled, errors, hot)
         } else {
+            // Server-side change probe before pulling: `status()` is ONE
+            // request and reports each table's last write time, so a pass with
+            // nothing new costs that call alone — the un-gated version issued
+            // a paced pull (~2 s of radio spacing each) for all ~43 tables
+            // every 30 minutes. A status failure degrades to pulling every
+            // table — the pre-gate behavior — rather than skipping coverage.
+            val tops = (knownStatus ?: http.status().getOrNull())
+                ?.tables?.associate { it.table to it.lastUpdatedAt }
             var pullBudget = LIGHT_BUDGET_PER_PASS
-            for (table in pullOrder) {
+            for (table in lightPullTargets(pullOrder, tops) { cursors.getHighwater(it) }) {
                 if (pullBudget <= 0) break
                 try {
                     var since = cursors.getHighwater(table)
@@ -145,7 +158,7 @@ class SyncCoordinator(
         pulled: MutableMap<String, Int>,
         errors: MutableList<String>,
     ): Map<String, Pair<Long, Long>> = coroutineScope {
-        val status = http.status().getOrNull() ?: return@coroutineScope emptyMap()
+        val status = knownStatus ?: http.status().getOrNull() ?: return@coroutineScope emptyMap()
         val tops = status.tables.associate { it.table to it.lastUpdatedAt }
         val lanes = List(PULL_LANES) { lane ->
             order.filterIndexed { i, _ -> i % PULL_LANES == lane }
@@ -317,6 +330,20 @@ class SyncCoordinator(
          *  backlog drain so the rings (today/yesterday) light up within the
          *  first minute of a restore. Swift twin: `hotPagesPerTable`. */
         private const val HOT_PAGES_PER_TABLE = 8
+
+        /** The light pass's pull set: when `status()` answered ([tops] non-null),
+         *  only tables whose server `lastUpdatedAt` is newer than the pulled
+         *  highwater have anything to fetch — the same comparison `hotPull`
+         *  applies (`top > cursor`). `tops == null` means the probe failed, and
+         *  the pass pulls everything it would have before the gate existed.
+         *  Extracted so the gating decision is unit-testable without HTTP.
+         *  Swift twin: `SyncCoordinator.lightPullTargets`. */
+        internal fun lightPullTargets(
+            order: List<String>,
+            tops: Map<String, Long>?,
+            highwaterOf: (String) -> Long,
+        ): List<String> =
+            if (tops == null) order else order.filter { (tops[it] ?: 0L) > highwaterOf(it) }
     }
 }
 

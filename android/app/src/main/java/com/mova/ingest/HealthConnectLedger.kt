@@ -57,6 +57,38 @@ object HealthConnectLedger {
     private fun prefs(context: Context) =
         context.getSharedPreferences(com.mova.ui.MovaPrefs.NAME, Context.MODE_PRIVATE)
 
+    // 036/FR-03 (parity with the iOS HealthKit write-back): the per-concern write plans are fully
+    // derived from store inputs, so when a plan is byte-identical to the one the last pass already
+    // wrote, re-upserting it would reproduce exactly the records already in Health Connect. The
+    // signature is FNV-1a-64 over the plan's ordered parts — stable across processes, unlike
+    // `hashCode()` policy on persisted data (the same rule the .movabak codec follows). A missing
+    // signature reads as "changed": the first pass after the scheme lands rewrites, same as before.
+
+    fun signatureKey(deviceId: String, feature: String) = "hc.sig.$deviceId.$feature"
+
+    fun signature(context: Context, deviceId: String, feature: String): String? =
+        prefs(context).getString(signatureKey(deviceId, feature), null)
+
+    fun rememberSignature(context: Context, deviceId: String, feature: String, sig: String) {
+        prefs(context).edit().putString(signatureKey(deviceId, feature), sig).apply()
+    }
+
+    /** A stable 64-bit FNV-1a digest of [parts], rendered as lowercase hex. Twin of the Swift
+     *  `HealthWriteback.contentSignature` — same constant, same part separator, so the digest is
+     *  identical across platforms for identical plans. */
+    fun contentSignature(parts: List<String>): String {
+        var hash = 0xcbf29ce484222325uL
+        for (part in parts) {
+            for (byte in part.toByteArray(Charsets.UTF_8)) {
+                hash = hash xor byte.toUByte().toULong()
+                hash = hash * 0x100000001b3uL
+            }
+            hash = hash xor 0xffuL           // part separator — "ab"+"c" and "a"+"bc" must differ
+            hash = hash * 0x100000001b3uL
+        }
+        return hash.toString(16)
+    }
+
     /**
      * What the ledger should carry into the NEXT export.
      *

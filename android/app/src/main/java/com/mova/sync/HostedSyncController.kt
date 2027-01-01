@@ -264,12 +264,17 @@ class HostedSyncController(context: Context) {
             // (Swift twin: `syncNow(deep: true)` on the manual button).
             // The deep pass gets a restore meter: the server reports how many
             // rows it holds, the coordinator reports each page applied.
-            val expected = client.status().getOrNull()
-                ?.tables?.sumOf { it.count.toInt() } ?: 0
+            // spec 036 FR-18: the SAME response feeds the coordinator's pull gates via
+            // `knownStatus` — before this, `hotPull` re-fetched status verbatim.
+            val status = client.status().getOrNull()
+            val expected = status?.tables?.sumOf { it.count.toInt() } ?: 0
             restoring = 0 to expected
-            val summary = SyncCoordinator(client, cursors, local) { pageRows ->
-                restoring?.let { restoring = (it.first + pageRows) to it.second }
-            }.syncOnce(deep = true)
+            val summary = SyncCoordinator(client, cursors, local,
+                onPullProgress = { pageRows ->
+                    restoring?.let { restoring = (it.first + pageRows) to it.second }
+                },
+                knownStatus = status
+            ).syncOnce(deep = true)
             restoring = null
             lastSyncAtMs = System.currentTimeMillis()
             prefs.edit().putLong(KEY_LAST_SYNC, lastSyncAtMs).apply()

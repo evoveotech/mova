@@ -92,10 +92,16 @@ final class WatchLiveHR: ObservableObject {
         guard let hrType, query == nil else { return }
         // Anchored query: an initial results handler plus an updateHandler that fires as new samples land,
         // so the readout tracks the wrist live while the screen is on.
+        //
+        // spec 036 FR-17: `anchor: nil` + `HKObjectQueryNoLimit` made the INITIAL delivery decode the
+        // whole HK heart-rate store per glance open — then `handle` mapped all of it into the phone
+        // forward buffer. A limited anchored query returns the MOST RECENT `limit` samples and sets the
+        // anchor after them, which is exactly what a live readout plus a forward batch wants: bound the
+        // initial delivery to one batch and let the updateHandler stream from there.
         let q = HKAnchoredObjectQuery(type: hrType,
                                       predicate: nil,
                                       anchor: nil,
-                                      limit: HKObjectQueryNoLimit) { [weak self] _, samples, _, _, _ in
+                                      limit: Self.forwardBatchSize) { [weak self] _, samples, _, _, _ in
             self?.handle(samples)
         }
         q.updateHandler = { [weak self] _, samples, _, _, _ in

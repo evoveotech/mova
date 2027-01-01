@@ -94,6 +94,42 @@ class RejectedHistoricalRecordsTest {
     }
 
     @Test
+    fun preParsedOverloadYieldsIdenticalRejectSet() {
+        // 036/FR-09: the Backfiller threads its single decode pass in via `parsed`/`decodes` — the
+        // output must be byte-identical to computing on demand, on every branch shape at once.
+        val good = bytes(realV24Hex)
+        val console = bytes(realV24Hex).also { it[4] = 0x32; repairCrc32(it) }
+        val bad = bytes(realV24Hex).also { it[21] = (it[21].toInt() xor 0xFF).toByte() }
+        val frames = listOf(good, console, bad)
+        for (family in listOf(DeviceFamily.WHOOP4, DeviceFamily.WHOOP5)) {
+            val onDemand = rejectedHistoricalRecords(frames, family)
+            val parsed = frames.map { Framing.parseFrame(it, family) }
+            val decodes = frames.mapIndexed { i, f -> decodeHistorical(f, family, parsed[i]) }
+            val preParsed = rejectedHistoricalRecords(frames, family, parsed = parsed, decodes = decodes)
+            assertEquals(
+                "the pre-decoded overload must archive exactly the same frames ($family)",
+                onDemand.size, preParsed.size,
+            )
+            onDemand.zip(preParsed).forEach { (a, b) -> assertTrue(a.contentEquals(b)) }
+        }
+    }
+
+    @Test
+    fun frameTypeName_bytePeeksTypeOnly() {
+        // 036/FR-09 twin of Swift frameTypeName: the type byte peeks through on BOTH families and a
+        // too-short/garbage frame is null — no CRC verify, no field decode.
+        assertEquals("HISTORICAL_DATA", Framing.frameTypeName(bytes(realV24Hex), DeviceFamily.WHOOP4))
+        val console = bytes(realV24Hex).also { it[4] = 0x32; repairCrc32(it) }
+        assertEquals("CONSOLE_LOGS", Framing.frameTypeName(console, DeviceFamily.WHOOP4))
+        // Type peek is not an integrity check: a corrupt record still names its type (the caller
+        // that needs the verdict parses).
+        val bad = bytes(realV24Hex).also { it[21] = (it[21].toInt() xor 0xFF).toByte() }
+        assertEquals("HISTORICAL_DATA", Framing.frameTypeName(bad, DeviceFamily.WHOOP4))
+        assertTrue(Framing.frameTypeName(ByteArray(4), DeviceFamily.WHOOP4) == null)
+        assertTrue(Framing.frameTypeName(ByteArray(20), DeviceFamily.WHOOP4) == null)   // no SOF
+    }
+
+    @Test
     fun isEmptyRecordFrame_flagsAllZeroPayloadOnly() {
         // A 104 B frame with header + CRC bytes set but the record payload (21..end-4) all zero -> empty.
         val empty = ByteArray(104).also { it[0] = 0xAA.toByte(); it[103] = 0x78 }

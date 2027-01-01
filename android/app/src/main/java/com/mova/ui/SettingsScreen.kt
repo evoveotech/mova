@@ -2894,6 +2894,7 @@ fun SettingsScreen(
                             // the analyze watermark so the re-score runs even though the raw HR fingerprint is
                             // unchanged. A genuine cold-start user (<4 valid nights) still calibrates honestly.
                             MovaPrefs.setAnalyzeWatermark(context, "")
+                            MovaPrefs.setAnalyzeTickWatermark(context, "")
                             vm.syncNow()
                             Toast.makeText(
                                 context,

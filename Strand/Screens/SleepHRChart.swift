@@ -36,95 +36,11 @@ struct SleepHRChart: View {
             let bpms = buckets.map(\.bpm)
             let lo = (bpms.min() ?? 40) - 5
             let hi = (bpms.max() ?? 90) + 5
-            Canvas { ctx, size in
-                func point(_ b: HRBucket) -> CGPoint {
-                    let rel = TimeInterval(b.ts) - nightStartTs
-                    let x = CGFloat((rel - origin) / span) * size.width
-                    let y = size.height * (1 - CGFloat((b.bpm - lo) / max(1, hi - lo)))
-                    return CGPoint(x: x, y: y)
-                }
-                // Selected-stage column washes UNDER everything else.
-                if let sel = selectedStage {
-                    let wash = StrandPalette.sleepStageColor(sel).opacity(0.13)
-                    for iv in intervals where iv.stage == sel {
-                        let x0 = CGFloat((iv.start - origin) / span) * size.width
-                        let w = max(1, CGFloat((iv.end - iv.start) / span) * size.width)
-                        ctx.fill(Path(CGRect(x: x0, y: 0, width: w, height: size.height)), with: .color(wash))
-                    }
-                }
-                // Quiet bpm gridlines + labels at ~3 nice values.
-                let step = max(10.0, (((hi - lo) / 3) / 10).rounded() * 10)
-                var grid = (lo / step).rounded(.up) * step
-                while grid < hi {
-                    let y = size.height * (1 - CGFloat((grid - lo) / max(1, hi - lo)))
-                    var line = Path()
-                    line.move(to: CGPoint(x: 0, y: y)); line.addLine(to: CGPoint(x: size.width, y: y))
-                    ctx.stroke(line, with: .color(StrandPalette.hairline.opacity(0.5)), lineWidth: 1)
-                    ctx.draw(Text(verbatim: "\(Int(grid))").font(.system(size: 9)).foregroundColor(StrandPalette.textTertiary),
-                             at: CGPoint(x: 10, y: y - 7))
-                    grid += step
-                }
-                // Base trace across the whole night; the line BREAKS across >5-min data gaps.
-                // Split by signal confidence: clean/measured HR draws solid, weak-optical stretches
-                // (PPG conf < 0.3) draw lighter + dashed, so a weak estimate is never presented as a
-                // clean measured beat. NOTE: with the default acceptance floor (0.3) no stored PPG
-                // sample carries conf < 0.3, so this weak branch is inert unless a future opt-in
-                // weak-signal mode (which needs a faithfulness eval first) lowers the floor.
-                let baseColor = selectedStage == nil
-                    ? StrandPalette.restColor.opacity(0.9)
-                    : StrandPalette.textTertiary.opacity(0.45)
-                var strong = Path()
-                var weakPath = Path()
-                var prev: (ts: Int, pt: CGPoint, strong: Bool)? = nil
-                for b in buckets {
-                    let p = point(b)
-                    let isStrong = b.conf >= 0.3
-                    if let pr = prev, b.ts - pr.ts <= 300 {
-                        // Bridge class transitions from the previous point so the trace stays
-                        // continuous — the weak segment owns the bridging stroke.
-                        if isStrong {
-                            if pr.strong { strong.addLine(to: p) }
-                            else { strong.move(to: pr.pt); strong.addLine(to: p) }
-                        } else {
-                            if !pr.strong { weakPath.addLine(to: p) }
-                            else { weakPath.move(to: pr.pt); weakPath.addLine(to: p) }
-                        }
-                    } else {
-                        if isStrong { strong.move(to: p) } else { weakPath.move(to: p) }
-                    }
-                    prev = (b.ts, p, isStrong)
-                }
-                ctx.stroke(strong, with: .color(baseColor), style: StrokeStyle(lineWidth: 1.2, lineJoin: .round))
-                ctx.stroke(weakPath, with: .color(baseColor.opacity(0.55)),
-                           style: StrokeStyle(lineWidth: 1, lineJoin: .round, dash: [2, 3]))
-                // Selected-stage trace overlay: the HR line re-drawn in the stage colour, only
-                // inside that stage's intervals.
-                if let sel = selectedStage {
-                    let ranges = intervals.filter { $0.stage == sel }.map { ($0.start, $0.end) }
-                    var overlay = Path()
-                    var lastIn: Int? = nil
-                    for b in buckets {
-                        let rel = TimeInterval(b.ts) - nightStartTs
-                        let inside = ranges.contains { rel >= $0.0 && rel <= $0.1 }
-                        if inside {
-                            let p = point(b)
-                            if let last = lastIn, b.ts - last <= 300 { overlay.addLine(to: p) } else { overlay.move(to: p) }
-                            lastIn = b.ts
-                        } else {
-                            lastIn = nil
-                        }
-                    }
-                    ctx.stroke(overlay, with: .color(StrandPalette.sleepStageColor(sel)),
-                               style: StrokeStyle(lineWidth: 1.6, lineJoin: .round))
-                }
-                // Dashed onset/wake rules (WHOOP's sleep-window markers).
-                for x in [CGFloat(0.75), size.width - 0.75] {
-                    var rule = Path()
-                    rule.move(to: CGPoint(x: x, y: 0)); rule.addLine(to: CGPoint(x: x, y: size.height))
-                    ctx.stroke(rule, with: .color(StrandPalette.textTertiary.opacity(0.5)),
-                               style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                }
-            }
+            // spec 036 FR-15: the canvas is `.equatable()` — pointer-hover `hoverX` frames still
+            // re-eval THIS body (cheap filter + min/max) but skip the ~550-point path redraw.
+            SleepHRChartCanvas(buckets: buckets, intervals: intervals, origin: origin, span: span,
+                               nightStartTs: nightStartTs, selectedStage: selectedStage,
+                               lo: lo, hi: hi).equatable()
             .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
             .overlay {
                 hoverLayer(buckets: buckets, nightStartTs: nightStartTs, lo: lo, hi: hi)
@@ -175,6 +91,112 @@ struct SleepHRChart: View {
                     case .ended: hoverX = nil
                     }
                 }
+            }
+        }
+    }
+}
+
+/// The trace canvas for `SleepHRChart`, extracted `Equatable` (spec 036 FR-15) so the parent's
+/// `hoverX` pointer frames skip rebuilding the ~550-point path and its raster. Re-renders only when
+/// the windowed buckets / stage selection / geometry inputs actually change.
+private struct SleepHRChartCanvas: View, Equatable {
+    let buckets: [HRBucket]
+    let intervals: [SleepInterval]
+    let origin: TimeInterval
+    let span: TimeInterval
+    let nightStartTs: TimeInterval
+    let selectedStage: SleepStage?
+    let lo: Double
+    let hi: Double
+
+    var body: some View {
+        Canvas { ctx, size in
+            func point(_ b: HRBucket) -> CGPoint {
+                let rel = TimeInterval(b.ts) - nightStartTs
+                let x = CGFloat((rel - origin) / span) * size.width
+                let y = size.height * (1 - CGFloat((b.bpm - lo) / max(1, hi - lo)))
+                return CGPoint(x: x, y: y)
+            }
+            // Selected-stage column washes UNDER everything else.
+            if let sel = selectedStage {
+                let wash = StrandPalette.sleepStageColor(sel).opacity(0.13)
+                for iv in intervals where iv.stage == sel {
+                    let x0 = CGFloat((iv.start - origin) / span) * size.width
+                    let w = max(1, CGFloat((iv.end - iv.start) / span) * size.width)
+                    ctx.fill(Path(CGRect(x: x0, y: 0, width: w, height: size.height)), with: .color(wash))
+                }
+            }
+            // Quiet bpm gridlines + labels at ~3 nice values.
+            let step = max(10.0, (((hi - lo) / 3) / 10).rounded() * 10)
+            var grid = (lo / step).rounded(.up) * step
+            while grid < hi {
+                let y = size.height * (1 - CGFloat((grid - lo) / max(1, hi - lo)))
+                var line = Path()
+                line.move(to: CGPoint(x: 0, y: y)); line.addLine(to: CGPoint(x: size.width, y: y))
+                ctx.stroke(line, with: .color(StrandPalette.hairline.opacity(0.5)), lineWidth: 1)
+                ctx.draw(Text(verbatim: "\(Int(grid))").font(.system(size: 9)).foregroundColor(StrandPalette.textTertiary),
+                         at: CGPoint(x: 10, y: y - 7))
+                grid += step
+            }
+            // Base trace across the whole night; the line BREAKS across >5-min data gaps.
+            // Split by signal confidence: clean/measured HR draws solid, weak-optical stretches
+            // (PPG conf < 0.3) draw lighter + dashed, so a weak estimate is never presented as a
+            // clean measured beat. NOTE: with the default acceptance floor (0.3) no stored PPG
+            // sample carries conf < 0.3, so this weak branch is inert unless a future opt-in
+            // weak-signal mode (which needs a faithfulness eval first) lowers the floor.
+            let baseColor = selectedStage == nil
+                ? StrandPalette.restColor.opacity(0.9)
+                : StrandPalette.textTertiary.opacity(0.45)
+            var strong = Path()
+            var weakPath = Path()
+            var prev: (ts: Int, pt: CGPoint, strong: Bool)? = nil
+            for b in buckets {
+                let p = point(b)
+                let isStrong = b.conf >= 0.3
+                if let pr = prev, b.ts - pr.ts <= 300 {
+                    // Bridge class transitions from the previous point so the trace stays
+                    // continuous — the weak segment owns the bridging stroke.
+                    if isStrong {
+                        if pr.strong { strong.addLine(to: p) }
+                        else { strong.move(to: pr.pt); strong.addLine(to: p) }
+                    } else {
+                        if !pr.strong { weakPath.addLine(to: p) }
+                        else { weakPath.move(to: pr.pt); weakPath.addLine(to: p) }
+                    }
+                } else {
+                    if isStrong { strong.move(to: p) } else { weakPath.move(to: p) }
+                }
+                prev = (b.ts, p, isStrong)
+            }
+            ctx.stroke(strong, with: .color(baseColor), style: StrokeStyle(lineWidth: 1.2, lineJoin: .round))
+            ctx.stroke(weakPath, with: .color(baseColor.opacity(0.55)),
+                       style: StrokeStyle(lineWidth: 1, lineJoin: .round, dash: [2, 3]))
+            // Selected-stage trace overlay: the HR line re-drawn in the stage colour, only
+            // inside that stage's intervals.
+            if let sel = selectedStage {
+                let ranges = intervals.filter { $0.stage == sel }.map { ($0.start, $0.end) }
+                var overlay = Path()
+                var lastIn: Int? = nil
+                for b in buckets {
+                    let rel = TimeInterval(b.ts) - nightStartTs
+                    let inside = ranges.contains { rel >= $0.0 && rel <= $0.1 }
+                    if inside {
+                        let p = point(b)
+                        if let last = lastIn, b.ts - last <= 300 { overlay.addLine(to: p) } else { overlay.move(to: p) }
+                        lastIn = b.ts
+                    } else {
+                        lastIn = nil
+                    }
+                }
+                ctx.stroke(overlay, with: .color(StrandPalette.sleepStageColor(sel)),
+                           style: StrokeStyle(lineWidth: 1.6, lineJoin: .round))
+            }
+            // Dashed onset/wake rules (WHOOP's sleep-window markers).
+            for x in [CGFloat(0.75), size.width - 0.75] {
+                var rule = Path()
+                rule.move(to: CGPoint(x: x, y: 0)); rule.addLine(to: CGPoint(x: x, y: size.height))
+                ctx.stroke(rule, with: .color(StrandPalette.textTertiary.opacity(0.5)),
+                           style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
             }
         }
     }

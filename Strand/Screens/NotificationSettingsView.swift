@@ -6,7 +6,9 @@ import StrandDesign
 /// Real app icons via NSWorkspace; per-app on/off + buzz pattern; quiet hours.
 struct NotificationSettingsView: View {
     @EnvironmentObject var model: AppModel
-    @EnvironmentObject var live: LiveState
+    // spec 036 FR-14: no `@EnvironmentObject var live` — a strap's ~1 Hz publish used to rebuild the
+    // whole settings page per packet. The strap pill + test-buzz buttons subscribe through
+    // `NotifLiveHost` leaves instead.
     @StateObject private var store = NotificationSettingsStore()
 
     var body: some View {
@@ -54,20 +56,24 @@ struct NotificationSettingsView: View {
                 .tint(StrandPalette.accent)
 
                 HStack(spacing: 10) {
-                    StatePill("\(strapPillTitle)", tone: strapPillTone, pulsing: live.connected)
+                    NotifLiveHost { live in
+                        StatePill("\(strapPillTitle(live: live))", tone: strapPillTone(live: live), pulsing: live.connected)
+                    }
                     StatePill(store.enabledCount == 1 ? "1 app on" : "\(store.enabledCount) apps on",
                               tone: store.enabledCount > 0 ? .positive : .neutral,
                               showsDot: false)
                     Spacer(minLength: 0)
-                    Button {
-                        model.buzz(loops: 2)
-                    } label: {
-                        Label("Test buzz", systemImage: "waveform.path")
+                    NotifLiveHost { live in
+                        Button {
+                            model.buzz(loops: 2)
+                        } label: {
+                            Label("Test buzz", systemImage: "waveform.path")
+                        }
+                        .buttonStyle(MovaButtonStyle(.secondary))
+                        .disabled(!live.bonded)
+                        .help(live.bonded ? "Fire a test buzz now" : "Connect your strap to test")
+                        .accessibilityHint(live.bonded ? "Fires a test buzz on your strap" : "Connect your strap to enable")
                     }
-                    .buttonStyle(MovaButtonStyle(.secondary))
-                    .disabled(!live.bonded)
-                    .help(live.bonded ? "Fire a test buzz now" : "Connect your strap to test")
-                    .accessibilityHint(live.bonded ? "Fires a test buzz on your strap" : "Connect your strap to enable")
                 }
 
                 deliveryNote
@@ -94,13 +100,14 @@ struct NotificationSettingsView: View {
     }
 
     /// Strap status — mirrors SettingsView's three-state mapping so the pill, its tone and its
-    /// pulse always agree (and never reads "connected" while the strap is offline).
-    private var strapPillTitle: String {
+    /// pulse always agree (and never reads "connected" while the strap is offline). `live` is a
+    /// parameter (spec 036 FR-14): the `NotifLiveHost` leaf subscribes, this view does not.
+    private func strapPillTitle(live: LiveState) -> String {
         if live.connected { return String(localized: "Strap connected") }
         if live.bonded { return String(localized: "Strap idle") }          // paired but offline — won't deliver
         return String(localized: "Strap not connected")
     }
-    private var strapPillTone: StrandTone {
+    private func strapPillTone(live: LiveState) -> StrandTone {
         if live.connected { return .positive }
         if live.bonded { return .warning }
         return .critical
@@ -213,19 +220,22 @@ struct NotificationSettingsView: View {
     }
 
     private func testButton(_ app: NotifApp) -> some View {
-        Button {
-            model.buzz(loops: store.pattern(app.id).loops)
-        } label: {
-            Image(systemName: "play.fill")
-                .font(.system(size: 11))
-                .frame(width: 24, height: 24)
+        // spec 036 FR-14: the bond gate subscribes in this leaf, not the whole settings page.
+        NotifLiveHost { live in
+            Button {
+                model.buzz(loops: store.pattern(app.id).loops)
+            } label: {
+                Image(systemName: "play.fill")
+                    .font(.system(size: 11))
+                    .frame(width: 24, height: 24)
+            }
+            .buttonStyle(.bordered)
+            .tint(StrandPalette.accent)
+            .disabled(!live.bonded)
+            .help(live.bonded ? "Test \(app.name) buzz" : "Connect your strap to test")
+            .accessibilityLabel("Test \(app.name) buzz")
+            .accessibilityHint(live.bonded ? "Fires a test buzz on your strap" : "Connect your strap to enable")
         }
-        .buttonStyle(.bordered)
-        .tint(StrandPalette.accent)
-        .disabled(!live.bonded)
-        .help(live.bonded ? "Test \(app.name) buzz" : "Connect your strap to test")
-        .accessibilityLabel("Test \(app.name) buzz")
-        .accessibilityHint(live.bonded ? "Fires a test buzz on your strap" : "Connect your strap to enable")
     }
 
     // MARK: - Behaviour
@@ -358,6 +368,14 @@ private struct FormToggleRow: View {
         .frame(minHeight: 42)
         .padding(.vertical, 4)
     }
+}
+
+/// spec 036 FR-14: the ONLY `LiveState` subscriber on the Notifications screen — a strap's ~1 Hz
+/// publish re-runs just this leaf's `content(live)` (a pill or a button) instead of the whole page.
+private struct NotifLiveHost<Content: View>: View {
+    @EnvironmentObject private var live: LiveState
+    @ViewBuilder let content: (LiveState) -> Content
+    var body: some View { content(live) }
 }
 
 // MARK: - Preview

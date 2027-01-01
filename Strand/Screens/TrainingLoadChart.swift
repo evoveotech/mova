@@ -25,18 +25,6 @@ struct TrainingLoadChart: View {
     /// The x-position the cursor is hovering, in chart-local coordinates.
     @State private var hoverX: CGFloat? = nil
 
-    private var ctlRows: [TrainingLoadCard.Row] {
-        ChartDownsample.minMaxBucketed(rows, threshold: ChartDownsample.markThreshold,
-                                        targetCount: ChartDownsample.targetVertices,
-                                        date: { $0.date }, value: { $0.ctl })
-    }
-
-    private var atlRows: [TrainingLoadCard.Row] {
-        ChartDownsample.minMaxBucketed(rows, threshold: ChartDownsample.markThreshold,
-                                        targetCount: ChartDownsample.targetVertices,
-                                        date: { $0.date }, value: { $0.atl })
-    }
-
     /// The full-resolution row nearest a given chart-local x. Deliberately reads `rows` (not
     /// `ctlRows`/`atlRows`), matching `TrendChart.nearestPoint`: hover always names the real datum, never
     /// a downsampled stand-in.
@@ -56,25 +44,10 @@ struct TrainingLoadChart: View {
     }()
 
     var body: some View {
-        // Floor at 1 (matching the Android `fold(1.0)` twin): an all-rest window of zero loads would
-        // otherwise make the y-domain `0...0`, which Swift Charts renders as a degenerate/empty scale.
-        let maxY = max(rows.map { max($0.ctl, $0.atl) }.max() ?? 1, 1)
-        Chart {
-            ForEach(ctlRows) { r in
-                LineMark(x: .value("Day", r.date), y: .value("CTL", r.ctl),
-                         series: .value("Series", "CTL"))
-                    .foregroundStyle(StrandPalette.gold)
-                    .interpolationMethod(.catmullRom)
-            }
-            ForEach(atlRows) { r in
-                LineMark(x: .value("Day", r.date), y: .value("ATL", r.atl),
-                         series: .value("Series", "ATL"))
-                    .foregroundStyle(StrandPalette.strain100)
-                    .interpolationMethod(.catmullRom)
-            }
-        }
-        .chartYScale(domain: 0...(maxY * 1.08))
-        .chartYAxis { AxisMarks(position: .leading) }
+        // spec 036 FR-15: `TrainingLoadChartContent` is `.equatable()` — a `hoverX` frame re-evals
+        // THIS body (cheap: one Equatable compare on `rows`) but skips re-running the full-history
+        // min/max bucketing + Chart rebuild inside the child entirely.
+        TrainingLoadChartContent(rows: rows).equatable()
         .chartOverlay { proxy in
             GeometryReader { geo in
                 let plot = proxy.plotRectCompat(in: geo)
@@ -118,5 +91,45 @@ struct TrainingLoadChart: View {
             }
         }
         .accessibilityLabel(Text("Training load: chronic vs acute"))
+    }
+}
+
+/// The Chart + marks + y-domain for `TrainingLoadChart`, extracted `Equatable` so pointer-hover
+/// `hoverX` frames don't re-bucket the full CTL/ATL history or rebuild the marks (spec 036 FR-15).
+private struct TrainingLoadChartContent: View, Equatable {
+    let rows: [TrainingLoadCard.Row]
+
+    private var ctlRows: [TrainingLoadCard.Row] {
+        ChartDownsample.minMaxBucketed(rows, threshold: ChartDownsample.markThreshold,
+                                        targetCount: ChartDownsample.targetVertices,
+                                        date: { $0.date }, value: { $0.ctl })
+    }
+
+    private var atlRows: [TrainingLoadCard.Row] {
+        ChartDownsample.minMaxBucketed(rows, threshold: ChartDownsample.markThreshold,
+                                        targetCount: ChartDownsample.targetVertices,
+                                        date: { $0.date }, value: { $0.atl })
+    }
+
+    var body: some View {
+        // Floor at 1 (matching the Android `fold(1.0)` twin): an all-rest window of zero loads would
+        // otherwise make the y-domain `0...0`, which Swift Charts renders as a degenerate/empty scale.
+        let maxY = max(rows.map { max($0.ctl, $0.atl) }.max() ?? 1, 1)
+        Chart {
+            ForEach(ctlRows) { r in
+                LineMark(x: .value("Day", r.date), y: .value("CTL", r.ctl),
+                         series: .value("Series", "CTL"))
+                    .foregroundStyle(StrandPalette.gold)
+                    .interpolationMethod(.catmullRom)
+            }
+            ForEach(atlRows) { r in
+                LineMark(x: .value("Day", r.date), y: .value("ATL", r.atl),
+                         series: .value("Series", "ATL"))
+                    .foregroundStyle(StrandPalette.strain100)
+                    .interpolationMethod(.catmullRom)
+            }
+        }
+        .chartYScale(domain: 0...(maxY * 1.08))
+        .chartYAxis { AxisMarks(position: .leading) }
     }
 }

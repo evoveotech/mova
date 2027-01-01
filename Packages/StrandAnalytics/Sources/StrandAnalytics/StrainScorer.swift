@@ -744,4 +744,112 @@ public enum StrainScorer {
                               trimp: trimp, strain: scored, zoneMinutes: zones))
         return scored
     }
+
+    // MARK: - Incremental live-session strain (spec 036 FR-16)
+
+    /// O(1)-per-sample TRIMP accumulator for a LIVE, growing HR stream — the manual-workout readout.
+    /// `strain(_:)` re-folds the whole window each call (plus an O(n) `StreamFingerprint` for the
+    /// memo), which made a 1 Hz workout feed an O(n²) grind; this accumulates instead. The math is
+    /// EXACTLY `strainUncached`'s: each sample is credited the gap to its successor (clamped to
+    /// `maxSampleGapMin`, `fallbackSampleMin` on a zero gap) and the tail reuses the gap before it —
+    /// so an append only rewrites the previous tail's term and adds the new one.
+    ///
+    /// Feeding is monotonic-append only, matching `ActiveWorkout.recordSample`'s contract. The result
+    /// is DISPLAY-scoped: the saved workout re-scores from the full samples at save, so a last-ulp
+    /// summation-order difference from the batch fold can never reach a stored value.
+    ///
+    /// Kotlin twin: `StrainScorer.LiveStrainAccumulator` — same fields, same update.
+    public struct LiveStrainAccumulator: Equatable, Sendable {
+        /// What `strain(_:)` would have been configured with — kept so the caller can detect a
+        /// mid-session settings change (method/hrMax/sex) and rebuild by folding `samples` again.
+        public let configKey: String
+        private let method: Method
+        private let restingHR: Double
+        private let hrReserve: Double
+        private let banisterScale: Double
+        private let banisterB: Double
+        private let floorRatePerMin: Double
+        private let denominator: Double
+
+        /// The running TRIMP total — `internal` so the package test can pin incremental==batch.
+        internal private(set) var trimp: Double = 0
+        public private(set) var count: Int = 0
+        private var firstTs: Int = 0
+        private var lastTs: Int = 0
+        private var lastBpm: Double = 0
+        private var lastDurMin: Double = 0
+
+        /// The configuration fingerprint `configKey` carries — a caller compares the key it would
+        /// build NOW against the accumulator's to detect a mid-session settings change.
+        public static func configKey(maxHR: Double?,
+                                     restingHR: Double = StrainScorer.defaultRestingHR,
+                                     method: Method = .edwards, sex: String = "male") -> String {
+            "\(maxHR ?? -1)|\(restingHR)|\(method)|\(sex.lowercased().hasPrefix("f"))"
+        }
+
+        public init(maxHR: Double?, restingHR: Double = StrainScorer.defaultRestingHR,
+                    method: Method = .edwards, sex: String = "male") {
+            self.method = method
+            self.restingHR = restingHR
+            self.hrReserve = (maxHR ?? Double(StrainScorer.defaultMaxHR())) - restingHR
+            let c = StrainScorer.banisterCoefficients(sexF: sex.lowercased().hasPrefix("f"))
+            self.banisterScale = c.scale
+            self.banisterB = c.b
+            self.floorRatePerMin = StrainScorer.banisterBaselineRatePerMinute(c)
+            self.denominator = StrainScorer.logMapDenominator(method: method, sex: sex)
+            self.configKey = Self.configKey(maxHR: maxHR, restingHR: restingHR,
+                                            method: method, sex: sex)
+        }
+
+        /// One sample's TRIMP term — Edwards' zone-weighted minutes, or Banister's floored excess.
+        private func term(bpm: Double, durMin: Double) -> Double {
+            switch method {
+            case .edwards:
+                return Double(StrainScorer.zoneWeight(bpm, restingHR: restingHR,
+                                                      hrReserve: hrReserve)) * durMin
+            case .banister:
+                let x = StrainScorer.pctHRR(bpm, restingHR: restingHR, hrReserve: hrReserve) / 100.0
+                guard x > 0 else { return 0 }
+                return durMin * max(x * banisterScale * exp(banisterB * x) - floorRatePerMin, 0.0)
+            }
+        }
+
+        /// Feed the next appended sample (call only when the stream actually appended — the caller's
+        /// same-second rejection lives upstream, identical to the batch path's inputs).
+        public mutating func append(ts: Int, bpm: Int) {
+            if count == 0 {
+                trimp += term(bpm: Double(bpm), durMin: StrainScorer.fallbackSampleMin)
+                lastDurMin = StrainScorer.fallbackSampleMin
+                firstTs = ts; lastTs = ts; lastBpm = Double(bpm); count = 1
+                return
+            }
+            let gapS = abs(Double(ts - lastTs))
+            let dur = gapS > 0 ? min(gapS / 60.0, StrainScorer.maxSampleGapMin)
+                               : StrainScorer.fallbackSampleMin
+            // Correct the old tail: it had been scored with a duration copied forward, and the real
+            // gap to this new sample replaces it.
+            trimp += term(bpm: lastBpm, durMin: dur) - term(bpm: lastBpm, durMin: lastDurMin)
+            // The new tail reuses the gap before it — which is now `dur`.
+            trimp += term(bpm: Double(bpm), durMin: dur)
+            lastDurMin = dur; lastTs = ts; lastBpm = Double(bpm); count += 1
+        }
+
+        /// Rebuild by folding an existing window once — for rehydrate / mid-session config change.
+        public init(samples: [HRSample], maxHR: Double?,
+                    restingHR: Double = StrainScorer.defaultRestingHR,
+                    method: Method = .edwards, sex: String = "male") {
+            self.init(maxHR: maxHR, restingHR: restingHR, method: method, sex: sex)
+            for s in samples { append(ts: s.ts, bpm: s.bpm) }
+        }
+
+        /// The live strain — same `enoughData` + `effMax > restingHR` gates as `strainUncached`,
+        /// nil for "not a measurement yet" so the caller can keep its `?? 0` display semantics.
+        public var strain: Double? {
+            let enough = count >= StrainScorer.minReadings
+                || (count >= StrainScorer.minSparseReadings
+                    && lastTs - firstTs >= StrainScorer.minSpanSeconds)
+            guard enough, hrReserve > 0 else { return nil }
+            return StrainScorer.trimpToStrain(trimp, denominator: denominator)
+        }
+    }
 }

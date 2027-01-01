@@ -192,6 +192,31 @@ final class RejectedHistoryTests: XCTestCase {
         XCTAssertGreaterThan(clean.count, 0, "precondition: the corpus holds intact type-47 records")
     }
 
+    // MARK: - 036/FR-09: the pre-parsed overload must be output-identical to the on-demand one
+
+    func testPreParsedOverloadYieldsIdenticalRejectSet() throws {
+        let url = try XCTUnwrap(Bundle.module.url(forResource: "frames", withExtension: "json"),
+                                "the WHOOP 4.0 capture corpus must be present")
+        struct HexOnly: Decodable { let hex: String }
+        var corpus = try JSONDecoder().decode([HexOnly].self, from: Data(contentsOf: url))
+            .map { bytes($0.hex) }
+        // The synthetic fixtures too — clean + CRC-corrupt on both families exercises every branch.
+        corpus.append(bytes(v24Hex))
+        var bad4 = bytes(v24Hex); bad4[10] ^= 0xFF; corpus.append(bad4)
+        corpus.append(bytes(whoop5V18Hex))
+        var bad5 = bytes(whoop5V18Hex); bad5[20] ^= 0xFF; corpus.append(bad5)
+        corpus.append(bytes(whoop5V26Hex))
+
+        for family in [DeviceFamily.whoop4, .whoop5] {
+            let onDemand = Set(rejectedHistoricalRecords(corpus, family: family).map { Data($0) })
+            let parsed = corpus.map { parseFrame($0, family: family) }
+            let preParsed = Set(rejectedHistoricalRecords(corpus, parsed: parsed, family: family)
+                                    .map { Data($0) })
+            XCTAssertEqual(preParsed, onDemand,
+                           "the parsed: overload must archive exactly the same frames (\(family))")
+        }
+    }
+
     func testIsEmptyRecordFrameFlagsAllZeroPayloadOnly() {
         // A 104 B frame with header + CRC bytes set but the record payload (21..<count-4) all zero -> empty.
         var empty = [UInt8](repeating: 0, count: 104)

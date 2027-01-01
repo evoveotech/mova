@@ -125,6 +125,11 @@ class SleepSessionUpsertPolicyTest {
             calls += method.name
             when (method.name) {
                 "sleepSession" -> stored[(args[0] as String) to (args[1] as Long)]
+                "sleepSessions" -> {
+                    @Suppress("UNCHECKED_CAST")
+                    val starts = args[1] as List<Long>
+                    stored.values.filter { it.deviceId == args[0] && it.startTs in starts }
+                }
                 "insertSleepSession" -> {
                     val row = args[0] as SleepSession
                     stored[row.deviceId to row.startTs] = row
@@ -157,8 +162,11 @@ class SleepSessionUpsertPolicyTest {
         WhoopRepository(dao, transactor).upsertSleepSessions(listOf(complete, poorer, refresh))
 
         assertEquals(1, transactionCalls)
+        // One batch read up front; the duplicate-key candidates then merge against the write
+        // overlay (`poorer` loses to `complete`, `refresh` updates it) — the pre-FR-13 per-row
+        // SELECT would have issued sleepSession,insert,sleepSession,sleepSession,update.
         assertEquals(
-            listOf("sleepSession", "insertSleepSession", "sleepSession", "sleepSession", "updateSleepSession"),
+            listOf("sleepSessions", "insertSleepSession", "updateSleepSession"),
             calls,
         )
         assertEquals(0.9, stored.getValue(deviceId to start).efficiency!!, 0.0)

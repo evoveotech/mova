@@ -1,6 +1,6 @@
 {
   "_readme": "SHARED Room<->GRDB SCHEMA ORACLE (#775). Two byte-identical copies: Packages/WhoopStore/Tests/WhoopStoreTests/Resources/schema_oracle.json and android/app/src/test/resources/schema_oracle.json. SchemaOracleTests.swift compares GRDB's PRAGMA table_info/index_list against it; SchemaOracleTest.kt compares Room's exported schema JSON against it. `columns` is the iOS/GRDB shape in GRDB column order (macOS is the reference implementation); every way Android differs is spelled out in an `android` / `iosAbsent` / `androidColumnOrder` override naming a key in `divergenceReasons`. Adding a column, reordering one, or changing a type/nullability on one platform only fails both suites until it is either fixed or written down here.",
-  "roomVersion": 47,
+  "roomVersion": 49,
   "grdbMigrations": [
     "v1",
     "v2",
@@ -55,7 +55,9 @@
     "v51-workout-goals",
     "v52-scheduled-sessions",
     "v53-body-weight",
-    "v54-food-log"
+    "v54-food-log",
+    "v55-sync-drain-index",
+    "v56-rr-device-channel"
   ],
   "divergenceReasons": {
     "android-orphan-synced-column": "REAL COLUMN DRIFT: `synced` exists on Android only. GRDB's v10 note is explicit that stepSample gets no `synced` column ('unused; see StreamStore'), and v12's ppgHrSample never had one either; the Room entities copied the flag from the older per-second entities. Nothing reads it on Android — the per-row upload flag belongs to an upload path that does not exist there — so it is dead width, not divergent data. Removing it needs a Room table rebuild.",
@@ -65,7 +67,8 @@
     "ppg-hr-bpm-integer-on-android": "AFFINITY DRIFT, and NOT a data consequence: ppgHrSample.bpm is declared REAL on iOS and INTEGER on Android — but only the SQLITE COLUMN differs. The ROW type is `Int` on both sides: Swift's `PpgHrSample.bpm` is `Int`, carrying the comment 'the same Int domain as the measured HRSample.bpm and the Android PpgHr.Estimate.bpm, so the stored value and type match across platforms (#219)'. Both platforms also round to whole bpm before that — Swift `(fsD * 60 / refinedLag).rounded()` then `Int(est.bpm)`, Kotlin `Math.round(fsD * 60 / refinedLag).toInt()` — and the read path (`CAST(ROUND(p.bpm) AS INTEGER)`) rounds again, a no-op on a whole number. There is one writer and one construction site on each side. So REAL holds the same whole numbers INTEGER does and NO value differs. Recorded because the DECLARED affinity genuinely diverges, and a bpm that ever became fractional would then diverge silently; closing it means a GRDB table rebuild. Deliberately NOT the decoder-oracle (#869) class — that caught a real value divergence.",
     "room-omits-sql-default": "GRDB declares these columns NOT NULL DEFAULT 0; Room emits NOT NULL with no SQL DEFAULT, because a Kotlin constructor default never reaches the schema (only @ColumnInfo(defaultValue=) does). Both sides are NOT NULL and both always name the column on insert, so no row differs; an INSERT that omitted the column would fail on Android and get 0 on iOS. Closing it means adding @ColumnInfo(defaultValue = \"0\") plus a Room version bump, since the generated CREATE TABLE — and therefore Room's identity hash — changes.",
     "sqlite-text-pk-nullable": "GRDB writes `id TEXT PRIMARY KEY`; SQLite's legacy quirk leaves a non-INTEGER PRIMARY KEY column NULLable, so PRAGMA reports notnull=0. Room writes `id TEXT NOT NULL, PRIMARY KEY(id)`. Every writer on both platforms supplies a non-null id, so no stored row differs. Closing it means a GRDB table rebuild.",
-    "workout-route-polyline-android-only": "REAL COLUMN DRIFT — literally the case #775 was filed about: `workout.routePolyline` (encoded GPS route) was added by Room MIGRATION_3_4 and has no GRDB twin. A .movabak exported from Android carries a column iOS's `workout` table cannot receive."
+    "workout-route-polyline-android-only": "REAL COLUMN DRIFT — literally the case #775 was filed about: `workout.routePolyline` (encoded GPS route) was added by Room MIGRATION_3_4 and has no GRDB twin. A .movabak exported from Android carries a column iOS's `workout` table cannot receive.",
+    "sync-drain-partial-index": "INDEX SHAPE BY PLATFORM (spec 036 FR-04): `idx_<t>_syncedDrain` is a (synced, ts) index everywhere — iOS keeps the tighter PARTIAL variant `WHERE synced = 0` (GRDB migrator can express it); Android uses the full index because Room annotations cannot express a WHERE clause and Room's onUpgrade validator rejects any index absent from the declared @Entity schema. Name and columns are identical, so the oracle reads them as one index. stepSample/ppgHrSample carry `synced` on Android only, so their drain index is `iosAbsent` — no `synced` column exists to index on iOS."
   },
   "tables": {
     "appleDaily": {
@@ -227,7 +230,17 @@
         "synced"
       ],
       "androidColumnOrderDivergence": "battery-alter-append-order",
-      "indices": []
+      "indices": [
+        {
+          "name": "idx_battery_syncedDrain",
+          "unique": false,
+          "columns": [
+            "synced",
+            "ts"
+          ],
+          "divergence": "sync-drain-partial-index"
+        }
+      ]
     },
     "coachMessage": {
       "platform": "both",
@@ -633,7 +646,17 @@
         "ts",
         "kind"
       ],
-      "indices": []
+      "indices": [
+        {
+          "name": "idx_event_syncedDrain",
+          "unique": false,
+          "columns": [
+            "synced",
+            "ts"
+          ],
+          "divergence": "sync-drain-partial-index"
+        }
+      ]
     },
     "gravitySample": {
       "platform": "both",
@@ -689,7 +712,17 @@
         "deviceId",
         "ts"
       ],
-      "indices": []
+      "indices": [
+        {
+          "name": "idx_gravitySample_syncedDrain",
+          "unique": false,
+          "columns": [
+            "synced",
+            "ts"
+          ],
+          "divergence": "sync-drain-partial-index"
+        }
+      ]
     },
     "hrSample": {
       "platform": "both",
@@ -727,7 +760,17 @@
         "deviceId",
         "ts"
       ],
-      "indices": []
+      "indices": [
+        {
+          "name": "idx_hrSample_syncedDrain",
+          "unique": false,
+          "columns": [
+            "synced",
+            "ts"
+          ],
+          "divergence": "sync-drain-partial-index"
+        }
+      ]
     },
     "journal": {
       "platform": "both",
@@ -1869,7 +1912,18 @@
         "deviceId",
         "ts"
       ],
-      "indices": []
+      "indices": [
+        {
+          "name": "idx_ppgHrSample_syncedDrain",
+          "unique": false,
+          "columns": [
+            "synced",
+            "ts"
+          ],
+          "iosAbsent": true,
+          "divergence": "sync-drain-partial-index"
+        }
+      ]
     },
     "ecgWaveformSample": {
       "platform": "both",
@@ -2058,7 +2112,17 @@
         "deviceId",
         "ts"
       ],
-      "indices": []
+      "indices": [
+        {
+          "name": "idx_respSample_syncedDrain",
+          "unique": false,
+          "columns": [
+            "synced",
+            "ts"
+          ],
+          "divergence": "sync-drain-partial-index"
+        }
+      ]
     },
     "rrInterval": {
       "platform": "both",
@@ -2127,6 +2191,24 @@
         "seq"
       ],
       "indices": [
+        {
+          "name": "idx_rrInterval_deviceChannel",
+          "unique": false,
+          "columns": [
+            "deviceId",
+            "srcChannel",
+            "tsSuspect"
+          ]
+        },
+        {
+          "name": "idx_rrInterval_syncedDrain",
+          "unique": false,
+          "columns": [
+            "synced",
+            "ts"
+          ],
+          "divergence": "sync-drain-partial-index"
+        },
         {
           "name": "rrInterval_source_suspect",
           "unique": false,
@@ -2228,7 +2310,17 @@
         "deviceId",
         "ts"
       ],
-      "indices": []
+      "indices": [
+        {
+          "name": "idx_skinTempSample_syncedDrain",
+          "unique": false,
+          "columns": [
+            "synced",
+            "ts"
+          ],
+          "divergence": "sync-drain-partial-index"
+        }
+      ]
     },
     "sleepSession": {
       "platform": "both",
@@ -2396,7 +2488,17 @@
         "deviceId",
         "ts"
       ],
-      "indices": []
+      "indices": [
+        {
+          "name": "idx_spo2Sample_syncedDrain",
+          "unique": false,
+          "columns": [
+            "synced",
+            "ts"
+          ],
+          "divergence": "sync-drain-partial-index"
+        }
+      ]
     },
     "stepSample": {
       "platform": "both",
@@ -2438,7 +2540,18 @@
         "deviceId",
         "ts"
       ],
-      "indices": []
+      "indices": [
+        {
+          "name": "idx_stepSample_syncedDrain",
+          "unique": false,
+          "columns": [
+            "synced",
+            "ts"
+          ],
+          "iosAbsent": true,
+          "divergence": "sync-drain-partial-index"
+        }
+      ]
     },
     "v18AuxSample": {
       "platform": "both",

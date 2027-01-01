@@ -324,29 +324,39 @@ final class HostedSyncStore: ObservableObject {
         // Deep passes get a restore meter: the server reports how many rows it
         // holds, the coordinator reports each page applied. `status()` is one
         // cheap call; a failure just leaves `expected` at 0 (count-only UI).
+        // spec 036 FR-18: the SAME response feeds the coordinator's pull gates
+        // via `knownStatus` — before this, `hotPull` re-fetched status verbatim.
+        let status = deep ? try? await client.status() : nil
         if deep {
-            let expected = (try? await client.status())?.tables
-                .reduce(0) { $0 + Int($1.count) } ?? 0
+            let expected = status?.tables.reduce(0) { $0 + Int($1.count) } ?? 0
             restoring = (0, expected)
         }
+        // spec 036 FR-18: the hot phase already posts `movaHostedSyncApplied` → `repo.refresh()`
+        // (~50 store reads), and `summary.pulled` COUNTS those same hot rows — so a deep pass that
+        // drained nothing after hot still fired a second full refresh. Snapshot the pulled count at
+        // hot-done and re-notify only if the backlog drain actually added rows.
+        var pulledAtHotDone = 0
         let summary = await SyncCoordinator(
             http: client, cursors: cursors, local: local,
             onPullProgress: { [weak self] pageRows in
                 guard let self, let current = self.restoring else { return }
                 self.restoring = (current.pulled + pageRows, current.expected)
             },
-            onHotPhaseDone: {
+            onHotPhaseDone: { [weak self] in
+                pulledAtHotDone = self?.restoring?.pulled ?? 0
                 // Newest rows are in — rebuild the rings/charts now; the
                 // backlog drain keeps running behind it.
                 NotificationCenter.default.post(name: .movaHostedSyncApplied, object: nil)
-            }
+            },
+            knownStatus: status
         ).syncOnce(deep: deep)
         restoring = nil
         let now = Date()
         lastSyncAt = now
         lastSummary = summary
         UserDefaults.standard.set(now.timeIntervalSince1970, forKey: Self.lastSyncDefaultsKey)
-        if !summary.pulled.isEmpty {
+        let pulledTotal = summary.pulled.values.reduce(0, +)
+        if pulledTotal > 0 && (!deep || pulledTotal > pulledAtHotDone) {
             NotificationCenter.default.post(name: .movaHostedSyncApplied, object: summary)
         }
         return summary
