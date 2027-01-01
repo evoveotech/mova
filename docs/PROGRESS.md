@@ -38,6 +38,18 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
 
 ## Log
 
+- 2027-01-02: FR-003 follow-up (unnumbered, `devin/metric-explanation-bindings`,
+  stacked on `devin/ux-polish-batch`): ported the remaining Android
+  explanation helpers (vital/sleep key maps, vital + workout reading
+  contexts, weekly-digest metric map) and bound the "About {metric}"
+  action across the surfaces Android already covers — workout detail
+  header, charge-breakdown + readiness blocks, stress + daytime stress,
+  hydration, health vitals (macOS + iOS Neo), all eight macOS sleep
+  detail tiles, training-load form card, goals, weight tile, and the
+  weekly digest's scale popover. 8 new catalog keys in all 12 locales
+  (de/es/fr/pt-PT reused from Android's metric_explanations.xml).
+  Strand build + StrandTests (2373) green; MOVAiOS build green.
+
 - 2027-01-02: Product/UX polish batch (unnumbered, `devin/ux-polish-batch`):
   strap-locking firmware warning (50.43.1.0/50.43.2.0) on all three device
   surfaces; demo flavor now ships `MOVA-demo.apk` in releases and gates

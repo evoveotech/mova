@@ -349825,6 +349825,785 @@
           }
         }
       }
+    },
+    "Completed workouts count once in the week they started. Matching copies are combined in Workout history. Only workouts started while the goal was active count. Unrecorded workouts cannot be counted.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgeschlossene Trainings zählen einmal in der Woche ihres Beginns. Übereinstimmende Kopien werden im Trainingsverlauf zusammengeführt. Nur Trainings, die während eines aktiven Ziels begonnen wurden, zählen. Nicht erfasste Trainings können nicht gezählt werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los entrenamientos completados cuentan una vez en la semana en que comenzaron. Las copias coincidentes se combinan en el historial de entrenamientos. Solo cuentan los entrenamientos iniciados mientras el objetivo estaba activo. Los entrenamientos no registrados no se pueden contar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les entraînements terminés comptent une fois dans la semaine où ils ont commencé. Les doublons correspondants sont combinés dans l'historique des entraînements. Seuls les entraînements commencés pendant que l’objectif était actif comptent. Les entraînements non enregistrés ne peuvent pas être comptés."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gli allenamenti completati contano una volta nella settimana in cui sono iniziati. Le copie corrispondenti vengono combinate nella cronologia degli allenamenti. Contano solo gli allenamenti iniziati mentre l’obiettivo era attivo. Gli allenamenti non registrati non possono essere conteggiati."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voltooide workouts tellen eenmaal in de week waarin ze zijn begonnen. Overeenkomende kopieën worden samengevoegd in de workouthistoriek. Alleen workouts die zijn begonnen terwijl het doel actief was, tellen mee. Niet-geregistreerde workouts kunnen niet worden meegeteld."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukończone treningi liczą się raz w tygodniu, w którym się rozpoczęły. Pasujące kopie są łączone w historii treningów. Liczą się tylko treningi rozpoczęte, gdy cel był aktywny. Niezarejestrowane treningi nie mogą być zliczone."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os treinos concluídos contam uma vez na semana em que começaram. As cópias correspondentes são combinadas no histórico de treinos. Apenas contam os treinos iniciados enquanto o objetivo estava ativo. Os treinos não registados não podem ser contados."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершённые тренировки учитываются один раз в неделю их начала. Совпадающие копии объединяются в истории тренировок. Учитываются только тренировки, начатые в период действия цели. Незаписанные тренировки не могут быть учтены."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การออกกำลังกายที่เสร็จสมบูรณ์จะนับครั้งเดียวในสัปดาห์ที่เริ่มต้น สำเนาที่ตรงกันจะถูกรวมกันในประวัติการออกกำลังกาย เฉพาะการออกกำลังกายที่เริ่มขณะเป้าหมายใช้งานอยู่เท่านั้นที่นับ การออกกำลังกายที่ไม่ได้บันทึกไม่สามารถนับได้"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成的锻炼在其开始的那一周计一次。匹配的副本会在锻炼历史中合并。仅计入在目标处于激活状态时开始的锻炼。未记录的锻炼无法计数。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成的鍛鍊在其開始的那一週計一次。相符的副本會在鍛鍊記錄中合併。僅計入在目標處於啟用狀態時開始的鍛鍊。未記錄的鍛鍊無法計數。"
+          }
+        }
+      }
+    },
+    "Health Connect": {
+      "shouldTranslate": false
+    },
+    "Imported health data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importierte Gesundheitsdaten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datos de salud importados"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Données de santé importées"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dati sanitari importati"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geïmporteerde gezondheidsgegevens"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaimportowane dane zdrowotne"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dados de saúde importados"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импортированные данные о здоровье"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ข้อมูลสุขภาพที่นำเข้า"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入的健康数据"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入的健康資料"
+          }
+        }
+      }
+    },
+    "Imported strength workout": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importiertes Krafttraining"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrenamiento de fuerza importado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entraînement de musculation importé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allenamento di forza importato"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geïmporteerde krachttraining"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaimportowany trening siłowy"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treino de força importado"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импортированная силовая тренировка"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การออกกำลังกายเวทที่นำเข้า"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入的力量训练"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入的重量訓練"
+          }
+        }
+      }
+    },
+    "Input provider for this score: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Input provider for this score: %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenquelle der Eingabewerte für diesen Punktwert: %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proveedor de datos de entrada de esta puntuación: %1$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fournisseur des données utilisées pour ce score : %1$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fornitore dei dati utilizzati per questo punteggio: %1$@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invoerbron voor deze score: %1$@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dostawca danych wejściowych dla tego wyniku: %1$@"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fornecedor dos dados usados nesta pontuação: %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Источник входных данных для этого показателя: %1$@"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ผู้ให้ข้อมูลสำหรับคะแนนนี้: %1$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此分数的数据提供方：%1$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此分數的資料提供方：%1$@"
+          }
+        }
+      }
+    },
+    "MOVA combines available signals from heart rate variability, resting heart rate, and breathing rate with recent training load and its variation.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MOVA kombiniert verfügbare Hinweise aus Herzfrequenzvariabilität, Ruhepuls und Atemfrequenz mit der jüngsten Trainingsbelastung und deren Schwankungen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MOVA combina las señales disponibles de variabilidad de la frecuencia cardíaca, frecuencia cardíaca en reposo y frecuencia respiratoria con la carga de entrenamiento reciente y su variación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MOVA combine les signaux disponibles de variabilité de la fréquence cardiaque, de fréquence cardiaque au repos et de fréquence respiratoire avec la charge d’entraînement récente et sa variation."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MOVA combina i segnali disponibili di variabilità della frequenza cardiaca, frequenza cardiaca a riposo e frequenza respiratoria con il carico di allenamento recente e la sua variazione."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MOVA combineert beschikbare signalen van hartslagvariabiliteit, rusthartslag en ademhalingsfrequentie met de recente trainingsbelasting en de variatie daarvan."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MOVA łączy dostępne sygnały zmienności rytmu serca, tętna spoczynkowego i częstości oddechów z niedawnym obciążeniem treningowym i jego zmiennością."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O MOVA combina os sinais disponíveis da variabilidade da frequência cardíaca, frequência cardíaca em repouso e frequência respiratória com a carga de treino recente e a sua variação."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MOVA объединяет доступные сигналы вариабельности сердечного ритма, пульса в покое и частоты дыхания с недавней тренировочной нагрузкой и её изменением."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MOVA รวมสัญญาณที่มีอยู่จากความแปรปรวนของอัตราการเต้นของหัวใจ อัตราการเต้นของหัวใจขณะพัก และอัตราการหายใจ เข้ากับภาระการฝึกล่าสุดและการเปลี่ยนแปลงของมัน"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MOVA 将心率变异性、静息心率和呼吸频率的可用信号与近期训练负荷及其变化相结合。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MOVA 將心率變異性、靜息心率和呼吸頻率的可用訊號與近期訓練負荷及其變化相結合。"
+          }
+        }
+      }
+    },
+    "Manually logged workout": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manuell erfasstes Training"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrenamiento registrado manualmente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entraînement enregistré manuellement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allenamento registrato manualmente"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handmatig geregistreerde workout"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trening dodany ręcznie"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treino registado manualmente"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тренировка, добавленная вручную"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การออกกำลังกายที่บันทึกด้วยตนเอง"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手动记录的锻炼"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手動記錄的鍛鍊"
+          }
+        }
+      }
+    },
+    "No workouts found. Point at a Hevy CSV, Liftosaur JSON, Strong CSV or FitNotes CSV export.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Workouts gefunden. Wähle einen Hevy-CSV-, Liftosaur-JSON-, Strong-CSV- oder FitNotes-CSV-Export."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontraron entrenamientos. Selecciona una exportación CSV de Hevy, JSON de Liftosaur, CSV de Strong o CSV de FitNotes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun entraînement trouvé. Indiquez un export CSV Hevy, JSON Liftosaur, CSV Strong ou CSV FitNotes."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun allenamento trovato. Indica un'esportazione CSV di Hevy, JSON di Liftosaur, CSV di Strong o CSV di FitNotes."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen workouts gevonden. Kies een Hevy CSV-, Liftosaur JSON-, Strong CSV- of FitNotes CSV-export."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie znaleziono treningów. Wskaż eksport Hevy CSV, Liftosaur JSON, Strong CSV lub FitNotes CSV."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum treino encontrado. Escolhe uma exportação CSV do Hevy, JSON do Liftosaur, CSV do Strong ou CSV do FitNotes."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тренировки не найдены. Укажите экспорт CSV из Hevy, JSON из Liftosaur, CSV из Strong или CSV из FitNotes."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่พบการออกกำลังกาย เลือกไฟล์ส่งออก Hevy CSV, Liftosaur JSON, Strong CSV หรือ FitNotes CSV"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未找到训练记录。请选择 Hevy CSV、Liftosaur JSON、Strong CSV 或 FitNotes CSV 导出文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到鍛鍊。請指向 Hevy CSV、Liftosaur JSON、Strong CSV 或 FitNotes CSV 匯出檔。"
+          }
+        }
+      }
+    },
+    "The export doesn't name a weight unit. Which unit was it logged in?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Export nennt keine Gewichtseinheit. In welcher Einheit wurde erfasst?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La exportación no indica una unidad de peso. ¿En qué unidad se registró?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'export n'indique pas d'unité de poids. Dans quelle unité a-t-il été enregistré ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'esportazione non indica un'unità di peso. In quale unità è stata registrata?"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De export noemt geen gewichtseenheid. In welke eenheid is het vastgelegd?"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eksport nie podaje jednostki masy. W jakiej jednostce zapisano?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A exportação não indica uma unidade de peso. Em que unidade foi registada?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В экспорте не указана единица веса. В какой единице были записаны данные?"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไฟล์ส่งออกไม่ได้ระบุหน่วยน้ำหนัก บันทึกไว้ในหน่วยใด"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出文件未注明重量单位。记录时使用的是哪个单位？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出檔未註明重量單位。記錄時使用哪個單位？"
+          }
+        }
+      }
+    },
+    "This detail chart uses changes in sleep duration across up to 14 daily records. The sleep overview can use a separate score based on sleep timing.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Diagramm nutzt Schwankungen der Schlafdauer aus bis zu 14 Tagesdatensätzen. Die Schlafübersicht kann einen separaten Wert verwenden, der auf den Schlafzeiten beruht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este gráfico de detalle utiliza los cambios en la duración del sueño de hasta 14 registros diarios. El resumen de sueño puede usar una puntuación independiente basada en los horarios de sueño."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce graphique de détail utilise les variations de la durée du sommeil sur un maximum de 14 relevés quotidiens. L’aperçu du sommeil peut utiliser un score distinct basé sur les horaires de sommeil."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo grafico di dettaglio usa le variazioni della durata del sonno su un massimo di 14 record giornalieri. La panoramica del sonno può usare un punteggio separato basato sugli orari del sonno."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze detailgrafiek gebruikt veranderingen in de slaapduur over maximaal 14 dagelijkse records. Het slaapoverzicht kan een afzonderlijke score gebruiken op basis van slaaptijden."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten wykres szczegółowy wykorzystuje zmiany długości snu z maksymalnie 14 dziennych rekordów. Przegląd snu może używać osobnego wyniku opartego na porach snu."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este gráfico de detalhe usa as alterações na duração do sono em até 14 registos diários. O resumo do sono pode usar uma pontuação separada baseada nos horários de sono."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этой детальной диаграмме используются изменения продолжительности сна не более чем за 14 дневных записей. В обзоре сна может использоваться отдельный показатель, основанный на времени сна."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แผนภูมิรายละเอียดนี้ใช้การเปลี่ยนแปลงของระยะเวลาการนอนจากบันทึกรายวันสูงสุด 14 รายการ ภาพรวมการนอนอาจใช้คะแนนแยกต่างหากตามเวลานอน"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此详情图表使用最多 14 条每日记录中的睡眠时长变化。睡眠概览可使用基于睡眠时间的单独评分。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此詳細圖表使用最多 14 筆每日記錄中的睡眠時長變化。睡眠概覽可使用基於睡眠時間的單獨評分。"
+          }
+        }
+      }
+    },
+    "Weights in this Strong export": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewichte in diesem Strong-Export"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pesos en esta exportación de Strong"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poids dans cet export Strong"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pesi in questa esportazione Strong"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewichten in deze Strong-export"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ciężary w tym eksporcie Strong"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pesos nesta exportação do Strong"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Веса в этом экспорте Strong"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "น้ำหนักในไฟล์ส่งออก Strong นี้"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 Strong 导出中的重量"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 Strong 匯出中的重量"
+          }
+        }
+      }
+    },
+    "weights read as \\(assumed.rawValue), stored as kg": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewichte als \\(assumed.rawValue) gelesen, als kg gespeichert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pesos leídos como \\(assumed.rawValue), guardados como kg"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "poids lus en \\(assumed.rawValue), stockés en kg"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pesi letti come \\(assumed.rawValue), salvati in kg"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gewichten gelezen als \\(assumed.rawValue), opgeslagen als kg"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ciężary odczytane jako \\(assumed.rawValue), zapisane jako kg"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pesos lidos como \\(assumed.rawValue), guardados como kg"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "веса прочитаны как \\(assumed.rawValue), сохранены в кг"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อ่านน้ำหนักเป็น \\(assumed.rawValue) บันทึกเป็น kg"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重量按 \\(assumed.rawValue) 读取，以 kg 存储"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重量以 \\(assumed.rawValue) 讀取，以 kg 儲存"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

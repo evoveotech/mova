@@ -497,6 +497,14 @@ struct WorkoutDetailView: View {
                 }
                 Spacer(minLength: 0)
                 sourceBadge(row.source)
+                // FR-003 twin of the Android detail-sheet header ⓘ (WorkoutsScreen.kt): explains the
+                // session duration with this row's own reading, span and source.
+                MetricExplanationAction(
+                    metric: .sessionDuration,
+                    context: workoutExplanationContext(
+                        row: row,
+                        value: row.durationS.flatMap { $0.isFinite && $0 > 0 ? durationLabel($0) : nil },
+                        period: "\(dateLabel(row.startTs)) · \(timeRangeLabel(row.startTs, row.endTs))"))
             }
         }
     }

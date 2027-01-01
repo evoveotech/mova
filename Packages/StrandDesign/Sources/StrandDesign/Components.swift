@@ -411,15 +411,20 @@ public struct ChartCard<ChartBody: View, Footer: View>: View {
     var trailing: String? = nil
     var height: CGFloat = MovaMetrics.chartHeight
     var tint: Color? = nil
+    /// Optional small control pinned at the header's trailing edge, AFTER the `trailing` read-out
+    /// (e.g. a metric-explanation ⓘ). Type-erased so the card's generics don't grow; nil by default.
+    var headerAccessory: AnyView? = nil
     @ViewBuilder let chart: () -> ChartBody
     @ViewBuilder let footer: () -> Footer
 
     public init(title: LocalizedStringKey, subtitle: String? = nil, trailing: String? = nil,
                 height: CGFloat = MovaMetrics.chartHeight, tint: Color? = nil,
+                headerAccessory: AnyView? = nil,
                 @ViewBuilder chart: @escaping () -> ChartBody,
                 @ViewBuilder footer: @escaping () -> Footer = { EmptyView() }) {
         self.title = title; self.subtitle = subtitle; self.trailing = trailing
-        self.height = height; self.tint = tint; self.chart = chart; self.footer = footer
+        self.height = height; self.tint = tint; self.headerAccessory = headerAccessory
+        self.chart = chart; self.footer = footer
     }
 
     public var body: some View {
@@ -441,6 +446,7 @@ public struct ChartCard<ChartBody: View, Footer: View>: View {
                         let parts = NeoReadout.split(trailing)
                         NeoNumber(parts.number, unit: parts.unit, font: NeoStyle.factNumber)
                     }
+                    headerAccessory
                 }
                 chart().frame(height: height)
                 let f = footer()
@@ -458,6 +464,7 @@ public struct ChartCard<ChartBody: View, Footer: View>: View {
                     }
                     Spacer()
                     if let trailing { Text(trailing).font(StrandFont.bodyNumber).foregroundStyle(StrandPalette.textPrimary) }
+                    headerAccessory
                 }
                 chart().frame(height: height)
                 let f = footer()

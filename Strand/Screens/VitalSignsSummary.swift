@@ -39,6 +39,22 @@ struct BodyVitalReading: Identifiable {
 
     var id: String { key }
 
+    /// FR-003 twin of the Android vital-detail explanation context (`vitalDetailExplanation`):
+    /// this reading's own value, day, unit and source label — an Apple Health import marked
+    /// `.imported`, an on-device figure `.calculated`, a strap import left unqualified. Nil for a
+    /// vital the registry can't explain (e.g. the raw SpO₂ counts row).
+    var explanation: (metric: MetricId, context: MetricExplanationContext)? {
+        guard let metric = vitalDetailMetricId(key) else { return nil }
+        var c = vitalDetailExplanation(
+            value: value.map(format),
+            period: day,
+            unit: unit)
+        c.source = Self.sourceLabel(source, key: key)
+        c.method = source == .appleHealth ? .imported
+            : (source == .movaComputed ? .calculated : nil)
+        return (metric, c)
+    }
+
     var formattedValue: String? {
         value.map { "\(format($0)) \(unit)" }
     }

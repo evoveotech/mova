@@ -1,4 +1,6 @@
 import Foundation
+import StrandAnalytics
+import WhoopStore
 
 // MARK: - Unified metric explanations (FR-003, spec 013 twin)
 //
@@ -516,4 +518,154 @@ func exploreMetricId(_ key: String) -> MetricId {
     case "intensity_min", "strength_min": return .sessionDuration
     default: return .unrecognizedSeries
     }
+}
+
+// MARK: - Surface key mappings + context builders (Android twin helpers)
+
+/// "Your Cards" vital-detail key → the registry's stable id; nil keeps the ⓘ off a detail the
+/// registry cannot explain (Android `vitalDetailMetricId`, HealthVitalDetailLogic.kt).
+func vitalDetailMetricId(_ key: String) -> MetricId? {
+    switch key {
+    case "recovery": return .recovery
+    case "strain": return .effort
+    case "rest": return .restScore
+    case "hrv": return .hrv
+    case "rhr": return .restingHr
+    case "resp": return .respiratoryRate
+    case "spo2": return .spo2
+    case "skin": return .skinTemperature
+    case "fitness_age": return .fitnessAge
+    case "vitality": return .vitality
+    case "vo2max_est": return .vo2Max
+    case "steps_est": return .steps
+    case "active_kcal": return .activeEnergy
+    default: return nil
+    }
+}
+
+/// Sleep metric-detail key → the registry's stable id (Android `sleepDetailMetricId`,
+/// SleepMetricDetailLogic.kt).
+func sleepDetailMetricId(_ key: String) -> MetricId? {
+    switch key {
+    case "performance": return .restScore
+    case "efficiency": return .sleepEfficiency
+    case "consistency": return .sleepConsistency
+    case "hours_vs_needed": return .sleepNeedCoverage
+    case "restorative": return .restorativeSleepShare
+    case "respiratory": return .respiratoryRate
+    case "sleep_debt": return .sleepDebt
+    default: return nil
+    }
+}
+
+/// Imported-source method qualifier (Android `importedMetricExplanationMethod`): only the two
+/// health-aggregator sources carry `.imported`; strap and on-device sources leave method unset so a
+/// measured reading is never labelled as an import.
+func importedMetricExplanationMethod(_ rawSource: String?) -> MetricMethod? {
+    guard rawSource == Repository.appleHealthSource || rawSource == Repository.healthConnectSource
+    else { return nil }
+    return .imported
+}
+
+/// A provenance label, or nil when the raw source id is not a KNOWN source — the Swift spelling of
+/// Android's `provenanceDisplayLabel(...).takeIf { it is DisplayText.Resource }` in
+/// `vitalDetailExplanation`, which drops the Dynamic(rawSource) fallback so an unrecognized id never
+/// reads as a source name on the sheet.
+private func knownProvenanceLabel(_ rawSource: String, deviceId: String) -> String? {
+    let known = rawSource.hasPrefix(vo2MaxAttributionPrefix)
+        || rawSource == spo2CandidateAttributionSource
+        || rawSource.hasSuffix("-mova")
+        || rawSource == deviceId
+        || rawSource == Repository.whoopSource
+        || rawSource == Repository.appleHealthSource
+        || FusionSource(rawValue: rawSource) != nil
+    return known ? TodayView.provenanceDisplayLabel(rawSource: rawSource, deviceId: deviceId) : nil
+}
+
+/// The sheet context for one windowed reading (Android `vitalDetailExplanation`): the formatted
+/// reading, its period, unit, personal-baseline note and provenance label — the label kept ONLY for
+/// a known source. `estimated` and the spo2-candidate token mark the method `.estimated`; the
+/// candidate also attaches the unverified-SpO₂ evidence row. A missing value marks the metric
+/// `.missing` so the sheet says unavailable rather than showing a dash as a reading.
+func vitalDetailExplanation(
+    value: String?,
+    period: String? = nil,
+    unit: String? = nil,
+    baseline: String? = nil,
+    rawSource: String? = nil,
+    activeDeviceId: String = Repository.whoopSource,
+    estimated: Bool = false
+) -> MetricExplanationContext {
+    let candidate = rawSource == spo2CandidateAttributionSource
+    var c = MetricExplanationContext()
+    c.value = value
+    c.period = period
+    c.unit = unit.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
+    c.baseline = baseline
+    c.source = rawSource.flatMap { knownProvenanceLabel($0, deviceId: activeDeviceId) }
+    c.method = (estimated || candidate) ? .estimated : importedMetricExplanationMethod(rawSource)
+    c.evidence = candidate ? .unverifiedSpo2 : nil
+    c.availability = value == nil ? .missing : .available
+    return c
+}
+
+/// The sheet context for a workout row (Android `workoutExplanationContext`, WorkoutsScreen.kt).
+/// The caller composes `period` as "YYYY-MM-DD · HH:mm-HH:mm" — the same `dateLabel`/`timeRangeLabel`
+/// format the row itself shows. Source labels mirror the Android vocabulary; only the import-style
+/// origins (Apple/Health-Connect, activity files, lifting imports) mark the method `.imported`, and
+/// only when a reading exists.
+func workoutExplanationContext(row: WorkoutRow, value: String?, period: String) -> MetricExplanationContext {
+    var imported = false
+    let source: String?
+    switch WorkoutSource.classify(row.source) {
+    case .manual:
+        source = String(localized: "Manually logged workout")
+    case .detected, .movaAuto:
+        source = String(localized: "On-device")
+    case .activityFile:
+        source = String(localized: "Workout files"); imported = true
+    case .lifting:
+        source = String(localized: "Imported strength workout"); imported = true
+    case .whoop:
+        source = String(localized: "Whoop")
+    case .apple:
+        switch row.source.lowercased() {
+        case Repository.appleHealthSource:
+            source = String(localized: "Apple Health"); imported = true
+        case Repository.healthConnectSource:
+            source = String(localized: "Health Connect"); imported = true
+        default:
+            source = nil
+        }
+    }
+    var c = vitalDetailExplanation(value: value, period: period)
+    c.source = source
+    c.method = (imported && value != nil) ? .imported : nil
+    c.demo = AppleDemoSeeder.requested
+    return c
+}
+
+/// Weekly digest metric → the registry's stable id (Android `weeklyExplanationMetric`).
+func weeklyExplanationMetric(_ metric: WeeklyMetric) -> MetricId {
+    switch metric {
+    case .charge: return .recovery
+    case .effort: return .effort
+    case .rest: return .restScore
+    case .hrv: return .hrv
+    case .rhr: return .restingHr
+    }
+}
+
+/// Reading context for a weekly-digest score card — the caller formats the mean in the metric's own
+/// unit and supplies the Effort scale suffix when relevant (Android TrendsScreen `MetricReadingDetail`).
+func weeklyExplanationContext(summary: WeeklyMetricSummary, weekStart: String, weekEnd: String,
+                              meanText: String, effortUnit: String?) -> MetricExplanationContext {
+    let hasReading = summary.thisWeek.n > 0
+    var context = MetricExplanationContext()
+    context.value = hasReading ? meanText : nil
+    context.unit = effortUnit
+    context.period = "\(weekStart) – \(weekEnd)"
+    context.method = hasReading ? .calculated : nil
+    context.availability = hasReading ? .available : .missing
+    return context
 }

@@ -1812,6 +1812,10 @@ struct TodayView: View {
                                     .foregroundStyle(StrandPalette.textTertiary)
                                     .help("Acute (7-day) vs chronic (28-day) training load. 0.8–1.3 is the sweet spot.")
                             }
+                            // FR-003 twin of the Android readiness detail (TodayScreen.kt): the
+                            // headline read, its anchor day, the synthesis method and the carried-
+                            // prior-day flag.
+                            MetricExplanationAction(metric: .readiness, context: readinessExplanationContext(r))
                         }
                         // #1405: mark this as a DIFFERENT axis from the home Synthesis word (the Charge-%
                         // band). Stated where the two get compared, so "Primed" here vs "Steady" there
@@ -1862,6 +1866,21 @@ struct TodayView: View {
                 }
             }
         }
+
+    /// The ⓘ context for the Readiness card (Android `MetricReadingDetail` binding): the headline
+    /// read as the value, the anchor day (today's logical day or the carried last-scored key) as the
+    /// period, the synthesis method, and the carried-day stale flag.
+    private func readinessExplanationContext(_ r: ReadinessEngine.Readiness) -> MetricExplanationContext {
+        var c = MetricExplanationContext()
+        c.title = String(localized: "Readiness")
+        c.value = readinessHeadlineText(r.level)
+        c.period = lastScoredRecoveryDay?.day ?? Repository.logicalDayKey(Date())
+        c.method = .calculated
+        c.methodDetail = String(localized: "MOVA combines available signals from heart rate variability, resting heart rate, and breathing rate with recent training load and its variation.")
+        c.availability = .available
+        c.stale = lastScoredRecoveryDay != nil
+        return c
+    }
 
     // Word + glyph equivalents so the colour-coded severity isn't carried by hue
     // alone, read by VoiceOver and visible to colour-blind users.
@@ -2236,6 +2255,26 @@ struct TodayView: View {
 
     /// The sheet opened by tapping the Today hero Charge ring (A1). Its body builds LAZILY here (#819 lag),
     /// reading the drivers/confidence DERIVED from the same `displayDay` the ring shows (never a second
+    /// The ⓘ context for the Charge sheet's toolbar action — the sheet's own reading, its input
+    /// provider, and the honest availability (missing / calibrating / carried-prior). Mirrors the
+    /// Android TodayScreen Charge-sheet binding.
+    private var chargeExplanationContext: MetricExplanationContext {
+        let chargeDay = lastScoredRecoveryDay ?? displayDay
+        var c = vitalDetailExplanation(
+            value: chargeDay?.recovery.map { "\(Int($0.rounded()))" },
+            period: chargeDay?.day)
+        if chargeDay?.recovery != nil, let provider = provenanceLabel("recovery") {
+            c.source = String(localized: "Input provider for this score: \(provider)")
+        }
+        c.availability = chargeDay?.recovery != nil ? .available
+            : (recoveryCalibration != nil ? .calibrating : .missing)
+        if chargeDay?.recovery == nil, let banked = recoveryCalibration {
+            c.methodDetail = String(localized: "Learning your baseline, \(banked) of \(Baselines.minNightsSeed) nights.")
+        }
+        c.stale = lastScoredRecoveryDay != nil
+        return c
+    }
+
     /// store read). A scored night shows the existing `ChargeBreakdownSection` (the A3 confidence dot + tier
     /// ride in its header) plus the folded Readiness card (S4); a calibrating night (empty drivers) shows
     /// the EXISTING `chargeCalibrationCountdown` instead, so it never opens to a blank breakdown.
@@ -2315,6 +2354,11 @@ struct TodayView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
+                // FR-003 twin of the Android Charge-sheet header ⓘ (TodayScreen.kt): explains Charge
+                // with this sheet's own reading, source provider and calibration availability.
+                ToolbarItem(placement: .primaryAction) {
+                    MetricExplanationAction(metric: .recovery, context: chargeExplanationContext)
+                }
                 #if os(iOS)
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { showChargeBreakdown = false }
@@ -4290,7 +4334,21 @@ struct TodayView: View {
                 caption: weightTile(aLatest?.weightKg).caption,
                 accent: StrandPalette.accent,
                 sparkline: sparks["weight"],
-                sparkColor: StrandPalette.accent
+                sparkColor: StrandPalette.accent,
+                // FR-003 twin of the Android Key Metrics weight detail (TodayScreen.kt): the tile's
+                // own reading, unit and honest source (import vs profile fallback).
+                accessory: {
+                    MetricExplanationAction(metric: .bodyWeight, context: {
+                        let imported = (aLatest?.weightKg ?? sparks["weight"]?.last) != nil
+                        var c = MetricExplanationContext()
+                        c.value = weightTile(aLatest?.weightKg).value
+                        c.unit = unitSystem == .imperial ? "lb" : "kg"
+                        c.source = String(localized: imported ? "Imported health data" : "from profile")
+                        c.method = imported ? .imported : nil
+                        c.availability = imported || profile.weightKg > 0 ? .available : .missing
+                        return c
+                    }())
+                }
             )
         case .calories:
             StatTile(

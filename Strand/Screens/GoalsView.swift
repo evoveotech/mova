@@ -182,9 +182,17 @@ struct GoalsView: View {
         let target = tracked.targets.filter { $0.effectiveAt <= week.startMs }.max { $0.effectiveAt < $1.effectiveAt }
         let next = tracked.targets.first { $0.effectiveAt == week.endMs }
         let card = VStack(alignment: .leading, spacing: MovaMetrics.space2) {
-            Text("Saved workouts per week")
-                .font(neo ? NeoStyle.name : StrandFont.rounded(17, weight: .semibold))
-                .foregroundStyle(StrandPalette.textPrimary)
+            HStack {
+                Text("Saved workouts per week")
+                    .font(neo ? NeoStyle.name : StrandFont.rounded(17, weight: .semibold))
+                    .foregroundStyle(StrandPalette.textPrimary)
+                Spacer(minLength: 0)
+                // FR-003 twin of the Android GoalsScreen "View details" affordance: explains how the
+                // weekly count is derived, with this week's observed count, zone and partial-week note.
+                MetricExplanationAction(
+                    metric: .sessionCount,
+                    context: goalExplanationContext(tracked: tracked, week: week, nowMs: nowMs))
+            }
             if let target {
                 Text("Target · at least \(target.minimum) workouts per week")
                     .font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
@@ -218,6 +226,32 @@ struct GoalsView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frostedCardSurface()
         }
+    }
+
+    /// The ⓘ context for the goal card (Android GoalsScreen `MetricReadingDetail` binding): this
+    /// week's observed count, the week + zone as the period, the Workout-history source and the
+    /// counting rule, plus the partial-week limitation note when it applies.
+    private func goalExplanationContext(tracked: TrackedWorkoutGoal, week: GoalWeek,
+                                        nowMs: Int64) -> MetricExplanationContext {
+        let targets = tracked.targets.map { GoalTargetPoint(effectiveAtMs: $0.effectiveAt, minimum: $0.minimum) }
+        let spans = tracked.intervals.map { GoalTrackingSpan(startedAtMs: $0.startedAt, endedAtMs: $0.endedAt) }
+        let points = workouts.map { GoalWorkoutPoint(startTs: Int64($0.startTs), endTs: Int64($0.endTs)) }
+        let progress = Goals.goalProgress(targets: targets, spans: spans, week: week,
+                                          nowMs: nowMs, workouts: points)
+        var c = MetricExplanationContext()
+        c.title = String(localized: "Saved workouts per week")
+        c.value = progress.observed > 0 ? "\(progress.observed)" : nil
+        c.period = "\(weekLabel(week, zoneId: tracked.goal.zoneId)) · \(tracked.goal.zoneId)"
+        c.method = .calculated
+        c.source = String(localized: "Workout history")
+        c.methodDetail = String(localized: "Completed workouts count once in the week they started. Matching copies are combined in Workout history. Only workouts started while the goal was active count. Unrecorded workouts cannot be counted.")
+        c.availability = progress.observed > 0 ? .available : .missing
+        if progress.partial {
+            c.limitation = String(localized: progress.tracked
+                                  ? "Goal tracked for part of this week"
+                                  : "Goal paused throughout this week")
+        }
+        return c
     }
 
     /// The progress + counted/excluded disclosure for `week`. Mirrors `CurrentGoalProgress` +
