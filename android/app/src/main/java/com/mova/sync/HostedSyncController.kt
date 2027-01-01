@@ -1,6 +1,8 @@
 package com.mova.sync
 
 import android.content.Context
+import com.mova.data.DataBackup
+import java.io.IOException
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -79,6 +81,14 @@ class HostedSyncController(context: Context) {
     var restoredNotice by mutableStateOf<Pair<Int, Int>?>(null)
         private set
     private val restoreProgress = RestoreProgressStore.from(appContext)
+
+    /** Spec 038 — the account's server-side .movabak slot metadata. Null means
+     *  "unknown or no slot" until [refreshServerBackup] runs; signed-out ⇒ null. */
+    var serverBackup by mutableStateOf<ServerBackupMeta?>(null)
+        private set
+    /** True while a slot op (meta refresh, upload, download, delete) is in flight. */
+    var serverBackupBusy by mutableStateOf(false)
+        private set
 
     init {
         if (auth.isConfigured) rebuildClient()
@@ -354,6 +364,110 @@ class HostedSyncController(context: Context) {
         return false
     }
 
+    // MARK: - Server backup slot (spec 038)
+
+    /** Refetches `GET /api/v1/backup/meta`. A transport failure keeps the
+     * stale meta (a real 404 still clears it); signed-out ⇒ null.
+     * iOS twin: `HostedSyncStore.refreshServerBackup()`. */
+    suspend fun refreshServerBackup() {
+        val client = http ?: run { serverBackup = null; return }
+        serverBackupBusy = true
+        try {
+            client.backupMeta().onSuccess { serverBackup = it }
+        } finally {
+            serverBackupBusy = false
+        }
+    }
+
+    /** Builds a fresh `.movabak` into the cache dir and PUTs it to the slot.
+     *  Returns null on success, a user-facing message otherwise. The export
+     *  runs the same checkpoint→verify→snapshot sequence as the folder/file
+     *  path (`DataBackup.exportToFile`). iOS twin: `uploadServerBackup`. */
+    suspend fun uploadServerBackup(): String? {
+        val client = http ?: return "Not connected to a server."
+        serverBackupBusy = true
+        try {
+            val tmp = java.io.File(appContext.cacheDir, "server-backup-upload.movabak")
+            try {
+                DataBackup.exportToFile(appContext, tmp)
+            } catch (e: IOException) {
+                return e.message ?: "Backup failed."
+            }
+            val bytes = try { tmp.readBytes() } catch (e: IOException) {
+                return "Couldn't read the backup file for upload."
+            } finally {
+                tmp.delete()
+            }
+            val sha = sha256Hex(bytes)
+            return client.putBackup(bytes, sha, deviceLabel(), appVersion()).fold(
+                onSuccess = { serverBackup = it; null },
+                onFailure = { friendly(it) },
+            )
+        } finally {
+            serverBackupBusy = false
+        }
+    }
+
+    /** Downloads the slot into the cache dir and hands it to the standard
+     *  import path (zip-magic detection, oversize staging, foreign-backup
+     *  rejection all apply — same as a file restore). `allowOversize` is the
+     *  second call's answer to a `TooLarge` outcome.
+     *  iOS twin: `restoreServerBackup`. */
+    suspend fun restoreServerBackup(allowOversize: Boolean = false): DataBackup.ImportResult {
+        val client = http ?: return DataBackup.ImportResult.Failed("Not connected to a server.")
+        serverBackupBusy = true
+        try {
+            val bytes = client.downloadBackup().getOrNull()
+                ?: return DataBackup.ImportResult.Failed("There's no server backup to restore.")
+            // Verify the bytes against the slot's advertised sha BEFORE they
+            // touch disk — a corrupted download never reaches the import path.
+            val advertised = serverBackup?.sha256
+                ?: client.backupMeta().getOrNull()?.sha256
+            if (advertised != null && !sha256Hex(bytes).equals(advertised, ignoreCase = true)) {
+                return DataBackup.ImportResult.Failed(
+                    "The downloaded server backup failed its integrity check.")
+            }
+            val tmp = java.io.File(appContext.cacheDir, "server-backup-restore.movabak")
+            try {
+                tmp.writeBytes(bytes)
+            } catch (e: IOException) {
+                return DataBackup.ImportResult.Failed("Couldn't stage the server backup for restore.")
+            }
+            return try {
+                DataBackup.importFrom(appContext, android.net.Uri.fromFile(tmp), allowOversize)
+            } finally {
+                tmp.delete()
+            }
+        } finally {
+            serverBackupBusy = false
+        }
+    }
+
+    /** `DELETE /api/v1/backup` + clear. Idempotent server-side. */
+    suspend fun deleteServerBackup(): String? {
+        val client = http ?: return "Not connected to a server."
+        serverBackupBusy = true
+        try {
+            return client.deleteBackup().fold(
+                onSuccess = { serverBackup = null; null },
+                onFailure = { friendly(it) },
+            )
+        } finally {
+            serverBackupBusy = false
+        }
+    }
+
+    private fun sha256Hex(bytes: ByteArray): String =
+        java.security.MessageDigest.getInstance("SHA-256")
+            .digest(bytes).joinToString("") { "%02x".format(it) }
+
+    /** Device label for the slot's provenance — what wrote the backup. */
+    private fun deviceLabel(): String =
+        "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}".trim()
+
+    private fun appVersion(): String? =
+        com.mova.BuildConfig.VERSION_NAME
+
     /** Spec 035 — refetches `status()` and rebuilds [streamStatuses]. The
      * account screen calls this on open; a failed fetch degrades to
      * cursor-only states, never blocks a pass. Signed-out → empty. */
@@ -441,6 +555,8 @@ class HostedSyncController(context: Context) {
         restoreProgress.clear()
         restore = RestoreSnapshot.EMPTY
         restoredNotice = null
+        serverBackup = null
+        serverBackupBusy = false
         cancelWorker()
     }
 

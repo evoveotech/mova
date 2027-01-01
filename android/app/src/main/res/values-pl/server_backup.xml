@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 038 — server-side .movabak backup slot (BackupSyncScreen). -->
+    <string name="server_backup_title">Kopia na serwerze</string>
+    <string name="server_backup_meta_none">Brak kopii na serwerze.</string>
+    <string name="server_backup_meta">Zapisano %1$s · %2$s · z %3$s</string>
+    <string name="server_backup_meta_nodevice">Zapisano %1$s · %2$s</string>
+    <string name="server_backup_caption">Przechowywana zaszyfrowana na serwerach MOVA. Klucze ma MOVA — to nie jest szyfrowanie end-to-end.</string>
+    <string name="server_backup_upload">Prześlij teraz</string>
+    <string name="server_backup_restore">Przywróć…</string>
+    <string name="server_backup_delete">Usuń</string>
+    <string name="server_backup_working">Praca…</string>
+    <string name="server_backup_saved">Kopia na serwerze zapisana.</string>
+    <string name="server_backup_deleted">Kopia na serwerze usunięta.</string>
+    <string name="server_backup_restore_confirm_title">Przywrócić kopię z serwera?</string>
+    <string name="server_backup_restore_confirm_body">Zastąpić wszystkie bieżące dane na tym urządzeniu kopią z serwera? Tej operacji nie można cofnąć.</string>
+    <string name="server_backup_restore_confirm_go">Zastąp wszystkie dane</string>
+    <string name="server_backup_oversize_title">Kopia przekracza limit przywracania</string>
+    <string name="server_backup_oversize_body">Zapisana kopia jest większa niż to, co MOVA przywraca bez pytania. Przywrócić mimo to?</string>
+    <string name="server_backup_oversize_go">Przywróć mimo to</string>
+    <string name="server_backup_delete_confirm_title">Usunąć kopię z serwera?</string>
+    <string name="server_backup_delete_confirm_body">Usunąć kopię przechowywaną na serwerach MOVA? Synchronizacja wierszy pozostaje bez zmian.</string>
+    <string name="server_backup_cancel">Anuluj</string>
+    <string name="server_backup_delete_go">Usuń</string>
+    <string name="server_backup_restored_restarting">Kopia przywrócona — restartowanie MOVA…</string>
+</resources>

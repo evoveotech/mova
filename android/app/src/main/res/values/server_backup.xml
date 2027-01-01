@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 038 — server-side .movabak backup slot (BackupSyncScreen). -->
+    <string name="server_backup_title">Server backup</string>
+    <string name="server_backup_meta_none">No server backup yet.</string>
+    <string name="server_backup_meta">Saved %1$s · %2$s · from %3$s</string>
+    <string name="server_backup_meta_nodevice">Saved %1$s · %2$s</string>
+    <string name="server_backup_caption">Stored encrypted at rest on MOVA\'s servers. MOVA holds the keys, so it is not end-to-end encrypted.</string>
+    <string name="server_backup_upload">Upload now</string>
+    <string name="server_backup_restore">Restore…</string>
+    <string name="server_backup_delete">Delete</string>
+    <string name="server_backup_working">Working…</string>
+    <string name="server_backup_saved">Server backup saved.</string>
+    <string name="server_backup_deleted">Server backup deleted.</string>
+    <string name="server_backup_restore_confirm_title">Restore the server backup?</string>
+    <string name="server_backup_restore_confirm_body">Replace all current data on this device with the server backup? This cannot be undone.</string>
+    <string name="server_backup_restore_confirm_go">Replace all data</string>
+    <string name="server_backup_oversize_title">Backup is larger than the restore limit</string>
+    <string name="server_backup_oversize_body">The stored backup is bigger than MOVA restores without asking. Restore it anyway?</string>
+    <string name="server_backup_oversize_go">Restore anyway</string>
+    <string name="server_backup_delete_confirm_title">Delete the server backup?</string>
+    <string name="server_backup_delete_confirm_body">Remove the backup stored on MOVA\'s servers? Row sync is unaffected.</string>
+    <string name="server_backup_cancel">Cancel</string>
+    <string name="server_backup_delete_go">Delete</string>
+    <string name="server_backup_restored_restarting">Backup restored — restarting MOVA…</string>
+</resources>

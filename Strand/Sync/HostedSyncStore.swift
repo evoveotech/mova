@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 #if os(iOS)
 import UIKit
@@ -60,6 +61,11 @@ final class HostedSyncStore: ObservableObject {
     /// Spec 037 — one-shot completion data for the sheet's "History restored"
     /// line: set when a deep pass pulls ≥1 row, cleared on the next pass.
     @Published private(set) var restoredNotice: (pulled: Int, errors: Int)?
+    /// Spec 038 — the account's server-side .movabak slot metadata. Nil means
+    /// "unknown or no slot" until `refreshServerBackup()` runs; signed-out ⇒ nil.
+    @Published private(set) var serverBackup: ServerBackupMeta?
+    /// True while a slot op (meta refresh, upload, download, delete) is in flight.
+    @Published private(set) var serverBackupBusy = false
     @Published var notice: String?          // transient success/info line for the UI
 
     private var auth = SyncAuthManager()
@@ -424,6 +430,119 @@ final class HostedSyncStore: ObservableObject {
         await recomputeStreamStatuses(local: await localSourceProvider())
     }
 
+    // MARK: - Server backup slot (spec 038)
+
+    /// Refetches `GET /api/v1/backup/meta`. Signed-out or unreachable leaves
+    /// `serverBackup` untouched on failure — a stale meta beats a false "no
+    /// backup". Signed-out ⇒ nil.
+    func refreshServerBackup() async {
+        guard let client = http else { serverBackup = nil; return }
+        serverBackupBusy = true
+        defer { serverBackupBusy = false }
+        // backupMeta() is nil on 404 (no slot) and throws on transport
+        // failure — assign on success either way so a real "no slot" clears
+        // a stale meta, while a dropped request keeps it.
+        do { serverBackup = try await client.backupMeta() } catch {}
+    }
+
+    /// Builds a fresh `.movabak` into MOVA's scratch dir and PUTs it to the
+    /// slot. Returns nil on success, a user-facing message otherwise.
+    /// `checkpoint` is `repo.checkpointForBackup` — the same WAL flush the
+    /// file-export path requires.
+    func uploadServerBackup(checkpoint: @escaping () async -> Bool) async -> String? {
+        guard let client = http else { return String(localized: "Not connected to a server.") }
+        serverBackupBusy = true
+        defer { serverBackupBusy = false }
+        let tmp = MovaScratch.file("server-backup-upload.movabak")
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        switch await DataBackup.writeBackup(checkpoint: checkpoint, to: tmp) {
+        case .exported, .exportedOversize:
+            break
+        case .failure(let message):
+            return message
+        default:
+            return String(localized: "Backup failed.")
+        }
+        guard let bytes = try? Data(contentsOf: tmp) else {
+            return String(localized: "Couldn't read the backup file for upload.")
+        }
+        let sha = Self.sha256Hex(bytes)
+        do {
+            serverBackup = try await client.putBackup(
+                bytes, sha256: sha,
+                deviceLabel: Self.deviceLabel, appVersion: Self.appVersion)
+            return nil
+        } catch {
+            return friendly(error)
+        }
+    }
+
+    /// Downloads the slot and hands it to the standard import path
+    /// (zip-magic detection, oversize staging, foreign-backup rejection all
+    /// apply — same as a file restore). `allowOversize` is the second call's
+    /// answer to a `.restoreTooLarge` outcome.
+    func restoreServerBackup(allowOversize: Bool = false) async -> DataBackup.BackupResult {
+        guard let client = http else {
+            return .failure(String(localized: "Not connected to a server."))
+        }
+        serverBackupBusy = true
+        defer { serverBackupBusy = false }
+        guard let bytes = try? await client.downloadBackup() else {
+            return .failure(String(localized: "There's no server backup to restore."))
+        }
+        // Verify the bytes against the slot's advertised sha BEFORE they touch
+        // disk — a corrupted download never reaches the import path.
+        var meta = serverBackup
+        if meta == nil { meta = try? await client.backupMeta() }
+        if let advertised = meta?.sha256,
+           Self.sha256Hex(bytes) != advertised.lowercased() {
+            return .failure(String(localized: "The downloaded server backup failed its integrity check."))
+        }
+        let tmp = MovaScratch.file("server-backup-restore.movabak")
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        do { try bytes.write(to: tmp, options: .atomic) } catch {
+            return .failure(String(localized: "Couldn't stage the server backup for restore."))
+        }
+        let dbPath: String
+        do { dbPath = try StorePaths.defaultDatabasePath() } catch {
+            return .failure(String(localized: "Couldn't locate the MOVA database. \(error.localizedDescription)"))
+        }
+        return DataBackup.restore(from: tmp, toDatabaseAt: dbPath, allowOversize: allowOversize)
+    }
+
+    /// `DELETE /api/v1/backup` + clear. Idempotent server-side.
+    func deleteServerBackup() async -> String? {
+        guard let client = http else { return String(localized: "Not connected to a server.") }
+        serverBackupBusy = true
+        defer { serverBackupBusy = false }
+        do {
+            try await client.deleteBackup()
+            serverBackup = nil
+            return nil
+        } catch {
+            return friendly(error)
+        }
+    }
+
+    private static func sha256Hex(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Device label for the slot's provenance — what wrote the backup.
+    private static var deviceLabel: String {
+        #if os(iOS)
+        return UIDevice.current.name
+        #elseif os(macOS)
+        return Host.current().localizedName ?? "Mac"
+        #else
+        return "MOVA device"
+        #endif
+    }
+
+    private static var appVersion: String? {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+    }
+
     /// Gathers each stream's `SyncStreamInputs` from the cursor store, the
     /// latest `status()` snapshot, the last pass's errors, and the data
     /// source's unsent-row checks — then classifies (spec FR-03).
@@ -499,6 +618,8 @@ final class HostedSyncStore: ObservableObject {
         RestoreProgressStore.shared.clear()
         restore = .empty
         restoredNotice = nil
+        serverBackup = nil
+        serverBackupBusy = false
         #if os(iOS)
         // Sign-out/account deletion makes sync dormant — stop asking iOS for wakes.
         HostedSyncBackgroundScheduler.updateSchedule(isConfigured: false)

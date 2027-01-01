@@ -32,6 +32,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.mova.data.DataBackup
+import com.mova.sync.HostedSyncController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -85,6 +87,55 @@ fun BackupSyncScreen() {
     var showSnapshotPicker by remember { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<Pair<String, Uri>?>(null) }
 
+    // Spec 038 — the account's server-side .movabak slot. The shared controller
+    // owns the slot meta; the card below only shows while signed in.
+    val syncController = remember { HostedSyncController.shared(context) }
+    var serverRestoreConfirm by remember { mutableStateOf(false) }
+    var serverDeleteConfirm by remember { mutableStateOf(false) }
+    var serverOversizeConfirm by remember { mutableStateOf(false) }
+    var serverSlotError by remember { mutableStateOf<String?>(null) }
+    var serverSlotInfo by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(syncController.signedIn) {
+        if (syncController.signedIn) syncController.refreshServerBackup()
+    }
+
+    // Relaunch the process against a swapped-in database — shared by the file
+    // restore path and the spec-038 server-slot restore. NonCancellable: this
+    // is a data-safety guarantee (the DB is already swapped), so it must
+    // complete even if the composition leaves.
+    suspend fun restartAfterRestore() {
+        Toast.makeText(context, uiString(R.string.server_backup_restored_restarting), Toast.LENGTH_LONG).show()
+        withContext(NonCancellable) {
+            delay(800)   // let the toast render before the process dies
+            val ctx = context.applicationContext
+            ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)
+                ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                ?.let { ctx.startActivity(it) }
+            Runtime.getRuntime().exit(0)
+        }
+    }
+
+    // Downloads + stages + imports the slot — the same destructive overwrite as
+    // a file restore, so it gets the same confirm and the same process restart.
+    fun runServerRestore(allowOversize: Boolean) {
+        busy = true
+        serverSlotError = null; serverSlotInfo = null
+        scope.launch {
+            try {
+                when (val r = withContext(Dispatchers.IO) {
+                    syncController.restoreServerBackup(allowOversize)
+                }) {
+                    is DataBackup.ImportResult.NeedsRestart -> restartAfterRestore()
+                    is DataBackup.ImportResult.Failed -> serverSlotError = r.message
+                    // Oversize is recoverable: a second confirm carries the override.
+                    is DataBackup.ImportResult.TooLarge -> serverOversizeConfirm = true
+                }
+            } finally {
+                busy = false
+            }
+        }
+    }
+
     // Runs the actual destructive restore for a chosen backup Uri, off the main thread.
     fun runRestore(uri: Uri) {
         busy = true
@@ -108,19 +159,7 @@ fun BackupSyncScreen() {
                         // would still ack and trim the strap PAST records we can't store, discarding real history.
                         // Relaunching the process re-opens Room against the restored file. Do it automatically
                         // rather than trust the user to read a toast (which is exactly how #57 happened).
-                        Toast.makeText(context, "Backup restored — restarting MOVA…", Toast.LENGTH_LONG).show()
-                        // NonCancellable: this coroutine runs in the screen's scope, which is cancelled the
-                        // instant the user navigates away. The restart is a data-safety guarantee (the DB is
-                        // already swapped), so it must complete even if the composition leaves — otherwise the
-                        // user could keep syncing into the closed DB, the very bug we're fixing.
-                        withContext(NonCancellable) {
-                            delay(800)   // let the toast render before the process dies
-                            val ctx = context.applicationContext
-                            ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)
-                                ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                                ?.let { ctx.startActivity(it) }
-                            Runtime.getRuntime().exit(0)
-                        }
+                        restartAfterRestore()
                     }
                     is DataBackup.ImportResult.Failed -> backupFailure = r.message
                     // #1807: recoverable, but not from here — this screen restores a folder snapshot
@@ -409,6 +448,148 @@ fun BackupSyncScreen() {
                 }
             }
         }
+
+        // 4 · Server backup slot (spec 038) — signed-in only; self-hides signed-out.
+        if (syncController.signedIn) {
+            item {
+                MovaCard(padding = 20.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(uiString(R.string.server_backup_title),
+                             style = MovaType.headline, color = Palette.textPrimary)
+                        Text(
+                            syncController.serverBackup?.let { meta ->
+                                val whenLabel = DateUtils.getRelativeTimeSpanString(meta.uploadedAt).toString()
+                                val size = android.text.format.Formatter.formatShortFileSize(context, meta.bytes)
+                                meta.deviceLabel?.takeIf { it.isNotBlank() }?.let { label ->
+                                    uiString(R.string.server_backup_meta, whenLabel, size, label)
+                                } ?: uiString(R.string.server_backup_meta_nodevice, whenLabel, size)
+                            } ?: uiString(R.string.server_backup_meta_none),
+                            style = MovaType.footnote, color = Palette.textTertiary,
+                        )
+                        // FR-08: honest security posture — at-rest envelope
+                        // encryption, not E2E (spec 010 owns that).
+                        Text(uiString(R.string.server_backup_caption),
+                             style = MovaType.caption, color = Palette.accent)
+                        serverSlotError?.let {
+                            Text(it, style = MovaType.caption, color = Palette.statusCritical)
+                        }
+                        serverSlotInfo?.let {
+                            Text(it, style = MovaType.caption, color = Palette.accent)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            MovaButton(
+                                text = uiString(
+                                    if (syncController.serverBackupBusy) R.string.server_backup_working
+                                    else R.string.server_backup_upload),
+                                leadingIcon = Icons.Filled.CloudUpload,
+                                kind = MovaButtonKind.Secondary,
+                                enabled = !busy && !syncController.serverBackupBusy,
+                                onClick = {
+                                    serverSlotError = null; serverSlotInfo = null
+                                    scope.launch {
+                                        val failure = withContext(Dispatchers.IO) {
+                                            syncController.uploadServerBackup()
+                                        }
+                                        if (failure != null) serverSlotError = failure
+                                        else serverSlotInfo = uiString(R.string.server_backup_saved)
+                                    }
+                                },
+                            )
+                            MovaButton(
+                                text = uiString(R.string.server_backup_restore),
+                                leadingIcon = Icons.Filled.Restore,
+                                kind = MovaButtonKind.Secondary,
+                                enabled = !busy && !syncController.serverBackupBusy
+                                    && syncController.serverBackup != null,
+                                onClick = { serverRestoreConfirm = true },
+                            )
+                            if (syncController.serverBackup != null) {
+                                MovaButton(
+                                    text = uiString(R.string.server_backup_delete),
+                                    kind = MovaButtonKind.Tertiary,
+                                    enabled = !busy && !syncController.serverBackupBusy,
+                                    onClick = { serverDeleteConfirm = true },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Spec 038 — destructive confirms for the server slot: same "replace all
+    // data" gate as the file path (a slot restore is a full-db overwrite), a
+    // second confirm for the oversize override, and a delete confirm.
+    if (serverRestoreConfirm) {
+        AlertDialog(
+            onDismissRequest = { serverRestoreConfirm = false },
+            containerColor = Palette.surfaceOverlay,
+            title = { Text(uiString(R.string.server_backup_restore_confirm_title), style = MovaType.title2, color = Palette.textPrimary) },
+            text = { Text(uiString(R.string.server_backup_restore_confirm_body), style = MovaType.subhead, color = Palette.textSecondary) },
+            confirmButton = {
+                TextButton(onClick = {
+                    serverRestoreConfirm = false
+                    runServerRestore(allowOversize = false)
+                }) {
+                    Text(uiString(R.string.server_backup_restore_confirm_go), style = MovaType.body, color = Palette.statusCritical)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { serverRestoreConfirm = false }) {
+                    Text(uiString(R.string.server_backup_cancel), style = MovaType.body, color = Palette.textSecondary)
+                }
+            },
+        )
+    }
+    if (serverOversizeConfirm) {
+        AlertDialog(
+            onDismissRequest = { serverOversizeConfirm = false },
+            containerColor = Palette.surfaceOverlay,
+            title = { Text(uiString(R.string.server_backup_oversize_title), style = MovaType.title2, color = Palette.textPrimary) },
+            text = { Text(uiString(R.string.server_backup_oversize_body), style = MovaType.subhead, color = Palette.textSecondary) },
+            confirmButton = {
+                TextButton(onClick = {
+                    serverOversizeConfirm = false
+                    runServerRestore(allowOversize = true)
+                }) {
+                    Text(uiString(R.string.server_backup_oversize_go), style = MovaType.body, color = Palette.statusCritical)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { serverOversizeConfirm = false }) {
+                    Text(uiString(R.string.server_backup_cancel), style = MovaType.body, color = Palette.textSecondary)
+                }
+            },
+        )
+    }
+    if (serverDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { serverDeleteConfirm = false },
+            containerColor = Palette.surfaceOverlay,
+            title = { Text(uiString(R.string.server_backup_delete_confirm_title), style = MovaType.title2, color = Palette.textPrimary) },
+            text = { Text(uiString(R.string.server_backup_delete_confirm_body), style = MovaType.subhead, color = Palette.textSecondary) },
+            confirmButton = {
+                TextButton(onClick = {
+                    serverDeleteConfirm = false
+                    serverSlotError = null; serverSlotInfo = null
+                    scope.launch {
+                        val failure = withContext(Dispatchers.IO) {
+                            syncController.deleteServerBackup()
+                        }
+                        if (failure != null) serverSlotError = failure
+                        else serverSlotInfo = uiString(R.string.server_backup_deleted)
+                    }
+                }) {
+                    Text(uiString(R.string.server_backup_delete_go), style = MovaType.body, color = Palette.statusCritical)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { serverDeleteConfirm = false }) {
+                    Text(uiString(R.string.server_backup_cancel), style = MovaType.body, color = Palette.textSecondary)
+                }
+            },
+        )
     }
 
     // Must-fix #1: the snapshot picker - the folder's backups, newest-first.

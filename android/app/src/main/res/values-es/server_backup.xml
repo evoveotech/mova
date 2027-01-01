@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 038 — server-side .movabak backup slot (BackupSyncScreen). -->
+    <string name="server_backup_title">Copia en el servidor</string>
+    <string name="server_backup_meta_none">Aún no hay copia en el servidor.</string>
+    <string name="server_backup_meta">Guardada %1$s · %2$s · desde %3$s</string>
+    <string name="server_backup_meta_nodevice">Guardada %1$s · %2$s</string>
+    <string name="server_backup_caption">Se almacena cifrada en los servidores de MOVA. MOVA posee las claves: no es cifrado de extremo a extremo.</string>
+    <string name="server_backup_upload">Subir ahora</string>
+    <string name="server_backup_restore">Restaurar…</string>
+    <string name="server_backup_delete">Eliminar</string>
+    <string name="server_backup_working">Procesando…</string>
+    <string name="server_backup_saved">Copia en el servidor guardada.</string>
+    <string name="server_backup_deleted">Copia en el servidor eliminada.</string>
+    <string name="server_backup_restore_confirm_title">¿Restaurar la copia del servidor?</string>
+    <string name="server_backup_restore_confirm_body">¿Reemplazar todos los datos actuales de este dispositivo con la copia del servidor? Esta acción no se puede deshacer.</string>
+    <string name="server_backup_restore_confirm_go">Reemplazar todos los datos</string>
+    <string name="server_backup_oversize_title">La copia supera el límite de restauración</string>
+    <string name="server_backup_oversize_body">La copia guardada es mayor de lo que MOVA restaura sin preguntar. ¿Restaurarla de todos modos?</string>
+    <string name="server_backup_oversize_go">Restaurar de todos modos</string>
+    <string name="server_backup_delete_confirm_title">¿Eliminar la copia del servidor?</string>
+    <string name="server_backup_delete_confirm_body">¿Quitar la copia almacenada en los servidores de MOVA? La sincronización por filas no se ve afectada.</string>
+    <string name="server_backup_cancel">Cancelar</string>
+    <string name="server_backup_delete_go">Eliminar</string>
+    <string name="server_backup_restored_restarting">Copia restaurada — reiniciando MOVA…</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 038 — server-side .movabak backup slot (BackupSyncScreen). -->
+    <string name="server_backup_title">Server-Backup</string>
+    <string name="server_backup_meta_none">Noch kein Server-Backup vorhanden.</string>
+    <string name="server_backup_meta">Gespeichert %1$s · %2$s · von %3$s</string>
+    <string name="server_backup_meta_nodevice">Gespeichert %1$s · %2$s</string>
+    <string name="server_backup_caption">Verschlüsselt auf MOVA-Servern gespeichert. MOVA hält die Schlüssel – es ist keine Ende-zu-Ende-Verschlüsselung.</string>
+    <string name="server_backup_upload">Jetzt hochladen</string>
+    <string name="server_backup_restore">Wiederherstellen…</string>
+    <string name="server_backup_delete">Löschen</string>
+    <string name="server_backup_working">Läuft…</string>
+    <string name="server_backup_saved">Server-Backup gespeichert.</string>
+    <string name="server_backup_deleted">Server-Backup gelöscht.</string>
+    <string name="server_backup_restore_confirm_title">Server-Backup wiederherstellen?</string>
+    <string name="server_backup_restore_confirm_body">Alle aktuellen Daten auf diesem Gerät durch das Server-Backup ersetzen? Das kann nicht rückgängig gemacht werden.</string>
+    <string name="server_backup_restore_confirm_go">Alle Daten ersetzen</string>
+    <string name="server_backup_oversize_title">Backup ist größer als das Wiederherstellungslimit</string>
+    <string name="server_backup_oversize_body">Das gespeicherte Backup ist größer, als MOVA ohne Rückfrage wiederherstellt. Trotzdem wiederherstellen?</string>
+    <string name="server_backup_oversize_go">Trotzdem wiederherstellen</string>
+    <string name="server_backup_delete_confirm_title">Server-Backup löschen?</string>
+    <string name="server_backup_delete_confirm_body">Das auf MOVA-Servern gespeicherte Backup entfernen? Die Zeilensynchronisierung bleibt unberührt.</string>
+    <string name="server_backup_cancel">Abbrechen</string>
+    <string name="server_backup_delete_go">Löschen</string>
+    <string name="server_backup_restored_restarting">Backup wiederhergestellt – MOVA wird neu gestartet…</string>
+</resources>

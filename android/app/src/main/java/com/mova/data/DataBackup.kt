@@ -13,6 +13,7 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.IOException
+import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -241,79 +242,11 @@ object DataBackup {
     @Throws(IOException::class)
     fun exportTo(context: Context, uri: Uri): ExportOutcome {
         val appContext = context.applicationContext
-
-        // Fold the WAL back into the main file so the snapshot is complete.
-        val db = WhoopDatabase.get(appContext)
-        db.query("PRAGMA wal_checkpoint(TRUNCATE)", null).use { cursor ->
-            cursor.moveToFirst()
-        }
-
-        val dbFile = appContext.getDatabasePath(WhoopDatabase.DB_NAME)
-        if (!dbFile.exists()) {
-            throw IOException("No database to export yet.")
-        }
-
-        // #1014 defence-in-depth (export side): after the checkpoint the single file IS the whole
-        // store — verify it BEFORE archiving. A backup of an already-corrupt database only fails
-        // the import-side integrity gate months later, when the original data may be long gone;
-        // failing loudly NOW is the honest move. Read-only probe, sits safely beside the open Room
-        // connection (WAL allows concurrent readers). Twin of the Apple writeVerifiedBackupZip.
-        sqliteQuickCheckFailure(dbFile)?.let { complaint ->
-            throw IOException(
-                "Couldn't export: the MOVA database failed its integrity check, so a backup of it " +
-                    "would not restore. Export the WHOOP-format CSV instead to save what's still " +
-                    "readable. (SQLite: ${readableComplaint(complaint)})"
-            )
-        }
-
-        // #1000: the whitelisted profile/display settings ride along as a second entry so a restore
-        // brings back weight/height/units, not just the rows. Null (nothing user-set) degrades to the
-        // legacy single-entry ZIP. The DB entry stays FIRST — older importers stop at the first
-        // `.sqlite` entry, so entry order is part of the cross-platform container contract.
-        val settingsJson = BackupSettingsBridge.snapshotJson(appContext)
-        // #1410: build provenance for this export — which build wrote the file.
-        val manifestJson = BackupManifest.json(
-            appVersion = com.mova.BuildConfig.VERSION_NAME,
-            appBuild = com.mova.BuildConfig.VERSION_CODE.toString(),
-            platform = "android",
-            schemaVersion = WhoopDatabase.SCHEMA_VERSION,
-            exportedAtMs = System.currentTimeMillis(),
-        )
-
+        val (db, dbFile) = verifiedSnapshotSource(appContext)
         val resolver = appContext.contentResolver
         val output = resolver.openOutputStream(uri)
             ?: throw IOException("Could not open the chosen file for writing.")
-        // Assigned inside the transaction below, where the entry is actually written.
-        var entryBytes = 0L
-        output.use { out ->
-            // #1014: copy the file while HOLDING Room's write transaction. In WAL mode the main
-            // file is only rewritten by a checkpoint, and a checkpoint only runs on a commit — so
-            // with the (single) write connection parked in an empty transaction for the duration
-            // of the copy, no commit can land and the bytes we stream can't be torn mid-page by a
-            // concurrent auto-checkpoint. Writers queue behind us and proceed after; readers are
-            // unaffected. Anything committed after the checkpoint above lives in the new WAL and
-            // is simply (consistently) absent from this snapshot, same as before.
-            db.runInTransaction {
-                ZipOutputStream(out).use { zip ->
-                    zip.putNextEntry(ZipEntry(ZIP_ENTRY_NAME))
-                    // #1807: count what actually LANDS in the entry, rather than reading dbFile.length()
-                    // afterwards. The copy runs inside this transaction against a snapshot; once it
-                    // commits, Room can checkpoint again and the main file's length can move, so a later
-                    // read is a different number from the one the restore path will meet. The cap is
-                    // enforced on this entry, so this is the only measurement that answers the question.
-                    dbFile.inputStream().use { input -> entryBytes = input.copyTo(zip) }
-                    zip.closeEntry()
-                    if (settingsJson != null) {
-                        zip.putNextEntry(ZipEntry(SETTINGS_ENTRY_NAME))
-                        zip.write(settingsJson.toByteArray(Charsets.UTF_8))
-                        zip.closeEntry()
-                    }
-                    zip.putNextEntry(ZipEntry(MANIFEST_ENTRY_NAME))
-                    zip.write(manifestJson.toByteArray(Charsets.UTF_8))
-                    zip.closeEntry()
-                }
-            }
-        }
+        val entryBytes = output.use { writeMovabakEntries(appContext, db, dbFile, it) }
         // #1014 (write-side): the SOURCE was verified before archiving, but the PRODUCED file can still
         // be torn by a full disk, a dying card, or a provider that drops the tail, and such a .movabak
         // "restores" into an empty store, caught only by the import-side quick_check much later, when
@@ -359,6 +292,148 @@ object DataBackup {
             overRestoreCeiling = overRestoreCeiling(entryBytes),
             limitBytes = MAX_BACKUP_SQLITE_BYTES,
         )
+    }
+
+    /**
+     * Export the live database to a plain [File] as a `.movabak` — the headless
+     * twin of [exportTo] for callers that already know the destination (spec
+     * 038's server-slot upload writes a scratch file, never a picked document).
+     * Same checkpoint → integrity-check → transaction-snapshot → EOCD verify
+     * sequence; the temp file is the caller's to delete.
+     */
+    @Throws(IOException::class)
+    fun exportToFile(context: Context, dest: File): ExportOutcome {
+        val appContext = context.applicationContext
+        val (db, dbFile) = verifiedSnapshotSource(appContext)
+        if (dest.exists()) dest.delete()
+        val entryBytes = dest.outputStream().use { writeMovabakEntries(appContext, db, dbFile, it) }
+
+        // File-tail twin of verifyWrittenBackup: EOCD scan on the last window
+        // plus a stream walk for the SQLite magic.
+        val tail = fileTail(dest, ZIP_EOCD_SEARCH_BYTES)
+        val entryIntact = runCatching {
+            dest.inputStream().use { backupStreamIsIntact(it) }
+        }.getOrNull()
+        when (writeVerdict(tail, entryIntact)) {
+            BackupWriteVerdict.INTACT -> Unit
+            BackupWriteVerdict.TORN -> {
+                val removed = dest.delete()
+                throw IOException(
+                    if (removed) {
+                        "Couldn't finish the backup: the file written was incomplete, so it was " +
+                            "removed rather than left looking like a good backup. The destination may " +
+                            "be out of space. Try again."
+                    } else {
+                        "Couldn't finish the backup: the file written was incomplete, and it could " +
+                            "not be removed either, so delete it yourself rather than trust it."
+                    },
+                )
+            }
+            BackupWriteVerdict.UNVERIFIABLE -> throw IOException(
+                "The backup was written, but couldn't be read back to check it, so it has been left " +
+                    "in place rather than deleted on a guess. Open it before you rely on it, or " +
+                    "export again.",
+            )
+        }
+
+        return ExportOutcome(
+            bytes = entryBytes,
+            overRestoreCeiling = overRestoreCeiling(entryBytes),
+            limitBytes = MAX_BACKUP_SQLITE_BYTES,
+        )
+    }
+
+    /** The last [limitBytes] bytes of [file], or null when unreadable. */
+    private fun fileTail(file: File, limitBytes: Int): ByteArray? =
+        runCatching {
+            if (!file.exists() || file.length() <= 0L) return@runCatching null
+            val window = minOf(file.length(), limitBytes.toLong()).toInt()
+            java.io.RandomAccessFile(file, "r").use { raf ->
+                raf.seek(file.length() - window)
+                val buf = ByteArray(window)
+                raf.readFully(buf)
+                buf
+            }
+        }.getOrNull()
+
+    /** Checkpoint the WAL, resolve the db file, verify it pre-archive — the
+     *  shared prelude of every export variant. */
+    @Throws(IOException::class)
+    private fun verifiedSnapshotSource(appContext: Context): Pair<WhoopDatabase, File> {
+        // Fold the WAL back into the main file so the snapshot is complete.
+        val db = WhoopDatabase.get(appContext)
+        db.query("PRAGMA wal_checkpoint(TRUNCATE)", null).use { cursor ->
+            cursor.moveToFirst()
+        }
+
+        val dbFile = appContext.getDatabasePath(WhoopDatabase.DB_NAME)
+        if (!dbFile.exists()) {
+            throw IOException("No database to export yet.")
+        }
+
+        // #1014 defence-in-depth (export side): after the checkpoint the single file IS the whole
+        // store — verify it BEFORE archiving. A backup of an already-corrupt database only fails
+        // the import-side integrity gate months later, when the original data may be long gone;
+        // failing loudly NOW is the honest move. Read-only probe, sits safely beside the open Room
+        // connection (WAL allows concurrent readers). Twin of the Apple writeVerifiedBackupZip.
+        sqliteQuickCheckFailure(dbFile)?.let { complaint ->
+            throw IOException(
+                "Couldn't export: the MOVA database failed its integrity check, so a backup of it " +
+                    "would not restore. Export the WHOOP-format CSV instead to save what's still " +
+                    "readable. (SQLite: ${readableComplaint(complaint)})"
+            )
+        }
+        return db to dbFile
+    }
+
+    /** Write the `.movabak` entries (db + settings + manifest) into [out]
+     *  while holding Room's write transaction; returns the db entry's byte
+     *  count (what the oversize ceiling measures). */
+    private fun writeMovabakEntries(appContext: Context, db: WhoopDatabase,
+                                    dbFile: File, out: OutputStream): Long {
+        // #1000: the whitelisted profile/display settings ride along as a second entry so a restore
+        // brings back weight/height/units, not just the rows. Null (nothing user-set) degrades to the
+        // legacy single-entry ZIP. The DB entry stays FIRST — older importers stop at the first
+        // `.sqlite` entry, so entry order is part of the cross-platform container contract.
+        val settingsJson = BackupSettingsBridge.snapshotJson(appContext)
+        // #1410: build provenance for this export — which build wrote the file.
+        val manifestJson = BackupManifest.json(
+            appVersion = com.mova.BuildConfig.VERSION_NAME,
+            appBuild = com.mova.BuildConfig.VERSION_CODE.toString(),
+            platform = "android",
+            schemaVersion = WhoopDatabase.SCHEMA_VERSION,
+            exportedAtMs = System.currentTimeMillis(),
+        )
+
+        var entryBytes = 0L
+        // #1014: copy the file while HOLDING Room's write transaction. In WAL mode the main
+        // file is only rewritten by a checkpoint, and a checkpoint only runs on a commit — so
+        // with the (single) write connection parked in an empty transaction for the duration
+        // of the copy, no commit can land and the bytes we stream can't be torn mid-page by a
+        // concurrent auto-checkpoint. Writers queue behind us and proceed after; readers are
+        // unaffected. Anything committed after the checkpoint above lives in the new WAL and
+        // is simply (consistently) absent from this snapshot, same as before.
+        db.runInTransaction {
+            ZipOutputStream(out).use { zip ->
+                zip.putNextEntry(ZipEntry(ZIP_ENTRY_NAME))
+                // #1807: count what actually LANDS in the entry, rather than reading dbFile.length()
+                // afterwards. The copy runs inside this transaction against a snapshot; once it
+                // commits, Room can checkpoint again and the main file's length can move, so a later
+                // read is a different number from the one the restore path will meet. The cap is
+                // enforced on this entry, so this is the only measurement that answers the question.
+                dbFile.inputStream().use { input -> entryBytes = input.copyTo(zip) }
+                zip.closeEntry()
+                if (settingsJson != null) {
+                    zip.putNextEntry(ZipEntry(SETTINGS_ENTRY_NAME))
+                    zip.write(settingsJson.toByteArray(Charsets.UTF_8))
+                    zip.closeEntry()
+                }
+                zip.putNextEntry(ZipEntry(MANIFEST_ENTRY_NAME))
+                zip.write(manifestJson.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+        }
+        return entryBytes
     }
 
     /**

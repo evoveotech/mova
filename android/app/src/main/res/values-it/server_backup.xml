@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 038 — server-side .movabak backup slot (BackupSyncScreen). -->
+    <string name="server_backup_title">Backup sul server</string>
+    <string name="server_backup_meta_none">Nessun backup sul server.</string>
+    <string name="server_backup_meta">Salvato %1$s · %2$s · da %3$s</string>
+    <string name="server_backup_meta_nodevice">Salvato %1$s · %2$s</string>
+    <string name="server_backup_caption">Archiviato cifrato sui server MOVA. MOVA detiene le chiavi: non è cifrato end-to-end.</string>
+    <string name="server_backup_upload">Carica ora</string>
+    <string name="server_backup_restore">Ripristina…</string>
+    <string name="server_backup_delete">Elimina</string>
+    <string name="server_backup_working">In corso…</string>
+    <string name="server_backup_saved">Backup sul server salvato.</string>
+    <string name="server_backup_deleted">Backup sul server eliminato.</string>
+    <string name="server_backup_restore_confirm_title">Ripristinare il backup dal server?</string>
+    <string name="server_backup_restore_confirm_body">Sostituire tutti i dati attuali su questo dispositivo con il backup del server? L\'azione non può essere annullata.</string>
+    <string name="server_backup_restore_confirm_go">Sostituisci tutti i dati</string>
+    <string name="server_backup_oversize_title">Il backup supera il limite di ripristino</string>
+    <string name="server_backup_oversize_body">Il backup archiviato è più grande di quanto MOVA ripristini senza chiedere. Ripristinarlo comunque?</string>
+    <string name="server_backup_oversize_go">Ripristina comunque</string>
+    <string name="server_backup_delete_confirm_title">Eliminare il backup sul server?</string>
+    <string name="server_backup_delete_confirm_body">Rimuovere il backup archiviato sui server MOVA? La sincronizzazione per righe non è interessata.</string>
+    <string name="server_backup_cancel">Annulla</string>
+    <string name="server_backup_delete_go">Elimina</string>
+    <string name="server_backup_restored_restarting">Backup ripristinato — riavvio di MOVA…</string>
+</resources>

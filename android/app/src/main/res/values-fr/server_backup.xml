@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 038 — server-side .movabak backup slot (BackupSyncScreen). -->
+    <string name="server_backup_title">Sauvegarde serveur</string>
+    <string name="server_backup_meta_none">Pas encore de sauvegarde serveur.</string>
+    <string name="server_backup_meta">Enregistrée %1$s · %2$s · depuis %3$s</string>
+    <string name="server_backup_meta_nodevice">Enregistrée %1$s · %2$s</string>
+    <string name="server_backup_caption">Stockée chiffrée au repos sur les serveurs de MOVA. MOVA détient les clés : ce n\'est pas un chiffrement de bout en bout.</string>
+    <string name="server_backup_upload">Envoyer maintenant</string>
+    <string name="server_backup_restore">Restaurer…</string>
+    <string name="server_backup_delete">Supprimer</string>
+    <string name="server_backup_working">En cours…</string>
+    <string name="server_backup_saved">Sauvegarde serveur enregistrée.</string>
+    <string name="server_backup_deleted">Sauvegarde serveur supprimée.</string>
+    <string name="server_backup_restore_confirm_title">Restaurer la sauvegarde serveur ?</string>
+    <string name="server_backup_restore_confirm_body">Remplacer toutes les données actuelles de cet appareil par la sauvegarde serveur ? Cette action est irréversible.</string>
+    <string name="server_backup_restore_confirm_go">Remplacer toutes les données</string>
+    <string name="server_backup_oversize_title">La sauvegarde dépasse la limite de restauration</string>
+    <string name="server_backup_oversize_body">La sauvegarde stockée est plus volumineuse que ce que MOVA restaure sans demander. La restaurer quand même ?</string>
+    <string name="server_backup_oversize_go">Restaurer quand même</string>
+    <string name="server_backup_delete_confirm_title">Supprimer la sauvegarde serveur ?</string>
+    <string name="server_backup_delete_confirm_body">Supprimer la sauvegarde stockée sur les serveurs de MOVA ? La synchronisation des lignes n\'est pas affectée.</string>
+    <string name="server_backup_cancel">Annuler</string>
+    <string name="server_backup_delete_go">Supprimer</string>
+    <string name="server_backup_restored_restarting">Sauvegarde restaurée — redémarrage de MOVA…</string>
+</resources>

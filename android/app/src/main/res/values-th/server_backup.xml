@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 038 — server-side .movabak backup slot (BackupSyncScreen). -->
+    <string name="server_backup_title">ข้อมูลสำรองบนเซิร์ฟเวอร์</string>
+    <string name="server_backup_meta_none">ยังไม่มีข้อมูลสำรองบนเซิร์ฟเวอร์</string>
+    <string name="server_backup_meta">บันทึกเมื่อ %1$s · %2$s · จาก %3$s</string>
+    <string name="server_backup_meta_nodevice">บันทึกเมื่อ %1$s · %2$s</string>
+    <string name="server_backup_caption">จัดเก็บแบบเข้ารหัสบนเซิร์ฟเวอร์ของ MOVA MOVA ถือกุญแจอยู่ — จึงไม่ใช่การเข้ารหัสแบบ end-to-end</string>
+    <string name="server_backup_upload">อัปโหลดตอนนี้</string>
+    <string name="server_backup_restore">กู้คืน…</string>
+    <string name="server_backup_delete">ลบ</string>
+    <string name="server_backup_working">กำลังทำงาน…</string>
+    <string name="server_backup_saved">บันทึกข้อมูลสำรองบนเซิร์ฟเวอร์แล้ว</string>
+    <string name="server_backup_deleted">ลบข้อมูลสำรองบนเซิร์ฟเวอร์แล้ว</string>
+    <string name="server_backup_restore_confirm_title">กู้คืนข้อมูลสำรองจากเซิร์ฟเวอร์?</string>
+    <string name="server_backup_restore_confirm_body">แทนที่ข้อมูลทั้งหมดบนอุปกรณ์นี้ด้วยข้อมูลสำรองจากเซิร์ฟเวอร์? การกระทำนี้ไม่สามารถยกเลิกได้</string>
+    <string name="server_backup_restore_confirm_go">แทนที่ข้อมูลทั้งหมด</string>
+    <string name="server_backup_oversize_title">ข้อมูลสำรองใหญ่เกินขีดจำกัดการกู้คืน</string>
+    <string name="server_backup_oversize_body">ข้อมูลสำรองที่จัดเก็บมีขนาดใหญ่กว่าที่ MOVA จะกู้คืนโดยไม่ถาม ต้องการกู้คืนหรือไม่?</string>
+    <string name="server_backup_oversize_go">กู้คืนต่อไป</string>
+    <string name="server_backup_delete_confirm_title">ลบข้อมูลสำรองบนเซิร์ฟเวอร์?</string>
+    <string name="server_backup_delete_confirm_body">ลบข้อมูลสำรองที่จัดเก็บบนเซิร์ฟเวอร์ของ MOVA? การซิงก์แบบรายแถวไม่ได้รับผลกระทบ</string>
+    <string name="server_backup_cancel">ยกเลิก</string>
+    <string name="server_backup_delete_go">ลบ</string>
+    <string name="server_backup_restored_restarting">กู้คืนข้อมูลสำรองแล้ว — กำลังรีสตาร์ท MOVA…</string>
+</resources>

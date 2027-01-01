@@ -1,6 +1,7 @@
 package com.mova.server.common.exception;
 
 import com.mova.server.sync.registry.TableValidator;
+import com.mova.server.sync.service.BackupService;
 import com.mova.server.sync.service.QuotaService.QuotaExceededException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -64,5 +65,28 @@ public class GlobalExceptionHandler {
                 "message", "Request validation failed",
                 "fields", fieldErrors
         ));
+    }
+
+    // == Server backup slot (spec 038) ==
+
+    @ExceptionHandler(BackupService.ShaMismatchException.class)
+    public ResponseEntity<Map<String, String>> handleShaMismatch(BackupService.ShaMismatchException e) {
+        return ResponseEntity.unprocessableEntity().body(Map.of(
+                "error", "SHA_MISMATCH",
+                "message", e.getMessage()));
+    }
+
+    @ExceptionHandler(BackupService.BackupTooLargeException.class)
+    public ResponseEntity<Map<String, String>> handleBackupTooLarge(BackupService.BackupTooLargeException e) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(Map.of(
+                "error", "BACKUP_TOO_LARGE",
+                "message", e.getMessage()));
+    }
+
+    @ExceptionHandler(BackupService.NoBackupException.class)
+    public ResponseEntity<Map<String, String>> handleNoBackup(BackupService.NoBackupException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
+                "error", "NO_BACKUP",
+                "message", e.getMessage()));
     }
 }

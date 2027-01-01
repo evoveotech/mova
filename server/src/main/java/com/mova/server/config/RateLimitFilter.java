@@ -25,6 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *   - /api/v1/auth/**    → authPerMinute (default 10)
  *   - /api/v1/sync/upload → uploadPerMinute (default 120)
  *   - /api/v1/sync/pull   → pullPerMinute (default 300)
+ *   - /api/v1/backup/**   → backupPerMinute (default 10)
  *
  * For 1M users, replace the in-memory ConcurrentHashMap with a Redis-backed
  * Bucket4j implementation (bucket4j-redis) for distributed rate limiting.
@@ -35,18 +36,22 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final int authPerMinute;
     private final int uploadPerMinute;
     private final int pullPerMinute;
+    private final int backupPerMinute;
     private final Map<UUID, Bucket> authBuckets = new ConcurrentHashMap<>();
     private final Map<UUID, Bucket> uploadBuckets = new ConcurrentHashMap<>();
     private final Map<UUID, Bucket> pullBuckets = new ConcurrentHashMap<>();
+    private final Map<UUID, Bucket> backupBuckets = new ConcurrentHashMap<>();
 
     public RateLimitFilter(
             @Value("${mova.rate-limit.auth-per-minute:10}") int authPerMinute,
             @Value("${mova.rate-limit.upload-per-minute:120}") int uploadPerMinute,
-            @Value("${mova.rate-limit.pull-per-minute:300}") int pullPerMinute
+            @Value("${mova.rate-limit.pull-per-minute:300}") int pullPerMinute,
+            @Value("${mova.rate-limit.backup-per-minute:10}") int backupPerMinute
     ) {
         this.authPerMinute = authPerMinute;
         this.uploadPerMinute = uploadPerMinute;
         this.pullPerMinute = pullPerMinute;
+        this.backupPerMinute = backupPerMinute;
     }
 
     @Override
@@ -86,6 +91,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
             bucket = uploadBuckets.computeIfAbsent(userId, k -> createBucket(uploadPerMinute));
         } else if (path.contains("/pull") || path.contains("/status")) {
             bucket = pullBuckets.computeIfAbsent(userId, k -> createBucket(pullPerMinute));
+        } else if (path.contains("/backup")) {
+            bucket = backupBuckets.computeIfAbsent(userId, k -> createBucket(backupPerMinute));
         } else {
             filterChain.doFilter(request, response);
             return;

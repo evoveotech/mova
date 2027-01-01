@@ -196,6 +196,51 @@ actor SyncHttpClient {
         return try JSONDecoder().decode(ProfileDocument.self, from: resp)
     }
 
+    // == Server backup slot (spec 038) ==
+
+    /// `GET /api/v1/backup/meta` — nil when the account has no slot (404).
+    func backupMeta() async throws -> ServerBackupMeta? {
+        do {
+            let resp = try await get("/api/v1/backup/meta", requireAuth: true)
+            return try JSONDecoder().decode(ServerBackupMeta.self, from: resp)
+        } catch SyncError.httpError(404, _) {
+            return nil
+        }
+    }
+
+    /// `PUT /api/v1/backup` — uploads the raw .movabak bytes; the server
+    /// recomputes sha256 and 422s a body that doesn't match the header.
+    func putBackup(_ bytes: Data, sha256: String, deviceLabel: String?,
+                   appVersion: String?) async throws -> ServerBackupMeta {
+        var headers = ["X-Mova-Backup-Sha256": sha256]
+        if let deviceLabel, !deviceLabel.isEmpty {
+            headers["X-Mova-Device-Label"] = deviceLabel
+        }
+        if let appVersion, !appVersion.isEmpty {
+            headers["X-Mova-App-Version"] = appVersion
+        }
+        let request = buildRequest("/api/v1/backup", method: "PUT", body: bytes,
+                                   requireAuth: true,
+                                   contentType: "application/octet-stream",
+                                   extraHeaders: headers)
+        let resp = try await execute(request)
+        return try JSONDecoder().decode(ServerBackupMeta.self, from: resp)
+    }
+
+    /// `GET /api/v1/backup` — raw .movabak bytes, nil when no slot exists.
+    func downloadBackup() async throws -> Data? {
+        do {
+            return try await get("/api/v1/backup", requireAuth: true)
+        } catch SyncError.httpError(404, _) {
+            return nil
+        }
+    }
+
+    /// `DELETE /api/v1/backup` — idempotent slot removal.
+    func deleteBackup() async throws {
+        _ = try await delete("/api/v1/backup", requireAuth: true)
+    }
+
     // == Internal HTTP helpers ==
 
     private func post(_ path: String, body: [String: Any], requireAuth: Bool) async throws -> Data {
@@ -223,7 +268,9 @@ actor SyncHttpClient {
         return try await execute(request)
     }
 
-    private func buildRequest(_ path: String, method: String, body: Data?, requireAuth: Bool) -> URLRequest {
+    private func buildRequest(_ path: String, method: String, body: Data?, requireAuth: Bool,
+                              contentType: String? = nil,
+                              extraHeaders: [String: String] = [:]) -> URLRequest {
         // `path` may embed a query string (e.g. /sync/pull?table=…); joining it
         // through appendingPathComponent would percent-encode the `?` and
         // `&` into the path, so concatenate on the raw string instead.
@@ -237,8 +284,12 @@ actor SyncHttpClient {
         if requireAuth, let token = auth.accessToken {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
+        for (name, value) in extraHeaders {
+            request.setValue(value, forHTTPHeaderField: name)
+        }
         if let body = body {
-            request.setValue("application/json; charset=utf-8", forHTTPHeaderField: "Content-Type")
+            request.setValue(contentType ?? "application/json; charset=utf-8",
+                             forHTTPHeaderField: "Content-Type")
             request.httpBody = body
         }
         return request

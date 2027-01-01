@@ -21,6 +21,7 @@ facts and per-device status live in
 | 010 | [End-to-end encryption for hosted sync](../specs/010-e2e-encryption.md) | Hosted backend — client-held keys, v2 | DRAFT |
 | 035 | [Per-stream sync status surface](../specs/035-sync-status-surface.md) | Hosted backend — last-synced-per-stream from existing cursors + status() | DRAFT |
 | 037 | [Guided device migration / reinstall restore](../specs/037-guided-restore.md) | Hosted backend — sign-in → visible drain → restored summary in onboarding | DRAFT |
+| 038 | [Server-side .movabak backup slot](../specs/038-movabak-slot.md) | Hosted backend — one envelope-encrypted whole-db backup per account, upload/restore/delete from Backup & Sync | DRAFT |
 
 ## Recently landed (context, not queue)
 

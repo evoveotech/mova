@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 038 — server-side .movabak backup slot (BackupSyncScreen). -->
+    <string name="server_backup_title">Cópia no servidor</string>
+    <string name="server_backup_meta_none">Ainda não existe cópia no servidor.</string>
+    <string name="server_backup_meta">Guardada %1$s · %2$s · de %3$s</string>
+    <string name="server_backup_meta_nodevice">Guardada %1$s · %2$s</string>
+    <string name="server_backup_caption">Guardada cifrada nos servidores da MOVA. A MOVA detém as chaves — não é cifragem de ponta a ponta.</string>
+    <string name="server_backup_upload">Enviar agora</string>
+    <string name="server_backup_restore">Restaurar…</string>
+    <string name="server_backup_delete">Eliminar</string>
+    <string name="server_backup_working">A trabalhar…</string>
+    <string name="server_backup_saved">Cópia no servidor guardada.</string>
+    <string name="server_backup_deleted">Cópia no servidor eliminada.</string>
+    <string name="server_backup_restore_confirm_title">Restaurar a cópia do servidor?</string>
+    <string name="server_backup_restore_confirm_body">Substituir todos os dados atuais deste dispositivo pela cópia do servidor? Esta ação não pode ser anulada.</string>
+    <string name="server_backup_restore_confirm_go">Substituir todos os dados</string>
+    <string name="server_backup_oversize_title">A cópia excede o limite de restauro</string>
+    <string name="server_backup_oversize_body">A cópia guardada é maior do que o que a MOVA restaura sem perguntar. Restaurar na mesma?</string>
+    <string name="server_backup_oversize_go">Restaurar na mesma</string>
+    <string name="server_backup_delete_confirm_title">Eliminar a cópia do servidor?</string>
+    <string name="server_backup_delete_confirm_body">Remover a cópia guardada nos servidores da MOVA? A sincronização por linhas não é afetada.</string>
+    <string name="server_backup_cancel">Cancelar</string>
+    <string name="server_backup_delete_go">Eliminar</string>
+    <string name="server_backup_restored_restarting">Cópia restaurada — a reiniciar a MOVA…</string>
+</resources>

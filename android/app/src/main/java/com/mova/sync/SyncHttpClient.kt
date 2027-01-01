@@ -7,6 +7,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -34,6 +35,7 @@ class SyncHttpClient(
 ) {
 
     private val json = "application/json; charset=utf-8".toMediaType()
+    private val octetStream = "application/octet-stream".toMediaType()
 
     /**
      * Registration REQUIRES the clickwrap consents — the server rejects the
@@ -248,6 +250,58 @@ class SyncHttpClient(
             ProfileDocument.parse(JSONObject(resp))
         }
 
+    // == Server backup slot (spec 038) ==
+    // Swift twin: `SyncHttpClient` backup methods (Strand/Sync/SyncHttpClient.swift).
+
+    /** `GET /api/v1/backup/meta` → the slot metadata, or null on 404 (no slot). */
+    suspend fun backupMeta(): Result<ServerBackupMeta?> =
+        runCatching {
+            try {
+                ServerBackupMeta.parse(JSONObject(get("/api/v1/backup/meta", requireAuth = true)))
+            } catch (e: SyncHttpException) {
+                if (e.code == 404) null else throw e
+            }
+        }
+
+    /** `PUT /api/v1/backup` — uploads the raw .movabak bytes; the server
+     *  recomputes sha256 and 422s a body that doesn't match the header. */
+    suspend fun putBackup(
+        bytes: ByteArray,
+        sha256: String,
+        deviceLabel: String?,
+        appVersion: String?,
+    ): Result<ServerBackupMeta> =
+        runCatching {
+            val headers = buildMap {
+                put("X-Mova-Backup-Sha256", sha256)
+                if (!deviceLabel.isNullOrBlank()) put("X-Mova-Device-Label", deviceLabel)
+                if (!appVersion.isNullOrBlank()) put("X-Mova-App-Version", appVersion)
+            }
+            val resp = execute(buildRequest(
+                "/api/v1/backup", "PUT", bytes,
+                requireAuth = true, mediaType = octetStream, extraHeaders = headers))
+            ServerBackupMeta.parse(JSONObject(resp))
+        }
+
+    /** `GET /api/v1/backup` → raw .movabak bytes, null on 404 (no slot). */
+    suspend fun downloadBackup(): Result<ByteArray?> =
+        runCatching {
+            try {
+                executeBytes(buildRequest(
+                    "/api/v1/backup", "GET", null,
+                    requireAuth = true, mediaType = octetStream))
+            } catch (e: SyncHttpException) {
+                if (e.code == 404) null else throw e
+            }
+        }
+
+    /** `DELETE /api/v1/backup` — idempotent slot removal. */
+    suspend fun deleteBackup(): Result<Unit> =
+        runCatching {
+            delete("/api/v1/backup", requireAuth = true)
+            Unit
+        }
+
     // == Internal HTTP helpers ==
 
     private suspend fun post(path: String, body: String, requireAuth: Boolean): String =
@@ -262,7 +316,17 @@ class SyncHttpClient(
     private suspend fun delete(path: String, requireAuth: Boolean): String =
         execute(buildRequest(path, "DELETE", null, requireAuth))
 
-    private fun buildRequest(path: String, method: String, body: String?, requireAuth: Boolean): Request {
+    private fun buildRequest(path: String, method: String, body: String?, requireAuth: Boolean): Request =
+        buildRequest(path, method, body?.toByteArray(Charsets.UTF_8), requireAuth, json)
+
+    private fun buildRequest(
+        path: String,
+        method: String,
+        body: ByteArray?,
+        requireAuth: Boolean,
+        mediaType: MediaType,
+        extraHeaders: Map<String, String> = emptyMap(),
+    ): Request {
         val builder = Request.Builder()
             .url("${config.serverUrl}$path")
             .header(SyncProtocol.VERSION_HEADER, config.protocolVersion)
@@ -270,11 +334,12 @@ class SyncHttpClient(
         if (requireAuth) {
             auth.accessToken?.let { builder.header("Authorization", "Bearer $it") }
         }
+        extraHeaders.forEach { (name, value) -> builder.header(name, value) }
         when (method) {
             "GET" -> builder.get()
             "DELETE" -> builder.delete()
-            "POST" -> builder.post(body!!.toRequestBody(json))
-            "PUT" -> builder.put(body!!.toRequestBody(json))
+            "POST" -> builder.post(body!!.toRequestBody(mediaType))
+            "PUT" -> builder.put(body!!.toRequestBody(mediaType))
         }
         return builder.build()
     }
@@ -341,7 +406,10 @@ class SyncHttpClient(
         }
     }
 
-    private suspend fun execute(request: Request): String {
+    private suspend fun execute(request: Request): String =
+        String(executeBytes(request), Charsets.UTF_8)
+
+    private suspend fun executeBytes(request: Request): ByteArray {
         for (attempt in 1..MAX_ATTEMPTS) {
             pace(request)
             var response = try {
@@ -393,7 +461,7 @@ class SyncHttpClient(
                 if (response.code !in 200..299) {
                     throw SyncHttpException(response.code, errorMessage(response.body?.string()))
                 }
-                return response.body?.string() ?: ""
+                return response.body?.bytes() ?: ByteArray(0)
             } finally {
                 response.close()
             }

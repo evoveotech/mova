@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 038 — server-side .movabak backup slot (BackupSyncScreen). -->
+    <string name="server_backup_title">服务器备份</string>
+    <string name="server_backup_meta_none">还没有服务器备份。</string>
+    <string name="server_backup_meta">已保存 %1$s · %2$s · 来自 %3$s</string>
+    <string name="server_backup_meta_nodevice">已保存 %1$s · %2$s</string>
+    <string name="server_backup_caption">以加密形式存储在 MOVA 服务器上。MOVA 持有密钥，因此并非端到端加密。</string>
+    <string name="server_backup_upload">立即上传</string>
+    <string name="server_backup_restore">恢复…</string>
+    <string name="server_backup_delete">删除</string>
+    <string name="server_backup_working">处理中…</string>
+    <string name="server_backup_saved">服务器备份已保存。</string>
+    <string name="server_backup_deleted">服务器备份已删除。</string>
+    <string name="server_backup_restore_confirm_title">恢复服务器备份？</string>
+    <string name="server_backup_restore_confirm_body">用服务器备份替换此设备上的全部当前数据？此操作无法撤销。</string>
+    <string name="server_backup_restore_confirm_go">替换全部数据</string>
+    <string name="server_backup_oversize_title">备份超出恢复限制</string>
+    <string name="server_backup_oversize_body">存储的备份超过了 MOVA 无需确认即可恢复的大小。仍要恢复吗？</string>
+    <string name="server_backup_oversize_go">仍然恢复</string>
+    <string name="server_backup_delete_confirm_title">删除服务器备份？</string>
+    <string name="server_backup_delete_confirm_body">删除 MOVA 服务器上存储的备份？行同步不受影响。</string>
+    <string name="server_backup_cancel">取消</string>
+    <string name="server_backup_delete_go">删除</string>
+    <string name="server_backup_restored_restarting">备份已恢复 — 正在重启 MOVA…</string>
+</resources>

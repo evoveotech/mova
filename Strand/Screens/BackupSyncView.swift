@@ -36,7 +36,8 @@ struct BackupSyncView: View {
             folder: folderLabel, usesOwnFolder: FolderBackup.useInternalFolder, lastMs: lastMs, busy: busy,
             snapshots: inFolder, auto: $auto, keep: $keep, dateText: absoluteTime, agoText: relativeTime,
             chooseFolder: chooseFolder, useOwnFolder: useMovaFolder, backUpNow: backupNow,
-            restore: { snap in pendingRestore = snap; confirmRestore = true }
+            restore: { snap in pendingRestore = snap; confirmRestore = true },
+            serverBackup: AnyView(ServerBackupCard(repo: model.repo))
         )
         .onChangeCompat(of: auto) { on in FolderBackup.autoEnabled = on }
         .onChangeCompat(of: keep) { n in FolderBackup.keepCount = n }
@@ -66,6 +67,10 @@ struct BackupSyncView: View {
                 folderCard
                 autoCard
                 restoreCard
+                // Spec 038 — the account's server-side .movabak slot. The card
+                // owns a HostedSyncStore of its own (the convention: surfaces
+                // create one rather than share) and self-hides when signed out.
+                ServerBackupCard(repo: model.repo)
             }
         }
         // Result of a backup or a restore.

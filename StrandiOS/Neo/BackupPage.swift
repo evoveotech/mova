@@ -17,6 +17,9 @@ struct BackupPage: View {
     let useOwnFolder: () -> Void
     let backUpNow: () -> Void
     let restore: (FolderBackup.Snapshot) -> Void
+    /// Spec 038 — the signed-in account's server backup slot card. Nil renders
+    /// nothing (signed-out, or a surface that doesn't offer it).
+    var serverBackup: AnyView? = nil
 
     @State private var chosen: FolderBackup.Snapshot?
     @State private var showsAll = false
@@ -35,6 +38,10 @@ struct BackupPage: View {
             NeoSectionTitle("Go back to a backup")
             list
             if let chosen { restoreBlock(chosen) }
+            if let serverBackup {
+                NeoSectionTitle("On your account")
+                serverBackup
+            }
             SettingsNote(settingsText("After a restore, fully quit and reopen MOVA to load it."))
         }
     }

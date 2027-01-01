@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 038 — server-side .movabak backup slot (BackupSyncScreen). -->
+    <string name="server_backup_title">Serverback-up</string>
+    <string name="server_backup_meta_none">Nog geen serverback-up.</string>
+    <string name="server_backup_meta">Opgeslagen %1$s · %2$s · vanaf %3$s</string>
+    <string name="server_backup_meta_nodevice">Opgeslagen %1$s · %2$s</string>
+    <string name="server_backup_caption">Versleuteld opgeslagen op MOVA-servers. MOVA houdt de sleutels — het is geen end-to-end-versleuteling.</string>
+    <string name="server_backup_upload">Nu uploaden</string>
+    <string name="server_backup_restore">Herstellen…</string>
+    <string name="server_backup_delete">Verwijderen</string>
+    <string name="server_backup_working">Bezig…</string>
+    <string name="server_backup_saved">Serverback-up opgeslagen.</string>
+    <string name="server_backup_deleted">Serverback-up verwijderd.</string>
+    <string name="server_backup_restore_confirm_title">Serverback-up herstellen?</string>
+    <string name="server_backup_restore_confirm_body">Alle huidige gegevens op dit apparaat vervangen door de serverback-up? Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="server_backup_restore_confirm_go">Alle gegevens vervangen</string>
+    <string name="server_backup_oversize_title">Back-up is groter dan de herstellimiet</string>
+    <string name="server_backup_oversize_body">De opgeslagen back-up is groter dan MOVA zonder te vragen herstelt. Toch herstellen?</string>
+    <string name="server_backup_oversize_go">Toch herstellen</string>
+    <string name="server_backup_delete_confirm_title">Serverback-up verwijderen?</string>
+    <string name="server_backup_delete_confirm_body">De back-up op de MOVA-servers verwijderen? Rij-synchronisatie blijft ongewijzigd.</string>
+    <string name="server_backup_cancel">Annuleren</string>
+    <string name="server_backup_delete_go">Verwijderen</string>
+    <string name="server_backup_restored_restarting">Back-up hersteld — MOVA wordt opnieuw gestart…</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 038 — server-side .movabak backup slot (BackupSyncScreen). -->
+    <string name="server_backup_title">Резервная копия на сервере</string>
+    <string name="server_backup_meta_none">Резервной копии на сервере пока нет.</string>
+    <string name="server_backup_meta">Сохранено %1$s · %2$s · с устройства %3$s</string>
+    <string name="server_backup_meta_nodevice">Сохранено %1$s · %2$s</string>
+    <string name="server_backup_caption">Хранится в зашифрованном виде на серверах MOVA. Ключи у MOVA — это не сквозное шифрование.</string>
+    <string name="server_backup_upload">Загрузить сейчас</string>
+    <string name="server_backup_restore">Восстановить…</string>
+    <string name="server_backup_delete">Удалить</string>
+    <string name="server_backup_working">Выполняется…</string>
+    <string name="server_backup_saved">Серверная копия сохранена.</string>
+    <string name="server_backup_deleted">Серверная копия удалена.</string>
+    <string name="server_backup_restore_confirm_title">Восстановить копию с сервера?</string>
+    <string name="server_backup_restore_confirm_body">Заменить все текущие данные на этом устройстве копией с сервера? Это действие нельзя отменить.</string>
+    <string name="server_backup_restore_confirm_go">Заменить все данные</string>
+    <string name="server_backup_oversize_title">Копия превышает предел восстановления</string>
+    <string name="server_backup_oversize_body">Сохранённая копия больше, чем MOVA восстанавливает без подтверждения. Всё равно восстановить?</string>
+    <string name="server_backup_oversize_go">Всё равно восстановить</string>
+    <string name="server_backup_delete_confirm_title">Удалить копию с сервера?</string>
+    <string name="server_backup_delete_confirm_body">Удалить копию, хранящуюся на серверах MOVA? Построчная синхронизация не затрагивается.</string>
+    <string name="server_backup_cancel">Отмена</string>
+    <string name="server_backup_delete_go">Удалить</string>
+    <string name="server_backup_restored_restarting">Копия восстановлена — MOVA перезапускается…</string>
+</resources>
