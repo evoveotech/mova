@@ -346253,6 +346253,1602 @@
           }
         }
       }
+    },
+    "End-to-end encryption": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End-to-end encryption"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ende-zu-Ende-Verschlüsselung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cifrado de extremo a extremo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiffrement de bout en bout"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crittografia end-to-end"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End-to-end-versleuteling"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szyfrowanie end-to-end"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encriptação ponta a ponta"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сквозное шифрование"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การเข้ารหัสแบบต้นทางถึงปลายทาง"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端到端加密"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端對端加密"
+          }
+        }
+      }
+    },
+    "Encrypt your synced data so only your devices can read it — the server stores ciphertext it cannot open. Your data already synced stays; new syncs go encrypted.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encrypt your synced data so only your devices can read it — the server stores ciphertext it cannot open. Your data already synced stays; new syncs go encrypted."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschlüssle deine synchronisierten Daten so, dass nur deine Geräte sie lesen können — der Server speichert Chiffretext, den er nicht öffnen kann. Bereits synchronisierte Daten bleiben; neue Syncs werden verschlüsselt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cifra tus datos sincronizados para que solo tus dispositivos puedan leerlos: el servidor guarda texto cifrado que no puede abrir. Los datos ya sincronizados se conservan; las nuevas sincronizaciones se cifran."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiffrez vos données synchronisées pour que seuls vos appareils puissent les lire — le serveur stocke un texte chiffré qu'il ne peut pas ouvrir. Les données déjà synchronisées restent ; les nouvelles synchronisations sont chiffrées."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cifra i tuoi dati sincronizzati in modo che solo i tuoi dispositivi possano leggerli — il server archivia testo cifrato che non può aprire. I dati già sincronizzati restano; le nuove sincronizzazioni sono cifrate."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versleutel je gesynchroniseerde gegevens zodat alleen je apparaten ze kunnen lezen — de server bewaart cijfertekst die hij niet kan openen. Al gesynchroniseerde gegevens blijven; nieuwe syncs worden versleuteld."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaszyfruj synchronizowane dane tak, aby mogły je odczytać tylko Twoje urządzenia — serwer przechowuje szyfrogram, którego nie może otworzyć. Już zsynchronizowane dane zostają; nowe synchronizacje są szyfrowane."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encripta os teus dados sincronizados para que apenas os teus dispositivos os possam ler — o servidor guarda texto cifrado que não consegue abrir. Os dados já sincronizados ficam; as novas sincronizações são encriptadas."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шифрует синхронизируемые данные так, что читать их могут только ваши устройства — сервер хранит шифротекст, который не может открыть. Уже синхронизированные данные остаются; новые синхронизации шифруются."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เข้ารหัสข้อมูลที่ซิงก์ของคุณเพื่อให้เฉพาะอุปกรณ์ของคุณเท่านั้นที่อ่านได้ — เซิร์ฟเวอร์จัดเก็บข้อความเข้ารหัสที่เปิดไม่ได้ ข้อมูลที่ซิงก์ไปแล้วยังคงอยู่ การซิงก์ใหม่จะถูกเข้ารหัส"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加密您的同步数据，使只有您的设备能够读取——服务器存储无法解开的密文。已同步的数据保留；新同步将加密。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加密您的同步資料，使只有您的裝置能夠讀取——伺服器儲存無法解開的密文。已同步的資料保留；新同步將加密。"
+          }
+        }
+      }
+    },
+    "Turn on end-to-end encryption": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on end-to-end encryption"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ende-zu-Ende-Verschlüsselung aktivieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activar cifrado de extremo a extremo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activer le chiffrement de bout en bout"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attiva crittografia end-to-end"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End-to-end-versleuteling inschakelen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Włącz szyfrowanie end-to-end"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ativar encriptação ponta a ponta"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включить сквозное шифрование"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดการเข้ารหัสแบบต้นทางถึงปลายทาง"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启端到端加密"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟端對端加密"
+          }
+        }
+      }
+    },
+    "Turn on end-to-end encryption?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on end-to-end encryption?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ende-zu-Ende-Verschlüsselung aktivieren?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Activar el cifrado de extremo a extremo?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activer le chiffrement de bout en bout ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attivare la crittografia end-to-end?"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End-to-end-versleuteling inschakelen?"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Włączyć szyfrowanie end-to-end?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ativar a encriptação ponta a ponta?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включить сквозное шифрование?"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดการเข้ารหัสแบบต้นทางถึงปลายทาง?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启端到端加密？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟端對端加密？"
+          }
+        }
+      }
+    },
+    "You'll get a 16-word recovery phrase — it's the ONLY way back in on a new device or reinstall. MOVA can't recover it for you. Data already synced stays readable to MOVA; only future syncs are encrypted end-to-end.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You'll get a 16-word recovery phrase — it's the ONLY way back in on a new device or reinstall. MOVA can't recover it for you. Data already synced stays readable to MOVA; only future syncs are encrypted end-to-end."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du erhältst eine Wiederherstellungsphrase aus 16 Wörtern — sie ist der EINZIGE Weg zurück auf einem neuen Gerät oder nach einer Neuinstallation. MOVA kann sie nicht für dich wiederherstellen. Bereits synchronisierte Daten bleiben für MOVA lesbar; nur zukünftige Syncs werden Ende-zu-Ende-verschlüsselt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtendrás una frase de recuperación de 16 palabras: es la ÚNICA forma de recuperar el acceso en un dispositivo nuevo o tras reinstalar. MOVA no puede recuperarla por ti. Los datos ya sincronizados siguen siendo legibles para MOVA; solo las futuras sincronizaciones se cifran de extremo a extremo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous obtiendrez une phrase de récupération de 16 mots — c'est le SEUL moyen de retrouver l'accès sur un nouvel appareil ou après une réinstallation. MOVA ne peut pas la récupérer pour vous. Les données déjà synchronisées restent lisibles par MOVA ; seules les synchronisations futures sont chiffrées de bout en bout."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riceverai una frase di recupero di 16 parole — è l'UNICO modo per rientrare su un nuovo dispositivo o dopo una reinstallazione. MOVA non può recuperarla per te. I dati già sincronizzati restano leggibili da MOVA; solo le sincronizzazioni future sono cifrate end-to-end."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je krijgt een herstelzin van 16 woorden — dit is de ENIGE manier om weer binnen te komen op een nieuw apparaat of na een herinstallatie. MOVA kan hem niet voor je herstellen. Al gesynchroniseerde gegevens blijven leesbaar voor MOVA; alleen toekomstige syncs worden end-to-end versleuteld."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otrzymasz 16-wyrazową frazę odzyskiwania — to JEDYNY sposób, by wrócić na nowym urządzeniu lub po reinstalacji. MOVA nie może jej odzyskać za Ciebie. Już zsynchronizowane dane pozostają czytelne dla MOVA; szyfrowane end-to-end są tylko przyszłe synchronizacje."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vais receber uma frase de recuperação de 16 palavras — é a ÚNICA forma de voltar a entrar num dispositivo novo ou após reinstalação. A MOVA não a pode recuperar por ti. Os dados já sincronizados continuam legíveis para a MOVA; apenas as sincronizações futuras são encriptadas ponta a ponta."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вы получите фразу восстановления из 16 слов — это ЕДИНСТВЕННЫЙ способ вернуть доступ на новом устройстве или после переустановки. MOVA не сможет восстановить её за вас. Уже синхронизированные данные остаются читаемыми для MOVA; сквозным шифрованием защищаются только будущие синхронизации."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คุณจะได้รับวลีกู้คืน 16 คำ — ซึ่งเป็นวิธีเดียวที่จะกลับเข้าได้บนอุปกรณ์ใหม่หรือหลังติดตั้งใหม่ MOVA ไม่สามารถกู้คืนให้คุณได้ ข้อมูลที่ซิงก์ไปแล้วยังอ่านได้โดย MOVA เฉพาะการซิงก์ในอนาคตเท่านั้นที่เข้ารหัสแบบต้นทางถึงปลายทาง"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "您将获得一个16词恢复短语——这是在新设备或重新安装后恢复访问的唯一方式。MOVA无法为您恢复它。已同步的数据仍可被MOVA读取；仅未来的同步采用端到端加密。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "您將獲得一個16詞復原短語——這是在新裝置或重新安裝後復原存取的唯一方式。MOVA無法為您復原它。已同步的資料仍可被MOVA讀取；僅未來的同步採用端對端加密。"
+          }
+        }
+      }
+    },
+    "Your recovery phrase — write it down now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your recovery phrase — write it down now"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Wiederherstellungsphrase — jetzt notieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu frase de recuperación — anótala ahora"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre phrase de récupération — notez-la maintenant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tua frase di recupero — annotala ora"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je herstelzin — schrijf hem nu op"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoja fraza odzyskiwania — zapisz ją teraz"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A tua frase de recuperação — aponta-a agora"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваша фраза восстановления — запишите её сейчас"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "วลีกู้คืนของคุณ — จดบันทึกไว้ตอนนี้"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "您的恢复短语——立即记下"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "您的復原短語——立即記下"
+          }
+        }
+      }
+    },
+    "Recovery phrase — 16 words separated by spaces": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery phrase — 16 words separated by spaces"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederherstellungsphrase — 16 Wörter mit Leerzeichen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frase de recuperación — 16 palabras separadas por espacios"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phrase de récupération — 16 mots séparés par des espaces"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frase di recupero — 16 parole separate da spazi"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herstelzin — 16 woorden gescheiden door spaties"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fraza odzyskiwania — 16 wyrazów oddzielonych spacjami"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frase de recuperação — 16 palavras separadas por espaços"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фраза восстановления — 16 слов через пробелы"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "วลีกู้คืน — 16 คำ คั่นด้วยช่องว่าง"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复短语——16个词，以空格分隔"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復原短語——16個詞，以空格分隔"
+          }
+        }
+      }
+    },
+    "Keep it somewhere safe and offline — MOVA never sees it and can't recover it. Without it, a new device or reinstall can't unlock your encrypted data.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep it somewhere safe and offline — MOVA never sees it and can't recover it. Without it, a new device or reinstall can't unlock your encrypted data."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewahre sie sicher und offline auf — MOVA sieht sie nie und kann sie nicht wiederherstellen. Ohne sie kann ein neues Gerät oder eine Neuinstallation deine verschlüsselten Daten nicht entsperren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guárdala en un lugar seguro y sin conexión: MOVA nunca la ve y no puede recuperarla. Sin ella, un dispositivo nuevo o una reinstalación no podrá desbloquear tus datos cifrados."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conservez-la en lieu sûr et hors ligne — MOVA ne la voit jamais et ne peut pas la récupérer. Sans elle, un nouvel appareil ou une réinstallation ne pourra pas déverrouiller vos données chiffrées."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conservala in un posto sicuro e offline — MOVA non la vede mai e non può recuperarla. Senza di essa, un nuovo dispositivo o una reinstallazione non potranno sbloccare i tuoi dati cifrati."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewaar hem ergens veilig en offline — MOVA ziet hem nooit en kan hem niet herstellen. Zonder hem kan een nieuw apparaat of herinstallatie je versleutelde gegevens niet ontgrendelen."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przechowuj ją w bezpiecznym miejscu offline — MOVA nigdy jej nie widzi i nie może jej odzyskać. Bez niej nowe urządzenie lub reinstalacja nie odblokuje zaszyfrowanych danych."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda-a num local seguro e offline — a MOVA nunca a vê e não a pode recuperar. Sem ela, um dispositivo novo ou uma reinstalação não conseguirá desbloquear os teus dados encriptados."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Храните её в надёжном месте офлайн — MOVA никогда её не видит и не может восстановить. Без неё новое устройство или переустановка не смогут разблокировать ваши зашифрованные данные."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เก็บไว้ในที่ปลอดภัยและออฟไลน์ — MOVA ไม่เคยเห็นและกู้คืนไม่ได้ หากไม่มีมัน อุปกรณ์ใหม่หรือการติดตั้งใหม่จะปลดล็อกข้อมูลที่เข้ารหัสของคุณไม่ได้"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请将其保存在安全的离线位置——MOVA从不查看，也无法恢复。没有它，新设备或重新安装将无法解锁您的加密数据。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請將其保存在安全的離線位置——MOVA從不檢視，也無法復原。沒有它，新裝置或重新安裝將無法解鎖您的加密資料。"
+          }
+        }
+      }
+    },
+    "I've written it down": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I've written it down"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich habe sie notiert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya la anoté"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je l'ai notée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'ho annotata"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ik heb hem opgeschreven"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapisałem/am ją"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já a apontei"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Я записал(а) её"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ฉันจดไว้แล้ว"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我已记下"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我已記下"
+          }
+        }
+      }
+    },
+    "Sync paused — encryption locked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync paused — encryption locked"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync pausiert — Verschlüsselung gesperrt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronización en pausa — cifrado bloqueado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisation en pause — chiffrement verrouillé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizzazione in pausa — crittografia bloccata"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync gepauzeerd — versleuteling vergrendeld"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronizacja wstrzymana — szyfrowanie zablokowane"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronização em pausa — encriptação bloqueada"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Синхронизация приостановлена — шифрование заблокировано"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ซิงก์หยุดชั่วคราว — การเข้ารหัสถูกล็อก"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同步已暂停——加密已锁定"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同步已暫停——加密已鎖定"
+          }
+        }
+      }
+    },
+    "This account uses end-to-end encryption but this device doesn't have the key. Enter your 16-word recovery phrase to resume syncing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This account uses end-to-end encryption but this device doesn't have the key. Enter your 16-word recovery phrase to resume syncing."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Konto nutzt Ende-zu-Ende-Verschlüsselung, aber dieses Gerät hat den Schlüssel nicht. Gib deine 16-Wort-Wiederherstellungsphrase ein, um die Synchronisierung fortzusetzen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta cuenta usa cifrado de extremo a extremo, pero este dispositivo no tiene la clave. Introduce tu frase de recuperación de 16 palabras para reanudar la sincronización."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce compte utilise le chiffrement de bout en bout, mais cet appareil n'a pas la clé. Saisissez votre phrase de récupération de 16 mots pour reprendre la synchronisation."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo account usa la crittografia end-to-end, ma questo dispositivo non ha la chiave. Inserisci la tua frase di recupero di 16 parole per riprendere la sincronizzazione."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit account gebruikt end-to-end-versleuteling, maar dit apparaat heeft de sleutel niet. Voer je herstelzin van 16 woorden in om de synchronisatie te hervatten."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To konto korzysta z szyfrowania end-to-end, ale to urządzenie nie ma klucza. Wpisz 16-wyrazową frazę odzyskiwania, aby wznowić synchronizację."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta conta usa encriptação ponta a ponta, mas este dispositivo não tem a chave. Introduz a tua frase de recuperação de 16 palavras para retomar a sincronização."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот аккаунт использует сквозное шифрование, но на этом устройстве нет ключа. Введите фразу восстановления из 16 слов, чтобы возобновить синхронизацию."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "บัญชีนี้ใช้การเข้ารหัสแบบต้นทางถึงปลายทาง แต่อุปกรณ์นี้ไม่มีคีย์ ป้อนวลีกู้คืน 16 คำของคุณเพื่อกลับมาซิงก์ต่อ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此账户使用端到端加密，但此设备没有密钥。输入16词恢复短语以恢复同步。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此帳戶使用端對端加密，但此裝置沒有金鑰。輸入16詞復原短語以復原同步。"
+          }
+        }
+      }
+    },
+    "Unlock encryption": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock encryption"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschlüsselung entsperren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloquear cifrado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouiller le chiffrement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sblocca crittografia"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versleuteling ontgrendelen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odblokuj szyfrowanie"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloquear encriptação"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разблокировать шифрование"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปลดล็อกการเข้ารหัส"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁加密"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解鎖加密"
+          }
+        }
+      }
+    },
+    "Unlocking…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlocking…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entsperren…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloqueando…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouillage…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sblocco in corso…"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ontgrendelen…"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odblokowywanie…"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A desbloquear…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разблокировка…"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังปลดล็อก…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在解锁…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在解鎖…"
+          }
+        }
+      }
+    },
+    "End-to-end encryption is on": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End-to-end encryption is on"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ende-zu-Ende-Verschlüsselung ist aktiv"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El cifrado de extremo a extremo está activado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le chiffrement de bout en bout est activé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La crittografia end-to-end è attiva"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End-to-end-versleuteling staat aan"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szyfrowanie end-to-end jest włączone"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A encriptação ponta a ponta está ativa"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сквозное шифрование включено"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดการเข้ารหัสแบบต้นทางถึงปลายทางแล้ว"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端到端加密已开启"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端對端加密已開啟"
+          }
+        }
+      }
+    },
+    "New syncs upload as ciphertext — the server can't read them. Synced data from before you turned this on stays in the standard tier. Coaches and shared links see only that earlier data.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New syncs upload as ciphertext — the server can't read them. Synced data from before you turned this on stays in the standard tier. Coaches and shared links see only that earlier data."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Syncs werden als Chiffretext hochgeladen — der Server kann sie nicht lesen. Daten von vor der Aktivierung bleiben in der Standardstufe. Coaches und geteilte Links sehen nur diese älteren Daten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las nuevas sincronizaciones se suben como texto cifrado: el servidor no puede leerlas. Los datos sincronizados antes de activarlo permanecen en el nivel estándar. Los entrenadores y enlaces compartidos solo ven esos datos anteriores."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les nouvelles synchronisations sont envoyées en texte chiffré — le serveur ne peut pas les lire. Les données synchronisées avant l'activation restent au niveau standard. Les coachs et liens partagés ne voient que ces données antérieures."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le nuove sincronizzazioni vengono caricate come testo cifrato — il server non può leggerle. I dati sincronizzati prima dell'attivazione restano nel livello standard. Coach e link condivisi vedono solo quei dati precedenti."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieuwe syncs uploaden als cijfertekst — de server kan ze niet lezen. Gegevens van vóór het inschakelen blijven in de standaardlaag. Coaches en gedeelde links zien alleen die eerdere gegevens."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowe synchronizacje przesyłają dane jako szyfrogram — serwer nie może ich odczytać. Dane zsynchronizowane przed włączeniem pozostają w warstwie standardowej. Trenerzy i udostępnione linki widzą tylko te wcześniejsze dane."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As novas sincronizações são enviadas como texto cifrado — o servidor não as consegue ler. Os dados sincronizados antes da ativação ficam no nível standard. Treinadores e ligações partilhadas veem apenas esses dados anteriores."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новые синхронизации загружаются как шифротекст — сервер не может их прочитать. Данные, синхронизированные до включения, остаются в стандартном режиме. Тренеры и общие ссылки видят только эти более ранние данные."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การซิงก์ใหม่จะอัปโหลดเป็นข้อความเข้ารหัส — เซิร์ฟเวอร์อ่านไม่ได้ ข้อมูลที่ซิงก์ก่อนเปิดใช้จะอยู่ในระดับมาตรฐาน โค้ชและลิงก์ที่แชร์เห็นเฉพาะข้อมูลก่อนหน้านั้นเท่านั้น"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新同步以密文上传——服务器无法读取。开启前同步的数据仍在标准层级。教练和共享链接只能看到这些早期数据。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新同步以密文上傳——伺服器無法讀取。開啟前同步的資料仍在標準層級。教練和共享連結只能看到這些早期資料。"
+          }
+        }
+      }
+    },
+    "Turn off end-to-end encryption": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off end-to-end encryption"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ende-zu-Ende-Verschlüsselung deaktivieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivar cifrado de extremo a extremo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactiver le chiffrement de bout en bout"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disattiva crittografia end-to-end"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End-to-end-versleuteling uitschakelen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyłącz szyfrowanie end-to-end"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desativar encriptação ponta a ponta"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключить сквозное шифрование"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปิดการเข้ารหัสแบบต้นทางถึงปลายทาง"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭端到端加密"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉端對端加密"
+          }
+        }
+      }
+    },
+    "Turn off end-to-end encryption?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off end-to-end encryption?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ende-zu-Ende-Verschlüsselung deaktivieren?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Desactivar el cifrado de extremo a extremo?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactiver le chiffrement de bout en bout ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disattivare la crittografia end-to-end?"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End-to-end-versleuteling uitschakelen?"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyłączyć szyfrowanie end-to-end?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desativar a encriptação ponta a ponta?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключить сквозное шифрование?"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปิดการเข้ารหัสแบบต้นทางถึงปลายทาง?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭端到端加密？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉端對端加密？"
+          }
+        }
+      }
+    },
+    "Encrypted rows on the server are deleted — they can't be decrypted without your key anyway. Synced data stays in the standard encrypted-at-rest tier. You can turn this back on any time with a new phrase.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encrypted rows on the server are deleted — they can't be decrypted without your key anyway. Synced data stays in the standard encrypted-at-rest tier. You can turn this back on any time with a new phrase."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschlüsselte Zeilen auf dem Server werden gelöscht — sie sind ohne deinen Schlüssel ohnehin nicht lesbar. Synchronisierte Daten bleiben in der Standardstufe mit Verschlüsselung im Ruhezustand. Du kannst dies jederzeit mit einer neuen Phrase wieder aktivieren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las filas cifradas en el servidor se eliminan: de todos modos no pueden descifrarse sin tu clave. Los datos sincronizados permanecen en el nivel estándar con cifrado en reposo. Puedes reactivarlo en cualquier momento con una frase nueva."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les lignes chiffrées sur le serveur sont supprimées — elles ne peuvent de toute façon pas être déchiffrées sans votre clé. Les données synchronisées restent au niveau standard avec chiffrement au repos. Vous pouvez le réactiver à tout moment avec une nouvelle phrase."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le righe cifrate sul server vengono eliminate — non possono comunque essere decifrate senza la tua chiave. I dati sincronizzati restano nel livello standard con crittografia a riposo. Puoi riattivarla in qualsiasi momento con una nuova frase."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versleutelde rijen op de server worden verwijderd — ze kunnen zonder je sleutel toch niet ontsleuteld worden. Gesynchroniseerde gegevens blijven in de standaardlaag met versleuteling in rust. Je kunt dit op elk moment weer inschakelen met een nieuwe zin."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaszyfrowane wiersze na serwerze zostaną usunięte — bez Twojego klucza i tak nie da się ich odszyfrować. Zsynchronizowane dane pozostają w warstwie standardowej z szyfrowaniem w spoczynku. Możesz to włączyć ponownie w dowolnym momencie z nową frazą."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As linhas encriptadas no servidor são eliminadas — não podem ser decifradas sem a tua chave de qualquer forma. Os dados sincronizados ficam no nível standard com encriptação em repouso. Podes reativar em qualquer momento com uma frase nova."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зашифрованные строки на сервере удаляются — без вашего ключа их всё равно невозможно расшифровать. Синхронизированные данные остаются в стандартном режиме с шифрованием при хранении. Вы можете включить это снова в любое время с новой фразой."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แถวที่เข้ารหัสบนเซิร์ฟเวอร์จะถูกลบ — เพราะไม่มีคีย์ของคุณก็ถอดรหัสไม่ได้อยู่แล้ว ข้อมูลที่ซิงก์ยังคงอยู่ในระดับมาตรฐานที่เข้ารหัสขณะจัดเก็บ คุณสามารถเปิดใช้อีกครั้งได้ทุกเมื่อด้วยวลีใหม่"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器上的加密行将被删除——没有您的密钥它们本就无法解密。已同步数据保留在静态加密的标准层级。您可以随时用新短语重新开启。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器上的加密列將被刪除——沒有您的金鑰它們本就無法解密。已同步資料保留在靜態加密的標準層級。您可以隨時用新短語重新開啟。"
+          }
+        }
+      }
+    },
+    "That recovery phrase isn't valid — check each word.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That recovery phrase isn't valid — check each word."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Wiederherstellungsphrase ist ungültig — prüfe jedes Wort."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa frase de recuperación no es válida: revisa cada palabra."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette phrase de récupération n'est pas valide — vérifiez chaque mot."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa frase di recupero non è valida — controlla ogni parola."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die herstelzin is ongeldig — controleer elk woord."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta fraza odzyskiwania jest nieprawidłowa — sprawdź każdy wyraz."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essa frase de recuperação não é válida — verifica cada palavra."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта фраза восстановления недействительна — проверьте каждое слово."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "วลีกู้คืนนั้นไม่ถูกต้อง — ตรวจสอบทีละคำ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该恢复短语无效——请检查每个词。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "該復原短語無效——請檢查每個詞。"
+          }
+        }
+      }
+    },
+    "This account doesn't have end-to-end encryption turned on.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This account doesn't have end-to-end encryption turned on."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für dieses Konto ist die Ende-zu-Ende-Verschlüsselung nicht aktiviert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta cuenta no tiene activado el cifrado de extremo a extremo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le chiffrement de bout en bout n'est pas activé sur ce compte."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo account non ha la crittografia end-to-end attivata."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voor dit account is end-to-end-versleuteling niet ingeschakeld."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To konto nie ma włączonego szyfrowania end-to-end."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta conta não tem a encriptação ponta a ponta ativada."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этом аккаунте не включено сквозное шифрование."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "บัญชีนี้ไม่ได้เปิดการเข้ารหัสแบบต้นทางถึงปลายทาง"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此账户未开启端到端加密。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此帳戶未開啟端對端加密。"
+          }
+        }
+      }
+    },
+    "That phrase doesn't match this account — check each word and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That phrase doesn't match this account — check each word and try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Phrase passt nicht zu diesem Konto — prüfe jedes Wort und versuche es erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa frase no coincide con esta cuenta: revisa cada palabra e inténtalo de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette phrase ne correspond pas à ce compte — vérifiez chaque mot et réessayez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa frase non corrisponde a questo account — controlla ogni parola e riprova."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die zin hoort niet bij dit account — controleer elk woord en probeer het opnieuw."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta fraza nie pasuje do tego konta — sprawdź każdy wyraz i spróbuj ponownie."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essa frase não corresponde a esta conta — verifica cada palavra e tenta novamente."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта фраза не подходит к этому аккаунту — проверьте каждое слово и повторите попытку."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "วลีนั้นไม่ตรงกับบัญชีนี้ — ตรวจสอบทีละคำแล้วลองอีกครั้ง"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该短语与此账户不匹配——请检查每个词并重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "該短語與此帳戶不匹配——請檢查每個詞並重試。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

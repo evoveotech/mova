@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_e2e_title">Chiffrement de bout en bout</string>
+    <string name="sync_e2e_blurb">Chiffrez vos données synchronisées pour que seuls vos appareils puissent les lire — le serveur stocke un texte chiffré qu\'il ne peut pas ouvrir. Les données déjà synchronisées restent ; les nouvelles synchronisations sont chiffrées.</string>
+    <string name="sync_e2e_enable">Activer le chiffrement de bout en bout</string>
+    <string name="sync_e2e_enable_title">Activer le chiffrement de bout en bout ?</string>
+    <string name="sync_e2e_enable_msg">Vous obtiendrez une phrase de récupération de 16 mots — c\'est le SEUL moyen de retrouver l\'accès sur un nouvel appareil ou après une réinstallation. MOVA ne peut pas la récupérer pour vous. Les données déjà synchronisées restent lisibles par MOVA ; seules les synchronisations futures sont chiffrées de bout en bout.</string>
+    <string name="sync_e2e_phrase_headline">Votre phrase de récupération — notez-la maintenant</string>
+    <string name="sync_e2e_phrase_hint">Phrase de récupération — 16 mots séparés par des espaces</string>
+    <string name="sync_e2e_phrase_note">Conservez-la en lieu sûr et hors ligne — MOVA ne la voit jamais et ne peut pas la récupérer. Sans elle, un nouvel appareil ou une réinstallation ne pourra pas déverrouiller vos données chiffrées.</string>
+    <string name="sync_e2e_phrase_done">Je l\'ai notée</string>
+    <string name="sync_e2e_locked_headline">Synchronisation en pause — chiffrement verrouillé</string>
+    <string name="sync_e2e_locked_note">Ce compte utilise le chiffrement de bout en bout, mais cet appareil n\'a pas la clé. Saisissez votre phrase de récupération de 16 mots pour reprendre la synchronisation.</string>
+    <string name="sync_e2e_unlock">Déverrouiller le chiffrement</string>
+    <string name="sync_e2e_unlocking">Déverrouillage…</string>
+    <string name="sync_e2e_on_headline">Le chiffrement de bout en bout est activé</string>
+    <string name="sync_e2e_on_note">Les nouvelles synchronisations sont envoyées en texte chiffré — le serveur ne peut pas les lire. Les données synchronisées avant l\'activation restent au niveau standard. Les coachs et liens partagés ne voient que ces données antérieures.</string>
+    <string name="sync_e2e_disable">Désactiver le chiffrement de bout en bout</string>
+    <string name="sync_e2e_disable_title">Désactiver le chiffrement de bout en bout ?</string>
+    <string name="sync_e2e_disable_msg">Les lignes chiffrées sur le serveur sont supprimées — elles ne peuvent de toute façon pas être déchiffrées sans votre clé. Les données synchronisées restent au niveau standard avec chiffrement au repos. Vous pouvez le réactiver à tout moment avec une nouvelle phrase.</string>
+</resources>

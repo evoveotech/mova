@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_e2e_title">端到端加密</string>
+    <string name="sync_e2e_blurb">加密您的同步数据，使只有您的设备能够读取——服务器存储无法解开的密文。已同步的数据保留；新同步将加密。</string>
+    <string name="sync_e2e_enable">开启端到端加密</string>
+    <string name="sync_e2e_enable_title">开启端到端加密？</string>
+    <string name="sync_e2e_enable_msg">您将获得一个16词恢复短语——这是在新设备或重新安装后恢复访问的唯一方式。MOVA无法为您恢复它。已同步的数据仍可被MOVA读取；仅未来的同步采用端到端加密。</string>
+    <string name="sync_e2e_phrase_headline">您的恢复短语——立即记下</string>
+    <string name="sync_e2e_phrase_hint">恢复短语——16个词，以空格分隔</string>
+    <string name="sync_e2e_phrase_note">请将其保存在安全的离线位置——MOVA从不查看，也无法恢复。没有它，新设备或重新安装将无法解锁您的加密数据。</string>
+    <string name="sync_e2e_phrase_done">我已记下</string>
+    <string name="sync_e2e_locked_headline">同步已暂停——加密已锁定</string>
+    <string name="sync_e2e_locked_note">此账户使用端到端加密，但此设备没有密钥。输入16词恢复短语以恢复同步。</string>
+    <string name="sync_e2e_unlock">解锁加密</string>
+    <string name="sync_e2e_unlocking">正在解锁…</string>
+    <string name="sync_e2e_on_headline">端到端加密已开启</string>
+    <string name="sync_e2e_on_note">新同步以密文上传——服务器无法读取。开启前同步的数据仍在标准层级。教练和共享链接仅能看到这些早期数据。</string>
+    <string name="sync_e2e_disable">关闭端到端加密</string>
+    <string name="sync_e2e_disable_title">关闭端到端加密？</string>
+    <string name="sync_e2e_disable_msg">服务器上的加密行将被删除——没有您的密钥它们本就无法解密。已同步数据保留在静态加密的标准层级。您可以随时用新短语重新开启。</string>
+</resources>

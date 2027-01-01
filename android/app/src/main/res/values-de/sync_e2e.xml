@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_e2e_title">Ende-zu-Ende-Verschlüsselung</string>
+    <string name="sync_e2e_blurb">Verschlüssle deine synchronisierten Daten so, dass nur deine Geräte sie lesen können — der Server speichert Chiffretext, den er nicht öffnen kann. Bereits synchronisierte Daten bleiben; neue Syncs werden verschlüsselt.</string>
+    <string name="sync_e2e_enable">Ende-zu-Ende-Verschlüsselung aktivieren</string>
+    <string name="sync_e2e_enable_title">Ende-zu-Ende-Verschlüsselung aktivieren?</string>
+    <string name="sync_e2e_enable_msg">Du erhältst eine Wiederherstellungsphrase aus 16 Wörtern — sie ist der EINZIGE Weg zurück auf einem neuen Gerät oder nach einer Neuinstallation. MOVA kann sie nicht für dich wiederherstellen. Bereits synchronisierte Daten bleiben für MOVA lesbar; nur zukünftige Syncs werden Ende-zu-Ende-verschlüsselt.</string>
+    <string name="sync_e2e_phrase_headline">Deine Wiederherstellungsphrase — jetzt notieren</string>
+    <string name="sync_e2e_phrase_hint">Wiederherstellungsphrase — 16 Wörter mit Leerzeichen</string>
+    <string name="sync_e2e_phrase_note">Bewahre sie sicher und offline auf — MOVA sieht sie nie und kann sie nicht wiederherstellen. Ohne sie kann ein neues Gerät oder eine Neuinstallation deine verschlüsselten Daten nicht entsperren.</string>
+    <string name="sync_e2e_phrase_done">Ich habe sie notiert</string>
+    <string name="sync_e2e_locked_headline">Sync pausiert — Verschlüsselung gesperrt</string>
+    <string name="sync_e2e_locked_note">Dieses Konto nutzt Ende-zu-Ende-Verschlüsselung, aber dieses Gerät hat den Schlüssel nicht. Gib deine 16-Wort-Wiederherstellungsphrase ein, um die Synchronisierung fortzusetzen.</string>
+    <string name="sync_e2e_unlock">Verschlüsselung entsperren</string>
+    <string name="sync_e2e_unlocking">Entsperren…</string>
+    <string name="sync_e2e_on_headline">Ende-zu-Ende-Verschlüsselung ist aktiv</string>
+    <string name="sync_e2e_on_note">Neue Syncs werden als Chiffretext hochgeladen — der Server kann sie nicht lesen. Daten von vor der Aktivierung bleiben in der Standardstufe. Coaches und geteilte Links sehen nur diese älteren Daten.</string>
+    <string name="sync_e2e_disable">Ende-zu-Ende-Verschlüsselung deaktivieren</string>
+    <string name="sync_e2e_disable_title">Ende-zu-Ende-Verschlüsselung deaktivieren?</string>
+    <string name="sync_e2e_disable_msg">Verschlüsselte Zeilen auf dem Server werden gelöscht — sie sind ohne deinen Schlüssel ohnehin nicht lesbar. Synchronisierte Daten bleiben in der Standardstufe mit Verschlüsselung im Ruhezustand. Du kannst dies jederzeit mit einer neuen Phrase wieder aktivieren.</string>
+</resources>

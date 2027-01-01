@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_e2e_title">Szyfrowanie end-to-end</string>
+    <string name="sync_e2e_blurb">Zaszyfruj synchronizowane dane tak, aby mogły je odczytać tylko Twoje urządzenia — serwer przechowuje szyfrogram, którego nie może otworzyć. Już zsynchronizowane dane zostają; nowe synchronizacje są szyfrowane.</string>
+    <string name="sync_e2e_enable">Włącz szyfrowanie end-to-end</string>
+    <string name="sync_e2e_enable_title">Włączyć szyfrowanie end-to-end?</string>
+    <string name="sync_e2e_enable_msg">Otrzymasz 16-wyrazową frazę odzyskiwania — to JEDYNY sposób, by wrócić na nowym urządzeniu lub po reinstalacji. MOVA nie może jej odzyskać za Ciebie. Już zsynchronizowane dane pozostają czytelne dla MOVA; szyfrowane end-to-end są tylko przyszłe synchronizacje.</string>
+    <string name="sync_e2e_phrase_headline">Twoja fraza odzyskiwania — zapisz ją teraz</string>
+    <string name="sync_e2e_phrase_hint">Fraza odzyskiwania — 16 wyrazów oddzielonych spacjami</string>
+    <string name="sync_e2e_phrase_note">Przechowuj ją w bezpiecznym miejscu offline — MOVA nigdy jej nie widzi i nie może jej odzyskać. Bez niej nowe urządzenie lub reinstalacja nie odblokuje zaszyfrowanych danych.</string>
+    <string name="sync_e2e_phrase_done">Zapisałem/am ją</string>
+    <string name="sync_e2e_locked_headline">Synchronizacja wstrzymana — szyfrowanie zablokowane</string>
+    <string name="sync_e2e_locked_note">To konto korzysta z szyfrowania end-to-end, ale to urządzenie nie ma klucza. Wpisz 16-wyrazową frazę odzyskiwania, aby wznowić synchronizację.</string>
+    <string name="sync_e2e_unlock">Odblokuj szyfrowanie</string>
+    <string name="sync_e2e_unlocking">Odblokowywanie…</string>
+    <string name="sync_e2e_on_headline">Szyfrowanie end-to-end jest włączone</string>
+    <string name="sync_e2e_on_note">Nowe synchronizacje przesyłają dane jako szyfrogram — serwer nie może ich odczytać. Dane zsynchronizowane przed włączeniem pozostają w warstwie standardowej. Trenerzy i udostępnione linki widzą tylko te wcześniejsze dane.</string>
+    <string name="sync_e2e_disable">Wyłącz szyfrowanie end-to-end</string>
+    <string name="sync_e2e_disable_title">Wyłączyć szyfrowanie end-to-end?</string>
+    <string name="sync_e2e_disable_msg">Zaszyfrowane wiersze na serwerze zostaną usunięte — bez Twojego klucza i tak nie da się ich odszyfrować. Zsynchronizowane dane pozostają w warstwie standardowej z szyfrowaniem w spoczynku. Możesz to włączyć ponownie w dowolnym momencie z nową frazą.</string>
+</resources>

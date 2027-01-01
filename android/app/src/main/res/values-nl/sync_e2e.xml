@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_e2e_title">End-to-end-versleuteling</string>
+    <string name="sync_e2e_blurb">Versleutel je gesynchroniseerde gegevens zodat alleen je apparaten ze kunnen lezen — de server bewaart cijfertekst die hij niet kan openen. Al gesynchroniseerde gegevens blijven; nieuwe syncs worden versleuteld.</string>
+    <string name="sync_e2e_enable">End-to-end-versleuteling inschakelen</string>
+    <string name="sync_e2e_enable_title">End-to-end-versleuteling inschakelen?</string>
+    <string name="sync_e2e_enable_msg">Je krijgt een herstelzin van 16 woorden — dit is de ENIGE manier om weer binnen te komen op een nieuw apparaat of na een herinstallatie. MOVA kan hem niet voor je herstellen. Al gesynchroniseerde gegevens blijven leesbaar voor MOVA; alleen toekomstige syncs worden end-to-end versleuteld.</string>
+    <string name="sync_e2e_phrase_headline">Je herstelzin — schrijf hem nu op</string>
+    <string name="sync_e2e_phrase_hint">Herstelzin — 16 woorden gescheiden door spaties</string>
+    <string name="sync_e2e_phrase_note">Bewaar hem ergens veilig en offline — MOVA ziet hem nooit en kan hem niet herstellen. Zonder hem kan een nieuw apparaat of herinstallatie je versleutelde gegevens niet ontgrendelen.</string>
+    <string name="sync_e2e_phrase_done">Ik heb hem opgeschreven</string>
+    <string name="sync_e2e_locked_headline">Sync gepauzeerd — versleuteling vergrendeld</string>
+    <string name="sync_e2e_locked_note">Dit account gebruikt end-to-end-versleuteling, maar dit apparaat heeft de sleutel niet. Voer je herstelzin van 16 woorden in om de synchronisatie te hervatten.</string>
+    <string name="sync_e2e_unlock">Versleuteling ontgrendelen</string>
+    <string name="sync_e2e_unlocking">Ontgrendelen…</string>
+    <string name="sync_e2e_on_headline">End-to-end-versleuteling staat aan</string>
+    <string name="sync_e2e_on_note">Nieuwe syncs uploaden als cijfertekst — de server kan ze niet lezen. Gegevens van vóór het inschakelen blijven in de standaardlaag. Coaches en gedeelde links zien alleen die eerdere gegevens.</string>
+    <string name="sync_e2e_disable">End-to-end-versleuteling uitschakelen</string>
+    <string name="sync_e2e_disable_title">End-to-end-versleuteling uitschakelen?</string>
+    <string name="sync_e2e_disable_msg">Versleutelde rijen op de server worden verwijderd — ze kunnen zonder je sleutel toch niet ontsleuteld worden. Gesynchroniseerde gegevens blijven in de standaardlaag met versleuteling in rust. Je kunt dit op elk moment weer inschakelen met een nieuwe zin.</string>
+</resources>

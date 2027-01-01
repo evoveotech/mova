@@ -73,6 +73,18 @@ class SyncAuthManager(context: Context) {
             else putString(KEY_AUTH_PROVIDERS, value.joinToString(","))
         }.apply()
 
+    /** Spec 010 — the E2E data key (base64), written at opt-in or after a
+     *  successful recovery-phrase unlock. Same store as the tokens —
+     *  EncryptedSharedPreferences. Losing it just means the phrase prompt
+     *  re-appears; it is not itself the recovery material. */
+    var e2eDek: ByteArray?
+        get() = prefs.getString(KEY_E2E_DEK, null)
+            ?.let { runCatching { java.util.Base64.getDecoder().decode(it) }.getOrNull() }
+        set(value) = prefs.edit().apply {
+            if (value == null) remove(KEY_E2E_DEK)
+            else putString(KEY_E2E_DEK, java.util.Base64.getEncoder().encodeToString(value))
+        }.apply()
+
     /** True when the user has opted in and configured a server URL + tokens. */
     val isConfigured: Boolean
         get() = !serverUrl.isNullOrBlank() && !accessToken.isNullOrBlank()
@@ -91,5 +103,6 @@ class SyncAuthManager(context: Context) {
         private const val KEY_DISPLAY_NAME = "display_name"
         private const val KEY_EMAIL_VERIFIED = "email_verified"
         private const val KEY_AUTH_PROVIDERS = "auth_providers"
+        private const val KEY_E2E_DEK = "e2e_dek"
     }
 }

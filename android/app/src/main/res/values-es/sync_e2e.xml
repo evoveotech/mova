@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_e2e_title">Cifrado de extremo a extremo</string>
+    <string name="sync_e2e_blurb">Cifra tus datos sincronizados para que solo tus dispositivos puedan leerlos: el servidor guarda texto cifrado que no puede abrir. Los datos ya sincronizados se conservan; las nuevas sincronizaciones se cifran.</string>
+    <string name="sync_e2e_enable">Activar cifrado de extremo a extremo</string>
+    <string name="sync_e2e_enable_title">¿Activar el cifrado de extremo a extremo?</string>
+    <string name="sync_e2e_enable_msg">Obtendrás una frase de recuperación de 16 palabras: es la ÚNICA forma de recuperar el acceso en un dispositivo nuevo o tras reinstalar. MOVA no puede recuperarla por ti. Los datos ya sincronizados siguen siendo legibles para MOVA; solo las futuras sincronizaciones se cifran de extremo a extremo.</string>
+    <string name="sync_e2e_phrase_headline">Tu frase de recuperación — anótala ahora</string>
+    <string name="sync_e2e_phrase_hint">Frase de recuperación — 16 palabras separadas por espacios</string>
+    <string name="sync_e2e_phrase_note">Guárdala en un lugar seguro y sin conexión: MOVA nunca la ve y no puede recuperarla. Sin ella, un dispositivo nuevo o una reinstalación no podrá desbloquear tus datos cifrados.</string>
+    <string name="sync_e2e_phrase_done">Ya la anoté</string>
+    <string name="sync_e2e_locked_headline">Sincronización en pausa — cifrado bloqueado</string>
+    <string name="sync_e2e_locked_note">Esta cuenta usa cifrado de extremo a extremo, pero este dispositivo no tiene la clave. Introduce tu frase de recuperación de 16 palabras para reanudar la sincronización.</string>
+    <string name="sync_e2e_unlock">Desbloquear cifrado</string>
+    <string name="sync_e2e_unlocking">Desbloqueando…</string>
+    <string name="sync_e2e_on_headline">El cifrado de extremo a extremo está activado</string>
+    <string name="sync_e2e_on_note">Las nuevas sincronizaciones se suben como texto cifrado: el servidor no puede leerlas. Los datos sincronizados antes de activarlo permanecen en el nivel estándar. Los entrenadores y enlaces compartidos solo ven esos datos anteriores.</string>
+    <string name="sync_e2e_disable">Desactivar cifrado de extremo a extremo</string>
+    <string name="sync_e2e_disable_title">¿Desactivar el cifrado de extremo a extremo?</string>
+    <string name="sync_e2e_disable_msg">Las filas cifradas en el servidor se eliminan: de todos modos no pueden descifrarse sin tu clave. Los datos sincronizados permanecen en el nivel estándar con cifrado en reposo. Puedes reactivarlo en cualquier momento con una frase nueva.</string>
+</resources>

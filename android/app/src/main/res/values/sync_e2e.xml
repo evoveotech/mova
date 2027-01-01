@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_e2e_title">End-to-end encryption</string>
+    <string name="sync_e2e_blurb">Encrypt your synced data so only your devices can read it — the server stores ciphertext it cannot open. Data already synced stays; new syncs go encrypted.</string>
+    <string name="sync_e2e_enable">Turn on end-to-end encryption</string>
+    <string name="sync_e2e_enable_title">Turn on end-to-end encryption?</string>
+    <string name="sync_e2e_enable_msg">You\'ll get a 16-word recovery phrase — it\'s the ONLY way back in on a new device or reinstall. MOVA can\'t recover it for you. Data already synced stays readable to MOVA; only future syncs are encrypted end-to-end.</string>
+    <string name="sync_e2e_phrase_headline">Your recovery phrase — write it down now</string>
+    <string name="sync_e2e_phrase_hint">Recovery phrase — 16 words separated by spaces</string>
+    <string name="sync_e2e_phrase_note">Keep it somewhere safe and offline — MOVA never sees it and can\'t recover it. Without it, a new device or reinstall can\'t unlock your encrypted data.</string>
+    <string name="sync_e2e_phrase_done">I\'ve written it down</string>
+    <string name="sync_e2e_locked_headline">Sync paused — encryption locked</string>
+    <string name="sync_e2e_locked_note">This account uses end-to-end encryption but this device doesn\'t have the key. Enter your 16-word recovery phrase to resume syncing.</string>
+    <string name="sync_e2e_unlock">Unlock encryption</string>
+    <string name="sync_e2e_unlocking">Unlocking…</string>
+    <string name="sync_e2e_on_headline">End-to-end encryption is on</string>
+    <string name="sync_e2e_on_note">New syncs upload as ciphertext — the server can\'t read them. Synced data from before you turned this on stays in the standard tier. Coaches and shared links see only that earlier data.</string>
+    <string name="sync_e2e_disable">Turn off end-to-end encryption</string>
+    <string name="sync_e2e_disable_title">Turn off end-to-end encryption?</string>
+    <string name="sync_e2e_disable_msg">Encrypted rows on the server are deleted — they can\'t be decrypted without your key anyway. Synced data stays in the standard encrypted-at-rest tier. You can turn this back on any time with a new phrase.</string>
+</resources>

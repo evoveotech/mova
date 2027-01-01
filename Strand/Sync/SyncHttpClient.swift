@@ -264,6 +264,72 @@ actor SyncHttpClient {
         _ = try await delete("/api/v1/shares/\(id)", requireAuth: true)
     }
 
+    // == End-to-end encryption channel (spec 010) ==
+
+    /// `PUT /api/v1/e2e/bundle` — opt-in / re-wrap. All fields are opaque to
+    /// the server: salt + phrase-wrapped DEK + KDF params.
+    func putE2eBundle(salt: Data, wrappedDek: Data, iterations: Int, keyVersion: Int) async throws {
+        let body: [String: Any] = [
+            "salt": salt.base64EncodedString(),
+            "wrappedDek": wrappedDek.base64EncodedString(),
+            "iterations": iterations,
+            "keyVersion": keyVersion,
+        ]
+        _ = try await put("/api/v1/e2e/bundle", body: try JSONSerialization.data(withJSONObject: body),
+                          requireAuth: true)
+    }
+
+    /// `GET /api/v1/e2e/bundle` — nil on the at-rest tier (404). Bundle
+    /// presence is the account's E2E flag.
+    func e2eBundle() async throws -> E2eBundleResponse? {
+        do {
+            let resp = try await get("/api/v1/e2e/bundle", requireAuth: true)
+            return try JSONDecoder().decode(E2eBundleResponse.self, from: resp)
+        } catch SyncError.httpError(404, _) {
+            return nil
+        }
+    }
+
+    /// `DELETE /api/v1/e2e/bundle` — disables E2E and drops every ciphertext
+    /// row server-side. Plaintext history is untouched.
+    func deleteE2eBundle() async throws {
+        _ = try await delete("/api/v1/e2e/bundle", requireAuth: true)
+    }
+
+    /// `POST /api/v1/e2e/upload` — blind-key + ciphertext rows; upserts on
+    /// (user, table, blind key) exactly like the plaintext mirrors.
+    func uploadE2e(table: String, rows: [E2eRow]) async throws -> Int {
+        let body: [String: Any] = [
+            "table": table,
+            "rows": rows.map { ["k": $0.k, "d": $0.d] },
+        ]
+        let resp = try await post("/api/v1/e2e/upload",
+                                  body: try JSONSerialization.data(withJSONObject: body),
+                                  requireAuth: true)
+        return try JSONDecoder().decode(E2eUploadResponse.self, from: resp).inserted
+    }
+
+    /// `GET /api/v1/e2e/pull` — identical paging contract to `/sync/pull`.
+    func pullE2e(table: String, since: Int64, limit: Int = 1000) async throws -> E2ePullResponse {
+        let resp = try await get("/api/v1/e2e/pull?table=\(table)&since=\(since)&limit=\(limit)",
+                                 requireAuth: true)
+        return try JSONDecoder().decode(E2ePullResponse.self, from: resp)
+    }
+
+    /// `order=desc&before=` — newest-first pages for restore hot windows.
+    func pullDescE2e(table: String, before: Int64, limit: Int) async throws -> E2ePullResponse {
+        let resp = try await get("/api/v1/e2e/pull?table=\(table)&before=\(before)&limit=\(limit)&order=desc",
+                                 requireAuth: true)
+        return try JSONDecoder().decode(E2ePullResponse.self, from: resp)
+    }
+
+    /// `GET /api/v1/e2e/status` — per-table ciphertext counts + stamps; same
+    /// shape as `/sync/status` so the status surface covers both channels.
+    func e2eStatus() async throws -> SyncStatusResponse {
+        let resp = try await get("/api/v1/e2e/status", requireAuth: true)
+        return try JSONDecoder().decode(SyncStatusResponse.self, from: resp)
+    }
+
     // == Internal HTTP helpers ==
 
     private func post(_ path: String, body: [String: Any], requireAuth: Bool) async throws -> Data {
@@ -341,8 +407,8 @@ actor SyncHttpClient {
 
     private static func paceKey(for request: URLRequest) -> String {
         let path = request.url?.path ?? ""
-        if path.contains("/sync/pull") { return "pull" }
-        if path.contains("/sync/upload") { return "upload" }
+        if path.contains("/sync/pull") || path.contains("/e2e/pull") { return "pull" }
+        if path.contains("/sync/upload") || path.contains("/e2e/upload") { return "upload" }
         return "other"
     }
 

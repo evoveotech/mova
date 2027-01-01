@@ -111,7 +111,7 @@ public class ShareService {
     /** Header info for the viewer page — same 404/410 semantics as the view. */
     public SharedMeta publicMeta(String token) {
         Link link = resolve(token);
-        return new SharedMeta(link.label, epochMs(link.createdAt));
+        return new SharedMeta(link.label, epochMs(link.createdAt), isE2e(link));
     }
 
     /**
@@ -126,8 +126,25 @@ public class ShareService {
             jdbc.update("UPDATE share_link SET last_accessed_at = now() WHERE id = ?",
                     link.id);
             return new SharedView(link.label, epochMs(link.createdAt),
-                    metrics30d(link.userId), sleepSessions(link.userId, 10),
-                    workouts(link.userId, 10));
+                    isE2e(link), metrics30d(link.userId),
+                    sleepSessions(link.userId, 10), workouts(link.userId, 10));
+        } finally {
+            TenantContext.clear();
+        }
+    }
+
+    /** Owner has an e2e_bundle row → the account is on the end-to-end tier
+     *  and shared projections only cover pre-E2E plaintext history (spec 010
+     *  FR-05 consequence — the viewer labels this rather than silently
+     *  truncating). e2e_bundle is RLS-scoped, so this runs under the owner's
+     *  tenant. */
+    private boolean isE2e(Link link) {
+        try {
+            TenantContext.set(link.userId);
+            Integer n = jdbc.queryForObject(
+                    "SELECT count(*) FROM e2e_bundle WHERE user_id = ?",
+                    Integer.class, link.userId);
+            return n != null && n > 0;
         } finally {
             TenantContext.clear();
         }

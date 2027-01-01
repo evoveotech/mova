@@ -130,6 +130,60 @@ data class SyncStatusResponse(
     }
 }
 
+// MARK: - E2E ciphertext channel (spec 010)
+
+/** The account's key bundle — salt + phrase-wrapped DEK + KDF params, all
+ *  opaque to the server. Presence = "E2E enabled" (GET 404s on the at-rest
+ *  tier, so no separate flag exists to drift). */
+data class E2eBundle(
+    val salt: ByteArray,        // 16 bytes
+    val wrappedDek: ByteArray,  // nonce||ct||tag
+    val iterations: Int,
+    val keyVersion: Int,
+    val updatedAt: Long,
+) {
+    companion object {
+        fun parse(json: JSONObject): E2eBundle = E2eBundle(
+            salt = java.util.Base64.getDecoder().decode(json.getString("salt")),
+            wrappedDek = java.util.Base64.getDecoder().decode(json.getString("wrappedDek")),
+            iterations = json.getInt("iterations"),
+            keyVersion = json.getInt("keyVersion"),
+            updatedAt = json.optLong("updatedAt", 0),
+        )
+    }
+}
+
+/** One encrypted row on the wire: `k` = base64 blind key, `d` = base64
+ *  nonce||ciphertext||tag. */
+data class E2eRow(val k: String, val d: String) {
+    companion object {
+        fun parse(json: JSONObject) = E2eRow(json.getString("k"), json.getString("d"))
+    }
+}
+
+/** Same cursor contract as `SyncPullResponse`; rows are ciphertext envelopes
+ *  the client decrypts before handing to `upsertPulledRows`. */
+data class E2ePullResponse(
+    val table: String,
+    val since: Long,
+    val upTo: Long,
+    val rows: List<E2eRow>,
+    val hasMore: Boolean,
+) {
+    companion object {
+        fun parse(json: JSONObject): E2ePullResponse {
+            val arr = json.getJSONArray("rows")
+            return E2ePullResponse(
+                table = json.getString("table"),
+                since = json.optLong("since", 0),
+                upTo = json.optLong("upTo", 0),
+                rows = (0 until arr.length()).map { E2eRow.parse(arr.getJSONObject(it)) },
+                hasMore = json.optBoolean("hasMore", false),
+            )
+        }
+    }
+}
+
 /**
  * The sync streams matching the server registry — every registered table
  * except `user_profile` (which syncs through the dedicated /api/v1/profile

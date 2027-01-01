@@ -16,6 +16,7 @@ import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.util.Base64
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -330,6 +331,86 @@ class SyncHttpClient(
             Unit
         }
 
+    // == End-to-end encryption channel (spec 010) ==
+    // Swift twin: `SyncHttpClient` e2e methods (Strand/Sync/SyncHttpClient.swift).
+
+    /** `PUT /api/v1/e2e/bundle` — opt-in / re-wrap. All fields are opaque to
+     *  the server: salt + phrase-wrapped DEK + KDF params. */
+    suspend fun putE2eBundle(
+        salt: ByteArray,
+        wrappedDek: ByteArray,
+        iterations: Int,
+        keyVersion: Int,
+    ): Result<Unit> =
+        runCatching {
+            val body = JSONObject().apply {
+                put("salt", Base64.getEncoder().encodeToString(salt))
+                put("wrappedDek", Base64.getEncoder().encodeToString(wrappedDek))
+                put("iterations", iterations)
+                put("keyVersion", keyVersion)
+            }
+            put("/api/v1/e2e/bundle", body.toString(), requireAuth = true)
+            Unit
+        }
+
+    /** `GET /api/v1/e2e/bundle` → null on the at-rest tier (404). Bundle
+     *  presence is the account's E2E flag. */
+    suspend fun e2eBundle(): Result<E2eBundle?> =
+        runCatching {
+            try {
+                E2eBundle.parse(JSONObject(get("/api/v1/e2e/bundle", requireAuth = true)))
+            } catch (e: SyncHttpException) {
+                if (e.code == 404) null else throw e
+            }
+        }
+
+    /** `DELETE /api/v1/e2e/bundle` — disables E2E and drops every ciphertext
+     *  row server-side. Plaintext history is untouched. */
+    suspend fun deleteE2eBundle(): Result<Unit> =
+        runCatching {
+            delete("/api/v1/e2e/bundle", requireAuth = true)
+            Unit
+        }
+
+    /** `POST /api/v1/e2e/upload` — blind-key + ciphertext rows; upserts on
+     *  (user, table, blind key) exactly like the plaintext mirrors. */
+    suspend fun uploadE2e(table: String, rows: List<E2eRow>): Result<Int> =
+        runCatching {
+            val body = JSONObject().apply {
+                put("table", table)
+                put("rows", JSONArray().apply {
+                    rows.forEach { r ->
+                        put(JSONObject().apply { put("k", r.k); put("d", r.d) })
+                    }
+                })
+            }
+            JSONObject(post("/api/v1/e2e/upload", body.toString(), requireAuth = true))
+                .getInt("inserted")
+        }
+
+    /** `GET /api/v1/e2e/pull` — identical paging contract to `/sync/pull`. */
+    suspend fun pullE2e(table: String, since: Long, limit: Int = config.defaultPageSize): Result<E2ePullResponse> =
+        runCatching {
+            val resp = get("/api/v1/e2e/pull?table=$table&since=$since&limit=$limit", requireAuth = true)
+            E2ePullResponse.parse(JSONObject(resp))
+        }
+
+    /** `order=desc&before=` — newest-first pages for restore hot windows. */
+    suspend fun pullDescE2e(table: String, before: Long, limit: Int): Result<E2ePullResponse> =
+        runCatching {
+            val resp = get("/api/v1/e2e/pull?table=$table&order=desc&before=$before&limit=$limit",
+                requireAuth = true)
+            E2ePullResponse.parse(JSONObject(resp))
+        }
+
+    /** `GET /api/v1/e2e/status` — per-table ciphertext counts + stamps; same
+     *  shape as `/sync/status` so the status surface covers both channels. */
+    suspend fun e2eStatus(): Result<SyncStatusResponse> =
+        runCatching {
+            val resp = get("/api/v1/e2e/status", requireAuth = true)
+            SyncStatusResponse.parse(JSONObject(resp))
+        }
+
     // == Internal HTTP helpers ==
 
     private suspend fun post(path: String, body: String, requireAuth: Boolean): String =
@@ -391,8 +472,8 @@ class SyncHttpClient(
     private fun paceKey(request: Request): String {
         val path = request.url.encodedPath
         return when {
-            path.contains("/sync/pull") -> "pull"
-            path.contains("/sync/upload") -> "upload"
+            path.contains("/sync/pull") || path.contains("/e2e/pull") -> "pull"
+            path.contains("/sync/upload") || path.contains("/e2e/upload") -> "upload"
             else -> "other"
         }
     }

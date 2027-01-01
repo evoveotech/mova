@@ -53,6 +53,7 @@ class SyncWorker(
         } else null
         val coordinator = SyncCoordinator(
             http, cursors, local,
+            e2eDek = auth::e2eDek,
             expectedRows = expectedRows,
             restoreProgress = RestoreProgressStore.from(applicationContext),
         )

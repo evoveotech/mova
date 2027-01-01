@@ -25,11 +25,15 @@ public final class ShareLinkDtos {
                                 Long expiresAt, Long revokedAt,
                                 Long lastAccessedAt) {}
 
-    /** Public header for shared.html — no data payload. */
-    public record SharedMeta(String label, Long createdAt) {}
+    /** Public header for shared.html — no data payload. `e2e` flags an
+     *  owner on the end-to-end tier so the viewer can label why the newest
+     *  rows are absent (spec 010). */
+    public record SharedMeta(String label, Long createdAt, boolean e2e) {}
 
-    /** Public read payload: 30d day-merged metrics + recent sessions/workouts. */
-    public record SharedView(String label, Long createdAt,
+    /** Public read payload: 30d day-merged metrics + recent sessions/workouts.
+     *  `e2e` = owner has a key bundle — the projection covers only pre-E2E
+     *  plaintext history; ciphertext rows are unreadable server-side. */
+    public record SharedView(String label, Long createdAt, boolean e2e,
                              List<Map<String, Object>> metrics,
                              List<Map<String, Object>> sleepSessions,
                              List<Map<String, Object>> workouts) {}

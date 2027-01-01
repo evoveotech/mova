@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_e2e_title">Encriptação ponta a ponta</string>
+    <string name="sync_e2e_blurb">Encripta os teus dados sincronizados para que apenas os teus dispositivos os possam ler — o servidor guarda texto cifrado que não consegue abrir. Os dados já sincronizados ficam; as novas sincronizações são encriptadas.</string>
+    <string name="sync_e2e_enable">Ativar encriptação ponta a ponta</string>
+    <string name="sync_e2e_enable_title">Ativar a encriptação ponta a ponta?</string>
+    <string name="sync_e2e_enable_msg">Vais receber uma frase de recuperação de 16 palavras — é a ÚNICA forma de voltar a entrar num dispositivo novo ou após reinstalação. A MOVA não a pode recuperar por ti. Os dados já sincronizados continuam legíveis para a MOVA; apenas as sincronizações futuras são encriptadas ponta a ponta.</string>
+    <string name="sync_e2e_phrase_headline">A tua frase de recuperação — aponta-a agora</string>
+    <string name="sync_e2e_phrase_hint">Frase de recuperação — 16 palavras separadas por espaços</string>
+    <string name="sync_e2e_phrase_note">Guarda-a num local seguro e offline — a MOVA nunca a vê e não a pode recuperar. Sem ela, um dispositivo novo ou uma reinstalação não conseguirá desbloquear os teus dados encriptados.</string>
+    <string name="sync_e2e_phrase_done">Já a apontei</string>
+    <string name="sync_e2e_locked_headline">Sincronização em pausa — encriptação bloqueada</string>
+    <string name="sync_e2e_locked_note">Esta conta usa encriptação ponta a ponta, mas este dispositivo não tem a chave. Introduz a tua frase de recuperação de 16 palavras para retomar a sincronização.</string>
+    <string name="sync_e2e_unlock">Desbloquear encriptação</string>
+    <string name="sync_e2e_unlocking">A desbloquear…</string>
+    <string name="sync_e2e_on_headline">A encriptação ponta a ponta está ativa</string>
+    <string name="sync_e2e_on_note">As novas sincronizações são enviadas como texto cifrado — o servidor não as consegue ler. Os dados sincronizados antes da ativação ficam no nível standard. Treinadores e ligações partilhadas veem apenas esses dados anteriores.</string>
+    <string name="sync_e2e_disable">Desativar encriptação ponta a ponta</string>
+    <string name="sync_e2e_disable_title">Desativar a encriptação ponta a ponta?</string>
+    <string name="sync_e2e_disable_msg">As linhas encriptadas no servidor são eliminadas — não podem ser decifradas sem a tua chave de qualquer forma. Os dados sincronizados ficam no nível standard com encriptação em repouso. Podes reativar em qualquer momento com uma frase nova.</string>
+</resources>

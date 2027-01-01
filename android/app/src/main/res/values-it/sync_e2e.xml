@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_e2e_title">Crittografia end-to-end</string>
+    <string name="sync_e2e_blurb">Cifra i tuoi dati sincronizzati in modo che solo i tuoi dispositivi possano leggerli — il server archivia testo cifrato che non può aprire. I dati già sincronizzati restano; le nuove sincronizzazioni sono cifrate.</string>
+    <string name="sync_e2e_enable">Attiva crittografia end-to-end</string>
+    <string name="sync_e2e_enable_title">Attivare la crittografia end-to-end?</string>
+    <string name="sync_e2e_enable_msg">Riceverai una frase di recupero di 16 parole — è l\'UNICO modo per rientrare su un nuovo dispositivo o dopo una reinstallazione. MOVA non può recuperarla per te. I dati già sincronizzati restano leggibili da MOVA; solo le sincronizzazioni future sono cifrate end-to-end.</string>
+    <string name="sync_e2e_phrase_headline">La tua frase di recupero — annotala ora</string>
+    <string name="sync_e2e_phrase_hint">Frase di recupero — 16 parole separate da spazi</string>
+    <string name="sync_e2e_phrase_note">Conservala in un posto sicuro e offline — MOVA non la vede mai e non può recuperarla. Senza di essa, un nuovo dispositivo o una reinstallazione non potranno sbloccare i tuoi dati cifrati.</string>
+    <string name="sync_e2e_phrase_done">L\'ho annotata</string>
+    <string name="sync_e2e_locked_headline">Sincronizzazione in pausa — crittografia bloccata</string>
+    <string name="sync_e2e_locked_note">Questo account usa la crittografia end-to-end, ma questo dispositivo non ha la chiave. Inserisci la tua frase di recupero di 16 parole per riprendere la sincronizzazione.</string>
+    <string name="sync_e2e_unlock">Sblocca crittografia</string>
+    <string name="sync_e2e_unlocking">Sblocco in corso…</string>
+    <string name="sync_e2e_on_headline">La crittografia end-to-end è attiva</string>
+    <string name="sync_e2e_on_note">Le nuove sincronizzazioni vengono caricate come testo cifrato — il server non può leggerle. I dati sincronizzati prima dell\'attivazione restano nel livello standard. Coach e link condivisi vedono solo quei dati precedenti.</string>
+    <string name="sync_e2e_disable">Disattiva crittografia end-to-end</string>
+    <string name="sync_e2e_disable_title">Disattivare la crittografia end-to-end?</string>
+    <string name="sync_e2e_disable_msg">Le righe cifrate sul server vengono eliminate — non possono comunque essere decifrate senza la tua chiave. I dati sincronizzati restano nel livello standard con crittografia a riposo. Puoi riattivarla in qualsiasi momento con una nuova frase.</string>
+</resources>

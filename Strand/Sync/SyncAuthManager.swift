@@ -79,6 +79,15 @@ struct SyncAuthManager {
         set { newValue.isEmpty ? delete("auth_providers") : write("auth_providers", newValue.joined(separator: ",")) }
     }
 
+    /// Spec 010 — the E2E data key (base64), written at opt-in or after a
+    /// successful recovery-phrase unlock. Same store as the tokens — keychain
+    /// when usable, the app-sandbox suite otherwise. Losing it just means the
+    /// phrase prompt re-appears; it is not itself the recovery material.
+    var e2eDek: Data? {
+        get { read("e2e_dek").flatMap { Data(base64Encoded: $0) } }
+        set { newValue.map { write("e2e_dek", $0.base64EncodedString()) } ?? delete("e2e_dek") }
+    }
+
     /// True when the user has opted in and configured a server URL + tokens.
     var isConfigured: Bool {
         guard let url = serverURL, !url.isEmpty,
@@ -96,6 +105,7 @@ struct SyncAuthManager {
         delete("display_name")
         delete("email_verified")
         delete("auth_providers")
+        delete("e2e_dek")
     }
 
     // == Storage helpers ==

@@ -108,7 +108,8 @@ function render(v) {
   document.getElementById("title").textContent =
     v.label ? "Shared by " + v.label : "Shared MOVA data";
   subtitle.textContent =
-    "Link created " + when(v.createdAt) + " · last 30 days, read-only";
+    "Link created " + when(v.createdAt) + " · last 30 days, read-only"
+    + (v.e2e ? " · newest data is end-to-end encrypted" : "");
 
   const m = v.metrics || [];
   const latest = m.length ? m[m.length - 1] : null;

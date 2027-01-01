@@ -95,6 +95,16 @@ class HostedSyncController(context: Context) {
         private set
     /** True while a share-link op (refresh, create, revoke) is in flight. */
     var sharesBusy by mutableStateOf(false)
+
+    /** Spec 010 — `e2eEnabled` = the account has a key bundle on the server;
+     *  `e2eLocked` = bundle exists but this device holds no DEK (sync pauses
+     *  until the recovery phrase unlocks it — FR-04/FR-06). */
+    var e2eEnabled by mutableStateOf(false)
+        private set
+    var e2eLocked by mutableStateOf(false)
+        private set
+    /** True while an E2E op (enable/unlock/disable) is in flight. */
+    var e2eBusy by mutableStateOf(false)
         private set
 
     init {
@@ -314,6 +324,7 @@ class HostedSyncController(context: Context) {
             restoredNotice = null
             val summary = SyncCoordinator(
                 client, cursors, local,
+                e2eDek = auth::e2eDek,
                 expectedRows = expected,
                 restoreProgress = restoreProgress,
             ) { pageRows ->
@@ -322,6 +333,10 @@ class HostedSyncController(context: Context) {
             }.syncOnce(deep = true)
             restoring = null
             refreshRestore()
+            if (summary.errors.contains(SyncCoordinator.E2E_LOCKED_SENTINEL)) {
+                e2eEnabled = true
+                e2eLocked = true
+            }
             val pulledTotal = summary.pulled.values.sum()
             restoredNotice = if (pulledTotal > 0) pulledTotal to summary.errors.size else null
             lastSyncAtMs = System.currentTimeMillis()
@@ -342,6 +357,88 @@ class HostedSyncController(context: Context) {
 
     /** Schedules the periodic background sync worker once signed in, and
      * cancels it on sign-out. Called by the account screen after auth changes. */
+    // == End-to-end encryption (spec 010) ==
+    // Swift twin: `HostedSyncStore` e2e ops (Strand/Sync/HostedSyncStore.swift).
+
+    /** Refreshes `e2eEnabled`/`e2eLocked` from the server bundle + the
+     *  device's stored DEK — display state; the coordinator re-resolves per
+     *  pass on its own. */
+    suspend fun refreshE2e() {
+        val client = http ?: run { e2eEnabled = false; e2eLocked = false; return }
+        val bundle = client.e2eBundle().getOrNull()
+        e2eEnabled = bundle != null
+        e2eLocked = bundle != null && auth.e2eDek == null
+    }
+
+    /** Opt-in: generates entropy + DEK, wraps, uploads the bundle, stores the
+     *  DEK locally. Returns the 16 recovery words on success — the ONLY place
+     *  they exist outside the user's written-down copy; null on failure. The
+     *  caller MUST show them before treating the tier as live. */
+    suspend fun enableE2e(): List<String>? {
+        val client = http ?: return null
+        e2eBusy = true
+        try {
+            val entropy = SyncCrypto.generateEntropy()
+            val phrase = SyncCrypto.phraseFromEntropy(entropy)
+            val salt = SyncCrypto.generateEntropy()     // 16 random bytes
+            val kek = SyncCrypto.deriveKek(entropy, salt)
+            val dek = SyncCrypto.generateDek()
+            val wrapped = SyncCrypto.wrapDek(dek, kek)
+            client.putE2eBundle(salt, wrapped, SyncCrypto.KDF_ITERATIONS, 1).getOrThrow()
+            auth.e2eDek = dek
+            e2eEnabled = true
+            e2eLocked = false
+            return phrase
+        } catch (e: Exception) {
+            return null
+        } finally {
+            e2eBusy = false
+        }
+    }
+
+    /** Second-device unlock: derive the KEK from the entered phrase + the
+     *  bundle's salt, then unwrap the DEK. Wrong phrase → GCM auth failure →
+     *  a plain "doesn't match" message; nothing syncs while locked (FR-04/06).
+     *  Returns null on success, a user-facing message otherwise. */
+    suspend fun unlockE2e(words: List<String>): String? {
+        val client = http ?: return "Not connected to a server."
+        val entropy = SyncCrypto.entropyFromPhrase(words)
+            ?: return "That recovery phrase isn't valid — check each word."
+        e2eBusy = true
+        try {
+            val bundle = client.e2eBundle().getOrNull()
+                ?: return "This account doesn't have end-to-end encryption turned on."
+            val kek = SyncCrypto.deriveKek(entropy, bundle.salt, bundle.iterations)
+            val dek = SyncCrypto.unwrapDek(bundle.wrappedDek, kek)
+                ?: return "That phrase doesn't match this account — check each word and try again."
+            auth.e2eDek = dek
+            e2eEnabled = true
+            e2eLocked = false
+            return null
+        } finally {
+            e2eBusy = false
+        }
+    }
+
+    /** Disable E2E: drops the bundle + all ciphertext rows server-side and
+     *  forgets the DEK locally. Plaintext history stays (FR-05). Returns null
+     *  on success, a user-facing message otherwise. */
+    suspend fun disableE2e(): String? {
+        val client = http ?: return "Not connected to a server."
+        e2eBusy = true
+        try {
+            client.deleteE2eBundle().getOrThrow()
+            auth.e2eDek = null
+            e2eEnabled = false
+            e2eLocked = false
+            return null
+        } catch (e: Exception) {
+            return e.message ?: "Couldn't reach the server."
+        } finally {
+            e2eBusy = false
+        }
+    }
+
     fun ensureWorkerScheduled() = SyncWorkerScheduler.schedule(appContext)
     fun cancelWorker() = SyncWorkerScheduler.cancel(appContext)
 
@@ -503,7 +600,6 @@ class HostedSyncController(context: Context) {
                 },
                 onFailure = { return friendly(it) },
             )
-            return null
         } finally {
             sharesBusy = false
         }

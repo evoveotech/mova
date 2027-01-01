@@ -70,6 +70,14 @@ final class HostedSyncStore: ObservableObject {
     @Published private(set) var shares: [ShareLinkInfo] = []
     /// True while a share-link op (refresh, create, revoke) is in flight.
     @Published private(set) var sharesBusy = false
+
+    /// Spec 010 — `e2eEnabled` = the account has a key bundle on the server;
+    /// `e2eLocked` = bundle exists but this device holds no DEK (sync pauses
+    /// until the recovery phrase unlocks it — FR-04/FR-06).
+    @Published private(set) var e2eEnabled = false
+    @Published private(set) var e2eLocked = false
+    /// True while an E2E op (enable/unlock/disable) is in flight.
+    @Published private(set) var e2eBusy = false
     @Published var notice: String?          // transient success/info line for the UI
 
     private var auth = SyncAuthManager()
@@ -363,6 +371,7 @@ final class HostedSyncStore: ObservableObject {
         let summary = await SyncCoordinator(
             http: client, cursors: cursors, local: local,
             expectedRows: expectedRows,
+            e2e: .auto,
             onPullProgress: { [weak self] pageRows in
                 guard let self, let current = self.restoring else { return }
                 self.restoring = (current.pulled + pageRows, current.expected)
@@ -376,6 +385,10 @@ final class HostedSyncStore: ObservableObject {
         ).syncOnce(deep: deep)
         restoring = nil
         refreshRestore()
+        if summary.errors.contains(SyncCoordinator.e2eLockedSentinel) {
+            e2eEnabled = true
+            e2eLocked = true
+        }
         if deep {
             let pulledTotal = summary.pulled.values.reduce(0, +)
             restoredNotice = pulledTotal > 0 ? (pulledTotal, summary.errors.count) : nil
@@ -644,6 +657,92 @@ final class HostedSyncStore: ObservableObject {
         return client
     }
 
+    // MARK: - End-to-end encryption (spec 010)
+
+    /// Refreshes `e2eEnabled`/`e2eLocked` from the server bundle + the
+    /// device's stored DEK. Called from the account screen's refresh pass —
+    /// the coordinator itself re-resolves per pass, so this is display state.
+    func refreshE2e() async {
+        guard let client = http else { e2eEnabled = false; e2eLocked = false; return }
+        let bundle = try? await client.e2eBundle()
+        e2eEnabled = bundle != nil
+        e2eLocked = bundle != nil && auth.e2eDek == nil
+    }
+
+    /// Opt-in: generates entropy + DEK, wraps, uploads the bundle, stores the
+    /// DEK locally. Returns the 16 recovery words on success — the ONLY place
+    /// they exist outside the user's written-down copy; nil plus `notice` on
+    /// failure. The caller MUST show them before treating the tier as live.
+    func enableE2e() async -> [String]? {
+        guard let client = http else {
+            notice = String(localized: "Not connected to a server.")
+            return nil
+        }
+        e2eBusy = true
+        defer { e2eBusy = false }
+        let entropy = SyncCrypto.generateEntropy()
+        let phrase = SyncCrypto.phrase(fromEntropy: entropy)
+        let salt = SyncCrypto.generateEntropy()      // 16 random bytes
+        let kek = SyncCrypto.deriveKek(entropy: entropy, salt: salt)
+        let dek = SyncCrypto.generateDek()
+        do {
+            let wrapped = try SyncCrypto.wrapDek(dek, kek: kek)
+            try await client.putE2eBundle(salt: salt, wrappedDek: wrapped,
+                                          iterations: SyncCrypto.kdfIterations, keyVersion: 1)
+            auth.e2eDek = dek
+            e2eEnabled = true
+            e2eLocked = false
+            return phrase
+        } catch {
+            notice = friendly(error)
+            return nil
+        }
+    }
+
+    /// Second-device unlock: derive the KEK from the entered phrase + the
+    /// bundle's salt, then unwrap the DEK. Wrong phrase → GCM auth failure →
+    /// a plain "doesn't match" message; nothing syncs while locked (FR-04/06).
+    func unlockE2e(words: [String]) async -> String? {
+        guard let client = http else { return String(localized: "Not connected to a server.") }
+        guard let entropy = SyncCrypto.entropy(fromPhrase: words) else {
+            return String(localized: "That recovery phrase isn't valid — check each word.")
+        }
+        e2eBusy = true
+        defer { e2eBusy = false }
+        guard let bundle = try? await client.e2eBundle(),
+              let salt = Data(base64Encoded: bundle.salt),
+              let wrapped = Data(base64Encoded: bundle.wrappedDek) else {
+            return String(localized: "This account doesn't have end-to-end encryption turned on.")
+        }
+        let kek = SyncCrypto.deriveKek(entropy: entropy, salt: salt,
+                                     iterations: bundle.iterations)
+        guard let dek = SyncCrypto.unwrapDek(wrapped, kek: kek) else {
+            return String(localized: "That phrase doesn't match this account — check each word and try again.")
+        }
+        auth.e2eDek = dek
+        e2eEnabled = true
+        e2eLocked = false
+        return nil
+    }
+
+    /// Disable E2E: drops the bundle + all ciphertext rows server-side and
+    /// forgets the DEK locally. Plaintext history stays (FR-05). Returns nil
+    /// on success, a user-facing message otherwise.
+    func disableE2e() async -> String? {
+        guard let client = http else { return String(localized: "Not connected to a server.") }
+        e2eBusy = true
+        defer { e2eBusy = false }
+        do {
+            try await client.deleteE2eBundle()
+            auth.e2eDek = nil
+            e2eEnabled = false
+            e2eLocked = false
+            return nil
+        } catch {
+            return friendly(error)
+        }
+    }
+
     private func rebuildClient() {
         http = nil
         _ = clientForAuth()
@@ -669,6 +768,9 @@ final class HostedSyncStore: ObservableObject {
         serverBackupBusy = false
         shares = []
         sharesBusy = false
+        e2eEnabled = false
+        e2eLocked = false
+        e2eBusy = false
         #if os(iOS)
         // Sign-out/account deletion makes sync dormant — stop asking iOS for wakes.
         HostedSyncBackgroundScheduler.updateSchedule(isConfigured: false)

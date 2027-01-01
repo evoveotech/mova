@@ -23,6 +23,13 @@ class SyncCoordinator(
     private val http: SyncHttpClient,
     private val cursors: SyncCursorStore,
     private val local: SyncLocalDataSource,
+    /** Spec 010 — which channel this pass syncs on. AUTO (the default)
+     * resolves per pass: `GET /e2e/bundle` + [e2eDek] decide between
+     * plaintext, ciphertext-with-key, and locked. Swift twin: `e2e`. */
+    private val e2e: E2eMode = E2eMode.AUTO,
+    /** Spec 010 — reads the device's stored DEK (keychain/encrypted-prefs).
+     * Null provider = never unlocks (tests). Swift twin: `SyncAuthManager.e2eDek`. */
+    private val e2eDek: () -> ByteArray? = { null },
     /** Spec 037 — the server's reported total row count for the drain meter,
      * or null when the caller didn't fetch `status()`. Only meaningful for
      * deep passes; feeds `RestoreProgressStore.begin`. Swift twin: `expectedRows`. */
@@ -36,6 +43,89 @@ class SyncCoordinator(
     private val onPullProgress: ((Int) -> Unit)? = null,
 ) {
 
+    /** Spec 010 — the account's encryption tier for this pass. */
+    enum class E2eMode { AUTO, PLAINTEXT, LOCKED }
+
+    /** Resolved mode — AUTO fans out to one of the three concrete outcomes. */
+    private sealed interface ResolvedMode
+    private object ModePlaintext : ResolvedMode
+    private object ModeLocked : ResolvedMode
+    private data class ModeUnlocked(val dek: ByteArray) : ResolvedMode
+
+    /** Bundle present → unlocked when the device holds the DEK, locked
+     *  otherwise; no bundle → plaintext. One GET per pass, only when needed. */
+    private suspend fun resolveE2e(): ResolvedMode {
+        if (e2e == E2eMode.PLAINTEXT) return ModePlaintext
+        if (e2e == E2eMode.LOCKED) return ModeLocked
+        http.e2eBundle().getOrNull() ?: return ModePlaintext
+        return e2eDek()?.let { ModeUnlocked(it) } ?: ModeLocked
+    }
+
+    /** A pull channel: the plaintext mirrors OR the ciphertext table, sharing
+     *  cursor/upsert semantics. E2E accounts sync BOTH — the ciphertext channel
+     *  carries post-opt-in rows; the plaintext channel still holds pre-opt-in
+     *  history a new device must restore (FR-05). Swift twin: `PullChannel`. */
+    private data class PullPage(
+        val upTo: Long,
+        val hasMore: Boolean,
+        val rows: List<Map<String, Any?>>,
+        val decodeErrors: Int,
+    )
+
+    private inner class PullChannel(
+        /** Prefix on the cursor key — "" for plaintext, "e2e:" for ciphertext
+         *  so the two channels track independent highwaters per table. */
+        val cursorPrefix: String,
+        val pull: suspend (String, Long, Int) -> PullPage,
+        val pullDesc: suspend (String, Long, Int) -> PullPage,
+        /** Table -> newest server_updated_at, for the hot-window bounds. */
+        val tops: suspend () -> Map<String, Long>,
+    )
+
+    private fun plaintextChannel() = PullChannel(
+        cursorPrefix = "",
+        pull = { table, since, limit ->
+            val r = http.pull(table, since, limit).getOrThrow()
+            PullPage(r.upTo, r.hasMore, r.rows, 0)
+        },
+        pullDesc = { table, before, limit ->
+            val r = http.pullDesc(table, before, limit).getOrThrow()
+            PullPage(r.upTo, r.hasMore, r.rows, 0)
+        },
+        tops = {
+            http.status().getOrThrow().tables.associate { it.table to it.lastUpdatedAt }
+        },
+    )
+
+    private fun e2eChannel(dek: ByteArray) = PullChannel(
+        cursorPrefix = "e2e:",
+        pull = { table, since, limit ->
+            val r = http.pullE2e(table, since, limit).getOrThrow()
+            val (rows, errs) = decodeE2eRows(table, r.rows, dek)
+            PullPage(r.upTo, r.hasMore, rows, errs)
+        },
+        pullDesc = { table, before, limit ->
+            val r = http.pullDescE2e(table, before, limit).getOrThrow()
+            val (rows, errs) = decodeE2eRows(table, r.rows, dek)
+            PullPage(r.upTo, r.hasMore, rows, errs)
+        },
+        tops = {
+            http.e2eStatus().getOrThrow().tables.associate { it.table to it.lastUpdatedAt }
+        },
+    )
+
+    private fun decodeE2eRows(table: String, rows: List<E2eRow>, dek: ByteArray)
+        : Pair<List<Map<String, Any?>>, Int> {
+        val decoded = ArrayList<Map<String, Any?>>(rows.size)
+        var failures = 0
+        for (row in rows) {
+            val blob = runCatching { java.util.Base64.getDecoder().decode(row.d) }.getOrNull()
+            val plain = blob?.let { SyncCrypto.decryptRow(table, it, dek) }
+            if (plain != null) decoded.add(plain) else failures++   // tampered/foreign — dropped, never applied
+        }
+        return decoded to failures
+    }
+
     /**
      * Runs one sync pass: upload local changes for all syncable tables,
      * then pull server changes. `deep` tiers the request budget — callers on
@@ -47,6 +137,17 @@ class SyncCoordinator(
     suspend fun syncOnce(deep: Boolean): SyncSummary = withContext(Dispatchers.IO) {
         val uploaded = mutableMapOf<String, Int>()
         val pulled = mutableMapOf<String, Int>()
+
+        // Spec 010 — resolve the channel BEFORE any traffic: a locked E2E
+        // account must produce zero plaintext sync (FR-06/NFR-04).
+        val mode = resolveE2e()
+        if (mode is ModeLocked) {
+            return@withContext SyncSummary(
+                uploaded = emptyMap(), pulled = emptyMap(), errors = listOf(E2E_LOCKED_SENTINEL))
+        }
+        val dek = (mode as? ModeUnlocked)?.dek
+        val channels = if (dek == null) listOf(plaintextChannel())
+            else listOf(e2eChannel(dek), plaintextChannel())
 
         // Pull pacing tiers with the pass: deep drains at ~110 pulls/min
         // (server bucket is 120), light passes keep the gentle ~29/min.
@@ -78,7 +179,7 @@ class SyncCoordinator(
                         pending.remove(table)
                     }
                     if (rows.isEmpty()) continue
-                    uploaded[table] = (uploaded[table] ?: 0) + uploadInChunks(table, rows)
+                    uploaded[table] = (uploaded[table] ?: 0) + uploadInChunks(table, rows, dek)
                     uploadBudget--
                     local.markSynced(table, rows)
                     progressed = true
@@ -107,36 +208,44 @@ class SyncCoordinator(
         val pullOrder = SyncStreams.MUTABLE + SyncStreams.APPEND
         if (deep) {
             // Hot window first: each table's NEWEST pages land (today's and
-            // yesterday's rows — what the rings score from — and Room flows
+            // yesterday's rows — the ones the rings score from — and Room flows
             // rebuild the UI as they write), then the ascending drain
             // backfills the gap and skips the hot region.
-            val hot = hotPull(pullOrder, pulled, errors)
-            deepPull(pullOrder, pulled, errors, hot)
+            // E2E accounts run both channels per table — ciphertext first.
+            for (channel in channels) {
+                val hot = hotPull(pullOrder, channel, pulled, errors)
+                deepPull(pullOrder, channel, pulled, errors, hot)
+            }
         } else {
             var pullBudget = LIGHT_BUDGET_PER_PASS
-            for (table in pullOrder) {
-                if (pullBudget <= 0) break
-                try {
-                    var since = cursors.getHighwater(table)
-                    var hasMore = true
-                    var totalPulled = 0
-                    while (hasMore && pullBudget > 0) {
-                        val resp = http.pull(table, since, SyncProtocol.DEFAULT_PAGE_SIZE).getOrThrow()
-                        pullBudget--
-                        if (resp.rows.isNotEmpty()) {
-                            local.upsertPulledRows(table, resp.rows)
-                            totalPulled += resp.rows.size
+            for (channel in channels) {
+                for (table in pullOrder) {
+                    if (pullBudget <= 0) break
+                    try {
+                        var since = cursors.getHighwater(channel.cursorPrefix + table)
+                        var hasMore = true
+                        var totalPulled = 0
+                        while (hasMore && pullBudget > 0) {
+                            val page = channel.pull(table, since, SyncProtocol.DEFAULT_PAGE_SIZE)
+                            pullBudget--
+                            if (page.decodeErrors > 0) {
+                                errors.add("e2e-decode:$table:${page.decodeErrors}")
+                            }
+                            if (page.rows.isNotEmpty()) {
+                                local.upsertPulledRows(table, page.rows)
+                                totalPulled += page.rows.size
+                            }
+                            since = page.upTo
+                            hasMore = page.hasMore
                         }
-                        since = resp.upTo
-                        hasMore = resp.hasMore
+                        if (totalPulled > 0) pulled[table] = (pulled[table] ?: 0) + totalPulled
+                        cursors.setHighwater(channel.cursorPrefix + table, since)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        break // pass cancelled — stop quietly, cursor persists
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Pull failed for $table: ${e.message}")
+                        errors.add("pull:${channel.cursorPrefix}$table:${e.message}")
                     }
-                    if (totalPulled > 0) pulled[table] = totalPulled
-                    cursors.setHighwater(table, since)
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    break // pass cancelled — stop quietly, cursor persists
-                } catch (e: Exception) {
-                    Log.w(TAG, "Pull failed for $table: ${e.message}")
-                    errors.add("pull:$table:${e.message}")
                 }
             }
         }
@@ -161,11 +270,11 @@ class SyncCoordinator(
      *  inclusive at the boundary second. Swift twin: `SyncCoordinator.hotPull`. */
     private suspend fun hotPull(
         order: List<String>,
+        channel: PullChannel,
         pulled: MutableMap<String, Int>,
         errors: MutableList<String>,
     ): Map<String, Pair<Long, Long>> = coroutineScope {
-        val status = http.status().getOrNull() ?: return@coroutineScope emptyMap()
-        val tops = status.tables.associate { it.table to it.lastUpdatedAt }
+        val tops = runCatching { channel.tops() }.getOrNull() ?: return@coroutineScope emptyMap()
         val lanes = List(PULL_LANES) { lane ->
             order.filterIndexed { i, _ -> i % PULL_LANES == lane }
         }
@@ -176,36 +285,41 @@ class SyncCoordinator(
                 val out = mutableListOf<HotResult>()
                 for (table in lane) {
                     val top = tops[table] ?: continue
-                    val cursor = cursors.getHighwater(table)
+                    val cursor = cursors.getHighwater(channel.cursorPrefix + table)
                     if (top <= cursor) continue   // already caught up
                     var before = Long.MAX_VALUE
                     var floor = Long.MAX_VALUE
                     var total = 0
                     var complete = false
                     var failure: String? = null
+                    var decodeFailures = 0
                     for (page in 0 until HOT_PAGES_PER_TABLE) {
                         try {
-                            val resp = http.pullDesc(table, before, SyncProtocol.MAX_PAGE_SIZE).getOrThrow()
-                            if (resp.rows.isNotEmpty()) {
-                                local.upsertPulledRows(table, resp.rows)
-                                total += resp.rows.size
-                                restoreProgress?.advance(resp.rows.size)
-                                onPullProgress?.invoke(resp.rows.size)
+                            val p = channel.pullDesc(table, before, SyncProtocol.MAX_PAGE_SIZE)
+                            decodeFailures += p.decodeErrors
+                            if (p.rows.isNotEmpty()) {
+                                local.upsertPulledRows(table, p.rows)
+                                total += p.rows.size
+                                restoreProgress?.advance(p.rows.size)
+                                onPullProgress?.invoke(p.rows.size)
                             }
-                            floor = minOf(floor, resp.upTo)
-                            if (!resp.hasMore || resp.upTo <= cursor) {
+                            floor = minOf(floor, p.upTo)
+                            if (!p.hasMore || p.upTo <= cursor) {
                                 complete = true  // reached the bottom / the synced region
                                 break
                             }
-                            if (resp.upTo >= before) break  // same-second wall — drain covers the rest
-                            before = resp.upTo
+                            if (p.upTo >= before) break  // same-second wall — drain covers the rest
+                            before = p.upTo
                         } catch (e: kotlinx.coroutines.CancellationException) {
                             break
                         } catch (e: Exception) {
-                            failure = "hot-pull:$table:${e.message}"
+                            failure = "hot-pull:${channel.cursorPrefix}$table:${e.message}"
                             Log.w(TAG, "Hot pull failed for $table: ${e.message}")
                             break
                         }
+                    }
+                    if (decodeFailures > 0 && failure == null) {
+                        failure = "e2e-decode:$table:$decodeFailures"
                     }
                     out.add(HotResult(table, total, floor, top, complete, failure))
                 }
@@ -214,10 +328,10 @@ class SyncCoordinator(
         }.awaitAll().flatten()
         val bounds = mutableMapOf<String, Pair<Long, Long>>()
         for (r in results) {
-            if (r.pulled > 0) pulled[r.table] = r.pulled
+            if (r.pulled > 0) pulled[r.table] = (pulled[r.table] ?: 0) + r.pulled
             r.error?.let { errors.add(it) }
             if (r.complete) {
-                cursors.setHighwater(r.table, r.top)
+                cursors.setHighwater(channel.cursorPrefix + r.table, r.top)
             } else if (r.floor < Long.MAX_VALUE) {
                 bounds[r.table] = r.floor to r.top
             }
@@ -235,6 +349,7 @@ class SyncCoordinator(
      *  Swift twin: `SyncCoordinator.deepPull`. */
     private suspend fun deepPull(
         order: List<String>,
+        channel: PullChannel,
         pulled: MutableMap<String, Int>,
         errors: MutableList<String>,
         hot: Map<String, Pair<Long, Long>> = emptyMap(),
@@ -249,22 +364,24 @@ class SyncCoordinator(
                 var stopped = false
                 for (table in lane) {
                     if (stopped) break
-                    var since = cursors.getHighwater(table)
+                    var since = cursors.getHighwater(channel.cursorPrefix + table)
                     var hasMore = true
                     var total = 0
                     var failure: String? = null
+                    var decodeFailures = 0
                     while (hasMore) {
                         if (permits.getAndDecrement() <= 0) { stopped = true; break }
                         try {
-                            val resp = http.pull(table, since, SyncProtocol.MAX_PAGE_SIZE).getOrThrow()
-                            if (resp.rows.isNotEmpty()) {
-                                local.upsertPulledRows(table, resp.rows)
-                                total += resp.rows.size
-                                restoreProgress?.advance(resp.rows.size)
-                                onPullProgress?.invoke(resp.rows.size)
+                            val page = channel.pull(table, since, SyncProtocol.MAX_PAGE_SIZE)
+                            decodeFailures += page.decodeErrors
+                            if (page.rows.isNotEmpty()) {
+                                local.upsertPulledRows(table, page.rows)
+                                total += page.rows.size
+                                restoreProgress?.advance(page.rows.size)
+                                onPullProgress?.invoke(page.rows.size)
                             }
-                            since = resp.upTo
-                            hasMore = resp.hasMore
+                            since = page.upTo
+                            hasMore = page.hasMore
                             hot[table]?.let { (floor, top) ->
                                 if (since >= floor) {
                                     since = top   // hot pass owns [floor, top]
@@ -275,19 +392,22 @@ class SyncCoordinator(
                             stopped = true // pass cancelled — cursor persists below
                             break
                         } catch (e: Exception) {
-                            failure = "pull:$table:${e.message}"
+                            failure = "pull:${channel.cursorPrefix}$table:${e.message}"
                             Log.w(TAG, "Pull failed for $table: ${e.message}")
                             break
                         }
                     }
-                    cursors.setHighwater(table, since)
+                    if (decodeFailures > 0 && failure == null) {
+                        failure = "e2e-decode:$table:$decodeFailures"
+                    }
+                    cursors.setHighwater(channel.cursorPrefix + table, since)
                     out.add(Triple(table, total, failure))
                 }
                 out
             }
         }.awaitAll().flatten()
         for ((table, count, failure) in results) {
-            if (count > 0) pulled[table] = count
+            if (count > 0) pulled[table] = (pulled[table] ?: 0) + count
             failure?.let { errors.add(it) }
         }
     }
@@ -302,14 +422,33 @@ class SyncCoordinator(
      * can't help it, so it propagates.
      * Swift twin: `SyncCoordinator.uploadInChunks`.
      */
-    private suspend fun uploadInChunks(table: String, rows: List<Map<String, Any?>>): Int {
+    private suspend fun uploadInChunks(
+        table: String,
+        rows: List<Map<String, Any?>>,
+        dek: ByteArray?,
+    ): Int {
         try {
+            if (dek != null) {
+                // Spec 010 — blind key + ciphertext per row; the server dedups
+                // on the blind key exactly as it did on natural-key columns.
+                val keyCols = SyncTableKeys.NATURAL_KEYS[table] ?: emptyList()
+                val envelopes = rows.map { row ->
+                    val nat = SyncCrypto.canonicalNaturalKey(keyCols, row)
+                        ?: throw SyncHttpException(422, "missing natural key") // can't dedup
+                    val blind = SyncCrypto.blindKey(table, nat, dek)
+                    val ct = SyncCrypto.encryptRow(table, row, dek)
+                    E2eRow(
+                        k = java.util.Base64.getEncoder().encodeToString(blind),
+                        d = java.util.Base64.getEncoder().encodeToString(ct))
+                }
+                return http.uploadE2e(table, envelopes).getOrThrow()
+            }
             return http.upload(SyncUploadRequest(table, rows)).getOrThrow().inserted
         } catch (e: SyncHttpException) {
             if (e.code == 413 && rows.size > 1 && e.message?.contains("quota", ignoreCase = true) != true) {
                 val mid = rows.size / 2
-                return uploadInChunks(table, rows.subList(0, mid)) +
-                    uploadInChunks(table, rows.subList(mid, rows.size))
+                return uploadInChunks(table, rows.subList(0, mid), dek) +
+                    uploadInChunks(table, rows.subList(mid, rows.size), dek)
             }
             throw e
         }
@@ -317,6 +456,12 @@ class SyncCoordinator(
 
     companion object {
         private const val TAG = "SyncCoordinator"
+
+        /** Spec 010 — sentinel error entry the controller maps to its
+         *  `e2eLocked` surface: a locked account produces zero sync traffic,
+         *  not a plaintext fallback (FR-06 / NFR-04). Swift twin:
+         *  `e2eLockedSentinel`. */
+        const val E2E_LOCKED_SENTINEL = "e2e:locked"
 
         /** Per-pass request ceilings, tiered by power state — the enterprise
          *  "back up while charging" pattern. A `deep` pass (external power)

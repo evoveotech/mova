@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.AddLink
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -95,6 +96,11 @@ fun SyncAccountScreen() {
     var shareLabel by remember { mutableStateOf("") }
     var createdShareUrl by remember { mutableStateOf<String?>(null) }
     var shareToRevoke by remember { mutableStateOf<ShareLinkInfo?>(null) }
+    var showE2eEnableConfirm by remember { mutableStateOf(false) }
+    var e2ePhrase by remember { mutableStateOf<List<String>?>(null) }
+    var unlockPhrase by remember { mutableStateOf("") }
+    var unlockError by remember { mutableStateOf<String?>(null) }
+    var showE2eDisableConfirm by remember { mutableStateOf(false) }
 
     // Spec 035 — the per-stream surface fetches `status()` once per open
     // while signed in; failures degrade to cursor-only states. Spec 039 —
@@ -103,6 +109,7 @@ fun SyncAccountScreen() {
         if (controller.signedIn) {
             controller.refreshStreamStatuses()
             controller.refreshShares()
+            controller.refreshE2e()
         }
     }
 
@@ -462,6 +469,118 @@ fun SyncAccountScreen() {
                 }
             }
 
+            // Spec 010 — the E2E opt-in surface. Three states mirror iOS
+            // `HostedSyncView`'s `e2eCard`: at-rest tier → consequence dialog →
+            // generated 16-word phrase; enabled+locked → phrase entry; enabled
+            // +unlocked → status + disable.
+            SettingsCard(
+                icon = Icons.Filled.Lock,
+                title = stringResource(R.string.sync_e2e_title),
+                blurb = stringResource(R.string.sync_e2e_blurb),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    e2ePhrase?.let { phrase ->
+                        Text(
+                            stringResource(R.string.sync_e2e_phrase_headline),
+                            style = MovaType.footnote,
+                            color = Palette.statusWarning,
+                        )
+                        SelectionContainer {
+                            Text(
+                                phrase.mapIndexed { i, w -> "${i + 1}. $w" }
+                                    .chunked(2) { it.joinToString("   ") }
+                                    .joinToString(System.lineSeparator()),
+                                style = MovaType.footnote,
+                                color = Palette.textPrimary,
+                            )
+                        }
+                        Text(
+                            stringResource(R.string.sync_e2e_phrase_note),
+                            style = MovaType.footnote,
+                            color = Palette.textTertiary,
+                        )
+                        MovaButton(
+                            text = stringResource(R.string.sync_e2e_phrase_done),
+                            kind = MovaButtonKind.Primary,
+                            fullWidth = true,
+                            onClick = { e2ePhrase = null },
+                        )
+                    } ?: run {
+                        when {
+                            controller.e2eEnabled && controller.e2eLocked -> {
+                                Text(
+                                    stringResource(R.string.sync_e2e_locked_headline),
+                                    style = MovaType.footnote,
+                                    color = Palette.statusWarning,
+                                )
+                                Text(
+                                    stringResource(R.string.sync_e2e_locked_note),
+                                    style = MovaType.footnote,
+                                    color = Palette.textTertiary,
+                                )
+                                SyncField(
+                                    value = unlockPhrase,
+                                    onValueChange = { unlockPhrase = it },
+                                    label = stringResource(R.string.sync_e2e_phrase_hint),
+                                )
+                                MovaButton(
+                                    text = stringResource(
+                                        if (controller.e2eBusy) R.string.sync_e2e_unlocking
+                                        else R.string.sync_e2e_unlock),
+                                    leadingIcon = Icons.Filled.Key,
+                                    kind = MovaButtonKind.Primary,
+                                    fullWidth = true,
+                                    enabled = !controller.e2eBusy &&
+                                        unlockPhrase.trim().split(Regex("\\s+")).size == 16,
+                                    onClick = {
+                                        val words = unlockPhrase.trim()
+                                            .split(Regex("\\s+"))
+                                        scope.launch {
+                                            unlockError = controller.unlockE2e(words)
+                                            if (unlockError == null) unlockPhrase = ""
+                                        }
+                                    },
+                                )
+                                unlockError?.let {
+                                    Text(it, style = MovaType.footnote,
+                                        color = Palette.statusCritical)
+                                }
+                            }
+                            controller.e2eEnabled -> {
+                                Text(
+                                    stringResource(R.string.sync_e2e_on_headline),
+                                    style = MovaType.footnote,
+                                    color = Palette.statusPositive,
+                                )
+                                Text(
+                                    stringResource(R.string.sync_e2e_on_note),
+                                    style = MovaType.footnote,
+                                    color = Palette.textTertiary,
+                                )
+                                MovaButton(
+                                    text = stringResource(R.string.sync_e2e_disable),
+                                    kind = MovaButtonKind.Secondary,
+                                    enabled = !controller.e2eBusy,
+                                    onClick = { showE2eDisableConfirm = true },
+                                )
+                            }
+                            else -> {
+                                MovaButton(
+                                    text = stringResource(
+                                        if (controller.e2eBusy) R.string.share_working
+                                        else R.string.sync_e2e_enable),
+                                    leadingIcon = Icons.Filled.Lock,
+                                    kind = MovaButtonKind.Primary,
+                                    fullWidth = true,
+                                    enabled = !controller.e2eBusy,
+                                    onClick = { showE2eEnableConfirm = true },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // Spec 039 — opt-in, revocable read-only share links for a coach
             // or partner. Mirror of `HostedSyncView`'s `shareCard`.
             SettingsCard(
@@ -550,6 +669,49 @@ fun SyncAccountScreen() {
                 }
             }
         }
+    }
+
+    if (showE2eEnableConfirm) {
+        AlertDialog(
+            onDismissRequest = { showE2eEnableConfirm = false },
+            title = { Text(stringResource(R.string.sync_e2e_enable_title)) },
+            text = { Text(stringResource(R.string.sync_e2e_enable_msg)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showE2eEnableConfirm = false
+                    scope.launch {
+                        controller.enableE2e()?.let { e2ePhrase = it }
+                            ?: run { error = "Couldn't reach the server." }
+                    }
+                }) { Text(stringResource(R.string.sync_e2e_enable)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showE2eEnableConfirm = false }) {
+                    Text(stringResource(R.string.l10n_sync_account_screen_cancel_77dfd213))
+                }
+            },
+        )
+    }
+
+    if (showE2eDisableConfirm) {
+        AlertDialog(
+            onDismissRequest = { showE2eDisableConfirm = false },
+            title = { Text(stringResource(R.string.sync_e2e_disable_title)) },
+            text = { Text(stringResource(R.string.sync_e2e_disable_msg)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showE2eDisableConfirm = false
+                    scope.launch {
+                        controller.disableE2e()?.let { unlockError = it }
+                    }
+                }) { Text(stringResource(R.string.sync_e2e_disable)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showE2eDisableConfirm = false }) {
+                    Text(stringResource(R.string.l10n_sync_account_screen_cancel_77dfd213))
+                }
+            },
+        )
     }
 
     shareToRevoke?.let { share ->

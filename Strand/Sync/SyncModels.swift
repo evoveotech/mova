@@ -116,6 +116,43 @@ struct SyncStatusResponse: Decodable {
     let tables: [SyncTableStatus]
 }
 
+// MARK: - E2E ciphertext channel (spec 010)
+
+/// The account's key bundle — salt + phrase-wrapped DEK + KDF params, all
+/// opaque to the server. Presence = "E2E enabled" (GET 404s on the at-rest
+/// tier, so no separate flag exists to drift).
+struct E2eBundleResponse: Decodable {
+    let salt: String           // base64, 16 bytes
+    let wrappedDek: String     // base64, nonce||ct||tag
+    let iterations: Int
+    let keyVersion: Int
+    let updatedAt: Int64
+}
+
+/// One encrypted row on the wire: `k` = base64 blind key, `d` = base64
+/// nonce||ciphertext||tag.
+struct E2eRow {
+    let k: String
+    let d: String
+}
+
+struct E2eUploadResponse: Decodable {
+    let table: String
+    let inserted: Int
+}
+
+/// Same cursor contract as `SyncPullResponse`; rows are ciphertext envelopes
+/// the client decrypts before handing to `upsertPulledRows`.
+struct E2ePullResponse: Decodable {
+    let table: String
+    let since: Int64
+    let upTo: Int64
+    let rows: [E2eRow]
+    let hasMore: Bool
+}
+
+extension E2eRow: Decodable {}
+
 /// Type-erased Codable wrapper for heterogeneous JSON row values.
 struct AnyCodable: Codable {
     let value: Any?

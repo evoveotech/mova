@@ -36,6 +36,11 @@ struct SyncCoordinator {
     let http: SyncHttpClient
     let cursors: SyncCursorStore
     let local: SyncLocalDataSource
+    /// Spec 010 — which channel this pass syncs on. `.auto` (the default)
+    /// resolves per pass: `GET /e2e/bundle` + the device's stored DEK decide
+    /// between plaintext, ciphertext-with-key, and locked. Pass an explicit
+    /// mode when the caller already knows it.
+    let e2e: E2eMode
     /// Rows-pulled callback on the main actor — the store turns it into a
     /// "Restoring your data — N" indicator during deep passes.
     let onPullProgress: (@MainActor (Int) -> Void)?
@@ -51,14 +56,108 @@ struct SyncCoordinator {
 
     init(http: SyncHttpClient, cursors: SyncCursorStore, local: SyncLocalDataSource,
          expectedRows: Int? = nil,
+         e2e: E2eMode = .auto,
          onPullProgress: (@MainActor (Int) -> Void)? = nil,
          onHotPhaseDone: (@MainActor () -> Void)? = nil) {
         self.http = http
         self.cursors = cursors
         self.local = local
         self.expectedRows = expectedRows
+        self.e2e = e2e
         self.onPullProgress = onPullProgress
         self.onHotPhaseDone = onHotPhaseDone
+    }
+
+    /// Spec 010 — the account's encryption tier for this pass.
+    enum E2eMode {
+        case auto               // resolve from the bundle + stored DEK
+        case plaintext          // at-rest tier
+        case locked             // account is E2E, this device has no DEK
+        case unlocked(dek: Data)
+    }
+
+    /// Sentinel error entry the store maps to its `e2eLocked` surface — a
+    /// locked account produces zero sync traffic, not a plaintext fallback
+    /// (FR-06 / NFR-04).
+    static let e2eLockedSentinel = "e2e:locked"
+
+    /// Resolves `.auto`: bundle present → unlocked when the device holds the
+    /// DEK, locked otherwise; no bundle → plaintext. One GET per pass, only
+    /// when needed.
+    private func resolveE2e() async -> E2eMode {
+        guard case .auto = e2e else { return e2e }
+        guard (try? await http.e2eBundle()) != nil else { return .plaintext }
+        if let dek = SyncAuthManager().e2eDek {
+            return .unlocked(dek: dek)
+        }
+        return .locked
+    }
+
+    /// A pull channel: the plaintext mirrors OR the ciphertext table, sharing
+    /// cursor/upsert semantics. E2E accounts sync BOTH — the ciphertext channel
+    /// carries post-opt-in rows; the plaintext channel still holds pre-opt-in
+    /// history a new device must restore (FR-05).
+    private struct PullChannel {
+        /// Prefix on the cursor key — "" for plaintext, "e2e:" for ciphertext
+        /// so the two channels track independent highwaters per table.
+        let cursorPrefix: String
+        let pull: (String, Int64, Int) async throws -> (upTo: Int64, hasMore: Bool, rows: [[String: Any?]], decodeErrors: Int)
+        let pullDesc: (String, Int64, Int) async throws -> (upTo: Int64, hasMore: Bool, rows: [[String: Any?]], decodeErrors: Int)
+        /// Table -> newest server_updated_at, for the hot-window bounds.
+        let tops: () async throws -> [String: Int64]
+    }
+
+    private func plaintextChannel() -> PullChannel {
+        PullChannel(
+            cursorPrefix: "",
+            pull: { table, since, limit in
+                let r = try await self.http.pull(table: table, since: since, limit: limit)
+                return (r.upTo, r.hasMore, r.rows.map { $0.mapValues { $0.value } }, 0)
+            },
+            pullDesc: { table, before, limit in
+                let r = try await self.http.pullDesc(table: table, before: before, limit: limit)
+                return (r.upTo, r.hasMore, r.rows.map { $0.mapValues { $0.value } }, 0)
+            },
+            tops: {
+                let s = try await self.http.status()
+                return Dictionary(uniqueKeysWithValues: s.tables.map { ($0.table, $0.lastUpdatedAt) })
+            })
+    }
+
+    private func e2eChannel(dek: Data) -> PullChannel {
+        PullChannel(
+            cursorPrefix: "e2e:",
+            pull: { table, since, limit in
+                let r = try await self.http.pullE2e(table: table, since: since, limit: limit)
+                let d = Self.decodeE2eRows(table: table, rows: r.rows, dek: dek)
+                return (r.upTo, r.hasMore, d.rows, d.decodeErrors)
+            },
+            pullDesc: { table, before, limit in
+                let r = try await self.http.pullDescE2e(table: table, before: before, limit: limit)
+                let d = Self.decodeE2eRows(table: table, rows: r.rows, dek: dek)
+                return (r.upTo, r.hasMore, d.rows, d.decodeErrors)
+            },
+            tops: {
+                let s = try await self.http.e2eStatus()
+                return Dictionary(uniqueKeysWithValues: s.tables.map { ($0.table, $0.lastUpdatedAt) })
+            })
+    }
+
+    private static func decodeE2eRows(table: String, rows: [E2eRow], dek: Data)
+        -> (rows: [[String: Any?]], decodeErrors: Int)
+    {
+        var decoded: [[String: Any?]] = []
+        var failures = 0
+        decoded.reserveCapacity(rows.count)
+        for row in rows {
+            if let blob = Data(base64Encoded: row.d),
+               let plain = SyncCrypto.decryptRow(table: table, blob: blob, dek: dek) {
+                decoded.append(plain)
+            } else {
+                failures += 1   // tampered/foreign-ciphertext — dropped, never applied
+            }
+        }
+        return (decoded, failures)
     }
 
     /// Runs one sync pass: upload local changes for all syncable tables,
@@ -71,6 +170,18 @@ struct SyncCoordinator {
         var uploaded: [String: Int] = [:]
         var pulled: [String: Int] = [:]
         var errors: [String] = []
+
+        // Spec 010 — resolve the channel BEFORE any traffic: a locked E2E
+        // account must produce zero plaintext sync (FR-06/NFR-04).
+        let mode = await resolveE2e()
+        if case .locked = mode {
+            return SyncSummary(uploaded: [:], pulled: [:], errors: [Self.e2eLockedSentinel])
+        }
+        var dek: Data? = nil
+        if case .unlocked(let d) = mode { dek = d }
+        let channels: [PullChannel] = dek == nil
+            ? [plaintextChannel()]
+            : [e2eChannel(dek: dek!), plaintextChannel()]
 
         // Pull pacing tiers with the pass: deep drains at ~110 pulls/min
         // (server bucket is 120), light passes keep the gentle ~29/min.
@@ -100,7 +211,7 @@ struct SyncCoordinator {
                         pending.remove(table)
                     }
                     guard !rows.isEmpty else { continue }
-                    uploaded[table, default: 0] += try await uploadInChunks(table: table, rows: rows)
+                    uploaded[table, default: 0] += try await uploadInChunks(table: table, rows: rows, dek: dek)
                     uploadBudget -= 1
                     await local.markSynced(table: table, rows: rows)
                     progressed = true
@@ -132,36 +243,45 @@ struct SyncCoordinator {
             // Hot window first: each table's NEWEST pages land (today's and
             // yesterday's rows — what the rings score from), then the
             // ascending drain backfills the gap and skips the hot region.
-            let hot = await hotPull(order: pullOrder, into: &pulled, errors: &errors)
+            // E2E accounts run both channels per table — ciphertext first.
+            for channel in channels {
+                let hot = await hotPull(order: pullOrder, channel: channel,
+                                        into: &pulled, errors: &errors)
+                await deepPull(order: pullOrder, channel: channel, hot: hot,
+                               into: &pulled, errors: &errors)
+            }
             if !pulled.isEmpty { await onHotPhaseDone?() }
-            await deepPull(order: pullOrder, hot: hot, into: &pulled, errors: &errors)
         } else {
             var pullBudget = Self.lightBudgetPerPass
-            for table in pullOrder where pullBudget > 0 {
-                do {
-                    var since = cursors.getHighwater(table)
-                    var hasMore = true
-                    var totalPulled = 0
-                    while hasMore && pullBudget > 0 {
-                        let resp = try await http.pull(table: table, since: since, limit: SyncProtocol.defaultPageSize)
-                        pullBudget -= 1
-                        if !resp.rows.isEmpty {
-                            let decoded = resp.rows.map { $0.mapValues { $0.value } }
-                            try await local.upsertPulledRows(table: table, rows: decoded)
-                            totalPulled += resp.rows.count
+            for channel in channels {
+                for table in pullOrder where pullBudget > 0 {
+                    do {
+                        var since = cursors.getHighwater(channel.cursorPrefix + table)
+                        var hasMore = true
+                        var totalPulled = 0
+                        while hasMore && pullBudget > 0 {
+                            let page = try await channel.pull(table, since, SyncProtocol.defaultPageSize)
+                            pullBudget -= 1
+                            if page.decodeErrors > 0 {
+                                errors.append("e2e-decode:\(table):\(page.decodeErrors)")
+                            }
+                            if !page.rows.isEmpty {
+                                try await local.upsertPulledRows(table: table, rows: page.rows)
+                                totalPulled += page.rows.count
+                            }
+                            since = page.upTo
+                            hasMore = page.hasMore
                         }
-                        since = resp.upTo
-                        hasMore = resp.hasMore
+                        if totalPulled > 0 { pulled[table, default: 0] += totalPulled }
+                        cursors.setHighwater(channel.cursorPrefix + table, upTo: since)
+                    } catch is CancellationError {
+                        pullBudget = 0 // pass cancelled — stop quietly, cursor persists
+                        break
+                    } catch {
+                        let entry = "pull:\(channel.cursorPrefix)\(table):\(Self.diagnostic(error))"
+                        NSLog("[MOVA Sync] %@", entry)
+                        errors.append(entry)
                     }
-                    if totalPulled > 0 { pulled[table] = totalPulled }
-                    cursors.setHighwater(table, upTo: since)
-                } catch is CancellationError {
-                    pullBudget = 0 // pass cancelled — stop quietly, cursor persists
-                    break
-                } catch {
-                    let entry = "pull:\(table):\(Self.diagnostic(error))"
-                    NSLog("[MOVA Sync] %@", entry)
-                    errors.append(entry)
                 }
             }
         }
@@ -185,10 +305,10 @@ struct SyncCoordinator {
     /// permanently — coverage stays contiguous because `before` paging is
     /// inclusive at the boundary second.
     private func hotPull(order: [String],
+                         channel: PullChannel,
                          into pulled: inout [String: Int],
                          errors: inout [String]) async -> [String: (floor: Int64, top: Int64)] {
-        guard let status = try? await http.status() else { return [:] }
-        let tops = Dictionary(uniqueKeysWithValues: status.tables.map { ($0.table, $0.lastUpdatedAt) })
+        guard let tops = try? await channel.tops() else { return [:] }
         let lanes: [[String]] = (0..<Self.pullLanes).map { lane in
             order.enumerated().compactMap { $0.offset % Self.pullLanes == lane ? $0.element : nil }
         }
@@ -200,40 +320,43 @@ struct SyncCoordinator {
                     var out: [(String, Int, Int64, Int64, Bool, String?)] = []
                     for table in lane {
                         guard let top = tops[table] else { continue }
-                        let cursor = self.cursors.getHighwater(table)
+                        let cursor = self.cursors.getHighwater(channel.cursorPrefix + table)
                         guard top > cursor else { continue }   // already caught up
                         var before = Int64.max
                         var floor = Int64.max
                         var total = 0
                         var complete = false
                         var failure: String? = nil
+                        var decodeFailures = 0
                         for _ in 0..<Self.hotPagesPerTable {
                             do {
-                                let resp = try await self.http.pullDesc(
-                                    table: table, before: before, limit: SyncProtocol.maxPageSize)
-                                if !resp.rows.isEmpty {
-                                    let decoded = resp.rows.map { $0.mapValues { $0.value } }
-                                    try await self.local.upsertPulledRows(table: table, rows: decoded)
-                                    total += resp.rows.count
-                                    RestoreProgressStore.shared.advance(resp.rows.count)
+                                let page = try await channel.pullDesc(table, before, SyncProtocol.maxPageSize)
+                                decodeFailures += page.decodeErrors
+                                if !page.rows.isEmpty {
+                                    try await self.local.upsertPulledRows(table: table, rows: page.rows)
+                                    total += page.rows.count
+                                    RestoreProgressStore.shared.advance(page.rows.count)
                                     if let onPullProgress = self.onPullProgress {
-                                        await onPullProgress(resp.rows.count)
+                                        await onPullProgress(page.rows.count)
                                     }
                                 }
-                                floor = min(floor, resp.upTo)
-                                if !resp.hasMore || resp.upTo <= cursor {
+                                floor = min(floor, page.upTo)
+                                if !page.hasMore || page.upTo <= cursor {
                                     complete = true  // reached the bottom / the synced region
                                     break
                                 }
-                                if resp.upTo >= before { break }  // same-second wall — drain covers the rest
-                                before = resp.upTo
+                                if page.upTo >= before { break }  // same-second wall — drain covers the rest
+                                before = page.upTo
                             } catch is CancellationError {
                                 break
                             } catch {
-                                failure = "hot-pull:\(table):\(Self.diagnostic(error))"
+                                failure = "hot-pull:\(channel.cursorPrefix)\(table):\(Self.diagnostic(error))"
                                 NSLog("[MOVA Sync] %@", failure!)
                                 break
                             }
+                        }
+                        if decodeFailures > 0, failure == nil {
+                            failure = "e2e-decode:\(table):\(decodeFailures)"
                         }
                         out.append((table, total, floor, top, complete, failure))
                     }
@@ -246,10 +369,10 @@ struct SyncCoordinator {
         }
         var bounds: [String: (floor: Int64, top: Int64)] = [:]
         for (table, count, floor, top, complete, failure) in results {
-            if count > 0 { pulled[table] = count }
+            if count > 0 { pulled[table, default: 0] += count }
             if let failure { errors.append(failure) }
             if complete {
-                cursors.setHighwater(table, upTo: top)
+                cursors.setHighwater(channel.cursorPrefix + table, upTo: top)
             } else if floor < Int64.max {
                 bounds[table] = (floor, top)
             }
@@ -265,6 +388,7 @@ struct SyncCoordinator {
     /// ascends to `floor` jumps its cursor to `top` instead of re-pulling
     /// the region the hot pass already applied.
     private func deepPull(order: [String],
+                          channel: PullChannel,
                           hot: [String: (floor: Int64, top: Int64)] = [:],
                           into pulled: inout [String: Int],
                           errors: inout [String]) async {
@@ -281,26 +405,26 @@ struct SyncCoordinator {
                     var stopped = false
                     for table in lane {
                         if stopped { break }
-                        var since = self.cursors.getHighwater(table)
+                        var since = self.cursors.getHighwater(channel.cursorPrefix + table)
                         var hasMore = true
                         var total = 0
                         var failure: String? = nil
+                        var decodeFailures = 0
                         while hasMore {
                             guard await permits.take() else { stopped = true; break }
                             do {
-                                let resp = try await self.http.pull(
-                                    table: table, since: since, limit: SyncProtocol.maxPageSize)
-                                if !resp.rows.isEmpty {
-                                    let decoded = resp.rows.map { $0.mapValues { $0.value } }
-                                    try await self.local.upsertPulledRows(table: table, rows: decoded)
-                                    total += resp.rows.count
-                                    RestoreProgressStore.shared.advance(resp.rows.count)
+                                let page = try await channel.pull(table, since, SyncProtocol.maxPageSize)
+                                decodeFailures += page.decodeErrors
+                                if !page.rows.isEmpty {
+                                    try await self.local.upsertPulledRows(table: table, rows: page.rows)
+                                    total += page.rows.count
+                                    RestoreProgressStore.shared.advance(page.rows.count)
                                     if let onPullProgress = self.onPullProgress {
-                                        await onPullProgress(resp.rows.count)
+                                        await onPullProgress(page.rows.count)
                                     }
                                 }
-                                since = resp.upTo
-                                hasMore = resp.hasMore
+                                since = page.upTo
+                                hasMore = page.hasMore
                                 if let h = hot[table], since >= h.floor {
                                     since = h.top   // hot pass owns [floor, top]
                                     hasMore = false
@@ -309,12 +433,15 @@ struct SyncCoordinator {
                                 stopped = true // pass cancelled — cursor persists below
                                 break
                             } catch {
-                                failure = "pull:\(table):\(Self.diagnostic(error))"
+                                failure = "pull:\(channel.cursorPrefix)\(table):\(Self.diagnostic(error))"
                                 NSLog("[MOVA Sync] %@", failure!)
                                 break
                             }
                         }
-                        self.cursors.setHighwater(table, upTo: since)
+                        if decodeFailures > 0, failure == nil {
+                            failure = "e2e-decode:\(table):\(decodeFailures)"
+                        }
+                        self.cursors.setHighwater(channel.cursorPrefix + table, upTo: since)
                         out.append((table, total, failure))
                     }
                     return out
@@ -325,7 +452,7 @@ struct SyncCoordinator {
             return all
         }
         for (table, count, failure) in results {
-            if count > 0 { pulled[table] = count }
+            if count > 0 { pulled[table, default: 0] += count }
             if let failure { errors.append(failure) }
         }
     }
@@ -337,15 +464,32 @@ struct SyncCoordinator {
     /// rows never reach the server. A 413 from the per-user row quota
     /// (`QUOTA_EXCEEDED`) is a policy rejection, not a size problem — splitting
     /// can't help it, so it propagates.
-    private func uploadInChunks(table: String, rows: [[String: Any?]]) async throws -> Int {
+    private func uploadInChunks(table: String, rows: [[String: Any?]], dek: Data?) async throws -> Int {
         do {
+            if let dek {
+                // Spec 010 — blind key + ciphertext per row; the server dedups
+                // on the blind key exactly as it did on natural-key columns.
+                let keyCols = SyncTableKeys.naturalKeys[table] ?? []
+                var envelopes: [E2eRow] = []
+                envelopes.reserveCapacity(rows.count)
+                for row in rows {
+                    guard let nat = SyncCrypto.canonicalNaturalKey(columns: keyCols, row: row) else {
+                        throw SyncError.invalidResponse   // missing natural key — can't dedup
+                    }
+                    let blind = SyncCrypto.blindKey(table: table, canonicalKey: nat, dek: dek)
+                    let ct = try SyncCrypto.encryptRow(table: table, row: row, dek: dek)
+                    envelopes.append(E2eRow(
+                        k: blind.base64EncodedString(), d: ct.base64EncodedString()))
+                }
+                return try await http.uploadE2e(table: table, rows: envelopes)
+            }
             let request = SyncUploadRequest(table: table, rows: rows.map { $0.mapValues(AnyCodable.init) })
             return try await http.upload(request).inserted
         } catch let SyncError.httpError(413, message) where rows.count > 1
                 && !(message?.localizedCaseInsensitiveContains("quota") ?? false) {
             let mid = rows.count / 2
-            return try await uploadInChunks(table: table, rows: Array(rows[..<mid]))
-                 + uploadInChunks(table: table, rows: Array(rows[mid...]))
+            return try await uploadInChunks(table: table, rows: Array(rows[..<mid]), dek: dek)
+                 + uploadInChunks(table: table, rows: Array(rows[mid...]), dek: dek)
         }
     }
 

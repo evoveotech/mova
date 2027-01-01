@@ -37,6 +37,11 @@ struct HostedSyncView: View {
     @State private var shareLabel = ""
     @State private var createdShareURL: String?
     @State private var shareToRevoke: ShareLinkInfo?
+    @State private var showE2eEnableConfirm = false
+    @State private var e2ePhrase: [String]?
+    @State private var unlockPhrase = ""
+    @State private var unlockError: String?
+    @State private var showE2eDisableConfirm = false
 
     private enum Mode { case signIn, signUp }
 
@@ -56,6 +61,7 @@ struct HostedSyncView: View {
                         accountCard
                         deviceCard
                         syncCard
+                        e2eCard
                         shareCard
                     } else {
                         oauthCard
@@ -440,6 +446,146 @@ struct HostedSyncView: View {
     /// partner. The plaintext token surfaces exactly once (just-created
     /// block); afterwards the list shows metadata only — the server itself
     /// stores only the token's sha256.
+    /// Spec 010 — the E2E opt-in surface. Three states: at-rest tier shows
+    /// the "turn on" flow (consequence copy → generated 16-word phrase →
+    /// confirm written down); enabled+locked shows the phrase-entry unlock;
+    /// enabled+unlocked shows the tier status and the disable path.
+    private var e2eCard: some View {
+        SyncSectionCard(icon: "lock.shield", title: "End-to-end encryption",
+                   blurb: "Encrypt your synced data so only your devices can read it — the server stores ciphertext it cannot open. Your data already synced stays; new syncs go encrypted.") {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                if let phrase = e2ePhrase {
+                    phraseDisplay(phrase)
+                } else if store.e2eEnabled && store.e2eLocked {
+                    lockedSection
+                } else if store.e2eEnabled {
+                    enabledSection
+                } else {
+                    offSection
+                }
+            }
+        }
+        .task { await store.refreshE2e() }
+        .confirmationDialog("Turn on end-to-end encryption?",
+                            isPresented: $showE2eEnableConfirm, titleVisibility: .visible) {
+            Button("Turn on end-to-end encryption") {
+                Task {
+                    if let phrase = await store.enableE2e() {
+                        e2ePhrase = phrase
+                    }
+                }
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("You'll get a 16-word recovery phrase — it's the ONLY way back in on a new device or reinstall. MOVA can't recover it for you. Data already synced stays readable to MOVA; only future syncs are encrypted end-to-end.")
+        }
+        .confirmationDialog("Turn off end-to-end encryption?",
+                            isPresented: $showE2eDisableConfirm, titleVisibility: .visible) {
+            Button("Turn off end-to-end encryption", role: .destructive) {
+                Task {
+                    if let failure = await store.disableE2e() {
+                        unlockError = failure
+                    }
+                }
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("Encrypted rows on the server are deleted — they can't be decrypted without your key anyway. Synced data stays in the standard encrypted-at-rest tier. You can turn this back on any time with a new phrase.")
+        }
+    }
+
+    /// The "turn on" entry point.
+    private var offSection: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+            MovaButton(store.e2eBusy ? "Working…" : "Turn on end-to-end encryption",
+                       systemImage: "lock.fill", kind: .primary, fullWidth: true) {
+                showE2eEnableConfirm = true
+            }
+            .disabled(store.e2eBusy)
+        }
+    }
+
+    /// Enabled + unlocked: status + the disable path. Disabling is offered
+    /// only when this device holds the DEK (FR-07); a locked device must
+    /// enter the phrase first.
+    private var enabledSection: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+            Label("End-to-end encryption is on", systemImage: "checkmark.shield.fill")
+                .font(StrandFont.caption)
+                .foregroundStyle(StrandPalette.statusPositive)
+            Text("New syncs upload as ciphertext — the server can't read them. Synced data from before you turned this on stays in the standard tier. Coaches and shared links see only that earlier data.")
+                .font(StrandFont.caption)
+                .foregroundStyle(StrandPalette.textTertiary)
+            MovaButton("Turn off end-to-end encryption", kind: .secondary) {
+                showE2eDisableConfirm = true
+            }
+            .disabled(store.e2eBusy)
+        }
+    }
+
+    /// Enabled + locked (bundle exists, this device has no DEK): sync is
+    /// paused until the phrase unlocks the key (FR-04/FR-06).
+    private var lockedSection: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+            Label("Sync paused — encryption locked", systemImage: "lock.fill")
+                .font(StrandFont.caption)
+                .foregroundStyle(StrandPalette.statusWarning)
+            Text("This account uses end-to-end encryption but this device doesn't have the key. Enter your 16-word recovery phrase to resume syncing.")
+                .font(StrandFont.caption)
+                .foregroundStyle(StrandPalette.textTertiary)
+            TextField("Recovery phrase — 16 words separated by spaces", text: $unlockPhrase)
+                .syncFieldChrome()
+            MovaButton(store.e2eBusy ? "Unlocking…" : "Unlock encryption",
+                       systemImage: "key.fill", kind: .primary, fullWidth: true) {
+                let words = unlockPhrase.split(separator: " ").map(String.init)
+                Task {
+                    unlockError = await store.unlockE2e(words: words)
+                    if unlockError == nil { unlockPhrase = "" }
+                }
+            }
+            .disabled(store.e2eBusy || unlockPhrase.split(separator: " ").count != 16)
+            if let failure = unlockError {
+                Text(failure)
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.statusCritical)
+            }
+        }
+    }
+
+    /// The generated 16-word phrase — shown exactly once, right after the
+    /// bundle lands server-side. The words leave memory when the user
+    /// confirms; there is no "show again".
+    private func phraseDisplay(_ words: [String]) -> some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+            Text("Your recovery phrase — write it down now")
+                .font(StrandFont.caption)
+                .foregroundStyle(StrandPalette.statusWarning)
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())],
+                      spacing: MovaMetrics.space2) {
+                ForEach(Array(words.enumerated()), id: \.offset) { i, word in
+                    HStack(spacing: MovaMetrics.space1) {
+                        Text("\(i + 1).")
+                            .font(StrandFont.caption)
+                            .foregroundStyle(StrandPalette.textTertiary)
+                            .frame(width: 20, alignment: .trailing)
+                        Text(word)
+                            .font(.system(.body, design: .monospaced))
+                            .foregroundStyle(StrandPalette.textPrimary)
+                    }
+                }
+            }
+            .padding(MovaMetrics.space3)
+            .background(StrandPalette.surfaceRaised)
+            .clipShape(RoundedRectangle(cornerRadius: MovaMetrics.space2, style: .continuous))
+            Text("Keep it somewhere safe and offline — MOVA never sees it and can't recover it. Without it, a new device or reinstall can't unlock your encrypted data.")
+                .font(StrandFont.caption)
+                .foregroundStyle(StrandPalette.textTertiary)
+            MovaButton("I've written it down", kind: .primary, fullWidth: true) {
+                e2ePhrase = nil
+            }
+        }
+    }
+
     private var shareCard: some View {
         SyncSectionCard(icon: "link", title: "Sharing",
                    blurb: "Create a read-only link for a coach or partner. Anyone with a link can view your last 30 days of recovery, strain, sleep and workouts — no sign-in needed. Revoke it any time.") {
