@@ -251,30 +251,38 @@ private struct HealthVitalRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(name).font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary)
-                ForEach(notes, id: \.self) { Text($0).font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary) }
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if let trail = reading.sparkline, trail.count > 1, reading.value != nil, !textSize.isAccessibilitySize {
-                NeoMiniBars(trail.suffix(7).map { Optional($0) }, hue: hue).frame(width: 80)
-            }
-            VStack(alignment: .trailing, spacing: 0) {
-                NeoNumber(reading.value.map(reading.format), font: NeoStyle.tileNumber)
-                if reading.value != nil {
-                    Text(unit).font(NeoStyle.unit).foregroundStyle(StrandPalette.textPrimary)
+        HStack(spacing: 0) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(name).font(NeoStyle.name).foregroundStyle(StrandPalette.textPrimary)
+                    ForEach(notes, id: \.self) { Text($0).font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary) }
                 }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let trail = reading.sparkline, trail.count > 1, reading.value != nil, !textSize.isAccessibilitySize {
+                    NeoMiniBars(trail.suffix(7).map { Optional($0) }, hue: hue).frame(width: 80)
+                }
+                VStack(alignment: .trailing, spacing: 0) {
+                    NeoNumber(reading.value.map(reading.format), font: NeoStyle.tileNumber)
+                    if reading.value != nil {
+                        Text(unit).font(NeoStyle.unit).foregroundStyle(StrandPalette.textPrimary)
+                    }
+                }
+                .frame(minWidth: 72, alignment: .trailing)
             }
-            .frame(minWidth: 72, alignment: .trailing)
+            // The row content stays one flattened element; the ⓘ sits beside it so it remains a
+            // distinct, reachable control (a button inside `.ignore`d children is inaccessible).
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(healthText(reading.accessibilityText))
+            // FR-003 twin of the Android vital-detail header ⓘ (HealthScreen.kt).
+            if let ex = reading.explanation {
+                MetricExplanationAction(metric: ex.metric, context: ex.context)
+            }
         }
         .padding(.horizontal, NeoStyle.blockPadding)
         .padding(.vertical, 10)
         .frame(minHeight: 66)
         .background(hue.pale)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(healthText(reading.accessibilityText))
     }
 }
 

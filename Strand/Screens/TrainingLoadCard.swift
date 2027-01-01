@@ -118,6 +118,17 @@ struct TrainingLoadCard: View {
                     subtitle: subtitle(for: tl),
                     trailing: latest.map { signed($0.balance) },
                     height: MovaMetrics.chartHeight,
+                    // FR-003 twin of the Android TrainingLoadCard detail ⓘ: explains the balance
+                    // (fitness − fatigue) with the latest day's figure.
+                    headerAccessory: AnyView(MetricExplanationAction(
+                        metric: .trainingBalance,
+                        context: {
+                            var c = vitalDetailExplanation(
+                                value: latest.map { signed($0.balance) },
+                                period: latest?.day)
+                            c.method = latest != nil ? .calculated : nil
+                            return c
+                        }())),
                     chart: {
                         VStack(alignment: .leading, spacing: MovaMetrics.space2) {
                             legend
