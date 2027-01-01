@@ -801,16 +801,18 @@ class StandardHrSource(
      *  kept OUT of the R-R stream (the one flag whose meaning is unambiguous across sources); the
      *  skinContact flags are surfaced nowhere because their polarity is unconfirmed on hardware. */
     private fun handlePpiFrame(data: ByteArray) = guardedCallback("ppi-parse") {
-        val samples = PmdDecoder.decodePPI(data)?.filter { it.heartRate > 0 } ?: return@guardedCallback
+        val samples = PmdDecoder.decodePPI(data) ?: return@guardedCallback
         if (samples.isEmpty()) return@guardedCallback
         if (!loggedFirstPpi) {
             loggedFirstPpi = true
             log("HR-strap: receiving PMD PPI data — first frame ${samples.size} sample(s)")
         }
+        // The publish/persist gate is `PolarPpiSample.hrContribution` — the single tested expression
+        // (identical on iOS/macOS): hr == 0 contributes nothing; a blocker interval counts for HR only.
         for (s in samples) {
-            val rr = if (s.blocker) emptyList() else listOf(s.ppiMs)
-            handler.post { guardedCallback("live-sink") { liveSink(s.heartRate, rr) } }
-            enqueue(s.heartRate, rr, null)
+            val c = s.hrContribution ?: continue
+            handler.post { guardedCallback("live-sink") { liveSink(c.first, c.second) } }
+            enqueue(c.first, c.second, null)
         }
     }
 

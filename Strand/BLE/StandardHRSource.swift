@@ -575,12 +575,14 @@ extension StandardHRSource: @preconcurrency CBPeripheralDelegate {
             loggedFirstPpi = true
             log("HR-strap: receiving PMD PPI data — first frame \(samples.count) sample(s)")
         }
-        for s in samples where s.heartRate > 0 {
-            let rr = s.blocker ? [] : [s.ppiMs]
-            live.heartRate = s.heartRate
-            live.setRRIntervals(rr)
+        // The publish/persist gate is `PolarPpiSample.hrContribution` — the single tested expression
+        // (identical on Android): hr == 0 contributes nothing; a blocker interval counts for HR only.
+        for s in samples {
+            guard let c = s.hrContribution else { continue }
+            live.heartRate = c.hr
+            live.setRRIntervals(c.rr)
             live.connected = true
-            enqueue(hr: s.heartRate, rr: rr, contact: nil)
+            enqueue(hr: c.hr, rr: c.rr, contact: nil)
         }
     }
 
