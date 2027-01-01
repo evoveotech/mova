@@ -277,3 +277,22 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
   `compileFullDebugKotlin` + full `testFullDebugUnitTest`, macOS `xcodebuild
   -scheme Strand` build all green. Hardware validation still pending
   (OH1/Verity Sense).
+
+- 2027-01-02 — Stream-liveness watchdog on `devin/2413-stream-liveness` (#2413; not a
+  numbered spec — a field-incident fix). A 5/MG strap held a live link for ~5.5h with
+  zero streamed data because `keepAliveFire`'s liveness fuse keyed on `lastDataAt`,
+  which every `didUpdateValueFor`/`onInbound` callback fed — including solicited read
+  responses (battery, DIS) and `COMMAND_RESPONSE` acks to app-sent commands — so the
+  fuse could never expire. Split the clocks: `lastDataAt` stays the any-inbound
+  diagnostic; new `lastStreamDataAt`/`lastStreamDataAtMs` is fed only by 0x2A37
+  notifications and non-`COMMAND_RESPONSE` routed frames (type peek via
+  `frameTypeName`/`Framing.typeName`, schema memoized). Silence past the existing
+  family fuse (120s WHOOP4 / 600s 5-MG) bounces the link, throttled to once per
+  15 min and still gated on `!backfilling`. Pure twins
+  `frameFeedsStreamLiveness`/`shouldBounceForStreamSilence` in
+  `Strand/BLE/StreamLiveness.swift` and the `WhoopBleClient` companion; the Android
+  Connect "healthiest link" measure switched to the same clock. Verified: macOS
+  `build-for-testing` green, `StrandTests/BLEManagerStreamLivenessTests` 10/10,
+  Android `testFullDebugUnitTest` green (incl. `StreamLivenessTest`). Open: no
+  hardware validation — the wedge needs a real strap whose notify path dies while
+  the link lives.
