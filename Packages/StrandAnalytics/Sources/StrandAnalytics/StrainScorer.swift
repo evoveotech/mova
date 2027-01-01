@@ -781,6 +781,7 @@ public enum StrainScorer {
 
         /// The configuration fingerprint `configKey` carries — a caller compares the key it would
         /// build NOW against the accumulator's to detect a mid-session settings change.
+        /// Kotlin twin: `LiveStrainAccumulator.configKey`.
         public static func configKey(maxHR: Double?,
                                      restingHR: Double = StrainScorer.defaultRestingHR,
                                      method: Method = .edwards, sex: String = "male") -> String {
@@ -802,6 +803,7 @@ public enum StrainScorer {
         }
 
         /// One sample's TRIMP term — Edwards' zone-weighted minutes, or Banister's floored excess.
+        /// Kotlin twin: `LiveStrainAccumulator.term`.
         private func term(bpm: Double, durMin: Double) -> Double {
             switch method {
             case .edwards:
@@ -816,6 +818,7 @@ public enum StrainScorer {
 
         /// Feed the next appended sample (call only when the stream actually appended — the caller's
         /// same-second rejection lives upstream, identical to the batch path's inputs).
+        /// Kotlin twin: `LiveStrainAccumulator.append`.
         public mutating func append(ts: Int, bpm: Int) {
             if count == 0 {
                 trimp += term(bpm: Double(bpm), durMin: StrainScorer.fallbackSampleMin)

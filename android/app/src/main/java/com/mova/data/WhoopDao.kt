@@ -553,14 +553,15 @@ interface WhoopDao : DeviceRegistryDao {
     suspend fun sessionSleepStateJson(deviceId: String, sessionStart: Long): String?
 
     /** spec 036 FR-13: batch twin of [sleepSession] — `upsertSleepSessions`'s completeness check used
-     *  to issue one SELECT per candidate, an N+1 inside its own transaction (~40/night rescore pass). */
+     *  to issue one SELECT per candidate, an N+1 inside its own transaction (~40/night rescore pass).
+     *  Swift twin: `WhoopStore.storedSleepSessions`. */
     @Query("SELECT * FROM sleepSession WHERE deviceId = :deviceId AND startTs IN (:starts)")
     suspend fun sleepSessions(deviceId: String, starts: List<Long>): List<SleepSession>
 
     /** spec 036 FR-13: the rescore tail's batch twin of [updateSessionMotion]/[updateSessionSleepState].
      *  Each call used to run in its own autocommit (an fsync per session per series); both maps land in
      *  ONE transaction here. Same semantics per entry: `null` json clears the column, an absent start
-     *  is untouched. Swift twin: `WhoopStore.persistSessionSignals`. */
+     *  is untouched. Swift side: `WhoopStore.persistSessionSignals`. */
     @Transaction
     suspend fun updateSessionSignals(
         deviceId: String,
@@ -1483,7 +1484,8 @@ interface WhoopDao : DeviceRegistryDao {
     @Query(ANALYSIS_FINGERPRINT_SQL)
     suspend fun analysisFingerprint(): String
     /** 036/FR-01: completed-day-only fingerprint — the idle tick's change witness (see
-     *  [ANALYSIS_FINGERPRINT_CUTOFF_SQL]). Live-streamed rows (ts >= local midnight) cannot move it. */
+     *  [ANALYSIS_FINGERPRINT_CUTOFF_SQL]). Live-streamed rows (ts >= local midnight) cannot move it.
+     *  Swift twin: `WhoopStore.analysisFingerprint(cutoffSeconds:)`. */
     @Query(ANALYSIS_FINGERPRINT_CUTOFF_SQL)
     suspend fun analysisFingerprintBefore(cutoff: Long): String
     // #1005: per-day (device + window) HR fingerprint — row count + newest ts — for analyzeRecent's per-day

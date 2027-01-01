@@ -942,12 +942,28 @@ fun extractHistoricalStreams(
     // the app-layer caller (Backfiller / archive replay / capture import) reads PuffinFlags.ppgHrSubLagInterp
     // and passes it. Default false = byte-identical to today. Mirrors the Swift extractHistoricalStreams arg.
     ppgHrSubLagInterp: Boolean = false,
-    // 036/FR-09: the caller's already-computed results, index-aligned with [rawFrames] —
-    // `parsedFrames[i]` = `Framing.parseFrame(rawFrames[i], family)` and `decodes[i]` =
-    // `decodeHistorical(rawFrames[i], family)`. A caller that decoded the chunk once pays zero
-    // re-parses/re-decodes here; null = compute on demand, byte-identical to before.
-    parsedFrames: List<ParsedFrame>? = null,
-    decodes: List<Map<String, Any?>?>? = null,
+): StreamBatch = extractHistoricalStreamsPredecoded(
+    rawFrames, deviceClockRef, wallClockRef, family, wallNow,
+    sessionOldestUnix, sessionNewestUnix, ppgHrSubLagInterp, null, null,
+)
+
+/** 036/FR-09: [extractHistoricalStreams] with the caller's already-computed results, index-aligned
+ *  with [rawFrames] — `parsedFrames[i]` = `Framing.parseFrame(rawFrames[i], family)` and `decodes[i]` =
+ *  `decodeHistorical(rawFrames[i], family)`. A caller that decoded the chunk once pays zero
+ *  re-parses/re-decodes here. The Swift twin needs no second entry point: its `parsed` arg already
+ *  receives pre-parsed frames.
+ */
+fun extractHistoricalStreamsPredecoded(
+    rawFrames: List<ByteArray>,
+    deviceClockRef: Int,
+    wallClockRef: Int,
+    family: DeviceFamily = DeviceFamily.WHOOP4,
+    wallNow: Long = maxOf(wallClockRef.toLong(), System.currentTimeMillis() / 1000L),
+    sessionOldestUnix: Long? = null,
+    sessionNewestUnix: Long? = null,
+    ppgHrSubLagInterp: Boolean = false,
+    parsedFrames: List<ParsedFrame>?,
+    decodes: List<Map<String, Any?>?>?,
 ): StreamBatch {
     // Count of records dropped by the #547 plausibility gate this batch, surfaced on the returned
     // StreamBatch so the Backfiller can log "bad strap clock" once per session via its existing seam.

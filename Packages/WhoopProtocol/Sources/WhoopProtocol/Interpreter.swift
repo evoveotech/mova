@@ -264,6 +264,7 @@ public func parseFrame(_ frame: [UInt8], collectFields: Bool = false) -> ParsedF
 /// `parseFrame` reported success for anything it could read. `parseFrame` now reports the verifier's
 /// verdict, so the two agree on the type NAME and diverge on `ok`: this is a type peek, and a caller that
 /// must not act on a corrupt frame has to parse and check the verdict.
+/// Kotlin twin: `Framing.frameTypeName`.
 public func frameTypeName(_ frame: [UInt8], family: DeviceFamily) -> String? {
     guard frame.first == 0xAA else { return nil }
     let schema = loadSchema()
