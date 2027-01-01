@@ -30,9 +30,11 @@ mova:
     quota-enabled: false
     default-quota-rows: 100000
   rate-limit:
-    auth-per-minute: 100
-    upload-per-minute: 100
-    pull-per-minute: 100
+    auth-per-minute: 1000
+    upload-per-minute: 1000
+    pull-per-minute: 1000
+    backup-per-minute: 1000
+    shared-per-minute: 1000
   encryption:
     master-key: test-master-key-for-envelope-encryption-256bit
     enabled: true

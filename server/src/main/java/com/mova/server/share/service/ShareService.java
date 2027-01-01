@@ -68,8 +68,8 @@ public class ShareService {
         UUID id = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO share_link (id, user_id, token_hash, label, expires_at)
-                VALUES (?, ?, ?, ?, CASE WHEN ? IS NULL THEN NULL
-                                         ELSE now() + make_interval(days => ?) END)
+                VALUES (?, ?, ?, ?, CASE WHEN ?::int IS NULL THEN NULL
+                                         ELSE now() + ?::int * interval '1 day' END)
                 """, id, userId, sha256(token.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
                 label, days, days);
         return new CreatedShare(id.toString(), token, baseUrl + "/shared.html#t=" + token);

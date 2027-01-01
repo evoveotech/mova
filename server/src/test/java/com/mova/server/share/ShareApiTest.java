@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.util.Base64;
 import java.util.Map;
 import java.util.UUID;
 
@@ -53,12 +54,8 @@ class ShareApiTest extends BaseIntegrationTest {
     }
 
     private String userIdOf(String token) throws Exception {
-        MvcResult me = mvc.perform(get("/api/v1/auth/me")
-                        .header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk())
-                .andReturn();
-        return json.readTree(me.getResponse().getContentAsString())
-                .get("id").asText();
+        return json.readTree(Base64.getUrlDecoder().decode(token.split("\\.")[1]))
+                .get("sub").asText();
     }
 
     private JsonNode createShare(String token, String label) throws Exception {

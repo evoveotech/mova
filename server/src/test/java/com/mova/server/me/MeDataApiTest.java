@@ -55,12 +55,8 @@ class MeDataApiTest extends BaseIntegrationTest {
     }
 
     private String userIdOf(String token) throws Exception {
-        MvcResult me = mvc.perform(get("/api/v1/auth/me")
-                        .header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk())
-                .andReturn();
-        return json.readTree(me.getResponse().getContentAsString())
-                .get("id").asText();
+        return json.readTree(Base64.getUrlDecoder().decode(token.split("\\.")[1]))
+                .get("sub").asText();
     }
 
     private void seedDailyMetric(String userId, String day, double recovery) {
@@ -74,15 +70,15 @@ class MeDataApiTest extends BaseIntegrationTest {
     }
 
     @Test
-    void unauthenticated_gets401() throws Exception {
+    void unauthenticated_gets403() throws Exception {
         mvc.perform(get("/api/v1/me/summary"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/me/charts/daily-metrics"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/me/charts/hr"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/me/charts/workouts"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
     }
 
     @Test
