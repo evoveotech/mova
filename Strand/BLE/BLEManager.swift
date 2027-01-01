@@ -798,10 +798,25 @@ public final class BLEManager: NSObject, ObservableObject {
     /// ~60 s between link RSSI reads, matching the Android odd-tick cadence.
     private static let rssiReadIntervalSeconds: TimeInterval = 60
 
+    /// #2413: minimum wall-clock between two stream-silence bounces. A strap wedged strap-side
+    /// survives a re-bond, so without the throttle it would be bounced every fuse window forever —
+    /// capped at a fixed, battery-cheap retry cadence instead. Kotlin twin:
+    /// `WhoopBleClient.STREAM_BOUNCE_MIN_INTERVAL_MS` (same value).
+    nonisolated static let streamBounceMinIntervalSeconds: TimeInterval = 15 * 60
+
     /// Uptime clock for the epitaph. Monotonic, so a wall-clock change mid-link cannot make it negative.
     private var linkUpSince: DispatchTime?
-    /// Last time ANY notification arrived — drives the liveness watchdog.
+    /// Last time ANY inbound value arrived (notifications AND read/command responses) — diagnostic
+    /// clock only; printed beside the bounce so a log can tell "link answers but streams nothing"
+    /// apart from "link is fully silent". It can no longer drive the watchdog itself: replies to
+    /// our own polls keep it permanently fresh on exactly the wedge the fuse exists to catch (#2413).
     private var lastDataAt = Date()
+    /// #2413: last time STRAP-PUSHED data arrived — a notification that is not a reply to our own
+    /// read/command (feed rules in StreamLiveness.swift). The liveness fuse keys on THIS clock.
+    private var lastStreamDataAt = Date()
+    /// #2413: wall time of the last stream-silence bounce — the re-bounce throttle. Persists across
+    /// reconnects on purpose: it measures the STRAP's health, not this link's.
+    private var lastStreamBounceAt: Date?
     /// True while a Live/Health screen is on-screen and wants the realtime stream. One of the two
     /// inputs to `wantsRealtime`. Driven by `startRealtime()` / `stopRealtime()`.
     private var screenWantsRealtime = false
@@ -3412,6 +3427,9 @@ public final class BLEManager: NSObject, ObservableObject {
 
     private func startKeepAlive() {
         keepAliveTimer?.cancel()
+        // Arm the stream-liveness clock from "now" — the Kotlin twin arms `lastStreamDataAtMs` at
+        // the same site so neither side's first tick can judge a still-warming link silent (#2413).
+        lastStreamDataAt = Date()
         // 5/MG ticks at half the WHOOP 4 cadence. Everything the tick does on a 5/MG link is already
         // ~60 s or coarser — the 600 s stall fuse, the time-throttled RSSI and unbonded-battery reads —
         // except `reconcileRealtime`, whose overnight-window edge then lags by up to an extra 30 s
@@ -3447,7 +3465,7 @@ public final class BLEManager: NSObject, ObservableObject {
         guard keepAliveMayRun(connected: state.connected, didBond: didBond,
                               bonded: state.bonded, family: selectedModel.deviceFamily) else { return }
         if didBond { enableLiveNotifications(reason: "keepalive") }
-        // Liveness watchdog: if NOTHING has arrived for a while, the stream/link stalled.
+        // Liveness watchdog: if NO STRAP-PUSHED DATA has arrived for a while, the data path stalled.
         // Bounce the connection — the auto-rescan on disconnect re-bonds and resumes streaming.
         // #580 / #1414: the standard 0x2A37 HR profile keeps the link genuinely alive, but its packets can
         // lull for >120s when the wearer is at rest / off-wrist, so the old 120s rule disconnected/rescanned
@@ -3456,10 +3474,23 @@ public final class BLEManager: NSObject, ObservableObject {
         // wide fuse on `historyEmpty`, so a 5/MG that DID serve history still thrashed on the 120s fuse
         // (#1414). Widen to the whole 5/MG family; WHOOP 4 (real "not recording" path) keeps the tight 120s.
         // (`historyEmpty` still gates the battery-backfill interval below — a separate concern, left as-is.)
+        // #2413: the fuse keys on `lastStreamDataAt`, not `lastDataAt` — replies to our own reads and
+        // command acks refreshed the latter on every keep-alive cycle, which is how a link whose
+        // notify path was dead for 5.5 h (commands still acked, battery/RSSI reads still answered)
+        // never tripped it. A link that streams NOTHING unsolicited is either wedged or legitimately
+        // quiet; a bounce is cheap, non-destructive and bounded by `streamBounceMinIntervalSeconds`.
         let bounceFuse: TimeInterval =
             selectedModel.deviceFamily == .whoop5 ? 600 : 120
-        if Date().timeIntervalSince(lastDataAt) > bounceFuse {
-            log("No data for >\(Int(bounceFuse))s — bouncing link to resume streaming")
+        let streamSilentFor = Date().timeIntervalSince(lastStreamDataAt)
+        if shouldBounceForStreamSilence(
+            backfilling: backfilling,
+            streamSilentFor: streamSilentFor,
+            bounceFuse: bounceFuse,
+            secondsSinceLastBounce: lastStreamBounceAt.map { Date().timeIntervalSince($0) },
+            minBounceInterval: BLEManager.streamBounceMinIntervalSeconds) {
+            lastStreamBounceAt = Date()
+            log("No strap-pushed data for \(Int(streamSilentFor))s "
+                + "(any inbound \(Int(Date().timeIntervalSince(lastDataAt)))s ago) — bouncing link to resume streaming")
             if let p = peripheral { central.cancelPeripheralConnection(p) }
             return
         }
@@ -4640,6 +4671,7 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
             state.reconnectGuide = nil
         }
         lastDataAt = Date()
+        lastStreamDataAt = Date()   // a fresh link has not missed anything yet (#2413)
         log("Connected — discovering services")
         discoverPrimaryServices(on: peripheral)
     }
@@ -6132,7 +6164,12 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
         }
         guard let data = characteristic.value else { return }
         let bytes = [UInt8](data)
-        lastDataAt = Date()   // feed the liveness watchdog on every notification
+        lastDataAt = Date()   // diagnostic clock: any inbound value, incl. replies we asked for
+        // #2413: feed the STREAM liveness clock only where the bytes are unsolicited — 0x2A37
+        // notifications below, and routed frames that are not COMMAND_RESPONSE inside the frame
+        // loops. Replies to our own reads/commands must not touch it: a link whose push path is
+        // dead still acks commands and answers reads, which is how the old any-inbound clock
+        // masked a 5.5 h silent stream.
         // #1809: count BEFORE the per-characteristic switch below, so the tally covers every inbound
         // frame including ones no branch consumes - the epitaph must answer "did anything arrive at all".
         inboundFrames += 1
@@ -6141,6 +6178,9 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
 
         switch characteristic.uuid {
         case BLEManager.heartRateChar:
+            // #2413: 0x2A37 is subscribed, never read — every callback on it is strap-pushed
+            // traffic, so it feeds the stream-liveness clock.
+            lastStreamDataAt = Date()
             parseStandardHR(bytes)
             // WHOOP 5.0/MG: there is no confirmed-write bond for a 5/MG strap, so once
             // live HR actually streams over the standard profile we treat the link as established —
@@ -6213,6 +6253,13 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
             router.noteReassemblerDrops(reassembler.belowMinimumLengthDrops)
             router.noteReassemblerHeaderDrops(reassembler.headerChecksumDrops)
             for frame in completedFrames {
+                // #2413: every routed frame except a COMMAND_RESPONSE is strap-pushed traffic —
+                // feed the stream-liveness clock before any branch can consume it. Replies to our
+                // own commands prove the link answers, not that it streams. `frameTypeName` is the
+                // cheap type peek built for exactly this hot path (no full parse).
+                if frameFeedsStreamLiveness(frameTypeName(frame, family: .whoop4)) {
+                    lastStreamDataAt = Date()
+                }
                 if backfilling, BLEManager.isOffloadFrame(frame, family: .whoop4) {
                     // Historical replay is bulk sync traffic, not live UI traffic. Feed it only to
                     // the Backfiller; parsing every record through FrameRouter updates SwiftUI for
@@ -6355,6 +6402,11 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                 router.noteReassemblerDrops(reassembler.belowMinimumLengthDrops)
                 router.noteReassemblerHeaderDrops(reassembler.headerChecksumDrops)
                 for frame in completedFrames {
+                    // #2413: same stream-liveness feed as the WHOOP4 loop above — puffin replies
+                    // (COMMAND_RESPONSE, type 36/38) don't count.
+                    if frameFeedsStreamLiveness(frameTypeName(frame, family: .whoop5)) {
+                        lastStreamDataAt = Date()
+                    }
                     let isOffload = backfilling && BLEManager.isOffloadFrame(frame, family: .whoop5)
                     // #423: the queryable twin of that diagnostics line — persist the decoded 100 Hz 6-axis
                     if isOffload {
