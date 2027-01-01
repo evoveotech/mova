@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Shared MOVA data</title>
+<style>
+  :root { color-scheme: dark; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0d1117; color: #e6edf3; margin: 0; padding: 24px;
+    display: flex; justify-content: center;
+  }
+  main { max-width: 720px; width: 100%; }
+  h1 { font-size: 1.25rem; margin: 0 0 4px; }
+  h2 { font-size: 0.95rem; color: #8b949e; margin: 28px 0 8px; font-weight: 600; }
+  .sub { color: #8b949e; font-size: 0.85rem; margin-bottom: 20px; }
+  .card {
+    background: #161b22; border: 1px solid #30363d; border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 12px;
+  }
+  .scores { display: flex; gap: 12px; flex-wrap: wrap; }
+  .score {
+    flex: 1; min-width: 90px; background: #161b22; border: 1px solid #30363d;
+    border-radius: 10px; padding: 12px; text-align: center;
+  }
+  .score .v { font-size: 1.6rem; font-weight: 700; }
+  .score .l { font-size: 0.75rem; color: #8b949e; margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  th, td { padding: 6px 8px; text-align: right; color: #c9d1d9; }
+  th { color: #8b949e; font-weight: 600; }
+  td:first-child, th:first-child { text-align: left; }
+  tr:nth-child(even) td { background: #161b22; }
+  .state { color: #8b949e; text-align: center; padding: 48px 0; }
+  .foot { color: #565d66; font-size: 0.75rem; margin-top: 32px; }
+  .good { color: #3fb950; } .mid { color: #d29922; } .bad { color: #f85149; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Shared MOVA data</h1>
+  <div class="sub" id="subtitle"></div>
+  <div id="content"><div class="state">Loading…</div></div>
+  <div class="foot">
+    Shared by a MOVA user — view only. The owner can revoke this link at any time.
+  </div>
+</main>
+<script>
+// The token lives in the URL fragment (#t=…) so it never reaches this server
+// in a request line, an access log, or a Referer header.
+const token = new URLSearchParams(location.hash.slice(1)).get("t");
+const content = document.getElementById("content");
+const subtitle = document.getElementById("subtitle");
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g,
+    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function num(v, digits) {
+  if (v == null) return "—";
+  const n = Number(v);
+  return Number.isFinite(n) ? n.toFixed(digits ?? 0) : "—";
+}
+function scoreClass(v) {
+  if (v == null) return "";
+  if (v >= 67) return "good";
+  if (v >= 34) return "mid";
+  return "bad";
+}
+function tsMs(v) {
+  // Server timestamps arrive as epoch ms or ISO-ish strings depending on the
+  // JDBC driver's column type; normalize both.
+  const n = Number(v);
+  if (Number.isFinite(n)) return n;
+  const p = Date.parse(v);
+  return Number.isFinite(p) ? p : null;
+}
+function when(v) {
+  const ms = tsMs(v);
+  return ms ? new Date(ms).toLocaleDateString(undefined,
+    {month: "short", day: "numeric"}) : "—";
+}
+function durMin(startTs, endTs, durationS) {
+  if (durationS != null) return Math.round(durationS / 60) + " min";
+  const a = tsMs(startTs), b = tsMs(endTs);
+  if (a && b) return Math.round((b - a) / 60000) + " min";
+  return "—";
+}
+
+if (!token) {
+  content.innerHTML = '<div class="state">This link has no token — ask the owner to send the full URL again.</div>';
+} else {
+  fetch("/api/v1/shared/" + encodeURIComponent(token))
+    .then(async res => {
+      if (res.status === 404) throw new Error("This share link doesn't exist — it may have been typed incompletely.");
+      if (res.status === 410) throw new Error("This share link was revoked or expired.");
+      if (!res.ok) throw new Error("Couldn't load the shared view (" + res.status + "). Try again in a minute.");
+      return res.json();
+    })
+    .then(render)
+    .catch(err => {
+      content.innerHTML = '<div class="state">' + esc(err.message) + "</div>";
+    });
+}
+
+function render(v) {
+  document.getElementById("title").textContent =
+    v.label ? "Shared by " + v.label : "Shared MOVA data";
+  subtitle.textContent =
+    "Link created " + when(v.createdAt) + " · last 30 days, read-only";
+
+  const m = v.metrics || [];
+  const latest = m.length ? m[m.length - 1] : null;
+  let html = "";
+
+  if (latest) {
+    html += '<div class="scores">'
+      + score("Recovery", latest.recovery)
+      + score("Strain", latest.strain)
+      + score("HRV", latest.avg_hrv, " ms")
+      + score("RHR", latest.resting_hr, " bpm")
+      + "</div>";
+  }
+
+  if (m.length) {
+    html += "<h2>Daily metrics — last " + m.length + " days</h2><div class=\"card\"><table>"
+      + "<tr><th>Day</th><th>Recovery</th><th>Strain</th><th>HRV</th>"
+      + "<th>RHR</th><th>Sleep</th><th>Steps</th></tr>";
+    for (let i = m.length - 1; i >= 0; i--) {
+      const r = m[i];
+      html += "<tr><td>" + esc(r.day) + "</td>"
+        + '<td class="' + scoreClass(r.recovery) + '">' + num(r.recovery) + "</td>"
+        + "<td>" + num(r.strain, 1) + "</td>"
+        + "<td>" + num(r.avg_hrv) + "</td>"
+        + "<td>" + num(r.resting_hr) + "</td>"
+        + "<td>" + (r.total_sleep_min != null ? Math.round(r.total_sleep_min / 60 * 10) / 10 + " h" : "—") + "</td>"
+        + "<td>" + num(r.steps) + "</td></tr>";
+    }
+    html += "</table></div>";
+  }
+
+  const ss = v.sleepSessions || [];
+  if (ss.length) {
+    html += "<h2>Recent sleep</h2>";
+    for (const s of ss.slice(0, 10)) {
+      html += '<div class="card">' + esc(when(s.start_ts))
+        + " · " + esc(durMin(s.start_ts, s.end_ts, null))
+        + (s.efficiency != null ? " · " + num(s.efficiency, 0) + "% efficiency" : "")
+        + "</div>";
+    }
+  }
+
+  const w = v.workouts || [];
+  if (w.length) {
+    html += "<h2>Recent workouts</h2>";
+    for (const x of w.slice(0, 10)) {
+      html += '<div class="card">' + esc(x.sport || "Workout")
+        + " · " + esc(when(x.start_ts))
+        + " · " + esc(durMin(x.start_ts, x.end_ts, x.duration_s))
+        + (x.strain != null ? " · strain " + num(x.strain, 1) : "")
+        + "</div>";
+    }
+  }
+
+  if (!html) {
+    html = '<div class="state">No shared data yet — the owner hasn\'t synced the last 30 days.</div>';
+  }
+  content.innerHTML = html;
+}
+
+function score(label, v, unit) {
+  return '<div class="score"><div class="v ' + scoreClass(v) + '">'
+    + num(v, 0) + esc(unit || "") + '</div><div class="l">' + esc(label) + "</div></div>";
+}
+</script>
+</body>
+</html>

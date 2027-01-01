@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">分享</string>
+    <string name="share_blurb">为教练或伙伴创建只读链接。任何持有链接的人都可查看您过去30天的恢复、负荷、睡眠和训练数据，无需登录。可随时撤销。</string>
+    <string name="share_label_hint">标签（如：教练 Sam）</string>
+    <string name="share_create">创建链接</string>
+    <string name="share_working">处理中…</string>
+    <string name="share_created_note">链接已创建，请立即复制；完整链接将不再显示。</string>
+    <string name="share_copy">复制链接</string>
+    <string name="share_none">还没有分享链接。</string>
+    <string name="share_default_label">分享链接</string>
+    <string name="share_created_fmt">创建于 %1$s</string>
+    <string name="share_viewed_fmt">被查看于 %1$s</string>
+    <string name="share_never_viewed">从未被查看</string>
+    <string name="share_revoke">撤销</string>
+    <string name="share_revoke_title">撤销此分享链接？</string>
+    <string name="share_revoke_msg">持有该链接的人将立即失去访问权限。您可随时创建新链接。</string>
+    <string name="share_revoke_confirm">撤销</string>
+</resources>

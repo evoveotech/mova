@@ -66,6 +66,10 @@ final class HostedSyncStore: ObservableObject {
     @Published private(set) var serverBackup: ServerBackupMeta?
     /// True while a slot op (meta refresh, upload, download, delete) is in flight.
     @Published private(set) var serverBackupBusy = false
+    /// Spec 039 — the account's share links (metadata only, never tokens).
+    @Published private(set) var shares: [ShareLinkInfo] = []
+    /// True while a share-link op (refresh, create, revoke) is in flight.
+    @Published private(set) var sharesBusy = false
     @Published var notice: String?          // transient success/info line for the UI
 
     private var auth = SyncAuthManager()
@@ -524,6 +528,49 @@ final class HostedSyncStore: ObservableObject {
         }
     }
 
+    // MARK: - Share links (spec 039)
+
+    /// Refetches `GET /api/v1/shares`. Signed-out → empty; a dropped fetch
+    /// keeps the last list rather than flashing "no links".
+    func refreshShares() async {
+        guard let client = http else { shares = []; return }
+        do { shares = try await client.listShares() } catch {}
+    }
+
+    /// `POST /api/v1/shares`. Returns the created link (the only place the
+    /// token exists) on success; nil plus `notice` on failure.
+    func createShare(label: String?, expiresInDays: Int?) async -> CreatedShare? {
+        guard let client = http else {
+            notice = String(localized: "Not connected to a server.")
+            return nil
+        }
+        sharesBusy = true
+        defer { sharesBusy = false }
+        do {
+            let created = try await client.createShare(label: label, expiresInDays: expiresInDays)
+            shares = try await client.listShares()
+            return created
+        } catch {
+            notice = friendly(error)
+            return nil
+        }
+    }
+
+    /// `DELETE /api/v1/shares/{id}` then refresh. Returns nil on success, a
+    /// user-facing message otherwise.
+    func revokeShare(id: String) async -> String? {
+        guard let client = http else { return String(localized: "Not connected to a server.") }
+        sharesBusy = true
+        defer { sharesBusy = false }
+        do {
+            try await client.revokeShare(id: id)
+            shares = try await client.listShares()
+            return nil
+        } catch {
+            return friendly(error)
+        }
+    }
+
     private static func sha256Hex(_ data: Data) -> String {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
@@ -620,6 +667,8 @@ final class HostedSyncStore: ObservableObject {
         restoredNotice = nil
         serverBackup = nil
         serverBackupBusy = false
+        shares = []
+        sharesBusy = false
         #if os(iOS)
         // Sign-out/account deletion makes sync dormant — stop asking iOS for wakes.
         HostedSyncBackgroundScheduler.updateSchedule(isConfigured: false)

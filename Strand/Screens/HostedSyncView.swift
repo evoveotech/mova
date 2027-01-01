@@ -34,6 +34,9 @@ struct HostedSyncView: View {
     @State private var verifyError: String?
     @State private var verifyInfo: String?
     @State private var streamsExpanded = false
+    @State private var shareLabel = ""
+    @State private var createdShareURL: String?
+    @State private var shareToRevoke: ShareLinkInfo?
 
     private enum Mode { case signIn, signUp }
 
@@ -53,6 +56,7 @@ struct HostedSyncView: View {
                         accountCard
                         deviceCard
                         syncCard
+                        shareCard
                     } else {
                         oauthCard
                         authCard
@@ -430,6 +434,100 @@ struct HostedSyncView: View {
                 streamDisclosure
             }
         }
+    }
+
+    /// Spec 039 — opt-in, revocable read-only share links for a coach or
+    /// partner. The plaintext token surfaces exactly once (just-created
+    /// block); afterwards the list shows metadata only — the server itself
+    /// stores only the token's sha256.
+    private var shareCard: some View {
+        SyncSectionCard(icon: "link", title: "Sharing",
+                   blurb: "Create a read-only link for a coach or partner. Anyone with a link can view your last 30 days of recovery, strain, sleep and workouts — no sign-in needed. Revoke it any time.") {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                TextField("Label (e.g. Coach Sam)", text: $shareLabel)
+                    .syncFieldChrome()
+                MovaButton(store.sharesBusy ? "Working…" : "Create link",
+                           systemImage: "link.badge.plus", kind: .primary, fullWidth: true) {
+                    let label = shareLabel.trimmingCharacters(in: .whitespacesAndNewlines)
+                    Task {
+                        if let created = await store.createShare(
+                            label: label.isEmpty ? nil : label, expiresInDays: nil) {
+                            createdShareURL = created.url
+                            shareLabel = ""
+                        }
+                    }
+                }
+                .disabled(store.sharesBusy)
+
+                if let url = createdShareURL {
+                    VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+                        Text("Link created — copy it now; the full link is never shown again.")
+                            .font(StrandFont.caption)
+                            .foregroundStyle(StrandPalette.statusWarning)
+                        Text(url)
+                            .font(StrandFont.caption)
+                            .foregroundStyle(StrandPalette.textSecondary)
+                            .textSelection(.enabled)
+                        MovaButton("Copy link", systemImage: "doc.on.doc", kind: .secondary) {
+                            PlatformPasteboard.copy(url)
+                        }
+                    }
+                }
+
+                let live = store.shares.filter(\.isLive)
+                if !live.isEmpty {
+                    ForEach(live, id: \.id) { share in
+                        HStack(spacing: MovaMetrics.space2) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(share.label?.isEmpty == false ? share.label! : "Shared link")
+                                    .font(StrandFont.caption)
+                                    .foregroundStyle(StrandPalette.textPrimary)
+                                Text(shareSubtitle(share))
+                                    .font(StrandFont.caption)
+                                    .foregroundStyle(StrandPalette.textTertiary)
+                            }
+                            Spacer()
+                            MovaButton("Revoke", kind: .tertiary) {
+                                shareToRevoke = share
+                            }
+                        }
+                    }
+                } else if createdShareURL == nil {
+                    Text("No share links yet.")
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                }
+            }
+        }
+        .task { await store.refreshShares() }
+        .confirmationDialog("Revoke this share link?", isPresented: revokeDialogPresented,
+                            titleVisibility: .visible) {
+            Button("Revoke", role: .destructive) {
+                if let share = shareToRevoke {
+                    Task { _ = await store.revokeShare(id: share.id) }
+                }
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("Anyone holding it loses access immediately. You can create a new link any time.")
+        }
+    }
+
+    private var revokeDialogPresented: Binding<Bool> {
+        Binding(get: { shareToRevoke != nil }, set: { if !$0 { shareToRevoke = nil } })
+    }
+
+    private func shareSubtitle(_ share: ShareLinkInfo) -> String {
+        var parts: [String] = []
+        if let created = share.createdAt {
+            parts.append(String(localized: "created \(Date(timeIntervalSince1970: Double(created) / 1000).formatted(date: .abbreviated, time: .omitted))"))
+        }
+        if let seen = share.lastAccessedAt {
+            parts.append(String(localized: "viewed \(Date(timeIntervalSince1970: Double(seen) / 1000).formatted(date: .abbreviated, time: .omitted))"))
+        } else {
+            parts.append(String(localized: "never viewed"))
+        }
+        return parts.joined(separator: " · ")
     }
 
     /// Spec 035 — the per-stream status surface: a collapsed-by-default

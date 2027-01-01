@@ -90,6 +90,13 @@ class HostedSyncController(context: Context) {
     var serverBackupBusy by mutableStateOf(false)
         private set
 
+    /** Spec 039 — the account's share links (metadata only, never tokens). */
+    var shares by mutableStateOf<List<ShareLinkInfo>>(emptyList())
+        private set
+    /** True while a share-link op (refresh, create, revoke) is in flight. */
+    var sharesBusy by mutableStateOf(false)
+        private set
+
     init {
         if (auth.isConfigured) rebuildClient()
         refreshRestore()
@@ -457,6 +464,51 @@ class HostedSyncController(context: Context) {
         }
     }
 
+    // == Share links (spec 039) ==
+
+    /** Refetches `GET /api/v1/shares`. Signed-out → empty; a dropped fetch
+     *  keeps the last list rather than flashing "no links".
+     *  iOS twin: `HostedSyncStore.refreshShares()`. */
+    suspend fun refreshShares() {
+        val client = http ?: run { shares = emptyList(); return }
+        client.listShares().onSuccess { shares = it }
+    }
+
+    /** `POST /api/v1/shares`. The [Result] carries the created link — the
+     *  only place the plaintext token exists.
+     *  iOS twin: `HostedSyncStore.createShare(label:expiresInDays:)`. */
+    suspend fun createShare(label: String?, expiresInDays: Int? = null): Result<CreatedShare> {
+        val client = http ?: return Result.failure(
+            IOException("Not connected to a server."))
+        sharesBusy = true
+        try {
+            return client.createShare(label, expiresInDays).also { result ->
+                result.onSuccess { client.listShares().onSuccess { shares = it } }
+            }
+        } finally {
+            sharesBusy = false
+        }
+    }
+
+    /** `DELETE /api/v1/shares/{id}` then refresh. Returns null on success, a
+     *  user-facing message otherwise. iOS twin: `revokeShare(id:)`. */
+    suspend fun revokeShare(id: String): String? {
+        val client = http ?: return "Not connected to a server."
+        sharesBusy = true
+        try {
+            client.revokeShare(id).fold(
+                onSuccess = {
+                    client.listShares().onSuccess { shares = it }
+                    return null
+                },
+                onFailure = { return friendly(it) },
+            )
+            return null
+        } finally {
+            sharesBusy = false
+        }
+    }
+
     private fun sha256Hex(bytes: ByteArray): String =
         java.security.MessageDigest.getInstance("SHA-256")
             .digest(bytes).joinToString("") { "%02x".format(it) }
@@ -557,6 +609,8 @@ class HostedSyncController(context: Context) {
         restoredNotice = null
         serverBackup = null
         serverBackupBusy = false
+        shares = emptyList()
+        sharesBusy = false
         cancelWorker()
     }
 

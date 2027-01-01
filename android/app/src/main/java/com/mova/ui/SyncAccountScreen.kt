@@ -15,7 +15,10 @@ import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AddLink
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -33,8 +36,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -42,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.mova.BuildConfig
 import com.mova.R
 import com.mova.sync.HostedSyncController
+import com.mova.sync.ShareLinkInfo
 import com.mova.sync.SyncStreamPendingReason
 import com.mova.sync.SyncStreamState
 import com.mova.sync.SyncStreamStatus
@@ -63,6 +69,7 @@ import androidx.compose.runtime.LaunchedEffect
 @Composable
 fun SyncAccountScreen() {
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     val controller = remember { HostedSyncController.shared(context) }
     val scope = rememberCoroutineScope()
 
@@ -85,11 +92,18 @@ fun SyncAccountScreen() {
     var verifyError by remember { mutableStateOf<String?>(null) }
     var verifyInfo by remember { mutableStateOf<String?>(null) }
     var streamsExpanded by remember { mutableStateOf(false) }
+    var shareLabel by remember { mutableStateOf("") }
+    var createdShareUrl by remember { mutableStateOf<String?>(null) }
+    var shareToRevoke by remember { mutableStateOf<ShareLinkInfo?>(null) }
 
     // Spec 035 — the per-stream surface fetches `status()` once per open
-    // while signed in; failures degrade to cursor-only states.
+    // while signed in; failures degrade to cursor-only states. Spec 039 —
+    // the share list refreshes on the same open.
     LaunchedEffect(controller.signedIn) {
-        if (controller.signedIn) controller.refreshStreamStatuses()
+        if (controller.signedIn) {
+            controller.refreshStreamStatuses()
+            controller.refreshShares()
+        }
     }
 
     ScreenScaffold(
@@ -447,7 +461,116 @@ fun SyncAccountScreen() {
                     )
                 }
             }
+
+            // Spec 039 — opt-in, revocable read-only share links for a coach
+            // or partner. Mirror of `HostedSyncView`'s `shareCard`.
+            SettingsCard(
+                icon = Icons.Filled.Link,
+                title = stringResource(R.string.share_title),
+                blurb = stringResource(R.string.share_blurb),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SyncField(
+                        value = shareLabel,
+                        onValueChange = { shareLabel = it },
+                        label = stringResource(R.string.share_label_hint),
+                    )
+                    MovaButton(
+                        text = stringResource(
+                            if (controller.sharesBusy) R.string.share_working
+                            else R.string.share_create),
+                        leadingIcon = Icons.Filled.AddLink,
+                        kind = MovaButtonKind.Primary,
+                        fullWidth = true,
+                        enabled = !controller.sharesBusy,
+                        onClick = {
+                            val label = shareLabel.trim()
+                            scope.launch {
+                                controller.createShare(label.ifEmpty { null })
+                                    .onSuccess {
+                                        createdShareUrl = it.url
+                                        shareLabel = ""
+                                    }
+                                    .onFailure { error = it.message }
+                            }
+                        },
+                    )
+
+                    createdShareUrl?.let { url ->
+                        Text(
+                            stringResource(R.string.share_created_note),
+                            style = MovaType.footnote,
+                            color = Palette.statusWarning,
+                        )
+                        SelectionContainer {
+                            Text(url, style = MovaType.footnote, color = Palette.textSecondary)
+                        }
+                        MovaButton(
+                            text = stringResource(R.string.share_copy),
+                            leadingIcon = Icons.Filled.ContentCopy,
+                            kind = MovaButtonKind.Secondary,
+                            onClick = {
+                                clipboard.setText(AnnotatedString(url))
+                            },
+                        )
+                    }
+
+                    val live = controller.shares.filter { it.isLive }
+                    if (live.isNotEmpty()) {
+                        live.forEach { share ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        share.label?.takeIf { it.isNotBlank() }
+                                            ?: stringResource(R.string.share_default_label),
+                                        style = MovaType.footnote,
+                                        color = Palette.textPrimary,
+                                    )
+                                    Text(
+                                        shareSubtitle(share),
+                                        style = MovaType.footnote,
+                                        color = Palette.textTertiary,
+                                    )
+                                }
+                                TextButton(onClick = { shareToRevoke = share }) {
+                                    Text(stringResource(R.string.share_revoke))
+                                }
+                            }
+                        }
+                    } else if (createdShareUrl == null) {
+                        Text(
+                            stringResource(R.string.share_none),
+                            style = MovaType.footnote,
+                            color = Palette.textTertiary,
+                        )
+                    }
+                }
+            }
         }
+    }
+
+    shareToRevoke?.let { share ->
+        AlertDialog(
+            onDismissRequest = { shareToRevoke = null },
+            title = { Text(stringResource(R.string.share_revoke_title)) },
+            text = { Text(stringResource(R.string.share_revoke_msg)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    shareToRevoke = null
+                    scope.launch {
+                        controller.revokeShare(share.id)?.let { error = it }
+                    }
+                }) { Text(stringResource(R.string.share_revoke_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { shareToRevoke = null }) {
+                    Text(stringResource(R.string.l10n_sync_account_screen_cancel_77dfd213))
+                }
+            },
+        )
     }
 
     if (showDeleteConfirm) {
@@ -519,6 +642,22 @@ fun SyncAccountScreen() {
 
 // The shared `SyncField` / `AttestRow` composables now live in SyncFormFields.kt —
 // the onboarding Account step and the OAuth section use the same pieces.
+
+// MARK: - Spec 039 — share links
+// Mirror of `HostedSyncView.shareSubtitle`: "created X · viewed Y | never viewed".
+
+@Composable
+private fun shareSubtitle(share: ShareLinkInfo): String {
+    val fmt = DateFormat.getDateInstance(DateFormat.MEDIUM)
+    val parts = mutableListOf<String>()
+    share.createdAt?.let {
+        parts.add(stringResource(R.string.share_created_fmt, fmt.format(Date(it))))
+    }
+    share.lastAccessedAt?.let {
+        parts.add(stringResource(R.string.share_viewed_fmt, fmt.format(Date(it))))
+    } ?: parts.add(stringResource(R.string.share_never_viewed))
+    return parts.joinToString(" · ")
+}
 
 // MARK: - Spec 035 — per-stream sync status surface
 // Mirror of `HostedSyncView`'s `streamDisclosure`: a collapsed-by-default

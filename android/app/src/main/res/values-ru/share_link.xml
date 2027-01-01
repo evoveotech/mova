@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Поделиться</string>
+    <string name="share_blurb">Создайте ссылку только для чтения для тренера или партнёра. Любой, у кого есть ссылка, увидит ваши последние 30 дней восстановления, нагрузки, сна и тренировок — без входа. Отзовите её в любой момент.</string>
+    <string name="share_label_hint">Подпись (напр., тренер Сэм)</string>
+    <string name="share_create">Создать ссылку</string>
+    <string name="share_working">Работаю…</string>
+    <string name="share_created_note">Ссылка создана — скопируйте её сейчас; полная ссылка больше не будет показана.</string>
+    <string name="share_copy">Скопировать ссылку</string>
+    <string name="share_none">Ссылок пока нет.</string>
+    <string name="share_default_label">Общая ссылка</string>
+    <string name="share_created_fmt">создана %1$s</string>
+    <string name="share_viewed_fmt">просмотрена %1$s</string>
+    <string name="share_never_viewed">ещё не просматривалась</string>
+    <string name="share_revoke">Отозвать</string>
+    <string name="share_revoke_title">Отозвать эту ссылку?</string>
+    <string name="share_revoke_msg">Все, у кого она есть, сразу потеряют доступ. Новую ссылку можно создать в любой момент.</string>
+    <string name="share_revoke_confirm">Отозвать</string>
+</resources>

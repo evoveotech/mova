@@ -26,6 +26,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *   - /api/v1/sync/upload → uploadPerMinute (default 120)
  *   - /api/v1/sync/pull   → pullPerMinute (default 300)
  *   - /api/v1/backup/**   → backupPerMinute (default 10)
+ *   - /api/v1/shared/**   → sharedPerMinute (default 30), keyed by client IP
+ *                           (the share-token read is deliberately unauthenticated)
  *
  * For 1M users, replace the in-memory ConcurrentHashMap with a Redis-backed
  * Bucket4j implementation (bucket4j-redis) for distributed rate limiting.
@@ -37,21 +39,25 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final int uploadPerMinute;
     private final int pullPerMinute;
     private final int backupPerMinute;
+    private final int sharedPerMinute;
     private final Map<UUID, Bucket> authBuckets = new ConcurrentHashMap<>();
     private final Map<UUID, Bucket> uploadBuckets = new ConcurrentHashMap<>();
     private final Map<UUID, Bucket> pullBuckets = new ConcurrentHashMap<>();
     private final Map<UUID, Bucket> backupBuckets = new ConcurrentHashMap<>();
+    private final Map<UUID, Bucket> sharedBuckets = new ConcurrentHashMap<>();
 
     public RateLimitFilter(
             @Value("${mova.rate-limit.auth-per-minute:10}") int authPerMinute,
             @Value("${mova.rate-limit.upload-per-minute:120}") int uploadPerMinute,
             @Value("${mova.rate-limit.pull-per-minute:300}") int pullPerMinute,
-            @Value("${mova.rate-limit.backup-per-minute:10}") int backupPerMinute
+            @Value("${mova.rate-limit.backup-per-minute:10}") int backupPerMinute,
+            @Value("${mova.rate-limit.shared-per-minute:30}") int sharedPerMinute
     ) {
         this.authPerMinute = authPerMinute;
         this.uploadPerMinute = uploadPerMinute;
         this.pullPerMinute = pullPerMinute;
         this.backupPerMinute = backupPerMinute;
+        this.sharedPerMinute = sharedPerMinute;
     }
 
     @Override
@@ -71,6 +77,20 @@ public class RateLimitFilter extends OncePerRequestFilter {
             String ip = getClientIp(request);
             Bucket bucket = authBuckets.computeIfAbsent(ipToKey(ip),
                     k -> createBucket(authPerMinute));
+            if (!bucket.tryConsume(1)) {
+                sendRateLimited(response);
+                return;
+            }
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        // Public share-viewer reads are rate-limited by IP like /auth — there
+        // is no user principal on this path by design (spec 039).
+        if (path.startsWith("/api/v1/shared/")) {
+            String ip = getClientIp(request);
+            Bucket bucket = sharedBuckets.computeIfAbsent(ipToKey(ip),
+                    k -> createBucket(sharedPerMinute));
             if (!bucket.tryConsume(1)) {
                 sendRateLimited(response);
                 return;

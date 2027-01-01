@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Sharing</string>
+    <string name="share_blurb">Create a read-only link for a coach or partner. Anyone with a link can view your last 30 days of recovery, strain, sleep and workouts — no sign-in needed. Revoke it any time.</string>
+    <string name="share_label_hint">Label (e.g. Coach Sam)</string>
+    <string name="share_create">Create link</string>
+    <string name="share_working">Working…</string>
+    <string name="share_created_note">Link created — copy it now; the full link is never shown again.</string>
+    <string name="share_copy">Copy link</string>
+    <string name="share_none">No share links yet.</string>
+    <string name="share_default_label">Shared link</string>
+    <string name="share_created_fmt">created %1$s</string>
+    <string name="share_viewed_fmt">viewed %1$s</string>
+    <string name="share_never_viewed">never viewed</string>
+    <string name="share_revoke">Revoke</string>
+    <string name="share_revoke_title">Revoke this share link?</string>
+    <string name="share_revoke_msg">Anyone holding it loses access immediately. You can create a new link any time.</string>
+    <string name="share_revoke_confirm">Revoke</string>
+</resources>

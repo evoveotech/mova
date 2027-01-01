@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">การแชร์</string>
+    <string name="share_blurb">สร้างลิงก์แบบอ่านอย่างเดียวสำหรับโค้ชหรือคู่หู ใครก็ตามที่มีลิงก์จะเห็นข้อมูลการฟื้นตัว ความหนัก การนอน และการออกกำลังกาย 30 วันล่าสุดของคุณ — ไม่ต้องลงชื่อเข้าใช้ เพิกถอนได้ทุกเมื่อ</string>
+    <string name="share_label_hint">ป้ายกำกับ (เช่น โค้ชแซม)</string>
+    <string name="share_create">สร้างลิงก์</string>
+    <string name="share_working">กำลังทำงาน…</string>
+    <string name="share_created_note">สร้างลิงก์แล้ว — คัดลอกตอนนี้ ลิงก์แบบเต็มจะไม่แสดงอีก</string>
+    <string name="share_copy">คัดลอกลิงก์</string>
+    <string name="share_none">ยังไม่มีลิงก์แชร์</string>
+    <string name="share_default_label">ลิงก์ที่แชร์</string>
+    <string name="share_created_fmt">สร้างเมื่อ %1$s</string>
+    <string name="share_viewed_fmt">ดูเมื่อ %1$s</string>
+    <string name="share_never_viewed">ยังไม่เคยดู</string>
+    <string name="share_revoke">เพิกถอน</string>
+    <string name="share_revoke_title">เพิกถอนลิงก์นี้?</string>
+    <string name="share_revoke_msg">ผู้ที่ถือลิงก์จะสูญเสียการเข้าถึงทันที คุณสร้างลิงก์ใหม่ได้ทุกเมื่อ</string>
+    <string name="share_revoke_confirm">เพิกถอน</string>
+</resources>

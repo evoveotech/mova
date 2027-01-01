@@ -89,4 +89,20 @@ public class GlobalExceptionHandler {
                 "error", "NO_BACKUP",
                 "message", e.getMessage()));
     }
+
+    @ExceptionHandler(com.mova.server.share.service.ShareService.ShareNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleShareNotFound(
+            com.mova.server.share.service.ShareService.ShareNotFoundException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
+                "error", "NO_SUCH_SHARE",
+                "message", e.getMessage()));
+    }
+
+    @ExceptionHandler(com.mova.server.share.service.ShareService.ShareGoneException.class)
+    public ResponseEntity<Map<String, String>> handleShareGone(
+            com.mova.server.share.service.ShareService.ShareGoneException e) {
+        return ResponseEntity.status(HttpStatus.GONE).body(Map.of(
+                "error", "SHARE_GONE",
+                "message", e.getMessage()));
+    }
 }

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Partilha</string>
+    <string name="share_blurb">Cria uma ligação só de leitura para um treinador ou parceiro. Quem tiver a ligação pode ver os teus últimos 30 dias de recuperação, carga, sono e treinos — sem iniciar sessão. Revoga-a quando quiseres.</string>
+    <string name="share_label_hint">Etiqueta (p. ex., treinador Sam)</string>
+    <string name="share_create">Criar ligação</string>
+    <string name="share_working">A trabalhar…</string>
+    <string name="share_created_note">Ligação criada — copia-a agora; a ligação completa nunca mais será mostrada.</string>
+    <string name="share_copy">Copiar ligação</string>
+    <string name="share_none">Ainda não existem ligações de partilha.</string>
+    <string name="share_default_label">Ligação partilhada</string>
+    <string name="share_created_fmt">criada %1$s</string>
+    <string name="share_viewed_fmt">vista %1$s</string>
+    <string name="share_never_viewed">nunca vista</string>
+    <string name="share_revoke">Revogar</string>
+    <string name="share_revoke_title">Revogar esta ligação de partilha?</string>
+    <string name="share_revoke_msg">Quem a tiver perde o acesso imediatamente. Podes criar uma nova ligação a qualquer momento.</string>
+    <string name="share_revoke_confirm">Revogar</string>
+</resources>

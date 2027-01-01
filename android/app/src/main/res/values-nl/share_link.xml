@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Delen</string>
+    <string name="share_blurb">Maak een alleen-lezen link voor een coach of partner. Iedereen met de link kan je laatste 30 dagen herstel, belasting, slaap en work-outs zien — zonder aanmelding. Trek hem op elk moment in.</string>
+    <string name="share_label_hint">Label (bijv. coach Sam)</string>
+    <string name="share_create">Link maken</string>
+    <string name="share_working">Bezig…</string>
+    <string name="share_created_note">Link gemaakt — kopieer hem nu; de volledige link wordt nooit meer getoond.</string>
+    <string name="share_copy">Link kopiëren</string>
+    <string name="share_none">Nog geen deel-links.</string>
+    <string name="share_default_label">Gedeelde link</string>
+    <string name="share_created_fmt">gemaakt %1$s</string>
+    <string name="share_viewed_fmt">bekeken %1$s</string>
+    <string name="share_never_viewed">nooit bekeken</string>
+    <string name="share_revoke">Intrekken</string>
+    <string name="share_revoke_title">Deze deel-link intrekken?</string>
+    <string name="share_revoke_msg">Iedereen die hem heeft, verliest direct toegang. Je kunt op elk moment een nieuwe link maken.</string>
+    <string name="share_revoke_confirm">Intrekken</string>
+</resources>

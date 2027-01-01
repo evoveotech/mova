@@ -77,6 +77,10 @@ public class SecurityConfig {
                 .requestMatchers("/verify-email.html").permitAll()
                 .requestMatchers("/reset-password.html").permitAll()
                 .requestMatchers("/api/v1/admin/auth/login").permitAll()
+                // Spec 039: the share viewer page and its token-gated read API.
+                // The URL-safe token is the credential; these stay public by design.
+                .requestMatchers("/shared.html").permitAll()
+                .requestMatchers("/api/v1/shared/**").permitAll()
                 .requestMatchers("/swagger-ui/**").permitAll()
                 .requestMatchers("/swagger-ui.html").permitAll()
                 .requestMatchers("/v3/api-docs/**").permitAll()

@@ -302,6 +302,34 @@ class SyncHttpClient(
             Unit
         }
 
+    // == Share links (spec 039) ==
+
+    /** `POST /api/v1/shares` — mint a read-only link. The returned
+     *  [CreatedShare] is the only place the plaintext token exists. */
+    suspend fun createShare(label: String?, expiresInDays: Int?): Result<CreatedShare> =
+        runCatching {
+            val body = JSONObject().apply {
+                if (!label.isNullOrBlank()) put("label", label.trim().take(80))
+                if (expiresInDays != null) put("expiresInDays", expiresInDays)
+            }
+            CreatedShare.parse(JSONObject(
+                post("/api/v1/shares", body.toString(), requireAuth = true)))
+        }
+
+    /** `GET /api/v1/shares` — the caller's links, metadata only. */
+    suspend fun listShares(): Result<List<ShareLinkInfo>> =
+        runCatching {
+            val arr = org.json.JSONArray(get("/api/v1/shares", requireAuth = true))
+            (0 until arr.length()).map { ShareLinkInfo.parse(arr.getJSONObject(it)) }
+        }
+
+    /** `DELETE /api/v1/shares/{id}` — revoke; 204 on success. */
+    suspend fun revokeShare(id: String): Result<Unit> =
+        runCatching {
+            delete("/api/v1/shares/$id", requireAuth = true)
+            Unit
+        }
+
     // == Internal HTTP helpers ==
 
     private suspend fun post(path: String, body: String, requireAuth: Boolean): String =

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Udostępnianie</string>
+    <string name="share_blurb">Utwórz link tylko do odczytu dla trenera lub partnera. Każdy, kto ma link, zobaczy ostatnie 30 dni regeneracji, obciążenia, snu i treningów — bez logowania. Możesz go unieważnić w każdej chwili.</string>
+    <string name="share_label_hint">Etykieta (np. trener Sam)</string>
+    <string name="share_create">Utwórz link</string>
+    <string name="share_working">Pracuję…</string>
+    <string name="share_created_note">Link utworzony — skopiuj go teraz; pełny link nigdy więcej nie zostanie pokazany.</string>
+    <string name="share_copy">Kopiuj link</string>
+    <string name="share_none">Brak linków udostępniania.</string>
+    <string name="share_default_label">Udostępniony link</string>
+    <string name="share_created_fmt">utworzono %1$s</string>
+    <string name="share_viewed_fmt">wyświetlono %1$s</string>
+    <string name="share_never_viewed">nigdy nie wyświetlono</string>
+    <string name="share_revoke">Unieważnij</string>
+    <string name="share_revoke_title">Unieważnić ten link?</string>
+    <string name="share_revoke_msg">Każdy, kto go posiada, natychmiast traci dostęp. Możesz utworzyć nowy link w dowolnej chwili.</string>
+    <string name="share_revoke_confirm">Unieważnij</string>
+</resources>

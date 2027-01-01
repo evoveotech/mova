@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Partage</string>
+    <string name="share_blurb">Crée un lien en lecture seule pour un coach ou un proche. Toute personne détenant le lien peut voir tes 30 derniers jours de récupération, charge, sommeil et entraînements — sans connexion. Révoque-le à tout moment.</string>
+    <string name="share_label_hint">Étiquette (p. ex. Coach Sam)</string>
+    <string name="share_create">Créer un lien</string>
+    <string name="share_working">En cours…</string>
+    <string name="share_created_note">Lien créé — copie-le maintenant ; le lien complet ne sera plus jamais affiché.</string>
+    <string name="share_copy">Copier le lien</string>
+    <string name="share_none">Pas encore de lien de partage.</string>
+    <string name="share_default_label">Lien partagé</string>
+    <string name="share_created_fmt">créé %1$s</string>
+    <string name="share_viewed_fmt">consulté %1$s</string>
+    <string name="share_never_viewed">jamais consulté</string>
+    <string name="share_revoke">Révoquer</string>
+    <string name="share_revoke_title">Révoquer ce lien de partage ?</string>
+    <string name="share_revoke_msg">Toute personne qui le détient perd l\'accès immédiatement. Tu peux créer un nouveau lien à tout moment.</string>
+    <string name="share_revoke_confirm">Révoquer</string>
+</resources>

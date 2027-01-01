@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Condivisione</string>
+    <string name="share_blurb">Crea un link di sola lettura per un coach o un partner. Chiunque abbia il link può vedere i tuoi ultimi 30 giorni di recupero, sforzo, sonno e allenamenti — senza accedere. Revocalo quando vuoi.</string>
+    <string name="share_label_hint">Etichetta (es. Coach Sam)</string>
+    <string name="share_create">Crea link</string>
+    <string name="share_working">In corso…</string>
+    <string name="share_created_note">Link creato — copialo ora; il link completo non verrà più mostrato.</string>
+    <string name="share_copy">Copia link</string>
+    <string name="share_none">Nessun link di condivisione.</string>
+    <string name="share_default_label">Link condiviso</string>
+    <string name="share_created_fmt">creato %1$s</string>
+    <string name="share_viewed_fmt">visto %1$s</string>
+    <string name="share_never_viewed">mai visto</string>
+    <string name="share_revoke">Revoca</string>
+    <string name="share_revoke_title">Revocare questo link di condivisione?</string>
+    <string name="share_revoke_msg">Chi lo possiede perde subito l\'accesso. Puoi creare un nuovo link in qualsiasi momento.</string>
+    <string name="share_revoke_confirm">Revoca</string>
+</resources>

@@ -241,6 +241,29 @@ actor SyncHttpClient {
         _ = try await delete("/api/v1/backup", requireAuth: true)
     }
 
+    // == Share links (spec 039) ==
+
+    /// `POST /api/v1/shares` — mint a read-only link. The returned
+    /// `CreatedShare` is the only place the plaintext token exists.
+    func createShare(label: String?, expiresInDays: Int?) async throws -> CreatedShare {
+        var body: [String: Any] = [:]
+        if let label, !label.isEmpty { body["label"] = label }
+        if let expiresInDays { body["expiresInDays"] = expiresInDays }
+        let resp = try await post("/api/v1/shares", body: body, requireAuth: true)
+        return try JSONDecoder().decode(CreatedShare.self, from: resp)
+    }
+
+    /// `GET /api/v1/shares` — the caller's links, metadata only.
+    func listShares() async throws -> [ShareLinkInfo] {
+        let resp = try await get("/api/v1/shares", requireAuth: true)
+        return try JSONDecoder().decode([ShareLinkInfo].self, from: resp)
+    }
+
+    /// `DELETE /api/v1/shares/{id}` — revoke; 204 on success.
+    func revokeShare(id: String) async throws {
+        _ = try await delete("/api/v1/shares/\(id)", requireAuth: true)
+    }
+
     // == Internal HTTP helpers ==
 
     private func post(_ path: String, body: [String: Any], requireAuth: Bool) async throws -> Data {

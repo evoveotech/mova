@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Teilen</string>
+    <string name="share_blurb">Erstelle einen Nur-Lesen-Link für einen Coach oder Partner. Jeder mit dem Link sieht deine letzten 30 Tage an Erholung, Belastung, Schlaf und Workouts – ohne Anmeldung. Du kannst ihn jederzeit widerrufen.</string>
+    <string name="share_label_hint">Bezeichnung (z. B. Coach Sam)</string>
+    <string name="share_create">Link erstellen</string>
+    <string name="share_working">Arbeite…</string>
+    <string name="share_created_note">Link erstellt – kopiere ihn jetzt; der vollständige Link wird nie wieder angezeigt.</string>
+    <string name="share_copy">Link kopieren</string>
+    <string name="share_none">Noch keine Freigabe-Links.</string>
+    <string name="share_default_label">Freigegebener Link</string>
+    <string name="share_created_fmt">erstellt %1$s</string>
+    <string name="share_viewed_fmt">angesehen %1$s</string>
+    <string name="share_never_viewed">noch nicht angesehen</string>
+    <string name="share_revoke">Widerrufen</string>
+    <string name="share_revoke_title">Diesen Freigabe-Link widerrufen?</string>
+    <string name="share_revoke_msg">Jeder, der ihn hat, verliert sofort den Zugriff. Du kannst jederzeit einen neuen Link erstellen.</string>
+    <string name="share_revoke_confirm">Widerrufen</string>
+</resources>
