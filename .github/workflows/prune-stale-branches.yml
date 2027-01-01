@@ -14,21 +14,32 @@
 # category cannot be distinguished from someone's long-running private branch, so it stays a manual
 # decision behind the `prune_orphans` dispatch input. Manual runs default to a dry run.
 #
+# It runs twice a week and with a three-day floor on merged branches, not the seven-day floor a
+# weekly pass implies. The reason: `deleteBranchOnMerge` reliably fails to fire for agent-created
+# merges, so every agent-merged PR leaves its branch behind, and a Monday-only sweep lets one
+# merged-late-Tuesday branch linger almost a fortnight. Three days is already generous — the
+# repo setting this compensates for would have deleted the branch at merge time.
+#
 # Pure Python + the REST API: no checkout of the work tree is needed beyond Tools/, and it runs in
 # seconds on ubuntu-latest, independent of the disabled-by-default compile workflows.
 name: Prune stale branches
 
 on:
   schedule:
-    # Mondays, 04:17 UTC. Off the hour because everything else on GitHub runs on the hour and
-    # scheduled jobs are queued, not guaranteed, when the minute is busy.
+    # Mondays and Thursdays, ~04:20 UTC. Off the hour because everything else on GitHub runs on
+    # the hour and scheduled jobs are queued, not guaranteed, when the minute is busy.
     - cron: '17 4 * * 1'
+    - cron: '19 4 * * 4'
   workflow_dispatch:
     inputs:
       dry_run:
         description: 'List what would be deleted without deleting it'
         type: boolean
         default: true
+      merged_days:
+        description: 'Age floor in days for branches whose PR merged'
+        type: string
+        default: '3'
       prune_orphans:
         description: 'Also delete branches that never had a PR (uses the orphan_days floor)'
         type: boolean
@@ -76,11 +87,13 @@ jobs:
           EXECUTE: ${{ (github.event_name == 'schedule' || inputs.dry_run == false) && '--execute' || '' }}
           ORPHANS: ${{ (github.event_name == 'workflow_dispatch' && inputs.prune_orphans) && '--prune-orphans' || '' }}
           ORPHAN_DAYS: ${{ inputs.orphan_days || '90' }}
+          MERGED_DAYS: ${{ inputs.merged_days || '3' }}
         run: |
           python3 Tools/prune-stale-branches.py \
             --repo "${{ github.repository }}" \
             --manifest deleted-branches.txt \
             --orphan-days "$ORPHAN_DAYS" \
+            --merged-days "$MERGED_DAYS" \
             $ORPHANS $EXECUTE | tee summary.txt
           {
             echo '### Prune stale branches'

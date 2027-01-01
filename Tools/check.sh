@@ -112,6 +112,13 @@ if ! skipped source-hygiene; then
     else fail source-hygiene; fi
 fi
 
+if ! skipped dead-strings; then
+    begin "dead-strings (unreferenced string resources)"
+    if python3 Tools/dead_string_lint.py; then
+        pass dead-strings
+    else fail dead-strings; fi
+fi
+
 if ! skipped i18n; then
     begin "i18n-coverage (regression gate vs $I18N_BASE)"
     if python3 Tools/i18n_audit.py --ci "$I18N_BASE"; then
@@ -184,7 +191,7 @@ if ! skipped android && touched '^android/'; then
     fi
 fi
 
-# ---- app-build.yml (disabled in CI — this leg is the ONLY coverage) ----
+# ---- app-build.yml (path-filtered in CI; this leg covers local runs before a push) ----
 if ! skipped app && touched '^(Strand/|StrandiOS/|StrandiOSShared/|StrandiOSWidgets/|MOVAWatch|project\.yml|Config/|\.github/workflows/app-build\.yml)'; then
     begin "app-build (xcodegen + Strand build & StrandTests)"
     if [ "$(uname)" != Darwin ] || ! have xcodebuild; then

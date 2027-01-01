@@ -1,0 +1,813 @@
+# Known-unreferenced string resources, one per line: <catalog-path><TAB><key>.
+# See Tools/dead_string_lint.py — this gate blocks NEW dead strings; these entries are
+# pre-existing leftovers to delete over time (deleting one also drops its translations).
+# Add a line here ONLY for a string reached through a runtime-built key the linter
+# cannot see, with a comment naming the call site.
+MOVAWatch/Localizable.xcstrings	Presence
+MOVAWatch/Localizable.xcstrings	Punch
+Packages/StrandDesign/Sources/StrandDesign/Resources/Localizable.xcstrings	7h 42m asleep · 92% efficiency
+Packages/StrandDesign/Sources/StrandDesign/Resources/Localizable.xcstrings	Filled
+Strand/Resources/Localizable.xcstrings	\n\nMid session tempo (~2.4s / 2.4s) is a starting pace for later passes through the procedure; once settled you may slow deeper or switch to Punching Through.
+Strand/Resources/Localizable.xcstrings	\n\nPunching Through (~1.9s / 1.9s) is for sleepiness or feeling stuck — not the beginner default. After you are “in it”, you may return to a slower, deeper connected breath.
+Strand/Resources/Localizable.xcstrings	\n\nRegular tempo (~3.8s in / 3.8s out) is the default sustainable pace for a first pass and for staying the full 15 minutes.
+Strand/Resources/Localizable.xcstrings	%.0f%% eff
+Strand/Resources/Localizable.xcstrings	%.2f V
+Strand/Resources/Localizable.xcstrings	%@ %@ relationship (r = %@, n = %lld).
+Strand/Resources/Localizable.xcstrings	%@ Cohen's d %@. %@
+Strand/Resources/Localizable.xcstrings	%@ br/min
+Strand/Resources/Localizable.xcstrings	%@ breaths per minute: %@
+Strand/Resources/Localizable.xcstrings	%@ h avg
+Strand/Resources/Localizable.xcstrings	%@ in bed · %@ efficiency · stages approximate (on-device)
+Strand/Resources/Localizable.xcstrings	%@ in bed · %lld%% efficiency
+Strand/Resources/Localizable.xcstrings	%@ in sets
+Strand/Resources/Localizable.xcstrings	%@ is free and always will be. If it's useful to you, you can chip in to help with development and testing costs. Totally optional.
+Strand/Resources/Localizable.xcstrings	%@ link · r = %@ · n = %lld days
+Strand/Resources/Localizable.xcstrings	%@ pace
+Strand/Resources/Localizable.xcstrings	%@ steps per motion unit
+Strand/Resources/Localizable.xcstrings	%@ under load
+Strand/Resources/Localizable.xcstrings	%@ versus %@, r equals %@, %lld days
+Strand/Resources/Localizable.xcstrings	%@ · %@s in / %@s out
+Strand/Resources/Localizable.xcstrings	%@ – %@  ·  %lld days
+Strand/Resources/Localizable.xcstrings	%@ – %@  ·  1 day
+Strand/Resources/Localizable.xcstrings	%@%@ C vs your normal
+Strand/Resources/Localizable.xcstrings	%@%lld vs base
+Strand/Resources/Localizable.xcstrings	%@+ downloads so far, %lld donors.
+Strand/Resources/Localizable.xcstrings	%@, %@%@
+Strand/Resources/Localizable.xcstrings	%@, correlation %@, %lld days
+Strand/Resources/Localizable.xcstrings	%@. Logs this to the strap log on each connect, so a Polar bug report shows the model MOVA resolved your strap to.
+Strand/Resources/Localizable.xcstrings	%@: %@ last night%@
+Strand/Resources/Localizable.xcstrings	%@: %@ last night, %lld percent of the night%@
+Strand/Resources/Localizable.xcstrings	%lld %@ reading your heart rate
+Strand/Resources/Localizable.xcstrings	%lld days · %lld sleeps
+Strand/Resources/Localizable.xcstrings	%lld days · %lld workouts
+Strand/Resources/Localizable.xcstrings	%lld frames captured this session.
+Strand/Resources/Localizable.xcstrings	%lld of %lld nights
+Strand/Resources/Localizable.xcstrings	%lld working sets
+Strand/Resources/Localizable.xcstrings	%lld yr%@ %@
+Strand/Resources/Localizable.xcstrings	%lld%% Charge
+Strand/Resources/Localizable.xcstrings	%lld%% left. The strap stops recording near 10%% — it won't capture tonight unless you charge it.
+Strand/Resources/Localizable.xcstrings	%lld%% of recent work
+Strand/Resources/Localizable.xcstrings	%lld%% of today's goal
+Strand/Resources/Localizable.xcstrings	%lld-%lld%@ · step %lld
+Strand/Resources/Localizable.xcstrings	%lld–%lld%@ · step %lld
+Strand/Resources/Localizable.xcstrings	(nothing to share yet)
+Strand/Resources/Localizable.xcstrings	* on-device estimate: skin temp is a nightly ±°C deviation (firmware-dependent); no steps over BLE on a 4.0. No SpO₂ % off the strap; import a WHOOP CSV for a real %.
+Strand/Resources/Localizable.xcstrings	* on-device estimate: skin temp is a nightly ±°C deviation, steps are a raw motion count (#78). No SpO₂ % off the strap; import a WHOOP CSV for a real %.
+Strand/Resources/Localizable.xcstrings	+10 s
+Strand/Resources/Localizable.xcstrings	0–%@ scale
+Strand/Resources/Localizable.xcstrings	0–100
+Strand/Resources/Localizable.xcstrings	0–21
+Strand/Resources/Localizable.xcstrings	1 frame captured this session.
+Strand/Resources/Localizable.xcstrings	18 hex chars (9 bytes)
+Strand/Resources/Localizable.xcstrings	5.0/MG
+Strand/Resources/Localizable.xcstrings	5/MG PROTOCOL DIAGNOSTICS
+Strand/Resources/Localizable.xcstrings	5/MG RAW DATA COLLECTOR
+Strand/Resources/Localizable.xcstrings	5/MG Raw Data Collector
+Strand/Resources/Localizable.xcstrings	7-night baseline %lld ms, normal %lld to %lld ms%@
+Strand/Resources/Localizable.xcstrings	A WHOOP membership runs $300–480 a year, for life. MOVA does this for free: one person, no servers, no subscription.
+Strand/Resources/Localizable.xcstrings	A bulk markers CSV import (date, marker, value, unit) lands with the file importers in Data Sources, same as nutrition and lifting. For now, add readings one at a time above. Everything you import stays on %@.
+Strand/Resources/Localizable.xcstrings	A cardiovascular load in the Banister TRIMP family: time spent in each heart-rate zone, weighted so harder zones count for more, summed into one daily figure.
+Strand/Resources/Localizable.xcstrings	A few honest words, so nothing's a surprise.
+Strand/Resources/Localizable.xcstrings	A few more days of wear, plus the basics below, and we can show your Fitness Age.
+Strand/Resources/Localizable.xcstrings	A quick word before we connect
+Strand/Resources/Localizable.xcstrings	A read-only Plews/Altini smallest-worthwhile-change reading of your nightly HRV: it shows whether your 7-night HRV baseline sits above, inside, or below your personal normal band. It changes nothing else - the Charge ring is identical whether this is on or off. This is rough / early testing, not yet validated against varying real data (n=1).
+Strand/Resources/Localizable.xcstrings	A ring talks to one owner at a time.
+Strand/Resources/Localizable.xcstrings	A signature ring distils HRV, resting heart rate and sleep into one calm read on whether to push or rest.
+Strand/Resources/Localizable.xcstrings	ADVANCED
+Strand/Resources/Localizable.xcstrings	Add a custom question…
+Strand/Resources/Localizable.xcstrings	Add historical session
+Strand/Resources/Localizable.xcstrings	Add marker
+Strand/Resources/Localizable.xcstrings	Advanced. I already have my ring's key.
+Strand/Resources/Localizable.xcstrings	Advanced: use your own key
+Strand/Resources/Localizable.xcstrings	After a sync, MOVA looks over your recent heart rate for a sustained, raised stretch that looks like exercise and offers to save it. It only ever suggests. Nothing is saved until you tap Save, and you can dismiss any suggestion. Turning this off stops future suggestions but keeps your existing workout history. Deliberately conservative, so the odd workout may be missed. On %@ only.
+Strand/Resources/Localizable.xcstrings	Age
+Strand/Resources/Localizable.xcstrings	Age, %lld years
+Strand/Resources/Localizable.xcstrings	All %lld recorded sessions and their captured raw data will be deleted permanently.
+Strand/Resources/Localizable.xcstrings	AltStore or SideStore can install it for you automatically if you added MOVA's source; a direct .ipa still has to be signed on your device.
+Strand/Resources/Localizable.xcstrings	And make sure it's charged.
+Strand/Resources/Localizable.xcstrings	Any OpenAI-compatible server: Ollama, LM Studio, llama.cpp, or your own gateway. Stays on your network; nothing leaves %@.
+Strand/Resources/Localizable.xcstrings	Any amount helps. Thank you, genuinely.
+Strand/Resources/Localizable.xcstrings	Apple Health (Live)
+Strand/Resources/Localizable.xcstrings	Armed on the strap itself, so it can buzz at your wake time even if your phone is asleep or MOVA is closed. Sends the exact alarm command the official app sends, confirmed buzzing on a real WHOOP 4.0 (community wire capture + on-device test, #535). Keep a backup alarm for anything you truly can't miss.
+Strand/Resources/Localizable.xcstrings	Arrange Today
+Strand/Resources/Localizable.xcstrings	Ask about your recovery, strain, sleep and workouts, grounded in your own numbers.
+Strand/Resources/Localizable.xcstrings	Ask out loud
+Strand/Resources/Localizable.xcstrings	At %@, MOVA will use your key to generate today's brief. Best-effort: %@ decides exactly when a backgrounded app wakes.
+Strand/Resources/Localizable.xcstrings	At a glance
+Strand/Resources/Localizable.xcstrings	Autonomic load from HRV and resting heart rate
+Strand/Resources/Localizable.xcstrings	Average HR must be 25–250 bpm.
+Strand/Resources/Localizable.xcstrings	Backfill skin-temp absolutes
+Strand/Resources/Localizable.xcstrings	Backfilling…
+Strand/Resources/Localizable.xcstrings	Band: connected%@
+Strand/Resources/Localizable.xcstrings	Band: disconnected
+Strand/Resources/Localizable.xcstrings	Battery & Charging
+Strand/Resources/Localizable.xcstrings	Battery pack %.1f%%
+Strand/Resources/Localizable.xcstrings	Battery voltage %.2f volts
+Strand/Resources/Localizable.xcstrings	Blood oxygen (SpO2 %)
+Strand/Resources/Localizable.xcstrings	Blood oxygen (SpO₂ %)
+Strand/Resources/Localizable.xcstrings	Both are estimates. One night can vary.
+Strand/Resources/Localizable.xcstrings	Box 4-4
+Strand/Resources/Localizable.xcstrings	Broadcast HR is ON. Your strap is advertising its heart rate continuously, which keeps its radio hot and drains the battery faster. Turn it off when you're not using it with another device.
+Strand/Resources/Localizable.xcstrings	Broadcast heart rate (Garmin/ANT)
+Strand/Resources/Localizable.xcstrings	Broadcast strap HR (Garmin/ANT)
+Strand/Resources/Localizable.xcstrings	Building export…
+Strand/Resources/Localizable.xcstrings	Building your baseline. About %lld more %@ until your scores are personal.
+Strand/Resources/Localizable.xcstrings	Builds a redacted .zip, shows you exactly what it contains, then opens a prefilled GitHub issue. You attach the file on the next screen.
+Strand/Resources/Localizable.xcstrings	Built on
+Strand/Resources/Localizable.xcstrings	Buzz your strap when these apps notify you. Everything runs on this Mac.
+Strand/Resources/Localizable.xcstrings	CONTROL CENTER
+Strand/Resources/Localizable.xcstrings	CVA PPG sampler
+Strand/Resources/Localizable.xcstrings	Calibrating (%lld/%lld nights)
+Strand/Resources/Localizable.xcstrings	Calibrating, no heart rate banked yet today
+Strand/Resources/Localizable.xcstrings	Calibration
+Strand/Resources/Localizable.xcstrings	Calories must be 0–20,000.
+Strand/Resources/Localizable.xcstrings	Capture coverage
+Strand/Resources/Localizable.xcstrings	Cardiovascular load for the day, on a 0–100 scale (was 0–21).
+Strand/Resources/Localizable.xcstrings	Charge, Effort, Rest, HRV, resting and live heart rate, and strap battery at a glance.
+Strand/Resources/Localizable.xcstrings	Choose how MOVA looks. The whole app updates as you tap. You can change this any time in Settings → Appearance.
+Strand/Resources/Localizable.xcstrings	Choose how distances, weights, heights, temperatures and Effort are shown. Your data is always stored the same way. This only changes the display.
+Strand/Resources/Localizable.xcstrings	Choose which tiles show on your Control Center and reorder them with the arrows.
+Strand/Resources/Localizable.xcstrings	Clear flags on strap
+Strand/Resources/Localizable.xcstrings	Clear scheduled exports
+Strand/Resources/Localizable.xcstrings	Clear scheduled exports?
+Strand/Resources/Localizable.xcstrings	Clock latched
+Strand/Resources/Localizable.xcstrings	Clock latched: %@ · last frame %@
+Strand/Resources/Localizable.xcstrings	Close Support
+Strand/Resources/Localizable.xcstrings	Coach talks only to the server URL you set. Point it at a local model (Ollama, LM Studio, llama.cpp) to keep everything on your own machine. Nothing is sent until you ask.
+Strand/Resources/Localizable.xcstrings	Coach uses your own API key. Pick a provider, paste a key, and choose a model. Your key is stored securely in the macOS Keychain and never leaves your Mac except as the request you make.
+Strand/Resources/Localizable.xcstrings	Coming soon
+Strand/Resources/Localizable.xcstrings	Connect a WHOOP, a heart-rate strap or a gym machine and watch each beat in real time: heart rate, variability and zones as they happen. Already have history elsewhere? Import it from WHOOP, Apple Health, Oura, Fitbit or Garmin.
+Strand/Resources/Localizable.xcstrings	Connect your WHOOP 5/MG to start a capture.
+Strand/Resources/Localizable.xcstrings	Connect your WHOOP 5/MG to start a raw-data session.
+Strand/Resources/Localizable.xcstrings	Connect your strap for haptic guidance, you'll feel one pulse on the inhale, two on the exhale, so you can breathe with your eyes closed.
+Strand/Resources/Localizable.xcstrings	Connected live
+Strand/Resources/Localizable.xcstrings	Connection & Sync
+Strand/Resources/Localizable.xcstrings	Connection uptime
+Strand/Resources/Localizable.xcstrings	Cooldown
+Strand/Resources/Localizable.xcstrings	Cooling down %@
+Strand/Resources/Localizable.xcstrings	Copied!
+Strand/Resources/Localizable.xcstrings	Copy %@ address
+Strand/Resources/Localizable.xcstrings	Copy address
+Strand/Resources/Localizable.xcstrings	Copy environment dump
+Strand/Resources/Localizable.xcstrings	Copy report.txt
+Strand/Resources/Localizable.xcstrings	Copy the redacted report to the clipboard
+Strand/Resources/Localizable.xcstrings	Core Training
+Strand/Resources/Localizable.xcstrings	Could not take over
+Strand/Resources/Localizable.xcstrings	Couldn't delete session
+Strand/Resources/Localizable.xcstrings	Couldn't export session
+Strand/Resources/Localizable.xcstrings	Couldn't read clearly
+Strand/Resources/Localizable.xcstrings	Couldn't write the strap log right now.
+Strand/Resources/Localizable.xcstrings	Create a session from synchronized history without starting a live capture. 100 Hz coverage is included wherever it still exists in the rolling buffer.
+Strand/Resources/Localizable.xcstrings	Cross Training
+Strand/Resources/Localizable.xcstrings	Current charge
+Strand/Resources/Localizable.xcstrings	Current time: %@
+Strand/Resources/Localizable.xcstrings	DIAGNOSTIC TOOLS
+Strand/Resources/Localizable.xcstrings	DOB (raw)
+Strand/Resources/Localizable.xcstrings	Daily 0–3 proxy
+Strand/Resources/Localizable.xcstrings	Daily auto-export of the strap log
+Strand/Resources/Localizable.xcstrings	Daily auto-export time
+Strand/Resources/Localizable.xcstrings	Day 1: bright light %@–%@, lights-out around %@.
+Strand/Resources/Localizable.xcstrings	Delete all sessions
+Strand/Resources/Localizable.xcstrings	Delete all sessions?
+Strand/Resources/Localizable.xcstrings	Delete marker
+Strand/Resources/Localizable.xcstrings	Delete this custom question
+Strand/Resources/Localizable.xcstrings	Detailed tiles
+Strand/Resources/Localizable.xcstrings	Developer tools for unmapped protocol features. None of these are required for normal WHOOP 5/MG recording, history sync, or the bounded Raw Data Collector.
+Strand/Resources/Localizable.xcstrings	Device metrics
+Strand/Resources/Localizable.xcstrings	Direct sets count once, indirect sets count as a half — the method the reference figures were derived under.
+Strand/Resources/Localizable.xcstrings	Disable
+Strand/Resources/Localizable.xcstrings	Dismiss
+Strand/Resources/Localizable.xcstrings	Display & Performance
+Strand/Resources/Localizable.xcstrings	Don't ask about donations again
+Strand/Resources/Localizable.xcstrings	Don't ask again
+Strand/Resources/Localizable.xcstrings	Don't buzz when the strap is off your wrist.
+Strand/Resources/Localizable.xcstrings	Donate
+Strand/Resources/Localizable.xcstrings	Donate or get in touch. Totally optional.
+Strand/Resources/Localizable.xcstrings	Donation QR code
+Strand/Resources/Localizable.xcstrings	Done customising dashboard
+Strand/Resources/Localizable.xcstrings	Done editing Key Metrics
+Strand/Resources/Localizable.xcstrings	Double-tap your strap to log a set without picking the phone up.
+Strand/Resources/Localizable.xcstrings	Drag to reorder. Toggle a card on or off. Cards with no value yet show a dash.
+Strand/Resources/Localizable.xcstrings	EXPORT
+Strand/Resources/Localizable.xcstrings	Each line min–max normalized within %@ · %@
+Strand/Resources/Localizable.xcstrings	Edit marker
+Strand/Resources/Localizable.xcstrings	Effort (0–100)
+Strand/Resources/Localizable.xcstrings	Elapsed
+Strand/Resources/Localizable.xcstrings	Email %@
+Strand/Resources/Localizable.xcstrings	Enables or disables SpO2 or real-steps directly via SetFeatureMode, then re-reads the feature's status. Unvalidated on MOVA's own hardware (OURA_PROTOCOL.md §7.5) — a third-party report is what these buttons exist to test.
+Strand/Resources/Localizable.xcstrings	Enables or disables SpO2, real-steps, exercise HR, or the CVA PPG sampler directly via SetFeatureMode, then re-reads the feature's status. Unvalidated on MOVA's own hardware (OURA_PROTOCOL.md §7.5) — a third-party report is what these buttons exist to test. Daytime HR and resting HR are deliberately not offered here: daytime HR has its own dedicated live-HR path, and resting HR has no app-level toggle at all.
+Strand/Resources/Localizable.xcstrings	End experiment
+Strand/Resources/Localizable.xcstrings	Enjoying MOVA?
+Strand/Resources/Localizable.xcstrings	Enter the set you just did, then start the next one.
+Strand/Resources/Localizable.xcstrings	Enter your last set, then finish and save.
+Strand/Resources/Localizable.xcstrings	Estimate only, a higher RMSSD while paced usually means your parasympathetic "rest" branch is engaging. It is not a clinical reading; trends over a session matter more than any single number.
+Strand/Resources/Localizable.xcstrings	Estimated runtime left
+Strand/Resources/Localizable.xcstrings	Every beat, every night, every day, woven into one quiet picture of you. Welcome to MOVA.
+Strand/Resources/Localizable.xcstrings	Every release, mirrored. A fallback if GitHub is ever down.
+Strand/Resources/Localizable.xcstrings	Every target is optional — fill in what you actually plan against.
+Strand/Resources/Localizable.xcstrings	Everything before your first set counts as the warm-up. Nothing is being recorded yet.
+Strand/Resources/Localizable.xcstrings	Everything lives on %@ — sign in and our cloud takes care of it; stay signed out and it never leaves. Your thread is yours alone.
+Strand/Resources/Localizable.xcstrings	Everything stays on this Mac. Bring your history in once, then it's yours.
+Strand/Resources/Localizable.xcstrings	Exact model unknown. Shows what every WHOOP can do. * on-device estimate · no SpO₂ % off the strap (import a WHOOP CSV for that).
+Strand/Resources/Localizable.xcstrings	Exercise HR
+Strand/Resources/Localizable.xcstrings	Export frames…
+Strand/Resources/Localizable.xcstrings	Export raw + log
+Strand/Resources/Localizable.xcstrings	Export session
+Strand/Resources/Localizable.xcstrings	Export status: %lld raw batches
+Strand/Resources/Localizable.xcstrings	Export status: recording
+Strand/Resources/Localizable.xcstrings	Fast mode
+Strand/Resources/Localizable.xcstrings	Feature
+Strand/Resources/Localizable.xcstrings	Field
+Strand/Resources/Localizable.xcstrings	Find it in the sidebar under Data Sources.
+Strand/Resources/Localizable.xcstrings	Find your strap
+Strand/Resources/Localizable.xcstrings	Fitness Age %lld, %@. Tap to see the trend.
+Strand/Resources/Localizable.xcstrings	Fitness Age %lld, %lld year%@ %@ than your age. Tap to see the trend.
+Strand/Resources/Localizable.xcstrings	Flags accepted, but the enable sequence doesn't start a separate live stream. The deep records arrive as part of the normal history sync (#494).
+Strand/Resources/Localizable.xcstrings	Frame summary
+Strand/Resources/Localizable.xcstrings	Frame: %@
+Strand/Resources/Localizable.xcstrings	Full day
+Strand/Resources/Localizable.xcstrings	Functional Fitness
+Strand/Resources/Localizable.xcstrings	Functional Strength Training
+Strand/Resources/Localizable.xcstrings	Garmin watch
+Strand/Resources/Localizable.xcstrings	Gate off
+Strand/Resources/Localizable.xcstrings	Gate on
+Strand/Resources/Localizable.xcstrings	Get in touch
+Strand/Resources/Localizable.xcstrings	Get your ring ready
+Strand/Resources/Localizable.xcstrings	Give me a specific action plan
+Strand/Resources/Localizable.xcstrings	Grab this when you report a bug. It tells me what the app saw.
+Strand/Resources/Localizable.xcstrings	Gravity coverage
+Strand/Resources/Localizable.xcstrings	HR %@ · Effort %@
+Strand/Resources/Localizable.xcstrings	HR Zones 1–3
+Strand/Resources/Localizable.xcstrings	HR Zones 4–5
+Strand/Resources/Localizable.xcstrings	HR density (per min)
+Strand/Resources/Localizable.xcstrings	HR-from-PPG sub-lag interpolation (v26 gap-fill)
+Strand/Resources/Localizable.xcstrings	HRV %@ · RHR %@
+Strand/Resources/Localizable.xcstrings	HRV %lld%% over baseline
+Strand/Resources/Localizable.xcstrings	HRV %lld%% under baseline
+Strand/Resources/Localizable.xcstrings	HRV & Autonomic
+Strand/Resources/Localizable.xcstrings	HRV (rMSSD)
+Strand/Resources/Localizable.xcstrings	Haptic-paced breathing · watch your HRV respond
+Strand/Resources/Localizable.xcstrings	Help & Contact
+Strand/Resources/Localizable.xcstrings	Hide this question
+Strand/Resources/Localizable.xcstrings	High Intensity Interval Training
+Strand/Resources/Localizable.xcstrings	Historical export window
+Strand/Resources/Localizable.xcstrings	History sync: idle
+Strand/Resources/Localizable.xcstrings	History sync: running (%lld chunks)
+Strand/Resources/Localizable.xcstrings	How Charge, Effort and Rest are calculated, and how they differ from WHOOP.
+Strand/Resources/Localizable.xcstrings	How MOVA behaves while it pulls stored history from your strap.
+Strand/Resources/Localizable.xcstrings	How MOVA splits a night into light / deep / REM. This is a separate, opt-in recipe. Your default staging is unchanged unless you turn it on.
+Strand/Resources/Localizable.xcstrings	How accurate is this? %@ the data behind your Fitness Age
+Strand/Resources/Localizable.xcstrings	How does today compare to this week?
+Strand/Resources/Localizable.xcstrings	How to read this: HRV, Resting HR, Sleep duration, Respiratory rate and Skin temperature are measured from the strap (skin temp is shown as the deviation from your own baseline). Workouts is the count of activities you logged or that were detected. Recovery, Strain and Stress are MOVA's own on-device scores, not clinical measures: Recovery is a daily readiness composite (HRV, resting HR, sleep and skin-temp trend), Strain is cardiovascular load derived from heart rate, and Stress is a 0–3 autonomic-load index from resting HR and HRV.
+Strand/Resources/Localizable.xcstrings	I have read and accept these terms, and I'm using MOVA with my own device and my own data, at my own risk.
+Strand/Resources/Localizable.xcstrings	I keep this project anonymous, so crypto is the only way to chip in, no Patreon, no PayPal, no name attached. Quick, global, and private for both of us.
+Strand/Resources/Localizable.xcstrings	I keep this project anonymous, so crypto is the only way to chip in: no Patreon, no PayPal, no name attached. Quick, global, and private for both of us.
+Strand/Resources/Localizable.xcstrings	I understand
+Strand/Resources/Localizable.xcstrings	I understand this disconnects the ring from Oura and that MOVA cannot undo it for me.
+Strand/Resources/Localizable.xcstrings	IMU: %@
+Strand/Resources/Localizable.xcstrings	If it's saving you a subscription, a suggested $50+ (a fraction of a year of WHOOP) genuinely keeps the project alive. Anything is appreciated. Crypto only; the project stays anonymous.
+Strand/Resources/Localizable.xcstrings	If the Oura app is still running it will hold the ring and adoption will fail. Force-quit Oura, then scan.
+Strand/Resources/Localizable.xcstrings	Import & Data Ingest
+Strand/Resources/Localizable.xcstrings	Importing overwrites everything currently on this Mac. Your old data is kept in a side file just in case. MOVA needs a relaunch for an import to take effect.
+Strand/Resources/Localizable.xcstrings	Incl. Helio. Live heart rate where the band exposes it. Help us test.
+Strand/Resources/Localizable.xcstrings	Indoor Run
+Strand/Resources/Localizable.xcstrings	Insights read your journal and outcomes. Import your WHOOP export, which includes your journal, in Data Sources to unlock them.
+Strand/Resources/Localizable.xcstrings	Installed outside the App Store
+Strand/Resources/Localizable.xcstrings	Issue
+Strand/Resources/Localizable.xcstrings	Just stop sending
+Strand/Resources/Localizable.xcstrings	Keep last exports
+Strand/Resources/Localizable.xcstrings	Keep the Oura app instead, import a file
+Strand/Resources/Localizable.xcstrings	Keep the ring on the charger or on your finger so it stays awake.
+Strand/Resources/Localizable.xcstrings	Keys each Oura sleep night on its stable 0x49 onset and suppresses duplicate re-serves at the source, instead of the shipped end-anchored persist (#1284). Off by default — a hardware-validation toggle. Watch the strap log for “onset-key(#1284)” lines.
+Strand/Resources/Localizable.xcstrings	LEGEND
+Strand/Resources/Localizable.xcstrings	Last Charge breakdown
+Strand/Resources/Localizable.xcstrings	Last HRV reading
+Strand/Resources/Localizable.xcstrings	Last exported %@ · export remains available
+Strand/Resources/Localizable.xcstrings	Last frame
+Strand/Resources/Localizable.xcstrings	Last gate fired
+Strand/Resources/Localizable.xcstrings	Last import
+Strand/Resources/Localizable.xcstrings	Last offload result
+Strand/Resources/Localizable.xcstrings	Last session
+Strand/Resources/Localizable.xcstrings	Last synced %@.
+Strand/Resources/Localizable.xcstrings	Let MOVA tap your wrist for the things you turn on below, so you can leave your phone and still feel what matters.
+Strand/Resources/Localizable.xcstrings	Listening for the strap's reply…
+Strand/Resources/Localizable.xcstrings	Live heart rate is streaming, but your strap is not fully paired. Buzz, alarms and history sync need the encrypted pairing.
+Strand/Resources/Localizable.xcstrings	Live heart rate on bands that don't need pairing. Help us test.
+Strand/Resources/Localizable.xcstrings	Live notifications
+Strand/Resources/Localizable.xcstrings	Lock-screen preview: %@.
+Strand/Resources/Localizable.xcstrings	Looks like a workout around %@-%@ (avg HR %lld, %lld min). Save it?
+Strand/Resources/Localizable.xcstrings	Looks like a workout around %@–%@ (avg HR %lld, %lld min). Save it?
+Strand/Resources/Localizable.xcstrings	Looks like a workout on %@ around %@-%@ (avg HR %lld, %lld min). Save it?
+Strand/Resources/Localizable.xcstrings	Looks like a workout on %@ around %@–%@ (avg HR %lld, %lld min). Save it?
+Strand/Resources/Localizable.xcstrings	Looks like a workout yesterday around %@-%@ (avg HR %lld, %lld min). Save it?
+Strand/Resources/Localizable.xcstrings	Looks like a workout yesterday around %@–%@ (avg HR %lld, %lld min). Save it?
+Strand/Resources/Localizable.xcstrings	MOVA %@ is available
+Strand/Resources/Localizable.xcstrings	MOVA Limitations
+Strand/Resources/Localizable.xcstrings	MOVA gives you three daily scores (Charge, Effort and Rest), each on a 0–100 scale. They're built from your strap's raw signals using published, peer-reviewed sport science, and computed entirely on your device. They are NOT WHOOP's scores: we don't have WHOOP's private algorithms and don't pretend to. They aim at the same three questions using open science, so they'll usually track WHOOP's in direction, but won't match number-for-number. And that's the point.
+Strand/Resources/Localizable.xcstrings	MOVA pairs directly with your WHOOP over Bluetooth, no WHOOP app, no cloud.
+Strand/Resources/Localizable.xcstrings	MOVA reads live heart rate on bands that don't require pairing. Newer bands need an auth handshake we can't do yet.
+Strand/Resources/Localizable.xcstrings	MOVA reads live heart rate when the band exposes it. Some bands need a pairing we can't do yet. If so, we'll say so honestly.
+Strand/Resources/Localizable.xcstrings	MOVA update
+Strand/Resources/Localizable.xcstrings	MOVA will install its own key on the ring and become its owner. The Oura app will no longer control this ring. This is intended and it cannot be undone from MOVA.
+Strand/Resources/Localizable.xcstrings	Make it yours
+Strand/Resources/Localizable.xcstrings	Make sure the Oura app is fully closed. A ring answers one owner at a time.
+Strand/Resources/Localizable.xcstrings	Make the strap do things, tap to act, walk away to lock, train by feel.
+Strand/Resources/Localizable.xcstrings	Makes your WHOOP 5.0/MG advertise its heart rate as a standard Bluetooth HR sensor, so a Garmin (Edge/watch), Zwift or gym equipment can use it during a workout. Applied on the next connection (and immediately if connected); writes the strap's whoop_live_hr_in_adv_ind_pkt flag. Reversible. iPhone-side only. A Mac can't write to a 5/MG.
+Strand/Resources/Localizable.xcstrings	Mark optical experiment phase
+Strand/Resources/Localizable.xcstrings	Mark the start of each physical phase while wearing or handling the strap. MOVA aligns the marker to the timestamp inside delayed history buffers, then the offline analyzer compares block activation, header bytes and raw ADC changes. It does not assume a wavelength or calculate SpO₂/BP.
+Strand/Resources/Localizable.xcstrings	Marked: %@
+Strand/Resources/Localizable.xcstrings	Marker note
+Strand/Resources/Localizable.xcstrings	Marker type
+Strand/Resources/Localizable.xcstrings	Marker wasn't saved. Keep frame recording on and try again.
+Strand/Resources/Localizable.xcstrings	Marker: %@
+Strand/Resources/Localizable.xcstrings	Mean %@
+Strand/Resources/Localizable.xcstrings	Measurement system
+Strand/Resources/Localizable.xcstrings	Min–max normalized · sparse series widened past %@ · %@
+Strand/Resources/Localizable.xcstrings	Mirror at mova dot fans, a fallback if GitHub is down
+Strand/Resources/Localizable.xcstrings	Mirror: evoveo.tech
+Strand/Resources/Localizable.xcstrings	Mixed Cardio
+Strand/Resources/Localizable.xcstrings	Mode
+Strand/Resources/Localizable.xcstrings	Moment
+Strand/Resources/Localizable.xcstrings	Move %@ down
+Strand/Resources/Localizable.xcstrings	Move %@ up
+Strand/Resources/Localizable.xcstrings	Move all your MOVA data to another machine. Export saves everything, history, sleeps, workouts, settings, to a single file you can copy across; import replaces this Mac's data with a backup.
+Strand/Resources/Localizable.xcstrings	Needs the full encrypted bond: close the official WHOOP app and pair the strap to MOVA first (a live-HR-only link can't carry the unlock).
+Strand/Resources/Localizable.xcstrings	Needs the full encrypted bond: close the official WHOOP app and pair the strap to MOVA first (a live-HR-only link can't carry the write).
+Strand/Resources/Localizable.xcstrings	Night ending %@ (WHOOP export) · Personal reference from %@ to %@\nHRV %@ ms vs %@ ms · Resting heart rate %@ bpm vs %@ bpm
+Strand/Resources/Localizable.xcstrings	No WHOOP? You can still continue. Pair a heart-rate strap (Polar, Wahoo, Coospo, Garmin HRM…) or a gym machine under Devices, or import from WHOOP, Apple Health, Oura, Fitbit, Garmin and more under Data Sources. You can do either any time.
+Strand/Resources/Localizable.xcstrings	No cardio load yet. Effort builds once your heart rate climbs into your effort zone (around 50% of your heart-rate reserve). A calm day honestly reads near zero.
+Strand/Resources/Localizable.xcstrings	No iOS diagnostics available.
+Strand/Resources/Localizable.xcstrings	No nightly skin-temp value
+Strand/Resources/Localizable.xcstrings	No overlap yet between this marker and %@. Log a few more readings (and keep wearing your strap).
+Strand/Resources/Localizable.xcstrings	No raw capture has been recorded yet this session.
+Strand/Resources/Localizable.xcstrings	No scheduled exports to clear.
+Strand/Resources/Localizable.xcstrings	No sessions recorded yet.
+Strand/Resources/Localizable.xcstrings	No workouts yet. They come from your WHOOP and Apple Health history. Import in Data Sources to bring them in.
+Strand/Resources/Localizable.xcstrings	Not affiliated with, endorsed by, or connected to WHOOP. Interoperability software for hardware you own and your own data. Use it only with a device you own, and not in breach of any agreement that applies to you. Not a medical device.
+Strand/Resources/Localizable.xcstrings	Not from the strap. SpO₂ can be filled by importing a WHOOP or Health export.
+Strand/Resources/Localizable.xcstrings	Not showing up? Make sure you reset the ring in the Oura app and force-quit it, then tap Rescan. A ring still owned by Oura will not list here.
+Strand/Resources/Localizable.xcstrings	Nothing here yet. Tap Enable Apple Health above to read your data live, or import a Health export .zip in Data Sources.
+Strand/Resources/Localizable.xcstrings	Nothing here yet. This sideloaded install can't read Apple Health directly. Import a Health export .zip in Data Sources, or turn on Shortcuts Export to bring your strap data into Health.
+Strand/Resources/Localizable.xcstrings	Nothing to export
+Strand/Resources/Localizable.xcstrings	Off wrist · room light
+Strand/Resources/Localizable.xcstrings	Off wrist · sensor covered
+Strand/Resources/Localizable.xcstrings	Off, the coach answers generally and sends none of your metrics.
+Strand/Resources/Localizable.xcstrings	Offers to save a workout when it spots sustained elevated heart rate
+Strand/Resources/Localizable.xcstrings	Older scheduled exports beyond this many are pruned automatically, oldest first.
+Strand/Resources/Localizable.xcstrings	On a 5/MG connection MOVA will send a puffin realtime-stream request after the handshake, and log what comes back. If you have a 5/MG strap, turning this on and sharing your strap log helps map the protocol. No effect on WHOOP 4.0.
+Strand/Resources/Localizable.xcstrings	On iPhone this is best-effort (iOS decides when background tasks run). Everything stays on %@.
+Strand/Resources/Localizable.xcstrings	On wrist · again
+Strand/Resources/Localizable.xcstrings	On wrist · gentle pressure
+Strand/Resources/Localizable.xcstrings	On wrist · normal breathing
+Strand/Resources/Localizable.xcstrings	On wrist · slow paced breathing
+Strand/Resources/Localizable.xcstrings	On wrist · still
+Strand/Resources/Localizable.xcstrings	On, your recovery, sleep, HRV and workouts are shared with the provider for tailored coaching.
+Strand/Resources/Localizable.xcstrings	On: your charge, rest, HRV and workouts are shared with the provider for tailored coaching.
+Strand/Resources/Localizable.xcstrings	Only %lld%% of this night's window has stage data. The stage totals cover only that part of the night.
+Strand/Resources/Localizable.xcstrings	Only when worn
+Strand/Resources/Localizable.xcstrings	Open raw-data collector
+Strand/Resources/Localizable.xcstrings	Open the official Oura app and remove this ring (Oura calls it "factory reset" or "unpair and reset"). This wipes the ring's owner so MOVA can take it over.
+Strand/Resources/Localizable.xcstrings	Opens the GitHub releases page in your browser. MOVA itself makes no network connections, the macOS sandbox has no network entitlement.
+Strand/Resources/Localizable.xcstrings	Optical block experiment
+Strand/Resources/Localizable.xcstrings	Optional. Add a photo for the avatar in the top-left. Stored only on %@. MOVA is offline, so it's never uploaded.
+Strand/Resources/Localizable.xcstrings	Oura Readiness / Sleep score
+Strand/Resources/Localizable.xcstrings	Outdoor Cycle
+Strand/Resources/Localizable.xcstrings	Outdoor Run
+Strand/Resources/Localizable.xcstrings	Outdoor Walk
+Strand/Resources/Localizable.xcstrings	Overlay 2–4 signals
+Strand/Resources/Localizable.xcstrings	Overnight computed
+Strand/Resources/Localizable.xcstrings	PER STRAP
+Strand/Resources/Localizable.xcstrings	Passive history/protocol trace
+Strand/Resources/Localizable.xcstrings	Phase 1
+Strand/Resources/Localizable.xcstrings	Pick a sport. MOVA records HR, peak, average and effort from the live feed.
+Strand/Resources/Localizable.xcstrings	Pick the ring
+Strand/Resources/Localizable.xcstrings	Pick your strap below, then tap Scan. MOVA will find it.
+Strand/Resources/Localizable.xcstrings	Please read and accept the points below.
+Strand/Resources/Localizable.xcstrings	Polar debug logging
+Strand/Resources/Localizable.xcstrings	Power users only.
+Strand/Resources/Localizable.xcstrings	Pre-filled with what you did last time. Change anything that's different today.
+Strand/Resources/Localizable.xcstrings	Pre-filled with your target, or what you did last time. Correct it to what you actually lifted.
+Strand/Resources/Localizable.xcstrings	Press the button, or double-tap your strap, when the set is done.
+Strand/Resources/Localizable.xcstrings	Profile photo
+Strand/Resources/Localizable.xcstrings	Put the strap on first. The deep stream is on-wrist only.
+Strand/Resources/Localizable.xcstrings	QUICK ACTIONS
+Strand/Resources/Localizable.xcstrings	Questions, feedback, bugs, %@
+Strand/Resources/Localizable.xcstrings	Questions, feedback, bugs: %@
+Strand/Resources/Localizable.xcstrings	RMSSD %.0f ms now vs your ~%.0f ms baseline (estimate from PPG-derived R-R).
+Strand/Resources/Localizable.xcstrings	Re-anchors every baseline that feeds Charge to your recent nights. No stored day is deleted.
+Strand/Resources/Localizable.xcstrings	Re-derives the absolute °C for nights the 21-night rescore window never reaches, using the same funnel as the scoring pass. Fill-only: it never overwrites a measured value. Watch the strap log for the result.
+Strand/Resources/Localizable.xcstrings	Read live off the strap
+Strand/Resources/Localizable.xcstrings	Read your heart rate, HRV, blood oxygen, respiratory rate, sleep, steps and energy straight from Apple Health, and write MOVA's strap data back: sleep with full stages, continuous heart rate, workouts, and nightly vitals. Sync to our cloud is opt-in — everything stays on %@ until you sign in.
+Strand/Resources/Localizable.xcstrings	Read your heart rate, HRV, blood oxygen, respiratory rate, sleep, steps and energy straight from Apple Health, and write MOVA's strap-derived metrics back. Everything stays on %@.
+Strand/Resources/Localizable.xcstrings	Ready when you are
+Strand/Resources/Localizable.xcstrings	Ready-made actions
+Strand/Resources/Localizable.xcstrings	Real steps
+Strand/Resources/Localizable.xcstrings	Realtime IMU: session active since %@
+Strand/Resources/Localizable.xcstrings	Recent intervals: %@ ms
+Strand/Resources/Localizable.xcstrings	Reconnects this run
+Strand/Resources/Localizable.xcstrings	Record a bounded 100 Hz motion session and export its complete timeline.
+Strand/Resources/Localizable.xcstrings	Record puffin frames to a file
+Strand/Resources/Localizable.xcstrings	Record, review, export, and delete bounded 100 Hz motion sessions. Normal sync is unchanged.
+Strand/Resources/Localizable.xcstrings	Recorded sessions
+Strand/Resources/Localizable.xcstrings	Records frames that already arrive. It does not start sensors and can create large files. Use the export section below to save the trace with its strap log.
+Strand/Resources/Localizable.xcstrings	Recovery & strain
+Strand/Resources/Localizable.xcstrings	Recovery (Charge)
+Strand/Resources/Localizable.xcstrings	Recovery weighs your HRV against your personal baseline (~60%), resting heart rate (~20%), sleep performance (~15%) and respiration (~5%). Day strain is a 0–21 cardiovascular load from time in heart-rate zones. Sleep is staged from movement and heart rate. Everything is computed here from the strap's raw data, it works for any day MOVA collected raw streams.
+Strand/Resources/Localizable.xcstrings	Remove a question to tidy your list. Custom questions are deleted; the built-in ones are hidden and can be restored below.
+Strand/Resources/Localizable.xcstrings	Removed %lld file(s).
+Strand/Resources/Localizable.xcstrings	Removes this recorded sleep and recomputes the day without it. This can't be undone.
+Strand/Resources/Localizable.xcstrings	Report
+Strand/Resources/Localizable.xcstrings	Report a %@ bug
+Strand/Resources/Localizable.xcstrings	Report a bug with my log
+Strand/Resources/Localizable.xcstrings	Requested
+Strand/Resources/Localizable.xcstrings	Research-grade alternatives / precision tweaks. Opt-in, off by default, non-clinical.
+Strand/Resources/Localizable.xcstrings	Reset API key
+Strand/Resources/Localizable.xcstrings	Reset Key Metrics to default
+Strand/Resources/Localizable.xcstrings	Reset dashboard cards to default
+Strand/Resources/Localizable.xcstrings	Reset it in the Oura app first, then scan.
+Strand/Resources/Localizable.xcstrings	Reset it in the Oura app first.
+Strand/Resources/Localizable.xcstrings	Reset key
+Strand/Resources/Localizable.xcstrings	Resting %@
+Strand/Resources/Localizable.xcstrings	Review before sharing
+Strand/Resources/Localizable.xcstrings	Rows drained (all time)
+Strand/Resources/Localizable.xcstrings	Rows drained (session)
+Strand/Resources/Localizable.xcstrings	Run MOVA actions hands-free.
+Strand/Resources/Localizable.xcstrings	Run now
+Strand/Resources/Localizable.xcstrings	Runs the stream only during your quiet hours window (22:00 to 07:00 by default), roughly halving the battery cost. Daytime Stress readings will be sparser, since Stress reads this live stream.
+Strand/Resources/Localizable.xcstrings	Same cardiovascular-load idea as WHOOP's Day Strain (0–21). We rescaled the top of the ladder from 21 to 100 so all three scores share one scale. The rungs didn't move, so a 100 is as rare as a 21.0 was.
+Strand/Resources/Localizable.xcstrings	Saved %@ to MOVA's folder in the Files app.
+Strand/Resources/Localizable.xcstrings	Saved %@ to your Documents folder.
+Strand/Resources/Localizable.xcstrings	Saves every raw 5/MG frame (with a timestamp and the live heart rate) to a JSON file you can share to help map the biometric layout. This only records frames the strap already sent (it never writes to your strap), so it is safe to leave on. Export the file and attach it to a protocol-mapping issue.
+Strand/Resources/Localizable.xcstrings	Saves every raw 5/MG frame (with a timestamp and the live heart rate) to a JSON file you can share to help map the biometric layout. This only records frames the strap already sent, it never writes to your strap, so it is safe to leave on. Export the file and attach it to a protocol-mapping issue.
+Strand/Resources/Localizable.xcstrings	Saves the raw capture and the strap log together as a matched pair. Attach both to a protocol-mapping issue.
+Strand/Resources/Localizable.xcstrings	Scan with any %@ wallet
+Strand/Resources/Localizable.xcstrings	Scheduled exports cleared
+Strand/Resources/Localizable.xcstrings	See how Charge, Effort and Rest are calculated, and how they differ from WHOOP.
+Strand/Resources/Localizable.xcstrings	See recovery, beautifully
+Strand/Resources/Localizable.xcstrings	Send enable sequence to strap
+Strand/Resources/Localizable.xcstrings	Sends %@ to the ring. This changes ring-side config. Restore with the firmware default (height 176, weight 75, sex 2) or write zeros.
+Strand/Resources/Localizable.xcstrings	Sends %@ to the ring. Unvalidated on MOVA's own hardware (OURA_PROTOCOL.md §7.5). Mode 0x00 always reverts. Watch the strap log for the follow-up feature-status read.
+Strand/Resources/Localizable.xcstrings	Sends %@ to the ring. Unvalidated on MOVA's own hardware (OURA_PROTOCOL.md §7.5). Watch the strap log for the follow-up feature-status read.
+Strand/Resources/Localizable.xcstrings	Sends a SetFeatureMode write for SpO2 or real-steps, then re-reads the feature's status. Unvalidated on MOVA's own hardware (OURA_PROTOCOL.md §7.5) — a third-party report is what this button exists to test. Mode “off” always reverts.
+Strand/Resources/Localizable.xcstrings	Sends the official app’s SetNotification mask (1c 01 ff) instead of MOVA’s 3f at the next connect. The ring packs ~10 packets per notification for the official app and one for MOVA (9× slower drains); this is the first candidate switch. Off by default; the next connect after turning it off is back on 3f. Watch the strap log for “-> notify_all(ff)” and compare notification sizes in the raw capture.
+Strand/Resources/Localizable.xcstrings	Sends the read-only GET_BODY_LOCATION_AND_STATUS (0x54) and shows the strap's full raw reply, decoding the body-location record (revision / location / confidence / status) on WHOOP 4.0. Nothing is written to the strap, and it never changes wear detection or scoring.
+Strand/Resources/Localizable.xcstrings	Session comment
+Strand/Resources/Localizable.xcstrings	Session in progress
+Strand/Resources/Localizable.xcstrings	Set %lld of %lld
+Strand/Resources/Localizable.xcstrings	Set %lld — working
+Strand/Resources/Localizable.xcstrings	Set which wrist you wear it on…
+Strand/Resources/Localizable.xcstrings	Sets
+Strand/Resources/Localizable.xcstrings	Share of imported zone time, duration-weighted across sessions, approximate.
+Strand/Resources/Localizable.xcstrings	Show %@ donation address
+Strand/Resources/Localizable.xcstrings	Show & reorder
+Strand/Resources/Localizable.xcstrings	Show a trend graph beneath each metric.
+Strand/Resources/Localizable.xcstrings	Silent haptic HIIT, the strap buzzes the transitions
+Strand/Resources/Localizable.xcstrings	Skin-temperature trend
+Strand/Resources/Localizable.xcstrings	Skip for now
+Strand/Resources/Localizable.xcstrings	Sleep Performance
+Strand/Resources/Localizable.xcstrings	Sleep performance %lld of 100
+Strand/Resources/Localizable.xcstrings	Slope source
+Strand/Resources/Localizable.xcstrings	Some occasional extra or skipped beats
+Strand/Resources/Localizable.xcstrings	Source: %@ · %@
+Strand/Resources/Localizable.xcstrings	SpO2
+Strand/Resources/Localizable.xcstrings	Spin
+Strand/Resources/Localizable.xcstrings	Squarer tiles with a trend graph under the bar.
+Strand/Resources/Localizable.xcstrings	Start %@
+Strand/Resources/Localizable.xcstrings	Start raw-data session
+Strand/Resources/Localizable.xcstrings	Step calibration, %@ counter ticks per step
+Strand/Resources/Localizable.xcstrings	Steps / motion
+Strand/Resources/Localizable.xcstrings	Stops the screen locking while your strap's history syncs
+Strand/Resources/Localizable.xcstrings	Strap battery %lld percent%@%@
+Strand/Resources/Localizable.xcstrings	Strap log exported
+Strand/Resources/Localizable.xcstrings	Stress (on-device)
+Strand/Resources/Localizable.xcstrings	Support
+Strand/Resources/Localizable.xcstrings	Support MOVA
+Strand/Resources/Localizable.xcstrings	Support MOVA, donate or get in touch
+Strand/Resources/Localizable.xcstrings	Support MOVA. It's free; donations are optional and help development.
+Strand/Resources/Localizable.xcstrings	Support MOVA: donate or get in touch
+Strand/Resources/Localizable.xcstrings	Support the build
+Strand/Resources/Localizable.xcstrings	Suppress auto-nudges overnight (10pm–7am).
+Strand/Resources/Localizable.xcstrings	Sync your strap, buzz it or mark a moment from Siri, Spotlight, the Shortcuts app, or a Back-Tap / automation. No setup needed.
+Strand/Resources/Localizable.xcstrings	System follows your %@'s light or dark setting.
+Strand/Resources/Localizable.xcstrings	Take over
+Strand/Resources/Localizable.xcstrings	Tap to finish. The session is saved as a workout, so it shows up in Workouts and Today like any other.
+Strand/Resources/Localizable.xcstrings	Tell me more about that
+Strand/Resources/Localizable.xcstrings	Testing %@ br/min…
+Strand/Resources/Localizable.xcstrings	That's the last set
+Strand/Resources/Localizable.xcstrings	That's why a watch-only Charge starts out “Calibrating”. MOVA needs about seven nights of your HRV to learn what normal looks like for you. Until it has them it withholds the score rather than guess. Once the baseline is set, your Charge appears with its confidence, on the same 0–100 scale as a strap's.
+Strand/Resources/Localizable.xcstrings	The WHOOP 4.0 reboot frame isn't confirmed — a normal Restart is ignored (#235). Send each candidate and watch BOTH the strap log and the strap itself. “no disconnect within 12s” means the strap ignored the frame. A “link dropped” line means the frame reached the strap — but a dropped link alone isn't a reboot: a real reboot also switches the strap's sensor light off for a few seconds, so if the light stayed on it was just a dropped connection, not a reboot. Non-destructive — your data is kept. Please share the log so we can pin the real frame.
+Strand/Resources/Localizable.xcstrings	The bar marks about 4 sets a week — the point below which the research doesn't reliably detect growth. Above it, gains continue with strongly diminishing returns and no clear ceiling.
+Strand/Resources/Localizable.xcstrings	The export file could not be created or shared.
+Strand/Resources/Localizable.xcstrings	The line is each waking hour's 0–3 proxy, scored against your own calm hours today. The bar below splits your day into calm, moderate and high stress time.
+Strand/Resources/Localizable.xcstrings	The session %@ and its captured raw data will be deleted permanently.
+Strand/Resources/Localizable.xcstrings	The strap accepts these writes, but MOVA has not observed them enabling a separate live stream. This is not the Raw Data Collector.
+Strand/Resources/Localizable.xcstrings	The tick marks about 4 sets a week — the point below which the research doesn't reliably detect growth. Above it, gains continue with strongly diminishing returns and no clear ceiling, so the bar has no "full".
+Strand/Resources/Localizable.xcstrings	The wake-alarm above buzzes your wrist from the strap's own firmware. It can't sound a loud alarm, and a sideloaded app can't sound a reliable background wake on this device either (that needs a critical-alert permission this build doesn't have). Keep your phone's built-in Clock alarm as a backup. MOVA's phone-based smart wake (light-sleep detection) is available on the Android app.
+Strand/Resources/Localizable.xcstrings	This builds from the strap as it syncs. Strain and sleep appear after you have worn it and slept a night. Recovery needs about a week of nights to learn your baseline, or import your WHOOP export to skip the wait.
+Strand/Resources/Localizable.xcstrings	This install can't connect to Apple Health directly. It was sideloaded with a free signing profile, which doesn't include Apple's Health permission, so there's nothing to enable, and MOVA won't appear under Settings › Health.
+Strand/Resources/Localizable.xcstrings	This install can't connect to Apple Health directly. It was sideloaded with a free signing profile, which doesn't include Apple's Health permission, so there's nothing to grant here.
+Strand/Resources/Localizable.xcstrings	This is exactly what your report will contain. Nothing leaves %@ until you tap Share.
+Strand/Resources/Localizable.xcstrings	This is the only feature that leaves %@. It sends a summary of your metrics to %@ using your own key. Nothing is sent until you ask.
+Strand/Resources/Localizable.xcstrings	This is the only feature that leaves your Mac, it sends a summary of your metrics to %@ using your own key. Nothing is sent until you ask.
+Strand/Resources/Localizable.xcstrings	This restarts the roughly 4-night build-up for Charge and your HRV baseline. Your history stays.
+Strand/Resources/Localizable.xcstrings	This set %@
+Strand/Resources/Localizable.xcstrings	This stands on protocol research. Huge thanks:
+Strand/Resources/Localizable.xcstrings	This stays on your device. It is never uploaded, never synced, never shared.
+Strand/Resources/Localizable.xcstrings	This writes a setting that STAYS ON YOUR STRAP until you change it back — it isn't an app preference, and closing MOVA won't undo it. "Turn gate off" below writes '0' again, in one tap. Only this one key is ever written; the other six your strap listed are never touched.
+Strand/Resources/Localizable.xcstrings	Three quiet promises.
+Strand/Resources/Localizable.xcstrings	Time of day
+Strand/Resources/Localizable.xcstrings	Today's value is your recorded daily stress score (0–3).
+Strand/Resources/Localizable.xcstrings	Today’s Synthesis
+Strand/Resources/Localizable.xcstrings	Turn gate off (write '0')
+Strand/Resources/Localizable.xcstrings	Turn gate on (write '1')
+Strand/Resources/Localizable.xcstrings	Turn on a test for the thing that's wrong, wear the strap, then tap Report. All on %@.
+Strand/Resources/Localizable.xcstrings	Turn this on if Charge looks wrong, to see which term moved it.
+Strand/Resources/Localizable.xcstrings	Turn this on if HRV reads nil or looks off, to see the clean beats.
+Strand/Resources/Localizable.xcstrings	Turn this on if a file import dropped rows or came in wrong.
+Strand/Resources/Localizable.xcstrings	Turn this on if a screen looks wrong or feels laggy, then grab a shot.
+Strand/Resources/Localizable.xcstrings	Turn this on if a workout went missing or auto-detect didn't fire.
+Strand/Resources/Localizable.xcstrings	Turn this on if the strap keeps dropping or won't finish a sync.
+Strand/Resources/Localizable.xcstrings	Turn this on if your step count looks off versus your phone.
+Strand/Resources/Localizable.xcstrings	Turning this switch off only stops MOVA sending the unlock. The flags it already wrote stay on the strap until something clears them. MOVA can write the off value to all 16 now and read each one back so you can see what the strap actually stores. Needs the strap connected and bonded.
+Strand/Resources/Localizable.xcstrings	Two independent protocol tables disagree on the extended-battery opcode (98 vs 87). This sends the curated read-only 98 and shows the strap's full raw reply. A battery-style payload confirms 98 on your firmware; a short stub means it stays ambiguous. Nothing is written to the strap.
+Strand/Resources/Localizable.xcstrings	Unknown error
+Strand/Resources/Localizable.xcstrings	Unvalidated instrumentation, not a medical measurement and not a diagnosis.
+Strand/Resources/Localizable.xcstrings	Uses the watch's Broadcast Heart Rate. We'll show you how.
+Strand/Resources/Localizable.xcstrings	WHAT MOVA READS
+Strand/Resources/Localizable.xcstrings	WHOOP 4.0 protocol
+Strand/Resources/Localizable.xcstrings	WHOOP 5 / MG
+Strand/Resources/Localizable.xcstrings	WHOOP 5.0 protocol
+Strand/Resources/Localizable.xcstrings	WHOOP 5/MG connected.
+Strand/Resources/Localizable.xcstrings	WHOOP straps don't appear in macOS System Settings → Bluetooth. They advertise on a custom profile that only apps like MOVA can find, so there's nothing to pair there, and you shouldn't try.
+Strand/Resources/Localizable.xcstrings	Waiting for the strap's reply…
+Strand/Resources/Localizable.xcstrings	Wake your Amazfit / Zepp band and make sure it isn't connected to the Zepp app right now.
+Strand/Resources/Localizable.xcstrings	Wake your Mi Band and make sure it isn't connected to the Mi Fitness / Zepp Life app right now.
+Strand/Resources/Localizable.xcstrings	Warm-up set
+Strand/Resources/Localizable.xcstrings	Warming up %@
+Strand/Resources/Localizable.xcstrings	Watch your heart, live
+Strand/Resources/Localizable.xcstrings	We compare today's resting heart rate and HRV to your own 30-day baseline. A higher-than-usual resting HR and a lower-than-usual HRV both push the score up, classic signs the body is activated. The combined shift is mapped onto a 0–3 scale: 0 is calm, 1.5 sits at your baseline, 3 is highly activated.
+Strand/Resources/Localizable.xcstrings	Wear it a few days so we can fit your real discharge slope.
+Strand/Resources/Localizable.xcstrings	Wear it a few nights so we can see which gate kept or dropped each sleep run.
+Strand/Resources/Localizable.xcstrings	Wear the strap, tap once, then let it sync and share your strap log.
+Strand/Resources/Localizable.xcstrings	Wearable readings can vary. Consider how you feel and what you have planned.
+Strand/Resources/Localizable.xcstrings	Weigh-ins
+Strand/Resources/Localizable.xcstrings	What MOVA does
+Strand/Resources/Localizable.xcstrings	What each WHOOP can read
+Strand/Resources/Localizable.xcstrings	What each strap can read live, and what needs an import.
+Strand/Resources/Localizable.xcstrings	What should I do next?
+Strand/Resources/Localizable.xcstrings	What you just did — %@, set %lld
+Strand/Resources/Localizable.xcstrings	When MOVA reconstructs heart rate from the WHOOP 5/MG v26 optical waveform (the seconds the strap stored no HR), refine the autocorrelation peak with a parabolic sub-lag fit so the estimate is not quantized to roughly 16 bpm steps near a high HR. It only fills seconds the strap never reported; it never overrides a stored HR. 5/MG only, off by default.
+Strand/Resources/Localizable.xcstrings	When the ring is reset and waking, tap Scan below.
+Strand/Resources/Localizable.xcstrings	Which strap?
+Strand/Resources/Localizable.xcstrings	Wire MOVA's actions into a Back-Tap, a focus automation, or a longer Shortcut. For example, double-tap the back of your iPhone to buzz the strap.
+Strand/Resources/Localizable.xcstrings	Work vs rest
+Strand/Resources/Localizable.xcstrings	Workout detection
+Strand/Resources/Localizable.xcstrings	Workout history
+Strand/Resources/Localizable.xcstrings	Workouts & GPS
+Strand/Resources/Localizable.xcstrings	Wrist delivery isn't live yet, it needs a small on-device watcher (coming in an update) to read macOS notifications. Everything stays on this Mac. Your choices are saved now and will apply automatically once delivery ships.
+Strand/Resources/Localizable.xcstrings	Write to ring
+Strand/Resources/Localizable.xcstrings	Write to the ring?
+Strand/Resources/Localizable.xcstrings	Write zeros
+Strand/Resources/Localizable.xcstrings	Writes one 0x20 user-info field to the ring and logs what comes back. The ring reports 0x5c as firmware defaults (40 y, 75 kg, sex unset, 176 cm) even though your Oura app profile is correct, and the Oura app never writes it. Whether 0x20 lands in 0x5c is UNKNOWN, and so is the value encoding: try 175 for cm, then 1750 for mm. Age has no setter, only date-of-birth, whose 9-byte layout is unknown, so it is raw hex only. Tested only on Gen 3 so far — Gen 5 validation is open.
+Strand/Resources/Localizable.xcstrings	Writes the reversible 5/MG advertising flag for Garmin, Zwift, and compatible gym equipment.
+Strand/Resources/Localizable.xcstrings	Yesterday’s Synthesis
+Strand/Resources/Localizable.xcstrings	You left a session running. Nothing was lost — pick it up where you stopped.
+Strand/Resources/Localizable.xcstrings	You're carrying about %@ of surplus over %@. You've slept past your need on balance. Nicely ahead.
+Strand/Resources/Localizable.xcstrings	You're on %@. Open Settings and use Check for updates to see what's new and download %@.
+Strand/Resources/Localizable.xcstrings	You're roughly on top of your sleep across %@. Slept minutes balance out against your need.
+Strand/Resources/Localizable.xcstrings	You've banked about %@ of sleep debt over %@. Surplus nights count back against it. An earlier night or two would clear it.
+Strand/Resources/Localizable.xcstrings	Your GPS route for this session, recorded and stored on your device. Nothing leaves your phone.
+Strand/Resources/Localizable.xcstrings	Your WHOOP 5.0/MG sends a strap-computed SpO₂ percentage (the @82 candidate byte) every second — an 8-night independent validation tracked it at corr +0.99 against the WHOOP app, but two nights on the original test device moved the OPPOSITE direction, so device/firmware variance is unresolved. An Oura ring's own SpO₂ reading runs high on the wire (over 100% on a fifth to a half of samples on a clean night); this instead surfaces the ring's mean with each sample capped at 100% first, which has matched the Oura app's own displayed value on every full night checked against it so far, though only a few nights. Turning this on surfaces whichever applies to your device as "strap estimate (unverified)" in the Blood Oxygen tile when no calibrated import exists. It never feeds recovery or illness scoring. WHOOP 4.0 has no @82 stream, so this does nothing there.
+Strand/Resources/Localizable.xcstrings	Your cardiovascular load. MOVA turns every second of heart rate into a training-impulse using heart-rate-reserve zones (Karvonen), weights time in harder zones more heavily (Edwards / Banister), and places it on a logarithmic 0–100 scale, so easy days sit low and an all-out day approaches 100, which stays genuinely rare. A long walk with little cardio still counts, through a steps / active-energy floor.
+Strand/Resources/Localizable.xcstrings	Your curve fills in as the strap offloads its history.
+Strand/Resources/Localizable.xcstrings	Your live heart rate is working from the strap, and recovery, strain and sleep build from it over your next few nights of wear, sharpening as it learns your baseline. Want your full history instantly? Import your WHOOP export in Data Sources and it backfills in about a minute.
+Strand/Resources/Localizable.xcstrings	Your locked pace · %@ br/min
+Strand/Resources/Localizable.xcstrings	Your numbers, your strap, and how MOVA works. All on this Mac.
+Strand/Resources/Localizable.xcstrings	Your rhythm looked steady
+Strand/Resources/Localizable.xcstrings	Your rhythm varied more than usual
+Strand/Resources/Localizable.xcstrings	Your ring
+Strand/Resources/Localizable.xcstrings	Your strap in real time, heart rate and frames as they arrive.
+Strand/Resources/Localizable.xcstrings	Zone %lld: %lld–%lld bpm (%lld–%lld%% max HR)
+Strand/Resources/Localizable.xcstrings	\\(Int(importedML.rounded())) millilitres from Apple Health. Edit it in the app that logged it.
+Strand/Resources/Localizable.xcstrings	cold
+Strand/Resources/Localizable.xcstrings	e.g. 2.0–5.0 (your report's own range)
+Strand/Resources/Localizable.xcstrings	hatch = typical
+Strand/Resources/Localizable.xcstrings	identifying
+Strand/Resources/Localizable.xcstrings	no PPG
+Strand/Resources/Localizable.xcstrings	no calibration yet
+Strand/Resources/Localizable.xcstrings	no estimate yet
+Strand/Resources/Localizable.xcstrings	no import yet
+Strand/Resources/Localizable.xcstrings	no live HR yet
+Strand/Resources/Localizable.xcstrings	no live gravity yet
+Strand/Resources/Localizable.xcstrings	no night scored yet
+Strand/Resources/Localizable.xcstrings	no offload yet
+Strand/Resources/Localizable.xcstrings	no session yet
+Strand/Resources/Localizable.xcstrings	no window yet
+Strand/Resources/Localizable.xcstrings	out of 100
+Strand/Resources/Localizable.xcstrings	partly
+Strand/Resources/Localizable.xcstrings	reading…
+Strand/Resources/Localizable.xcstrings	running balance
+Strand/Resources/Localizable.xcstrings	session RPE %@
+Strand/Resources/Localizable.xcstrings	strain (0–21)
+Strand/Resources/Localizable.xcstrings	strap history still offloading
+Strand/Resources/Localizable.xcstrings	surplus
+Strand/Resources/Localizable.xcstrings	that signal
+Strand/Resources/Localizable.xcstrings	vs typical —
+Strand/Resources/Localizable.xcstrings	workoutSport.Sex
+Strand/Resources/Localizable.xcstrings	−10 s
+android/app/src/main/res/values/*.xml	add_device_wizard_most_common_cause_ring_was_not
+android/app/src/main/res/values/*.xml	coach_voice_unavailable
+android/app/src/main/res/values/*.xml	data_sources_band_broadcast_description
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_0123456789abcdef0123456789abcdef_b1775a78
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_advanced_i_already_have_my_ring_e87b9b49
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_both_mova_and_the_oura_app_4f219db3
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_cancel_77dfd213
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_connect_to_this_ring_02b9442b
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_continue_2e026239
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_i_understand_this_disconnects_the_ring_66bbb125
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_i_understand_this_disconnects_the_ring_ccbb3225
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_installing_mova_s_key_and_confirming_aab5cf61
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_keep_the_oura_app_instead_import_60d70411
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_mova_stores_this_key_only_on_eae4e63f
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_mova_will_install_its_own_key_d3f6321e
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_not_showing_up_make_sure_you_60a8a61b
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_oura_ring_e3431536
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_ring_key_32_hex_characters_28cb7e4a
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_scan_for_your_ring_e92b3a3b
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_take_over_2c7f5505
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_take_over_this_ring_cc79ef5e
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_take_over_this_ring_f199dc22
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_taking_over_your_ring_b64a3852
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_that_is_not_a_32_character_d42ca20d
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_the_ring_is_not_bricked_to_5efd1b3d
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_try_again_042c862e
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_use_file_import_0e092cb4
+android/app/src/main/res/values/*.xml	l10n_add_device_wizard_we_could_not_take_over_this_fec1ce93
+android/app/src/main/res/values/*.xml	l10n_auto_workout_nudge_looks_like_a_workout_e745e403
+android/app/src/main/res/values/*.xml	l10n_devices_screen_battery_info_probe_592_re_1dbd4c0f
+android/app/src/main/res/values/*.xml	l10n_devices_screen_battery_info_probe_result_592_b97c0bb8
+android/app/src/main/res/values/*.xml	l10n_devices_screen_battery_pack_probe_151_re_d722af00
+android/app/src/main/res/values/*.xml	l10n_devices_screen_battery_pack_probe_explainer_40b3470d
+android/app/src/main/res/values/*.xml	l10n_devices_screen_battery_pack_probe_result_151_df43dff2
+android/app/src/main/res/values/*.xml	l10n_devices_screen_battery_probe_explainer_2858bb6a
+android/app/src/main/res/values/*.xml	l10n_devices_screen_body_location_probe_690_re_7def8c39
+android/app/src/main/res/values/*.xml	l10n_devices_screen_body_location_probe_explainer_a9363239
+android/app/src/main/res/values/*.xml	l10n_devices_screen_body_location_probe_result_690_60c5ee79
+android/app/src/main/res/values/*.xml	l10n_devices_screen_close_bbfa773e
+android/app/src/main/res/values/*.xml	l10n_devices_screen_copy_af74f7c5
+android/app/src/main/res/values/*.xml	l10n_devices_screen_device_config_probe_explainer_dd23169f
+android/app/src/main/res/values/*.xml	l10n_devices_screen_device_config_read_probe_103_re_837f46de
+android/app/src/main/res/values/*.xml	l10n_devices_screen_device_config_read_probe_result_103_67d02ec9
+android/app/src/main/res/values/*.xml	l10n_devices_screen_feature_flag_probe_761_re_21241d68
+android/app/src/main/res/values/*.xml	l10n_devices_screen_feature_flag_probe_explainer_58eec30f
+android/app/src/main/res/values/*.xml	l10n_devices_screen_feature_flag_probe_result_761_c50ef4d4
+android/app/src/main/res/values/*.xml	l10n_devices_screen_reboot_probe_4_0_re_828b3916
+android/app/src/main/res/values/*.xml	l10n_devices_screen_send_probe_read_only_36b318bc
+android/app/src/main/res/values/*.xml	l10n_devices_screen_the_whoop_4_0_reboot_frame_690a8ff2
+android/app/src/main/res/values/*.xml	l10n_devices_screen_waiting_for_the_straps_reply_5a06e7ac
+android/app/src/main/res/values/*.xml	l10n_devices_screen_whoop_4_0_reboot_probe_b51fb50f
+android/app/src/main/res/values/*.xml	l10n_live_screen_live_body_console_54838e06
+android/app/src/main/res/values/*.xml	l10n_live_workout_screen_effort_8c974bc6
+android/app/src/main/res/values/*.xml	l10n_notifications_settings_screen_other_apps_notifications_8bcd3596
+android/app/src/main/res/values/*.xml	l10n_onboarding_screen_a_quick_word_before_you_connect_5a29015a
+android/app/src/main/res/values/*.xml	l10n_onboarding_screen_dark_ae1ef014
+android/app/src/main/res/values/*.xml	l10n_onboarding_screen_every_beat_every_night_every_day_ab536123
+android/app/src/main/res/values/*.xml	l10n_onboarding_screen_find_your_strap_fe460461
+android/app/src/main/res/values/*.xml	l10n_onboarding_screen_light_a36ef8ab
+android/app/src/main/res/values/*.xml	l10n_onboarding_screen_make_it_yours_54135155
+android/app/src/main/res/values/*.xml	l10n_onboarding_screen_no_whoop_you_can_still_continue_ec58d88d
+android/app/src/main/res/values/*.xml	l10n_onboarding_screen_see_recovery_clearly_d8db34a9
+android/app/src/main/res/values/*.xml	l10n_onboarding_screen_theme_a797e309
+android/app/src/main/res/values/*.xml	l10n_onboarding_screen_watch_your_heart_live_8c9c1267
+android/app/src/main/res/values/*.xml	l10n_onboarding_screen_what_mova_does_b25b362d
+android/app/src/main/res/values/*.xml	l10n_onboarding_screen_what_to_expect_ed98f851
+android/app/src/main/res/values/*.xml	l10n_onboarding_screen_your_thread_starts_here_acdccf92
+android/app/src/main/res/values/*.xml	l10n_scoring_guide_screen_every_score_carries_a_small_honesty_e5b722eb
+android/app/src/main/res/values/*.xml	l10n_scoring_guide_screen_mova_gives_you_three_daily_scores_36244209
+android/app/src/main/res/values/*.xml	l10n_settings_screen_ask_android_to_pair_323fccbe
+android/app/src/main/res/values/*.xml	l10n_settings_screen_broadcast_heart_rate_d1af1c79
+android/app/src/main/res/values/*.xml	l10n_settings_screen_broadcast_strap_hr_garmin_ant_a39d0654
+android/app/src/main/res/values/*.xml	l10n_settings_screen_check_current_name_read_only_acb2f01a
+android/app/src/main/res/values/*.xml	l10n_settings_screen_check_for_updates_736b9062
+android/app/src/main/res/values/*.xml	l10n_settings_screen_ecg_gate_blurb
+android/app/src/main/res/values/*.xml	l10n_settings_screen_ecg_gate_persistent_warning
+android/app/src/main/res/values/*.xml	l10n_settings_screen_ecg_gate_turn_off
+android/app/src/main/res/values/*.xml	l10n_settings_screen_ecg_gate_turn_on
+android/app/src/main/res/values/*.xml	l10n_settings_screen_ecg_raw_data_gate_whoop_mg_only
+android/app/src/main/res/values/*.xml	l10n_settings_screen_export_raw_log_matched_pair_d65390bf
+android/app/src/main/res/values/*.xml	l10n_settings_screen_flags_accepted_but_the_enable_sequence_542b2595
+android/app/src/main/res/values/*.xml	l10n_settings_screen_legacy_r22_feature_flag_probe_173353e6
+android/app/src/main/res/values/*.xml	l10n_settings_screen_live_deeppacketsthissession_type_0x2f_historical_offload_8fef3d84
+android/app/src/main/res/values/*.xml	l10n_settings_screen_makes_your_whoop_5_0_mg_b26b94c7
+android/app/src/main/res/values/*.xml	l10n_settings_screen_measurement_system_701d765d
+android/app/src/main/res/values/*.xml	l10n_settings_screen_mova_has_always_hoped_that_writing_19967036
+android/app/src/main/res/values/*.xml	l10n_settings_screen_on_a_5_mg_connection_mova_4557c8f8
+android/app/src/main/res/values/*.xml	l10n_settings_screen_profile_ff4fc027
+android/app/src/main/res/values/*.xml	l10n_settings_screen_r22_accepted_all
+android/app/src/main/res/values/*.xml	l10n_settings_screen_r22_accepted_partial
+android/app/src/main/res/values/*.xml	l10n_settings_screen_r22disable_confirm_action
+android/app/src/main/res/values/*.xml	l10n_settings_screen_r22disable_confirm_body
+android/app/src/main/res/values/*.xml	l10n_settings_screen_r22disable_confirm_cancel
+android/app/src/main/res/values/*.xml	l10n_settings_screen_r22disable_confirm_title
+android/app/src/main/res/values/*.xml	l10n_settings_screen_r22disable_dismiss
+android/app/src/main/res/values/*.xml	l10n_settings_screen_r22disable_needs_bond
+android/app/src/main/res/values/*.xml	l10n_settings_screen_r22disable_reason
+android/app/src/main/res/values/*.xml	l10n_settings_screen_r22disable_running
+android/app/src/main/res/values/*.xml	l10n_settings_screen_record_5_mg_raw_capture_9354fe89
+android/app/src/main/res/values/*.xml	l10n_settings_screen_record_5_mg_raw_capture_research_1d966bbf
+android/app/src/main/res/values/*.xml	l10n_settings_screen_records_the_raw_frames_of_each_98a284df
+android/app/src/main/res/values/*.xml	l10n_settings_screen_renaming_is_not_supported_on_a_02f7af2c
+android/app/src/main/res/values/*.xml	l10n_settings_screen_send_enable_sequence_to_strap_04ff8a22
+android/app/src/main/res/values/*.xml	l10n_settings_screen_send_hello_despite_bond_refusal_65c9d9fd
+android/app/src/main/res/values/*.xml	l10n_settings_screen_share_5_mg_capture_for_the_e41ac6bd
+android/app/src/main/res/values/*.xml	l10n_settings_screen_try_history_sync_without_pairing_33ae8594
+android/app/src/main/res/values/*.xml	l10n_settings_screen_try_whoop_5_mg_protocol_probes_1d584653
+android/app/src/main/res/values/*.xml	l10n_settings_screen_turn_deep_data_back_off_r22disable
+android/app/src/main/res/values/*.xml	l10n_settings_screen_unlock_whoop_5_mg_deep_data_2f2bd226
+android/app/src/main/res/values/*.xml	l10n_settings_screen_unlock_whoop_5_mg_deep_data_70036ca8
+android/app/src/main/res/values/*.xml	l10n_stress_screen_avg_a178769d
+android/app/src/main/res/values/*.xml	l10n_stress_screen_the_line_traces_your_autonomic_load_804f4028
+android/app/src/main/res/values/*.xml	l10n_today_screen_arrange_cfdd099c
+android/app/src/main/res/values/*.xml	l10n_today_screen_arrange_today_6b699147
+android/app/src/main/res/values/*.xml	l10n_today_screen_arrange_today_sections_9675862b
+android/app/src/main/res/values/*.xml	l10n_today_screen_calibratingnights_of_baselines_minnightsseed_3b76e55c
+android/app/src/main/res/values/*.xml	l10n_today_screen_choose_which_cards_show_on_today_f79942e1
+android/app/src/main/res/values/*.xml	l10n_today_screen_detailed_tiles_0801721b
+android/app/src/main/res/values/*.xml	l10n_today_screen_driver_label_driver_valuetext_driver_baselinetext_067bc963
+android/app/src/main/res/values/*.xml	l10n_today_screen_each_line_is_how_many_points_dec2c062
+android/app/src/main/res/values/*.xml	l10n_today_screen_hold_a_section_and_drag_it_1d6e2441
+android/app/src/main/res/values/*.xml	l10n_today_screen_how_domain_label_is_calculated_8897768c
+android/app/src/main/res/values/*.xml	l10n_today_screen_move_item_card_title_down_abd8549a
+android/app/src/main/res/values/*.xml	l10n_today_screen_move_item_card_title_up_61a1b306
+android/app/src/main/res/values/*.xml	l10n_today_screen_move_item_metric_title_down_890afe60
+android/app/src/main/res/values/*.xml	l10n_today_screen_move_item_metric_title_up_52d2104c
+android/app/src/main/res/values/*.xml	l10n_today_screen_show_item_card_title_7844540d
+android/app/src/main/res/values/*.xml	l10n_today_screen_show_item_metric_title_81803daf
+android/app/src/main/res/values/*.xml	l10n_today_screen_squarer_tiles_with_a_trend_graph_3c297dec
+android/app/src/main/res/values/*.xml	l10n_today_screen_sync_chip_now_c9bc849a
+android/app/src/main/res/values/*.xml	l10n_updates_mova_1s_is_available_05d8ef55
+android/app/src/main/res/values/*.xml	l10n_updates_youre_on_1s_open_settings_and_35b9e135
+android/app/src/main/res/values/*.xml	l10n_whoop_model_comparison_screen_you_re_not_missing_the_broadcast_1d2fa907
+android/app/src/main/res/values/*.xml	nav_support
+android/app/src/main/res/values/*.xml	notifications_buzzes_wrist
+android/app/src/main/res/values/*.xml	onboarding_appearance_subtitle
+android/app/src/main/res/values/*.xml	onboarding_expectations_subtitle
+android/app/src/main/res/values/*.xml	onboarding_live_hr_body
+android/app/src/main/res/values/*.xml	onboarding_local_data_body
+android/app/src/main/res/values/*.xml	onboarding_recovery_body
+android/app/src/main/res/values/*.xml	onboarding_system
+android/app/src/main/res/values/*.xml	onboarding_theme_dark_description
+android/app/src/main/res/values/*.xml	onboarding_theme_follow_system
+android/app/src/main/res/values/*.xml	onboarding_theme_light_description
+android/app/src/main/res/values/*.xml	onboarding_three_promises
+android/app/src/main/res/values/*.xml	onboarding_units
+android/app/src/main/res/values/*.xml	onboarding_wear_subtitle
+android/app/src/main/res/values/*.xml	oura_notify_mask_full_desc
+android/app/src/main/res/values/*.xml	oura_notify_mask_full_title
+android/app/src/main/res/values/*.xml	push_capabilities_invalid_error
+android/app/src/main/res/values/*.xml	push_capabilities_retryable_error
+android/app/src/main/res/values/*.xml	raw_diag_broadcast_hr
+android/app/src/main/res/values/*.xml	raw_diag_clear_stale_bond
+android/app/src/main/res/values/*.xml	raw_diag_ecg
+android/app/src/main/res/values/*.xml	raw_diag_ecg_off
+android/app/src/main/res/values/*.xml	raw_diag_ecg_on
+android/app/src/main/res/values/*.xml	raw_diag_ecg_probe
+android/app/src/main/res/values/*.xml	raw_diag_ecg_probe_running
+android/app/src/main/res/values/*.xml	raw_diag_ecg_probe_start
+android/app/src/main/res/values/*.xml	raw_diag_ecg_probe_stop
+android/app/src/main/res/values/*.xml	raw_diag_export_log
+android/app/src/main/res/values/*.xml	raw_diag_pair
+android/app/src/main/res/values/*.xml	raw_diag_passive
+android/app/src/main/res/values/*.xml	raw_diag_protocol_probes
+android/app/src/main/res/values/*.xml	raw_diag_protocol_probes_detail
+android/app/src/main/res/values/*.xml	raw_diag_r22
+android/app/src/main/res/values/*.xml	raw_diag_r22_clear
+android/app/src/main/res/values/*.xml	raw_diag_r22_enable
+android/app/src/main/res/values/*.xml	raw_diag_share
+android/app/src/main/res/values/*.xml	raw_diag_title
+android/app/src/main/res/values/*.xml	raw_diag_unbonded_offload
+android/app/src/main/res/values/*.xml	settings_screen_needs_full_encrypted_bond_close_official
+android/app/src/main/res/values/*.xml	settings_screen_put_strap_first_deep_stream_wrist
+android/app/src/main/res/values/*.xml	settings_screen_wear_strap_tap_once_then_let
+android/app/src/main/res/values/*.xml	sync_enter_server
+android/app/src/main/res/values/*.xml	sync_not_connected
+android/app/src/main/res/values/*.xml	terms_checkbox
+android/app/src/main/res/values/*.xml	today_auto_workout_prompt_date
+android/app/src/main/res/values/*.xml	today_auto_workout_prompt_today
+android/app/src/main/res/values/*.xml	today_auto_workout_prompt_yesterday
+android/app/src/main/res/values/*.xml	today_last_night_date
+android/app/src/main/res/values/*.xml	today_source_counts
+android/app/src/main/res/values/*.xml	trends_avg
+android/app/src/main/res/values/*.xml	trends_calendar
+android/app/src/main/res/values/*.xml	trends_calendar_footnote
+android/app/src/main/res/values/*.xml	trends_charge_effort_rest
+android/app/src/main/res/values/*.xml	trends_daily_signals
+android/app/src/main/res/values/*.xml	trends_empty_body
+android/app/src/main/res/values/*.xml	trends_empty_title
+android/app/src/main/res/values/*.xml	trends_low
+android/app/src/main/res/values/*.xml	trends_peak
+android/app/src/main/res/values/*.xml	trends_pick_metric
+android/app/src/main/res/values/*.xml	trends_subtitle
+android/app/src/main/res/values/*.xml	trends_trailing
+android/app/src/main/res/values/*.xml	trends_trailing_days
+android/app/src/main/res/values/*.xml	workouts_screen_subtitle
