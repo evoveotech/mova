@@ -53,12 +53,9 @@ class ShareApiTest extends BaseIntegrationTest {
     }
 
     private String userIdOf(String token) throws Exception {
-        MvcResult me = mvc.perform(get("/api/v1/auth/me")
-                        .header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk())
-                .andReturn();
-        return json.readTree(me.getResponse().getContentAsString())
-                .get("id").asText();
+        String payload = token.split("\\.")[1];
+        return json.readTree(java.util.Base64.getUrlDecoder().decode(payload))
+                .get("sub").asText();
     }
 
     private JsonNode createShare(String token, String label) throws Exception {

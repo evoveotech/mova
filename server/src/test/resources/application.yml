@@ -29,10 +29,15 @@ mova:
     device-auth-enabled: false
     quota-enabled: false
     default-quota-rows: 100000
+  # The suite registers a fresh account per test from MockMvc's shared remote
+  # address, all inside one refill window — the buckets must far out-count the
+  # suite's per-minute call volume or late classes trip 429s.
   rate-limit:
-    auth-per-minute: 100
-    upload-per-minute: 100
-    pull-per-minute: 100
+    auth-per-minute: 100000
+    upload-per-minute: 100000
+    pull-per-minute: 100000
+    backup-per-minute: 100000
+    shared-per-minute: 100000
   encryption:
     master-key: test-master-key-for-envelope-encryption-256bit
     enabled: true

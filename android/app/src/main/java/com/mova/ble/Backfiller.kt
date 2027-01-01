@@ -16,6 +16,7 @@ import com.mova.protocol.Whoop5Ecg
 import com.mova.protocol.classifyHistoricalMeta
 import com.mova.protocol.decodeHistorical
 import com.mova.protocol.extractHistoricalStreams
+import com.mova.protocol.extractHistoricalStreamsPredecoded
 import com.mova.protocol.isEmptyRecordFrame
 import com.mova.protocol.rejectedHistoricalRecords
 import java.io.IOException
@@ -478,7 +479,7 @@ class Backfiller(
             // to run their own decodeHistorical/parseFrame pass over the whole chunk (~5/frame).
             val parsedFrames = frames.map { Framing.parseFrame(it, family) }
             val decodes = frames.mapIndexed { i, f -> decodeHistorical(f, family, parsedFrames[i]) }
-            val decoded = extractHistoricalStreams(
+            val decoded = extractHistoricalStreamsPredecoded(
                 frames, ref.device, ref.wall, family,
                 sessionOldestUnix = sessionOldestUnix, sessionNewestUnix = sessionNewestUnix,
                 ppgHrSubLagInterp = ppgHrSubLagInterp(),
