@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>My MOVA data</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root { color-scheme: dark; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0d1117; color: #e6edf3; margin: 0; padding: 24px;
+    display: flex; justify-content: center;
+  }
+  main { max-width: 860px; width: 100%; }
+  h1 { font-size: 1.25rem; margin: 0 0 4px; }
+  h2 { font-size: 0.95rem; color: #8b949e; margin: 28px 0 8px; font-weight: 600; }
+  .sub { color: #8b949e; font-size: 0.85rem; margin-bottom: 20px; }
+  .card {
+    background: #161b22; border: 1px solid #30363d; border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 12px;
+  }
+  .scores { display: flex; gap: 12px; flex-wrap: wrap; }
+  .score {
+    flex: 1; min-width: 90px; background: #161b22; border: 1px solid #30363d;
+    border-radius: 10px; padding: 12px; text-align: center;
+  }
+  .score .v { font-size: 1.6rem; font-weight: 700; }
+  .score .l { font-size: 0.75rem; color: #8b949e; margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  th, td { padding: 6px 8px; text-align: right; color: #c9d1d9; }
+  th { color: #8b949e; font-weight: 600; }
+  td:first-child, th:first-child { text-align: left; }
+  tr:nth-child(even) td { background: #161b22; }
+  .state { color: #8b949e; text-align: center; padding: 48px 0; }
+  .foot { color: #565d66; font-size: 0.75rem; margin-top: 32px; }
+  .good { color: #3fb950; } .mid { color: #d29922; } .bad { color: #f85149; }
+  .note { color: #d29922; font-size: 0.8rem; margin-bottom: 12px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    background: #1f6feb; color: #fff; border: 0; border-radius: 6px;
+    padding: 8px 14px; font-size: 0.85rem; cursor: pointer;
+  }
+  .btn.secondary { background: #21262d; border: 1px solid #30363d; color: #c9d1d9; }
+  .btn.small { padding: 4px 10px; font-size: 0.75rem; }
+  input, select {
+    background: #0d1117; border: 1px solid #30363d; border-radius: 6px;
+    padding: 8px 10px; color: #e6edf3; font-size: 0.9rem;
+  }
+  label { font-size: 0.8rem; color: #8b949e; display: block; margin: 8px 0 4px; }
+  .chart-wrap { position: relative; height: 220px; }
+  .chart-wrap.tall { height: 260px; }
+  .heat { display: grid; grid-auto-flow: column; gap: 2px; overflow-x: auto; padding-bottom: 6px; }
+  .heat-col { display: grid; grid-template-rows: repeat(7, 10px); gap: 2px; }
+  .heat-cell { width: 10px; height: 10px; border-radius: 2px; background: #21262d; }
+  .err { color: #f85149; font-size: 0.8rem; margin-top: 8px; }
+  .clickable { cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <div class="row" style="justify-content: space-between">
+    <h1>My MOVA data</h1>
+    <button class="btn secondary small" id="signout" hidden>Sign out</button>
+  </div>
+  <div class="sub" id="subtitle">Read-only view of your synced data.</div>
+  <div id="content"><div class="state">Loading…</div></div>
+  <div class="foot">
+    MOVA read-only dashboard — your synced data, nothing is modified here.
+  </div>
+</main>
+<script>
+const content = document.getElementById("content");
+const subtitle = document.getElementById("subtitle");
+const signoutBtn = document.getElementById("signout");
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g,
+    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function num(v, digits) {
+  if (v == null || Number.isNaN(Number(v))) return "—";
+  const d = digits === undefined ? 0 : digits;
+  return Number(v).toFixed(d);
+}
+function when(ts) {
+  if (!ts) return "—";
+  return new Date(ts * 1000).toISOString().slice(0, 10);
+}
+function whenMin(ts) {
+  const d = new Date(ts * 1000);
+  return d.toISOString().slice(5, 16).replace("T", " ");
+}
+function scoreClass(v) {
+  if (v == null) return "";
+  return v >= 67 ? "good" : v >= 34 ? "mid" : "bad";
+}
+function score(label, v, unit) {
+  return '<div class="score"><div class="v ' + scoreClass(v) + '">'
+    + num(v, 0) + esc(unit || "") + '</div><div class="l">' + esc(label) + "</div></div>";
+}
+
+// == Auth: tokens live in sessionStorage only (NFR-04) — closing the tab ==
+// ends the session. No cookies, no localStorage, nothing in the URL.
+const TOKEN_KEY = "mova_me_token";
+let token = sessionStorage.getItem(TOKEN_KEY);
+
+function api(path, opts) {
+  return fetch(path, Object.assign({}, opts, {
+    headers: Object.assign({ "Authorization": "Bearer " + token }, (opts && opts.headers) || {}),
+  }));
+}
+
+async function signIn(email, password) {
+  const res = await fetch("/api/v1/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  if (res.status === 401 || res.status === 403) throw new Error("Wrong email or password.");
+  if (!res.ok) throw new Error("Sign-in failed (" + res.status + "). Try again in a minute.");
+  return res.json();
+}
+
+function renderLogin(message) {
+  signoutBtn.hidden = true;
+  content.innerHTML = `
+    <div class="card" style="max-width:360px">
+      <label for="em">Email</label>
+      <input id="em" type="email" autocomplete="username" style="width:100%;box-sizing:border-box">
+      <label for="pw">Password</label>
+      <input id="pw" type="password" autocomplete="current-password" style="width:100%;box-sizing:border-box">
+      <div style="margin-top:14px"><button class="btn" id="go">Sign in</button></div>
+      ${message ? `<div class="err">${esc(message)}</div>` : ""}
+      <div class="sub" style="margin:14px 0 0">No account? Signing up happens in the MOVA app — this page is a read-only viewer for existing accounts.</div>
+    </div>`;
+  const go = async () => {
+    const em = document.getElementById("em").value.trim();
+    const pw = document.getElementById("pw").value;
+    if (!em || !pw) return;
+    document.getElementById("go").disabled = true;
+    try {
+      const auth = await signIn(em, pw);
+      token = auth.accessToken;
+      sessionStorage.setItem(TOKEN_KEY, token);
+      load();
+    } catch (e) {
+      renderLogin(e.message);
+    }
+  };
+  document.getElementById("go").onclick = go;
+  document.getElementById("pw").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+}
+
+signoutBtn.onclick = () => {
+  sessionStorage.removeItem(TOKEN_KEY);
+  token = null;
+  subtitle.textContent = "Read-only view of your synced data.";
+  renderLogin();
+};
+
+async function load() {
+  content.innerHTML = '<div class="state">Loading…</div>';
+  const res = await api("/api/v1/me/summary");
+  if (res.status === 401 || res.status === 403) {
+    sessionStorage.removeItem(TOKEN_KEY);
+    token = null;
+    renderLogin("Your session expired — sign in again.");
+    return;
+  }
+  if (!res.ok) {
+    content.innerHTML = '<div class="state">Couldn\'t load your data (' + res.status + ").</div>";
+    return;
+  }
+  const summary = await res.json();
+  signoutBtn.hidden = false;
+  subtitle.textContent = (summary.displayName || summary.email || "MOVA account")
+    + " · read-only";
+  renderDashboard(summary);
+}
+
+function section(title, inner) {
+  return "<h2>" + esc(title) + "</h2>" + inner;
+}
+
+async function renderDashboard(summary) {
+  let html = "";
+  if (summary.e2e) {
+    html += '<div class="note">This account uses end-to-end encryption — '
+      + "data synced after it was turned on is stored as ciphertext the server "
+      + "can't read, so this view covers your earlier synced history only.</div>";
+  }
+  html += '<div id="scores"></div>';
+  html += section("Trends", '<div class="card"><div class="row" id="ranges">'
+    + rangeButton(7) + rangeButton(30) + rangeButton(90) + rangeButton(365)
+    + '</div><div class="chart-wrap tall"><canvas id="trend"></canvas></div></div>');
+  html += section("Recovery — last year", '<div class="card"><div class="heat" id="heat"></div>'
+    + '<div class="sub" style="margin:8px 0 0">Greener = higher recovery.</div></div>');
+  html += section("Sleep sessions", '<div class="card" id="sleep"><div class="state">Loading…</div></div>');
+  html += section("Workouts", '<div class="card" id="workouts"><div class="state">Loading…</div></div>'
+    + '<div class="card" id="workout-hr" hidden><div class="chart-wrap"><canvas id="whr"></canvas></div></div>');
+  html += section("24-hour heart rate", '<div class="card"><div class="row">'
+    + '<select id="hrdate"></select></div>'
+    + '<div class="chart-wrap"><canvas id="hr24"></canvas></div></div>');
+  content.innerHTML = html;
+
+  const metrics = await api("/api/v1/me/charts/daily-metrics?days=30").then(r => r.ok ? r.json() : []);
+  renderScores(metrics);
+  drawTrend(metrics);
+  document.getElementById("ranges").addEventListener("click", async e => {
+    const d = e.target.dataset && e.target.dataset.days;
+    if (!d) return;
+    const m = await api("/api/v1/me/charts/daily-metrics?days=" + d).then(r => r.ok ? r.json() : []);
+    drawTrend(m);
+  });
+
+  const heat = await api("/api/v1/me/charts/recovery-heatmap?days=365").then(r => r.ok ? r.json() : []);
+  renderHeat(heat);
+
+  const sleeps = await api("/api/v1/me/charts/sleep-sessions?limit=14").then(r => r.ok ? r.json() : []);
+  renderSleep(sleeps);
+
+  const workouts = await api("/api/v1/me/charts/workouts?limit=20").then(r => r.ok ? r.json() : []);
+  renderWorkouts(workouts);
+
+  const dates = await api("/api/v1/me/charts/hr-dates").then(r => r.ok ? r.json() : []);
+  renderHrDates(dates);
+}
+
+function rangeButton(d) {
+  return '<button class="btn secondary small" data-days="' + d + '">' + d + "d</button>";
+}
+
+function renderScores(metrics) {
+  const latest = metrics.length ? metrics[metrics.length - 1] : null;
+  document.getElementById("scores").innerHTML = latest
+    ? '<div class="scores">'
+      + score("Recovery", latest.recovery)
+      + score("Strain", latest.strain)
+      + score("HRV", latest.avg_hrv, " ms")
+      + score("RHR", latest.resting_hr, " bpm")
+      + score("Steps", latest.steps)
+      + "</div>"
+    : '<div class="state">No synced metrics yet.</div>';
+}
+
+let trendChart = null;
+function drawTrend(metrics) {
+  const labels = metrics.map(r => r.day);
+  const ds = (key, label, color) => ({
+    label, data: metrics.map(r => r[key]), borderColor: color,
+    backgroundColor: color + "33", tension: 0.3, pointRadius: 0, spanGaps: true,
+  });
+  const cfg = {
+    type: "line",
+    data: { labels, datasets: [
+      ds("recovery", "Recovery", "#3fb950"),
+      ds("strain", "Strain", "#58a6ff"),
+      ds("resting_hr", "RHR", "#f85149"),
+      ds("avg_hrv", "HRV", "#d29922"),
+    ]},
+    options: { responsive: true, maintainAspectRatio: false,
+      scales: { x: { ticks: { maxTicksLimit: 10 } } } },
+  };
+  if (trendChart) { trendChart.destroy(); }
+  trendChart = new Chart(document.getElementById("trend"), cfg);
+}
+
+function renderHeat(rows) {
+  const el = document.getElementById("heat");
+  if (!rows.length) { el.innerHTML = '<div class="state">No data.</div>'; return; }
+  // Build columns of 7 days ending today, newest on the right.
+  const byDay = {};
+  rows.forEach(r => { byDay[r.day] = r.recovery; });
+  const today = new Date(); today.setUTCHours(0,0,0,0);
+  const start = new Date(today); start.setUTCDate(start.getUTCDate() - (52 * 7 - 1));
+  // Align start to Monday.
+  while (start.getUTCDay() !== 1) start.setUTCDate(start.getUTCDate() - 1);
+  let html = "";
+  for (let w = 0; w < 53; w++) {
+    html += '<div class="heat-col">';
+    for (let d = 0; d < 7; d++) {
+      const cur = new Date(start);
+      cur.setUTCDate(cur.getUTCDate() + w * 7 + d);
+      const key = cur.toISOString().slice(0, 10);
+      const v = byDay[key];
+      const color = v == null ? "#21262d"
+        : v >= 67 ? "#3fb950" : v >= 34 ? "#d29922" : "#f85149";
+      html += '<div class="heat-cell" style="background:' + color + '" title="'
+        + key + (v != null ? " · " + Math.round(v) : "") + '"></div>';
+    }
+    html += "</div>";
+  }
+  el.innerHTML = html;
+}
+
+function renderSleep(rows) {
+  const el = document.getElementById("sleep");
+  if (!rows.length) { el.innerHTML = '<div class="state">No sleep sessions synced.</div>'; return; }
+  let html = "<table><tr><th>Night</th><th>Duration</th><th>Efficiency</th><th>HRV</th><th>RHR</th></tr>";
+  rows.forEach(r => {
+    const dur = r.end_ts && r.start_ts ? Math.round((r.end_ts - r.start_ts) / 360) / 10 : null;
+    html += "<tr><td>" + esc(when(r.start_ts)) + "</td>"
+      + "<td>" + (dur != null ? dur + " h" : "—") + "</td>"
+      + "<td>" + num(r.efficiency, 0) + "%</td>"
+      + "<td>" + num(r.avg_hrv) + "</td>"
+      + "<td>" + num(r.resting_hr) + "</td></tr>";
+  });
+  el.innerHTML = html + "</table>";
+}
+
+function renderWorkouts(rows) {
+  const el = document.getElementById("workouts");
+  if (!rows.length) { el.innerHTML = '<div class="state">No workouts synced.</div>'; return; }
+  let html = "<table><tr><th>When</th><th>Sport</th><th>Duration</th><th>Avg HR</th><th>Max</th><th>Strain</th><th>kcal</th></tr>";
+  rows.forEach((r, i) => {
+    const dur = r.duration_s ? Math.round(r.duration_s / 60) : null;
+    html += '<tr class="clickable" data-i="' + i + '"><td>' + esc(whenMin(r.start_ts)) + "</td>"
+      + "<td>" + esc(r.sport || "—") + "</td>"
+      + "<td>" + (dur != null ? dur + " min" : "—") + "</td>"
+      + "<td>" + num(r.avg_hr) + "</td>"
+      + "<td>" + num(r.max_hr) + "</td>"
+      + "<td>" + num(r.strain, 1) + "</td>"
+      + "<td>" + num(r.energy_kcal) + "</td></tr>";
+  });
+  el.innerHTML = html + "</table>";
+  el.querySelectorAll("tr.clickable").forEach(tr => {
+    tr.onclick = () => {
+      const w = rows[Number(tr.dataset.i)];
+      drawWorkoutHr(w.start_ts, w.end_ts);
+    };
+  });
+}
+
+let whrChart = null;
+async function drawWorkoutHr(startTs, endTs) {
+  const rows = await api("/api/v1/me/charts/workouts/" + startTs + "/hr?endTs=" + endTs)
+    .then(r => r.ok ? r.json() : []);
+  const card = document.getElementById("workout-hr");
+  card.hidden = false;
+  const cfg = {
+    type: "line",
+    data: { labels: rows.map(r => whenMin(r.bucket_ts)), datasets: [{
+      label: "HR", data: rows.map(r => r.avg_bpm),
+      borderColor: "#f85149", tension: 0.3, pointRadius: 0,
+    }]},
+    options: { responsive: true, maintainAspectRatio: false,
+      scales: { x: { ticks: { maxTicksLimit: 12 } } } },
+  };
+  if (whrChart) whrChart.destroy();
+  whrChart = new Chart(document.getElementById("whr"), cfg);
+  card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function renderHrDates(dates) {
+  const sel = document.getElementById("hrdate");
+  if (!dates.length) {
+    sel.parentElement.parentElement.innerHTML = '<div class="state">No HR data synced.</div>';
+    return;
+  }
+  sel.innerHTML = dates.map(d => '<option value="' + esc(d) + '">' + esc(d) + "</option>").join("");
+  sel.onchange = () => drawHr24(sel.value);
+  drawHr24(dates[0]);
+}
+
+let hr24Chart = null;
+async function drawHr24(date) {
+  const rows = await api("/api/v1/me/charts/hr?date=" + date).then(r => r.ok ? r.json() : []);
+  const cfg = {
+    type: "line",
+    data: { labels: rows.map(r => whenMin(r.bucket_ts).slice(6)), datasets: [{
+      label: "bpm", data: rows.map(r => r.avg_bpm),
+      borderColor: "#f85149", borderWidth: 1.5, pointRadius: 0, fill: true,
+      backgroundColor: "#f8514922",
+    }]},
+    options: { responsive: true, maintainAspectRatio: false,
+      scales: { x: { ticks: { maxTicksLimit: 12 } } } },
+  };
+  if (hr24Chart) hr24Chart.destroy();
+  hr24Chart = new Chart(document.getElementById("hr24"), cfg);
+}
+
+if (token) { load(); } else { renderLogin(); }
+</script>
+</body>
+</html>
