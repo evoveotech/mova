@@ -64,6 +64,10 @@ final class HostedProfileSync {
             guard auth.isConfigured, auth.userId == accountID else { return "Session changed" }
             let merged = ProfileMerge.merge(local: profile.syncDocument(), remote: remote)
             profile.apply(merged)
+            // spec 036 FR-18: when the merge resolves to remote's own document, local had nothing
+            // newer — the PUT would resend the server its own bytes on every pass. Skip it (and the
+            // post-PUT reconcile, which is a no-op without a PUT response).
+            guard merged != remote else { return nil }
             let stored = try await client.putProfile(merged)
             guard auth.isConfigured, auth.userId == accountID else { return "Session changed" }
             // The server owns a tie (including legacy fields with no edit stamp).

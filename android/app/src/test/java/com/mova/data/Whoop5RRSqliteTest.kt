@@ -69,8 +69,16 @@ class Whoop5RRSqliteTest {
                 "gravitySamples" -> gravity.filter {
                     it.deviceId == args[0] && it.ts in (args[1] as Long)..(args[2] as Long)
                 }
-                "sleepSessions" -> sleeps.values.filter {
-                    it.deviceId == args[0] && it.startTs in (args[1] as Long)..(args[2] as Long)
+                "sleepSessions" -> if (args[1] is List<*>) {
+                    // 036/FR-13 batch overload: (deviceId, starts)
+                    @Suppress("UNCHECKED_CAST")
+                    sleeps.values.filter {
+                        it.deviceId == args[0] && it.startTs in (args[1] as List<Long>)
+                    }
+                } else {
+                    sleeps.values.filter {
+                        it.deviceId == args[0] && it.startTs in (args[1] as Long)..(args[2] as Long)
+                    }
                 }
                 "editedSleepSessions" -> sleeps.values.filter { it.deviceId == args[0] && it.userEdited }
                 "days" -> days.values.filter { it.deviceId == args[0] }
@@ -89,6 +97,18 @@ class Whoop5RRSqliteTest {
                 "updateSleepSession" -> {
                     val row = args[0] as SleepSession
                     if (sleeps.replace(row.deviceId to row.startTs, row) != null) 1 else 0
+                }
+                "updateSessionSignals" -> {
+                    val deviceId = args[0] as String
+                    @Suppress("UNCHECKED_CAST")
+                    (args[1] as Map<Long, String?>).forEach { (start, json) ->
+                        sleeps[deviceId to start]?.let { sleeps[deviceId to start] = it.copy(motionJSON = json) }
+                    }
+                    @Suppress("UNCHECKED_CAST")
+                    (args[2] as Map<Long, String?>).forEach { (start, json) ->
+                        sleeps[deviceId to start]?.let { sleeps[deviceId to start] = it.copy(sleepStateJSON = json) }
+                    }
+                    Unit
                 }
                 "replaceComputedScoreWindow" -> {
                     val deviceId = args[0] as String

@@ -201,8 +201,9 @@ internal object IntelligencePersistence {
                 if (start in keptStarts) sleepStateByStart[start] = states
             }
         }
-        for ((start, motion) in motionByStart) repo.persistSessionMotion(computedId, start, motion)
-        for ((start, states) in sleepStateByStart) repo.persistSessionSleepState(computedId, start, states)
+        // spec 036 FR-13: one transaction for both series maps — the per-session calls each ran in
+        // their own autocommit (~2 × sessions fsyncs per pass).
+        repo.persistSessionSignals(computedId, motionByStart, sleepStateByStart)
     }
 }
 

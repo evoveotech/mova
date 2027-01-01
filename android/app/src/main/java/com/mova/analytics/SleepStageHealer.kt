@@ -135,6 +135,26 @@ object SleepStageHealer {
     }
 
     /**
+     * 036/FR-10: per-process fall-back for the raw-input witness when the caller wires no persisted
+     * accessors — still stops the per-PASS re-read this gate exists to kill; a relaunch just pays one
+     * attempt per edited night before the witness banks. Keyed `healRawFp.v1.<computedId>.<startTs>`,
+     * the same key the Swift twin writes into UserDefaults.
+     */
+    private val rawWitnessByNight = HashMap<String, String>()
+
+    /**
+     * The per-night raw-input witness for the FR-10 gate, as one string: the ±1 h padded bounds, the
+     * per-window stream fingerprint (every scored raw stream's count + frontier), the per-window HR
+     * fingerprint, and the stager toggles. Every input that can change the re-derived stages is in the
+     * string, so a matching witness can only re-derive the same JSON — and any insert, re-edit, or
+     * toggle flip moves it. Pure; extracted so the JVM test pins the literal the production loop builds.
+     */
+    internal fun healWitness(
+        lo: Long, hi: Long, streamFp: String, hrCount: Int, hrMaxTs: Long,
+        useV2: Boolean, useMotionAware: Boolean,
+    ): String = "$lo-$hi|$streamFp|hr$hrCount:$hrMaxTs|v2:$useV2|mw:$useMotionAware"
+
+    /**
      * Self-heal pass: re-derive stages from the now-available raw for every user-edited night in
      * `[windowStart, windowEnd]` under the COMPUTED source ([computedDeviceId]), and rewrite the stage
      * breakdown ONLY (via [WhoopRepository.updateSleepStages], scoped to `userEdited = 1`), never the
@@ -159,9 +179,22 @@ object SleepStageHealer {
         useSleepStagerV2: Boolean = false,
         // Opt-in motion-aware wake refinement (#364 follow-up), threaded the same way. Default false.
         useMotionAwareWake: Boolean = false,
+        // 036/FR-10: persisted per-night raw-input witness accessors (AppViewModel wires them to
+        // SharedPreferences, mirroring stepsMotionCacheGet/Set). Null keeps callers/tests on the
+        // in-memory map above. The witness is two index-only aggregates (`dayStreamFingerprint` +
+        // `dayHrFingerprint`, no rows materialized) plus the bounds and stager toggles: when it matches
+        // the last attempt's, the same raw can only re-derive the same stages, so the ~54 h stream
+        // re-read is skipped; any insert (offload, hosted pull, import) or toggle flip moves it and the
+        // night is read again. Recorded only AFTER the attempt resolves — a failed write retries.
+        healWitnessGet: ((String) -> String?)? = null,
+        healWitnessSet: ((String, String) -> Unit)? = null,
     ): List<SleepSession> {
         suspend fun editedRows(): List<SleepSession> =
             repo.sleepSessionsForDevice(computedDeviceId, windowStart, windowEnd).filter { it.userEdited }
+        fun recordWitness(key: String, witness: String) {
+            rawWitnessByNight[key] = witness
+            healWitnessSet?.invoke(key, witness)
+        }
 
         val edited = editedRows()
         if (edited.isEmpty()) return emptyList()
@@ -170,13 +203,27 @@ object SleepStageHealer {
             // Re-derive over the LOCKED corrected window (effective onset → wake), reading raw under the
             // STRAP id (where the sensor streams live), not the computed namespace. Skip when the raw
             // isn't dense yet, or when the result already matches what's stored (steady state — no write).
+            val lo = row.effectiveStartTs - 3_600L
+            val hi = row.endTs + 3_600L
+            val fpKey = "healRawFp.v1.$computedDeviceId.${row.startTs}"
+            val streams = repo.dayStreamFingerprint(strapDeviceId, lo, hi)
+            val (hrCount, hrMax) = repo.dayHrFingerprint(strapDeviceId, lo, hi)
+            val witness = healWitness(lo, hi, streams, hrCount, hrMax,
+                useSleepStagerV2, useMotionAwareWake)
+            if ((healWitnessGet?.invoke(fpKey) ?: rawWitnessByNight[fpKey]) == witness) continue
             val newJSON = restageFromRaw(repo, strapDeviceId, row.effectiveStartTs, row.endTs,
-                useSleepStagerV2, useMotionAwareWake) ?: continue
-            if (newJSON == row.stagesJSON) continue
+                useSleepStagerV2, useMotionAwareWake)
+            if (newJSON == null || newJSON == row.stagesJSON) {
+                recordWitness(fpKey, witness)
+                continue
+            }
             // Keyed by the IMMUTABLE detected startTs (never effectiveStartTs) so it lands on the right
             // primary-key row; the DAO scopes the write to userEdited = 1.
             val n = repo.updateSleepStages(computedDeviceId, row.startTs, newJSON)
-            if (n > 0) healed = true
+            if (n > 0) {
+                healed = true
+                recordWitness(fpKey, witness)
+            }
         }
         return if (healed) editedRows() else edited
     }

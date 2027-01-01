@@ -2,6 +2,7 @@ package com.mova.sync
 
 import android.content.Context
 import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteStatement
 import com.mova.data.WhoopDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,6 +30,11 @@ class RoomSyncLocalDataSource(
     private val db: SupportSQLiteDatabase,
     private val cursors: SyncCursorStore,
 ) : SyncLocalDataSource {
+
+    /** Memoized `PRAGMA table_info` per mobile table — the schema is fixed once Room has
+     * opened the database (migrations run at open), and the PRAGMA was being run once per
+     * table per pass. Keyed on the post-mapping local name. */
+    private val infoCache = java.util.concurrent.ConcurrentHashMap<String, TableInfo>()
 
     override suspend fun readDirtyRows(table: String, limit: Int): List<Map<String, Any?>> =
         withContext(Dispatchers.IO) {
@@ -75,15 +81,45 @@ class RoomSyncLocalDataSource(
 
             if (info.hasSynced) {
                 // Flip the dirty flag on exactly the uploaded rows (matched by
-                // primary key). `IS ?` keeps the comparison NULL-safe.
+                // primary key). Rows whose pk args are all non-NULL go through a
+                // chunked `IN (VALUES …)` update — one statement per ~300 rows
+                // instead of one per uploaded row; a NULL pk arg keeps the old
+                // per-row `IS ?` path, which `IN` equality can't express (`IS`
+                // is NULL-safe, `=`/`IN` never match NULL). One transaction for
+                // the whole batch — mirrors iOS's dbWriter.write and replaces a
+                // per-row autocommit fsync with one.
                 val pk = info.pkColumns
                 if (pk.isEmpty()) return@withContext
-                val whereClause = pk.joinToString(" AND ") { "\"$it\" IS ?" }
+                val tuples = mutableListOf<Array<Any?>>()
+                val nullArgRows = mutableListOf<Map<String, Any?>>()
                 for (row in rows) {
-                    db.execSQL(
-                        "UPDATE \"$mobile\" SET synced = 1 WHERE $whereClause",
-                        pk.map { bind(row[SyncNameMap.camelToSnake(it)]) }.toTypedArray(),
-                    )
+                    val args = pk.map { bind(row[SyncNameMap.camelToSnake(it)]) }.toTypedArray()
+                    if (args.any { it == null }) nullArgRows.add(row) else tuples.add(args)
+                }
+                val lhs = pk.joinToString(", ", "(", ")") { "\"$it\"" }
+                db.withTransaction {
+                    // SQLITE_MAX_VARIABLE_NUMBER is 999 on the oldest supported
+                    // builds; keep the bound-variable count under it.
+                    val chunkSize = maxOf(1, 900 / pk.size)
+                    var index = 0
+                    while (index < tuples.size) {
+                        val chunk = tuples.subList(index, minOf(index + chunkSize, tuples.size))
+                        val marks = chunk.joinToString(",") { "(" + it.joinToString(",") { "?" } + ")" }
+                        db.execSQL(
+                            "UPDATE \"$mobile\" SET synced = 1 WHERE $lhs IN (VALUES $marks)",
+                            chunk.flatMap { it.toList() }.toTypedArray(),
+                        )
+                        index += chunkSize
+                    }
+                    if (nullArgRows.isNotEmpty()) {
+                        val whereClause = pk.joinToString(" AND ") { "\"$it\" IS ?" }
+                        for (row in nullArgRows) {
+                            db.execSQL(
+                                "UPDATE \"$mobile\" SET synced = 1 WHERE $whereClause",
+                                pk.map { bind(row[SyncNameMap.camelToSnake(it)]) }.toTypedArray(),
+                            )
+                        }
+                    }
                 }
                 return@withContext
             }
@@ -109,30 +145,42 @@ class RoomSyncLocalDataSource(
             if (info.columns.isEmpty()) return@withContext
             val knownSet = info.columns.toSet()
 
-            for (row in rows) {
-                val local = SyncNameMap.toLocalRow(row).filterKeys { it in knownSet }.toMutableMap()
-                // BYTEA columns arrive as base64 strings — decode them back
-                // to ByteArray for the local BLOB column or the row would
-                // store the encoded text (invisible TEXT-in-BLOB corruption).
-                for (key in local.keys) {
-                    val s = local[key] as? String ?: continue
-                    if (info.isBlob(key)) {
-                        local[key] = runCatching {
-                            java.util.Base64.getDecoder().decode(s)
-                        }.getOrNull()
+            // One transaction for the batch (mirrors iOS's dbWriter.write):
+            // per-row execSQL was a per-row autocommit fsync. Statements are
+            // compiled once per distinct column signature — pulled rows share
+            // one shape — instead of one sqlite3_prepare per row.
+            db.withTransaction {
+                val statements = mutableMapOf<String, SupportSQLiteStatement>()
+                try {
+                    for (row in rows) {
+                        val local = SyncNameMap.toLocalRow(row).filterKeys { it in knownSet }.toMutableMap()
+                        // BYTEA columns arrive as base64 strings — decode them back
+                        // to ByteArray for the local BLOB column or the row would
+                        // store the encoded text (invisible TEXT-in-BLOB corruption).
+                        for (key in local.keys) {
+                            val s = local[key] as? String ?: continue
+                            if (info.isBlob(key)) {
+                                local[key] = runCatching {
+                                    java.util.Base64.getDecoder().decode(s)
+                                }.getOrNull()
+                            }
+                        }
+                        // A pulled row is by definition synced — flag it locally so the
+                        // next upload pass doesn't echo it straight back to the server.
+                        if (info.hasSynced) local["synced"] = 1L
+                        val keys = local.keys.sorted()
+                        if (keys.isEmpty()) continue
+                        val cols = keys.joinToString(", ") { "\"$it\"" }
+                        val marks = keys.joinToString(", ") { "?" }
+                        val sql = "INSERT OR REPLACE INTO \"$mobile\" ($cols) VALUES ($marks)"
+                        val stmt = statements.getOrPut(sql) { db.compileStatement(sql) }
+                        stmt.clearBindings()
+                        for ((i, key) in keys.withIndex()) bindTo(stmt, i + 1, local[key])
+                        stmt.executeInsert()
                     }
+                } finally {
+                    statements.values.forEach { it.close() }
                 }
-                // A pulled row is by definition synced — flag it locally so the
-                // next upload pass doesn't echo it straight back to the server.
-                if (info.hasSynced) local["synced"] = 1L
-                val keys = local.keys.sorted()
-                if (keys.isEmpty()) continue
-                val cols = keys.joinToString(", ") { "\"$it\"" }
-                val marks = keys.joinToString(", ") { "?" }
-                db.execSQL(
-                    "INSERT OR REPLACE INTO \"$mobile\" ($cols) VALUES ($marks)",
-                    keys.map { bind(local[it]) }.toTypedArray(),
-                )
             }
         }
 
@@ -184,7 +232,10 @@ class RoomSyncLocalDataSource(
             pk.any { it.name == name && it.type.uppercase().contains("BLOB") }
     }
 
-    private fun tableInfo(mobileTable: String): TableInfo {
+    private fun tableInfo(mobileTable: String): TableInfo =
+        infoCache[mobileTable] ?: computeTableInfo(mobileTable).also { infoCache[mobileTable] = it }
+
+    private fun computeTableInfo(mobileTable: String): TableInfo {
         val columns = mutableListOf<String>()
         val pk = mutableListOf<Column>()
         db.query("PRAGMA table_info(\"$mobileTable\")").use { c ->
@@ -221,6 +272,35 @@ class RoomSyncLocalDataSource(
         is String -> value
         is ByteArray -> value
         else -> value.toString()
+    }
+
+    private fun bindTo(stmt: SupportSQLiteStatement, index: Int, value: Any?) {
+        when (val v = bind(value)) {
+            null -> stmt.bindNull(index)
+            is Long -> stmt.bindLong(index, v)
+            is Int -> stmt.bindLong(index, v.toLong())
+            is Short -> stmt.bindLong(index, v.toLong())
+            is Byte -> stmt.bindLong(index, v.toLong())
+            is Double -> stmt.bindDouble(index, v)
+            is Float -> stmt.bindDouble(index, v.toDouble())
+            is String -> stmt.bindString(index, v)
+            is ByteArray -> stmt.bindBlob(index, v)
+            else -> stmt.bindString(index, v.toString())
+        }
+    }
+
+    /** `beginTransaction` when the shared connection isn't already inside one —
+     * mirrors iOS's `dbWriter.write` wrapping each sync-store batch. */
+    private inline fun <T> SupportSQLiteDatabase.withTransaction(block: () -> T): T {
+        if (inTransaction()) return block()
+        beginTransactionNonExclusive()
+        try {
+            val result = block()
+            setTransactionSuccessful()
+            return result
+        } finally {
+            endTransaction()
+        }
     }
 
     companion object {

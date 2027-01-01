@@ -9,7 +9,10 @@ import WhoopProtocol   // #137: Streams / HRSample, to persist an imported activ
 struct DataSourcesView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var repo: Repository
-    @EnvironmentObject var live: LiveState
+    // spec 036 FR-14: no `@EnvironmentObject var live` — a strap's ~1 Hz publish used to rebuild this
+    // whole screen per packet. The two live-reading blocks (the WHOOP-strap card, the broadcast
+    // "Sharing N bpm" line) subscribe through `DataLiveHost`; the import log action reaches LiveState
+    // as `model.live` — `model` is already observed and `live` is a plain `let` on it.
     @State private var showingImporter = false
     @State private var importTarget: ImportTarget = .whoop
     // Nutrition CSV import state — local to this screen (the import is a quick, self-contained
@@ -85,6 +88,9 @@ struct DataSourcesView: View {
             // if the user left it on (e.g. after an app restart that re-creates this view). The broadcast
             // continues when the user leaves this screen — it's no longer tied to the view's lifetime.
             if broadcastHrEnabled { model.hrBroadcaster.start() }
+            // spec 036 FR-14: the sink used to be fed by the (now removed) env-object `live` — wire it
+            // to `model.live` (same instance; a `let`, so this reads it without subscribing).
+            broadcastLogSink.live = model.live
         }
         // A single target-aware importer avoids SwiftUI collapsing competing importers on the same screen.
         .fileImporter(isPresented: $showingImporter,
@@ -229,7 +235,9 @@ struct DataSourcesView: View {
                 ouraCloudCard.staggeredAppear(index: 7)
                 #endif
                 broadcastHrCard.staggeredAppear(index: 8)
-                liveCard.staggeredAppear(index: 9)
+                // spec 036 FR-14: the WHOOP-strap card is the only LiveState-reading block on this
+                // screen — the leaf subscribes so the ~1 Hz tick re-renders this card, not the page.
+                DataLiveHost { liveCard(live: $0) }.staggeredAppear(index: 9)
             }
         }
     }
@@ -484,7 +492,9 @@ struct DataSourcesView: View {
     /// distinguishable from the WHOOP / HR-strap / HR-out lines. Timestamp matches the rest of the log.
     /// The Android twin logs the same shape from DataSourcesScreen.runImport via ble.externalLog.
     private func logImport(_ line: String) {
-        live.append(log: "[\(AppModel.logTimeFormatter.string(from: Date()))] Import \(line)")
+        // spec 036 FR-14: `model.live` reaches LiveState WITHOUT subscribing this view to its ~1 Hz
+        // publishes (`model` is already an observed env object; `live` is a plain `let` on it).
+        model.live.append(log: "[\(AppModel.logTimeFormatter.string(from: Date()))] Import \(line)")
     }
 
     /// Parse a daily-nutrition CSV and upsert it into the metric-series store under the
@@ -935,14 +945,18 @@ struct DataSourcesView: View {
                                 : "\(n) devices reading your heart rate")
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textSecondary)
-                } else if let hr = live.heartRate {
-                    Text("Sharing \(hr) bpm. Waiting for a device to pair.")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
                 } else {
-                    Text("No live heart rate yet. Open Live to pair your strap.")
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                    DataLiveHost { live in
+                        if let hr = live.heartRate {
+                            Text("Sharing \(hr) bpm. Waiting for a device to pair.")
+                                .font(StrandFont.footnote)
+                                .foregroundStyle(StrandPalette.textTertiary)
+                        } else {
+                            Text("No live heart rate yet. Open Live to pair your strap.")
+                                .font(StrandFont.footnote)
+                                .foregroundStyle(StrandPalette.textTertiary)
+                        }
+                    }
                 }
             }
         }
@@ -987,7 +1001,9 @@ struct DataSourcesView: View {
         .accessibilityLabel("\(title): \(detail)")
     }
 
-    private var liveCard: some View {
+    /// spec 036 FR-14: `live` arrives as a parameter — the `DataLiveHost` leaf at the call site owns
+    /// the subscription, so a ~1 Hz strap tick re-renders this card alone, not the whole screen.
+    private func liveCard(live: LiveState) -> some View {
         // Three-state, consistent with the Live screen's connection pill — a connected-but-
         // not-yet-streaming strap (e.g. a WHOOP 5/MG link) no longer reads as
         // "Not connected" on one screen and "Connected" on another (issue #8).
@@ -1041,4 +1057,13 @@ struct DataSourcesView: View {
             }
         }
     }
+}
+
+/// spec 036 FR-14: the ONLY `LiveState` subscriber on Data Sources — a strap's ~1 Hz publish re-runs
+/// just this leaf's `content(live)` (the WHOOP-strap card / the broadcast "Sharing N bpm" line)
+/// instead of the whole screen.
+private struct DataLiveHost<Content: View>: View {
+    @EnvironmentObject private var live: LiveState
+    @ViewBuilder let content: (LiveState) -> Content
+    var body: some View { content(live) }
 }

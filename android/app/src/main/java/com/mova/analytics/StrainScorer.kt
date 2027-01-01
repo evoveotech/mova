@@ -782,4 +782,107 @@ object StrainScorer {
         }
         return scored
     }
+
+    /**
+     * O(1)-per-sample TRIMP accumulator for a LIVE, growing HR stream — the manual-workout readout
+     * (spec 036 FR-16). `strain` re-folds the whole window each call, which made a 1 Hz workout feed
+     * an O(n²) grind; this accumulates instead. The math is EXACTLY `strain`'s: each sample is
+     * credited the gap to its successor (clamped to [maxSampleGapMin], [fallbackSampleMin] on a zero
+     * gap) and the tail reuses the gap before it — so an append only rewrites the previous tail's
+     * term and adds the new one.
+     *
+     * Feeding is monotonic-append only, matching `captureWorkoutSample`'s same-second rejection. The
+     * result is DISPLAY-scoped: the saved workout re-scores from the full samples at save, so a
+     * last-ulp summation-order difference from the batch fold can never reach a stored value.
+     *
+     * Swift twin: `StrainScorer.LiveStrainAccumulator` — same fields, same update.
+     */
+    class LiveStrainAccumulator(
+        maxHR: Double?,
+        private val restingHR: Double = defaultRestingHR,
+        val method: Method = Method.EDWARDS,
+        sex: String = "male",
+    ) {
+        /** The knobs `strain` would have been configured with — lets the caller detect a mid-session
+         *  settings change and rebuild by folding `samples` again. */
+        val configKey: String = configKey(maxHR, restingHR, method, sex)
+        private val hrReserve: Double = (maxHR ?: defaultMaxHR().toDouble()) - restingHR
+        private val c: BanisterCoefficients = banisterCoefficients(sex.lowercase().startsWith("f"))
+        private val floorRatePerMin: Double = banisterBaselineRatePerMinute(c)
+        private val denominator: Double = logMapDenominator(method, sex)
+
+        /** The running TRIMP total — internal so the unit test can pin incremental==batch. */
+        internal var trimp: Double = 0.0
+            private set
+        var count: Int = 0
+            private set
+        private var firstTs: Long = 0
+        private var lastTs: Long = 0
+        private var lastBpm: Double = 0.0
+        private var lastDurMin: Double = 0.0
+
+        /** One sample's TRIMP term — Edwards' zone-weighted minutes, or Banister's floored excess. */
+        private fun term(bpm: Double, durMin: Double): Double = when (method) {
+            Method.EDWARDS -> zoneWeight(bpm, restingHR, hrReserve).toDouble() * durMin
+            Method.BANISTER -> {
+                val x = pctHRR(bpm, restingHR, hrReserve) / 100.0
+                if (x <= 0) 0.0
+                else durMin * maxOf(x * c.scale * kotlin.math.exp(c.b * x) - floorRatePerMin, 0.0)
+            }
+        }
+
+        /** Feed the next appended sample (call only when the stream actually appended — the caller's
+         *  same-second rejection lives upstream, identical to the batch path's inputs). */
+        fun append(ts: Long, bpm: Int) {
+            if (count == 0) {
+                trimp += term(bpm.toDouble(), fallbackSampleMin)
+                lastDurMin = fallbackSampleMin
+                firstTs = ts; lastTs = ts; lastBpm = bpm.toDouble(); count = 1
+                return
+            }
+            val gapS = kotlin.math.abs((ts - lastTs).toDouble())
+            val dur = if (gapS > 0) minOf(gapS / 60.0, maxSampleGapMin) else fallbackSampleMin
+            // Correct the old tail: it had been scored with a duration copied forward, and the real
+            // gap to this new sample replaces it.
+            trimp += term(lastBpm, dur) - term(lastBpm, lastDurMin)
+            // The new tail reuses the gap before it — which is now `dur`.
+            trimp += term(bpm.toDouble(), dur)
+            lastDurMin = dur; lastTs = ts; lastBpm = bpm.toDouble(); count += 1
+        }
+
+        /** The live strain — same `enoughData` + `effMax > restingHR` gates as `strain`, null for
+         *  "not a measurement yet" so the caller keeps its `?: 0` display semantics. */
+        val strain: Double?
+            get() {
+                val enough = count >= minReadings ||
+                    (count >= minSparseReadings && lastTs - firstTs >= minSpanSeconds)
+                if (!enough || hrReserve <= 0) return null
+                return trimpToStrain(trimp, denominator)
+            }
+
+        companion object {
+            /** The configuration fingerprint [LiveStrainAccumulator.configKey] carries — a caller
+             *  compares the key it would build NOW against the accumulator's to detect a
+             *  mid-session settings change. */
+            fun configKey(
+                maxHR: Double?,
+                restingHR: Double = defaultRestingHR,
+                method: Method = Method.EDWARDS,
+                sex: String = "male",
+            ): String = "${maxHR ?: -1.0}|$restingHR|$method|${sex.lowercase().startsWith("f")}"
+
+            /** Rebuild by folding an existing window once — for rehydrate / config change. */
+            fun folding(
+                samples: List<HrSample>,
+                maxHR: Double?,
+                restingHR: Double = defaultRestingHR,
+                method: Method = Method.EDWARDS,
+                sex: String = "male",
+            ): LiveStrainAccumulator {
+                val acc = LiveStrainAccumulator(maxHR, restingHR, method, sex)
+                for (s in samples) acc.append(ts = s.ts, bpm = s.bpm)
+                return acc
+            }
+        }
+    }
 }

@@ -233,9 +233,14 @@ extension WhoopStore {
     @discardableResult
     public func upsertSleepSessions(_ sessions: [CachedSleepSession], deviceId: String) async throws -> Int {
         try syncWrite { db in
+            // spec 036 FR-13: the completeness check used to SELECT per candidate — an N+1 inside the
+            // transaction for a ~40-night rescore tail. One chunked IN-read covers them all.
+            var stored = try Self.storedSleepSessions(
+                db, deviceId: deviceId,
+                starts: sessions.filter { !$0.userEdited }.map { $0.startTs })
             var n = 0
             for s in sessions {
-                if !s.userEdited, let existing = try Self.storedSleepSession(db, deviceId: deviceId, startTs: s.startTs),
+                if !s.userEdited, let existing = stored[s.startTs],
                    !existing.userEdited {
                     let candidate = CachedSleepSession(startTs: s.startTs, endTs: s.endTs, efficiency: nil,
                                                        restingHr: nil, avgHrv: nil, stagesJSON: s.stagesJSON)
@@ -266,22 +271,45 @@ extension WhoopStore {
                                      s.restingHr, s.avgHrv, s.stagesJSON, s.userEdited, s.startTsAdjusted,
                                      s.stagingSparse])
                 n += db.changesCount
+                // Overlay the write so a duplicate startTs later in the same batch compares against
+                // what it just merged into — the pre-batch SELECT used to re-read per candidate.
+                let prior = stored[s.startTs]
+                let mergedEdited = prior?.userEdited ?? s.userEdited
+                stored[s.startTs] = CachedSleepSession(
+                    startTs: s.startTs,
+                    endTs: mergedEdited ? (prior?.endTs ?? s.endTs) : s.endTs,
+                    efficiency: nil, restingHr: nil, avgHrv: nil,
+                    stagesJSON: mergedEdited ? (prior?.stagesJSON ?? s.stagesJSON) : s.stagesJSON,
+                    userEdited: mergedEdited, deviceId: deviceId)
             }
             return n
         }
     }
 
-    /// The stored row at (deviceId, startTs), or nil when there is none yet — the completeness check
-    /// `upsertSleepSessions` runs before deciding whether a candidate may overwrite it. Only the fields
-    /// that check needs are read; `efficiency`/`restingHr`/`avgHrv` are left nil since richness never
-    /// looks at them.
-    private static func storedSleepSession(_ db: Database, deviceId: String, startTs: Int) throws -> CachedSleepSession? {
-        guard let row = try Row.fetchOne(db, sql: """
-            SELECT endTs, stagesJSON, userEdited FROM sleepSession WHERE deviceId = ? AND startTs = ?
-            """, arguments: [deviceId, startTs]) else { return nil }
-        return CachedSleepSession(startTs: startTs, endTs: row["endTs"], efficiency: nil, restingHr: nil,
-                                  avgHrv: nil, stagesJSON: row["stagesJSON"], userEdited: row["userEdited"],
-                                  deviceId: deviceId)
+    /// The stored rows at (deviceId, each startTs) — the completeness check `upsertSleepSessions` runs
+    /// before deciding whether a candidate may overwrite them, batched into chunked IN-reads (spec 036
+    /// FR-13; 900 binds per chunk stays under SQLite's variable cap). Only the fields that check needs
+    /// are read; `efficiency`/`restingHr`/`avgHrv` are left nil since richness never looks at them.
+    private static func storedSleepSessions(_ db: Database, deviceId: String,
+                                            starts: [Int]) throws -> [Int: CachedSleepSession] {
+        var out: [Int: CachedSleepSession] = [:]
+        for chunkStart in stride(from: 0, to: starts.count, by: 900) {
+            let chunk = starts[chunkStart..<Swift.min(chunkStart + 900, starts.count)]
+            let marks = String(repeating: "?,", count: chunk.count).dropLast()
+            var args: [DatabaseValueConvertible] = [deviceId]
+            for start in chunk { args.append(start) }
+            for row in try Row.fetchAll(db, sql: """
+                SELECT startTs, endTs, stagesJSON, userEdited FROM sleepSession
+                WHERE deviceId = ? AND startTs IN (\(marks))
+                """, arguments: StatementArguments(args)) {
+                let start: Int = row["startTs"]
+                out[start] = CachedSleepSession(
+                    startTs: start, endTs: row["endTs"], efficiency: nil, restingHr: nil,
+                    avgHrv: nil, stagesJSON: row["stagesJSON"], userEdited: row["userEdited"],
+                    deviceId: deviceId)
+            }
+        }
+        return out
     }
 
     /// Hand-correct a sleep session's bed (onset) and/or wake (end) time. Sets `userEdited = 1` so the
@@ -426,6 +454,38 @@ extension WhoopStore {
                 SELECT sleepStateJSON FROM sleepSession WHERE deviceId = ? AND startTs = ?
                 """, arguments: [deviceId, sessionStart])
             return json.flatMap(Self.decodeIntArray)
+        }
+    }
+
+    /// spec 036 FR-13: the rescore tail's batch twin of `persistSessionMotion`/`persistSessionSleepState`.
+    /// Up to ~40 sessions per pass used to pay one `syncWrite` transaction EACH (an fsync-bound commit
+    /// per row); both maps land in ONE transaction here. Same write semantics per entry: a key present
+    /// with an EMPTY array clears its column to NULL exactly like the single call, while an omitted
+    /// start is left untouched — the caller only hands sessions it actually kept.
+    /// Kotlin twin: `WhoopDao.updateSessionSignals` via `WhoopRepository.persistSessionSignals`.
+    @discardableResult
+    public func persistSessionSignals(deviceId: String,
+                                      motionByStart: [Int: [Double]],
+                                      sleepStateByStart: [Int: [Int]]) async throws -> Int {
+        try syncWrite { db in
+            var n = 0
+            for (start, epochs) in motionByStart {
+                let json = epochs.isEmpty ? nil : Self.encodeDoubleArray(epochs)
+                try db.execute(sql: """
+                    UPDATE sleepSession SET motionJSON = ?
+                    WHERE deviceId = ? AND startTs = ?
+                    """, arguments: [json, deviceId, start])
+                n += db.changesCount
+            }
+            for (start, states) in sleepStateByStart {
+                let json = states.isEmpty ? nil : Self.encodeIntArray(states)
+                try db.execute(sql: """
+                    UPDATE sleepSession SET sleepStateJSON = ?
+                    WHERE deviceId = ? AND startTs = ?
+                    """, arguments: [json, deviceId, start])
+                n += db.changesCount
+            }
+            return n
         }
     }
 

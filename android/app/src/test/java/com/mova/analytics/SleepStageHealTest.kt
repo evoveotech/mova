@@ -214,4 +214,51 @@ class SleepStageHealTest {
         val b = AnalyticsEngine.encodeStages(segs.map { it.copy() })
         assertEquals("identical segments must encode byte-identically every call", a, b)
     }
+
+    // ── 036/FR-10: per-night raw-input witness gate ────────────────────────────────────────────────
+
+    /** Every input that can change the re-derived stages must move the witness; identical inputs must
+     *  produce the identical witness (that equality IS the skip). */
+    @Test
+    fun healWitnessCoversEveryRestageInput() {
+        val base = SleepStageHealer.healWitness(lo = 100, hi = 200, streamFp = "sfp",
+            hrCount = 10, hrMaxTs = 99, useV2 = true, useMotionAware = false)
+        assertEquals("identical inputs → identical witness (the skip key)",
+            base, SleepStageHealer.healWitness(100, 200, "sfp", 10, 99, true, false))
+        assertNotEquals("bounds move", base,
+            SleepStageHealer.healWitness(101, 200, "sfp", 10, 99, true, false))
+        assertNotEquals("bounds move", base,
+            SleepStageHealer.healWitness(100, 201, "sfp", 10, 99, true, false))
+        assertNotEquals("stream fingerprint moves", base,
+            SleepStageHealer.healWitness(100, 200, "sfp2", 10, 99, true, false))
+        assertNotEquals("HR count moves", base,
+            SleepStageHealer.healWitness(100, 200, "sfp", 11, 99, true, false))
+        assertNotEquals("HR frontier moves", base,
+            SleepStageHealer.healWitness(100, 200, "sfp", 10, 100, true, false))
+        assertNotEquals("stager toggle moves", base,
+            SleepStageHealer.healWitness(100, 200, "sfp", 10, 99, false, false))
+        assertNotEquals("wake-refinement toggle moves", base,
+            SleepStageHealer.healWitness(100, 200, "sfp", 10, 99, true, true))
+    }
+
+    /** Replays the gate's skip/re-arm decisions as [SleepStageHealer.selfHealEditedStages] makes them:
+     *  a stored witness equal to the fresh one skips before the restage read; a moved one re-reads and
+     *  re-banks. */
+    @Test
+    fun healGateSkipsUnchangedAndReArmsOnMovedInputs() {
+        val banked = mutableMapOf<String, String>()
+        var restageCalls = 0
+        fun pass(fresh: String) {
+            val key = "healRawFp.v1.dev.42"
+            if (banked[key] == fresh) return
+            restageCalls++
+            banked[key] = fresh   // recorded only after the attempt resolves, like production
+        }
+        val witness = SleepStageHealer.healWitness(0, 100, "fp", 5, 10, true, false)
+        pass(witness); pass(witness); pass(witness)
+        assertEquals("an unchanged witness must not re-read the raw window", 1, restageCalls)
+        pass(SleepStageHealer.healWitness(0, 100, "fp'", 5, 10, true, false))
+        pass(SleepStageHealer.healWitness(0, 100, "fp'", 5, 10, true, false))
+        assertEquals("a moved witness re-arms exactly once", 2, restageCalls)
+    }
 }

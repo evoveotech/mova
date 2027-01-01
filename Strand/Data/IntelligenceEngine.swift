@@ -917,16 +917,29 @@ final class IntelligenceEngine: ObservableObject {
         let provenDebt = RescoreBackgroundScheduler.isOwedAfterCompletedPass
             ? RescoreBackgroundScheduler.currentOwedToken : nil
         let wmKey = (try? await store.analysisFingerprint()) ?? ""
+        // 036/FR-01: the non-forced tick gates on the COMPLETED-DAY fingerprint — every stream frontier
+        // read only over rows before local midnight. The live transports write hr/rr/event rows for the
+        // day in progress, so the full fingerprint advances every second while a strap streams and the
+        // watermark gate below could never skip (a ~21-day pass every 30 min for the whole app-open
+        // session). Rows for already-complete days only arrive via real commits — offloads, hosted-sync
+        // pulls, heals — all of which this witness still sees. Today's rows feed the Today views' own
+        // live compute (#2460) and the forced post-offload/post-pull passes, not this gate.
+        let tickNow = Int(Date().timeIntervalSince1970)
+        let tickCutoff = Self.midnightLocal(tickNow, offsetSec: TimeZone.current.secondsFromGMT())
+        let tickKey = (try? await store.analysisFingerprint(cutoffSeconds: tickCutoff)) ?? ""
         // #1538: read the stored watermark ONCE for both gates and the attribution line below. There is no
         // suspension point between them, so the three reads this replaces could not disagree — but the log
         // line asserting `newData` and the gate deciding whether to run must be the SAME comparison by
         // construction, not by the reader checking for an `await`. Twin of the Android AppViewModel hoist.
         let storedWatermark = UserDefaults.standard.string(forKey: Self.analyzeWatermarkKey)
+        let storedTickWatermark = UserDefaults.standard.string(forKey: Self.analyzeTickWatermarkKey)
         // Do not accept a negative check if a commit arrived during the store read.
         // An earlier housekeeping-only write need not invalidate the scoring fingerprint.
         let unchanged = !wmKey.isEmpty && storedWatermark == wmKey
             && historyGeneration == generation
-        if !force, unchanged {
+        let tickUnchanged = !tickKey.isEmpty && storedTickWatermark == tickKey
+            && historyGeneration == generation
+        if !force, tickUnchanged {
             diagnosticSink?("perf scoring=skipped reason=unchanged trigger=idle")
             return
         }
@@ -1340,10 +1353,15 @@ final class IntelligenceEngine: ObservableObject {
                 // baselines1/toggles) already dropped the whole cache above on change. A miss falls straight
                 // through to the identical full path.
                 var dayCacheKey: String? = nil
-                if dayCacheEligible,
-                   let ownerFamily = DeviceFamily.forRegistryDevice(
+                // Resolved once per day, ahead of both consumers: the reuse gate below and the
+                // 036/FR-10 band-state gate further down — a positively-identified 4.0 can never emit
+                // the band sleep_state stream (`nil` = confirmed non-WHOOP brand, so the legacy
+                // "WHOOP"-modelled 5/MG default and unknown rows keep today's reads).
+                let ownerFamily = DeviceFamily.forRegistryDevice(
                         model: regDevices.first(where: { $0.id == owner })?.model,
-                        brand: regDevices.first(where: { $0.id == owner })?.brand) {
+                        brand: regDevices.first(where: { $0.id == owner })?.brand)
+                if dayCacheEligible,
+                   let ownerFamily {
                     // Resolve the 4.0 window-wide anchor BEFORE the gate (it's a key input); once per owner,
                     // reads the sparse skin stream — not the big HR one. This pre-populates `skinAnchorByOwner`,
                     // so the existing per-day anchor block below sees the owner already resolved and is a
@@ -1531,11 +1549,20 @@ final class IntelligenceEngine: ObservableObject {
                 // bar and no per-session state is persisted. Honest: only real banded epochs are ever surfaced.
                 // Fall back to the prior pass's persisted per-session state when the raw stream is absent (an
                 // older DB banded before the v21 stream landed), so a legacy install keeps the H7 confirm.
-                var bandSleepState = (try? await store.sleepStateSamples(deviceId: owner, from: from, to: to))?
-                    .map { (ts: $0.ts, state: $0.state) } ?? []
-                if bandSleepState.isEmpty {
-                    bandSleepState = await Self.bandSleepStateSamples(computedId: computedId,
-                                                                     from: from, to: to, store: store)
+                // 036/FR-10: a confirmed WHOOP 4.0 owner can never have emitted the band sleep_state
+                // stream, so BOTH reads below are provably empty on every pass for the nights it owns —
+                // the persisted fallback alone costs two session scans + a dedup per night. Skipping
+                // falls through to the same HR-bar path every 4.0-only install already takes. A
+                // non-WHOOP owner keeps the fallback: its `computedId` sessions could still carry state
+                // a WHOOP 5 banded for the window before the day switched owners.
+                var bandSleepState: [(ts: Int, state: Int)] = []
+                if ownerFamily != .whoop4 {
+                    bandSleepState = (try? await store.sleepStateSamples(deviceId: owner, from: from, to: to))?
+                        .map { (ts: $0.ts, state: $0.state) } ?? []
+                    if bandSleepState.isEmpty {
+                        bandSleepState = await Self.bandSleepStateSamples(computedId: computedId,
+                                                                         from: from, to: to, store: store)
+                    }
                 }
 
                 // #690: read the V2 toggle ONCE here (off the detached executor, matching the
@@ -2445,8 +2472,12 @@ final class IntelligenceEngine: ObservableObject {
             if let owner = scanOwnersByDay[daily.day], Self.isAggregateImportOwner(owner) { continue }
             importScoredDays.insert(daily.day)
         }
+        // spec 036 FR-18: this set only answers `contains(row.day)` for row.day inside
+        // [oldestDay, newestDay] — the full-history read pulled every Health Connect daily row ever
+        // imported on every scoring pass. Bounded to the scored window; membership outside it is
+        // never consulted.
         let healthConnectImportDays = Set(((try? await store.appleDaily(deviceId: Repository.healthConnectSource,
-                                                                        from: "0000-01-01", to: newestDay)) ?? []).map(\.day))
+                                                                        from: oldestDay, to: newestDay)) ?? []).map(\.day))
         let importSourceIds = ([Repository.whoopSource, deviceId, Repository.appleHealthSource,
                                 Repository.healthConnectSource] + Repository.wearableImportSources)
             .reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
@@ -2940,9 +2971,6 @@ final class IntelligenceEngine: ObservableObject {
                 motionByStart[start] = motion
             }
         }
-        for (start, motion) in motionByStart {
-            _ = try? await store.persistSessionMotion(deviceId: computedId, sessionStart: start, motionEpochs: motion)
-        }
         // ── Persist per-epoch BAND sleep_state (#175) beside each kept session's stagesJSON ──────────────
         // This is the source `sessionSleepStateJSON` lacked (v7.7.0 finding: the write path had no producer
         // because the raw stream was dropped at extraction). Now analyzeDay grids the RAW `sleepStateSample`
@@ -2955,9 +2983,10 @@ final class IntelligenceEngine: ObservableObject {
                 sleepStateByStart[start] = states
             }
         }
-        for (start, states) in sleepStateByStart {
-            _ = try? await store.persistSessionSleepState(deviceId: computedId, sessionStart: start, states: states)
-        }
+        // 036/FR-13: one transaction for both series maps — the per-session calls used to pay an
+        // fsync-bound commit each (~2 × sessions per pass).
+        _ = try? await store.persistSessionSignals(deviceId: computedId, motionByStart: motionByStart,
+                                                   sleepStateByStart: sleepStateByStart)
 
         // ── Overlap-aware banked-sleep heal (#899) ────────────────────────────────────────────────────
         // An unstable strap clock re-banks the SAME night under a shifted timebase, so successive passes
@@ -3065,13 +3094,16 @@ final class IntelligenceEngine: ObservableObject {
         // Reload the dashboard caches so the freshly computed scores show up immediately. A heal-only
         // pass (#899 dedup deleted stale session rows but no daily changed) must refresh too, so the
         // Sleep tab stops showing the removed duplicates right away.
-        if !dailies.isEmpty || !healDropped.isEmpty { await repo.refresh() }
+        if !dailies.isEmpty || !healDropped.isEmpty { repo.noteDataCommit(); await repo.refresh() }
 
         // #836/#sleep-sync: record the complete raw-analysis fingerprint this run scored against, so a later
         // NON-forced tick can short-circuit while it's unchanged. Written ONLY at the end of a completed run (never on an
         // early guard-return), so an interrupted/failed run can't advance the watermark past unscored data.
         guard !Task.isCancelled else { return }
         if !wmKey.isEmpty { UserDefaults.standard.set(wmKey, forKey: Self.analyzeWatermarkKey) }
+        // 036/FR-01: advance the completed-day tick watermark on EVERY successful pass, not only ticks —
+        // a forced post-offload pass has already covered everything the cutoff fingerprint witnesses.
+        if !tickKey.isEmpty { UserDefaults.standard.set(tickKey, forKey: Self.analyzeTickWatermarkKey) }
 
         // #1538: clear the started-mark and bank how long a COMPLETED pass costs on this install. The
         // measurement is what lets `RescoreBackgroundPolicy` tell an install that finishes comfortably in a
@@ -3102,11 +3134,18 @@ final class IntelligenceEngine: ObservableObject {
     /// 21-day rescore; cleared implicitly by any scoring-stream insert (the fingerprint moves), so it self-heals.
     private static let analyzeWatermarkKey = "mova.analyzeWatermark"
 
+    /// 036/FR-01 twin of [analyzeWatermarkKey]: the completed-day (cutoff) fingerprint the last completed
+    /// pass scored against, which is the only comparison the non-forced idle tick makes. Separate key so
+    /// the post-offload `skipIfUnchanged` gate keeps seeing the full fingerprint — it must stay sensitive
+    /// to today's offloaded rows, which the cutoff witness deliberately ignores.
+    private static let analyzeTickWatermarkKey = "mova.analyzeTickWatermark"
+
     /// Forget the watermark so the next tick rescores although no scoring stream grew. A wipe of a device's
     /// recordings needs it: the fingerprint reads each stream's rowid frontier, which a delete that spares a
     /// table's newest row does not move, and the recent window still holds scores computed from what went.
     static func forgetAnalyzeWatermark() {
         UserDefaults.standard.removeObject(forKey: analyzeWatermarkKey)
+        UserDefaults.standard.removeObject(forKey: analyzeTickWatermarkKey)
     }
 
     /// CAPTURE-B (#814/#799): build the universal `dayOwner …` self-diagnostic line VERBATIM (the Test

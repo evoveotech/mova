@@ -382,6 +382,7 @@ object MovaPrefs {
     const val KEY_HR_BROADCAST = "mova.hrBroadcast"
 
     const val KEY_ANALYZE_WATERMARK = "mova.analyzeWatermark"
+    const val KEY_ANALYZE_TICK_WATERMARK = "mova.analyzeTickWatermark"
     const val KEY_STEPS_MOTION_CACHE = "mova.stepsMotionCache.v1"
 
     /** "Power saving" (#477): when on, MOVA stretches its periodic strap-sync cadence (15 → 45 min) while
@@ -529,11 +530,22 @@ object MovaPrefs {
         of(context).edit().putString(KEY_ANALYZE_WATERMARK, fingerprint).apply()
     }
 
+    /** 036/FR-01 twin of [analyzeWatermark]: the completed-day (cutoff) fingerprint the last completed
+     *  pass scored against — the only comparison the idle tick makes. Separate key so the post-offload
+     *  newData gate keeps seeing the full fingerprint, which must stay sensitive to today's offloaded
+     *  rows that the cutoff witness deliberately ignores. Mirrors the Swift `analyzeTickWatermark` key. */
+    fun analyzeTickWatermark(context: Context): String? =
+        of(context).getString(KEY_ANALYZE_TICK_WATERMARK, null)
+
+    fun setAnalyzeTickWatermark(context: Context, fingerprint: String) {
+        of(context).edit().putString(KEY_ANALYZE_TICK_WATERMARK, fingerprint).apply()
+    }
+
     /** Forget [analyzeWatermark] so the next tick rescores although no scoring stream grew. A wipe of a device's
      *  recordings needs it: the fingerprint reads each stream's rowid frontier, which a delete that spares a
      *  table's newest row does not move. Twin of Swift `IntelligenceEngine.forgetAnalyzeWatermark`. */
     fun clearAnalyzeWatermark(context: Context) {
-        of(context).edit().remove(KEY_ANALYZE_WATERMARK).apply()
+        of(context).edit().remove(KEY_ANALYZE_WATERMARK).remove(KEY_ANALYZE_TICK_WATERMARK).apply()
     }
 
     /** The persisted steps-calibration motion folds (see `StepsMotionCache`). A derived cache, so a missing
@@ -545,6 +557,16 @@ object MovaPrefs {
 
     fun setStepsMotionCache(context: Context, payload: String) {
         of(context).edit().putString(KEY_STEPS_MOTION_CACHE, payload).apply()
+    }
+
+    /** 036/FR-10: the per-night raw-input witness for the sleep-stage self-heal, keyed
+     *  `healRawFp.v1.<computedId>.<startTs>` — the same key the Swift twin writes into UserDefaults.
+     *  The key arrives fully formed so no constant lives here. */
+    fun healWitness(context: Context, key: String): String? =
+        of(context).getString(key, null)
+
+    fun setHealWitness(context: Context, key: String, witness: String) {
+        of(context).edit().putString(key, witness).apply()
     }
 
     /** Whether MOVA should hold the strap connection open via a foreground service. Default true. */

@@ -2,6 +2,8 @@ package com.mova.data
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.lang.reflect.Proxy
 import java.sql.Connection
@@ -64,12 +66,41 @@ class HrFingerprintTest {
     private fun createFingerprintTables(db: Connection) {
         db.createStatement().use { sql ->
             sql.execute("CREATE TABLE hrSample(ts INTEGER NOT NULL)")
-            sql.execute("CREATE TABLE rrInterval(srcChannel INTEGER, tsSuspect INTEGER)")
+            sql.execute("CREATE TABLE rrInterval(srcChannel INTEGER, tsSuspect INTEGER, ts INTEGER)")
             sql.execute("CREATE TABLE pairedDevice(id TEXT, brand TEXT, model TEXT, status TEXT)")
             listOf(
                 "ppgHrSample", "respSample", "gravitySample", "sleepStateSample",
                 "event", "spo2Sample", "skinTempSample", "stepSample",
-            ).forEach { table -> sql.execute("CREATE TABLE $table(value INTEGER)") }
+            ).forEach { table -> sql.execute("CREATE TABLE $table(ts INTEGER)") }
+        }
+    }
+
+    /** 036/FR-01: the idle tick gates on the COMPLETED-DAY fingerprint. In-progress-day growth (a live
+     *  HR/RR stream) must not move it; a completed-day insert (offload, hosted pull, heal) must. */
+    @Test fun analysisFingerprintCutoffIgnoresInProgressDayRows() {
+        DriverManager.getConnection("jdbc:sqlite::memory:").use { db ->
+            createFingerprintTables(db)
+            db.createStatement().use { sql ->
+                sql.executeUpdate("INSERT INTO hrSample(ts) VALUES (100)")
+            }
+            val base = cutoffFingerprint(db, 1000)
+            assertEquals(
+                "v6c|h1|p0|r0|x0|g0|s0|e0|o0|t0|z0|w50|w70|tagged0|w4history0|registry", base,
+            )
+
+            // A live write above the cutoff leaves the tick witness alone.
+            db.createStatement().use { sql ->
+                sql.executeUpdate("INSERT INTO hrSample(ts) VALUES (1500)")
+            }
+            assertEquals(base, cutoffFingerprint(db, 1000))
+            // …while the FULL fingerprint does move (parity check — same row, both witnesses).
+            assertTrue(fingerprint(db).contains("|h2|"))
+
+            // A completed-day insert below the cutoff — the offload/pull case — moves it.
+            db.createStatement().use { sql ->
+                sql.executeUpdate("INSERT INTO hrSample(ts) VALUES (900)")
+            }
+            assertNotEquals(base, cutoffFingerprint(db, 1000))
         }
     }
 
@@ -79,5 +110,14 @@ class HrFingerprintTest {
                 rows.next()
                 rows.getString(1)
             }
+        }
+
+    private fun cutoffFingerprint(db: Connection, cutoff: Long): String =
+        db.createStatement().use { sql ->
+            sql.executeQuery(ANALYSIS_FINGERPRINT_CUTOFF_SQL.replace(":cutoff", cutoff.toString()))
+                .use { rows ->
+                    rows.next()
+                    rows.getString(1)
+                }
         }
 }

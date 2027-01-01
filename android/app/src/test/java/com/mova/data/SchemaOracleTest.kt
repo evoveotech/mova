@@ -198,11 +198,16 @@ class SchemaOracleTest {
             if (wantPk != actual.primaryKey) {
                 problems += "$name: PRIMARY KEY — oracle $wantPk, room ${actual.primaryKey}"
             }
+            // `androidAbsent` mirrors the column-level convention, but for indices it means
+            // "absent from Room's DECLARED (annotation/generated) schema" — a partial index
+            // Room can't express lives in migrations + onCreate instead (spec 036 FR-04).
             val wantIdx = spec.getJSONArray("indices").let { arr ->
-                (0 until arr.length()).map { i ->
-                    val o = arr.getJSONObject(i)
-                    Idx(o.getString("name"), o.getBoolean("unique"), o.getJSONArray("columns").strings())
-                }.sortedBy { it.name }
+                (0 until arr.length())
+                    .map { i -> arr.getJSONObject(i) }
+                    .filter { !it.optBoolean("androidAbsent", false) }
+                    .map { o ->
+                        Idx(o.getString("name"), o.getBoolean("unique"), o.getJSONArray("columns").strings())
+                    }.sortedBy { it.name }
             }
             if (wantIdx != actual.indices) {
                 problems += "$name: indices — oracle $wantIdx, room ${actual.indices}"

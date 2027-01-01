@@ -293,14 +293,18 @@ internal fun vitalReadingRows(
     format: (Double) -> String,
     today: LocalDate = LocalDate.now(),
     locale: Locale = Locale.getDefault(),
-): List<VitalReadingRow> =
-    readings.asReversed().map { reading ->
+): List<VitalReadingRow> {
+    // spec 036 FR-15: ofPattern/parse per ROW — build the formatters once for the projection.
+    val datedFmt = DateTimeFormatter.ofPattern("EEE d MMM", locale)
+    val weekdayFmt = DateTimeFormatter.ofPattern("EEE", locale)
+    return readings.asReversed().map { reading ->
         VitalReadingRow(
-            time = vitalReadingDateLabel(reading.day, today, locale),
+            time = vitalReadingDateLabel(reading.day, today, datedFmt, weekdayFmt),
             value = "${format(reading.value)} $unit".trim(),
             source = provenanceDisplayLabel(reading.source, strapDeviceId),
         )
     }
+}
 
 /** Include the weekday so a recovery reading can be matched to a training day without counting dates.
  *  Keep Today/Yesterday as context, and format the calendar date in the device's active locale. */
@@ -308,13 +312,23 @@ internal fun vitalReadingDateLabel(
     day: String,
     today: LocalDate = LocalDate.now(),
     locale: Locale = Locale.getDefault(),
+): String = vitalReadingDateLabel(
+    day, today,
+    DateTimeFormatter.ofPattern("EEE d MMM", locale),
+    DateTimeFormatter.ofPattern("EEE", locale),
+)
+
+private fun vitalReadingDateLabel(
+    day: String,
+    today: LocalDate,
+    datedFmt: DateTimeFormatter,
+    weekdayFmt: DateTimeFormatter,
 ): String {
     val date = runCatching { LocalDate.parse(day) }.getOrNull() ?: return day
-    val dated = date.format(DateTimeFormatter.ofPattern("EEE d MMM", locale))
     return when (date) {
-        today -> "Today · ${date.format(DateTimeFormatter.ofPattern("EEE", locale))}"
-        today.minusDays(1) -> "Yesterday · ${date.format(DateTimeFormatter.ofPattern("EEE", locale))}"
-        else -> dated
+        today -> "Today · ${date.format(weekdayFmt)}"
+        today.minusDays(1) -> "Yesterday · ${date.format(weekdayFmt)}"
+        else -> date.format(datedFmt)
     }
 }
 

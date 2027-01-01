@@ -440,4 +440,33 @@ final class HealthWritebackTests: XCTestCase {
                                                      saved: buckets([(1_000, 60), (1_060, 62)]), below: 1_000)
         XCTAssertEqual(merged, [1_000: 60, 1_060: 62])
     }
+
+    // MARK: - 036/FR-03 write-plan signatures
+
+    /// The signature is STABLE across calls (it persists across process boundaries, so it cannot
+    /// use the process-randomised `hashValue`) and order-sensitive — callers pass plan parts in
+    /// their build order.
+    func testContentSignatureIsStableAndOrderSensitive() {
+        let parts = ["HKQuantityTypeIdentifierRestingHeartRate|mova:…:2027-01-01|62.0|1700000000",
+                     "retract|HKQuantityTypeIdentifierHeartRateVariabilitySDNN|mova:…:2027-01-02"]
+        XCTAssertEqual(HealthWriteback.contentSignature(parts), HealthWriteback.contentSignature(parts))
+        XCTAssertEqual(HealthWriteback.contentSignature(parts).count, 16)
+        XCTAssertNotEqual(HealthWriteback.contentSignature(parts),
+                          HealthWriteback.contentSignature(parts.reversed()))
+    }
+
+    /// Any plan difference must change the signature — a skipped run whose plan differs would leave
+    /// stale records in Health permanently.
+    func testContentSignatureMovesOnAnyPlanPartChange() {
+        let base = HealthWriteback.contentSignature(["a|b|1.0|100"])
+        for variant in [["a|b|2.0|100"], ["a|b|1.0|101"], ["a|b|1.0|100", "extra"], []] {
+            XCTAssertNotEqual(base, HealthWriteback.contentSignature(variant), "\(variant)")
+        }
+    }
+
+    /// Part boundaries must not collide: "ab"+"c" differs from "a"+"bc".
+    func testContentSignatureSeparatesParts() {
+        XCTAssertNotEqual(HealthWriteback.contentSignature(["ab", "c"]),
+                          HealthWriteback.contentSignature(["a", "bc"]))
+    }
 }

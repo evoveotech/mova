@@ -2064,7 +2064,7 @@ class OuraLiveSource(
                 // were ALREADY enqueued above, as one batch per record (#1072); all this arm still owns is
                 // the live readout and parking the ones no anchor can place yet.
                 if (d.unixSeconds(forRingTimestamp = e.value.ringTimestamp) == null) {
-                    pendingAnchorEvents.add(e to e.value.ringTimestamp)
+                    parkAnchorEvent(e, e.value.ringTimestamp)
                 }
             }
             is OuraEvent.Battery -> {
@@ -2299,7 +2299,25 @@ class OuraLiveSource(
      */
     private fun enqueueAnchoredOrPark(event: OuraEvent, ringTimestamp: Long, d: OuraDriver) {
         val ts = d.unixSeconds(forRingTimestamp = ringTimestamp)
-        if (ts != null) enqueue(listOf(event), ts.toInt()) else pendingAnchorEvents.add(event to ringTimestamp)
+        if (ts != null) enqueue(listOf(event), ts.toInt()) else parkAnchorEvent(event, ringTimestamp)
+    }
+
+    /**
+     * Park an event until the anchor can resolve it. Bounds the buffer to [ANCHOR_EVENT_PARK_LIMIT]
+     * (spec 036 FR-18): past that, the oldest parked events are released through the same honest
+     * wall-clock stamp the teardown drain uses (a rough stamp beats silently dropping decoded
+     * samples — and beats an unbounded buffer when no anchor ever arrives). Wall-clock-stamped
+     * events NEVER advance the resume cursor, same as the drain's fallback. Swift twin:
+     * `parkAnchorEvent`.
+     */
+    private fun parkAnchorEvent(event: OuraEvent, ringTimestamp: Long) {
+        pendingAnchorEvents.add(event to ringTimestamp)
+        val overflow = pendingAnchorEvents.size - ANCHOR_EVENT_PARK_LIMIT
+        if (overflow <= 0) return
+        val now = (System.currentTimeMillis() / 1000L).toInt()
+        val evicted = pendingAnchorEvents.take(overflow).map { (ev, _) -> ev to now }
+        repeat(overflow) { pendingAnchorEvents.removeAt(0) }
+        for ((ts, batch) in OuraStreamMapping.batched(evicted)) enqueue(batch, ts)
     }
 
     private fun handleBattery(pct: Int) = guardedCallback("battery") {
@@ -2498,6 +2516,11 @@ class OuraLiveSource(
         /** Settle time between disabling and re-enabling the notify subscription on the watchdog's
          *  TOGGLE_NOTIFY step — ext's value for the same CCCD round-trip. Swift: `authToggleGap`. */
         const val AUTH_TOGGLE_GAP_MS = 2_500L
+
+        /** spec 036 FR-18: cap on parked pre-anchor events — an anchor that never lands must not grow
+         *  the buffer without bound. Overflow evicts oldest through the wall-clock fallback.
+         *  Swift: `anchorEventParkLimit`. */
+        private const val ANCHOR_EVENT_PARK_LIMIT = 4096
 
         /** The standard client-characteristic-configuration descriptor (0x2902). */
         private val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")

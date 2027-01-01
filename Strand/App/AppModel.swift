@@ -147,6 +147,11 @@ final class AppModel: ObservableObject {
         /// Running sum of `samples`' bpm, so `avgHr` doesn't re-fold the whole window every second.
         /// Kept by `recordSample` and recomputed once on rehydrate; always derivable from `samples`.
         var bpmSum: Int = 0
+        /// spec 036 FR-16: O(1)-per-sample TRIMP accumulator for `liveStrain` — the batch
+        /// `StrainScorer.strain` call re-folded the whole window (plus its O(n) fingerprint) every
+        /// second, an O(n²) grind over a long session. nil until the first captured sample; rebuilt
+        /// by folding `samples` when the config key or count desyncs (rehydrate / settings change).
+        var strainAcc: StrainScorer.LiveStrainAccumulator? = nil
         var liveStrain: Double = 0
         var avgHr: Int = 0
         var peakHr: Int = 0
@@ -391,8 +396,7 @@ final class AppModel: ObservableObject {
             BatteryNotifier.onBedtimeRunway(
                 nowSecOfDay: Self.localSecOfDayNow(),
                 habitualMidsleepSec: self.habitualMidsleepCache,
-                typicalSleepHours: BatteryEstimator.typicalSleepHours(
-                    nightlyHours: self.repo.days.compactMap { $0.totalSleepMin.map { $0 / 60.0 } }),
+                typicalSleepHours: self.typicalSleepHoursCached(),
                 usableRemainingHours: self.live.batteryEstimate.map(BatteryEstimator.usableRemainingHours),
                 charging: self.live.charging,
                 enabled: self.behavior.batteryAlerts && self.behavior.batteryPredictiveAlerts)
@@ -775,6 +779,7 @@ final class AppModel: ObservableObject {
             return
         }
         #endif
+        repo.noteDataCommit()
         await repo.refresh()
     }
 
@@ -784,6 +789,7 @@ final class AppModel: ObservableObject {
     func drainHostedSyncRefreshIfOwed() async {
         guard hostedSyncRefreshOwed else { return }
         hostedSyncRefreshOwed = false
+        repo.noteDataCommit()
         await repo.refresh()
     }
 
@@ -802,6 +808,7 @@ final class AppModel: ObservableObject {
         let started = DispatchTime.now().uptimeNanoseconds
         let trace = IntelligenceEngine.perfTrace
         let interval = trace.beginInterval("Backfill dashboard refresh", id: trace.makeSignpostID())
+        repo.noteDataCommit()
         await repo.refresh(days: 120)
         trace.endInterval("Backfill dashboard refresh", interval)
         live.append(log: "perf dashboard=refreshed source=backfill elapsedMs=\((DispatchTime.now().uptimeNanoseconds - started) / 1_000_000)")
@@ -1090,6 +1097,7 @@ final class AppModel: ObservableObject {
             guard let self else { return }
             if let store = await self.repo.storeHandle() {
                 _ = try? await store.upsertWorkouts([row], deviceId: self.deviceId)
+                self.repo.noteDataCommit()
                 await self.repo.refresh()
             }
         }
@@ -1109,8 +1117,21 @@ final class AppModel: ObservableObject {
         }
         w.peakHr = max(w.peakHr, hr)
         w.avgHr = Int((Double(w.bpmSum) / Double(w.samples.count)).rounded())
-        w.liveStrain = StrainScorer.strain(w.samples, maxHR: Double(profile.hrMax),
-                                              method: PuffinFlags.effortMethod, sex: profile.sex) ?? 0
+        // spec 036 FR-16: incremental strain — the accumulator folds the new sample in O(1) instead
+        // of `strain(_:)` re-walking the whole window per second. The count guard self-heals a
+        // desync (rehydrate left `strainAcc` nil; `recordSample` appended without it).
+        let maxHR = Double(profile.hrMax), method = PuffinFlags.effortMethod, sex = profile.sex
+        if var acc = w.strainAcc,
+           acc.configKey == StrainScorer.LiveStrainAccumulator.configKey(maxHR: maxHR, method: method, sex: sex),
+           acc.count == w.samples.count - 1,
+           let s = w.samples.last {
+            acc.append(ts: s.ts, bpm: s.bpm)
+            w.strainAcc = acc
+        } else {
+            w.strainAcc = StrainScorer.LiveStrainAccumulator(samples: w.samples, maxHR: maxHR,
+                                                             method: method, sex: sex)
+        }
+        w.liveStrain = w.strainAcc?.strain ?? 0
         activeWorkout = w
         // Re-snapshot the durable session so a kill keeps the accumulated HR window (#529) — but the
         // snapshot re-serializes the whole samples array, so doing it per second made a long session an
@@ -1260,8 +1281,10 @@ final class AppModel: ObservableObject {
     /// a physical or user-selected source always keeps priority.
     func refreshAfterAppleHealthSync(authorized: Bool, now: Date = Date()) async {
         await wireSourceCoordinator()
+        // 036/FR-06: floored throughout — health.sync marks `noteDataCommit` when it persisted rows,
+        // so this tail re-reads only when the sync (or any other writer) actually committed.
         guard let registry = deviceRegistry, let store = await repo.storeHandle() else {
-            await repo.refresh()
+            await repo.refreshIfUnrefreshed()
             return
         }
 
@@ -1279,7 +1302,7 @@ final class AppModel: ObservableObject {
         await AppleWatchDevice.registerIfAuthorized(
             registry: registry, store: store, authorized: authorized, now: now)
         guard registry.devices.contains(where: { $0.id == AppleWatchDevice.deviceId }) else {
-            await repo.refresh()
+            await repo.refreshIfUnrefreshed()
             return
         }
 
@@ -1290,9 +1313,9 @@ final class AppModel: ObservableObject {
         } else if registry.activeDeviceId == AppleWatchDevice.deviceId {
             // Covers relaunches: the row was already active, but the read spine may still be initializing.
             await adoptActiveDevice(AppleWatchDevice.deviceId)
-            await repo.refresh()
+            await repo.refreshIfUnrefreshed()
         } else {
-            await repo.refresh()
+            await repo.refreshIfUnrefreshed()
         }
     }
     #endif
@@ -1913,6 +1936,19 @@ final class AppModel: ObservableObject {
     private var habitualMidsleepCache: Int? = nil
     private var habitualMidsleepCachedAt: Date? = nil
 
+    /// spec 036 FR-15: `typicalSleepHours` folded over ALL of `repo.days` (~thousands of rows) on
+    /// EVERY battery packet (~1 Hz live). It only moves when `days` does, so it's cached on
+    /// `refreshSeq` — a stale value here is impossible by construction.
+    private var typicalSleepCache: (seq: Int, hours: Double?) = (-1, nil)
+
+    private func typicalSleepHoursCached() -> Double? {
+        if typicalSleepCache.seq == repo.refreshSeq { return typicalSleepCache.hours }
+        let hours = BatteryEstimator.typicalSleepHours(
+            nightlyHours: repo.days.compactMap { $0.totalSleepMin.map { $0 / 60.0 } })
+        typicalSleepCache = (repo.refreshSeq, hours)
+        return hours
+    }
+
     /// Refresh the cached habitual midsleep, at most hourly. The learner reads the full sleep history
     /// and the value moves on a timescale of WEEKS, so recomputing it on every `repo.$days` republish
     /// (several per rollup) would be pure cost for a number that cannot have changed.
@@ -2439,6 +2475,7 @@ final class AppModel: ObservableObject {
                 let summary = try await WhoopImporter.importExport(url: local.url, into: store,
                                                                    deviceId: deviceId)
                 try? await store.checkpointWAL()   // reclaim the WAL a bulk import grew (#590)
+                repo.noteDataCommit()
                 await repo.refresh()
                 let span: String
                 if let a = summary.earliest, let b = summary.latest {
@@ -2468,6 +2505,7 @@ final class AppModel: ObservableObject {
                 defer { local.cleanup() }
                 let summary = try await XiaomiImporter.importExport(url: local.url, into: store)
                 try? await store.checkpointWAL()   // reclaim the WAL a bulk import grew (#590)
+                repo.noteDataCommit()
                 await repo.refresh()
                 let span: String
                 if let a = summary.earliest, let b = summary.latest {
@@ -2501,6 +2539,7 @@ final class AppModel: ObservableObject {
                 let summary = try await AppleHealthImport.importExport(url: local.url, into: store,
                                                                        deviceId: appleDeviceId)
                 try? await store.checkpointWAL()   // reclaim the WAL a bulk import grew (#590)
+                repo.noteDataCommit()
                 await repo.refresh()
                 // #833/v7.7.2: an Apple Health import may write ONLY body-composition series (weight/body_fat/
                 // lean_mass/bmi/vo2max), which live in metricSeries OUTSIDE refresh()'s diff over daily/sleep/
@@ -2625,6 +2664,7 @@ final class AppModel: ObservableObject {
     private func finishShortcutHealthImport(_ outcome: ShortcutHealthImport.Outcome) async {
         switch outcome {
         case .imported(let days, let workouts):
+            repo.noteDataCommit()
             await repo.refresh()
             // #833/v7.7.2: the Shortcuts import writes body-composition series (e.g. weight) into
             // metricSeries, which sits OUTSIDE refresh()'s diff, so refresh() may leave `refreshSeq`

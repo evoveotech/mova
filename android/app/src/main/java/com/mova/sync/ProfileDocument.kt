@@ -232,6 +232,11 @@ object ProfileSync {
         // Apply the winners BEFORE pushing so a failed PUT still leaves the
         // locally-correct values on-device (self-heals on the next pass).
         store.applyMergedProfileDocument(merged)
+        // spec 036 FR-18: when the merge resolves to remote's own document, local had nothing
+        // newer — the PUT would resend the server its own bytes on every pass. Skip it (and the
+        // post-PUT reconcile, which is a no-op without a PUT response). Swift twin:
+        // `HostedProfileSync.syncNow`'s `merged != remote` guard.
+        if (merged == remote) return merged
         val stored = http.putProfile(merged).getOrNull() ?: return null
         if (!auth.isConfigured || auth.userId != accountId) return null
         val resolved = ProfileMerge.merge(stored, store.exportProfileDocument())

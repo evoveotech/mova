@@ -55,6 +55,13 @@ final class SchemaOracleTests: XCTestCase {
         let name: String
         let unique: Bool
         let columns: [String]
+        /// Same absence convention as columns: `iosAbsent` = the index does not
+        /// exist in the GRDB schema; `androidAbsent` = it does not exist in
+        /// Room's DECLARED (annotation/generated) schema — e.g. a partial index
+        /// Room can't express, created by migration + onCreate instead.
+        let iosAbsent: Bool?
+        let androidAbsent: Bool?
+        let divergence: DivergenceKeys?
     }
     struct AndroidOverride: Decodable {
         let affinity: String?
@@ -156,11 +163,12 @@ final class SchemaOracleTests: XCTestCase {
             if actual.primaryKey != table.primaryKey {
                 problems.append("\(name): PRIMARY KEY — oracle \(table.primaryKey), grdb \(actual.primaryKey)")
             }
-            if actual.indices.map({ $0.name }) != table.indices.map({ $0.name }) {
-                problems.append("\(name): index names — oracle \(table.indices.map { $0.name }), "
+            let expectedIndices = table.indices.filter { $0.iosAbsent != true }
+            if actual.indices.map({ $0.name }) != expectedIndices.map({ $0.name }) {
+                problems.append("\(name): index names — oracle \(expectedIndices.map { $0.name }), "
                                 + "grdb \(actual.indices.map { $0.name })")
             }
-            for want in table.indices {
+            for want in expectedIndices {
                 guard let got = actual.indices.first(where: { $0.name == want.name }) else { continue }
                 if got.unique != want.unique {
                     problems.append("\(name).\(want.name): UNIQUE — oracle \(want.unique), grdb \(got.unique)")
@@ -228,6 +236,7 @@ final class SchemaOracleTests: XCTestCase {
         var used = Set<String>()
         for table in oracle.tables.values {
             for column in table.columns { column.divergence?.keys.forEach { used.insert($0) } }
+            for index in table.indices { index.divergence?.keys.forEach { used.insert($0) } }
             if let key = table.androidColumnOrderDivergence { used.insert(key) }
         }
         let unused = Set(oracle.divergenceReasons.keys).subtracting(used).sorted()

@@ -12,6 +12,8 @@ import com.mova.data.WhoopRepository
 import com.mova.data.WorkoutRow
 import com.mova.protocol.DeviceFamily
 import com.mova.protocol.Whoop4SkinTemp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -48,18 +50,46 @@ object IntelligenceEngine {
      * 15-min backstop loop and rescoreAfterEdit (both AppViewModel), the post-offload analyze
      * (WhoopBleClient), plus the shared one-shot Effort/sleep-history repair. These can overlap:
      * two parallel 21-night passes double the CPU/battery AND race the #899 self-heal, whose concurrent
-     * overlapping-session deletes can pick different survivors. This mirrors the intent of the Swift
-     * `computing` guard, but SERIALISES rather than coalesces on purpose: Android's callers pass
-     * heterogeneous windows , the history repair uses maxDays=4000, not 21, and can overlap the *independent*
-     * BLE-offload analyze. A drop-guard would skip that full-history rescore while its unconditional flagSet
-     * marks it permanently done, and would re-run the holder's 21-day window in its place. withLock lets
-     * every caller run its OWN pass, queued and never parallel, so nothing is dropped and no window is
-     * silently lost. Suspending (not thread-blocking) and cancellation-cooperative, matching the callers'
+     * overlapping-session deletes can pick different survivors. The Mutex still serialises each
+     * individual pass — never parallel — while [rescoreInFlight] + [pendingRescore] coalesce the queue
+     * behind it (036/FR-10): a caller arriving mid-pass merges into ONE trailing request and awaits its
+     * result rather than paying its own full pass, the Swift `pendingRescore` twin. The merge widens to
+     * the largest window and ORs `preserveUnscoredHistory`, so the heterogeneous-window concern that
+     * forbade a naive drop-guard holds: a 21-day tick arriving behind the 4000-day history repair can
+     * never downgrade it, and no caller's window or preserve requirement is silently lost.
+     * Suspending (not thread-blocking) and cancellation-cooperative, matching the callers'
      * #125 CancellationException handling. No re-entrancy: nothing analyzeRecent calls re-enters it
      * ([runEffortRescoreIfNeeded] delegates to analyzeRecent and does NOT take the lock itself, so the
      * Mutex is acquired exactly once per history repair, never nested).
      */
     private val analyzeGate = Mutex()
+
+    /** One merged trailing rescore request — the Swift `PendingRescore` twin: the widest queued window,
+     *  `preserveUnscoredHistory` OR'd across waiters, and the deferred every waiter of that generation
+     *  shares. */
+    private class PendingRescore(days0: Int, preserve0: Boolean) {
+        var days = days0
+        var preserve = preserve0
+        val deferred = CompletableDeferred<List<Computed>>()
+        fun merge(days: Int, preserve: Boolean) {
+            this.days = maxOf(this.days, days)
+            this.preserve = this.preserve || preserve
+        }
+    }
+
+    /** Leader election for the coalescing above, guarded by [rescoreGate]: true while a pass (plus any
+     *  follow-ups it has drained) is running. Non-suspending check-and-set; [analyzeGate] remains the
+     *  per-pass mutex. */
+    private val rescoreGate = Any()
+    private var rescoreInFlight = false
+    private var pendingRescore: PendingRescore? = null
+
+    /** 036/FR-10: the heal-witness accessors for the pass in flight, set from [analyzeRecent]'s
+     *  parameters each pass. Fields rather than parameters on [analyzeRecentOnCpu] for the same reason
+     *  as [preserveUnscoredHistoryForRun] — the bytecode ceiling. Null → [SleepStageHealer]'s
+     *  per-process map still gates the re-reads. */
+    private var healWitnessGetFn: ((String) -> String?)? = null
+    private var healWitnessSetFn: ((String, String) -> Unit)? = null
 
     /** #1816: optional sink for whether the strap banked ANY motion in the calibration scan window.
      *  Set by the caller (AppViewModel / WhoopBleClient) before calling [analyzeRecent] and cleared
@@ -420,65 +450,128 @@ object IntelligenceEngine {
         stepsMotionCacheGet: (() -> String?)? = null,
         stepsMotionCacheSet: ((String) -> Unit)? = null,
         preserveUnscoredHistory: Boolean = false,
+        // 036/FR-10: persisted per-night heal-witness accessors, wired to SharedPreferences by the
+        // Context-aware caller exactly like stepsMotionCacheGet/Set above. Null leaves the gate on
+        // SleepStageHealer's per-process map. Threaded through fields, not analyseRecentOnCpu params —
+        // that function is on the #1524 bytecode ratchet.
+        healWitnessGet: ((String) -> String?)? = null,
+        healWitnessSet: ((String, String) -> Unit)? = null,
     ): List<Computed> = withContext(Dispatchers.Default) {
-        // #1005: time the whole pass so a re-score STORM is visible in the strap log (the trigger lines
+        // 036/FR-10: coalesce overlapping rescores like Swift's `pendingRescore` — while a pass is in
+        // flight a caller merges into ONE trailing request (widest window, OR'd preserve flag) and
+        // awaits that pass's result instead of queueing its own full pass behind [analyzeGate].
+        val queued = synchronized(rescoreGate) {
+            if (rescoreInFlight) {
+                (pendingRescore ?: PendingRescore(maxDays, preserveUnscoredHistory)
+                        .also { pendingRescore = it })
+                    .apply { merge(maxDays, preserveUnscoredHistory) }
+            } else {
+                rescoreInFlight = true
+                null
+            }
+        }
+        if (queued != null) return@withContext queued.deferred.await()
+        // #1005: time each pass so a re-score STORM is visible in the strap log (the trigger lines
         // record WHY each pass runs; this records how many nights and how long — the CPU cost per run).
-        val reScoreStart = System.nanoTime()
-        // Serialise the whole pass so overlapping callers never run two rescores in parallel (see
-        // [analyzeGate]). The heavy scoring already ran off the caller's thread via withContext above; the
-        // lock is held only for this engine's own passes, never across an unrelated suspension.
-        val scored = analyzeGate.withLock {
+        var passStart = System.nanoTime()
+        var runDays = maxDays
+        var runPreserve = preserveUnscoredHistory
+        var waiter: CompletableDeferred<List<Computed>>? = null
+        try {
+            while (true) {
+                // Serialise the whole pass so overlapping callers never run two rescores in parallel
+                // (see [analyzeGate]). The heavy scoring already ran off the caller's thread via
+                // withContext above; the lock is held only for this engine's own passes, never across
+                // an unrelated suspension.
+                val passResult = analyzeGate.withLock {
             // Seed the fold cache from storage on the first pass of the process. Without this the sixty-day
             // fold is re-paid in full after every relaunch — the cache's whole win is a repeat, and a
             // relaunch is a repeat the process boundary hid. Nothing pass-global feeds the fold, so a
             // payload written by a previous launch is as good as one written by the previous pass; see
             // [StepsMotionCache]. Inside the lock because it writes the gate-guarded cache.
-            preserveUnscoredHistoryForRun = preserveUnscoredHistory
-            if (!stepsMotionCacheLoaded && stepsMotionCacheGet != null) {
-                stepsMotionCacheLoaded = true
-                val raw = stepsMotionCacheGet()
-                if (raw != null) {
-                    stepsMotionCache = StepsMotionCache.deserialize(raw)
-                    // Seed the write guard with what is actually stored. A payload this build renders
-                    // identically then costs no write; one carrying a line we dropped is rewritten clean.
-                    stepsMotionCachePersisted = raw
+                    // Seed the fold cache from storage on the first pass of the process. Without this the
+                    // sixty-day fold is re-paid in full after every relaunch — the cache's whole win is a
+                    // repeat, and a relaunch is a repeat the process boundary hid. Nothing pass-global
+                    // feeds the fold, so a payload written by a previous launch is as good as one written
+                    // by the previous pass; see [StepsMotionCache]. Inside the lock because it writes the
+                    // gate-guarded cache.
+                    preserveUnscoredHistoryForRun = runPreserve
+                    healWitnessGetFn = healWitnessGet
+                    healWitnessSetFn = healWitnessSet
+                    if (!stepsMotionCacheLoaded && stepsMotionCacheGet != null) {
+                        stepsMotionCacheLoaded = true
+                        val raw = stepsMotionCacheGet()
+                        if (raw != null) {
+                            stepsMotionCache = StepsMotionCache.deserialize(raw)
+                            // Seed the write guard with what is actually stored. A payload this build
+                            // renders identically then costs no write; one carrying a line we dropped is
+                            // rewritten clean.
+                            stepsMotionCachePersisted = raw
+                        }
+                    }
+                    val (out, healed) = analyzeRecentOnCpu(repo, profile, runDays, importedDeviceId,
+                        maxHROverride, nowSeconds, ownerSource, manualStepCoefficient,
+                        persistStepsCalibration, stepScaleManual, persistStepTickScale, baselineEpoch,
+                        recoveryEpoch, diag, useSleepStagerV2, useMotionAwareWake, deepHrvWindow,
+                        spo2CandidateDisplay, effortMethod, dayCycleMode)
+                    val result = if (healed == 0) out
+                    // #899 heal re-pass: the pass above deleted overlapping duplicate sleep sessions AFTER
+                    // its days were scored, and the read-side dedup those days consumed had no bank-recency
+                    // witness (the fresh detections weren't banked yet), so its survivor can differ from the
+                    // heal's. ONE bounded re-pass re-scores the window against the cleaned store; its own
+                    // heal then finds nothing (the duplicates are gone), so this can never loop. Mirrors the
+                    // Swift pendingForcedRescore re-arm.
+                    else analyzeRecentOnCpu(repo, profile, runDays, importedDeviceId,
+                        maxHROverride, nowSeconds, ownerSource, manualStepCoefficient,
+                        persistStepsCalibration, stepScaleManual, persistStepTickScale, baselineEpoch,
+                        recoveryEpoch, diag, useSleepStagerV2, useMotionAwareWake, deepHrvWindow,
+                        spo2CandidateDisplay, effortMethod, dayCycleMode).first
+                    // Write the pruned cache back, after the heal re-pass so the payload reflects whichever
+                    // pass ran last, and only when it moved. `serialize` renders sorted, so a pass that
+                    // reused every day produces the string already stored and skips the write entirely.
+                    if (stepsMotionCacheSet != null) {
+                        val payload = StepsMotionCache.serialize(stepsMotionCache)
+                        if (payload != stepsMotionCachePersisted) {
+                            stepsMotionCachePersisted = payload
+                            stepsMotionCacheSet(payload)
+                        }
+                    }
+                    result
                 }
+                waiter?.complete(passResult)
+                // #1005 + #2013: what the pass actually CARRIES, beside how many nights it touched.
+                // "scored N nights" is silent about a day that was scored and came back empty, which is
+                // exactly the shape reported: the detail screen omitted days the log showed being scored,
+                // and nothing in between said which half lost them. A census of the results makes that
+                // answerable from one shared log.
+                diag("re-score: done — scored ${passResult.size} night(s) in ${(System.nanoTime() - passStart) / 1_000_000} ms (#1005)")
+                diag(reScoreCensusLine(passResult))
+                val next = synchronized(rescoreGate) {
+                    val p = pendingRescore
+                    pendingRescore = null
+                    if (p == null) rescoreInFlight = false
+                    p
+                } ?: return@withContext passResult
+                // A generation of waiters queued behind this pass: run ONE follow-up covering the widest
+                // request, then hand its result to every waiter at once.
+                diag("perf scoring=coalesced days=${next.days}")
+                passStart = System.nanoTime()
+                runDays = maxOf(runDays, next.days)
+                runPreserve = runPreserve || next.preserve
+                waiter = next.deferred
             }
-            val (out, healed) = analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride,
-                nowSeconds, ownerSource, manualStepCoefficient, persistStepsCalibration,
-                stepScaleManual, persistStepTickScale, baselineEpoch,
-                recoveryEpoch, diag, useSleepStagerV2, useMotionAwareWake, deepHrvWindow,
-                spo2CandidateDisplay, effortMethod, dayCycleMode)
-            val result = if (healed == 0) out
-            // #899 heal re-pass: the pass above deleted overlapping duplicate sleep sessions AFTER its days
-            // were scored, and the read-side dedup those days consumed had no bank-recency witness (the fresh
-            // detections weren't banked yet), so its survivor can differ from the heal's. ONE bounded re-pass
-            // re-scores the window against the cleaned store; its own heal then finds nothing (the duplicates
-            // are gone), so this can never loop. Mirrors the Swift pendingForcedRescore re-arm.
-            else analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride,
-                nowSeconds, ownerSource, manualStepCoefficient, persistStepsCalibration,
-                stepScaleManual, persistStepTickScale, baselineEpoch,
-                recoveryEpoch, diag, useSleepStagerV2, useMotionAwareWake, deepHrvWindow,
-                spo2CandidateDisplay, effortMethod, dayCycleMode).first
-            // Write the pruned cache back, after the heal re-pass so the payload reflects whichever pass ran
-            // last, and only when it moved. `serialize` renders sorted, so a pass that reused every day
-            // produces the string already stored and skips the write entirely.
-            if (stepsMotionCacheSet != null) {
-                val payload = StepsMotionCache.serialize(stepsMotionCache)
-                if (payload != stepsMotionCachePersisted) {
-                    stepsMotionCachePersisted = payload
-                    stepsMotionCacheSet(payload)
-                }
+        } finally {
+            // Never leak the claim or strand a waiter: an aborted pass frees the next caller to lead and
+            // completes anything already queued behind it exceptionally rather than letting it hang.
+            val orphan = synchronized(rescoreGate) {
+                rescoreInFlight = false
+                pendingRescore.also { pendingRescore = null }
             }
-            result
+            orphan?.deferred?.completeExceptionally(CancellationException("rescore pass aborted"))
         }
-        diag("re-score: done — scored ${scored.size} night(s) in ${(System.nanoTime() - reScoreStart) / 1_000_000} ms (#1005)")
-        // #2013: what the pass actually CARRIES, beside how many nights it touched. "scored N nights" is
-        // silent about a day that was scored and came back empty, which is exactly the shape reported: the
-        // detail screen omitted days the log showed being scored, and nothing in between said which half
-        // lost them. A census of the results makes that answerable from one shared log.
-        diag(reScoreCensusLine(scored))
-        scored
+        // Unreachable: the loop only exits via return@withContext.
+        @Suppress("UNREACHABLE_CODE")
+        emptyList()
     }
 
     /** History span for the one-shot Effort rescore , large enough to cover any real wear history,
@@ -959,9 +1052,21 @@ object IntelligenceEngine {
             // or an unbanded window → the guard falls back to the HR bar and no per-session state is persisted.
             // Fall back to the prior pass's persisted per-session state when the raw stream is absent (an older
             // DB banded before the v15 stream landed), so a legacy install keeps the H7 confirm. Mirrors Swift.
-            var bandSleepState = repo.sleepStateSamples(owner, from, to).map { it.ts to it.state }
-            if (bandSleepState.isEmpty()) {
-                bandSleepState = bandSleepStateSamples(repo, computedId, from, to)
+            // 036/FR-10: a confirmed WHOOP4 owner can never have emitted the band sleep_state stream, so
+            // BOTH reads below are provably empty on every pass for the nights it owns — the persisted
+            // fallback alone costs two session scans + a dedup per night. Skipping falls through to the
+            // same HR-bar path every 4.0-only install already takes. Null family (non-WHOOP, unregistered,
+            // or a test source) keeps both reads: `computedId` sessions could still carry state a WHOOP 5
+            // banded for the window before the day switched owners. Mirrors the Swift ownerFamily gate.
+            if (!cacheFamilyByOwner.containsKey(owner)) {
+                cacheFamilyByOwner[owner] = ownerSource?.registeredWhoopFamily(owner)
+            }
+            var bandSleepState: List<Pair<Long, Int>> = emptyList()
+            if (cacheFamilyByOwner[owner] != DeviceFamily.WHOOP4) {
+                bandSleepState = repo.sleepStateSamples(owner, from, to).map { it.ts to it.state }
+                if (bandSleepState.isEmpty()) {
+                    bandSleepState = bandSleepStateSamples(repo, computedId, from, to)
+                }
             }
 
             // #804 Fix A: when this day's owner sends NO usable gravity vector — so the motion detector can't
@@ -1487,6 +1592,8 @@ object IntelligenceEngine {
             windowEnd = nowSeconds,
             useSleepStagerV2 = useSleepStagerV2,
             useMotionAwareWake = useMotionAwareWake,
+            healWitnessGet = healWitnessGetFn,
+            healWitnessSet = healWitnessSetFn,
         )
         // #299: [editsByStart] / [editOnsetByStart] are now built PER DAY inside the scoring loop (scoped to
         // the day each edit belongs to), NOT window-wide here. sleepEditedDaily folds any edited row that
@@ -1698,8 +1805,12 @@ object IntelligenceEngine {
         // sleep, or Effort from its measured HR stream. Unscoreable rows stay measurement-only evidence;
         // steps/calories never become an estimated Effort. The helper lives outside the bytecode-budgeted
         // scoring method. Mirrors the Swift fold.
+        // spec 036 FR-18: this set only answers `contains(row.day)` for row.day inside
+        // [oldestDay, newestDay] — the full-history read pulled every Health Connect daily row ever
+        // imported on every scoring pass. Bounded to the scored window; membership outside it is
+        // never consulted. Swift twin: IntelligenceEngine.swift's `healthConnectImportDays`.
         val healthConnectImportDays = repo
-            .appleDaily(WhoopRepository.HEALTH_CONNECT_SOURCE, "0000-01-01", newestDay)
+            .appleDaily(WhoopRepository.HEALTH_CONNECT_SOURCE, oldestDay, newestDay)
             .mapTo(HashSet()) { it.day }
         val scanOwnersByDay = dailies.mapNotNull { daily ->
             resolvedScoreOwnerByDay[daily.day]?.let { daily.day to it }

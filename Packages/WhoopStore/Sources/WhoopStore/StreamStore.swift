@@ -195,9 +195,10 @@ extension WhoopStore {
     /// Idempotent upsert of decoded streams by natural key. Returns the number of rows
     /// ACTUALLY inserted per stream (0 for rows that already existed).
     ///
-    /// NOTE: the `synced` column (added by migration v5 for a since-removed server-upload feature)
-    /// is intentionally NOT written here, it is unused and defaults to 0. The column is left in the
-    /// schema to avoid a DROP COLUMN migration over existing data; nothing reads it.
+    /// NOTE: the `synced` column (added by migration v5, now the hosted-sync upload flag —
+    /// `GrdbSyncLocalDataSource` drains `WHERE synced = 0` and flips uploaded rows to 1) is
+    /// intentionally NOT written here: fresh local rows stay 0 = "not yet uploaded" until the
+    /// sync pass marks them.
     @discardableResult
     public func insert(_ streams: Streams, deviceId: String) async throws
         -> (hr: Int, rr: Int, events: Int, battery: Int,

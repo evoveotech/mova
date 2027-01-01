@@ -226,7 +226,14 @@ private fun histVersionLayout(version: Int): HistVersion? = when (version) {
  * `rr_intervals` (List<Int>), `spo2_red`, `spo2_ir`, `skin_temp_raw`, `resp_rate_raw`, `gravity_x`,
  * `gravity_y`, `gravity_z`. These match the keys [extractHistoricalStreams] reads.
  */
-fun decodeHistorical(frame: ByteArray, family: DeviceFamily = DeviceFamily.WHOOP4): Map<String, Any?>? {
+fun decodeHistorical(
+    frame: ByteArray,
+    family: DeviceFamily = DeviceFamily.WHOOP4,
+    // 036/FR-09: an already-parsed verdict for THIS frame lets a caller that decoded the chunk once
+    // (the Backfiller's single pass) skip the parseFrame below entirely. Must be
+    // `Framing.parseFrame(frame, family)`'s result for this exact frame.
+    checked: ParsedFrame? = null,
+): Map<String, Any?>? {
     if (frame.size < 8 || frame[0] != 0xAA.toByte()) return null
 
     // Integrity gate: the FULL verdict from the shared Framing parser — header checksum, payload
@@ -238,8 +245,8 @@ fun decodeHistorical(frame: ByteArray, family: DeviceFamily = DeviceFamily.WHOOP
     // Returning null for a rejected frame is ALSO what gets it archived: [rejectedHistoricalRecords]
     // reads exactly this outcome, so a frame the tightened verdict now refuses is preserved raw
     // before the trim ack rather than dropped (D8).
-    val checked = Framing.parseFrame(frame, family)
-    if (!checked.ok) return null
+    val checkedFrame = checked ?: Framing.parseFrame(frame, family)
+    if (!checkedFrame.ok) return null
 
     // D7: named inner fields come only from payload bytes — the record's own CRC32 trailer is never
     // decoded as a field. The verdict above already fixed the frame's exact length, so this is the
@@ -754,10 +761,18 @@ private fun decodeWhoop5HistoricalV26(frame: ByteArray, limit: Int): V26Record? 
 fun rejectedHistoricalRecords(
     rawFrames: List<ByteArray>,
     family: DeviceFamily = DeviceFamily.WHOOP4,
+    // 036/FR-09: the caller's already-parsed frames and already-decoded records, index-aligned with
+    // [rawFrames] — `parsed[i]` is `Framing.parseFrame(rawFrames[i], family)` and `decodes[i]` is
+    // `decodeHistorical(rawFrames[i], family)`. A caller that decoded the chunk once (the
+    // Backfiller's single pass) pays zero re-parses/re-decodes here. Null = parse/decode on demand,
+    // byte-identical output to before.
+    parsed: List<ParsedFrame>? = null,
+    decodes: List<Map<String, Any?>?>? = null,
 ): List<ByteArray> {
     // Inner packet-type byte: WHOOP 5/MG's longer puffin envelope puts it at frame[8]; WHOOP 4 at frame[4].
     val typeIndex = if (family == DeviceFamily.WHOOP5) 8 else 4
-    return rawFrames.filter { frame ->
+    return rawFrames.indices.filter { i ->
+        val frame = rawFrames[i]
         // ROUTING reads, bounded by the array itself, NOT by the D7 payload limit: these run on
         // frames whose envelope may be broken, where the declared trailer position is exactly what
         // cannot be trusted. Bounding them there would make an unreadable frame invisible to the
@@ -769,7 +784,7 @@ fun rejectedHistoricalRecords(
         // so skipping it on the version byte alone would leave it stored nowhere while its section is
         // acked anyway. Bind the skip to the verdict, not to the version. Twin of the Swift clause.
         if (family == DeviceFamily.WHOOP5 && frame.histU8(9, frame.size) == 26) {
-            return@filter !Framing.parseFrame(frame, family).ok
+            return@filter !(parsed?.get(i)?.ok ?: Framing.parseFrame(frame, family).ok)
         }
         // v16 ECG (#2847): the same clause for the same reason. An intact R16 record is banked whole in
         // `ecgWaveformSample`, so archiving it here too would hold a second copy of a ~1.5 KB record in a
@@ -789,7 +804,7 @@ fun rejectedHistoricalRecords(
             // type-47 revision-16 frame of any other length banks no row however intact it is. Keying the
             // skip on the verdict alone sent such a frame nowhere at all. The archive is its only copy.
             if (!Whoop5Ecg.isR16Record(frame)) return@filter true
-            return@filter !Framing.parseFrame(frame, family).ok
+            return@filter !(parsed?.get(i)?.ok ?: Framing.parseFrame(frame, family).ok)
         }
         // UNMAPPED LAYOUT (5/MG) — archive UNCONDITIONALLY, whatever it decoded.
         //
@@ -824,9 +839,10 @@ fun rejectedHistoricalRecords(
         // moment a layout is mapped whose records carry neither, which is exactly what porting the 5/MG
         // optical (v20) and raw IMU (v21) decoders would do: without this, that port would silently stop
         // archiving the very bytes needed to work out what those channels mean. Twin of the Swift tail.
-        val decoded = decodeHistorical(frame, family) ?: return@filter true
+        val decoded = if (decodes != null) decodes[i] else decodeHistorical(frame, family)
+        if (decoded == null) return@filter true
         decoded["unix"] == null || (decoded["heart_rate"] == null && decoded["gravity_x"] == null)
-    }
+    }.map { rawFrames[it] }
 }
 
 /**
@@ -926,6 +942,12 @@ fun extractHistoricalStreams(
     // the app-layer caller (Backfiller / archive replay / capture import) reads PuffinFlags.ppgHrSubLagInterp
     // and passes it. Default false = byte-identical to today. Mirrors the Swift extractHistoricalStreams arg.
     ppgHrSubLagInterp: Boolean = false,
+    // 036/FR-09: the caller's already-computed results, index-aligned with [rawFrames] —
+    // `parsedFrames[i]` = `Framing.parseFrame(rawFrames[i], family)` and `decodes[i]` =
+    // `decodeHistorical(rawFrames[i], family)`. A caller that decoded the chunk once pays zero
+    // re-parses/re-decodes here; null = compute on demand, byte-identical to before.
+    parsedFrames: List<ParsedFrame>? = null,
+    decodes: List<Map<String, Any?>?>? = null,
 ): StreamBatch {
     // Count of records dropped by the #547 plausibility gate this batch, surfaced on the returned
     // StreamBatch so the Backfiller can log "bad strap clock" once per session via its existing seam.
@@ -1030,7 +1052,7 @@ fun extractHistoricalStreams(
     // Every remaining v18 per-second field the decoder produces and this funnel used to discard.
     val v18Aux = ArrayList<V18AuxRow>()
 
-    for (frame in rawFrames) {
+    for ((index, frame) in rawFrames.withIndex()) {
         // Packet type byte: WHOOP 5/MG's longer puffin envelope puts it at frame[8]; WHOOP 4 at frame[4].
         // A ROUTING read on a not-yet-verified frame, so it is bounded by the array, not by the D7
         // payload limit (see [rejectedHistoricalRecords]); each branch below applies the full verdict.
@@ -1050,7 +1072,8 @@ fun extractHistoricalStreams(
                 // directly instead of going through [decodeHistorical], so without this gate an
                 // envelope-invalid frame could still bank PPG rows — the Swift twin gates its entire
                 // extraction loop on the parse verdict, ahead of the per-type branches.
-                if (!Framing.verifyFrame(frame, family).ok) continue
+                // 036/FR-09: `parsedFrames[index].ok` IS verifyFrame's verdict — reuse the caller's.
+                if (!(parsedFrames?.get(index)?.ok ?: Framing.verifyFrame(frame, family).ok)) continue
                 if (family == DeviceFamily.WHOOP5) {
                     decodeWhoop5HistoricalV26(frame, Framing.payloadLimit(frame, family))?.let { rec ->
                         // #547: skip a v26 PPG buffer whose unix is implausible (correctedWall → null) so a
@@ -1099,7 +1122,10 @@ fun extractHistoricalStreams(
                 }
                 // type-47 carries the strap RTC's real-unix seconds. Correct for a grossly-stale RTC
                 // (FIX #72); a normal strap is unchanged (offset < threshold).
-                val p = decodeHistorical(frame, family) ?: continue
+                // 036/FR-09: reuse the caller's decode when supplied — `decodes[index]` IS
+                // `decodeHistorical(frame, family)`'s result (null entry = failed decode = continue).
+                val p = if (decodes != null) decodes[index] else decodeHistorical(frame, family)
+                if (p == null) continue
                 // #547: correctedWall is now nullable — it returns null for an implausible (far-past /
                 // future-dated) record, so the `?: continue` below skips a bad-clock record entirely
                 // instead of letting its garbage `unix` enter the DB and pollute the day-windowed analytics.
@@ -1243,7 +1269,8 @@ fun extractHistoricalStreams(
                 // timestamp is a device-epoch value, so it DOES get the wall-clock offset. The live
                 // Framing decoder doesn't decode type-43 biometrics, so re-parse via parseFrame and
                 // read whatever timestamp/HR/RR it surfaced (typically none on this firmware).
-                val parsed = Framing.parseFrame(frame, family)
+                // 036/FR-09: reuse the caller's parse when supplied.
+                val parsed = parsedFrames?.get(index) ?: Framing.parseFrame(frame, family)
                 if (!parsed.ok) continue
                 val ts = wall(parsed.parsed.intOrNull("timestamp")) ?: continue
                 // #547: gate the wall()-corrected REALTIME_RAW_DATA ts on the same plausibility window — a
@@ -1262,7 +1289,7 @@ fun extractHistoricalStreams(
                 // persist the event (with battery extracted for BATTERY_LEVEL) so offloaded
                 // wrist/charge/battery events aren't lost. During a backfill the live path is
                 // suppressed, so the offload extractor MUST handle these.
-                val parsed = Framing.parseFrame(frame, family)
+                val parsed = parsedFrames?.get(index) ?: Framing.parseFrame(frame, family)
                 if (!parsed.ok) continue
                 val rawTs = parsed.parsed.intOrNull("event_timestamp")?.toLong() ?: continue
                 val kind = (parsed.parsed["event"] as? String) ?: ""
@@ -1285,7 +1312,7 @@ fun extractHistoricalStreams(
 
             PacketType.COMMAND_RESPONSE.rawValue -> {
                 // No device timestamp on COMMAND_RESPONSE → stamp battery at wallClockRef (Swift parity).
-                val parsed = Framing.parseFrame(frame, family)
+                val parsed = parsedFrames?.get(index) ?: Framing.parseFrame(frame, family)
                 if (!parsed.ok) continue
                 appendHistBattery(battery, wallClockRef.toLong(), parsed.parsed)
             }
@@ -1306,7 +1333,7 @@ fun extractHistoricalStreams(
                     // byte, so the check has to happen here or a corrupt frame would be reported as an
                     // unknown firmware feature on Android and not on Apple. A CRC failure is a different
                     // finding with its own archive (rejectedHistoricalRecords).
-                    val parsed = Framing.parseFrame(frame, family)
+                    val parsed = parsedFrames?.get(index) ?: Framing.parseFrame(frame, family)
                     if (parsed.ok) {
                         unhandledTypes[name] = (unhandledTypes[name] ?: 0) + 1
                         // No prefix cap: an unmapped layout's interesting fields are as likely to sit in

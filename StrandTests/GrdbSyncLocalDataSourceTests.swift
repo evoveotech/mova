@@ -183,6 +183,35 @@ final class GrdbSyncLocalDataSourceTests: XCTestCase {
         XCTAssertEqual((next[0]["ts"] as? Int64) ?? (next[0]["ts"] as? Int).map(Int64.init), 10)
     }
 
+    /// Spec 036 FR-04 — `markSynced` flips the flagged rows through chunked
+    /// `IN (VALUES …)` updates. 1000 rows over a 2-column pk exercises three
+    /// chunks; only the marked subset may flip, and a partial mark leaves the
+    /// rest dirty for the next pass.
+    func testSyncedFlagBatchMarksOnlyMarkedRows() async throws {
+        try await db.write { db in
+            for ts in 1...1000 {
+                try db.execute(sql: "INSERT INTO event (deviceId, ts, kind) VALUES ('w', ?, 'x')",
+                               arguments: [ts])
+            }
+        }
+        let dirty = try await source.readDirtyRows(table: "event", limit: 2000)
+        XCTAssertEqual(dirty.count, 1000)
+
+        // Mark the first 999 of the ts-DESC read (two full chunks + a partial
+        // one) — the un-marked remainder is the oldest row, ts=1.
+        let marked = Array(dirty.prefix(999))
+        await source.markSynced(table: "event", rows: marked)
+
+        let syncedCount = try await db.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM event WHERE synced = 1")
+        }
+        XCTAssertEqual(syncedCount, 999)
+
+        let next = try await source.readDirtyRows(table: "event", limit: 2000)
+        XCTAssertEqual(next.count, 1)
+        XCTAssertEqual((next[0]["ts"] as? Int64) ?? (next[0]["ts"] as? Int).map(Int64.init), 1)
+    }
+
     // MARK: - Row reading helpers
 
     private static func value(_ row: Row?, _ column: String) -> DatabaseValue? {

@@ -57,11 +57,34 @@ enum HealthSyncStats {
     }
     static func recordHRWritebackSkipped() { hrWritebacksSkipped += 1 }
 
+    /// 036/FR-03: write-back passes skipped per feature because the write plan was byte-identical to
+    /// the one the last pass saved ("vitals", "sleep", "workouts"). These used to delete + re-save
+    /// their whole window per sync.
+    private(set) static var writebackSkips: [String: Int] = [:]
+    static func recordWritebackSkipped(feature: String) { writebackSkips[feature, default: 0] += 1 }
+
+    /// 036/FR-07: imported workouts — `enriched` paid the route/HR/steps healthd round-trips,
+    /// `reused` was answered by the enrichment ledger + stored row instead (was ~4 queries per
+    /// workout per sync before the ledger).
+    private(set) static var workoutsEnriched = 0
+    private(set) static var workoutsReused = 0
+    static func recordWorkoutEnriched() { workoutsEnriched += 1 }
+    static func recordWorkoutReused() { workoutsReused += 1 }
+
+    /// 036/FR-08: raw-HR reads — `bounded` ran against the persisted high-watermark, the rest
+    /// scanned the whole sync window (first run after install/feature only).
+    private(set) static var rawHrReads = 0
+    private(set) static var rawHrReadsBounded = 0
+    static func recordRawHrRead(bounded: Bool) { rawHrReads += 1; if bounded { rawHrReadsBounded += 1 } }
+
     /// Test seam — the counters are process-lifetime, so a suite needs a way back to zero.
     static func reset() {
         wakes = 0; syncs = 0; coalesced = 0; emptyWakes = 0; syncMillis = 0
         hrWritebacks = 0; hrBucketsSaved = 0; hrWritebacksSkipped = 0
         hrBucketsDeleted = 0; hrWriteMillis = 0
+        writebackSkips = [:]
+        workoutsEnriched = 0; workoutsReused = 0
+        rawHrReads = 0; rawHrReadsBounded = 0
     }
 
     /// One header line, or nothing at all when the observer path never ran this session.
@@ -75,10 +98,21 @@ enum HealthSyncStats {
             lines.append("Health sync: wakes=\(wakes) synced=\(syncs) coalesced=\(coalesced) "
                          + "empty=\(emptyWakes) avgSyncMs=\(avg)")
         }
-        if hrWritebacks > 0 || hrWritebacksSkipped > 0 {
-            lines.append("Health write-back: runs=\(hrWritebacks) hrSaved=\(hrBucketsSaved) "
-                         + "hrDeleted=\(hrBucketsDeleted) writeMs=\(hrWriteMillis) "
-                         + "skippedUnchanged=\(hrWritebacksSkipped)")
+        if hrWritebacks > 0 || hrWritebacksSkipped > 0 || !writebackSkips.isEmpty {
+            var line = "Health write-back: runs=\(hrWritebacks) hrSaved=\(hrBucketsSaved) "
+                + "hrDeleted=\(hrBucketsDeleted) writeMs=\(hrWriteMillis) "
+                + "skippedUnchanged=\(hrWritebacksSkipped)"
+            if !writebackSkips.isEmpty {
+                line += " planSkipped="
+                    + writebackSkips.sorted(by: { $0.key < $1.key })
+                        .map { "\($0.key):\($0.value)" }.joined(separator: ",")
+            }
+            lines.append(line)
+        }
+        if workoutsEnriched + workoutsReused > 0 || rawHrReads > 0 {
+            lines.append("Health import: workoutsEnriched=\(workoutsEnriched) "
+                         + "workoutsReused=\(workoutsReused) "
+                         + "rawHrReads=\(rawHrReads) bounded=\(rawHrReadsBounded)")
         }
         return lines
     }

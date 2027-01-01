@@ -96,6 +96,38 @@ final class ReadTests: XCTestCase {
         XCTAssertNotEqual(before, afterNew)
     }
 
+    /// 036/FR-01: the idle tick gates on the COMPLETED-DAY fingerprint (`cutoffSeconds:`). In-progress-day
+    /// growth — a live HR/RR/event stream — must NOT move it, or the backstop re-scores the whole recent
+    /// window every tick while a strap streams; a completed-day insert (offload, hosted pull, heal) must.
+    func testAnalysisFingerprintCutoffIgnoresInProgressDayRows() async throws {
+        let store = try await seeded()                  // dev1 rows at ts 100…300
+        let cutoff = 1000
+        let base = try await store.analysisFingerprint(cutoffSeconds: cutoff)
+        XCTAssertTrue(base.hasPrefix("v6c|"))
+        let fullBase = try await store.analysisFingerprint()
+
+        // A live write above the cutoff moves the FULL fingerprint but not the tick witness.
+        _ = try await store.insert(Streams(hr: [HRSample(ts: 1500, bpm: 63)]), deviceId: "dev1")
+        let fullAfterLive = try await store.analysisFingerprint()
+        let tickAfterLive = try await store.analysisFingerprint(cutoffSeconds: cutoff)
+        XCTAssertNotEqual(fullBase, fullAfterLive)
+        XCTAssertEqual(base, tickAfterLive)
+
+        // A live R-R beat on the standard live channel (7) must not move it either — the unfiltered
+        // w7/tagged counts are exactly what made the old gate see motion on every tick.
+        _ = try await store.insert(
+            Streams(rr: [RRInterval(ts: 1600, rrMs: 810, srcChannel: .whoop5Standard, ord: nil)]),
+            deviceId: "dev1"
+        )
+        let tickAfterLiveRr = try await store.analysisFingerprint(cutoffSeconds: cutoff)
+        XCTAssertEqual(base, tickAfterLiveRr)
+
+        // A completed-day insert below the cutoff — the offload/pull/heal case — DOES move it.
+        _ = try await store.insert(Streams(hr: [HRSample(ts: 900, bpm: 64)]), deviceId: "dev1")
+        let tickAfterBackfill = try await store.analysisFingerprint(cutoffSeconds: cutoff)
+        XCTAssertNotEqual(base, tickAfterBackfill)
+    }
+
     /// #29: the per-DAY twin of the test above. `analysisFingerprint` answers "did anything change
     /// anywhere"; the `analyzeRecent` reuse cache asks "did THIS night's scored input change", and keyed on
     /// HR alone it could not see a channel that landed after HR — so a night scored from HR alone kept

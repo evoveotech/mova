@@ -50,7 +50,8 @@ data class DeviceRow(
 )
 
 /** Heart-rate sample. Swift `hrSample` (v1). PK (deviceId, ts). */
-@Entity(tableName = "hrSample", primaryKeys = ["deviceId", "ts"])
+@Entity(tableName = "hrSample", primaryKeys = ["deviceId", "ts"],
+    indices = [Index(value = ["synced", "ts"], name = "idx_hrSample_syncedDrain")])
 data class HrSample(
     val deviceId: String,
     val ts: Long,
@@ -67,7 +68,8 @@ data class HrSample(
  * (deviceId, ts) = one estimate per window-centre second; [hrBuckets][WhoopDao.hrBuckets] COALESCE-
  * unions it with `hrSample` so PPG HR only fills seconds the strap never reported. v5_6 migration.
  */
-@Entity(tableName = "ppgHrSample", primaryKeys = ["deviceId", "ts"])
+@Entity(tableName = "ppgHrSample", primaryKeys = ["deviceId", "ts"],
+    indices = [Index(value = ["synced", "ts"], name = "idx_ppgHrSample_syncedDrain")])
 data class PpgHrSample(
     val deviceId: String,
     val ts: Long,
@@ -121,6 +123,16 @@ data class HrWindowStats(
     val max: Int?,
 )
 
+/** spec 036 FR-11: (startTs, endTs, source) projection of [WhoopDao.workoutSpans] — the exclusion-set
+ *  shape `autoDetectScan` needs, without materializing a [WorkoutRow] (sport, zones, notes, energy).
+ *  `source` rides along for parity with the Swift twin, which applies its dismissed-detected filter
+ *  on it. */
+data class WorkoutSpan(
+    val startTs: Long,
+    val endTs: Long,
+    val source: String,
+)
+
 /**
  * R-R interval. Swift `rrInterval` (v1); PK widened in Room v18 to (deviceId, ts, rrMs, **seq**), adding
  * `seq` as a tiebreaker for two EQUAL R-R intervals that fall in the same 1-second `ts` bucket. Keying by
@@ -170,7 +182,9 @@ data class HrWindowStats(
  * Swift widening was still pending; it had already shipped.)
  */
 @Entity(tableName = "rrInterval", primaryKeys = ["deviceId", "ts", "rrMs", "seq"],
-    indices = [Index(value = ["srcChannel", "tsSuspect"], name = "rrInterval_source_suspect")])
+    indices = [Index(value = ["srcChannel", "tsSuspect"], name = "rrInterval_source_suspect"),
+        Index(value = ["synced", "ts"], name = "idx_rrInterval_syncedDrain"),
+        Index(value = ["deviceId", "srcChannel", "tsSuspect"], name = "idx_rrInterval_deviceChannel")])
 data class RrInterval(
     val deviceId: String,
     val ts: Long,
@@ -192,7 +206,8 @@ data class RrInterval(
  * `payloadJSON` is the deterministic (sorted-keys) JSON of the remaining parsed fields,
  * with `event`/`event_timestamp` removed (see Streams.swift extractStreams + StreamStore.encodePayload).
  */
-@Entity(tableName = "event", primaryKeys = ["deviceId", "ts", "kind"])
+@Entity(tableName = "event", primaryKeys = ["deviceId", "ts", "kind"],
+    indices = [Index(value = ["synced", "ts"], name = "idx_event_syncedDrain")])
 data class EventRow(
     val deviceId: String,
     val ts: Long,
@@ -206,7 +221,8 @@ data class EventRow(
  * `soc` is state-of-charge percent (nullable), `mv` millivolts (nullable),
  * `charging` only set by BATTERY_LEVEL events (nullable otherwise).
  */
-@Entity(tableName = "battery", primaryKeys = ["deviceId", "ts"])
+@Entity(tableName = "battery", primaryKeys = ["deviceId", "ts"],
+    indices = [Index(value = ["synced", "ts"], name = "idx_battery_syncedDrain")])
 data class BatterySample(
     val deviceId: String,
     val ts: Long,
@@ -217,7 +233,8 @@ data class BatterySample(
 )
 
 /** SpO2 raw-ADC sample (type-47). Swift `spo2Sample` (v3). PK (deviceId, ts). */
-@Entity(tableName = "spo2Sample", primaryKeys = ["deviceId", "ts"])
+@Entity(tableName = "spo2Sample", primaryKeys = ["deviceId", "ts"],
+    indices = [Index(value = ["synced", "ts"], name = "idx_spo2Sample_syncedDrain")])
 data class Spo2Sample(
     val deviceId: String,
     val ts: Long,
@@ -227,7 +244,8 @@ data class Spo2Sample(
 )
 
 /** Skin-temperature raw-ADC sample (type-47). Swift `skinTempSample` (v3). PK (deviceId, ts). */
-@Entity(tableName = "skinTempSample", primaryKeys = ["deviceId", "ts"])
+@Entity(tableName = "skinTempSample", primaryKeys = ["deviceId", "ts"],
+    indices = [Index(value = ["synced", "ts"], name = "idx_skinTempSample_syncedDrain")])
 data class SkinTempSample(
     val deviceId: String,
     val ts: Long,
@@ -251,7 +269,8 @@ data class SkinTempSample(
  * by natural key). APPROXIMATE: @57's step semantics are an on-device estimate, unverified against
  * the official WHOOP app (see HistoricalStreams.decodeWhoop5Historical comments). (#78)
  */
-@Entity(tableName = "stepSample", primaryKeys = ["deviceId", "ts"])
+@Entity(tableName = "stepSample", primaryKeys = ["deviceId", "ts"],
+    indices = [Index(value = ["synced", "ts"], name = "idx_stepSample_syncedDrain")])
 data class StepSample(
     val deviceId: String,
     val ts: Long,
@@ -287,7 +306,8 @@ data class SleepStateSampleEntity(
 )
 
 /** Respiration raw-ADC sample (type-47). Swift `respSample` (v3). PK (deviceId, ts). */
-@Entity(tableName = "respSample", primaryKeys = ["deviceId", "ts"])
+@Entity(tableName = "respSample", primaryKeys = ["deviceId", "ts"],
+    indices = [Index(value = ["synced", "ts"], name = "idx_respSample_syncedDrain")])
 data class RespSample(
     val deviceId: String,
     val ts: Long,
@@ -296,7 +316,8 @@ data class RespSample(
 )
 
 /** Gravity vector sample (type-47, unit "g"). Swift `gravitySample` (v3). PK (deviceId, ts). */
-@Entity(tableName = "gravitySample", primaryKeys = ["deviceId", "ts"])
+@Entity(tableName = "gravitySample", primaryKeys = ["deviceId", "ts"],
+    indices = [Index(value = ["synced", "ts"], name = "idx_gravitySample_syncedDrain")])
 data class GravitySample(
     val deviceId: String,
     val ts: Long,

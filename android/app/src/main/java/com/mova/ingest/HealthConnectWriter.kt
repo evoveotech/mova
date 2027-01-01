@@ -78,6 +78,10 @@ object HealthConnectWriter {
     /** How far back to write. Recomputation only ever touches recent nights; 60 days is generous. */
     private const val WINDOW_DAYS = 60L
 
+    /** 036/FR-03 signature features (per-strap keys built by `HealthConnectLedger.signatureKey`). */
+    private const val SIG_VITALS = "vitals"
+    private const val SIG_SLEEP = "sleep"
+
     private val WRITE_RECORDS: List<KClass<out Record>> = listOf(
         RestingHeartRateRecord::class,
         HeartRateVariabilityRmssdRecord::class,
@@ -136,6 +140,7 @@ object HealthConnectWriter {
         val version = System.currentTimeMillis() / 1000
 
         val records = ArrayList<Record>()
+        val vitalSigParts = ArrayList<String>()
         for (d in days) {
             // Noon local on the metric's day: an unambiguous, stable instant for a daily summary
             // (midnight would straddle the previous night across DST shifts).
@@ -149,24 +154,28 @@ object HealthConnectWriter {
                     time = instant, zoneOffset = offset, beatsPerMinute = it.toLong(),
                     metadata = meta("rhr", d.day, version),
                 ))
+                vitalSigParts.add("rhr|${d.day}|$it")
             }
             d.avgHrv?.let {
                 records.add(HeartRateVariabilityRmssdRecord(
                     time = instant, zoneOffset = offset, heartRateVariabilityMillis = it,
                     metadata = meta("hrv", d.day, version),
                 ))
+                vitalSigParts.add("hrv|${d.day}|$it")
             }
             d.spo2Pct?.let {
                 records.add(OxygenSaturationRecord(
                     time = instant, zoneOffset = offset, percentage = Percentage(it),
                     metadata = meta("spo2", d.day, version),
                 ))
+                vitalSigParts.add("spo2|${d.day}|$it")
             }
             d.respRateBpm?.let {
                 records.add(RespiratoryRateRecord(
                     time = instant, zoneOffset = offset, rate = it,
                     metadata = meta("resp", d.day, version),
                 ))
+                vitalSigParts.add("resp|${d.day}|$it")
             }
         }
 
@@ -181,9 +190,18 @@ object HealthConnectWriter {
         // and folded into the result instead of collapsing to a silent 0, so the UI can surface them (#660).
         var total = 0
         val failures = mutableListOf<WritebackFailure>()
+        // 036/FR-03: the day-record plan is fully derived from `days`, so an identical signature means
+        // these exact records are already in Health Connect. The `version` stamp differs every pass —
+        // signature covers CONTENT, not version, or it could never match.
         if (records.isNotEmpty()) {
-            runCatching { client.insertRecords(records); records.size }
-                .fold({ total += it }, { failures += it.writebackCategory() })
+            val sig = HealthConnectLedger.contentSignature(vitalSigParts)
+            if (sig != HealthConnectLedger.signature(context, deviceId, SIG_VITALS)) {
+                runCatching { client.insertRecords(records); records.size }
+                    .fold(
+                        { total += it; HealthConnectLedger.rememberSignature(context, deviceId, SIG_VITALS, sig) },
+                        { failures += it.writebackCategory() },
+                    )
+            }
         }
         runCatching { writeHeartRate(client, context, repo, deviceId, version) }
             .fold({ total += it }, { failures += it.writebackCategory() })
@@ -325,6 +343,14 @@ object HealthConnectWriter {
         // later export could correct or remove it — the permanent wrong duration #1677 describes.
         // Scoped to this export's own window by `staleClientIds`, so a night that merely aged out is
         // never retracted.
+        // 036/FR-03: the export plan is fully derived from the store, so an identical signature means
+        // these exact records are already in Health Connect — the upsert would rewrite them verbatim.
+        // Retractions still run below regardless: they depend on the ledger, not on this plan alone.
+        val planSig = HealthConnectLedger.contentSignature(plans.map { p ->
+            p.clientId + "|" + p.startSec + "|" + p.endSec + "|" +
+                p.stages.joinToString(",") { s -> "${s.kind}:${s.startSec}-${s.endSec}" } + "|" +
+                p.absorbedClientIds.sorted().joinToString(",")
+        })
         val currentIds = plans.map { it.clientId }.toSet()
         val stale = HealthConnectLedger.staleClientIds(
             previous = HealthConnectLedger.previouslyWritten(
@@ -354,7 +380,13 @@ object HealthConnectWriter {
                 }
             }
         }
-        val written = insertChunked(client, records)
+        val written = if (planSig == HealthConnectLedger.signature(context, deviceId, SIG_SLEEP)) {
+            0
+        } else {
+            insertChunked(client, records).also {
+                HealthConnectLedger.rememberSignature(context, deviceId, SIG_SLEEP, planSig)
+            }
+        }
         // Recorded only AFTER the write lands. Remembering ids we failed to write would make the NEXT
         // export retract records that never existed - harmless in itself, but it would also drop the ids
         // that do need retracting from the ledger, quietly restoring the bug this fixes.

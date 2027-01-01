@@ -21,7 +21,9 @@ import WhoopStore
 
 struct AddDeviceWizard: View {
     @EnvironmentObject var model: AppModel
-    @EnvironmentObject var live: LiveState
+    // spec 036 FR-14: no `@EnvironmentObject var live` — the wizard never reads LiveState in body
+    // (`live` arrives as an init param for the scanner wiring), so declaring it rebuilt the whole
+    // wizard per strap packet for nothing.
     let onClose: () -> Void
 
     // MARK: Flow

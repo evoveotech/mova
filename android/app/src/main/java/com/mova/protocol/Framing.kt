@@ -511,6 +511,30 @@ object Framing {
         else -> PacketType.fromRaw(t)?.name ?: "type$t"
     }
 
+    /**
+     * The packet type NAME only — no CRC verify, no field decode — for hot-path pre-filters that
+     * just need a frame's TYPE before deciding whether to pay a full [parseFrame] (036/FR-09).
+     * Mirrors Swift `frameTypeName` exactly: the inner type byte is at [4] on WHOOP 4.0 and [8] on
+     * 5/MG, the same family minimum guards apply, and 5/MG renders through the puffin aliasing
+     * ([typeName]) while 4.0 renders through the plain enum — so a frame this returns null for is
+     * exactly a frame [parseFrame] marks INVALID. Says nothing about integrity: a caller that must
+     * not act on a corrupt frame parses and checks the verdict.
+     */
+    fun frameTypeName(frame: ByteArray, family: DeviceFamily): String? {
+        if (frame.isEmpty() || frame[0] != 0xAA.toByte()) return null
+        return when (family) {
+            DeviceFamily.WHOOP4 -> {
+                if (frame.size < FrameLimits.WHOOP4_MINIMUM_FRAME_BYTES) null
+                else PacketType.fromRaw(frame[4].toInt() and 0xFF)?.name
+                    ?: "type${frame[4].toInt() and 0xFF}"
+            }
+            DeviceFamily.WHOOP5 -> {
+                if (frame.size < FrameLimits.WHOOP5_MINIMUM_FRAME_BYTES) null
+                else typeName(frame[8].toInt() and 0xFF)
+            }
+        }
+    }
+
     /** "NAME(raw)" for a known enum value, else "0xHH(raw)" — matches Swift `Schema.enumName`. */
     private fun eventLabel(v: Int): String =
         EventNumber.fromRaw(v)?.let { "${it.name}($v)" } ?: hexLabel(v)

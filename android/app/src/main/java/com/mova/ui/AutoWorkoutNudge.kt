@@ -9,9 +9,6 @@ import com.mova.data.DailyMetric
 import com.mova.data.GravitySample
 import com.mova.data.HrSample
 import com.mova.data.StepSample
-import com.mova.data.WorkoutRow
-import com.mova.ingest.ActivityFileImporter
-import com.mova.ingest.LiftingImporter
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -89,17 +86,10 @@ internal fun autoDetectSport(cls: CoarseWorkoutClass): String? = when (cls) {
  * the shared cross-source duplicate collapse once. The WHOOP arguments are already natural-key-deduped by
  * [com.mova.data.WhoopRepository.workoutsUnion] / `detectedWorkoutsUnion`; this final pass collapses a
  * physical activity mirrored by another provider without hiding distinct sessions.
+ *
+ * Retired by spec 036 FR-11: [autoDetectScan] now reads `savedWorkoutSpans` — the (startTs, endTs)
+ * projection across the same namespaces — instead of six full WorkoutRow queries.
  */
-internal fun mergeAutoDetectSavedRows(
-    whoopRows: List<WorkoutRow>,
-    computedRows: List<WorkoutRow>,
-    appleRows: List<WorkoutRow>,
-    healthConnectRows: List<WorkoutRow>,
-    liftingRows: List<WorkoutRow>,
-    activityFileRows: List<WorkoutRow>,
-): List<WorkoutRow> = WorkoutEditing.dedupCrossSource(
-    whoopRows + computedRows + appleRows + healthConnectRows + liftingRows + activityFileRows,
-)
 
 /**
  * Read the persisted streams and return EVERY surviving detected bout (newest start first) plus the
@@ -147,17 +137,10 @@ internal suspend fun autoDetectScan(
     val steps = repo.stepSamplesUnion(viewModel.deviceId, fromSec, nowSec, limit = 200_000)
 
     // Exclude EVERY already-saved workout window (any source — strap, manual, imported, detected,
-    // MOVA-auto): the saved row IS the proof the bout is handled. The cross-source collapse mirrors
-    // Swift `workoutRows()` and adds Android's Health Connect lane.
-    val savedRows = mergeAutoDetectSavedRows(
-        whoopRows = repo.workoutsUnion(viewModel.deviceId, fromSec, nowSec),
-        computedRows = repo.detectedWorkoutsUnion(viewModel.deviceId, fromSec, nowSec),
-        appleRows = repo.workouts("apple-health", fromSec, nowSec),
-        healthConnectRows = repo.workouts("health-connect", fromSec, nowSec),
-        liftingRows = repo.workouts(LiftingImporter.SOURCE_ID, fromSec, nowSec),
-        activityFileRows = repo.workouts(ActivityFileImporter.SOURCE_ID, fromSec, nowSec),
-    )
-    val saved = savedRows.map { it.startTs to it.endTs }
+    // MOVA-auto): the saved row IS the proof the bout is handled. spec 036 FR-11: the span read, not
+    // six full WorkoutRow queries — the exclusion set never needed the decode (or, Swift-side, the
+    // per-row HR reconcile `workoutRows()` used to run inside the scan).
+    val saved = repo.savedWorkoutSpans(viewModel.deviceId, fromSec, nowSec)
 
     val candidates = AutoWorkoutDetector.detect(
         hr = hr,

@@ -15,7 +15,7 @@ import SwiftUI
 // whole night reads as one continuous, legible "staircase".
 
 /// A single stage interval. `start`/`end` are seconds from the start of the night.
-public struct SleepInterval: Identifiable, Sendable {
+public struct SleepInterval: Identifiable, Sendable, Equatable {
     public var stage: SleepStage
     public var start: TimeInterval
     public var end: TimeInterval

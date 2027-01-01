@@ -956,7 +956,61 @@ final class Repository: ObservableObject {
     var loadFireCounts: [String: Int] = [:]
     #endif
 
+    /// 036/FR-06 single-flight: the pass in flight, with the window it covers. Callers whose window
+    /// is already covered join it instead of each paying the full ~15–30 read set; a caller with a
+    /// WIDER window waits for it, then runs its own. `refreshGen` (below) still orders publishing —
+    /// this only stops the duplicate reads cold launch and reselectTab were firing (2–3 concurrent
+    /// 4000-day passes at open).
+    private var refreshTask: Task<Void, Never>?
+    private var refreshTaskDays = 0
+    /// 036/FR-06 commit witness: bumped by every writer path that lands store rows (`noteDataCommit`).
+    /// `refreshIfUnrefreshed` skips its read pass while this hasn't moved since the last completed
+    /// refresh — the "no new data" floor, without a wall-clock that could floor-skip a writer's own
+    /// catch-up. Engine `historyGeneration` can't serve here: it only counts backfill commits and
+    /// isn't visible to the read spine.
+    private(set) var dataVersion: UInt64 = 0
+    private var refreshedDataVersion: UInt64 = 0
+    private var hasRefreshedOnce = false
+
+    /// A writer just committed store rows. Call BEFORE/with the refresh that publishes them so
+    /// floored callers (tab reselect, remounts) re-run exactly once after real change.
+    func noteDataCommit() { dataVersion &+= 1 }
+
+    /// Repeat-triggered refresh (tab reselect, view remount, launch-burst tails): skips the whole
+    /// read pass when no committed write landed since the last completed refresh. Writers must keep
+    /// calling the unconditional `refresh` — this is for callers that can't know whether data moved.
+    func refreshIfUnrefreshed(days nDays: Int = 4000) async {
+        if hasRefreshedOnce, dataVersion == refreshedDataVersion { return }
+        await refresh(days: nDays)
+    }
+
     func refresh(days nDays: Int = 4000) async {
+        if let inFlight = refreshTask {
+            if refreshTaskDays >= nDays {
+                // Covered by the in-flight pass — join it.
+                await inFlight.value
+                return
+            }
+            // Narrower pass in flight: let it finish, then re-check — a wider pass may have started.
+            await inFlight.value
+            if let nowInFlight = refreshTask, refreshTaskDays >= nDays {
+                await nowInFlight.value
+                return
+            }
+        }
+        let task = Task { await self.refreshPass(days: nDays) }
+        refreshTask = task
+        refreshTaskDays = nDays
+        await task.value
+        if refreshTask == task { refreshTask = nil }
+        hasRefreshedOnce = true
+        refreshedDataVersion = dataVersion
+    }
+
+    private func refreshPass(days nDays: Int) async {
+        #if DEBUG
+        loadFireCounts["refreshPass", default: 0] += 1
+        #endif
         guard let store = await ensureStore() else { return }
         refreshGen &+= 1
         let myGen = refreshGen
@@ -1866,12 +1920,39 @@ final class Repository: ObservableObject {
         for row in edited {
             // Re-derive over the LOCKED corrected window (effective onset → wake). Skip when the raw
             // isn't dense yet, or when the result already matches what's stored (steady state , no write).
+            // 036/FR-10: an edited night's re-derive used to re-read ~54 h of raw streams on EVERY
+            // rescore pass, even when nothing new had landed — the heal only ever has new work when
+            // the night's raw moved. Gate on a per-night witness: two index-only aggregates
+            // (`dayStreamFingerprint` + `dayHrFingerprint`, no rows materialized) plus the stager
+            // toggles, persisted per night. A witness that matches the last attempt's cannot produce
+            // different stages, so the whole restage is skipped; any stream insert (offload, hosted
+            // pull, heal) or toggle flip moves it and the night is read again. Keyed by the immutable
+            // detected startTs (same key `updateSleepStages` writes under) and recorded only AFTER the
+            // attempt resolves, so a failed write retries next pass.
+            let lo = row.effectiveStartTs - 3_600, hi = row.endTs + 3_600
+            let fpKey = "healRawFp.v1.\(computedDeviceId).\(row.startTs)"
+            var witness: String?
+            if let streams = try? await store.dayStreamFingerprint(deviceId: deviceId, from: lo, to: hi),
+               let hr = try? await store.dayHrFingerprint(deviceId: deviceId, from: lo, to: hi) {
+                witness = "\(lo)-\(hi)|\(streams)|hr\(hr.count):\(hr.maxTs)"
+                        + "|v2:\(PuffinFlags.sleepStagerV2Enabled)|mw:\(PuffinFlags.motionAwareWakeEnabled)"
+                if UserDefaults.standard.string(forKey: fpKey) == witness { continue }
+            }
+            #if DEBUG
+            loadFireCounts["selfHealRawRead", default: 0] += 1
+            #endif
             guard let newJSON = await restageFromRaw(start: row.effectiveStartTs, end: row.endTs),
-                  newJSON != row.stagesJSON else { continue }
+                  newJSON != row.stagesJSON else {
+                if let witness { UserDefaults.standard.set(witness, forKey: fpKey) }
+                continue
+            }
             let n = (try? await store.updateSleepStages(deviceId: computedDeviceId,
                                                         detectedStartTs: row.startTs,
                                                         stagesJSON: newJSON)) ?? 0
-            if n > 0 { healed = true }
+            if n > 0 {
+                healed = true
+                if let witness { UserDefaults.standard.set(witness, forKey: fpKey) }
+            }
         }
         return healed ? await editedRows() : edited
     }
@@ -2884,6 +2965,43 @@ final class Repository: ObservableObject {
         return await reconcileWorkoutHrWithTrace(visible, store: store)
     }
 
+    /// 036/FR-11: rows whose window ends inside this many seconds of now always get a fresh trace read —
+    /// live-HR BLE flushes land at a just-ended session's tail without marking a commit.
+    private static let reconcileLiveTailSec = 300
+    /// The cached settled-row reduction behind the witness gate — see `reconcileWorkoutHrWithTrace`.
+    /// `settledRead` records indices already read (even when the window produced no result — a settled
+    /// row under `minSamples` must not re-query every pass), `settled` the values that did land.
+    private var reconcileCache: (witness: UInt64, settledRead: Set<Int>,
+                                 settled: [Int: (avg: Int, peak: Int, strain: Double?)])?
+
+    /// FNV-1a witness over every input `reconcileWorkoutHrWithTrace`'s Phase-2 reduction reads: the
+    /// commit counter (covers historical-row writes), the read ids (active-strap switches change which
+    /// windows get read), the scorer inputs, and each eligible row's natural key + fill-relevant fields
+    /// in ORDER (row order is also the `reduced` map's key space — a reorder must re-arm). Process-local
+    /// only; never persisted or compared across platforms.
+    nonisolated static func reconcileWitness(rows: [WorkoutRow], eligible: [Int], dataVersion: UInt64,
+                                 minSamples: Int, cap: Int, deviceId: String,
+                                 importedIds: [String], strainProfile: StrainProfile?,
+                                 method: StrainScorer.Method) -> UInt64 {
+        var h: UInt64 = 0xcbf2_9ce4_8422_2325
+        func mix(_ v: UInt64) { h = (h ^ v) &* 0x0000_0100_0000_01b3 }
+        func mixText(_ s: String) { for b in s.utf8 { mix(UInt64(b)) } }
+        mix(dataVersion)
+        mix(UInt64(minSamples)); mix(UInt64(cap))
+        mixText(deviceId)
+        for id in importedIds { mixText(id) }
+        if let p = strainProfile { mix(p.hrMax.bitPattern); mixText(p.sex) } else { mix(0) }
+        mixText(String(describing: method))
+        for i in eligible {
+            let r = rows[i]
+            mix(UInt64(bitPattern: Int64(r.startTs))); mix(UInt64(bitPattern: Int64(r.endTs)))
+            mixText(r.source)
+            mix(UInt64(bitPattern: Int64(r.avgHr ?? -1)))
+            mix(r.strain != nil ? 1 : 0)
+        }
+        return h
+    }
+
     /// DISPLAY-ONLY: reconcile each workout's shown Avg/Max HR with the strap trace that actually drives
     /// its graph / zones / effort (#77, #499). The detail screen always charts (`workoutHrBuckets`) and
     /// zone-bins (`workoutZoneMinutes`) the strap's own ~1 Hz samples over `[startTs, endTs]`; the
@@ -2935,17 +3053,48 @@ final class Repository: ObservableObject {
             eligibleIndices.append(i)
         }
 
+        // 036/FR-11 — witness gate. A settled row's trace numbers can only change when COMMITTED
+        // history lands inside its window (offload, hosted pull, import, heal) — every such path bumps
+        // `dataVersion` (FR-06) — or when the row's own fields change. Neither happens between the
+        // refreshes this function used to re-run under, so up to `cap` aggregate queries fired per pass
+        // for byte-identical answers. The witness mixes every input to the reduction; a match means
+        // the settled-row results are byte-identical and Phase 2 skips them entirely. Rows whose window
+        // ends inside `reconcileLiveTailSec` are excluded from the cache: a live-HR BLE flush can still
+        // be landing at a just-ended session's tail (live writes deliberately do not mark commits).
+        let nowSec = Int(Date().timeIntervalSince1970)
+        let settledCutoff = nowSec - Self.reconcileLiveTailSec
+        let settledIndices = eligibleIndices.filter { rows[$0].endTs <= settledCutoff }
+        let settledSet = Set(settledIndices)
+        let recentIndices = eligibleIndices.filter { rows[$0].endTs > settledCutoff }
+        let strainProfile = self.strainProfile
+        let witness = Self.reconcileWitness(
+            rows: rows, eligible: eligibleIndices, dataVersion: dataVersion,
+            minSamples: minSamples, cap: cap, deviceId: deviceId,
+            importedIds: importedReadIds, strainProfile: strainProfile,
+            method: PuffinFlags.effortMethod)
+        var reduced: [Int: (avg: Int, peak: Int, strain: Double?)]
+        let toRead: [Int]
+        if let cache = reconcileCache, cache.witness == witness {
+            reduced = cache.settled
+            // Recent rows always re-read; a settled row missing from `settledRead` was still inside the
+            // live tail when the cache was written and gets its first cached read now.
+            toRead = eligibleIndices.filter {
+                !settledSet.contains($0) || !cache.settledRead.contains($0)
+            }
+        } else {
+            reduced = [:]
+            toRead = eligibleIndices
+        }
+
         // Phase 2 , read each eligible window with BOUNDED concurrency (chunks of `readChunk`) and reduce it
         // OFF the main actor, then return only PLAIN Ints (index, avg, peak) from the child tasks. Keeping the
         // `WorkoutRow` build out of the group means only Sendable scalars cross the task boundary; the row is
         // rebuilt on the main actor in Phase 3. The samples are the very ones the graph + zones + effort use
         // (strap deviceId, COALESCEd PPG fallback). Keyed by row index so reassembly stays in original order.
-        // #961: capture the injected profile ONCE (a Sendable scalar pair) so each child task can compute a
-        // backfill strain off the main actor. nil ⇒ no fill, and the strain slot always comes back nil.
-        let strainProfile = self.strainProfile
-        var reduced: [Int: (avg: Int, peak: Int, strain: Double?)] = [:]
-        for chunkStart in stride(from: 0, to: eligibleIndices.count, by: readChunk) {
-            let chunk = eligibleIndices[chunkStart..<min(chunkStart + readChunk, eligibleIndices.count)]
+        // #961: `strainProfile` was captured into `witness` above; the same Sendable scalar pair feeds
+        // each child task's backfill strain off the main actor.
+        for chunkStart in stride(from: 0, to: toRead.count, by: readChunk) {
+            let chunk = toRead[chunkStart..<min(chunkStart + readChunk, toRead.count)]
             await withTaskGroup(of: (index: Int, avg: Int, peak: Int, strain: Double?)?.self) { group in
                 for idx in chunk {
                     let startTs = rows[idx].startTs
@@ -2999,6 +3148,15 @@ final class Repository: ObservableObject {
                 }
             }
         }
+
+        // 036/FR-11: refresh the witness cache. `reduced` already holds the cached settled entries on a
+        // hit plus whatever this pass read, so the filter is the correct union in both branches. A row
+        // that MISSED `minSamples` leaves no `reduced` entry but IS recorded in `settledRead` — under
+        // the same witness no window input changed, so the next pass can't produce one either.
+        let settledReadNow = (reconcileCache?.witness == witness ? reconcileCache?.settledRead ?? [] : [])
+            .union(toRead.filter { settledSet.contains($0) })
+        reconcileCache = (witness: witness, settledRead: settledReadNow,
+                          settled: reduced.filter { settledSet.contains($0.key) })
 
         // Phase 3 , reassemble in ORIGINAL order. For an eligible row that cleared `minSamples` apply the
         // off-main reduction (strap-native → trace IS the source: override avg + max; imported → fill avg,
@@ -3415,9 +3573,10 @@ final class Repository: ObservableObject {
         let motion = AutoWorkoutDetector.motionPoints(gravity)
 
         // Exclude every already-saved workout window (any source , strap, manual, imported, detected,
-        // MOVA-auto) — the saved row IS the proof the bout is handled.
-        let saved = await workoutRows()
-        let savedSpans = saved.map { SavedWorkoutSpan(startSec: $0.startTs, endSec: $0.endTs) }
+        // MOVA-auto) — the saved row IS the proof the bout is handled. 036/FR-11: the span read, not
+        // `workoutRows()` — the exclusion set never needed the full row decode or the per-row HR
+        // reconcile (up to 300 `hrWindowStats` calls every scan was paying for a (start,end) list).
+        let savedSpans = await savedWorkoutSpans(now: now)
 
         let candidates = AutoWorkoutDetector.detect(hr: hr.map { (ts: $0.ts, bpm: $0.bpm) },
                                                     restingBpm: restingBpm,
@@ -3427,6 +3586,36 @@ final class Repository: ObservableObject {
             autoDismissedTokens: autoDetectDismissedSpans,
             detectedDismissedTokens: dismissedDetectedSpans)
         return (bouts, hr, gravity, steps, restingBpm)
+    }
+
+    /// spec 036 FR-11: the exclusion set `autoDetectScan` needs — (startTs, endTs) of EVERY saved
+    /// workout across the same namespaces `workoutRows()` unions, read via the 3-column `workoutSpans`
+    /// projection (no `WorkoutRow` decode, no HR reconcile). The dismissed-detected filter rides along
+    /// so the set matches `workoutRows()`' visible rows modulo the cross-source collapse, which only
+    /// ever drops a span overlapping a kept one — keeping both is a superset, strictly safer for
+    /// "already handled" exclusion and identical in coverage. Kotlin twin: `savedWorkoutSpans` in
+    /// WhoopRepository (which never applied a dismissed filter — Kotlin already treated every saved
+    /// row as exclusionary).
+    private func savedWorkoutSpans(now: Int = Int(Date().timeIntervalSince1970)) async
+        -> [SavedWorkoutSpan] {
+        guard let store = await ensureStore() else { return [] }
+        let lo = now - 4000 * 86_400, hi = now + 86_400
+        let dismissed = WorkoutSource.parseDismissedSpans(dismissedDetectedSpans)
+        var seen = Set<Int64>()
+        var spans: [SavedWorkoutSpan] = []
+        for id in Self.workoutNamespaces(rawIds: rawPhysiologyReadIds(store: store)) {
+            for s in (try? await store.workoutSpans(deviceId: id, from: lo, to: hi, limit: 5000)) ?? [] {
+                // isDismissed-equivalent on the projection: a DETECTED-class row overlapping a
+                // dismissed span is hidden (same rule WorkoutSource.isDismissed applies to full rows).
+                if WorkoutSource.classify(s.source) == .detected,
+                   dismissed.contains(where: { s.startTs < $0.end && $0.start < s.endTs }) { continue }
+                let key = Int64(s.startTs) << 32 | (Int64(s.endTs) & 0xFFFF_FFFF)
+                if seen.insert(key).inserted {
+                    spans.append(SavedWorkoutSpan(startSec: s.startTs, endSec: s.endTs))
+                }
+            }
+        }
+        return spans
     }
 
     /// Step samples over the raw physiology union, deduped by ts (active strap wins) — the same merge

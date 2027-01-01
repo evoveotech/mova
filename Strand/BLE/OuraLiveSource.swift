@@ -441,6 +441,10 @@ public final class OuraLiveSource: NSObject, ObservableObject {
     /// fallback at teardown if no anchor ever arrived this session (never silently dropped). Reset on
     /// stop/disconnect.
     private var pendingAnchorEvents: [(event: OuraEvent, ringTimestamp: UInt32)] = []
+    /// spec 036 FR-18: cap on parked pre-anchor events. If the 0x42 time-sync never lands, an IBI-heavy
+    /// drain would otherwise grow this buffer without bound; overflow evicts the OLDEST events through
+    /// the same honest wall-clock stamp `drainPendingAnchorEvents` applies at teardown — never dropped.
+    private static let anchorEventParkLimit = 4096
     /// True once the live-HR stream has been requested, so the disconnect handler can tell "we never got
     /// authenticated/streaming" (-> honest note) from "the link just dropped".
     private var reachedStreaming = false
@@ -1933,6 +1937,23 @@ public final class OuraLiveSource: NSObject, ObservableObject {
         pendingAnchorEvents.removeAll()
     }
 
+    /// Park an event until the anchor can resolve it. Bounds the buffer to `anchorEventParkLimit`:
+    /// past that, the oldest parked events are released through the same honest wall-clock stamp the
+    /// teardown drain uses (a rough stamp beats silently dropping decoded samples — and beats an
+    /// unbounded buffer when no anchor ever arrives). Wall-clock-stamped events NEVER advance the
+    /// resume cursor, same as the drain's fallback.
+    private func parkAnchorEvent(_ event: OuraEvent, ringTimestamp: UInt32) {
+        pendingAnchorEvents.append((event, ringTimestamp))
+        let overflow = pendingAnchorEvents.count - Self.anchorEventParkLimit
+        guard overflow > 0 else { return }
+        let now = Int(Date().timeIntervalSince1970)
+        let evicted = pendingAnchorEvents.prefix(overflow).map { ($0.event, now) }
+        pendingAnchorEvents.removeFirst(overflow)
+        for batch in OuraStreamMapping.batched(evicted) {
+            enqueue(batch.events, ts: batch.ts)
+        }
+    }
+
     // MARK: - Live ingest
 
     /// Fold TLV records decoded from the notify stream — these are HISTORY-LOG records (the live-HR path
@@ -2096,7 +2117,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
                 // driven correctly by the history-only siblings (hrv/temp/spo2/sleepPhase) that share the
                 // same night window; this also matches Kotlin, which notes no stream's ring-time.
                 if driver.unixSeconds(forRingTimestamp: ibi.ringTimestamp) == nil {
-                    pendingAnchorEvents.append((e, ibi.ringTimestamp))
+                    parkAnchorEvent(e, ringTimestamp: ibi.ringTimestamp)
                 }
 
             case .battery(let bat):
@@ -2119,7 +2140,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
                     enqueue([e], ts: ts)
                     noteStoredHistoryRingTime(t.ringTimestamp)
                 } else {
-                    pendingAnchorEvents.append((e, t.ringTimestamp))
+                    parkAnchorEvent(e, ringTimestamp: t.ringTimestamp)
                 }
 
             case .spo2(let s):
@@ -2130,7 +2151,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
                     enqueue([e], ts: ts)
                     noteStoredHistoryRingTime(s.ringTimestamp)
                 } else {
-                    pendingAnchorEvents.append((e, s.ringTimestamp))
+                    parkAnchorEvent(e, ringTimestamp: s.ringTimestamp)
                 }
 
             case .hrv(let v):
@@ -2138,7 +2159,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
                     enqueue([e], ts: ts)
                     noteStoredHistoryRingTime(v.ringTimestamp)
                 } else {
-                    pendingAnchorEvents.append((e, v.ringTimestamp))
+                    parkAnchorEvent(e, ringTimestamp: v.ringTimestamp)
                 }
 
             case .sleepPhase:
@@ -2315,7 +2336,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
                     enqueue([e], ts: ts)
                     noteStoredHistoryRingTime(info.ringTimestamp)
                 } else {
-                    pendingAnchorEvents.append((e, info.ringTimestamp))
+                    parkAnchorEvent(e, ringTimestamp: info.ringTimestamp)
                 }
 
             case .state(let s):
@@ -2340,7 +2361,7 @@ public final class OuraLiveSource: NSObject, ObservableObject {
                     enqueue([e], ts: ts)
                     noteStoredHistoryRingTime(m.ringTimestamp)
                 } else {
-                    pendingAnchorEvents.append((e, m.ringTimestamp))
+                    parkAnchorEvent(e, ringTimestamp: m.ringTimestamp)
                 }
 
             default:

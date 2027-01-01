@@ -601,7 +601,10 @@ public final class BLEManager: NSObject, ObservableObject {
     /// offload. Compared against our frontier to tell "stuck" from "off-wrist/caught-up".
     private var strapNewestTs: Int?
     /// Fires if the strap goes silent mid-offload; re-armed on every frame during backfill.
-    private var backfillTimeout: DispatchWorkItem?
+    /// spec 036 FR-18: a persistent timer source — `armBackfillTimeout` runs per offload frame, so
+    /// a work-item alloc + asyncAfter enqueue per frame was thousands of throwsaway objects per
+    /// session. Re-scheduling the deadline on one source is the same watchdog with no realloc.
+    private var backfillTimeout: DispatchSourceTimer?
     #if os(macOS)
     /// The App Nap exemption held while a strap link is up (see `init`), and the subscription driving it.
     private var linkActivity: NSObjectProtocol?
@@ -2506,14 +2509,17 @@ public final class BLEManager: NSObject, ObservableObject {
     /// — a short watchdog cut sessions short mid-drain. Longer = more records drained per session.
     static let backfillIdleTimeoutSeconds = 60
     private func armBackfillTimeout() {
-        backfillTimeout?.cancel()
-        let item = DispatchWorkItem { [weak self] in
-            guard let self else { return }
-            self.backfiller?.timeoutFired()
-            self.exitBackfilling(reason: "timeout")
+        if backfillTimeout == nil {
+            let t = DispatchSource.makeTimerSource(queue: .main)
+            t.setEventHandler { [weak self] in
+                guard let self else { return }
+                self.backfiller?.timeoutFired()
+                self.exitBackfilling(reason: "timeout")
+            }
+            t.resume()
+            backfillTimeout = t
         }
-        backfillTimeout = item
-        DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(BLEManager.backfillIdleTimeoutSeconds), execute: item)
+        backfillTimeout?.schedule(deadline: .now() + .seconds(BLEManager.backfillIdleTimeoutSeconds))
     }
 
     /// Tear down the backfill session. Does NOT auto-start live HR: the periodic type-47 backfill

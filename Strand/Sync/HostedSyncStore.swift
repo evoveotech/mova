@@ -360,14 +360,22 @@ final class HostedSyncStore: ObservableObject {
         // holds, the coordinator reports each page applied. `status()` is one
         // cheap call; a failure just leaves `expected` at 0 (count-only UI).
         var expectedRows = 0
+        // spec 036 FR-18: the SAME response feeds the coordinator's pull gates
+        // via `knownStatus` — before this, `hotPull` re-fetched status verbatim.
+        let status = deep ? try? await client.status() : nil
         if deep {
-            if let snapshot = try? await client.status() {
-                lastStatusSnapshot = snapshot
-                expectedRows = snapshot.tables.reduce(0) { $0 + Int($1.count) }
+            if let status {
+                lastStatusSnapshot = status
+                expectedRows = status.tables.reduce(0) { $0 + Int($1.count) }
             }
             restoring = (0, expectedRows)
             restoredNotice = nil
         }
+        // spec 036 FR-18: the hot phase already posts `movaHostedSyncApplied` → `repo.refresh()`
+        // (~50 store reads), and `summary.pulled` COUNTS those same hot rows — so a deep pass that
+        // drained nothing after hot still fired a second full refresh. Snapshot the pulled count at
+        // hot-done and re-notify only if the backlog drain actually added rows.
+        var pulledAtHotDone = 0
         let summary = await SyncCoordinator(
             http: client, cursors: cursors, local: local,
             expectedRows: expectedRows,
@@ -377,11 +385,13 @@ final class HostedSyncStore: ObservableObject {
                 self.restoring = (current.pulled + pageRows, current.expected)
                 self.refreshRestore()
             },
-            onHotPhaseDone: {
+            onHotPhaseDone: { [weak self] in
+                pulledAtHotDone = self?.restoring?.pulled ?? 0
                 // Newest rows are in — rebuild the rings/charts now; the
                 // backlog drain keeps running behind it.
                 NotificationCenter.default.post(name: .movaHostedSyncApplied, object: nil)
-            }
+            },
+            knownStatus: status
         ).syncOnce(deep: deep)
         restoring = nil
         refreshRestore()
@@ -404,7 +414,8 @@ final class HostedSyncStore: ObservableObject {
             lastStatusSnapshot = snapshot
         }
         await recomputeStreamStatuses(local: local)
-        if !summary.pulled.isEmpty {
+        let pulledTotal = summary.pulled.values.reduce(0, +)
+        if pulledTotal > 0 && (!deep || pulledTotal > pulledAtHotDone) {
             NotificationCenter.default.post(name: .movaHostedSyncApplied, object: summary)
         }
         return summary

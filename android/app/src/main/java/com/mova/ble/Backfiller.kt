@@ -11,6 +11,7 @@ import com.mova.protocol.ChunkClockDiag
 import com.mova.protocol.DeviceFamily
 import com.mova.protocol.Framing
 import com.mova.protocol.HistoricalMeta
+import com.mova.protocol.ParsedFrame
 import com.mova.protocol.Whoop5Ecg
 import com.mova.protocol.classifyHistoricalMeta
 import com.mova.protocol.decodeHistorical
@@ -131,6 +132,12 @@ class Backfiller(
     private val ppgHrSubLagInterp: () -> Boolean = { false },
     /** Live UI/export observation of the historical record layout (`hist_version`). */
     private val firmwareLayout: (Int) -> Unit = {},
+    /**
+     * 036/FR-09: the full-parse seam [ingest] calls only for frames the type peek says are
+     * METADATA — everything else is byte-peeked via [Framing.frameTypeName]. Injectable so a test
+     * can count parses per frame class. Null = the prod parse (needs [family], set in [begin]).
+     */
+    private val metaParse: ((ByteArray) -> ParsedFrame)? = null,
 ) {
 
     /**
@@ -401,7 +408,17 @@ class Backfiller(
      */
     suspend fun ingest(frame: ByteArray) {
         mutex.withLock {
-            when (val meta = classifyHistoricalMeta(Framing.parseFrame(frame, family))) {
+            // 036/FR-09: only METADATA frames drive the state machine — a chunk is ~99% type-47
+            // records, and the old form paid a full parseFrame for every one just to learn the type.
+            // Byte-peek the name first; a METADATA frame still gets the full parse because
+            // classifyHistoricalMeta reads decoded fields AND the integrity verdict (a forged END
+            // must never ack a trim). Every other frame goes straight to the chunk buffer unparsed.
+            if (Framing.frameTypeName(frame, family) != "METADATA") {
+                synchronized(chunkLock) { if (chunkOpen) chunk.add(frame) }
+                return@withLock
+            }
+            val parsedMeta = metaParse?.invoke(frame) ?: Framing.parseFrame(frame, family)
+            when (val meta = classifyHistoricalMeta(parsedMeta)) {
                 is HistoricalMeta.Start -> {
                     isBackfilling = true
                     synchronized(chunkLock) {
@@ -456,10 +473,16 @@ class Backfiller(
         var committed: StreamBatch? = null
         if (frames.isNotEmpty()) {
             val ref = clockRef
+            // 036/FR-09: ONE parse + ONE type-47 decode per frame feeds every consumer — the
+            // extractor, the layout census, the SpO2 dump and the reject classifier below each used
+            // to run their own decodeHistorical/parseFrame pass over the whole chunk (~5/frame).
+            val parsedFrames = frames.map { Framing.parseFrame(it, family) }
+            val decodes = frames.mapIndexed { i, f -> decodeHistorical(f, family, parsedFrames[i]) }
             val decoded = extractHistoricalStreams(
                 frames, ref.device, ref.wall, family,
                 sessionOldestUnix = sessionOldestUnix, sessionNewestUnix = sessionNewestUnix,
                 ppgHrSubLagInterp = ppgHrSubLagInterp(),
+                parsedFrames = parsedFrames, decodes = decodes,
             )
             // #1008: per-chunk clock basis + R-R packing. The session summary logs only the FIRST chunk's
             // correlation, which cannot show the offset moving across a long offload nor separate "the same
@@ -479,9 +502,10 @@ class Backfiller(
             // guidance below exists for. Swift reads its already-parsed frames for this and pays nothing;
             // here it costs one decode pass over the chunk, beside the one `extractHistoricalStreams` just
             // did, which is immaterial next to the transfer that delivered the chunk.
+            // 036/FR-09: reads the single decode pass computed above — zero re-decodes now.
             val layoutsInChunk = LinkedHashMap<Int, Boolean>()   // version -> any record carried a signal
-            for (f in frames) {
-                val d = decodeHistorical(f, family) ?: continue
+            for (d0 in decodes) {
+                val d = d0 ?: continue
                 val v = d["hist_version"] as? Int ?: continue
                 val carries = d.containsKey("heart_rate") || d.containsKey("gravity_x") ||
                     d.containsKey("ppg_waveform")
@@ -562,13 +586,13 @@ class Backfiller(
                 spo2Examined < com.mova.analytics.Spo2ReTrace.MAX_EXAMINED &&
                 connectionActive()
             ) {
-                for (f in frames) {
+                for (i in frames.indices) {
                     if (spo2Dumped >= com.mova.analytics.Spo2ReTrace.MAX_SAMPLES) break
-                    // The decode below is a SECOND decode of a frame the extractor already decoded, so the
-                    // search has to be bounded by what it examines and not only by what it dumps.
+                    // 036/FR-09: reads the single decode pass — kept bounded by what it EXAMINES, not
+                    // only by what it dumps, so a gate can't burn the budget on null decodes.
                     if (spo2Examined >= com.mova.analytics.Spo2ReTrace.MAX_EXAMINED) break
                     spo2Examined++
-                    val d = decodeHistorical(f, family) ?: continue
+                    val d = decodes[i] ?: continue
                     // `as? Long`, not `as? Int`: the decoder carries unix in the unsigned domain, so an
                     // Int cast would miss on EVERY record and silently stop the dump. See `histU32`.
                     val recUnix = d["unix"] as? Long ?: continue
@@ -579,7 +603,7 @@ class Backfiller(
                     if (dumpedForVer >= com.mova.analytics.Spo2ReTrace.MAX_PER_VERSION) continue
                     connectionLog(
                         com.mova.analytics.Spo2ReTrace.recordLine(
-                            frame = f,
+                            frame = frames[i],
                             version = d["hist_version"] as? Int,
                             unix = recUnix,
                             red = d["spo2_red"] as? Int,
@@ -662,7 +686,7 @@ class Backfiller(
             // where one good row hid the losses). The rejects are archived durably AFTER the decoded
             // insert below but ALWAYS before the ack (#1006, Swift-order parity — see the archive block
             // for why insert goes first). The WHOOP4 happy path (zero rejects) is unchanged.
-            val rejected = rejectedHistoricalRecords(frames, family)
+            val rejected = rejectedHistoricalRecords(frames, family, parsed = parsedFrames, decodes = decodes)
             // #77 family: decoded no rows AND no genuine rejects ⇒ pure console output. Tally it so a
             // completed-but-empty offload (strap not banking) is distinguishable from a caught-up sync.
             if (decoded.isEmpty && rejected.isEmpty()) onConsoleChunk()

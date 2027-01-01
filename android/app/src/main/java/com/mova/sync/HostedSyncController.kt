@@ -317,9 +317,11 @@ class HostedSyncController(context: Context) {
             // (Swift twin: `syncNow(deep: true)` on the manual button).
             // The deep pass gets a restore meter: the server reports how many
             // rows it holds, the coordinator reports each page applied.
-            val expected = client.status().getOrNull()
-                ?.also { lastStatusSnapshot = it }
-                ?.tables?.sumOf { it.count.toInt() } ?: 0
+            // spec 036 FR-18: the SAME response feeds the coordinator's pull gates via
+            // `knownStatus` — before this, `hotPull` re-fetched status verbatim.
+            val status = client.status().getOrNull()
+            status?.let { lastStatusSnapshot = it }
+            val expected = status?.tables?.sumOf { it.count.toInt() } ?: 0
             restoring = 0 to expected
             restoredNotice = null
             val summary = SyncCoordinator(
@@ -327,10 +329,12 @@ class HostedSyncController(context: Context) {
                 e2eDek = auth::e2eDek,
                 expectedRows = expected,
                 restoreProgress = restoreProgress,
-            ) { pageRows ->
-                restoring?.let { restoring = (it.first + pageRows) to it.second }
-                refreshRestore()
-            }.syncOnce(deep = true)
+                onPullProgress = { pageRows ->
+                    restoring?.let { restoring = (it.first + pageRows) to it.second }
+                    refreshRestore()
+                },
+                knownStatus = status,
+            ).syncOnce(deep = true)
             restoring = null
             refreshRestore()
             if (summary.errors.contains(SyncCoordinator.E2E_LOCKED_SENTINEL)) {

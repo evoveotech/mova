@@ -199,5 +199,33 @@ class HealthConnectLedgerTest {
             HealthConnectLedger.ledgerKey("whoop-aaa", HealthConnectLedger.WORKOUT_PREFIX),
         )
     }
+
+    /** 036/FR-03: the write-plan signature is a stable digest — identical plan, identical signature,
+     *  across processes. */
+    @Test
+    fun `contentSignature is deterministic`() {
+        assertEquals(
+            HealthConnectLedger.contentSignature(listOf("a", "b")),
+            HealthConnectLedger.contentSignature(listOf("a", "b")),
+        )
+    }
+
+    /** The part separator is load-bearing: "ab"+"c" and "a"+"bc" must not collide. */
+    @Test
+    fun `contentSignature separates its parts`() {
+        assertNotEquals(
+            HealthConnectLedger.contentSignature(listOf("ab", "c")),
+            HealthConnectLedger.contentSignature(listOf("a", "bc")),
+        )
+    }
+
+    /** A one-character change anywhere in the plan flips the signature — that is what gates writes. */
+    @Test
+    fun `contentSignature changes with content`() {
+        assertNotEquals(
+            HealthConnectLedger.contentSignature(listOf("mova-sleep-1|1700000000|1700028800")),
+            HealthConnectLedger.contentSignature(listOf("mova-sleep-1|1700000000|1700028801")),
+        )
+    }
 }
 

@@ -227,29 +227,59 @@ extension WhoopStore {
     /// reads HR at its frontier. The version changes the persisted watermark once so the normal recent
     /// window is recomputed. Older persisted scores remain until explicitly rescored; raw legacy intervals
     /// stay on disk.
-    public nonisolated func analysisFingerprint() async throws -> String {
+    ///
+    /// `cutoffSeconds` (036/FR-01) produces the TICK witness: the same fingerprint read only over rows
+    /// with `ts < cutoff`. The idle backstop gates on it so a live HR/RR/event stream — which writes only
+    /// in-progress-day rows — can no longer move the frontier every second and force a full rescore every
+    /// tick. A completed-day insert (offload, hosted pull, heal) still moves it; today's offloaded rows
+    /// are witnessed by the post-offload pass's own forced/`skipIfUnchanged` path instead.
+    ///
+    /// Each frontier becomes `(SELECT rowid FROM t WHERE ts < c ORDER BY rowid DESC LIMIT 1)`, which
+    /// scans rowid-descending and stops at the first completed-day row — `MAX(rowid) WHERE ts < c` would
+    /// be the same value but a full-table walk (no stream index leads with `ts`). `w7`/`w5tagged` counts
+    /// are DROPPED: live WHOOP 5 R-R lands on srcChannel 6/7 and would move them every insert; `w5` and
+    /// `w4history` count historical-only channels, so they stay. Registry is unchanged.
+    public nonisolated func analysisFingerprint(cutoffSeconds: Int? = nil) async throws -> String {
         try syncRead { db in
-            guard let row = try Row.fetchOne(db, sql: """
-                SELECT
-                  (SELECT COALESCE(MAX(rowid), 0) FROM hrSample) AS h,
-                  (SELECT COALESCE(MAX(rowid), 0) FROM ppgHrSample) AS p,
-                  (SELECT COALESCE(MAX(rowid), 0) FROM rrInterval) AS r,
+            func frontier(_ table: String) -> String {
+                guard let cutoffSeconds else {
+                    return "(SELECT COALESCE(MAX(rowid), 0) FROM \(table))"
+                }
+                return "(SELECT COALESCE((SELECT rowid FROM \(table) WHERE ts < \(cutoffSeconds)"
+                    + " ORDER BY rowid DESC LIMIT 1), 0))"
+            }
+            let channelCounts = cutoffSeconds == nil
+                ? """
                   (SELECT COUNT(*) FROM rrInterval WHERE srcChannel = 5
                      AND (tsSuspect IS NULL OR tsSuspect <> 1)) AS w5,
                   (SELECT COUNT(*) FROM rrInterval WHERE srcChannel = 7
                      AND (tsSuspect IS NULL OR tsSuspect <> 1)) AS w7,
                   (SELECT COUNT(*) FROM rrInterval WHERE srcChannel IN (5, 6, 7)) AS w5tagged,
                   (SELECT COUNT(*) FROM rrInterval WHERE srcChannel = 8) AS w4history,
+                """
+                : """
+                  (SELECT COUNT(*) FROM rrInterval WHERE srcChannel = 5
+                     AND (tsSuspect IS NULL OR tsSuspect <> 1)) AS w5,
+                  0 AS w7,
+                  0 AS w5tagged,
+                  (SELECT COUNT(*) FROM rrInterval WHERE srcChannel = 8) AS w4history,
+                """
+            guard let row = try Row.fetchOne(db, sql: """
+                SELECT
+                  \(frontier("hrSample")) AS h,
+                  \(frontier("ppgHrSample")) AS p,
+                  \(frontier("rrInterval")) AS r,
+                  \(channelCounts)
                   (SELECT COALESCE(GROUP_CONCAT(identity, ';'), '') FROM
                     (SELECT QUOTE(id) || ':' || QUOTE(brand) || ':' || QUOTE(model) || ':' || QUOTE(status) AS identity
                      FROM pairedDevice ORDER BY id)) AS registry,
-                  (SELECT COALESCE(MAX(rowid), 0) FROM respSample) AS x,
-                  (SELECT COALESCE(MAX(rowid), 0) FROM gravitySample) AS g,
-                  (SELECT COALESCE(MAX(rowid), 0) FROM sleepStateSample) AS s,
-                  (SELECT COALESCE(MAX(rowid), 0) FROM event) AS e,
-                  (SELECT COALESCE(MAX(rowid), 0) FROM spo2Sample) AS o,
-                  (SELECT COALESCE(MAX(rowid), 0) FROM skinTempSample) AS t,
-                  (SELECT COALESCE(MAX(rowid), 0) FROM stepSample) AS z
+                  \(frontier("respSample")) AS x,
+                  \(frontier("gravitySample")) AS g,
+                  \(frontier("sleepStateSample")) AS s,
+                  \(frontier("event")) AS e,
+                  \(frontier("spo2Sample")) AS o,
+                  \(frontier("skinTempSample")) AS t,
+                  \(frontier("stepSample")) AS z
                 """) else { return "" }
             let keys = ["h", "p", "r", "x", "g", "s", "e", "o", "t", "z"]
             let tails = keys.map { key -> String in
@@ -258,7 +288,7 @@ extension WhoopStore {
             }
             let historyCount: Int = row["w5"]
             let registry: String = row["registry"]
-            return "v6|" + tails.joined(separator: "|")
+            return (cutoffSeconds == nil ? "v6|" : "v6c|") + tails.joined(separator: "|")
                 + "|w5\(historyCount)|w7\(row["w7"] as Int)|tagged\(row["w5tagged"] as Int)"
                 + "|w4history\(row["w4history"] as Int)|registry\(registry)"
         }

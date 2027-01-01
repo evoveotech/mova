@@ -118,7 +118,9 @@ struct RootTabView: View {
     }
 
     private func reselectTab(_ tag: Int) {
-        Task { await repo.refresh() }
+        // 036/FR-06: a re-tap is navigation (pop-to-root / scroll-top), not a sync command — the
+        // floored variant skips the whole read pass when no committed write landed since it.
+        Task { await repo.refreshIfUnrefreshed() }
         if !tabPaths[tag].isEmpty {
             tabPaths[tag] = NavigationPath()
         } else {
@@ -205,7 +207,9 @@ struct RootTabView: View {
             .simultaneousGesture(tabSwipeGesture,
                                  including: tabPaths[selectedTab].isEmpty ? .all : .subviews)
         .task {
-            await repo.refresh()
+            // 036/FR-06: floored — a TabView re-mount within an unchanged store re-read nothing.
+            // Cold launch still runs: `loaded` is false until the first pass completes.
+            await repo.refreshIfUnrefreshed()
             // Backup & Sync: on-launch catch-up (see RootView). Detached + utility priority so a
             // 100MB+ whole-DB ZIP never blocks startup; gated on the auto toggle (default OFF). (Must-fix #4.)
             let backupRepo = repo

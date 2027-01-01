@@ -15,10 +15,10 @@ import WhoopProtocol   // Whoop5Ecg.WristSelection — the MG ECG wrist-selectio
 struct DevicesView: View {
     @EnvironmentObject var model: AppModel
     // PERF: this OUTER view does NOT observe `LiveState`. It only branches on `model.deviceRegistry`
-    // becoming non-nil and hands off to `DevicesContent`, which owns its own `@EnvironmentObject live`
-    // (the live battery / "Active · Live" badge live there). Observing `live` here would re-render the
-    // whole screen on every ~1 Hz strap tick for no visible change — `live` is still in the environment
-    // for `DevicesContent` and the Add-device wizard, so nothing downstream loses its live readout.
+    // becoming non-nil and hands off to `DevicesContent`. spec 036 FR-14: `DevicesContent` doesn't
+    // observe `live` either any more — only the `LiveCardHost` leaf on the ACTIVE row and the
+    // `DevicesReconnectGuide`/`DeviceSyncStatusCard` leaves subscribe, so a ~1 Hz strap tick re-renders
+    // those rows, never the whole column. `live` is still in the environment for those leaves.
 
     #if os(iOS)
     private static let subtitle: LocalizedStringKey = "Pair and manage the bands Neo reads from."
@@ -82,7 +82,12 @@ struct DeviceStrapCompare: Equatable {
 private struct DevicesContent: View {
     @ObservedObject var registry: DeviceRegistry
     @EnvironmentObject var model: AppModel
-    @EnvironmentObject var live: LiveState
+    // spec 036 FR-14: this view used to `@EnvironmentObject var live` — a strap publishes ~1 Hz (HR +
+    // each R-R packet), so every tick rebuilt the whole Devices column: sheets, alerts, the compare
+    // card, the removed list. Now only the small leaves that actually show live state subscribe:
+    // `LiveCardHost` re-runs `card(for:live:)` for the ACTIVE row, `DevicesReconnectGuide` renders the
+    // pairing banner; everything else (incl. `AddDeviceWizard`, fed `model.live` without subscribing)
+    // is built from registry state alone.
 
     // Sheets / alerts
     @State private var showAddWizard = false
@@ -115,7 +120,10 @@ private struct DevicesContent: View {
     /// it" advice on a stale 100% would suppress it in exactly the case it is right - a strap that ran
     /// flat, which is what reset the RTC, reconnecting before its first battery event. `batterySamples`
     /// is cleared on disconnect, so `.last` is a reading from THIS link or nothing.
-    private var strapClockState: (line: String, latched: String, frame: String, warning: String?)? {
+    ///
+    /// spec 036 FR-14: `live` is a PARAMETER, not an observed dependency — the caller decides who
+    /// subscribes (only `LiveCardHost` on the active row does).
+    private func strapClockState(live: LiveState) -> (line: String, latched: String, frame: String, warning: String?)? {
         guard live.connected else { return nil }
         let deviceClock = live.clockCorrelatedDevice
         guard deviceClock != nil || live.strapRange != nil || live.lastFrameAtUnix != nil else { return nil }
@@ -160,9 +168,9 @@ private struct DevicesContent: View {
         // Add a device — guided, branching wizard (asks the device TYPE first, then runs the right
         // scan/register path: WHOOP present-scan for WHOOP families, StandardHRSource for HR straps).
         .sheet(isPresented: $showAddWizard) {
-            AddDeviceWizard(live: live) { showAddWizard = false }
+            AddDeviceWizard(live: model.live) { showAddWizard = false }
                 .environmentObject(model)
-                .environmentObject(live)
+                .environmentObject(model.live)
         }
         // Switch confirm
         .alert("Make this your active strap?",
@@ -265,14 +273,13 @@ private struct DevicesContent: View {
     private var pageContent: some View {
         let active = activeDevices.first { $0.status == .active }
         let others = activeDevices.filter { $0.status != .active }
-        let activeCard = active.map { card(for: $0) }
         return VStack(alignment: .leading, spacing: MovaMetrics.space3) {
-            if let guide = live.reconnectGuide { DeviceRepairGuide(guide: guide) }
+            DevicesReconnectGuide { g in DeviceRepairGuide(guide: g) }
             if activatableDevices.count > 1 {
                 DeviceSwitcher(devices: activatableDevices) { switchTarget = $0 }
             }
-            if let activeCard {
-                DevicePageActive(card: activeCard, showsSync: true)
+            if let active {
+                LiveCardHost { l in DevicePageActive(card: card(for: active, live: l), showsSync: true) }
             } else {
                 DeviceSyncBlock(onStop: nil)
             }
@@ -280,7 +287,7 @@ private struct DevicesContent: View {
                 NeoSectionTitle("Your bands", note: activeDevices.count == 1
                                   ? String(localized: "1 paired")
                                   : String(localized: "\(activeDevices.count) paired"))
-                ForEach(others) { DevicePageBand(card: card(for: $0)) }
+                ForEach(others) { DevicePageBand(card: card(for: $0, live: nil)) }
                 if !others.isEmpty { DeviceSwitchNote() }
             }
             Button("Add a device") { showAddWizard = true }
@@ -298,40 +305,44 @@ private struct DevicesContent: View {
     #endif
 
     /// One paired band with everything its card may show and do right now.
-    private func card(for device: PairedDevice) -> DeviceCard {
+    ///
+    /// spec 036 FR-14: `live` arrives as a plain parameter — the caller decides who subscribes.
+    /// `LiveCardHost` hands the ACTIVE row the observed `LiveState` (so its battery/clock/firmware
+    /// fields tick); every other row passes nil and renders identical static fields at zero cost.
+    private func card(for device: PairedDevice, live: LiveState?) -> DeviceCard {
         // Read once: it scans the strap log.
-        let clock = device.status == .active ? strapClockState : nil
+        let clock = live.flatMap { device.status == .active ? strapClockState(live: $0) : nil }
         return DeviceCard(
             device: device,
             isActive: device.status == .active,
-            isLiveConnected: device.status == .active && live.connected,
+            isLiveConnected: device.status == .active && (live?.connected ?? false),
             // #221: a WHOOP 5/MG can be BLE-connected yet have its ENCRYPTED bond refused (the
             // WHOOP app, or a stale iOS pairing, holds the single-app bond) — no HR/biometric data
             // flows even though the link is up, so "Active · Live" overstates it. pairingHint is
             // set only once that refusal is genuinely detected (#78), never during a normal
             // connect, so this can't false-alarm a working 4.0 (its pairingHint stays nil) or a
             // fresh 5/MG connect.
-            bondRefused: device.status == .active && live.connected && live.pairingHint != nil,
+            bondRefused: device.status == .active && (live?.connected ?? false) && live?.pairingHint != nil,
             // The full #78 how-to-fix guidance, surfaced on the card itself when bondRefused so
             // the fix is self-service instead of buried in the strap log.
-            pairingHint: device.status == .active ? live.pairingHint : nil,
+            pairingHint: device.status == .active ? live?.pairingHint : nil,
             // Reboot in flight + link currently down → "Reconnecting…" (#166).
-            isReconnecting: device.status == .active && live.rebootInProgress && !live.connected,
+            isReconnecting: device.status == .active && (live?.rebootInProgress ?? false) && !(live?.connected ?? false),
             // The live battery belongs to whichever device is ACTIVE + connected. A WHOOP, a
             // generic strap and an FTMS machine all funnel into live.batteryPct, but an Oura ring
             // does NOT: it reports its own charge, so an active ring row used to draw the strap's
             // stale number under the ring's name (#2075). Asked PER ROW rather than of the active
             // device, which is the stronger question and the one this loop can actually answer.
-            liveBatteryPct: (device.status == .active && live.connected)
+            liveBatteryPct: (device.status == .active && (live?.connected ?? false))
                 ? LiveConsoleReadout.batteryPercent(
                     activeIsWhoop: SourceCoordinator.isWhoop(device),
-                    whoopPct: live.batteryPct, ringPct: live.ouraBatteryPct)
+                    whoopPct: live?.batteryPct, ringPct: live?.ouraBatteryPct)
                 : nil,
-            liveBatteryMv: (device.status == .active && live.connected) ? live.batteryMv : nil,
-            livePackSocPct: (device.status == .active && live.connected
+            liveBatteryMv: (device.status == .active && (live?.connected ?? false)) ? live?.batteryMv : nil,
+            livePackSocPct: (device.status == .active && (live?.connected ?? false)
                              && DeviceFamily.isWhoop5Registry(model: device.model,
                                                               brand: device.brand))
-                ? live.packSocPct : nil,
+                ? live?.packSocPct : nil,
             // Firmware version for the ACTIVE strap. It's a STABLE property (MOVA can't change a
             // strap's firmware), so prefer the live handshake value but fall back to the last-known
             // persisted firmware (written on connect in FrameRouter) when the live value is momentarily
@@ -346,7 +357,7 @@ private struct DevicesContent: View {
             // The legacy key is honoured only when a single device is paired, where it cannot belong to
             // anything else.
             liveFirmware: FirmwareAttribution.resolve(
-                live: device.status == .active ? live.strapFirmware : nil,
+                live: device.status == .active ? live?.strapFirmware : nil,
                 perDevice: SourceCoordinator.isWhoop(device)
                     ? FirmwareAttribution.prefKey(peripheralId: device.peripheralId)
                         .flatMap { UserDefaults.standard.string(forKey: $0) } : nil,
@@ -355,7 +366,7 @@ private struct DevicesContent: View {
                 pairedCount: registry.devices.count),
             // Historical record layout (v24/v25 on WHOOP 4.0) observed from this connection's
             // backfill. Distinct from the strap firmware build shown as FW.
-            liveHistoryLayout: (device.status == .active && live.connected) ? live.strapRange?.firmwareLayout : nil,
+            liveHistoryLayout: (device.status == .active && (live?.connected ?? false)) ? live?.strapRange?.firmwareLayout : nil,
             // #987: clock latch + frame freshness + the 1970/71 RTC warning, active card only.
             liveClockLine: clock?.line,
             liveClockWarning: clock?.warning,
@@ -368,14 +379,14 @@ private struct DevicesContent: View {
             // analysis on #275 showed no safe frame reboots a 4.0 (empty bodies are ignored; any
             // non-empty body just wedges the BLE link for ~7s, sensor stays on), so a 4.0 Restart
             // button could never work. 5.0/MG reboot on the production frame. nil otherwise.
-            onReboot: (device.status == .active && live.connected
+            onReboot: (device.status == .active && (live?.connected ?? false)
                        && SourceCoordinator.isWhoop(device)
                        && !model.ble.isWhoop4) ? { rebootTarget = device } : nil,
             // Stop an offload already in flight. Offered ONLY while one is running on this
             // strap — not a Test Centre probe but an ordinary escape hatch, because until now
             // a long drain could only be ended by the 15-minute timeout or walking out of
             // range. Nothing is lost: unacked records stay on the strap.
-            onAbortSync: (device.status == .active && live.connected && live.backfilling
+            onAbortSync: (device.status == .active && (live?.connected ?? false) && (live?.backfilling ?? false)
                           && SourceCoordinator.isWhoop(device))
                 ? { model.ble.abortBackfill() } : nil)
     }
@@ -401,7 +412,7 @@ private struct DevicesContent: View {
             // the four steps that resolve it were rendered one tab away. The reporter in #802 filed an issue
             // with the guide already armed, because nothing on Devices said so. Same state and same string
             // as LiveView's banner; no new copy.
-            if let guide = live.reconnectGuide { repairGuideBanner(guide) }
+            DevicesReconnectGuide { g in repairGuideBanner(g) }
             DeviceSyncStatusCard()
                 // #1300 tier 2: compute the two-strap comparison off the giant body-modifier chain (attaching
                 // .task to the whole `body` tips the iOS type-check budget on this already-heavy view).
@@ -416,8 +427,16 @@ private struct DevicesContent: View {
             // auto-collapses when one is forgotten. Reuses the existing active-strap confirmation.
             if activeDevices.count > 1 { strapSwitcher }
             ForEach(Array(activeDevices.enumerated()), id: \.element.id) { idx, device in
-                card(for: device)
-                    .staggeredAppear(index: idx)
+                Group {
+                    if device.status == .active {
+                        // spec 036 FR-14: only the active strap's card subscribes to LiveState — the
+                        // ~1 Hz strap tick rebuilds this one row, never the whole Devices column.
+                        LiveCardHost { l in card(for: device, live: l) }
+                    } else {
+                        card(for: device, live: nil)
+                    }
+                }
+                .staggeredAppear(index: idx)
             }
 
             addButton
@@ -626,6 +645,28 @@ private struct DevicesContent: View {
                 pickNewActive = true
             }
         }
+    }
+}
+
+// MARK: - Live-observing leaves (spec 036 FR-14)
+
+/// Owns the ONLY `LiveState` subscription among the device cards. `DevicesContent` builds every other
+/// row from registry state alone; this leaf hands the observed `live` to `card(for:live:)` so the
+/// ACTIVE strap's battery/clock/firmware fields tick while a ~1 Hz packet rebuilds just this subtree
+/// (mirrors the `BondStatePill`/`DeviceSyncStatusCard` precedent).
+private struct LiveCardHost<Content: View>: View {
+    @EnvironmentObject private var live: LiveState
+    @ViewBuilder let content: (LiveState) -> Content
+    var body: some View { content(live) }
+}
+
+/// Same leaf split for the can't-connect guide: `DevicesContent` used to read `live.reconnectGuide`
+/// itself, rebuilding the column per packet for a banner that appears a few times a year.
+private struct DevicesReconnectGuide<Content: View>: View {
+    @EnvironmentObject private var live: LiveState
+    @ViewBuilder let banner: (String) -> Content
+    var body: some View {
+        if let guide = live.reconnectGuide { banner(guide) }
     }
 }
 

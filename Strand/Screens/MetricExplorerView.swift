@@ -413,33 +413,52 @@ struct VitalReadingRow: Equatable {
 /// `vitalReadingRows`.
 func vitalReadingRows(readings: [VitalReading], unit: String, strapDeviceId: String,
                       now: Date = Date(), format: (Double) -> String) -> [VitalReadingRow] {
-    readings.reversed().map { reading in
+    // spec 036 FR-15: the label path allocated a DateFormatter + Calendar per ROW — build them once
+    // for the whole projection. Output is unchanged; the standalone label below delegates here too.
+    var cal = Calendar(identifier: .gregorian)
+    cal.timeZone = TimeZone(identifier: "UTC")!
+    let datedFmt = vitalLabelFormatter("EEE d MMM", locale: AppLanguage.activeLocale)
+    let weekdayFmt = vitalLabelFormatter("EEE", locale: AppLanguage.activeLocale)
+    return readings.reversed().map { reading in
         let value = format(reading.value)
         return VitalReadingRow(
-            time: vitalReadingDateLabel(reading.day, now: now),
+            time: vitalReadingDateLabel(reading.day, now: now, cal: cal,
+                                        datedFmt: datedFmt, weekdayFmt: weekdayFmt),
             value: unit.isEmpty ? value : "\(value) \(unit)",
             source: TodayView.provenanceDisplayLabel(rawSource: reading.source, deviceId: strapDeviceId)
         )
     }
 }
 
+private func vitalLabelFormatter(_ format: String, locale: Locale) -> DateFormatter {
+    let f = DateFormatter()
+    f.locale = locale
+    f.timeZone = TimeZone(identifier: "UTC")
+    f.dateFormat = format
+    return f
+}
+
 /// Include the weekday so recovery readings can be matched to training days. UTC-fixed and localized;
 /// Today/Yesterday remain visible beside the date. Swift twin of Android's `vitalReadingDateLabel`.
 func vitalReadingDateLabel(_ day: String, now: Date = Date(), locale: Locale = AppLanguage.activeLocale) -> String {
-    guard let date = parseDay(day) else { return day }
     var cal = Calendar(identifier: .gregorian)
     cal.timeZone = TimeZone(identifier: "UTC")!
-    let formatter = DateFormatter()
-    formatter.locale = locale
-    formatter.timeZone = TimeZone(identifier: "UTC")
-    formatter.dateFormat = "EEE d MMM"
-    let dated = formatter.string(from: date)
-    formatter.dateFormat = "EEE"
-    let weekday = formatter.string(from: date)
-    if cal.isDate(date, inSameDayAs: now) { return "\(String(localized: "Today")) · \(weekday)" }
+    return vitalReadingDateLabel(day, now: now, cal: cal,
+                                 datedFmt: vitalLabelFormatter("EEE d MMM", locale: locale),
+                                 weekdayFmt: vitalLabelFormatter("EEE", locale: locale))
+}
+
+private func vitalReadingDateLabel(_ day: String, now: Date, cal: Calendar,
+                                   datedFmt: DateFormatter, weekdayFmt: DateFormatter) -> String {
+    guard let date = parseDay(day) else { return day }
+    if cal.isDate(date, inSameDayAs: now) {
+        return "\(String(localized: "Today")) · \(weekdayFmt.string(from: date))"
+    }
     if let yesterday = cal.date(byAdding: .day, value: -1, to: now),
-       cal.isDate(date, inSameDayAs: yesterday) { return "\(String(localized: "Yesterday")) · \(weekday)" }
-    return dated
+       cal.isDate(date, inSameDayAs: yesterday) {
+        return "\(String(localized: "Yesterday")) · \(weekdayFmt.string(from: date))"
+    }
+    return datedFmt.string(from: date)
 }
 
 // MARK: - Skin-temp explorer notes (#1847 / #1848)

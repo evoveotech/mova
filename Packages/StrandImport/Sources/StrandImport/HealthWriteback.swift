@@ -327,4 +327,30 @@ public enum HealthWriteback {
         for b in saved { merged[b.ts] = b.bpm }
         return merged
     }
+
+    // MARK: - Differential write-back signatures (036/FR-03)
+    //
+    // Vitals, sleep and workouts still delete-and-rewrite their whole window on every sync — the
+    // pattern the HR pass replaced with a written-map diff. Their dedup keys are deterministic, so
+    // the write PLAN is fully derived from store inputs: when the plan is byte-identical to the one
+    // the last pass saved, the HealthKit delete+save would reproduce exactly the records already
+    // there, and skipping it costs the run one read and no healthd traffic at all.
+    //
+    // The signature is FNV-1a-64 over the feature's ordered plan parts — NOT `hashValue` (randomised
+    // per process, so a signature could never persist). A persisted `nil`/missing signature must be
+    // treated by callers as "changed": first run after the scheme lands rewrites, same as before.
+
+    /// A stable 64-bit FNV-1a digest of `parts`, rendered as 16 lowercase hex characters.
+    public static func contentSignature(_ parts: [String]) -> String {
+        var hash: UInt64 = 0xcbf29ce484222325
+        for part in parts {
+            for byte in part.utf8 {
+                hash ^= UInt64(byte)
+                hash &*= 0x100000001b3
+            }
+            hash ^= 0xff            // part separator — "ab"+"c" and "a"+"bc" must differ
+            hash &*= 0x100000001b3
+        }
+        return String(hash, radix: 16)
+    }
 }

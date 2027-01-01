@@ -1324,6 +1324,40 @@ extension WhoopStore {
                     ON fastingWindow (deviceId, startTs);
                 """)
         }
+        // Hosted-sync upload drains each flagged stream `WHERE synced = 0 ORDER BY ts DESC`
+        // (Strand/Sync/GrdbSyncLocalDataSource). With no index on `synced`, every drain pass
+        // table-scans the whole stream history — the pass sees only the dirty tail but pays
+        // for every row ever written. A PARTIAL index keeps the scan proportional to the
+        // dirty tail and its own size near-zero: a row leaves the index the moment
+        // `markSynced` flips it to 1. `synced` leads the column list purely so the index's
+        // declared columns match the Room twin's entity-declared `(synced, ts)` (Room can't
+        // express the WHERE clause and its onUpgrade validator rejects undeclared indices).
+        // The table set is exactly migration v5's (later streams
+        // were created without the column — `hasSynced` reads PRAGMA, not a fixed list).
+        // Room twin: MIGRATION_47_48, which covers Android's own ten flagged tables.
+        migrator.registerMigration("v55-sync-drain-index") { db in
+            for table in ["hrSample", "rrInterval", "event", "battery",
+                          "spo2Sample", "skinTempSample", "respSample", "gravitySample"] {
+                try db.execute(sql: """
+                    CREATE INDEX IF NOT EXISTS "idx_\(table)_syncedDrain"
+                        ON "\(table)" (synced, ts) WHERE synced = 0
+                    """)
+            }
+        }
+
+        // spec 036 FR-13: `isWhoop5RRSource`'s probe `WHERE deviceId = ? AND srcChannel IN (5,6,7)`
+        // had no usable index — `rrInterval_source_suspect` leads with srcChannel (no deviceId), so
+        // the EXISTS scanned every tagged beat of EVERY strap until a match (and a device with zero
+        // tagged rows paid the whole slice). The new index's deviceId prefix bounds the probe to the
+        // owner's own rows and also serves the flag-filtered scorable reads
+        // (`… AND (tsSuspect IS NULL OR tsSuspect <> 1)`). The old index stays — the fingerprint's
+        // global per-channel COUNTs use its srcChannel prefix.
+        migrator.registerMigration("v56-rr-device-channel") { db in
+            try db.execute(sql: """
+                CREATE INDEX IF NOT EXISTS "idx_rrInterval_deviceChannel"
+                    ON "rrInterval" (deviceId, srcChannel, tsSuspect)
+                """)
+        }
         return migrator
     }
 }
