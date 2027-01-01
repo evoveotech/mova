@@ -6,7 +6,7 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
 
 | Spec | Branch | Status | Automated checks | Manual / hardware validation | Reviewer | Next action |
 |------|--------|--------|------------------|------------------------------|----------|-------------|
-| [001 Polar PMD live source](../specs/001-polar-pmd-live-source.md) | `devin/001-polar-pmd-live-source` | IMPLEMENTING | `swift test` PolarProtocol 28/28; `compileFullDebugKotlin` + `testFullDebugUnitTest` green; xcodebuild macOS app build green | — pending (needs OH1/Verity strap; PPI flag polarity + 0xF0 layout unconfirmed) | — | Commit + PR; hardware validation on a PPI-capable Polar |
+| [001 Polar PMD live source](../specs/001-polar-pmd-live-source.md) | `devin/001-polar-pmd-live-source` (landed via `3fd1cd3106`) + gate fix on `devin/001-polar-pmd-gate` | IN REVIEW | `swift test` PolarProtocol 32/32 (incl. `hrContribution` gate parity pin); `compileFullDebugKotlin` + `testFullDebugUnitTest` green; xcodebuild macOS app build green | — pending (needs OH1/Verity strap; PPI flag polarity + 0xF0 layout unconfirmed) | Pending (PR #2410) | Review + merge gate-pin PR; hardware validation on a PPI-capable Polar |
 | [002 Fitbit / Google Health import](../specs/002-fitbit-google-health-import.md) | — | DRAFT | — | — | — | Spec review; Fitbit Web API sunsets Sept 2026 — confirm Google Health API surface |
 | [003 Garmin deep data](../specs/003-garmin-deep-data.md) | — | DRAFT | — | — | — | Spec review |
 | [004 Amazfit / Zepp deep streams](../specs/004-amazfit-zepp-deep-streams.md) | — | DRAFT | — | — | — | Spec review; key-paste UX precedent exists in Huami lane |
@@ -264,3 +264,16 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
   cases), macOS `xcodebuild -scheme Strand` build. Open: hardware run on an
   OH1/Verity Sense (PPI flag polarity and the `0xF0` response layout are
   documented-but-unconfirmed per DEVICE_SUPPORT_ROADMAP §PMD).
+- 2027-01-02 — Spec 001 → IN REVIEW. The code was already on `main` (merged via
+  `3fd1cd3106` without a PR); audit found one AC-02 gap: the PPI→funnel gate
+  (`hr > 0` publish, `blocker` drops the interval, `contact` nil) was inline in
+  both `handlePpiFrame`s and unreachable by unit tests — the parity plan's
+  required Kotlin pin could not exist. Extracted the gate into the pure twin
+  `PolarPpiSample.hrContribution` (same pattern as `sessionRequest`), rewired
+  both call sites through it, and added the identical-frame parity test on both
+  platforms. Also fixed a log parity nit (Kotlin reported the post-filter count,
+  Swift the frame count — both now report the decoded frame count). Verified on
+  `devin/001-polar-pmd-gate`: PolarProtocol `swift test` 32/32,
+  `compileFullDebugKotlin` + full `testFullDebugUnitTest`, macOS `xcodebuild
+  -scheme Strand` build all green. Hardware validation still pending
+  (OH1/Verity Sense).
