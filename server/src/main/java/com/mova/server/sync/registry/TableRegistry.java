@@ -239,6 +239,21 @@ public class TableRegistry {
                         "target_minutes", "meal_at", "end_asked", "created_ts"),
                 List.of("id"));
 
+        // Medication plan + materialized dose book (iOS v57 / Android
+        // MIGRATION_49_50, spec 044). `enabled` is INTEGER 0/1 like
+        // `end_asked`, not a PG boolean. Rows are client id-keyed;
+        // `medication_dose` rows are deduped on device by
+        // (medication_id, scheduled_for) — mirrored as a UNIQUE index in V25.
+        register("medication",
+                List.of("id", "device_id", "name", "dose_text",
+                        "times_json", "weekdays_json", "start_day", "end_day",
+                        "enabled", "created_at", "updated_at"),
+                List.of("id"));
+        register("medication_dose",
+                List.of("id", "device_id", "medication_id", "scheduled_for",
+                        "taken_at", "status", "created_ts"),
+                List.of("id"));
+
         // BYTEA columns — arrive as base64 strings from JSON, must be decoded to byte[]
         blobColumns.add("raw_batch.frames_blob");
         blobColumns.add("ppg_waveform_sample.samples");

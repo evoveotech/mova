@@ -20,11 +20,14 @@ struct DataSourcesView: View {
     @State private var nutritionImporting = false
     @State private var nutritionSummary: String?
     @State private var nutritionFailed = false
-    // Lifting (Hevy / Liftosaur) import state — same lightweight, self-contained pattern: parse the
+    // Lifting (Hevy / Liftosaur / Strong / FitNotes) import state — same lightweight, self-contained pattern: parse the
     // file, upsert workout rows under the "lifting" source, refresh. No HR Effort is touched.
     @State private var liftingImporting = false
     @State private var liftingSummary: String?
     @State private var liftingFailed = false
+    // Strong exports name no weight unit — when one is detected we ask kg-vs-lb before importing.
+    @State private var strongUnitPendingData: Data?
+    @State private var showStrongUnitDialog = false
     // Activity-file (GPX / TCX / FIT) import state — same lightweight, self-contained pattern: parse the
     // file, upsert one workout row under the "activity-file" source, and persist optional measured
     // summaries like file steps under that source, refresh. No HR Effort is touched.
@@ -104,6 +107,21 @@ struct DataSourcesView: View {
             Button("Remove", role: .destructive) { deleteAppleHealthData() }
         } message: {
             Text("This permanently deletes everything imported from Apple Health: heart rate, HRV, sleep, steps, workouts and more. Your live strap data is untouched. This can't be undone.")
+        }
+        // Strong CSV names no weight unit — ask before assuming (spec 042).
+        .confirmationDialog(String(localized: "Weights in this Strong export"),
+                            isPresented: $showStrongUnitDialog, titleVisibility: .visible) {
+            Button("kg") {
+                if let d = strongUnitPendingData { importLifting(data: d, strongWeightUnit: .kg) }
+                strongUnitPendingData = nil
+            }
+            Button("lb") {
+                if let d = strongUnitPendingData { importLifting(data: d, strongWeightUnit: .lb) }
+                strongUnitPendingData = nil
+            }
+            Button(String(localized: "Cancel"), role: .cancel) { strongUnitPendingData = nil }
+        } message: {
+            Text("The export doesn't name a weight unit. Which unit was it logged in?")
         }
     }
 
@@ -349,7 +367,7 @@ struct DataSourcesView: View {
     }
 
     private var liftingCard: some View {
-        card(title: String(localized: "Lifting log (Hevy / Liftosaur)"), icon: "dumbbell.fill",
+        card(title: String(localized: "Lifting log (Hevy, Strong, FitNotes, Liftosaur)"), icon: "dumbbell.fill",
              tint: DomainTheme.effort.color,
              subtitle: String(localized: "Import your strength-training history from a Hevy CSV export or a Liftosaur JSON export. Each workout becomes a Strength session with a training-volume estimate (weight × reps). It's a volume figure, not a measured strain. It never changes your Effort.")) {
             HStack(spacing: MovaMetrics.space3) {
@@ -545,7 +563,7 @@ struct DataSourcesView: View {
         }
     }
 
-    /// Parse a Hevy CSV / Liftosaur JSON lifting export and upsert each workout as a Strength session
+    /// Parse a Hevy / Liftosaur / Strong / FitNotes lifting export and upsert each workout as a Strength session
     /// (source "lifting") with a transparent volume-load note. No `strain` is stored, so these never
     /// feed the HR-based Effort — lifting volume is reported alongside it, never folded into it.
     private func importLifting(url: URL) {
@@ -557,9 +575,33 @@ struct DataSourcesView: View {
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             do {
                 let data = try Data(contentsOf: url)
-                let result = LiftingImporter.parse(data: data)
+                // A Strong export with no unit-bearing weight header needs the user to name the
+                // unit — the assumption is real either way, so ask instead of silently picking kg.
+                if LiftingImporter.strongNeedsUnitChoice(data: data) {
+                    strongUnitPendingData = data
+                    showStrongUnitDialog = true
+                    liftingImporting = false
+                    return
+                }
+                importLifting(data: data, strongWeightUnit: .kg)
+            } catch {
+                liftingSummary = String(localized: "Import failed: \(error.localizedDescription)")
+                liftingFailed = true
+                logImport("Lifting log failed: \(error.localizedDescription)")
+                liftingImporting = false
+            }
+        }
+    }
+
+    private func importLifting(data: Data, strongWeightUnit: LiftingImporter.StrongWeightUnit) {
+        liftingImporting = true
+        liftingSummary = nil
+        liftingFailed = false
+        Task {
+            do {
+                let result = LiftingImporter.parse(data: data, strongWeightUnit: strongWeightUnit)
                 guard result.sessionCount > 0 else {
-                    liftingSummary = String(localized: "No workouts found. Point at a Hevy CSV export or a Liftosaur JSON export.")
+                    liftingSummary = String(localized: "No workouts found. Point at a Hevy CSV, Liftosaur JSON, Strong CSV or FitNotes CSV export.")
                     liftingFailed = true
                     logImport("Lifting log: no workouts found (\(result.skipped) skipped)")
                     liftingImporting = false
@@ -601,6 +643,9 @@ struct DataSourcesView: View {
                     let span = liftingDayFormatter
                     let lo = span.string(from: a), hi = span.string(from: b)
                     if lo != hi { msg += " · \(lo)-\(hi)" }
+                }
+                if let assumed = result.strongAssumedUnit {
+                    msg += " · " + String(localized: "weights read as \(assumed.rawValue), stored as kg")
                 }
                 if result.skipped > 0 { msg += " · " + String(localized: "\(result.skipped) skipped") }
                 liftingSummary = msg

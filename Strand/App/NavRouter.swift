@@ -42,6 +42,9 @@ final class NavRouter: ObservableObject {
         /// The Today screen itself — the daily-guidance notification's tap-through target
         /// (`mova://daily-guidance` on Android selects the Today tab).
         case today
+        /// The Medications page — the medication reminder's tap-through target (spec 044;
+        /// `mova://medications` on Android navigates to `Destination.Medications`).
+        case medications
 
         var id: String { rawValue }
 
@@ -81,6 +84,8 @@ final class NavRouter: ObservableObject {
     func openSettings() { requestedDestination = .settings }
     /// Ask the shell to land on Today (the daily-guidance notification tap).
     func openToday() { requestedDestination = .today }
+    /// Ask the shell to open the Medications page (the dose reminder's tap — spec 044).
+    func openMedications() { requestedDestination = .medications }
     /// Open the v5 Insights hub (the n-of-1 "what moves your Charge" surface).
     func openInsightsHub() { requestedDestination = .insightsHub }
     /// Open the Lab Book (private health-records logbook).

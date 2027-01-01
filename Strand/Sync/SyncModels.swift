@@ -50,6 +50,7 @@ enum SyncStreams {
         "lift_session", "lift_set",
         "oura_raw", "body_weight_entry",
         "food_entry", "fasting_window",
+        "medication", "medication_dose",
     ]
     static let all = append + mutable
 }

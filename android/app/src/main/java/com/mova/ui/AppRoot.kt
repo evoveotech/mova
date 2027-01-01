@@ -57,6 +57,7 @@ import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Hexagon
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Notifications
@@ -191,6 +192,8 @@ internal enum class Destination(
     VitalSigns("vital_signs", R.string.nav_vital_signs, Icons.Filled.HealthAndSafety),
     VitalSignsDetail("vital_detail/{key}", R.string.nav_vital_signs, Icons.Filled.HealthAndSafety),
     LabBook("lab_book", R.string.nav_lab_book, Icons.Filled.HealthAndSafety),
+    // Spec 044: the medication plan + dose log — the privacy-safe dose reminder taps here.
+    Medications("medications", R.string.nav_medications, Icons.Filled.Medication),
     // Spec 034: the muscle map, reached ONLY from Health → "Records & sources" — like
     // CoachSettings, deliberately absent from every [DrawerGroup].
     Muscles("muscles", R.string.nav_muscles, Icons.Filled.FitnessCenter),
@@ -264,7 +267,7 @@ internal val drawerGroups: List<DrawerGroup> = listOf(
     ), defaultExpanded = true),
     DrawerGroup("Body", R.string.more_group_body, listOf(
         Destination.Live, Destination.Workouts, Destination.Goals, Destination.Health, Destination.Food, Destination.Energy, Destination.VitalSigns,
-        Destination.LabBook, Destination.Stress, Destination.Breathe, Destination.Intervals,
+        Destination.LabBook, Destination.Medications, Destination.Stress, Destination.Breathe, Destination.Intervals,
         Destination.Rhythm,
     ), defaultExpanded = true),
     DrawerGroup("Data", R.string.more_group_data, listOf(
@@ -529,6 +532,8 @@ internal fun AppRoot(
     onGoalAlertHandled: () -> Unit = {},
     guidanceTap: Boolean = false,
     onGuidanceTapHandled: () -> Unit = {},
+    medicationTap: Boolean = false,
+    onMedicationTapHandled: () -> Unit = {},
 ) {
     // The old layout saved branches under a different set of roots.
     val nav = key("five-primary-tabs") { rememberNavController() }
@@ -575,6 +580,16 @@ internal fun AppRoot(
                 entry.savedStateHandle["guidance_focus"] = java.util.UUID.randomUUID().toString()
                 onGuidanceTapHandled()
             }
+        }
+    }
+
+    // Spec 044: a tapped generic dose reminder lands on the Medications page — pushed on the
+    // current stack like a goal alert so the highlighted tab stays where the wearer was.
+    LaunchedEffect(medicationTap, currentRoute) {
+        if (medicationTap && currentRoute != null) {
+            closeNotificationOverlays()
+            nav.navigate(Destination.Medications.route)
+            onMedicationTapHandled()
         }
     }
 
@@ -865,6 +880,7 @@ internal fun AppRoot(
                 // --- v5 pillar screens (Wave 3 wiring) ---
                 composable(Destination.InsightsHub.route) { InsightsHubScreen(viewModel) }
                 composable(Destination.LabBook.route) { LabBookScreen(viewModel) }
+                composable(Destination.Medications.route) { MedicationScreen(viewModel) }
                 composable(Destination.Muscles.route) { MusclesScreen() }
                 composable(Destination.Rhythm.route) {
                     RhythmRoute(viewModel)

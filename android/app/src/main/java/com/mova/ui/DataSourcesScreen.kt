@@ -4,6 +4,7 @@ import com.mova.R
 import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.Uri
 import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -71,6 +72,7 @@ import com.mova.ingest.HealthConnectImporter
 import com.mova.ingest.HealthConnectWriter
 import com.mova.ingest.ActivityFileImporter
 import com.mova.ingest.LiftingImporter
+import com.mova.ingest.readCapped
 import com.mova.ingest.NutritionCsvImporter
 import com.mova.ingest.XiaomiBandImporter
 import com.mova.ingest.WhoopCsvImporter
@@ -143,7 +145,7 @@ fun DataSourcesScreen(vm: AppViewModel) {
     // so its card counts days-with-calories and weigh-ins straight off that table.
     var nutritionDays by remember { mutableStateOf<Int?>(null) }
     var nutritionWeighIns by remember { mutableStateOf<Int?>(null) }
-    // Imported lifting (Hevy / Liftosaur) writes workouts under its own source ("lifting").
+    // Imported lifting (Hevy / Liftosaur / Strong / FitNotes) writes workouts under its own source ("lifting").
     var liftingWorkouts by remember { mutableStateOf<Int?>(null) }
     // Imported workout files (GPX / TCX / FIT) write workouts under their own source ("activity-file").
     var activityFiles by remember { mutableStateOf<Int?>(null) }
@@ -187,6 +189,9 @@ fun DataSourcesScreen(vm: AppViewModel) {
     var busy by remember { mutableStateOf(false) }
     // ah-delete (#616): drives the "Remove Apple Health imported data" confirm dialog.
     var confirmDeleteApple by remember { mutableStateOf(false) }
+    // Strong exports name no weight unit — when one is detected we ask kg-vs-lb before importing
+    // (spec 042). Holds the picked SAF uri while the dialog is up.
+    var strongUnitPendingUri by remember { mutableStateOf<Uri?>(null) }
 
     // Run an importer off the main thread, refresh the counts, then toast the result.
     fun runImport(block: suspend () -> ImportSummary) {
@@ -231,11 +236,26 @@ fun DataSourcesScreen(vm: AppViewModel) {
     ) { uri -> if (uri != null) runImport { NutritionCsvImporter.importCsv(context, uri, vm.repo) } }
 
     // Lifting: imported workouts also need the Workouts list to reload (runImport only re-counts).
+    // A Strong export whose weight column names no unit needs the user to name kg-vs-lb first —
+    // the assumption is real either way, so ask instead of silently picking kg (spec 042).
     val liftingImportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
-        if (uri != null) runImport {
-            LiftingImporter.importExport(context, uri, vm.repo).also { vm.loadWorkouts() }
+        if (uri != null) {
+            scope.launch {
+                val sniff = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)?.use { it.readCapped(256L * 1024) }
+                    }.getOrNull()
+                }
+                if (sniff != null && LiftingImporter.strongNeedsUnitChoice(sniff)) {
+                    strongUnitPendingUri = uri
+                } else {
+                    runImport {
+                        LiftingImporter.importExport(context, uri, vm.repo).also { vm.loadWorkouts() }
+                    }
+                }
+            }
         }
     }
 
@@ -757,10 +777,10 @@ fun DataSourcesScreen(vm: AppViewModel) {
         }
         }
 
-        // --- Lifting log (Hevy CSV / Liftosaur JSON) ---
+        // --- Lifting log (Hevy CSV / Liftosaur JSON / Strong CSV / FitNotes CSV) ---
         item {
         SourceCard(
-            title = uiString(R.string.l10n_data_sources_screen_lifting_log_hevy_liftosaur_11df48df),
+            title = uiString(R.string.l10n_data_sources_screen_lifting_log_hevy_strong_fitnotes_liftosaur_1e21cac2),
             icon = Icons.Filled.FitnessCenter,
             tint = DomainTheme.Effort.color,
             subtitle = "Import your strength-training history from a Hevy CSV export or a Liftosaur " +
@@ -1009,6 +1029,47 @@ fun DataSourcesScreen(vm: AppViewModel) {
             dismissButton = {
                 TextButton(onClick = { confirmDeleteApple = false }) {
                     Text(uiString(R.string.l10n_data_sources_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
+                }
+            },
+        )
+    }
+
+    // spec 042: kg-vs-lb choice for a Strong export whose weight column names no unit. The chosen
+    // unit is passed into the SAME import call as a direct pick — cancel just drops the uri.
+    strongUnitPendingUri?.let { pendingUri ->
+        fun pick(unit: LiftingImporter.StrongWeightUnit) {
+            strongUnitPendingUri = null
+            runImport {
+                LiftingImporter.importExport(context, pendingUri, vm.repo, strongWeightUnit = unit)
+                    .also { vm.loadWorkouts() }
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { strongUnitPendingUri = null },
+            containerColor = Palette.surfaceOverlay,
+            title = {
+                Text(uiString(R.string.l10n_data_sources_screen_weights_in_this_strong_export_19054016), style = MovaType.title2, color = Palette.textPrimary)
+            },
+            text = {
+                Text(
+                    uiString(R.string.l10n_data_sources_screen_the_export_doesn_t_name_a_0e20b9fd),
+                    style = MovaType.subhead,
+                    color = Palette.textSecondary,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { pick(LiftingImporter.StrongWeightUnit.KG) }) {
+                    Text(uiString(R.string.l10n_data_sources_screen_kg_1389845b), style = MovaType.body, color = Palette.textPrimary)
+                }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { pick(LiftingImporter.StrongWeightUnit.LB) }) {
+                        Text(uiString(R.string.l10n_data_sources_screen_lb_cba41814), style = MovaType.body, color = Palette.textPrimary)
+                    }
+                    TextButton(onClick = { strongUnitPendingUri = null }) {
+                        Text(uiString(R.string.l10n_data_sources_screen_cancel_77dfd213), style = MovaType.body, color = Palette.textSecondary)
+                    }
                 }
             },
         )

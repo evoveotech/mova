@@ -421,6 +421,24 @@
             android:name="com.mova.alarm.WindDownReceiver"
             android:exported="false" />
 
+        <!-- Medication dose reminder (spec 044): each armed instant fires MedicationReceiver, which
+             posts a GENERIC notification (no medicine name) and rolls the horizon. The boot
+             receiver re-arms after reboot/time-set/timezone-change — all of which clear or move
+             wall-clock alarms. Neither is exported. -->
+        <receiver
+            android:name="com.mova.notif.MedicationReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.mova.notif.MedicationBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Shares the strap log (a cache file) for bug reports. Not exported; read access is granted
              per-share via FLAG_GRANT_READ_URI_PERMISSION. Authority is applicationId-scoped so the
              full + demo flavors don't collide. -->

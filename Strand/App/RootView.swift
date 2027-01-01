@@ -18,6 +18,7 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
     case goals = "Goals"
     case health = "Health"
     case food = "Food"
+    case medications = "Medications"
     case stress = "Stress"
     case labBook = "Lab Book"
     case rhythm = "Rhythm"
@@ -55,6 +56,7 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         case .goals: return "Goals"
         case .health: return "Health"
         case .food: return "Food"
+        case .medications: return "Medications"
         case .stress: return "Stress"
         case .labBook: return "Lab Book"
         case .rhythm: return "Rhythm"
@@ -99,6 +101,7 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         case .goals: return String(localized: "Goals")
         case .health: return String(localized: "Health")
         case .food: return String(localized: "Food")
+        case .medications: return String(localized: "Medications")
         case .stress: return String(localized: "Stress")
         case .labBook: return String(localized: "Lab Book")
         case .rhythm: return String(localized: "Rhythm")
@@ -135,6 +138,7 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
         case .goals: return "target"
         case .health: return "heart.text.square.fill"
         case .food: return "fork.knife"
+        case .medications: return "pills.fill"
         case .stress: return "gauge.with.dots.needle.50percent"
         case .labBook: return "books.vertical.fill"
         case .rhythm: return "waveform.path"
@@ -153,8 +157,8 @@ enum NavItem: String, CaseIterable, Identifiable, Hashable {
     }
 }
 
-/// One collapsible sidebar section (S1, #805): the 27 flat `NavItem` cases are grouped into ~5
-/// labelled sections so the macOS sidebar stops being a 28-item flat wall. The enum cases are NOT
+/// One collapsible sidebar section (S1, #805): the 28 flat `NavItem` cases are grouped into ~5
+/// labelled sections so the macOS sidebar stops being a 29-item flat wall. The enum cases are NOT
 /// touched (M5 gate): only the layout that consumes them changes. `NavGroup.all` is the single source
 /// of truth for what each section holds, so the M5 routability test can assert every `NavItem` case is
 /// still present across the groups (nothing vanished the way the iPhone Smart-Alarm row did).
@@ -172,7 +176,7 @@ struct NavGroup: Identifiable {
         NavGroup(title: "Today", id: "today", items: [.today]),
         NavGroup(title: "Sleep", id: "sleep", items: [.sleep]),
         NavGroup(title: "Body", id: "body", items: [
-            .workouts, .goals, .live, .health, .food, .stress, .intervals, .breathe,
+            .workouts, .goals, .live, .health, .food, .medications, .stress, .intervals, .breathe,
         ]),
         // S6: the overlapping insight surfaces (Intelligence / What Moves You / Insights / Insights Hub)
         // all collapse under this single Insights group rather than scattering across the flat list.
@@ -339,6 +343,9 @@ struct RootView: View {
             case .settings: selection = .settings
             // The daily-guidance notification tap lands on Today (Android selects the Today tab).
             case .today: selection = .today
+            // The dose reminder tap lands on Medications (spec 044; Android navigates to
+            // Destination.Medications).
+            case .medications: selection = .medications
             case nil: break
             }
             if dest != nil { router.requestedDestination = nil }
@@ -452,6 +459,7 @@ struct RootView: View {
         case .goals: GoalsView()
         case .health: HealthView()
         case .food: FoodView()
+        case .medications: MedicationsView()
         case .stress: StressView()
         case .labBook: LabBookView()
         case .rhythm: RhythmHost()

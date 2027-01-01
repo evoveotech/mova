@@ -40,6 +40,7 @@ enum SyncStreamCatalog {
         ]),
         SyncStreamInfo(id: "body", tables: [
             "body_weight_entry", "food_entry", "fasting_window",
+            "medication", "medication_dose",
         ]),
         SyncStreamInfo(id: "lift", tables: [
             "lift_exercise", "lift_program", "lift_program_item",

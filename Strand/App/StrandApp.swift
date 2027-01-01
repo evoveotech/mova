@@ -29,6 +29,9 @@ struct StrandApp: App {
         _router = StateObject(wrappedValue: router)
         NotificationPresenter.shared.onCoachBriefTapped = { [weak router] in router?.openCoach() }
         NotificationPresenter.shared.onDailyGuidanceTapped = { [weak router] in router?.openToday() }
+        // Spec 044: a tapped dose reminder opens the Medications page (the notification itself
+        // deliberately names nothing, FR-03).
+        NotificationPresenter.shared.onMedicationTapped = { [weak router] in router?.openMedications() }
         let model = AppModel()
         _model = StateObject(wrappedValue: model)
         // Spec 030: the daily-guidance delivery orchestrator (Kotlin `DailyGuidanceAlerts`).
@@ -38,6 +41,10 @@ struct StrandApp: App {
         // of this process — a macOS install is menu-bar resident, so the cadence is real whenever
         // the app is open. Dormant and cost-free while signed out (local-first).
         HostedSyncScheduler.shared.attach { await model.repo.syncLocalDataSource() }
+        // Spec 044: re-arm dose reminders at launch — the bounded-horizon set lives in the
+        // notification center, so a fresh launch rolls the horizon forward (Kotlin's
+        // MedicationBootReceiver / launch reschedule twin).
+        Task { await MedicationReminders.rebuild(repo: model.repo) }
     }
 
     @StateObject private var model: AppModel
@@ -95,6 +102,10 @@ struct StrandApp: App {
                         // Spec 030: guidance-defer catch-up on foreground (Kotlin's
                         // receiver recheck; macOS has no BG task, the timer covers runtime).
                         DailyGuidanceAlerts.activateIfEnabled()
+                        // Spec 044: foreground re-arm rolls the dose-reminder horizon
+                        // (Kotlin's MedicationBootReceiver covers TIME_SET/TIMEZONE_CHANGED —
+                        // a foreground rebuild is the macOS equivalent).
+                        Task { await MedicationReminders.rebuild(repo: model.repo) }
                     }
                 }
         }

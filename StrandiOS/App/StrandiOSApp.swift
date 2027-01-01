@@ -89,6 +89,9 @@ struct StrandiOSApp: App {
         _router = StateObject(wrappedValue: router)
         NotificationPresenter.shared.onCoachBriefTapped = { [weak router] in router?.openCoach() }
         NotificationPresenter.shared.onDailyGuidanceTapped = { [weak router] in router?.openToday() }
+        // Spec 044: a tapped dose reminder opens the Medications page (the notification itself
+        // deliberately names nothing, FR-03).
+        NotificationPresenter.shared.onMedicationTapped = { [weak router] in router?.openMedications() }
         let model = AppModel()
         _model = StateObject(wrappedValue: model)
         CoachBriefScheduler.register(generateBrief: { [weak coach = model.coach] in
@@ -376,6 +379,10 @@ struct StrandiOSApp: App {
                 // Spec 030: drain a guidance defer that elapsed while suspended and re-arm
                 // a still-future one (Kotlin's BOOT/TIMEZONE receivers + recheck).
                 DailyGuidanceAlerts.activateIfEnabled()
+                // Spec 044: foreground re-arm rolls the dose-reminder horizon — one-shot
+                // requests can't re-arm while suspended, and iOS has no timezone-set receiver
+                // (Kotlin's MedicationBootReceiver twin).
+                Task { await MedicationReminders.rebuild(repo: model.repo) }
                 model.drainPendingIntents(router: router)
                 // iOS starts a Lift Log banner only for an app on screen, so a banner lost while MOVA was in
                 // the background comes back now, whether or not the strap is sending anything.

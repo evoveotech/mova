@@ -71,8 +71,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         BodyWeightEntry::class,
         FoodEntry::class,
         FastingWindow::class,
+        Medication::class,
+        MedicationDose::class,
     ],
-    version = 49,
+    version = 50,
     // #775: ON so Room's KSP processor writes the generated schema (every table's exact `CREATE TABLE`,
     // columns in declaration order with affinity/NOT NULL/default, PK and indices) as JSON. That export
     // is what lets a plain JVM test — no device, no Robolectric — read Android's REAL schema and compare
@@ -91,6 +93,7 @@ abstract class WhoopDatabase : RoomDatabase() {
     abstract fun scheduledSessionDao(): ScheduledSessionDao
     abstract fun bodyWeightDao(): BodyWeightDao
     abstract fun foodDao(): FoodDao
+    abstract fun medicationDao(): MedicationDao
 
     /** Read-only, schema-neutral snapshots for the opt-in self-hosted push worker. */
     fun pushDao(): PushDao = PushDao(this)
@@ -99,7 +102,7 @@ abstract class WhoopDatabase : RoomDatabase() {
         const val DB_NAME = "mova_whoop.db"
         /** Room schema version — MUST equal the `@Database(version = …)` above. Surfaced in the backup
          *  manifest (#1410) so an export states its schema. Bump both together on a migration. */
-        const val SCHEMA_VERSION = 49
+        const val SCHEMA_VERSION = 50
 
         @Volatile
         private var instance: WhoopDatabase? = null
@@ -1350,6 +1353,42 @@ abstract class WhoopDatabase : RoomDatabase() {
             listOf(FOOD_ENTRY_CREATE_SQL) + FOOD_ENTRY_INDEX_SQL +
                 listOf(FASTING_WINDOW_CREATE_SQL) + FASTING_WINDOW_INDEX_SQL
 
+        /**
+         * Twin of GRDB `v57-medication` (spec 044): the on-device medication plan +
+         * taken-dose log. Exposed as constants so a plain-JVM unit test pins it to Room's
+         * generated-schema shape (foodEntry / fastingWindow precedent).
+         */
+        internal val MEDICATION_CREATE_SQL =
+            "CREATE TABLE IF NOT EXISTS `medication` (`id` TEXT NOT NULL, " +
+                "`deviceId` TEXT NOT NULL, `name` TEXT NOT NULL, `doseText` TEXT, " +
+                "`timesJson` TEXT NOT NULL, `weekdaysJson` TEXT NOT NULL, " +
+                "`startDay` TEXT NOT NULL, `endDay` TEXT, " +
+                "`enabled` INTEGER NOT NULL DEFAULT 1, " +
+                "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+
+        internal val MEDICATION_INDEX_SQL = listOf(
+            "CREATE INDEX IF NOT EXISTS `idx_medication_device` " +
+                "ON `medication` (`deviceId`, `enabled`)",
+        )
+
+        internal val MEDICATION_DOSE_CREATE_SQL =
+            "CREATE TABLE IF NOT EXISTS `medicationDose` (`id` TEXT NOT NULL, " +
+                "`deviceId` TEXT NOT NULL, `medicationId` TEXT NOT NULL, " +
+                "`scheduledFor` INTEGER NOT NULL, `takenAt` INTEGER, " +
+                "`status` TEXT NOT NULL, `createdTs` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+
+        internal val MEDICATION_DOSE_INDEX_SQL = listOf(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `idx_medicationDose_natural` " +
+                "ON `medicationDose` (`medicationId`, `scheduledFor`)",
+            "CREATE INDEX IF NOT EXISTS `idx_medicationDose_device_scheduled` " +
+                "ON `medicationDose` (`deviceId`, `scheduledFor`)",
+        )
+
+        /** All statements the migration runs, in order: each table then its indexes. */
+        internal val MEDICATION_MIGRATION_SQL: List<String> =
+            listOf(MEDICATION_CREATE_SQL) + MEDICATION_INDEX_SQL +
+                listOf(MEDICATION_DOSE_CREATE_SQL) + MEDICATION_DOSE_INDEX_SQL
+
         internal val MIGRATION_45_46 = object : Migration(45, 46) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 // Twin of GRDB `v53-body-weight` (spec 031): body weight as a real MEASUREMENT
@@ -1421,6 +1460,17 @@ abstract class WhoopDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_49_50 = object : Migration(49, 50) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Twin of GRDB `v57-medication` (spec 044): `medication` is the plan —
+                // "HH:MM" times + ISO weekdays as JSON TEXT (the portable encoding) — and
+                // `medicationDose` the materialized per-instant dose record, idempotent on
+                // (medicationId, scheduledFor). No FK: deleting a plan keeps its dose
+                // history. Additive only.
+                for (stmt in MEDICATION_MIGRATION_SQL) db.execSQL(stmt)
+            }
+        }
+
         /**
          * Every migration the builder registers, as a VALUE rather than an argument list.
          *
@@ -1450,6 +1500,7 @@ abstract class WhoopDatabase : RoomDatabase() {
             MIGRATION_36_37, MIGRATION_37_38, MIGRATION_38_39, MIGRATION_39_40, MIGRATION_40_41,
             MIGRATION_41_42, MIGRATION_42_43, MIGRATION_43_44, MIGRATION_44_45,
             MIGRATION_45_46, MIGRATION_46_47, MIGRATION_47_48, MIGRATION_48_49,
+            MIGRATION_49_50,
         )
 
         private fun build(appContext: Context): WhoopDatabase =
