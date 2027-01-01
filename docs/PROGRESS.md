@@ -32,6 +32,15 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
 
 ## Log
 
+- 2027-01-02: Product/UX polish batch (unnumbered, `devin/ux-polish-batch`):
+  strap-locking firmware warning (50.43.1.0/50.43.2.0) on all three device
+  surfaces; demo flavor now ships `MOVA-demo.apk` in releases and gates
+  hosted sync off via `ENABLE_DEMO`; Dynamic-Type scaling for fixed-size
+  StrandFont numerals + non-color cues on heat strips; unified
+  metric-explanation registry + "About {metric}" sheet bound to every
+  Explore detail (FR-003 parity with Android). App build + StrandTests
+  (8 new) green on macOS; Kotlin full+demo compile and unit tests green.
+
 - 2027-01-01 — Forge-port verification pass on the iPhone simulator (seeded via the
   DEBUG `AppleDemoSeeder` + `--demo-screen` harness): specs 027–034 Neo surfaces all
   render with real data (per-row notes in the table). Two notable outcomes:
