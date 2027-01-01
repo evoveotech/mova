@@ -79,12 +79,6 @@ object MedicationSchedule {
         return PlanTime(hour, minute)
     }
 
-    /** ISO 8601 weekday (1=Mon…7=Sun) from a `java.util.Calendar`-style weekday (1=Sun…7=Sat).
-     *  Kept for parity with the Swift `isoWeekday` — `LocalDate.dayOfWeek` already IS ISO on
-     *  this side, so the conversion is only used by tests mirroring the oracle. Sun(1)→7,
-     *  Mon(2)→1, … Sat(7)→6. */
-    fun isoWeekday(fromCalendarWeekday: Int): Int = (fromCalendarWeekday + 5) % 7 + 1
-
     /** The yyyy-MM-dd day key of an instant in [zone] — the unit `startDay`/`endDay` clip by.
      *  Lexicographic compare IS chronological compare for this format. */
     fun dayKey(of: Long, zone: ZoneId): String =

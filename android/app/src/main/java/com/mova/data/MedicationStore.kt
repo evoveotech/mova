@@ -31,6 +31,7 @@ internal class MedicationStore(
 
     suspend fun medicationById(id: String): Medication? = dao.medicationById(id)
 
+    /** Swift twin: `Repository.saveMedication`. */
     suspend fun upsert(medication: Medication) = dao.upsertMedications(listOf(medication))
 
     /** Pause/resume — history untouched; `updatedAt` moves so sync propagates (FR-07).
@@ -45,7 +46,8 @@ internal class MedicationStore(
     // MARK: - dose book
 
     /** The pinned materialization window: past LOOKBACK_DAYS plus forward HORIZON_DAYS —
-     *  enough for "recent adherence" behind and "today + upcoming" ahead. */
+     *  enough for "recent adherence" behind and "today + upcoming" ahead.
+     *  Swift twin: `Repository.syncMedicationDoses`. */
     suspend fun materializeWindow() {
         val nowTs = now()
         for (med in dao.enabledMedications(MedicationDao.MEDICATION_DEVICE_ID)) {
@@ -67,7 +69,8 @@ internal class MedicationStore(
     suspend fun dosesInRange(from: Long, to: Long): List<MedicationDose> =
         dao.dosesInRange(MedicationDao.MEDICATION_DEVICE_ID, from, to)
 
-    /** A plan's dose history (kept after plan delete, FR-07), newest first. */
+    /** A plan's dose history (kept after plan delete, FR-07), newest first.
+     *  Swift twin: `Repository.recentMedicationDoses(medicationId:limit:)`. */
     suspend fun recentDoses(medicationId: String, limit: Int): List<MedicationDose> =
         dao.recentDoses(medicationId, limit)
 

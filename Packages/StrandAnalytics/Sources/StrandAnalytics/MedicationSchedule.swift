@@ -23,6 +23,7 @@ public enum MedicationSchedule {
     public struct PlanTime: Equatable, Comparable, Sendable {
         public let hour: Int
         public let minute: Int
+        /// Kotlin twin: `MedicationSchedule.PlanTime.compareTo`.
         public static func < (a: PlanTime, b: PlanTime) -> Bool {
             a.hour != b.hour ? a.hour < b.hour : a.minute < b.minute
         }
@@ -60,6 +61,7 @@ public enum MedicationSchedule {
     /// Malformed JSON or non-"HH:MM" entries drop out individually; a payload that yields no
     /// valid time returns [] (the caller treats it as "nothing to schedule"). Mirrors the
     /// Kotlin `parseTimes` byte-for-byte.
+    /// Kotlin twin: `MedicationSchedule.parseTimes`.
     public static func parseTimes(_ timesJson: String) -> [PlanTime] {
         var out: [PlanTime] = []
         var seen = Set<PlanTime>()
@@ -77,6 +79,7 @@ public enum MedicationSchedule {
     /// never weekdays; doubles truncate like Kotlin's `Number.toInt()` (an out-of-Int-range
     /// double clamps to MIN/MAX there, which fails the 1..7 range test the same way skipping
     /// does here — NaN→0 rejects identically too).
+    /// Kotlin twin: `MedicationSchedule.parseWeekdays`.
     public static func parseWeekdays(_ weekdaysJson: String) -> Set<Int> {
         var out = Set<Int>()
         for scalar in jsonArray(weekdaysJson) {
@@ -95,9 +98,11 @@ public enum MedicationSchedule {
     /// Strict "HH:MM" — exactly two digits, colon, two digits, hour 0-23, minute 0-59.
     /// Anything else (spaces, single-digit hour, "8:00am") is not a plan time. Pure ASCII so
     /// the Kotlin `Char` checks agree byte-for-byte.
+    /// Kotlin twin: `MedicationSchedule.parseHHMM`.
     public static func parseHHMM(_ s: String) -> PlanTime? {
         let chars = Array(s)
         guard chars.count == 5, chars[2] == ":" else { return nil }
+        /// Kotlin twin: `MedicationSchedule.digit`.
         func digit(_ c: Character) -> Int? {
             guard let v = c.wholeNumberValue, c.isASCII else { return nil }
             return v
@@ -110,14 +115,15 @@ public enum MedicationSchedule {
     }
 
     /// ISO 8601 weekday (1=Mon…7=Sun) of a local day, from a Gregorian-calendar `weekday`
-    /// component (1=Sun…7=Sat). One-liner kept as a function so both twins pin the mapping
-    /// in exactly one place. Sun(1)→7, Mon(2)→1, … Sat(7)→6.
+    /// component (1=Sun…7=Sat). Sun(1)→7, Mon(2)→1, … Sat(7)→6. This side only — Kotlin's
+    /// `java.time.DayOfWeek.value` is already ISO, so the twin needs no conversion.
     public static func isoWeekday(fromCalendarWeekday weekday: Int) -> Int {
         (weekday + 5) % 7 + 1
     }
 
     /// The yyyy-MM-dd day key of an instant in `zone` — the unit `startDay`/`endDay` clip by.
     /// Lexicographic compare IS chronological compare for this format.
+    /// Kotlin twin: `MedicationSchedule.dayKey`.
     public static func dayKey(of instant: Int, zone: TimeZone) -> String {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = zone
@@ -134,6 +140,7 @@ public enum MedicationSchedule {
     /// - `weekdays`: ISO weekday numbers; EMPTY = every day.
     /// - Days are walked by local-midnight +1-day calendar math, so a 23- or 25-hour DST day
     ///   still lands each "HH:MM" on the right wall-clock reading.
+    /// Kotlin twin: `MedicationSchedule.nextOccurrences`.
     public static func nextOccurrences(
         times rawTimes: [String],
         weekdays: Set<Int>,

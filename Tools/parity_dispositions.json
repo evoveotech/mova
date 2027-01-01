@@ -1726,6 +1726,240 @@
    "identity_sha256": "8df23d9f2e8bc5a2cce0a010ca72e9f198d593115a4d99594e7e133384b5f630",
    "platform": "swift",
    "rationale": "Rowid-frontier SQL fragment nested inside analysisFingerprint(cutoffSeconds:); Kotlin emits the same subselects inside ANALYSIS_FINGERPRINT_CUTOFF_SQL - no named Kotlin function exists to pair."
+  },
+  {
+   "type": "out_of_scope_twin",
+   "kind": "add-unpaired-constant",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/MedicationStore.kt::HORIZON_DAYS",
+   "identity_sha256": "13442e76669ef8351f78aa939a32c65a82f2715fbd74b1dcb120cd01d0c06775",
+   "platform": "kotlin",
+   "rationale": "Swift twin `Repository.medicationHorizonDays` (`private static let` in Strand/Data/RepositoryMedication.swift) sits in the excluded app layer; this disposition does not assert behavioral parity. Same value pinned by the materialization-window semantics in MedicationStoreTest.",
+   "twin_path": "Strand/Data/RepositoryMedication.swift"
+  },
+  {
+   "type": "out_of_scope_twin",
+   "kind": "add-unpaired-constant",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/MedicationStore.kt::LOOKBACK_DAYS",
+   "identity_sha256": "374b7b74504bc7e3dfc8e18f8f905c0aa43bfc257d0929162a1d88dc020d55f5",
+   "platform": "kotlin",
+   "rationale": "Swift twin `Repository.medicationLookbackDays` (`private static let` in Strand/Data/RepositoryMedication.swift) sits in the excluded app layer; this disposition does not assert behavioral parity. Same value pinned by the materialization-window semantics in MedicationStoreTest.",
+   "twin_path": "Strand/Data/RepositoryMedication.swift"
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-constant",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/QuickLogParser.swift::weightKeywords",
+   "identity_sha256": "3187b7c39007cc21452f7c4afc0177a918f6844ae6065197342a55b49cca98ac",
+   "platform": "swift",
+   "rationale": "Kotlin twin `weightKeywords` is a `private val` collection literal in QuickLogParser.kt — the constant inventory only scans `const val`, so the twin exists but cannot enter the inventory. Contents pinned byte-identical via the QuickLogParserTests oracle corpus."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-constant",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/QuickLogParser.swift::kgUnits",
+   "identity_sha256": "6bc178c73aff7f5d566153e4fb06f4ad1b2152c2fa78c07894aa8b635c097f54",
+   "platform": "swift",
+   "rationale": "Kotlin twin `kgUnits` is a `private val` collection literal in QuickLogParser.kt — the constant inventory only scans `const val`, so the twin exists but cannot enter the inventory. Contents pinned byte-identical via the QuickLogParserTests oracle corpus."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-constant",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/QuickLogParser.swift::lbUnits",
+   "identity_sha256": "642763ea7c4e8e44c1b67a0f52823a0bd7c72e13b962a67b7b4e2bf66293771b",
+   "platform": "swift",
+   "rationale": "Kotlin twin `lbUnits` is a `private val` collection literal in QuickLogParser.kt — the constant inventory only scans `const val`, so the twin exists but cannot enter the inventory. Contents pinned byte-identical via the QuickLogParserTests oracle corpus."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-constant",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/QuickLogParser.swift::mgUnits",
+   "identity_sha256": "a860b9a7d816d86bf7b7a2d59cc0ef48b2ec7e49bae8ae0b72b8621c56f285e6",
+   "platform": "swift",
+   "rationale": "Kotlin twin `mgUnits` is a `private val` collection literal in QuickLogParser.kt — the constant inventory only scans `const val`, so the twin exists but cannot enter the inventory. Contents pinned byte-identical via the QuickLogParserTests oracle corpus."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-constant",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/QuickLogParser.swift::meals",
+   "identity_sha256": "727fe9bbc2412477887d991c1b9b6ef819c9aedfc4efcece2645f550b49a4f70",
+   "platform": "swift",
+   "rationale": "Kotlin twin `meals` is a `private val` collection literal in QuickLogParser.kt — the constant inventory only scans `const val`, so the twin exists but cannot enter the inventory. Contents pinned byte-identical via the QuickLogParserTests oracle corpus."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-constant",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/QuickLogParser.swift::caffeineSingles",
+   "identity_sha256": "4e2b074e5899498bab5fcc5cfde87713f0ef14a2d9b8fe35e9fd2d94452426f8",
+   "platform": "swift",
+   "rationale": "Kotlin twin `caffeineSingles` is a `private val` collection literal in QuickLogParser.kt — the constant inventory only scans `const val`, so the twin exists but cannot enter the inventory. Contents pinned byte-identical via the QuickLogParserTests oracle corpus."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-constant",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/QuickLogParser.swift::caffeinePairs",
+   "identity_sha256": "c2ba52df3b473898a69854d0ae254374c72bac8eb76ae2be226f19e93bcb377b",
+   "platform": "swift",
+   "rationale": "Kotlin twin `caffeinePairs` is a `private val` collection literal in QuickLogParser.kt — the constant inventory only scans `const val`, so the twin exists but cannot enter the inventory. Contents pinned byte-identical via the QuickLogParserTests oracle corpus."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-constant",
+   "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/LiftingImporter.swift::fitnotesDayPatterns",
+   "identity_sha256": "b845fcd32a0e4d054c969cb109ff046606f58c9fcf06502763540430894cbf53",
+   "platform": "swift",
+   "rationale": "Kotlin twin `FITNOTES_DAY_FORMATTERS` is a `private val` of `DateTimeFormatter` objects in LiftingImporter.kt — the constant inventory only scans `const val`. Accepted format set pinned by the FitNotes import tests on both sides."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/MedicationDao.kt::medicationById/1#1",
+   "identity_sha256": "947a04c3e37f18956d2b7f9682595c182a3dc23a6d96be1c5bf58066e44fd218",
+   "platform": "kotlin",
+   "rationale": "Android-only: the AlarmManager `onFired` receiver materializes the due dose from the plan id even if the app never opens (FR-05). iOS has no notification fire-time code path — doses materialize on next launch via `materializeDoses`, so no by-id read exists on the Swift store."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/WhoopDatabase.kt::migrate/1#48",
+   "identity_sha256": "b3b0bf0db041d1922ccf3ecfa7b69349498054b37a7a11f46ed0bfb47b2ec24f",
+   "platform": "kotlin",
+   "rationale": "Room Migration.migrate override of MIGRATION_49_50, the medication plan + dose log tables (spec 044). GRDB registers the twin as a closure (`v57-medication`), so there is no Swift function to pair with; the two are paired by the migration identifiers pinned in schema_oracle.json."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/MedicationSchedule.swift::isoWeekday/1#1",
+   "identity_sha256": "9098466d2e19b5a80d0f663d401af000bed5a94d204bb8129108ecad4823f68a",
+   "platform": "swift",
+   "rationale": "Swift-only: converts Foundation `Calendar.weekday` (1=Sunday) to the ISO 8601 numbering `weekdaysJson` stores. Kotlin `LocalDate.dayOfWeek` is already ISO, so the twin needs no conversion point."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/MedicationDao.kt::doseById/1#1",
+   "identity_sha256": "11f8da8b108bcc19de490bf554492e78c617888ad4e5b526229c6592419139b9",
+   "platform": "kotlin",
+   "rationale": "Room DAO accessor used by the Android dose log; the Swift store reads doses only through the windowed `medicationDoses(deviceId:from:to:)` + `recentMedicationDoses` queries, so no by-id Swift counterpart exists."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/MedicationDao.kt::doseFor/2#1",
+   "identity_sha256": "a3052a512f62f208121148a4afe2d7522bba7e7918055a706ffaa8dfae711e87",
+   "platform": "kotlin",
+   "rationale": "Single-dose lookup by (medicationId, scheduledFor) natural key used by the Android materializer test path; the Swift twin folds the same lookup inside `materializeDoses`'s INSERT OR IGNORE, so no named Swift function exists."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/MedicationDao.kt::dosesForMedicationInRange/3#1",
+   "identity_sha256": "dd70c6e05ffaeff95e189e2a7067896069381038fa9403c14cd90237debb9c85",
+   "platform": "kotlin",
+   "rationale": "Per-plan range read feeding the Android store facade; the Swift store exposes the same range as `recentMedicationDoses(medicationId:limit:)` (most-recent-N), a different shaped read, so no named twin exists."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/MedicationDao.kt::insertDosesIgnore/1#1",
+   "identity_sha256": "6dff453e100fd21bf8825d70c784eb83d43c11551bac3942e542574cf5b97ba9",
+   "platform": "kotlin",
+   "rationale": "Room @Insert(onConflict=IGNORE) batch helper; the Swift twin runs the equivalent `INSERT OR IGNORE` inside `WhoopStore.materializeDoses`'s write loop — no separate named function."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/MedicationStore.kt::medicationById/1#1",
+   "identity_sha256": "fd03b594d071db92e48ff354b307efdc3067ab74f5dfaa9c415c448f5bcac33f",
+   "platform": "kotlin",
+   "rationale": "Store facade over `MedicationDao.medicationById` for the onFired materialize path; iOS has no fire-time code path so `Repository` exposes no by-id read."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/WhoopDatabase.kt::medicationDao/0#1",
+   "identity_sha256": "a3bb69378f763855d36c6883d5e85d86d8af8f44aa2a8f3265f2e297be2e1dd6",
+   "platform": "kotlin",
+   "rationale": "Room-generated DAO accessor (abstract method on the database class); GRDB reaches tables through `WhoopStore` extension functions, so no named Swift function exists to pair."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/ingest/LiftingImporter.kt::importExport/5#1",
+   "identity_sha256": "2fe8793c2a674b1c11f499ecf1c796ccae5483d1e12e1c91a8d40b4329bd4b21",
+   "platform": "kotlin",
+   "rationale": "Android document-picker entry point — takes (Context, Uri, deviceId, zone, format); the Swift twin `importExport(data:format:deviceId:)` receives already-read Data, so the platform file-access signature cannot pair."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/MedicationSchedule.swift::jsonArray/1#1",
+   "identity_sha256": "257ea00644c01fdae9b05674cd91a452002f23046be1bf37f73016e910359f5d",
+   "platform": "swift",
+   "rationale": "Private JSONSerialization→array unwrap helper; the Kotlin twin inlines the same guard inside `parseTimes`/`parseWeekdays` via `opt(i) as?`-style element checks — no named Kotlin function."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/LiftingImporter.swift::parseFitNotes/2#1",
+   "identity_sha256": "bd1efbcff9ea7317001d177f6041827e4583f09f974926f49e6ec7f3d042dc70",
+   "platform": "swift",
+   "rationale": "FitNotes CSV lane entry on the Swift side; Kotlin routes through the single `parseFitNotes(table:zone)` inside LiftingImporter.kt but the header-sniff dispatch differs in shape, kept visible as parity debt pending a source-level consolidation."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/StrandImport/Sources/StrandImport/LiftingImporter.swift::parseStrong/3#1",
+   "identity_sha256": "403b5f230f45f399fae639fb62bdfbfe135789570274fea4fd313f6310f4a670",
+   "platform": "swift",
+   "rationale": "Strong CSV lane entry on the Swift side (3-param: data, deviceId, zone); the Kotlin `parseStrong` takes a CsvTable so the signatures cannot pair — the oracle corpus pins byte-identical output across both."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/WhoopStore/Sources/WhoopStore/MedicationStore.swift::decode/1#1",
+   "identity_sha256": "009d72c4e43743bc05ff189e9655f07aea98188af595bce3bbc21f8e87b89b8c",
+   "platform": "swift",
+   "rationale": "GRDB `Row.decode` static on `MedicationRow`; Room entities need no row-mapper (the ORM binds columns directly), so no Kotlin function exists to pair."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "swift\u0000Packages/WhoopStore/Sources/WhoopStore/MedicationStore.swift::decode/1#2",
+   "identity_sha256": "86151a358a2de48acae772ec593b6761b811a06d5ea1b08385779c204f71aa9d",
+   "platform": "swift",
+   "rationale": "GRDB `Row.decode` static on `MedicationDoseRow`; Room entities need no row-mapper (the ORM binds columns directly), so no Kotlin function exists to pair."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/DeviceRegistryDao.kt::deleteMedicationsFor/1#1",
+   "identity_sha256": "39a83c2c2bdd5ccbc7032781244c68d1e167141b9e6945af00550bdda2a4c947",
+   "platform": "kotlin",
+   "rationale": "DAO delete for the delete-all-data fan-out (v57-medication). The Swift twin enumerates table NAMES in DeviceRegistryStore.deviceScopedTables (`medication` is an entry there), so per-table delete methods have no Swift function to pair; DeviceRegistryTest guards the wiring."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/DeviceRegistryDao.kt::deleteMedicationDosesFor/1#1",
+   "identity_sha256": "92a95006ad13ba1cb4ed55c38f568f0d60737a725be5e5b92e12ceed77c35048",
+   "platform": "kotlin",
+   "rationale": "DAO delete for the delete-all-data fan-out (v57-medication). The Swift twin enumerates table NAMES in DeviceRegistryStore.deviceScopedTables (`medicationDose` is an entry there), so per-table delete methods have no Swift function to pair; DeviceRegistryTest guards the wiring."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/DeviceRegistryDao.kt::reKeyMedications/2#1",
+   "identity_sha256": "5deb3019b8c865b90e6a03d89322e9ae8ef213e7daf4b1e9da151017483c28d5",
+   "platform": "kotlin",
+   "rationale": "Room @Query DAO method re-keying medication plans onto an adopted serial identity (spec 044). The Swift store drives the same re-key from its own table list rather than through a DAO, so there is no Swift function to pair with; every sibling reKey* method is one-sided for the same reason."
+  },
+  {
+   "type": "platform_specific",
+   "kind": "add-unpaired-function",
+   "identity": "kotlin\u0000android/app/src/main/java/com/mova/data/DeviceRegistryDao.kt::reKeyMedicationDoses/2#1",
+   "identity_sha256": "cd9fb00e241cb4492ddcea7c973f356b9bc3de51f1cb41249389bd95994e00d2",
+   "platform": "kotlin",
+   "rationale": "Room @Query DAO method re-keying dose history onto an adopted serial identity (spec 044). The Swift store drives the same re-key from its own table list rather than through a DAO, so there is no Swift function to pair with; every sibling reKey* method is one-sided for the same reason."
   }
  ]
 }

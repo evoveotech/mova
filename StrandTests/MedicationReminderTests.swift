@@ -48,9 +48,12 @@ final class MedicationReminderTests: XCTestCase {
     /// FR-04/FR-07: a paused plan arms nothing; an enabled plan arms one request per scheduled
     /// instant inside the horizon, soonest-first.
     func testPlannedInstantsEnabledOnlySoonestFirst() {
-        // `now` = one second before today's local midnight → the 3-day walk covers yesterday,
-        // today and tomorrow: deterministic 2×3 = 6 instants regardless of when the test runs.
-        let now = Int(Calendar.current.startOfDay(for: Date()).timeIntervalSince1970) - 1
+        // `now` = one second after yesterday's local midnight → the 3-day walk covers
+        // yesterday, today and tomorrow, and every 08:00/20:00 dose is still ahead of `now`:
+        // deterministic 2×3 = 6 instants regardless of when the test runs.
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1,
+                                              to: Calendar.current.startOfDay(for: Date()))!
+        let now = Int(yesterday.timeIntervalSince1970) + 1
         let meds = [
             plan(id: "paused", enabled: false),
             plan(id: "on", times: "[\"08:00\",\"20:00\"]"),

@@ -171,6 +171,9 @@ public struct DeviceRegistryStore: Sendable {
         // v54-food-log: food entries and fasting windows are deviceId-keyed ("food-log" for
         // wearer-entered rows) — same delete-means-gone rule as every wearer table above.
         "foodEntry", "fastingWindow",
+        // v57-medication: plans and their dose history are deviceId-keyed ("mova-medication") —
+        // a delete must clear both, or a wearer's medication names and adherence record survive.
+        "medication", "medicationDose",
         // v46-lift-log: every table in the strength log is deviceId-keyed, including the child rows
         // (liftProgramItem, liftSet). They are joined to their parents by id, not by a foreign key, so
         // if the children were left off this list a "delete all of this device's data" would strip the

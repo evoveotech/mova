@@ -71,7 +71,7 @@ final class MedicationStoreTests: XCTestCase {
         let enabled = try await store.enabledMedications(deviceId: "dev-1")
         XCTAssertEqual(enabled.map(\.id), ["med-1"])
 
-        let fetched = try await store.medicationById(id: "med-1")
+        let fetched = try await store.medications(deviceId: "dev-1").first { $0.id == "med-1" }
         XCTAssertEqual(fetched?.name, "Metformin")
         XCTAssertEqual(fetched?.doseText, "500 mg")
         XCTAssertTrue(fetched?.enabled ?? false)
@@ -84,7 +84,7 @@ final class MedicationStoreTests: XCTestCase {
 
         let enabled = try await store.enabledMedications(deviceId: "dev-1")
         XCTAssertTrue(enabled.isEmpty)
-        let med = try await store.medicationById(id: "med-1")
+        let med = try await store.medications(deviceId: "dev-1").first { $0.id == "med-1" }
         XCTAssertEqual(med?.enabled, false)
         XCTAssertEqual(med?.updatedAt, 1_735_900_100)
         // row still listed — disable pauses, it does not delete
@@ -137,7 +137,7 @@ final class MedicationStoreTests: XCTestCase {
         try await store.materializeDoses(medication: med, scheduledForList: [1_736_140_800], now: 1_736_100_000)
 
         try await store.deleteMedication(id: "med-1")
-        let gone = try await store.medicationById(id: "med-1")
+        let gone = try await store.medications(deviceId: "dev-1").first { $0.id == "med-1" }
         XCTAssertNil(gone)
         // the honest record outlives the plan
         let doses = try await store.recentMedicationDoses(medicationId: "med-1", limit: 10)

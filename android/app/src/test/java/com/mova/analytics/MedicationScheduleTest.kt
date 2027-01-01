@@ -111,12 +111,4 @@ tokyo-weekends|times=["21:00"]|wd=[6,7]|start=2025-01-06|end=-|zone=Asia/Tokyo|f
             assertEquals(null, MedicationSchedule.parseHHMM(bad))
         }
     }
-
-    @Test
-    fun isoWeekday_maps_calendar_to_iso() {
-        // Calendar-style 1=Sun..7=Sat → ISO 1=Mon..7=Sun
-        assertEquals(7, MedicationSchedule.isoWeekday(1))
-        assertEquals(1, MedicationSchedule.isoWeekday(2))
-        assertEquals(6, MedicationSchedule.isoWeekday(7))
-    }
 }

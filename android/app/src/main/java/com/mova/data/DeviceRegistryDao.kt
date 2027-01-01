@@ -129,6 +129,11 @@ interface DeviceRegistryDao {
     @Query("DELETE FROM bodyWeightEntry WHERE deviceId = :deviceId") suspend fun deleteBodyWeightsFor(deviceId: String)
     @Query("DELETE FROM foodEntry WHERE deviceId = :deviceId") suspend fun deleteFoodEntriesFor(deviceId: String)
     @Query("DELETE FROM fastingWindow WHERE deviceId = :deviceId") suspend fun deleteFastingWindowsFor(deviceId: String)
+    // v57-medication (spec 044): plans and their dose history are deviceId-keyed ("mova-medication"),
+    // so forgetting a device must clear both — the dose rows outlive plan deletes by design (FR-07)
+    // but must NOT outlive a device-scoped delete (the same privacy defect this set exists to close).
+    @Query("DELETE FROM medication WHERE deviceId = :deviceId") suspend fun deleteMedicationsFor(deviceId: String)
+    @Query("DELETE FROM medicationDose WHERE deviceId = :deviceId") suspend fun deleteMedicationDosesFor(deviceId: String)
 
     /**
      * Delete individual sets by id, as editing a finished session does when a set is removed. The
@@ -173,6 +178,8 @@ interface DeviceRegistryDao {
     @Query("UPDATE OR IGNORE liftProgramItem SET deviceId = :to WHERE deviceId = :from") suspend fun reKeyLiftProgramItems(from: String, to: String)
     @Query("UPDATE OR IGNORE liftSession SET deviceId = :to WHERE deviceId = :from") suspend fun reKeyLiftSessions(from: String, to: String)
     @Query("UPDATE OR IGNORE liftSet SET deviceId = :to WHERE deviceId = :from") suspend fun reKeyLiftSets(from: String, to: String)
+    @Query("UPDATE OR IGNORE medication SET deviceId = :to WHERE deviceId = :from") suspend fun reKeyMedications(from: String, to: String)
+    @Query("UPDATE OR IGNORE medicationDose SET deviceId = :to WHERE deviceId = :from") suspend fun reKeyMedicationDoses(from: String, to: String)
 
     /** The registry row for [id], or null. (#771 adopt-serial needs the active row's fields to clone/carry.) */
     @Query("SELECT * FROM pairedDevice WHERE id = :id")

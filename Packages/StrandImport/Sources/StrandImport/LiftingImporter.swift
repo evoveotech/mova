@@ -141,6 +141,7 @@ public enum LiftingImporter {
     /// Which CSV lane a header row belongs to. FitNotes is the only format with a `category`
     /// column; Strong is the only one naming both `workout_name` and `set_order`; Hevy keeps the
     /// default so an unrecognised CSV still lands in the most tolerant lane.
+    /// Kotlin twin: `LiftingImporter.csvFormat`.
     static func csvFormat(headers: [String]) -> Format {
         let set = Set(headers)
         if set.contains("category"), !set.intersection(["weight_kg", "weight_lbs", "weight_lb", "weight"]).isEmpty {
@@ -154,6 +155,7 @@ public enum LiftingImporter {
 
     /// Does the header row carry a unit-bearing weight column? Shared by the parser and the UIs,
     /// which ask kg-vs-lb only when this is false.
+    /// Kotlin twin: `LiftingImporter.strongHeaderUnit`.
     static func strongHeaderUnit(headers: [String]) -> StrongWeightUnit? {
         let set = Set(headers)
         if set.contains("weight_lb") || set.contains("weight_lbs") { return .lb }
@@ -163,6 +165,7 @@ public enum LiftingImporter {
 
     /// True when `data` is a Strong export whose weight column names no unit — i.e. the caller's
     /// assumption is the only unit information available, so the UI should ask before importing.
+    /// Kotlin twin: `LiftingImporter.strongNeedsUnitChoice`.
     public static func strongNeedsUnitChoice(data: Data) -> Bool {
         guard detectFormat(data: data) == .strongCsv else { return false }
         return strongHeaderUnit(headers: CSVTable(data: data).normalizedHeaders) == nil
@@ -175,6 +178,7 @@ public enum LiftingImporter {
     /// absolute epoch ms and FitNotes days are local-midday anchored, both zone-agnostic.
     /// `strongWeightUnit` is the assumed unit for a Strong export whose `Weight` column names no
     /// unit (see `parseStrong`).
+    /// Kotlin twin: `LiftingImporter.parse`.
     public static func parse(data: Data, zone: TimeZone = .current,
                              strongWeightUnit: StrongWeightUnit = .kg) -> LiftingImportResult {
         switch detectFormat(data: data) {
@@ -341,6 +345,7 @@ public enum LiftingImporter {
         parseStrong(table: CSVTable(data: data), zone: zone, weightUnit: weightUnit)
     }
 
+    /// Kotlin twin: `LiftingImporter.parseStrong`.
     static func parseStrong(table: CSVTable, zone: TimeZone,
                             weightUnit: StrongWeightUnit) -> LiftingImportResult {
         // Unit-bearing headers win over the caller's assumption — normalized keys mean
@@ -385,6 +390,7 @@ public enum LiftingImporter {
     /// A Strong set's weight in kg: prefer a unit-bearing column; else read bare `Weight` under the
     /// effective unit (header-named or caller-assumed). Non-finite is rejected exactly as the Hevy
     /// lane rejects it.
+    /// Kotlin twin: `LiftingImporter.strongWeightKg`.
     private static func strongWeightKg(row: [String: String],
                                        fallbackUnit: StrongWeightUnit) -> Double? {
         if let kg = row.double("weight_kg", "weight_kgs") { return kg.isFinite ? kg : nil }
@@ -398,6 +404,7 @@ public enum LiftingImporter {
 
     /// Strong's `Duration` column: `H:MM:SS` or `MM:SS` → seconds. nil when absent or unparseable —
     /// the session then keeps start == end, same as every other end-less lane.
+    /// Kotlin twin: `LiftingImporter.parseStrongDuration`.
     public static func parseStrongDuration(_ raw: String) -> Double? {
         let parts = raw.split(separator: ":").map { Double($0.trimmingCharacters(in: .whitespaces)) }
         guard parts.count == 2 || parts.count == 3, parts.allSatisfy({ $0 != nil && $0! >= 0 && $0!.isFinite })
@@ -421,6 +428,7 @@ public enum LiftingImporter {
         parseFitNotes(table: CSVTable(data: data), zone: zone)
     }
 
+    /// Kotlin twin: `LiftingImporter.parseFitNotes`.
     static func parseFitNotes(table: CSVTable, zone: TimeZone) -> LiftingImportResult {
         var order: [String] = []
         var byKey: [String: HevyAccumulator] = [:]
@@ -455,6 +463,7 @@ public enum LiftingImporter {
     /// stock form; `dd-MM-yyyy` and ISO `yyyy-MM-dd` are tolerated) is parsed WITH the noon hour so
     /// the formatter resolves the day and the placement in one step — no manual component math that
     /// a DST-gap day could make ambiguous.
+    /// Kotlin twin: `LiftingImporter.fitnotesNoon`.
     public static func fitnotesNoon(_ raw: String, zone: TimeZone) -> Date? {
         let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return nil }

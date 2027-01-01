@@ -66,7 +66,7 @@ final class SyncCryptoTests: XCTestCase {
 
     func testBlindKeysMatchOracleVectors() {
         let dek = bytes("202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f")
-        XCTAssertEqual(SyncTableKeys.naturalKeys.count, 42)
+        XCTAssertEqual(SyncTableKeys.naturalKeys.count, 44)
 
         let nat = SyncCrypto.canonicalNaturalKey(
             columns: SyncTableKeys.naturalKeys["hr_sample"]!,

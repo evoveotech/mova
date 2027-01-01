@@ -59,6 +59,7 @@ public enum QuickLogParser {
 
     /// Parse one line into an intent. `line` is the raw field contents — trimming, case and
     /// punctuation normalisation happen inside so both platforms see identical inputs.
+    /// Kotlin twin: `QuickLogParser.parse`.
     public static func parse(_ line: String) -> QuickLogParse {
         // Trim set is ASCII-only on purpose: Kotlin's `trim` and Swift's Unicode whitespace
         // sets disagree on NBSP — a fixed set keeps the twins byte-identical on exotic input.
@@ -92,6 +93,7 @@ public enum QuickLogParser {
 
     /// `weight|weigh|kg NN(.N)? <unit>?` or a bare `NN(.N)? kg|lb` (unit fused or separate).
     /// Value must be > 0 — `0 kg` is `.invalid`, matching `logWeight`'s own `kg <= 0` guard.
+    /// Kotlin twin: `QuickLogParser.weightIntent`.
     private static func weightIntent(_ tokens: [String]) -> QuickLogIntent? {
         var body = tokens
         if let first = body.first, weightKeywords.contains(first) {
@@ -118,6 +120,7 @@ public enum QuickLogParser {
 
     /// A caffeine keyword with an optional `NN mg` amount. No `kcal` may appear — that makes
     /// the line food. Whole-word matches only ("team" is not "tea").
+    /// Kotlin twin: `QuickLogParser.caffeineIntent`.
     private static func caffeineIntent(_ tokens: [String]) -> QuickLogIntent? {
         guard containsCaffeineKeyword(tokens), !tokens.contains("kcal") else { return nil }
         for (i, t) in tokens.enumerated() {
@@ -134,6 +137,7 @@ public enum QuickLogParser {
     /// `… NN kcal` (fused or separate) or `<meal-word> … NN` with the bare trailing number read
     /// as kcal (`lunch pasta 650`). The name is the line minus the amount and a leading meal
     /// word; an empty name borrows the meal word, and a still-empty name is not food at all.
+    /// Kotlin twin: `QuickLogParser.foodIntent`.
     private static func foodIntent(_ tokens: [String]) -> QuickLogIntent? {
         var meal: FoodLog.MealKind? = nil
         var body = tokens
@@ -163,6 +167,7 @@ public enum QuickLogParser {
 
     /// Lowercased, whitespace-split tokens with edge punctuation stripped for matching.
     /// `john.` reads as `john` — punctuation never decides a keyword.
+    /// Kotlin twin: `QuickLogParser.cleanedTokens`.
     private static func cleanedTokens(_ s: String) -> [String] {
         s.lowercased().split(whereSeparator: { $0 == " " || $0 == "\t" || $0 == "\n" || $0 == "\r" })
             .map { String($0).trimmingCharacters(in: CharacterSet(charactersIn: ".,!?;:")) }
@@ -171,6 +176,7 @@ public enum QuickLogParser {
 
     /// `NN` or `NN.ff` optionally fused with a unit suffix: `75`, `75kg`, `80mg`, `650kcal`.
     /// Plain digits and dots only — commas and exponents are never numbers here.
+    /// Kotlin twin: `QuickLogParser.splitQuantity`.
     private static func splitQuantity(_ token: String) -> (value: Double, unit: String?)? {
         var i = token.startIndex
         var seenDigit = false
@@ -188,6 +194,7 @@ public enum QuickLogParser {
     }
 
     /// A token list that is exactly one quantity: `NN`, `NN unit`, or the fused `NNunit`.
+    /// Kotlin twin: `QuickLogParser.quantity`.
     private static func quantity(_ tokens: [String]) -> (value: Double, unit: String?)? {
         if tokens.count == 1, let q = splitQuantity(tokens[0]) { return q }
         if tokens.count == 2, let q = splitQuantity(tokens[0]), q.unit == nil {
@@ -197,6 +204,7 @@ public enum QuickLogParser {
     }
 
     /// `@h:mm` / `@hh:mm` — hour 0-23, minute 0-59, both digit runs. Returns minutes.
+    /// Kotlin twin: `QuickLogParser.parseClock`.
     private static func parseClock(_ s: String) -> Int? {
         guard let colon = s.firstIndex(of: ":") else { return nil }
         let h = s[s.startIndex..<colon], m = s[s.index(after: colon)...]
@@ -206,6 +214,7 @@ public enum QuickLogParser {
         return hour * 60 + min
     }
 
+    /// Kotlin twin: `QuickLogParser.containsCaffeineKeyword`.
     private static func containsCaffeineKeyword(_ tokens: [String]) -> Bool {
         for (i, t) in tokens.enumerated() {
             if caffeineSingles.contains(t) { return true }

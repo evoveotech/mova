@@ -27,6 +27,7 @@ public enum FormulaRescorePolicy {
     /// Owed when the stored stamp is absent or lower than the current epoch. `nil` maps to 0 so
     /// a store that predates the mechanism always owes one pass; any newer stamp settles it.
     /// The rule is intentionally a pure comparison — the oracle sweeps the full input space.
+    /// Kotlin twin: `FormulaRescorePolicy.isRescoreOwed`.
     public static func isRescoreOwed(appliedVersion: Int?) -> Bool {
         (appliedVersion ?? 0) < currentFormulaVersion
     }

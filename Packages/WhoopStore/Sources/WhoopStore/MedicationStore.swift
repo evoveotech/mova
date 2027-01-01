@@ -208,14 +208,6 @@ extension WhoopStore {
         }
     }
 
-    /// One plan by id. Kotlin twin: `MedicationDao.medicationById`.
-    public func medicationById(id: String) async throws -> MedicationRow? {
-        try syncRead { db in
-            try Row.fetchOne(db, sql: "SELECT * FROM medication WHERE id = ?",
-                             arguments: [id]).map(MedicationRow.decode)
-        }
-    }
-
     // MARK: - Dose book
 
     /// Materialize `pending` rows for each scheduled instant; IGNORE on the
