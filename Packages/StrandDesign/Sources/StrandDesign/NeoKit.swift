@@ -73,13 +73,15 @@ public extension NeoStyle {
     static let track = Color(light: "#E7E9EF", dark: "#3A404C")
     /// The empty part of a bar on a coloured block.
     static let trackOnHue = Color(light: "#FFFFFF", dark: "#12151B")
-    static let sectionTitle = Font.system(.title2, weight: .bold)
-    static let heroNumber = Font.system(size: 56, weight: .heavy)
-    static let blockNumber = Font.system(.largeTitle, weight: .heavy)
-    static let tileNumber = Font.system(.title, weight: .heavy)
-    static let factNumber = Font.system(.title2, weight: .heavy)
-    static let unit = Font.system(.footnote, weight: .bold)
-    static let name = Font.system(.subheadline, weight: .bold)
+    // Spec 024 — the Apple Health/Fitness weights: semibold titles, bold (not
+    // heavy) numerals, and the unit lighter than its number.
+    static let sectionTitle = Font.system(.title3, weight: .semibold)
+    static let heroNumber = Font.system(size: 56, weight: .bold)
+    static let blockNumber = Font.system(.largeTitle, weight: .bold)
+    static let tileNumber = Font.system(.title, weight: .bold)
+    static let factNumber = Font.system(.title2, weight: .bold)
+    static let unit = Font.system(.footnote, weight: .semibold)
+    static let name = Font.system(.subheadline, weight: .semibold)
     static let caption = Font.system(.footnote)
 }
 

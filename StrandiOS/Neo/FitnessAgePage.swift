@@ -57,7 +57,7 @@ struct FitnessAgePage: View {
         VStack(alignment: .leading, spacing: MovaMetrics.space1) {
             HealthEnds {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(f.shown).font(.system(size: 76, weight: .heavy)).monospacedDigit()
+                    Text(f.shown).font(StrandFont.number(76, weight: .bold))
                     Text("years").font(NeoStyle.tileNumber)
                 }
                 .lineLimit(1).minimumScaleFactor(0.5)

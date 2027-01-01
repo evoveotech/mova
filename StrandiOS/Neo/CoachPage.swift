@@ -95,7 +95,7 @@ struct CoachPage: View {
                 }
             }
         } label: {
-            Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold))
+            Image(systemName: "ellipsis").font(.system(.body, weight: .semibold))
                 .foregroundStyle(StrandPalette.textPrimary)
                 .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
                 .movaGlassIconDisc { Circle().fill(StrandPalette.surfaceRaised) }
@@ -299,7 +299,7 @@ private struct CoachComposer: View {
     private var microphone: some View {
         let ready = !sending && (voice.canUseVoice || voice.authorization == .notDetermined)
         return Button(action: toggleVoice) {
-            Image(systemName: voice.isRecording ? "stop.fill" : "mic").font(.system(size: 17, weight: .semibold))
+            Image(systemName: voice.isRecording ? "stop.fill" : "mic").font(.system(.body, weight: .semibold))
                 .foregroundStyle(voice.isRecording ? Color.white : StrandPalette.textPrimary)
                 .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
                 .background(voice.isRecording ? NeoHue.heart.solid : NeoStyle.track, in: Circle())

@@ -117,7 +117,7 @@ private struct SiriExchange: View {
                 .padding(.leading, MovaMetrics.space10)
                 .frame(maxWidth: .infinity, alignment: .trailing)
             HStack(spacing: 10) {
-                Image(systemName: symbol).font(.system(size: 16, weight: .semibold))
+                Image(systemName: symbol).font(.system(.callout, weight: .semibold))
                     .foregroundStyle(hue.strong)
                     .frame(width: 36, height: 36)
                     .background(NeoStyle.trackOnHue, in: Circle())

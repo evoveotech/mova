@@ -105,7 +105,7 @@ struct WorkoutSelectionScreen: View {
                     } else {
                     Button { dismiss() } label: {
                         Image(systemName: "xmark")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.system(.subheadline, weight: .semibold))
                             .foregroundStyle(StrandPalette.textPrimary)
                             .frame(width: 34, height: 34)
                             .contentShape(Circle())
@@ -116,7 +116,7 @@ struct WorkoutSelectionScreen: View {
                     #else
                     Button { dismiss() } label: {
                         Image(systemName: "xmark")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.system(.subheadline, weight: .semibold))
                             .foregroundStyle(StrandPalette.textPrimary)
                             .frame(width: 34, height: 34)
                             .contentShape(Circle())
@@ -205,12 +205,12 @@ struct WorkoutSelectionScreen: View {
             NeoEmptyMark()
             } else {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 28, weight: .semibold))
+                .font(.system(.title, weight: .semibold))
                 .foregroundStyle(StrandPalette.textTertiary)
             }
             #else
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 28, weight: .semibold))
+                .font(.system(.title, weight: .semibold))
                 .foregroundStyle(StrandPalette.textTertiary)
             #endif
             Text("No workouts found")
@@ -349,7 +349,7 @@ struct WorkoutSelectionCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 Image(systemName: "play.fill")
-                    .font(.system(size: 18, weight: .bold))
+                    .font(.system(.title3, weight: .bold))
                     .foregroundStyle(StrandPalette.goldDeepText)
                     .frame(width: 52, height: 52)
                     .background(Circle().fill(StrandPalette.accent))
@@ -382,7 +382,7 @@ struct WorkoutSelectionCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 Image(systemName: "play.fill")
-                    .font(.system(size: 18, weight: .bold))
+                    .font(.system(.title3, weight: .bold))
                     .foregroundStyle(StrandPalette.goldDeepText)
                     .frame(width: 52, height: 52)
                     .background(Circle().fill(StrandPalette.accent))
@@ -455,7 +455,7 @@ struct WorkoutActivityMetadataView: View {
                 HStack(spacing: 4) {
                     if let symbol = item.symbol {
                         Image(systemName: symbol)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(.caption2, weight: .semibold))
                     }
                     Text(item.text)
                         .font(StrandFont.footnote)

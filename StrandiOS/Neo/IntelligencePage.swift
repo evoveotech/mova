@@ -70,7 +70,7 @@ struct IntelligenceForecast: View {
     }
 
     private func end(_ text: String, at x: CGFloat, _ w: CGFloat, strong: Bool) -> some View {
-        Text(text).font(.system(size: 13, weight: strong ? .heavy : .semibold)).monospacedDigit()
+        Text(text).font(StrandFont.style(.footnote, weight: strong ? .bold : .semibold)).monospacedDigit()
             .foregroundStyle(strong ? StrandPalette.textPrimary : StrandPalette.textSecondary)
             .fixedSize()
             .position(x: min(w - 14, max(14, x)), y: 9)
@@ -263,7 +263,7 @@ private struct IntelligenceDayRow: View {
                 InsightsText(caption)
                 Spacer(minLength: MovaMetrics.space2)
                 if !day.drivers.isEmpty {
-                    Image(systemName: opened ? "chevron.up" : "chevron.down").font(.system(size: 13, weight: .bold))
+                    Image(systemName: opened ? "chevron.up" : "chevron.down").font(.system(.footnote, weight: .bold))
                         .foregroundStyle(StrandPalette.textSecondary).accessibilityHidden(true)
                 }
             }

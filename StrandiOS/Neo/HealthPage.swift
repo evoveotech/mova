@@ -97,7 +97,7 @@ struct HealthHeartHeader: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Heart rate").font(NeoStyle.name)
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text(bpm.map(String.init) ?? "–").font(.system(size: 84, weight: .heavy)).monospacedDigit()
+                            Text(bpm.map(String.init) ?? "–").font(StrandFont.number(84, weight: .bold))
                             Text("bpm").font(NeoStyle.blockNumber)
                         }
                         .lineLimit(1).minimumScaleFactor(0.5)

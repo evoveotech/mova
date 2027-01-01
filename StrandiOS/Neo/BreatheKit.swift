@@ -4,8 +4,8 @@ import StrandDesign
 // MARK: - Pieces shared by the Breathe, Intervals, HRV reading and Hydration pages
 
 enum BreatheType {
-    static let word = Font.system(size: 42, weight: .heavy)
-    static let phase = Font.system(size: 34, weight: .heavy)
+    static let word = Font.system(size: 42, weight: .bold)
+    static let phase = Font.system(size: 34, weight: .bold)
     static let wide = Font.system(.body, weight: .bold)
 }
 

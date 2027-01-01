@@ -16,7 +16,7 @@ struct LiftRestBand: View {
             }
             Spacer(minLength: 0)
             LiftRunningClock(seconds: remaining)
-                .font(.system(.largeTitle, weight: .heavy))
+                .font(.system(.largeTitle, weight: .bold))
                 .lineLimit(1).minimumScaleFactor(0.6)
         }
         .foregroundStyle(StrandPalette.textPrimary)
@@ -36,7 +36,7 @@ struct LiftBarFigure<Value: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(label).font(NeoStyle.label).foregroundStyle(StrandPalette.textSecondary)
-            value().font(.system(.title2, weight: .heavy)).foregroundStyle(StrandPalette.textPrimary)
+            value().font(.system(.title2, weight: .bold)).foregroundStyle(StrandPalette.textPrimary)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)
@@ -90,7 +90,7 @@ struct LiftUnfinishedBlock<Choice: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MovaMetrics.space3) {
             HStack(spacing: MovaMetrics.space3) {
-                Text("\(count)").font(.system(size: 48, weight: .heavy)).monospacedDigit()
+                Text("\(count)").font(StrandFont.number(48, weight: .bold))
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Unfinished sets").font(NeoStyle.name)
                     Text("Sets not started").font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
@@ -129,7 +129,7 @@ struct LiftProgramChange: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: MovaMetrics.space2) {
                 LiftTag(text: before.map { Text("\($0) sets") } ?? Text("New"))
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold))
+                Image(systemName: "chevron.right").font(.system(.footnote, weight: .bold))
                     .foregroundStyle(StrandPalette.textPrimary).accessibilityHidden(true)
                 LiftTag(text: Text("\(after) sets"), fill: NeoHue.effort.solid, ink: .white)
             }
@@ -175,7 +175,7 @@ struct LiftMiniBar<Clock: View>: View {
             .buttonStyle(.plain)
             .accessibilityHint("Open the running session")
             Button(action: advance) {
-                Image(systemName: "checkmark").font(.system(size: 19, weight: .heavy))
+                Image(systemName: "checkmark").font(.system(.title3, weight: .bold))
                     .foregroundStyle(Color.white)
                     .frame(width: 50, height: 50)
                     .background(resting ? NeoHue.warm.solid : NeoHue.effort.solid, in: Circle())

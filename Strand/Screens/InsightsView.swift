@@ -453,7 +453,7 @@ struct InsightsView: View {
             MovaCard(tint: StrandPalette.chargeColor) {
                 HStack(spacing: 12) {
                     Image(systemName: "wand.and.sparkles")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(.callout, weight: .semibold))
                         .foregroundStyle(StrandPalette.accent)
                         .frame(width: 30, height: 30)
                         .background(StrandPalette.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
@@ -470,7 +470,7 @@ struct InsightsView: View {
                     }
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(.caption, weight: .semibold))
                         .foregroundStyle(StrandPalette.accent)
                         .accessibilityHidden(true)
                 }
@@ -1324,7 +1324,7 @@ struct InsightsView: View {
             VStack(alignment: .leading, spacing: MovaMetrics.gap) {
                 HStack(alignment: .center, spacing: 8) {
                     Image(systemName: sportSymbol(cost.sport))
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(.subheadline, weight: .semibold))
                         .foregroundStyle(accent)
                         .frame(width: 20)
                     Text(cost.sport)

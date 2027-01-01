@@ -37,7 +37,7 @@ struct LabBookCount: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("\(count)").font(.system(size: 72, weight: .heavy)).monospacedDigit()
+            Text("\(count)").font(StrandFont.number(72, weight: .bold))
                 .lineLimit(1).minimumScaleFactor(0.4)
             Text(words).font(NeoStyle.name).fixedSize(horizontal: false, vertical: true)
         }
@@ -150,7 +150,7 @@ struct LabBookPairs: View {
     }
 
     private func bar(_ text: String, _ share: Double, _ fill: Color, _ ink: Color) -> some View {
-        Text(text).font(.system(size: 12, weight: .heavy)).monospacedDigit()
+        Text(text).font(StrandFont.style(.caption, weight: .bold)).monospacedDigit()
             .foregroundStyle(ink)
             .lineLimit(1).minimumScaleFactor(0.5)
             .padding(.horizontal, 2)

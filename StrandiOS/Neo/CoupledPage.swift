@@ -164,7 +164,7 @@ struct CoupledWeek: View {
                 row("Sleep", unit: "%", hue: .rest, days.map(\.sleep))
                 HStack(spacing: 0) {
                     ForEach(days) { day in
-                        Text(day.letter).font(.system(size: 13, weight: day.id == days.last?.id ? .heavy : .semibold))
+                        Text(day.letter).font(StrandFont.style(.footnote, weight: day.id == days.last?.id ? .bold : .semibold))
                             .foregroundStyle(day.id == days.last?.id ? StrandPalette.textPrimary : StrandPalette.textSecondary)
                             .frame(maxWidth: .infinity)
                     }
@@ -193,7 +193,7 @@ struct CoupledWeek: View {
                             // At the narrowest phone a column is 41 points, which the largest circle must fit.
                             let across = 28 + 13 * NeoGraph.fraction(value, in: range)
                             Circle().fill(last ? hue.solid : hue.mid).frame(width: across, height: across)
-                            Text("\(Int(value.rounded()))").font(.system(size: 13, weight: .heavy)).monospacedDigit()
+                            Text("\(Int(value.rounded()))").font(StrandFont.style(.footnote, weight: .bold)).monospacedDigit()
                                 .foregroundStyle(last ? Color.white : StrandPalette.textPrimary)
                         } else {
                             Circle().fill(NeoStyle.track).frame(width: 10, height: 10)

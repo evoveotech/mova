@@ -228,7 +228,7 @@ struct CaffeineLogCard: View {
                         InsightsTag("Apple Health").padding(.trailing, MovaMetrics.space2)
                     } else {
                         Button { store.remove(intake.id) } label: {
-                            Image(systemName: "xmark").font(.system(size: 14, weight: .bold))
+                            Image(systemName: "xmark").font(.system(.subheadline, weight: .bold))
                                 .foregroundStyle(StrandPalette.textSecondary)
                                 .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
                                 .contentShape(Rectangle())

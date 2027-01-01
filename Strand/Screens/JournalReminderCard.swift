@@ -69,7 +69,7 @@ struct JournalReminderCard: View {
             VStack(alignment: .leading, spacing: MovaMetrics.space3) {
                 HStack(spacing: MovaMetrics.space2) {
                     Image(systemName: "book.closed")
-                        .font(.system(size: 18))
+                        .font(.system(.title3, weight: .regular))
                         .foregroundStyle(StrandPalette.accent)
                         .accessibilityHidden(true)
                     Text(String(localized: "Journal"))
@@ -77,7 +77,7 @@ struct JournalReminderCard: View {
                         .foregroundStyle(StrandPalette.textPrimary)
                     Spacer()
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(.subheadline, weight: .semibold))
                         .foregroundStyle(StrandPalette.textTertiary)
                         .accessibilityHidden(true)
                 }

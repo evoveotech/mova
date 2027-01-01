@@ -95,7 +95,7 @@ struct HostedSyncView: View {
             Spacer()
             Button(action: onClose) {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 20))
+                    .font(.system(.title3, weight: .regular))
                     .foregroundStyle(StrandPalette.textTertiary)
             }
             .buttonStyle(.plain)
@@ -410,7 +410,7 @@ struct HostedSyncView: View {
                 Spacer()
                 Button { showChangePassword = false } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 20))
+                        .font(.system(.title3, weight: .regular))
                         .foregroundStyle(StrandPalette.textTertiary)
                 }
                 .buttonStyle(.plain)

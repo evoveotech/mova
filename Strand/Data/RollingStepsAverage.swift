@@ -72,7 +72,7 @@ struct RollingStepsAverageCard: View {
                 Text(current?.mean.map { $0.formatted(.number.locale(AppLanguage.activeLocale).precision(.fractionLength(0))) } ?? "—")
                     .font(StrandFont.number(20)).foregroundStyle(StrandPalette.textPrimary)
                     .fixedSize(horizontal: true, vertical: false)
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                Image(systemName: "chevron.right").font(.system(.caption, weight: .semibold))
                     .foregroundStyle(StrandPalette.textTertiary)
             }
             .padding(14)

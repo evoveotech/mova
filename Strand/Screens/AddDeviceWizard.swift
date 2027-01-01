@@ -157,7 +157,7 @@ struct AddDeviceWizard: View {
             Spacer()
             Button(action: { stopAllScans(); onClose() }) {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 20))
+                    .font(.system(.title3, weight: .regular))
                     .foregroundStyle(StrandPalette.textTertiary)
             }
             .buttonStyle(.plain)
@@ -313,7 +313,7 @@ struct AddDeviceWizard: View {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 14) {
                     Image(systemName: typeIcon(type))
-                        .font(.system(size: 30))
+                        .font(.system(.largeTitle, weight: .regular))
                         .foregroundStyle(StrandPalette.accent)
                         .accessibilityHidden(true)
                     Text(typeTitle(type)).font(StrandFont.title2)

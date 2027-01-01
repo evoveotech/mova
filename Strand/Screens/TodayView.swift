@@ -1339,7 +1339,7 @@ struct TodayView: View {
                 // they can change the day by swiping across or tapping here. fixedSize makes it claim its own
                 // width so a tight top bar never compresses it, and the trailing icon cluster keeps its room.
                 Text(dayNavHint ?? dayNavDateText)
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .font(.system(.footnote, design: .rounded, weight: .semibold))
                     .foregroundStyle(dayNavHint != nil ? StrandPalette.accent : StrandPalette.textPrimary)
                     .lineLimit(1)
                     .fixedSize()
@@ -1374,7 +1374,7 @@ struct TodayView: View {
                 // Updates bell.
                 Button { showUpdatesInbox = true } label: {
                     Image(systemName: updateStore.unreadCount > 0 ? "bell.badge" : "bell")
-                        .font(.system(size: 15, weight: .medium))
+                        .font(.system(.subheadline, weight: .medium))
                         .symbolRenderingMode(.hierarchical)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .frame(width: 36, height: 36)
@@ -1398,7 +1398,7 @@ struct TodayView: View {
                 // Quick-action + (the accented primary, gold, same 36 size as the rest).
                 Button { router.requestQuickActions() } label: {
                     Image(systemName: "plus")
-                        .font(.system(size: 17, weight: .bold))
+                        .font(.system(.body, weight: .bold))
                         .foregroundStyle(StrandPalette.goldDeepText)
                         .frame(width: 36, height: 36)
                         // iOS 26: gold-tinted glass disc (the primary action keeps its accent hue);
@@ -1456,7 +1456,7 @@ struct TodayView: View {
     private var updateBell: some View {
         Button { showUpdatesInbox = true } label: {
             Image(systemName: updateStore.unreadCount > 0 ? "bell.badge" : "bell")
-                .font(.system(size: 18))
+                .font(.system(.title3, weight: .regular))
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(StrandPalette.textSecondary)
                 .frame(width: 34, height: 34)
@@ -2140,7 +2140,7 @@ struct TodayView: View {
         MovaCard(padding: 14, tint: StrandPalette.chargeColor) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "moon.zzz")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(.callout, weight: .semibold))
                     .foregroundStyle(StrandPalette.chargeColor)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
@@ -2171,7 +2171,7 @@ struct TodayView: View {
         MovaCard(padding: 14, tint: StrandPalette.chargeColor) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "gauge.with.dots.needle.bottom.50percent")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(.callout, weight: .semibold))
                     .foregroundStyle(StrandPalette.chargeColor)
                     .frame(maxHeight: .infinity, alignment: .center)
                     .accessibilityHidden(true)
@@ -2258,7 +2258,7 @@ struct TodayView: View {
                     } label: {
                         HStack(spacing: 10) {
                             Image(systemName: "function")
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.system(.subheadline, weight: .semibold))
                                 .foregroundStyle(StrandPalette.chargeColor)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text("How Charge is calculated")
@@ -2268,7 +2268,7 @@ struct TodayView: View {
                             }
                             Spacer(minLength: 8)
                             Image(systemName: "chevron.right")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(.caption, weight: .semibold))
                                 .foregroundStyle(StrandPalette.textTertiary)
                         }
                         .padding(14)
@@ -2433,7 +2433,7 @@ struct TodayView: View {
                         // The brain glyph the intelligence surfaces already use (IntelligenceView), so the
                         // collapsed card sits in the same leading-icon family as its neighbours.
                         Image(systemName: "brain.head.profile")
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.system(.callout, weight: .semibold))
                             .foregroundStyle(StrandPalette.chargeColor)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
@@ -2446,7 +2446,7 @@ struct TodayView: View {
                         }
                         Spacer(minLength: 8)
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.system(.caption, weight: .bold))
                             .foregroundStyle(StrandPalette.textTertiary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -2888,7 +2888,7 @@ struct TodayView: View {
             RoundedRectangle(cornerRadius: 9, style: .continuous)
                 .fill(tint.opacity(0.14))
                 .frame(width: 34, height: 34)
-                .overlay(Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(tint))
+                .overlay(Image(systemName: icon).font(.system(.subheadline, weight: .semibold)).foregroundStyle(tint))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title.labelCased)
                     .font(StrandFont.overline)
@@ -2906,7 +2906,7 @@ struct TodayView: View {
             let isPlaceholder = (value == "—" || value == Self.calibratingPlaceholder)
             Text(value).font(StrandFont.rounded(18, weight: .semibold))
                 .foregroundStyle(isPlaceholder ? StrandPalette.textTertiary : StrandPalette.textPrimary)
-            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
+            Image(systemName: "chevron.right").font(.system(.footnote, weight: .semibold))
                 .foregroundStyle(StrandPalette.textTertiary)
         }
         .padding(.horizontal, 13).padding(.vertical, 11)
@@ -3098,7 +3098,7 @@ struct TodayView: View {
                                _ unit: String, _ tint: Color, linked: Bool) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(.subheadline, weight: .semibold))
                 .foregroundStyle(tint)
                 .frame(width: 22)
                 .accessibilityHidden(true)
@@ -3121,7 +3121,7 @@ struct TodayView: View {
             }
             // Only when the row goes somewhere: a row that cannot navigate must not imply it can.
             if linked {
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                Image(systemName: "chevron.right").font(.system(.caption, weight: .semibold))
                     .foregroundStyle(StrandPalette.textTertiary)
                     .accessibilityHidden(true)
             }
@@ -3944,7 +3944,7 @@ struct TodayView: View {
                         .foregroundStyle(StrandPalette.textTertiary)
                 }
                 Image(systemName: metricsExpanded ? "chevron.up" : "chevron.down")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.system(.caption2, weight: .bold))
             }
             .foregroundStyle(StrandPalette.accent)
             .frame(maxWidth: .infinity)
@@ -4310,7 +4310,7 @@ struct TodayView: View {
                                 Text("Synced from").strandOverline()
                                 Spacer()
                                 Image(systemName: "chevron.up")
-                                    .font(.system(size: 11, weight: .bold))
+                                    .font(.system(.caption2, weight: .bold))
                                     .foregroundStyle(StrandPalette.textTertiary)
                             }
                             .contentShape(Rectangle())
@@ -4389,7 +4389,7 @@ struct TodayView: View {
                         .minimumScaleFactor(0.85)
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.system(.caption2, weight: .bold))
                         .foregroundStyle(StrandPalette.textTertiary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -4443,7 +4443,7 @@ struct TodayView: View {
             guideSection = section
         } label: {
             Image(systemName: "info.circle")
-                .font(.system(size: 13, weight: .regular))
+                .font(.system(.footnote, weight: .regular))
                 .foregroundStyle(StrandPalette.textTertiary)
                 .padding(8)
                 .contentShape(Rectangle())
@@ -4461,7 +4461,7 @@ struct TodayView: View {
             showStepsCalibration = true
         } label: {
             Image(systemName: "slider.horizontal.3")
-                .font(.system(size: 12, weight: .regular))
+                .font(.system(.caption, weight: .regular))
                 .foregroundStyle(StrandPalette.textTertiary)
                 .padding(8)
                 .contentShape(Rectangle())
@@ -4485,7 +4485,7 @@ struct TodayView: View {
         default: symbol = "figure.stand"; label = String(localized: "Still")   // 0 = still
         }
         return Image(systemName: symbol)
-            .font(.system(size: 12, weight: .regular))
+            .font(.system(.caption, weight: .regular))
             .foregroundStyle(StrandPalette.metricCyan)
             .accessibilityLabel(label)
             .help(label)
@@ -5844,7 +5844,7 @@ private struct StrapBatteryRow: View {
                 Spacer()
                 HStack(spacing: 5) {
                     Image(systemName: symbol(pct))
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.system(.caption2, weight: .medium))
                         .foregroundStyle(tint(pct))
                     Text("\(Int(pct.rounded()))%")
                         .font(StrandFont.captionNumber)

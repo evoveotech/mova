@@ -483,7 +483,7 @@ struct TodayStrapRow: View {
     var body: some View {
         HStack(spacing: 14) {
             Image(systemName: live.charging == true && battery != nil ? "battery.100percent.bolt" : "battery.50percent")
-                .font(.system(size: 18, weight: .semibold))
+                .font(.system(.title3, weight: .semibold))
                 .foregroundStyle(StrandPalette.textPrimary)
                 .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
                 .background(NeoStyle.track, in: Circle())

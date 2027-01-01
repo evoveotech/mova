@@ -155,7 +155,7 @@ struct LiftLogView: View {
             VStack(alignment: .leading, spacing: MovaMetrics.gap) {
                 HStack(spacing: MovaMetrics.rowSpacing) {
                     Image(systemName: "dumbbell.fill")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(.callout, weight: .semibold))
                         .foregroundStyle(StrandPalette.effortColor)
                         .frame(width: 30, height: 30)
                         .background(StrandPalette.effortColor.opacity(0.14),
@@ -431,7 +431,7 @@ struct LiftLogView: View {
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(.caption, weight: .semibold))
                     .foregroundStyle(StrandPalette.textSecondary)
                     .accessibilityHidden(true)
             }

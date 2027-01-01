@@ -69,7 +69,7 @@ struct HydrationTank: View {
     private func figures(_ ink: Color) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Today").font(NeoStyle.name)
-            Text(verbatim: litres).font(.system(size: 80, weight: .heavy)).monospacedDigit().frame(height: 84)
+            Text(verbatim: litres).font(StrandFont.number(80, weight: .bold)).frame(height: 84)
             Text("of \(goal) L").font(NeoStyle.headline)
             Spacer(minLength: 0)
             Text(verbatim: "\(percent)%").font(NeoStyle.blockNumber).monospacedDigit()
@@ -96,7 +96,7 @@ struct HydrationVessel: View {
                 Text(name).font(NeoStyle.name)
                 Text("\(ml) ml").font(NeoStyle.label)
                 Spacer(minLength: MovaMetrics.space3)
-                Image(systemName: "plus").font(.system(size: 17, weight: .semibold))
+                Image(systemName: "plus").font(.system(.body, weight: .semibold))
                     .foregroundStyle(StrandPalette.surfaceRaised)
                     .frame(width: 44, height: 44)
                     .background(StrandPalette.textPrimary, in: Circle())
@@ -154,7 +154,7 @@ struct HydrationRow: View {
             .accessibilityLabel("Logged \(ml) millilitres at \(time)")
             .accessibilityHint("Tap to edit the amount")
             Button(role: .destructive, action: delete) {
-                Image(systemName: "trash").font(.system(size: 16, weight: .medium))
+                Image(systemName: "trash").font(.system(.callout, weight: .medium))
                     .foregroundStyle(StrandPalette.textSecondary)
                     .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
                     .contentShape(Rectangle())
@@ -208,7 +208,7 @@ struct HydrationWeek: View {
                         NeoHue.oxygen.pale
                         (today ? NeoHue.oxygen.solid : NeoHue.oxygen.mid).frame(height: fill)
                         Text(verbatim: item.value > 0 ? litres : "–")
-                            .font(.system(size: 14, weight: .heavy))
+                            .font(StrandFont.style(.subheadline, weight: .bold))
                             .foregroundStyle(today && fill > 28 ? Color.white : StrandPalette.textPrimary)
                             .lineLimit(1).minimumScaleFactor(0.6)
                             .padding(.bottom, 8)
@@ -277,7 +277,7 @@ struct HydrationAmount: View {
 
     private func button(_ symbol: String, _ amount: Int) -> some View {
         Button { change(by: amount) } label: {
-            Image(systemName: symbol).font(.system(size: 20, weight: .semibold))
+            Image(systemName: symbol).font(.system(.title3, weight: .semibold))
                 .frame(width: 56, height: 56)
                 .movaGlassIconDisc { Circle().fill(StrandPalette.surfaceRaised) }
                 .contentShape(Circle())

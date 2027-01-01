@@ -321,7 +321,7 @@ struct IntervalTimerView: View {
     /// Frosted phase pill (WORK / REST / DONE) tinted to the active world.
     private var phaseChip: some View {
         Text(phase.label)
-            .font(StrandFont.rounded(15, weight: .heavy))
+            .font(StrandFont.rounded(15, weight: .bold))
             .tracking(StrandFont.labelTracking(2))
             .foregroundStyle(phaseColor)
             .padding(.horizontal, 12)

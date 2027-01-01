@@ -331,7 +331,7 @@ private struct JournalNumberRow: View {
     private func round(_ symbol: String, label: String, fill: Color = StrandPalette.surfaceRaised,
                        action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 16, weight: .semibold))
+            Image(systemName: symbol).font(.system(.callout, weight: .semibold))
                 .foregroundStyle(StrandPalette.textPrimary)
                 .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
                 .background(fill, in: Circle())

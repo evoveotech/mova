@@ -107,7 +107,7 @@ struct StressCheckInCard: View {
                 VStack(alignment: .leading, spacing: MovaMetrics.cardInnerSpacing) {
                     HStack(spacing: MovaMetrics.space2) {
                         Image(systemName: "wind")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.system(.subheadline, weight: .semibold))
                             .foregroundStyle(StrandPalette.restBright)
                             .accessibilityHidden(true)
                         Text("Stress check-in").strandOverline()

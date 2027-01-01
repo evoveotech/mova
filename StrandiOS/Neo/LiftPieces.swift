@@ -67,7 +67,7 @@ struct LiftHeartNote: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: "heart").font(.system(size: 18, weight: .semibold))
+            Image(systemName: "heart").font(.system(.title3, weight: .semibold))
                 .foregroundStyle(StrandPalette.textPrimary)
                 .frame(width: 44, height: 44)
                 .background(NeoStyle.trackOnHue, in: Circle())
@@ -379,7 +379,7 @@ struct LiftTick: View {
         Button(action: action) {
             Group {
                 if tone == .done {
-                    Image(systemName: "checkmark").font(.system(size: 15, weight: .heavy))
+                    Image(systemName: "checkmark").font(.system(.subheadline, weight: .bold))
                         .foregroundStyle(NeoStyle.trackOnHue)
                         .frame(width: 34, height: 34)
                         .background(NeoHue.effort.strong, in: Circle())
@@ -419,7 +419,7 @@ struct LiftSetCount: View {
 
             // Dimmed rather than gone, so it does not look like a control that broke.
             Button(action: remove) {
-                Image(systemName: "minus").font(.system(size: 17, weight: .bold))
+                Image(systemName: "minus").font(.system(.body, weight: .bold))
                     .foregroundStyle(StrandPalette.textPrimary)
                     .frame(width: 48, height: 48)
                     .contentShape(Rectangle())
@@ -509,7 +509,7 @@ struct LiftEffortPicker<NumberField: View>: View {
     private func step(_ symbol: String, label: LocalizedStringKey, to next: Double?) -> some View {
         let works = next != nil && next != value
         return Button { if let next { text = LiftFormat.trim(next) } } label: {
-            Image(systemName: symbol).font(.system(size: 17, weight: .bold))
+            Image(systemName: symbol).font(.system(.body, weight: .bold))
                 .foregroundStyle(StrandPalette.textPrimary)
                 .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
                 .background(NeoStyle.trackOnHue, in: Circle())

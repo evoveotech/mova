@@ -298,7 +298,7 @@ struct CoachSendButton: View {
         Button(action: action) {
             Group {
                 if sending { ProgressView().tint(StrandPalette.surfaceRaised) } else {
-                    Image(systemName: "arrow.up").font(.system(size: 17, weight: .bold))
+                    Image(systemName: "arrow.up").font(.system(.body, weight: .bold))
                 }
             }
             .foregroundStyle(StrandPalette.surfaceRaised)

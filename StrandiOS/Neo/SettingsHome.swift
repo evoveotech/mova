@@ -238,7 +238,7 @@ private struct SettingsStrapBlock: View {
                 HStack(alignment: .center) {
                     NeoNumber(live.batteryPct.map { "\(Int($0.rounded()))" }, unit: "%", font: NeoStyle.heroNumber)
                     Spacer()
-                    Image(systemName: batterySymbol).font(.system(size: 34, weight: .semibold))
+                    Image(systemName: batterySymbol).font(.system(.largeTitle, weight: .semibold))
                         .foregroundStyle(batteryHue.strong)
                 }
             }
@@ -398,7 +398,7 @@ private struct SettingsTile: View {
             VStack(alignment: .leading, spacing: 3) {
                 if hue == .plain {
                     // The grey tile is the same grey as `.plain`'s solid spot in dark mode.
-                    Image(systemName: symbol).font(.system(size: 18, weight: .semibold))
+                    Image(systemName: symbol).font(.system(.title3, weight: .semibold))
                         .foregroundStyle(StrandPalette.surfaceRaised)
                         .frame(width: 44, height: 44)
                         .background(StrandPalette.textPrimary, in: Circle())
@@ -406,7 +406,7 @@ private struct SettingsTile: View {
                     NeoSpot(symbol, hue: hue, size: 44)
                 }
                 Spacer(minLength: MovaMetrics.space3)
-                Text(title).font(.system(.headline, weight: .heavy)).foregroundStyle(StrandPalette.textPrimary)
+                Text(title).font(.system(.headline, weight: .bold)).foregroundStyle(StrandPalette.textPrimary)
                 Text(note).font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)
             }
             .multilineTextAlignment(.leading)

@@ -350,7 +350,7 @@ struct TimelineDays: View {
 
     private func arrow(_ symbol: String, _ label: LocalizedStringKey, off: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 17, weight: .semibold))
+            Image(systemName: symbol).font(.system(.body, weight: .semibold))
                 .foregroundStyle(StrandPalette.textPrimary.opacity(off ? 0.35 : 1))
                 .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
                 .background(NeoStyle.track.opacity(off ? 0.5 : 1), in: Circle())
@@ -378,7 +378,7 @@ struct TimelineTracks: View {
                     pick(metric)
                 } label: {
                     VStack(spacing: 4) {
-                        Image(systemName: metric.symbol).font(.system(size: 19, weight: .semibold))
+                        Image(systemName: metric.symbol).font(.system(.title3, weight: .semibold))
                         Spacer(minLength: 0)
                         Text(metric.title).font(NeoStyle.noteStrong).multilineTextAlignment(.center)
                             .lineLimit(3).minimumScaleFactor(0.75)

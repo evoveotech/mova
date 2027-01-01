@@ -129,7 +129,7 @@ struct LiftMusclePicker: View {
                         Text(primary?.displayName ?? String(localized: "Not classified")).font(NeoStyle.cardTitle)
                             .foregroundStyle(primary == nil ? StrandPalette.textSecondary : StrandPalette.textPrimary)
                         Spacer(minLength: 0)
-                        Image(systemName: "chevron.up.chevron.down").font(.system(size: 14, weight: .bold))
+                        Image(systemName: "chevron.up.chevron.down").font(.system(.subheadline, weight: .bold))
                             .foregroundStyle(StrandPalette.textSecondary)
                     }
                     .padding(.horizontal, 14)

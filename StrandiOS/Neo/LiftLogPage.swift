@@ -15,7 +15,7 @@ struct LiftHeroProgram: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             LiftBarbell()
-            Text(program.name).font(.system(.largeTitle, weight: .heavy))
+            Text(program.name).font(.system(.largeTitle, weight: .bold))
                 .lineLimit(3).minimumScaleFactor(0.7)
                 .padding(.top, MovaMetrics.space4)
                 .accessibilityAddTraits(.isHeader)
@@ -120,7 +120,7 @@ struct LiftHistoryRow: View {
             }
             .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.system(size: 14, weight: .bold))
+            Image(systemName: "chevron.right").font(.system(.subheadline, weight: .bold))
                 .foregroundStyle(StrandPalette.textSecondary)
                 .accessibilityHidden(true)
         }

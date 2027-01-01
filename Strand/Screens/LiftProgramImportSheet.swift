@@ -148,7 +148,7 @@ struct LiftProgramImportSheet: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: MovaMetrics.space2) {
-                    Image(systemName: "tablecells").font(.system(size: 34, weight: .semibold))
+                    Image(systemName: "tablecells").font(.system(.largeTitle, weight: .semibold))
                         .foregroundStyle(NeoHue.effort.strong).accessibilityHidden(true)
                     Text("Fill it in on a computer").font(NeoStyle.factNumber)
                         .foregroundStyle(StrandPalette.textPrimary)

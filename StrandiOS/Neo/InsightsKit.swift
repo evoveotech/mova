@@ -196,7 +196,7 @@ struct InsightsLinkLabel: View {
                 InsightsText(note)
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.system(size: 15, weight: .bold))
+            Image(systemName: "chevron.right").font(.system(.subheadline, weight: .bold))
                 .foregroundStyle(StrandPalette.textPrimary).accessibilityHidden(true)
         }
         .neoBlock()

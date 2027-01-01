@@ -320,7 +320,7 @@ struct StressHourBars: View {
         }
         if let shown, let level = hours[shown].level {
             let words = ctx.resolve(Text(verbatim: "\(Self.timeWord(hours[shown].startTs))  \(StressTrace.formatLevel(level))")
-                .font(.system(size: 13, weight: .bold)).foregroundColor(StrandPalette.surfaceRaised))
+                .font(StrandFont.style(.footnote, weight: .bold)).foregroundColor(StrandPalette.surfaceRaised))
             let w = words.measure(in: size).width + 20
             let middle = CGFloat(slots.index(hours[shown].startTs)) * g.step + g.bar / 2
             let left = min(size.width - w, max(0, middle - w / 2))

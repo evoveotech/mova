@@ -411,7 +411,7 @@ struct RhythmView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text("Last night").font(NeoStyle.name).foregroundStyle(StrandPalette.textSecondary)
             Text(chipLabel(night?.overall ?? headlineWindow?.label ?? .unreadable))
-                .font(.system(size: 64, weight: .heavy))
+                .font(StrandFont.number(64, weight: .bold))
                 .lineLimit(2).minimumScaleFactor(0.5)
                 .foregroundStyle(StrandPalette.textPrimary)
             HealthWords(headlineDetail, font: NeoStyle.body)
@@ -467,7 +467,7 @@ struct RhythmView: View {
         if let onClose {
             Button(action: onClose) {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 18))
+                    .font(.system(.title3, weight: .regular))
                     .foregroundStyle(StrandPalette.textTertiary)
             }
             .buttonStyle(.plain)

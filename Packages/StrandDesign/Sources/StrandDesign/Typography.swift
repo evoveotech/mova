@@ -24,6 +24,14 @@ public enum StrandFont {
         .system(size: size, weight: weight, design: design)
     }
 
+    /// A named text style at a custom weight — the design-aware face (plain on
+    /// Neo, rounded on Classic/macOS) with Dynamic-Type scaling. Use instead of
+    /// `.font(.system(size: N, weight: W))` so a size stays on Apple's named
+    /// ramp and picks up the active design's face (spec 024).
+    public static func style(_ style: Font.TextStyle, weight: Font.Weight) -> Font {
+        .system(style, design: design, weight: weight)
+    }
+
     // MARK: Scale (§9.2)
 
     /// Display 64–80 / Bold — the gauge score number. Helvetica Neue 700 with tight
@@ -53,19 +61,19 @@ public enum StrandFont {
     /// Headline 17 / Semibold. Scales with Dynamic Type.
     public static let headline = Font.system(.headline, design: design, weight: .semibold)
 
-    /// Body 15 / Regular. Scales with Dynamic Type.
+    /// Body 17 / Regular — Apple's `.body` size. Scales with Dynamic Type.
     public static let body = Font.system(.body, design: design, weight: .regular)
 
-    /// Subhead 13. Scales with Dynamic Type.
+    /// Subhead 15 / Regular — Apple's `.subheadline`. Scales with Dynamic Type.
     public static let subhead = Font.system(.subheadline, design: design, weight: .regular)
 
     /// Caption 12. Scales with Dynamic Type.
     public static let caption = Font.system(.caption, design: design, weight: .regular)
 
-    /// Footnote 11. Scales with Dynamic Type.
+    /// Footnote 13 / Regular — Apple's `.footnote`. Scales with Dynamic Type.
     public static let footnote = Font.system(.footnote, design: design, weight: .regular)
 
-    /// Overline 11 / Bold, +1.4 tracking (apply `.tracking(1.4)` at use site;
+    /// Overline 11–13 / Semibold, +1.4 tracking (apply `.tracking(1.4)` at use site;
     /// `overlineText(_:)` does it for you). Sparing ALL-CAPS labels. Scales with Dynamic Type.
     ///
     /// Also the face for compact status copy in constrained chrome (the Today header's sync capsule),

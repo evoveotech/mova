@@ -340,7 +340,7 @@ private struct DoseResponseCardView: View {
         HStack(alignment: .firstTextBaseline) {
             HStack(spacing: 8) {
                 Image(systemName: card.symbol)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(domain.color)
                     .frame(width: 20)
                     .accessibilityHidden(true)
@@ -414,7 +414,7 @@ private struct DoseResponseCardView: View {
     private func honestyBanner(_ text: String, tone: StrandTone) -> some View {
         HStack(alignment: .top, spacing: MovaMetrics.space2) {
             Image(systemName: "info.circle.fill")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(.caption, weight: .semibold))
                 .foregroundStyle(tone == .neutral ? StrandPalette.textTertiary : StrandPalette.statusPositive)
             Text(text)
                 .font(StrandFont.footnote)

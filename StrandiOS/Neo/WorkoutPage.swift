@@ -175,7 +175,7 @@ struct WorkoutCalorieBlock: View {
         let left: CGFloat = 20, top: CGFloat = 18
         let step = min((size.width - left) / CGFloat(cols), (size.height - top) / 7), dot = step * 0.84
         func word(_ s: String) -> Text {
-            Text(s).font(.system(size: 12, weight: .semibold)).foregroundColor(StrandPalette.textSecondary)
+            Text(s).font(StrandFont.style(.caption, weight: .semibold)).foregroundColor(StrandPalette.textSecondary)
         }
         let days = Calendar.current.veryShortWeekdaySymbols, months = Calendar.current.shortMonthSymbols
         for r in stride(from: 0, to: 7, by: 2) where days.count == 7 {

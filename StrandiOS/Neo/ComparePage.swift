@@ -71,7 +71,7 @@ struct ComparePicks<Add: View>: View {
                 Circle().fill(hue.strong).frame(width: 18, height: 18).accessibilityHidden(true)
                 Spacer()
                 Button { remove(s.metric) } label: {
-                    Image(systemName: "xmark").font(.system(size: 15, weight: .bold))
+                    Image(systemName: "xmark").font(.system(.subheadline, weight: .bold))
                         .foregroundStyle(StrandPalette.textPrimary)
                         .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
                         .contentShape(Rectangle())
@@ -95,7 +95,7 @@ struct ComparePicks<Add: View>: View {
 
     private var addTile: some View {
         VStack(spacing: 4) {
-            Image(systemName: "plus").font(.system(size: 22, weight: .semibold))
+            Image(systemName: "plus").font(.system(.title2, weight: .semibold))
             Text("Add metric").font(NeoStyle.button)
             Text(places == 1 ? String(localized: "1 place left") : String(localized: "\(places) places left"))
                 .font(NeoStyle.caption).foregroundStyle(StrandPalette.textSecondary)

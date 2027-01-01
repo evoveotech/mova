@@ -209,7 +209,7 @@ private struct BreatheResponse: View {
                           cornerRadius: min(18, (base - y) / 2), style: .continuous),
                      with: .color((on ? NeoHue.rest.strong : NeoHue.rest.mid).opacity(score.scored ? 1 : 0.5)))
             let value = Text(score.rsaAmplitude.map { String(format: "%.1f", $0) } ?? "–")
-                .font(.system(size: 15, weight: .heavy))
+                .font(StrandFont.style(.subheadline, weight: .bold))
                 .foregroundColor(on ? NeoStyle.trackOnHue : StrandPalette.textPrimary)
             ctx.draw(value, at: CGPoint(x: middle, y: score.scored ? y + 18 : y - 12))
             ctx.draw(Text(String(format: "%.1f", score.bpm)).font(.system(size: 14, weight: on ? .heavy : .semibold))

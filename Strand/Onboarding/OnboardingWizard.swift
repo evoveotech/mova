@@ -371,7 +371,7 @@ private struct WhatItDoesStep: View {
                             .fill(slide.tint.opacity(0.14))
                             .frame(width: 46, height: 46)
                         Image(systemName: slide.icon)
-                            .font(.system(size: 20, weight: .semibold))
+                            .font(.system(.title3, weight: .semibold))
                             .foregroundStyle(slide.tint)
                     }
                     VStack(alignment: .leading, spacing: 4) {
@@ -406,7 +406,7 @@ private struct ExpectationsStep: View {
                 ForEach(Array(AppChangelog.expectations.enumerated()), id: \.element.id) { index, e in
                     HStack(alignment: .top, spacing: 14) {
                         Image(systemName: e.icon)
-                            .font(.system(size: 18, weight: .medium))
+                            .font(.system(.title3, weight: .medium))
                             .foregroundStyle(StrandPalette.accent)
                             .frame(width: 26)
                             .padding(.top, 2)
@@ -449,7 +449,7 @@ private struct ExpectationsStep: View {
     private func expectationRow(icon: String, title: String, body: String) -> some View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: icon)
-                .font(.system(size: 18, weight: .medium))
+                .font(.system(.title3, weight: .medium))
                 .foregroundStyle(StrandPalette.accent)
                 .frame(width: 26)
                 .padding(.top, 2)
@@ -491,7 +491,7 @@ private struct BluetoothStep: View {
                         .fill(StrandPalette.accentMuted.opacity(0.5))
                         .frame(width: 86, height: 86)
                     Image(systemName: "wave.3.right")
-                        .font(.system(size: 34, weight: .semibold))
+                        .font(.system(.largeTitle, weight: .semibold))
                         .foregroundStyle(StrandPalette.accent)
                 }
                 .frame(height: 130)
@@ -1084,7 +1084,7 @@ private struct NotificationsStep: View {
                         .fill(StrandPalette.accentMuted.opacity(0.5))
                         .frame(width: 86, height: 86)
                     Image(systemName: "bell.badge")
-                        .font(.system(size: 32, weight: .semibold))
+                        .font(.system(.largeTitle, weight: .semibold))
                         .foregroundStyle(StrandPalette.accent)
                 }
                 .frame(height: 130)
@@ -1655,7 +1655,7 @@ private struct InfoCard: View {
                         .fill(tint.opacity(0.14))
                         .frame(width: 40, height: 40)
                     Image(systemName: icon)
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.system(.title3, weight: .semibold))
                         .foregroundStyle(tint)
                 }
                 VStack(alignment: .leading, spacing: 5) {
@@ -1679,7 +1679,7 @@ private struct Checkline: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 14))
+                .font(.system(.subheadline, weight: .regular))
                 .foregroundStyle(StrandPalette.statusPositive)
                 .padding(.top, 1)
             Text(text)
@@ -1733,13 +1733,13 @@ private struct ImportActionButton: View {
         Button(action: action) {
             HStack(spacing: 10) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(.subheadline, weight: .semibold))
                     .frame(width: 18)
                 Text(title)
                     .font(StrandFont.subhead.weight(.semibold))
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.system(.caption2, weight: .bold))
                     .foregroundStyle(StrandPalette.textTertiary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1761,7 +1761,7 @@ private struct PrimaryButton: View {
             HStack(spacing: 8) {
                 Text(title).font(StrandFont.headline)
                 if let systemImage {
-                    Image(systemName: systemImage).font(.system(size: 14, weight: .semibold))
+                    Image(systemName: systemImage).font(.system(.subheadline, weight: .semibold))
                 }
             }
         }

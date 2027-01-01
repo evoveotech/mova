@@ -168,7 +168,7 @@ struct SettingsGoRow: View {
 private struct SettingsQuietSpot: View {
     let symbol: String
     var body: some View {
-        Image(systemName: symbol).font(.system(size: 18, weight: .semibold))
+        Image(systemName: symbol).font(.system(.title3, weight: .semibold))
             .foregroundStyle(StrandPalette.textPrimary)
             .frame(width: 44, height: 44)
             .background(NeoStyle.track, in: Circle())
@@ -328,7 +328,7 @@ struct SettingsStepButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 17, weight: .semibold))
+            Image(systemName: symbol).font(.system(.body, weight: .semibold))
                 .foregroundStyle(StrandPalette.textPrimary)
                 .frame(minWidth: NeoStyle.minHitTarget, maxWidth: wide ? .infinity : NeoStyle.minHitTarget,
                        minHeight: NeoStyle.minHitTarget)

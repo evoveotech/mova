@@ -232,7 +232,7 @@ struct HydrationView: View {
                 .accessibilityLabel("Log custom \(customSizeML) millilitres")
                 Button { showCustomSizeSheet = true } label: {
                     Image(systemName: "pencil")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(.subheadline, weight: .semibold))
                         .foregroundStyle(StrandPalette.accent)
                         .frame(width: 44, height: 44)
                         .background(RoundedRectangle(cornerRadius: MovaMetrics.cardRadius, style: .continuous)
@@ -297,7 +297,7 @@ struct HydrationView: View {
     @ViewBuilder private var importedRow: some View {
         HStack(spacing: 10) {
             Image(systemName: "heart.text.square")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(.footnote, weight: .semibold))
                 .foregroundStyle(StrandPalette.textSecondary)
                 .accessibilityHidden(true)
             Text("From Apple Health")
@@ -321,7 +321,7 @@ struct HydrationView: View {
             Button { editingEntry = entry } label: {
                 HStack(spacing: 10) {
                     Image(systemName: "drop.fill")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(.footnote, weight: .semibold))
                         .foregroundStyle(StrandPalette.accent)
                         .accessibilityHidden(true)
                     Text(Self.entryTimeFmt.string(from: entry.loggedAt))
@@ -343,7 +343,7 @@ struct HydrationView: View {
                 Task { await deleteEntry(entry) }
             } label: {
                 Image(systemName: "trash")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(.footnote, weight: .semibold))
                     .foregroundStyle(StrandPalette.textTertiary)
                     .frame(width: 36, height: 36)
                     .contentShape(Rectangle())
@@ -414,7 +414,7 @@ struct HydrationView: View {
                 } else {
                     HStack(spacing: 10) {
                         Image(systemName: "drop.fill")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.system(.subheadline, weight: .semibold))
                             .foregroundStyle(StrandPalette.accent)
                             .accessibilityHidden(true)
                         Text("Logged today")

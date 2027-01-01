@@ -44,7 +44,7 @@ private struct AccountEntryRow: View {
             Image(systemName: store.isSignedIn
                   ? "person.crop.circle.badge.checkmark"
                   : "person.crop.circle.badge.plus")
-                .font(.system(size: 17, weight: .regular))
+                .font(.system(.body, weight: .regular))
                 .foregroundStyle(StrandPalette.accent)
                 .frame(width: 26, alignment: .center)
             VStack(alignment: .leading, spacing: 2) {
@@ -59,7 +59,7 @@ private struct AccountEntryRow: View {
             }
             Spacer(minLength: 8)
             Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(.footnote, weight: .semibold))
                 .foregroundStyle(StrandPalette.textTertiary)
         }
         .padding(.horizontal, 16)
@@ -139,7 +139,7 @@ struct AccountUpsellCard: View {
                         Spacer(minLength: 4)
                         Button { dismissed = true } label: {
                             Image(systemName: "xmark")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(.caption, weight: .semibold))
                                 .foregroundStyle(StrandPalette.textTertiary)
                                 .frame(width: 28, height: 28)
                                 .contentShape(Rectangle())

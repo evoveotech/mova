@@ -50,19 +50,22 @@ public enum NeoStyle {
     }
 
     // MARK: Type — all scale with the reader's text size
+    //
+    // The Apple Health/Fitness standard (spec 024): bold screen titles, semibold
+    // card titles and labels, bold — never heavy — numerals, 17 pt body.
 
     public static let screenTitle = Font.system(.largeTitle, weight: .bold)
-    public static let headline = Font.system(.title, weight: .bold)
-    public static let cardTitle = Font.system(.headline, weight: .bold)
-    public static let bigNumber = Font.system(.largeTitle, weight: .heavy)
-    public static let number = Font.system(.title2, weight: .heavy)
-    public static let rowNumber = Font.system(.headline, weight: .heavy)
-    public static let body = Font.system(.subheadline)
-    public static let bodyStrong = Font.system(.subheadline, weight: .semibold)
-    public static let button = Font.system(.subheadline, weight: .bold)
+    public static let headline = Font.system(.title2, weight: .bold)
+    public static let cardTitle = Font.system(.headline, weight: .semibold)
+    public static let bigNumber = Font.system(.largeTitle, weight: .bold)
+    public static let number = Font.system(.title2, weight: .bold)
+    public static let rowNumber = Font.system(.headline, weight: .bold)
+    public static let body = Font.system(.body)
+    public static let bodyStrong = Font.system(.body, weight: .semibold)
+    public static let button = Font.system(.body, weight: .semibold)
     public static let label = Font.system(.footnote, weight: .semibold)
     public static let note = Font.system(.caption)
-    public static let noteStrong = Font.system(.caption, weight: .bold)
+    public static let noteStrong = Font.system(.caption, weight: .semibold)
 
     // MARK: Shape
 

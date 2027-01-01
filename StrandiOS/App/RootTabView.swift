@@ -586,7 +586,7 @@ struct RootTabView: View {
                     Text(title).strandOverline()
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(.caption2, weight: .semibold))
                         .foregroundStyle(StrandPalette.textTertiary)
                         .rotationEffect(.degrees(isOpen ? 0 : -90))
                 }
@@ -739,11 +739,11 @@ private struct QuickActionSheet: View {
         let shape = RoundedRectangle(cornerRadius: NeoStyle.heroRadius, style: .continuous)
         return Button { onPick(action) } label: {
             VStack(alignment: .leading, spacing: MovaMetrics.space2) {
-                Image(systemName: symbol).font(.system(size: 30, weight: .semibold))
+                Image(systemName: symbol).font(.system(.largeTitle, weight: .semibold))
                     .frame(width: 40, height: 40)
                     .accessibilityHidden(true)
                 Spacer(minLength: 0)
-                Text(title).font(.system(.title3, weight: .heavy))
+                Text(title).font(.system(.title3, weight: .bold))
                     .multilineTextAlignment(.leading)
                     .lineLimit(2).minimumScaleFactor(0.7)
             }
@@ -798,7 +798,7 @@ private struct MoreRow: View {
                 // its default blue a beat after first render — so the icons flashed green→blue (#184). The
                 // explicit foregroundStyle on the image overrides that; the title keeps the primary colour.
                 Image(systemName: icon)
-                    .font(.system(size: 17, weight: .regular))
+                    .font(.system(.body, weight: .regular))
                     .foregroundStyle(StrandPalette.accent)
                     .frame(width: 26, alignment: .center)
                 Text(title)
@@ -806,7 +806,7 @@ private struct MoreRow: View {
                     .foregroundStyle(StrandPalette.textPrimary)
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(.footnote, weight: .semibold))
                     .foregroundStyle(StrandPalette.textTertiary)
             }
             .padding(.horizontal, 16)

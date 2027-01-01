@@ -502,7 +502,7 @@ struct SettingsView: View {
                                 .foregroundStyle(profile.stepsManualCoefficient > 0
                                                  ? StrandPalette.accent : StrandPalette.textTertiary)
                             Image(systemName: "chevron.right")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(.caption, weight: .semibold))
                                 .foregroundStyle(StrandPalette.textTertiary)
                         }
                     }
@@ -1953,7 +1953,7 @@ struct SettingsView: View {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "info.circle.fill")
                         .foregroundStyle(StrandPalette.textTertiary)
-                        .font(.system(size: 13))
+                        .font(.system(.footnote, weight: .regular))
                         .accessibilityHidden(true)
                     Text("Importing overwrites everything currently on \(Platform.deviceNounPhrase). Your old data is kept in a side file just in case. MOVA needs a relaunch for an import to take effect. Export CSV writes a WHOOP-format zip of your days, sleeps, workouts and journal that re-imports into MOVA on Mac, iPhone, or Android. On-device computed rows are marked APPROXIMATE in its Source column; the full backup stays the lossless restore path.")
                         .font(StrandFont.footnote)
@@ -1968,7 +1968,7 @@ struct SettingsView: View {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(StrandPalette.statusWarning)
-                        .font(.system(size: 13))
+                        .font(.system(.footnote, weight: .regular))
                         .accessibilityHidden(true)
                     Text("This is a plain, unencrypted archive — anyone who gets the file can open it with any zip tool. Store it somewhere you trust.")
                         .font(StrandFont.footnote)
@@ -2059,7 +2059,7 @@ struct SettingsView: View {
                         }
                         Spacer()
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(.caption, weight: .semibold))
                             .foregroundStyle(StrandPalette.textTertiary)
                             .accessibilityHidden(true)
                     }
@@ -2088,7 +2088,7 @@ struct SettingsView: View {
                         }
                         Spacer()
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(.caption, weight: .semibold))
                             .foregroundStyle(StrandPalette.textTertiary)
                             .accessibilityHidden(true)
                     }
@@ -2120,7 +2120,7 @@ struct SettingsView: View {
                         }
                         Spacer()
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(.caption, weight: .semibold))
                             .foregroundStyle(StrandPalette.textTertiary)
                             .accessibilityHidden(true)
                     }
@@ -2150,7 +2150,7 @@ struct SettingsView: View {
                         }
                         Spacer()
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(.caption, weight: .semibold))
                             .foregroundStyle(StrandPalette.textTertiary)
                             .accessibilityHidden(true)
                     }
@@ -2235,7 +2235,7 @@ private struct SettingsDisclosureGroup<Content: View>: View {
                     }
                     Spacer(minLength: MovaMetrics.space2)
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(.subheadline, weight: .semibold))
                         .foregroundStyle(StrandPalette.textTertiary)
                         .rotationEffect(.degrees(isExpanded ? 0 : -90))
                         .accessibilityHidden(true)
@@ -2417,7 +2417,7 @@ struct StepsCalibrationSheet: View {
             Spacer()
             Button(action: onClose) {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 22))
+                    .font(.system(.title2, weight: .regular))
                     .foregroundStyle(StrandPalette.textTertiary)
             }
             .buttonStyle(.plain)

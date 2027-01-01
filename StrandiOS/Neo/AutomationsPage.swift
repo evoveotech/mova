@@ -136,7 +136,7 @@ private struct AutomationsWristTab: View {
         let on = behavior.doubleTapAction == action
         return Button { behavior.doubleTapAction = action } label: {
             VStack(alignment: .leading, spacing: MovaMetrics.space2) {
-                Image(systemName: action.symbol).font(.system(size: 20, weight: .semibold))
+                Image(systemName: action.symbol).font(.system(.title3, weight: .semibold))
                     .accessibilityHidden(true)
                 Spacer(minLength: 0)
                 Text(action.label).font(NeoStyle.name)
@@ -249,7 +249,7 @@ private struct AutomationsCueTile: View {
             AutomationText(title: title, note: note).accessibilityHidden(true)
             Spacer(minLength: 0)
             HStack {
-                Image(systemName: symbol).font(.system(size: 22, weight: .semibold))
+                Image(systemName: symbol).font(.system(.title2, weight: .semibold))
                     .foregroundStyle(isOn ? hue.strong : StrandPalette.textSecondary)
                     .accessibilityHidden(true)
                 Spacer()

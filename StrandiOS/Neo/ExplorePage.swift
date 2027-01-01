@@ -211,7 +211,7 @@ private struct ExploreCategory: View {
         let hue = ExploreLook.hue(category), groups = groups
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
-                Image(systemName: ExploreLook.symbol(category)).font(.system(size: 21, weight: .semibold))
+                Image(systemName: ExploreLook.symbol(category)).font(.system(.title2, weight: .semibold))
                     .foregroundStyle(hue.strong).frame(width: 28).accessibilityHidden(true)
                 Text(MetricCatalog.categoryDisplayName(category)).font(NeoStyle.sectionTitle)
                     .accessibilityAddTraits(.isHeader)

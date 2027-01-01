@@ -406,7 +406,7 @@ struct CoachView: View {
                 showSettings = true
             } label: {
                 Image(systemName: "slider.horizontal.3")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(StrandPalette.textSecondary)
             }
             .buttonStyle(.plain)
@@ -708,7 +708,7 @@ struct CoachView: View {
                         ProgressView().controlSize(.small).tint(StrandPalette.goldDeepText)
                     } else {
                         Image(systemName: "arrow.up")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.system(.subheadline, weight: .semibold))
                     }
                 }
                 .frame(width: 44, height: 38)

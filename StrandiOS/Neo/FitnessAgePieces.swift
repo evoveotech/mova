@@ -86,7 +86,7 @@ struct HealthAges: View {
                     HealthEnds {
                         VStack(alignment: .leading, spacing: 0) {
                             Text("Fitness age").font(NeoStyle.name)
-                            Text(f.shown).font(.system(size: 64, weight: .heavy)).monospacedDigit()
+                            Text(f.shown).font(StrandFont.number(64, weight: .bold))
                         }
                     } trailing: {
                         if let vo2 = fitness.vo2max {

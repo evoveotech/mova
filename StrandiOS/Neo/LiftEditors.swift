@@ -38,7 +38,7 @@ struct LiftSuggestions: View {
                     Button { adopt(row) } label: { LiftExerciseSuggestionLabel(row: row) }
                     if let forget {
                         Button(role: .destructive) { forget(row) } label: {
-                            Image(systemName: "trash").font(.system(size: 15, weight: .semibold))
+                            Image(systemName: "trash").font(.system(.subheadline, weight: .semibold))
                                 .foregroundStyle(StrandPalette.textSecondary)
                                 .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
                                 .contentShape(Rectangle())
@@ -109,7 +109,7 @@ struct LiftProgramLine: View {
 
     private func control(_ symbol: String, _ label: LocalizedStringKey, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 16, weight: .bold))
+            Image(systemName: symbol).font(.system(.callout, weight: .bold))
                 .foregroundStyle(StrandPalette.textPrimary)
                 .frame(width: 48, height: NeoStyle.minHitTarget)
                 .contentShape(Rectangle())

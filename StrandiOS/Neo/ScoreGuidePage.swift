@@ -118,7 +118,7 @@ struct ScoreGuidePage: View {
             Spacer()
             Text(verbatim: top)
         }
-        .font(.system(.footnote, weight: .heavy)).foregroundStyle(ink)
+        .font(.system(.footnote, weight: .bold)).foregroundStyle(ink)
         .padding(.horizontal, 14)
         .frame(minHeight: 30)
         .background(fill, in: Capsule())
@@ -212,7 +212,7 @@ struct ScoreGuidePage: View {
                         .accessibilityAddTraits(.isHeader)
                 }
                 Spacer(minLength: 0)
-                Text(verbatim: section.sampleNumber).font(.system(size: 76, weight: .heavy)).monospacedDigit()
+                Text(verbatim: section.sampleNumber).font(StrandFont.number(76, weight: .bold))
                     .lineLimit(1).fixedSize()
                     .padding(.vertical, -10)
                     .accessibilityLabel("Example score: \(section.sampleNumber)")

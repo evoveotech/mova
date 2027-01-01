@@ -130,7 +130,7 @@ struct RhythmShare: View {
 
     var body: some View {
         ShareLink(item: url) {
-            Image(systemName: "square.and.arrow.up").font(.system(size: 17, weight: .semibold))
+            Image(systemName: "square.and.arrow.up").font(.system(.body, weight: .semibold))
                 .foregroundStyle(StrandPalette.textPrimary)
                 .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
                 .movaGlassIconDisc { Circle().fill(StrandPalette.surfaceRaised) }

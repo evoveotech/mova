@@ -459,7 +459,7 @@ struct FullDayChartView: View {
     private var emptyState: some View {
         VStack(spacing: MovaMetrics.space2) {
             Image(systemName: "waveform.slash")
-                .font(.system(size: 26, weight: .light))
+                .font(.system(.title, weight: .light))
                 .foregroundStyle(StrandPalette.textTertiary)
             Text("No \(metric.title.lowercased()) here")
                 .font(StrandFont.body)

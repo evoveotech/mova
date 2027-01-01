@@ -253,7 +253,7 @@ struct WorkoutDetailView: View {
             HStack(alignment: .lastTextBaseline, spacing: MovaMetrics.space2) {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(distance?.0 ?? active ?? "–").font(.system(size: 68, weight: .heavy)).monospacedDigit()
+                        Text(distance?.0 ?? active ?? "–").font(StrandFont.number(68, weight: .bold))
                         if let unit = distance?.1 { Text(unit).font(NeoStyle.tileNumber) }
                     }
                     // Without a distance the time is the headline, and has to say so.
@@ -480,7 +480,7 @@ struct WorkoutDetailView: View {
         MovaCard(tint: StrandPalette.effortColor) {
             HStack(alignment: .center, spacing: 14) {
                 Image(systemName: sportSymbol(row.sport))
-                    .font(.system(size: 22, weight: .semibold))
+                    .font(.system(.title2, weight: .semibold))
                     .foregroundStyle(StrandPalette.effortColor)
                     .frame(width: 44, height: 44)
                     .background(StrandPalette.effortColor.opacity(0.14),

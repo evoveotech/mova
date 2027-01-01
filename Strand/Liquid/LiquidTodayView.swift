@@ -807,7 +807,7 @@ struct LiquidTodayView: View {
                     // One entry point for section order/visibility and both nested card editors.
                     Button { customizationDestination = .today } label: {
                         Image(systemName: "slider.horizontal.3")
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.system(.subheadline, weight: .bold))
                             .foregroundStyle(StrandPalette.textPrimary)
                             .frame(
                                 width: MovaMetrics.compactControlSize,
@@ -850,7 +850,7 @@ struct LiquidTodayView: View {
         Button { showLiveSession = true } label: {
             HStack(spacing: 10) {
                 Image(systemName: "shield.lefthalf.filled")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(StrandPalette.metricCyan)
                 // Theme-aware session-start chrome (#1160 parity): MovaPanelSurface + normal text
                 // tokens — light ink on Dark, dark ink on Light. (Was pinned-dark + on-dark tokens.)
@@ -858,7 +858,7 @@ struct LiquidTodayView: View {
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textPrimary)
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                Image(systemName: "chevron.right").font(.system(.caption, weight: .semibold))
                     .foregroundStyle(StrandPalette.textTertiary)
             }
             .padding(.horizontal, 14)
@@ -1350,7 +1350,7 @@ struct LiquidTodayView: View {
                 }
                 Spacer(minLength: 8)
                 Text(value).font(StrandFont.number(17)).foregroundStyle(StrandPalette.textPrimary)
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                Image(systemName: "chevron.right").font(.system(.caption, weight: .semibold))
                     .foregroundStyle(StrandPalette.textTertiary)
             }
             .padding(.horizontal, 14)
@@ -1407,7 +1407,7 @@ struct LiquidTodayView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             Image(systemName: "brain.head.profile")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.system(.footnote, weight: .semibold))
                                 .foregroundStyle(StrandPalette.chargeColor)
                                 .accessibilityHidden(true)
                             sectionTitle("SYNTHESIS")
@@ -1519,7 +1519,7 @@ struct LiquidTodayView: View {
             Spacer()
             Text(value).font(StrandFont.number(15)).foregroundStyle(StrandPalette.textPrimary)
             if linked {
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                Image(systemName: "chevron.right").font(.system(.caption, weight: .semibold))
                     .foregroundStyle(StrandPalette.textTertiary)
             }
         }
@@ -1698,7 +1698,7 @@ struct LiquidTodayView: View {
         let tile = VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
                 Image(systemName: icon)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(.caption2, weight: .semibold))
                     .foregroundStyle(tint.opacity(0.72))
                     .frame(width: 14)
                 Text(label.labelCased)
@@ -1815,7 +1815,7 @@ struct LiquidTodayView: View {
                             Spacer()
                             HStack(spacing: 4) {
                                 Text("View sources").font(StrandFont.subhead).foregroundStyle(StrandPalette.textTertiary)
-                                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                                Image(systemName: "chevron.right").font(.system(.caption, weight: .semibold))
                                     .foregroundStyle(StrandPalette.textTertiary)
                             }
                         }
@@ -2988,7 +2988,7 @@ private struct LiquidAddButton: View {
     var body: some View {
         Button { router.requestQuickActions() } label: {
             Image(systemName: "plus")
-                .font(.system(size: 16, weight: .bold))
+                .font(.system(.callout, weight: .bold))
                 .foregroundStyle(StrandPalette.textPrimary)
                 .frame(
                     width: MovaMetrics.compactControlSize,
@@ -3016,7 +3016,7 @@ private struct LiquidFullWidthNavigationAction: View {
                 .font(StrandFont.subhead.weight(.semibold))
             Spacer(minLength: MovaMetrics.space2)
             Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(.caption2, weight: .semibold))
                 .accessibilityHidden(true)
         }
         .foregroundStyle(StrandPalette.accent)
@@ -3077,7 +3077,7 @@ private struct LiquidLiveHR: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.65)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.system(.caption2, weight: .bold))
                         .foregroundStyle(tint)
                         .fixedSize()
                         .accessibilityHidden(true)
@@ -3087,7 +3087,7 @@ private struct LiquidLiveHR: View {
                 if isLive {
                     // Reuses the existing incoming-HR event pulse; no timer or continuous redraw loop.
                     Image(systemName: "heart.fill")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(.caption, weight: .semibold))
                         .foregroundStyle(tint)
                         .scaleEffect(beat ? 1.18 : 0.88)
                         .opacity(beat ? 1 : 0.62)

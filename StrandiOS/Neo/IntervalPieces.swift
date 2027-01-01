@@ -47,7 +47,7 @@ struct IntervalTop: View {
             Spacer(minLength: MovaMetrics.space2)
             VStack(alignment: .trailing, spacing: 0) {
                 Text("Round").font(NeoStyle.name)
-                Text("\(round) of \(rounds)").font(.system(size: 30, weight: .heavy)).monospacedDigit()
+                Text("\(round) of \(rounds)").font(StrandFont.style(.largeTitle, weight: .bold)).monospacedDigit()
             }
             .accessibilityElement(children: .combine)
         }
@@ -79,9 +79,9 @@ private struct IntervalCountdown: View {
         VStack(alignment: .leading, spacing: 0) {
             Group {
                 if step == .done {
-                    Image(systemName: "checkmark").font(.system(size: 116, weight: .heavy))
+                    Image(systemName: "checkmark").font(.system(size: 116, weight: .bold))
                 } else {
-                    Text(verbatim: "\(remaining)").font(.system(size: 168, weight: .heavy)).monospacedDigit()
+                    Text(verbatim: "\(remaining)").font(StrandFont.number(168, weight: .bold))
                         .lineLimit(1).minimumScaleFactor(0.4)
                 }
             }
@@ -193,7 +193,7 @@ struct IntervalDial: View {
             button("plus", step, "Increase")
             VStack(spacing: 0) {
                 Text(name).font(NeoStyle.name)
-                Text(verbatim: "\(value)").font(.system(size: 42, weight: .heavy)).monospacedDigit()
+                Text(verbatim: "\(value)").font(StrandFont.number(42, weight: .bold))
                 Text(unit).font(NeoStyle.label)
                 Text("\(range.lowerBound) to \(range.upperBound)").font(NeoStyle.label)
             }
@@ -216,7 +216,7 @@ struct IntervalDial: View {
 
     private func button(_ symbol: String, _ amount: Int, _ label: LocalizedStringKey) -> some View {
         Button { change(by: amount) } label: {
-            Image(systemName: symbol).font(.system(size: 18, weight: .semibold))
+            Image(systemName: symbol).font(.system(.title3, weight: .semibold))
                 .foregroundStyle(StrandPalette.textPrimary)
                 .frame(maxWidth: .infinity, minHeight: NeoStyle.minHitTarget)
                 .background(StrandPalette.surfaceRaised, in: Capsule())
@@ -238,7 +238,7 @@ struct IntervalNext: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(step.name).font(NeoStyle.headline)
             if step == .done {
-                Image(systemName: "checkmark").font(.system(size: 22, weight: .heavy))
+                Image(systemName: "checkmark").font(.system(.title2, weight: .bold))
                     .foregroundStyle(step.color)
                     .frame(width: 46, height: 46)
                     .background(.white, in: Circle())

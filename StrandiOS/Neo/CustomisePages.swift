@@ -184,7 +184,7 @@ private struct CustomiseSectionRow: View {
                 .accessibilityLabel(String(localized: "Edit \(section.title)"))
             }
             Button(action: toggle) {
-                Image(systemName: shown ? "minus" : "plus").font(.system(size: 17, weight: .semibold))
+                Image(systemName: shown ? "minus" : "plus").font(.system(.body, weight: .semibold))
                     .foregroundStyle(shown ? StrandPalette.textPrimary : .white)
                     .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
                     .background(shown ? StrandPalette.surfaceRaised : NeoHue.charge.solid, in: Circle())
@@ -391,7 +391,7 @@ private struct CustomiseTile: View {
             VStack(alignment: .leading, spacing: 6) {
                 Group {
                     if let place {
-                        Text("\(place + 1)").font(.system(.footnote, weight: .heavy)).monospacedDigit()
+                        Text("\(place + 1)").font(.system(.footnote, weight: .bold)).monospacedDigit()
                             .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
                     } else {
                         Image(systemName: "plus").font(.system(.footnote, weight: .bold))

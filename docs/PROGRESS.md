@@ -19,8 +19,27 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
 | [021 Today visual parity](../specs/021-today-visual-parity.md) | `devin/021-today-visual-parity` | IMPLEMENTING | `Tools/check.sh --quick` green; `assembleFullDebug` + `testFullDebugUnitTest` green; `xcodebuild` MOVAiOS + Strand builds green; targeted StrandTests pass; widget rings shrink-to-column | Not exercised on device (UI states verified at source level only) | Pending | Device walkthrough of AC-01..AC-08 both designs; commit + PR |
 | [022 Profile continuity](../specs/022-profile-continuity.md) | `devin/022-profile-continuity` | IMPLEMENTING | `Tools/check.sh` all gates green: server 104 tests incl. PUT row-lock concurrency (RED-proven), Android `testFullDebugUnitTest` green incl. `ProfileSyncSessionTest` + `ProfileStoreAgeMigrationTest`, app-build incl. StrandTests 2304 (`ProfileStoreDobMigrationTests` 6/6), WhoopStore `BackupSettingsTests` 14/14 | Upgrade/reinstall DOB preservation not exercised on device; FR-02 pending-ack UX + FR-03 account scoping not yet implemented | Pending | Commit civil-DOB slice; remaining phases (pending marker UI, sign-out scoping, release gate) per spec |
 | [023 Quiet workout detection and 24-hour review](../specs/023-auto-detect-confirm-relabel.md) | `devin/023-auto-detect-relabel` | IMPLEMENTING | `Tools/check.sh` all gates green: parity ratchet 0 errors (incl. `out_of_scope_twin` disposition for `mergeStepByTs`), tools-python 328 tests, i18n diff gate, Android `compileFullDebugKotlin` + `testFullDebugUnitTest`, macOS `xcodebuild` + StrandTests (`DetectedWorkoutReconciliationTests` 6/6), StrandDesign `swift test` 147 | Not exercised on device; Auto classifier accuracy unvalidated on hardware (per-sport gate per spec) | Pending | Commit; device walkthrough of review shelf/Auto consent; per-sport validation before enabling classifier profiles |
+| [024 Apple-standard type ramp](../specs/024-apple-type-standard.md) | `devin/024-apple-type-ramp` | IMPLEMENTING | `Tools/check.sh --quick` all gates green; StrandDesign `swift test` 147/147; `xcodebuild` Strand (macOS) + MOVAiOS (iOS sim) builds green; Android `compileFullDebugKotlin` green | Not exercised on device; body 15→17 may overflow fixed-height tiles on dense Neo pages — needs a device walkthrough | Pending | Commit + PR; on-device visual check vs Apple Fitness Summary |
+
 
 ## Log
+
+- 2026-12-27 — Spec 024 implemented on `devin/024-apple-type-ramp`: Apple
+  Health/Fitness type standard adopted. Weights retuned to Apple — semibold card
+  titles (`NeoStyle.cardTitle`), bold-not-heavy numerals (`NeoStyle.*Number`,
+  `NeoKit.*Number`, all view `.heavy` uses), `.title2`-bold section headers;
+  `NeoStyle.body`/`bodyStrong`/`button` moved from `.subheadline`(15) to
+  `.body`(17). `StrandFont` stale size comments corrected (body=17, subhead=15,
+  footnote=13) — the drift had made Android `MovaType` hardcode 15/13/11; twin
+  now mirrors the real ramp (17/15/13 + bodyNumber 17). New
+  `StrandFont.style(_:weight:)` named-style helper; ~280 ad-hoc
+  `.font(.system(size:))` call sites across `StrandiOS`+`Strand` routed onto the
+  ramp (numerals ≥35 → `StrandFont.number` with tabular digits; 11–34 → named
+  styles). Exempt: Canvas/chart internals, SF-symbol sizing, 9–10 pt micro
+  labels, one runtime-conditional size. Verified: StrandDesign swift test
+  147/147, xcodebuild Strand + MOVAiOS green, compileFullDebugKotlin green,
+  `Tools/check.sh --quick` green. Open: no on-device visual check; dense-tile
+  overflow risk from the 15→17 body bump unverified.
 
 - 2026-12-26 — Spec 023 implemented on `devin/023-auto-detect-relabel`: unsolicited popup
   cards retired on all platforms; Workouts gains a "Last 24 hours" review shelf

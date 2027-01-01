@@ -118,7 +118,7 @@ struct BreatheCoherence: View {
                         RoundedRectangle(cornerRadius: MovaMetrics.space4, style: .continuous)
                             .fill(i == now ? NeoHue.rest.strong : i < (now ?? 0) ? NeoHue.rest.mid : NeoStyle.trackOnHue)
                             .frame(height: 30 + CGFloat(i) * 16)
-                        Text(name).font(Font.system(.footnote, weight: i == now ? .heavy : .semibold))
+                        Text(name).font(Font.system(.footnote, weight: i == now ? .bold : .semibold))
                             .foregroundStyle(StrandPalette.textPrimary)
                             .lineLimit(1).minimumScaleFactor(0.6)
                     }

@@ -219,7 +219,7 @@ struct CustomiseHandle: View {
     let onDrag: ((Phase) -> Void)?
 
     var body: some View {
-        Image(systemName: "equal").font(.system(size: 17, weight: .semibold))
+        Image(systemName: "equal").font(.system(.body, weight: .semibold))
             .foregroundStyle(StrandPalette.textPrimary)
             .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
             .overlay { if let onDrag { CustomiseDragPad(onDrag: onDrag) } }

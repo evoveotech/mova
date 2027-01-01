@@ -676,7 +676,7 @@ private struct DeviceSyncStatusCard: View {
         MovaCard(tint: tint) {
             HStack(alignment: .center, spacing: MovaMetrics.space3) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.system(.title3, weight: .semibold))
                     .foregroundStyle(tint)
                     .frame(width: 24)
                     .accessibilityHidden(true)

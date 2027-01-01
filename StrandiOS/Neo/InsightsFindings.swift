@@ -36,7 +36,7 @@ struct InsightsMovesLink: View {
                                  color: NeoStyle.onSceneSoft)
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.system(size: 15, weight: .bold))
+                Image(systemName: "chevron.right").font(.system(.subheadline, weight: .bold))
                     .foregroundStyle(NeoStyle.onScene).accessibilityHidden(true)
             }
             .padding(NeoStyle.blockPadding)
@@ -101,7 +101,7 @@ struct InsightsExperimentBlock: View {
             ForEach(Array(plan.days.enumerated()), id: \.offset) { i, day in
                 Group {
                     if day == .kept {
-                        Image(systemName: "checkmark").font(.system(size: 15, weight: .bold))
+                        Image(systemName: "checkmark").font(.system(.subheadline, weight: .bold))
                     } else {
                         Text("\(i + 1)").font(NeoStyle.button).monospacedDigit().minimumScaleFactor(0.5)
                     }
@@ -277,7 +277,7 @@ struct InsightsCosts: View {
         let shown = points == 0 ? "0" : cost.delta >= 0 ? "\u{2212}\(points)" : "+\(points)"
         return VStack(alignment: .leading, spacing: MovaMetrics.space2) {
             HStack(spacing: MovaMetrics.space2) {
-                Image(systemName: symbol(cost.sport)).font(.system(size: 19, weight: .semibold))
+                Image(systemName: symbol(cost.sport)).font(.system(.title3, weight: .semibold))
                     .foregroundStyle(hue.strong).accessibilityHidden(true)
                 Text(verbatim: cost.sport).font(NeoStyle.cardTitle).foregroundStyle(StrandPalette.textPrimary)
                     .lineLimit(1).minimumScaleFactor(0.7)

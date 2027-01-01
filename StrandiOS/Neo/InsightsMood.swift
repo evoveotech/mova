@@ -144,7 +144,7 @@ struct InsightsCaffeineBars: View {
                     RoundedRectangle(cornerRadius: hour.mg > 0 ? 13 : 3, style: .continuous)
                         .fill(i == 0 ? NeoHue.warm.strong : NeoHue.warm.mid)
                         .frame(height: hour.mg > 0 ? max(26, hour.mg / top * 94) : 6)
-                    Text(i % 3 == 0 ? hour.time : " ").font(.system(size: 12, weight: .semibold))
+                    Text(i % 3 == 0 ? hour.time : " ").font(StrandFont.style(.caption, weight: .semibold))
                         .foregroundStyle(StrandPalette.textSecondary)
                         .fixedSize()
                         // Wider than its bar, so it must not push the bars apart.

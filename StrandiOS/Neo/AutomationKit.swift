@@ -105,7 +105,7 @@ struct AutomationSpot: View {
 
     var body: some View {
         if let hue { NeoSpot(symbol, hue: hue, size: 44) } else {
-            Image(systemName: symbol).font(.system(size: 18, weight: .semibold))
+            Image(systemName: symbol).font(.system(.title3, weight: .semibold))
                 .foregroundStyle(StrandPalette.textPrimary)
                 .frame(width: 44, height: 44)
                 .background(NeoStyle.track, in: Circle())

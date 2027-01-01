@@ -81,7 +81,7 @@ struct BreatheBeatKey: View {
 
 private struct BreatheTick: View {
     var body: some View {
-        Image(systemName: "checkmark").font(.system(size: 12, weight: .heavy)).foregroundStyle(.white)
+        Image(systemName: "checkmark").font(.system(.caption, weight: .bold)).foregroundStyle(.white)
             .frame(width: 24, height: 24)
             .background(NeoHue.rest.solid, in: Circle())
             .accessibilityHidden(true)
@@ -186,7 +186,7 @@ struct BreathePacePicker: View, Equatable {
                     }
                     Spacer(minLength: 0)
                     if other != nil { BreatheTick() }
-                    Image(systemName: "chevron.right").font(.system(size: 16, weight: .bold))
+                    Image(systemName: "chevron.right").font(.system(.callout, weight: .bold))
                         .foregroundStyle(StrandPalette.textPrimary).accessibilityHidden(true)
                 }
                 .frame(minHeight: 36)
@@ -281,7 +281,7 @@ struct BreatheCaution: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: MovaMetrics.space2) {
-            Image(systemName: "exclamationmark").font(.system(size: 11, weight: .black))
+            Image(systemName: "exclamationmark").font(.system(.caption2, weight: .black))
                 .foregroundStyle(StrandPalette.surfaceRaised)
                 .frame(width: 20, height: 20)
                 .background(StrandPalette.textPrimary, in: Circle())

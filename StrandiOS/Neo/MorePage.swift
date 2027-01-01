@@ -183,7 +183,7 @@ private struct MoreTileFace: View {
         let layout = wide ? AnyLayout(HStackLayout(spacing: MovaMetrics.space3))
             : AnyLayout(VStackLayout(alignment: .leading, spacing: MovaMetrics.space2))
         layout {
-            Image(systemName: tile.symbol).font(.system(size: 21, weight: .semibold))
+            Image(systemName: tile.symbol).font(.system(.title2, weight: .semibold))
                 .foregroundStyle(tile.hue.strong)
                 .frame(width: 28, height: 28)
                 .accessibilityHidden(true)

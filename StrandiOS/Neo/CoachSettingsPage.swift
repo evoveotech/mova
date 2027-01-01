@@ -58,7 +58,7 @@ struct CoachSettingsPage: View {
     }
 
     private func circle(_ symbol: String) -> some View {
-        Image(systemName: symbol).font(.system(size: 17, weight: .semibold))
+        Image(systemName: symbol).font(.system(.body, weight: .semibold))
             .foregroundStyle(StrandPalette.textPrimary)
             .frame(width: NeoStyle.minHitTarget, height: NeoStyle.minHitTarget)
             .background(NeoStyle.track, in: Circle())
@@ -99,7 +99,7 @@ struct CoachSettingsPage: View {
                             _ isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
             HStack(spacing: MovaMetrics.space3) {
-                Image(systemName: symbol).font(.system(size: 17, weight: .semibold))
+                Image(systemName: symbol).font(.system(.body, weight: .semibold))
                     .foregroundStyle(hue.strong)
                     .frame(width: 44, height: 44)
                     .background(StrandPalette.surfaceRaised, in: Circle())

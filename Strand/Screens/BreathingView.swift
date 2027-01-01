@@ -477,7 +477,7 @@ private struct BreathingContent: View {
                         showEdu = true
                     } label: {
                         Image(systemName: "info.circle")
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.system(.callout, weight: .semibold))
                             .foregroundStyle(StrandPalette.textSecondary)
                     }
                     .accessibilityLabel(String(localized: "Protocol info"))
@@ -520,7 +520,7 @@ private struct BreathingContent: View {
     private var audioCueToggle: some View {
         HStack(spacing: 10) {
             Image(systemName: audioCues ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(.footnote, weight: .semibold))
                 .foregroundStyle(audioCues ? StrandPalette.restBright : StrandPalette.textTertiary)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
@@ -723,7 +723,7 @@ private struct BreathingContent: View {
         StrandCard(padding: 14, tint: StrandPalette.restColor) {
             HStack(spacing: 10) {
                 Image(systemName: "wind")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(StrandPalette.restBright)
                     .accessibilityHidden(true)
                 Text(line)
@@ -1542,7 +1542,7 @@ private struct CalmModeView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
                     Image(systemName: controller.calmDidNotFall ? "minus.circle" : "checkmark.circle")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(.subheadline, weight: .semibold))
                         .foregroundStyle(controller.calmDidNotFall ? StrandPalette.textTertiary : StrandPalette.statusPositive)
                         .accessibilityHidden(true)
                     Text(line)
