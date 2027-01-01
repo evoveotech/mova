@@ -17,6 +17,41 @@ final class StepSampleTests: XCTestCase {
         XCTAssertEqual(cols, ["deviceId", "ts"])
     }
 
+    func testStepTimestampCoverageIsDeviceScopedAndHalfOpen() async throws {
+        let store = try await WhoopStore.inMemory()
+        _ = try await store.insert(Streams(steps: [10, 13, 20].map {
+            StepSample(ts: $0, counter: 1)
+        }), deviceId: "a")
+        _ = try await store.insert(Streams(steps: [StepSample(ts: 19, counter: 1)]), deviceId: "b")
+        for (start, end, first, last): (Int, Int, Int?, Int?) in [
+            (10, 20, 10, 13), (11, 14, 13, 13), (14, 20, nil, nil), (20, 20, nil, nil)
+        ] {
+            let span = try await store.stepTimestampCoverage(deviceId: "a", from: start, to: end)
+            XCTAssertEqual(span.first, first)
+            XCTAssertEqual(span.last, last)
+        }
+    }
+
+    func testDenseDayCoverageBenchmark() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["MOVA_BENCH_STEP_COVERAGE"] == "1")
+        let store = try await WhoopStore.inMemory()
+        for hour in 0..<24 {
+            let steps = (0..<3600).map { StepSample(ts: hour * 3600 + $0, counter: $0) }
+            _ = try await store.insert(Streams(steps: steps), deviceId: "benchmark")
+        }
+        var durations = [UInt64]()
+        for i in -10..<100 {
+            let start = DispatchTime.now().uptimeNanoseconds
+            let span = try await store.stepTimestampCoverage(deviceId: "benchmark", from: 0, to: 86400)
+            let elapsed = DispatchTime.now().uptimeNanoseconds - start
+            XCTAssertEqual(span.first, 0)
+            XCTAssertEqual(span.last, 86399)
+            if i >= 0 { durations.append(elapsed) }
+        }
+        durations.sort()
+        print("coverage n=100 us p50=\(durations[49]/1000) p95=\(durations[94]/1000) p99=\(durations[98]/1000)")
+    }
+
     func testStepInsertRoundTripAndDedup() async throws {
         let store = try await WhoopStore.inMemory()
         let streams = Streams(steps: [
