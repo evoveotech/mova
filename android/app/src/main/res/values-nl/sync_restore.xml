@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 037 — guided device migration / reinstall restore (OnboardingScreen + SyncAccountScreen). -->
+    <string name="sync_restoring_meter">Je gegevens worden hersteld — %1$d van ~%2$d rijen</string>
+    <string name="sync_restoring">Je gegevens worden hersteld…</string>
+    <string name="sync_restored">Geschiedenis hersteld — %1$d rijen</string>
+    <string name="sync_restored_errors">Geschiedenis hersteld — %1$d rijen · %2$d tabelfouten</string>
+    <string name="onboarding_restore_title">Je geschiedenis komt terug</string>
+    <string name="onboarding_restore_title_merge">Je apparaten synchroniseren</string>
+    <string name="onboarding_restore_counter">%1$d van ~%2$d rijen</string>
+    <string name="onboarding_restore_partial">%1$d rijen tot nu toe</string>
+    <string name="onboarding_restore_preparing">Herstel wordt voorbereid…</string>
+    <string name="onboarding_restore_hint">Hartslag, slaap, workouts en meer</string>
+    <string name="onboarding_restore_done">Je geschiedenis is terug</string>
+    <string name="onboarding_restore_done_fresh">Ingelogd — dit apparaat start je geschiedenis</string>
+    <string name="onboarding_restore_done_rows">%1$d rijen hersteld</string>
+    <string name="onboarding_restore_done_rows_errors">%1$d rijen hersteld · %2$d tabelfouten</string>
+    <string name="onboarding_restore_failed">Herstel kon niet worden voltooid</string>
+    <string name="onboarding_restore_retry">Opnieuw proberen</string>
+    <string name="onboarding_restore_background">Op achtergrond afronden</string>
+</resources>

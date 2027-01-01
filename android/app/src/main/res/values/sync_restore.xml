@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 037 — guided device migration / reinstall restore (OnboardingScreen + SyncAccountScreen). -->
+    <string name="sync_restoring_meter">Restoring your data — %1$d of ~%2$d rows</string>
+    <string name="sync_restoring">Restoring your data…</string>
+    <string name="sync_restored">History restored — %1$d rows</string>
+    <string name="sync_restored_errors">History restored — %1$d rows · %2$d table errors</string>
+    <string name="onboarding_restore_title">Bringing your history back</string>
+    <string name="onboarding_restore_title_merge">Syncing your devices</string>
+    <string name="onboarding_restore_counter">%1$d of ~%2$d rows</string>
+    <string name="onboarding_restore_partial">%1$d rows so far</string>
+    <string name="onboarding_restore_preparing">Preparing restore…</string>
+    <string name="onboarding_restore_hint">Heart rate, sleep, workouts, and more</string>
+    <string name="onboarding_restore_done">Your history is back</string>
+    <string name="onboarding_restore_done_fresh">Signed in — this device starts your history</string>
+    <string name="onboarding_restore_done_rows">%1$d rows restored</string>
+    <string name="onboarding_restore_done_rows_errors">%1$d rows restored · %2$d table errors</string>
+    <string name="onboarding_restore_failed">Couldn\'t finish the restore</string>
+    <string name="onboarding_restore_retry">Try again</string>
+    <string name="onboarding_restore_background">Finish in background</string>
+</resources>

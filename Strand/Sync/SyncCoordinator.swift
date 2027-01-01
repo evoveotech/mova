@@ -44,12 +44,19 @@ struct SyncCoordinator {
     /// the backlog is still draining.
     let onHotPhaseDone: (@MainActor () -> Void)?
 
+    /// Spec 037 — the server's reported total row count for the drain meter,
+    /// or nil when the caller didn't fetch `status()` (worker passes). Only
+    /// meaningful for deep passes; feeds `RestoreProgressStore.begin`.
+    let expectedRows: Int?
+
     init(http: SyncHttpClient, cursors: SyncCursorStore, local: SyncLocalDataSource,
+         expectedRows: Int? = nil,
          onPullProgress: (@MainActor (Int) -> Void)? = nil,
          onHotPhaseDone: (@MainActor () -> Void)? = nil) {
         self.http = http
         self.cursors = cursors
         self.local = local
+        self.expectedRows = expectedRows
         self.onPullProgress = onPullProgress
         self.onHotPhaseDone = onHotPhaseDone
     }
@@ -68,6 +75,11 @@ struct SyncCoordinator {
         // Pull pacing tiers with the pass: deep drains at ~110 pulls/min
         // (server bucket is 120), light passes keep the gentle ~29/min.
         await http.setFastPulls(deep)
+
+        // Spec 037 — every deep pass publishes the shared drain snapshot so a
+        // restore surface can observe a pass it didn't start (scheduler-driven
+        // drains included). Light passes never touch it.
+        if deep { RestoreProgressStore.shared.begin(expected: expectedRows ?? 0) }
 
         // == Upload phase: push local changes to the server ==
         // Round-robin one batch per table first — `readDirtyRows` returns the
@@ -154,6 +166,12 @@ struct SyncCoordinator {
             }
         }
 
+        if deep {
+            RestoreProgressStore.shared.finish(
+                pulled: pulled.values.reduce(0, +),
+                errorCount: errors.count,
+                firstError: errors.first)
+        }
         return SyncSummary(uploaded: uploaded, pulled: pulled, errors: errors)
     }
 
@@ -197,6 +215,7 @@ struct SyncCoordinator {
                                     let decoded = resp.rows.map { $0.mapValues { $0.value } }
                                     try await self.local.upsertPulledRows(table: table, rows: decoded)
                                     total += resp.rows.count
+                                    RestoreProgressStore.shared.advance(resp.rows.count)
                                     if let onPullProgress = self.onPullProgress {
                                         await onPullProgress(resp.rows.count)
                                     }
@@ -275,6 +294,7 @@ struct SyncCoordinator {
                                     let decoded = resp.rows.map { $0.mapValues { $0.value } }
                                     try await self.local.upsertPulledRows(table: table, rows: decoded)
                                     total += resp.rows.count
+                                    RestoreProgressStore.shared.advance(resp.rows.count)
                                     if let onPullProgress = self.onPullProgress {
                                         await onPullProgress(resp.rows.count)
                                     }

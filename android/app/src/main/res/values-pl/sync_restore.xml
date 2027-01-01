@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 037 — guided device migration / reinstall restore (OnboardingScreen + SyncAccountScreen). -->
+    <string name="sync_restoring_meter">Przywracanie danych — %1$d z ~%2$d wierszy</string>
+    <string name="sync_restoring">Przywracanie danych…</string>
+    <string name="sync_restored">Historia przywrócona — %1$d wierszy</string>
+    <string name="sync_restored_errors">Historia przywrócona — %1$d wierszy · %2$d błędów tabel</string>
+    <string name="onboarding_restore_title">Twoja historia wraca</string>
+    <string name="onboarding_restore_title_merge">Synchronizowanie urządzeń</string>
+    <string name="onboarding_restore_counter">%1$d z ~%2$d wierszy</string>
+    <string name="onboarding_restore_partial">%1$d wierszy jak dotąd</string>
+    <string name="onboarding_restore_preparing">Przygotowywanie przywracania…</string>
+    <string name="onboarding_restore_hint">Tętno, sen, treningi i więcej</string>
+    <string name="onboarding_restore_done">Twoja historia wróciła</string>
+    <string name="onboarding_restore_done_fresh">Zalogowano — to urządzenie rozpoczyna twoją historię</string>
+    <string name="onboarding_restore_done_rows">%1$d wierszy przywrócono</string>
+    <string name="onboarding_restore_done_rows_errors">%1$d wierszy przywrócono · %2$d błędów tabel</string>
+    <string name="onboarding_restore_failed">Nie udało się dokończyć przywracania</string>
+    <string name="onboarding_restore_retry">Spróbuj ponownie</string>
+    <string name="onboarding_restore_background">Dokończ w tle</string>
+</resources>

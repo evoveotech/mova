@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 037 — guided device migration / reinstall restore (OnboardingScreen + SyncAccountScreen). -->
+    <string name="sync_restoring_meter">Восстановление данных — %1$d из ~%2$d строк</string>
+    <string name="sync_restoring">Восстановление данных…</string>
+    <string name="sync_restored">История восстановлена — %1$d строк</string>
+    <string name="sync_restored_errors">История восстановлена — %1$d строк · %2$d ошибок таблиц</string>
+    <string name="onboarding_restore_title">Ваша история возвращается</string>
+    <string name="onboarding_restore_title_merge">Синхронизация ваших устройств</string>
+    <string name="onboarding_restore_counter">%1$d из ~%2$d строк</string>
+    <string name="onboarding_restore_partial">%1$d строк уже загружено</string>
+    <string name="onboarding_restore_preparing">Подготовка восстановления…</string>
+    <string name="onboarding_restore_hint">Пульс, сон, тренировки и другое</string>
+    <string name="onboarding_restore_done">Ваша история вернулась</string>
+    <string name="onboarding_restore_done_fresh">Вход выполнен — это устройство начнёт вашу историю</string>
+    <string name="onboarding_restore_done_rows">%1$d строк восстановлено</string>
+    <string name="onboarding_restore_done_rows_errors">%1$d строк восстановлено · %2$d ошибок таблиц</string>
+    <string name="onboarding_restore_failed">Не удалось завершить восстановление</string>
+    <string name="onboarding_restore_retry">Повторить</string>
+    <string name="onboarding_restore_background">Завершить в фоне</string>
+</resources>

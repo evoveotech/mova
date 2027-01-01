@@ -20,6 +20,7 @@ facts and per-device status live in
 | 009 | [Per-strap step calibration sync](../specs/009-per-strap-calibration-sync.md) | Hosted backend — shared strap identity + per-strap factor | DRAFT |
 | 010 | [End-to-end encryption for hosted sync](../specs/010-e2e-encryption.md) | Hosted backend — client-held keys, v2 | DRAFT |
 | 035 | [Per-stream sync status surface](../specs/035-sync-status-surface.md) | Hosted backend — last-synced-per-stream from existing cursors + status() | DRAFT |
+| 037 | [Guided device migration / reinstall restore](../specs/037-guided-restore.md) | Hosted backend — sign-in → visible drain → restored summary in onboarding | DRAFT |
 
 ## Recently landed (context, not queue)
 

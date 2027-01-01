@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 037 — guided device migration / reinstall restore (OnboardingScreen + SyncAccountScreen). -->
+    <string name="sync_restoring_meter">กำลังกู้คืนข้อมูลของคุณ — %1$d จาก ~%2$d แถว</string>
+    <string name="sync_restoring">กำลังกู้คืนข้อมูลของคุณ…</string>
+    <string name="sync_restored">กู้คืนประวัติแล้ว — %1$d แถว</string>
+    <string name="sync_restored_errors">กู้คืนประวัติแล้ว — %1$d แถว · %2$d ข้อผิดพลาดของตาราง</string>
+    <string name="onboarding_restore_title">ประวัติของคุณกำลังกลับมา</string>
+    <string name="onboarding_restore_title_merge">กำลังซิงก์อุปกรณ์ของคุณ</string>
+    <string name="onboarding_restore_counter">%1$d จาก ~%2$d แถว</string>
+    <string name="onboarding_restore_partial">%1$d แถวแล้ว</string>
+    <string name="onboarding_restore_preparing">กำลังเตรียมการกู้คืน…</string>
+    <string name="onboarding_restore_hint">อัตราการเต้นหัวใจ การนอนหลับ เวิร์กเอาต์ และอื่น ๆ</string>
+    <string name="onboarding_restore_done">ประวัติของคุณกลับมาแล้ว</string>
+    <string name="onboarding_restore_done_fresh">เข้าสู่ระบบแล้ว — อุปกรณ์นี้เริ่มประวัติของคุณ</string>
+    <string name="onboarding_restore_done_rows">กู้คืนแล้ว %1$d แถว</string>
+    <string name="onboarding_restore_done_rows_errors">กู้คืนแล้ว %1$d แถว · %2$d ข้อผิดพลาดของตาราง</string>
+    <string name="onboarding_restore_failed">กู้คืนไม่สำเร็จ</string>
+    <string name="onboarding_restore_retry">ลองอีกครั้ง</string>
+    <string name="onboarding_restore_background">ทำต่อในพื้นหลัง</string>
+</resources>

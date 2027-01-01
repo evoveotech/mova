@@ -67,9 +67,22 @@ class HostedSyncController(context: Context) {
      *  turns it into "Restoring your data — N of ~M". iOS twin: `restoring`. */
     var restoring by mutableStateOf<Pair<Int, Int>?>(null)
         private set
+    /** Spec 037 — shared drain snapshot. Unlike [restoring] (this controller's
+     *  passes only), every deep pass in the process publishes here — SyncWorker
+     *  drains included — so the onboarding restore stage can observe a pass it
+     *  didn't start. iOS twin: `restore`. */
+    var restore by mutableStateOf(RestoreSnapshot.EMPTY)
+        private set
+    /** Spec 037 — one-shot completion data for the sheet's "History restored"
+     *  line: set when a deep pass pulls ≥1 row, cleared on the next pass.
+     *  iOS twin: `restoredNotice`. */
+    var restoredNotice by mutableStateOf<Pair<Int, Int>?>(null)
+        private set
+    private val restoreProgress = RestoreProgressStore.from(appContext)
 
     init {
         if (auth.isConfigured) rebuildClient()
+        refreshRestore()
     }
 
     // MARK: - Server URL
@@ -281,10 +294,19 @@ class HostedSyncController(context: Context) {
                 ?.also { lastStatusSnapshot = it }
                 ?.tables?.sumOf { it.count.toInt() } ?: 0
             restoring = 0 to expected
-            val summary = SyncCoordinator(client, cursors, local) { pageRows ->
+            restoredNotice = null
+            val summary = SyncCoordinator(
+                client, cursors, local,
+                expectedRows = expected,
+                restoreProgress = restoreProgress,
+            ) { pageRows ->
                 restoring?.let { restoring = (it.first + pageRows) to it.second }
+                refreshRestore()
             }.syncOnce(deep = true)
             restoring = null
+            refreshRestore()
+            val pulledTotal = summary.pulled.values.sum()
+            restoredNotice = if (pulledTotal > 0) pulledTotal to summary.errors.size else null
             lastSyncAtMs = System.currentTimeMillis()
             prefs.edit().putLong(KEY_LAST_SYNC, lastSyncAtMs).apply()
             lastUploaded = summary.uploaded.values.sum()
@@ -305,6 +327,32 @@ class HostedSyncController(context: Context) {
      * cancels it on sign-out. Called by the account screen after auth changes. */
     fun ensureWorkerScheduled() = SyncWorkerScheduler.schedule(appContext)
     fun cancelWorker() = SyncWorkerScheduler.cancel(appContext)
+
+    /** Spec 037 — republishes the shared drain snapshot. Restore surfaces poll
+     * this while visible so a drain owned by SyncWorker (which bypasses this
+     * controller) still moves their meter. iOS twin: `refreshRestore()`. */
+    fun refreshRestore() {
+        restore = restoreProgress.snapshot()
+    }
+
+    /** Spec 037 FR-06 — "existing local history" for the restore-vs-merge
+     * wording: true when this device holds rows a merge would carry (pending
+     * uploads) or synced before this install (watermarks) — provided no drain
+     * has run yet to pollute the watermark check. iOS twin: `hasLocalHistory()`. */
+    suspend fun hasLocalHistory(): Boolean {
+        if (!restore.active && restore.finishedAtMs == 0L) {
+            for (table in SyncStreams.ALL) {
+                if (cursors.getHighwater(table) > 0 || cursors.getUploadWatermark(table) > 0) {
+                    return true
+                }
+            }
+        }
+        val local = SyncBridge.getDataSource(appContext) ?: return false
+        for (table in SyncStreams.ALL) {
+            if (runCatching { local.hasUnsyncedRows(table) }.getOrDefault(false)) return true
+        }
+        return false
+    }
 
     /** Spec 035 — refetches `status()` and rebuilds [streamStatuses]. The
      * account screen calls this on open; a failed fetch degrades to
@@ -390,6 +438,9 @@ class HostedSyncController(context: Context) {
         streamStatuses = emptyList()
         lastStatusSnapshot = null
         profileConfirmed = null
+        restoreProgress.clear()
+        restore = RestoreSnapshot.EMPTY
+        restoredNotice = null
         cancelWorker()
     }
 

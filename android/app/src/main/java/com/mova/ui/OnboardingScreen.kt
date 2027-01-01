@@ -53,7 +53,9 @@ import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -86,7 +88,10 @@ import com.mova.ingest.AppleHealthImporter
 import com.mova.ingest.HealthConnectImporter
 import com.mova.ingest.WhoopCsvImporter
 import com.mova.sync.HostedSyncController
+import com.mova.sync.RestorePhase
+import com.mova.sync.RestoreProgressClassifier
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -457,8 +462,37 @@ private fun AccountStep(onAdvance: () -> Unit) {
     var privacyChecked by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var didSignIn by remember { mutableStateOf(false) }
+    // Spec 037 — the guided restore stage: once sign-in succeeds (or the step
+    // finds a drain already running), the choice UI swaps for the drain meter
+    // and its done/failed summary. `restoreSinceMs` scopes "done" to passes
+    // that finished after the stage appeared; `mergeWording` flips the title
+    // to "Syncing your devices" when this device already holds history (FR-06).
+    var restoreStage by remember { mutableStateOf(false) }
+    var restoreSinceMs by remember { mutableStateOf(0L) }
+    var mergeWording by remember { mutableStateOf(false) }
     val signUpReady = email.isNotBlank() && password.length >= 8 &&
         ageChecked && termsChecked && privacyChecked
+
+    fun enterRestoreStage() {
+        if (restoreStage) return
+        restoreSinceMs = System.currentTimeMillis()
+        restoreStage = true
+        scope.launch { mergeWording = controller.hasLocalHistory() }
+    }
+
+    // The step's restore loop: refreshes the shared drain snapshot at 2Hz and
+    // enters the restore stage if a drain is (or becomes) in flight — covering
+    // the already-signed-in reinstall case where SyncWorker, not this screen's
+    // sign-in, owns the pass.
+    LaunchedEffect(Unit) {
+        while (true) {
+            controller.refreshRestore()
+            if ((controller.signedIn || didSignIn) && controller.restore.active) {
+                enterRestoreStage()
+            }
+            delay(500)
+        }
+    }
 
     fun submit() {
         scope.launch {
@@ -476,6 +510,7 @@ private fun AccountStep(onAdvance: () -> Unit) {
                 error = failure
             } else {
                 didSignIn = true
+                enterRestoreStage()
                 controller.ensureWorkerScheduled()
             }
         }
@@ -489,6 +524,17 @@ private fun AccountStep(onAdvance: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
+            if (restoreStage) {
+                // Spec 037 — stage two of the Account step: live drain meter,
+                // then the honest done/failed summary. Never a gate.
+                RestoreStageCard(
+                    controller = controller,
+                    mergeWording = mergeWording,
+                    restoreSinceMs = restoreSinceMs,
+                    scope = scope,
+                    onAdvance = onAdvance,
+                )
+            } else {
             // The two storage stories the user is choosing between — written out plainly so
             // "sign in" vs "stay local" is an informed choice, not a dark pattern.
             MovaCard(padding = 16.dp) {
@@ -629,7 +675,7 @@ private fun AccountStep(onAdvance: () -> Unit) {
                 // button + error line), identical to the one the Account & sync
                 // settings screen renders, so the OAuth path lives in exactly one place.
                 MovaCard(padding = 16.dp) {
-                    SyncOAuthSection(controller = controller) { didSignIn = true }
+                    SyncOAuthSection(controller = controller) { didSignIn = true; enterRestoreStage() }
                 }
 
                 // "Or stay offline" — the step is optional by contract; this line names
@@ -656,7 +702,159 @@ private fun AccountStep(onAdvance: () -> Unit) {
                     )
                 }
             }
+            }
         }
+    }
+}
+
+/// Spec 037 — stage two of the Account step: live drain meter, then the honest
+/// done/failed summary. Never a gate — "Finish in background" is always offered
+/// and nothing is cancelled by advancing.
+/// Mirror of iOS `AccountStepInner.restoreCard`.
+@Composable
+private fun RestoreStageCard(
+    controller: HostedSyncController,
+    mergeWording: Boolean,
+    restoreSinceMs: Long,
+    scope: kotlinx.coroutines.CoroutineScope,
+    onAdvance: () -> Unit,
+) {
+    val phase = RestoreProgressClassifier.classify(
+        controller.restore,
+        System.currentTimeMillis(),
+        restoreSinceMs,
+    )
+    MovaCard(padding = 16.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            when (phase) {
+                is RestorePhase.Done -> {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(
+                            Icons.Filled.CheckCircle,
+                            contentDescription = null,
+                            tint = Palette.recovery100,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Text(
+                            uiString(
+                                if (phase.pulled > 0) R.string.onboarding_restore_done
+                                else R.string.onboarding_restore_done_fresh,
+                            ),
+                            style = MovaType.headline,
+                            color = Palette.textPrimary,
+                        )
+                    }
+                    if (phase.pulled > 0) {
+                        Text(
+                            uiString(
+                                if (phase.errorCount > 0) R.string.onboarding_restore_done_rows_errors
+                                else R.string.onboarding_restore_done_rows,
+                                phase.pulled, phase.errorCount,
+                            ),
+                            style = MovaType.footnote,
+                            color = if (phase.errorCount > 0) Palette.statusWarning else Palette.textSecondary,
+                        )
+                    }
+                    MovaButton(
+                        text = uiString(R.string.onboarding_cta_continue),
+                        leadingIcon = Icons.Filled.CheckCircle,
+                        kind = MovaButtonKind.Primary,
+                        fullWidth = true,
+                        onClick = onAdvance,
+                    )
+                }
+                is RestorePhase.Failed -> {
+                    Text(
+                        uiString(R.string.onboarding_restore_failed),
+                        style = MovaType.headline,
+                        color = Palette.textPrimary,
+                    )
+                    if (phase.message.isNotEmpty()) {
+                        Text(
+                            phase.message,
+                            style = MovaType.footnote,
+                            color = Palette.textTertiary,
+                        )
+                    }
+                    MovaButton(
+                        text = uiString(R.string.onboarding_restore_retry),
+                        leadingIcon = Icons.Filled.CheckCircle,
+                        kind = MovaButtonKind.Primary,
+                        fullWidth = true,
+                        onClick = { scope.launch { controller.syncNow() } },
+                    )
+                    RestoreBackgroundLink(onAdvance)
+                }
+                else -> {
+                    Text(
+                        uiString(
+                            if (mergeWording) R.string.onboarding_restore_title_merge
+                            else R.string.onboarding_restore_title,
+                        ),
+                        style = MovaType.headline,
+                        color = Palette.textPrimary,
+                    )
+                    if (phase is RestorePhase.Running && phase.expected > 0) {
+                        LinearProgressIndicator(
+                            progress = { minOf(1f, phase.pulled.toFloat() / phase.expected) },
+                            color = Palette.accent,
+                        )
+                        Text(
+                            uiString(R.string.onboarding_restore_counter, phase.pulled, phase.expected),
+                            style = MovaType.footnote,
+                            color = Palette.textSecondary,
+                        )
+                    } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(14.dp),
+                                strokeWidth = 2.dp,
+                                color = Palette.textTertiary,
+                            )
+                            Text(
+                                uiString(
+                                    if (phase is RestorePhase.Running && phase.pulled > 0)
+                                        R.string.onboarding_restore_partial
+                                    else R.string.onboarding_restore_preparing,
+                                    (phase as? RestorePhase.Running)?.pulled ?: 0,
+                                ),
+                                style = MovaType.footnote,
+                                color = Palette.textSecondary,
+                            )
+                        }
+                    }
+                    Text(
+                        uiString(R.string.onboarding_restore_hint),
+                        style = MovaType.footnote,
+                        color = Palette.textTertiary,
+                    )
+                    RestoreBackgroundLink(onAdvance)
+                }
+            }
+        }
+    }
+}
+
+/// The "finish in background" affordance shared by the running and failed
+/// states — advances the wizard while the drain keeps running.
+@Composable
+private fun RestoreBackgroundLink(onAdvance: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onAdvance)
+            .padding(vertical = 10.dp, horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            uiString(R.string.onboarding_restore_background),
+            style = MovaType.subhead,
+            color = Palette.textSecondary,
+        )
     }
 }
 

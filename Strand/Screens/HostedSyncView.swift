@@ -373,11 +373,28 @@ struct HostedSyncView: View {
                         .font(StrandFont.caption)
                         .foregroundStyle(StrandPalette.textTertiary)
                 }
-                if store.restoring != nil {
+                if let restoring = store.restoring {
                     HStack(spacing: MovaMetrics.space2) {
                         ProgressView()
                             .controlSize(.small)
-                        Text("Sync in progress")
+                        if restoring.expected > 0 {
+                            Text("Restoring your data — \(restoring.pulled) of ~\(restoring.expected) rows")
+                                .font(StrandFont.caption)
+                                .foregroundStyle(StrandPalette.textSecondary)
+                        } else {
+                            Text("Restoring your data…")
+                                .font(StrandFont.caption)
+                                .foregroundStyle(StrandPalette.textSecondary)
+                        }
+                    }
+                }
+                if let restored = store.restoredNotice {
+                    if restored.errors > 0 {
+                        Text("History restored — \(restored.pulled) rows · \(restored.errors) table errors")
+                            .font(StrandFont.caption)
+                            .foregroundStyle(StrandPalette.statusWarning)
+                    } else {
+                        Text("History restored — \(restored.pulled) rows")
                             .font(StrandFont.caption)
                             .foregroundStyle(StrandPalette.textSecondary)
                     }

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 037 — guided device migration / reinstall restore (OnboardingScreen + SyncAccountScreen). -->
+    <string name="sync_restoring_meter">Restaurando tus datos — %1$d de ~%2$d filas</string>
+    <string name="sync_restoring">Restaurando tus datos…</string>
+    <string name="sync_restored">Historial restaurado — %1$d filas</string>
+    <string name="sync_restored_errors">Historial restaurado — %1$d filas · %2$d errores de tabla</string>
+    <string name="onboarding_restore_title">Tu historial está volviendo</string>
+    <string name="onboarding_restore_title_merge">Sincronizando tus dispositivos</string>
+    <string name="onboarding_restore_counter">%1$d de ~%2$d filas</string>
+    <string name="onboarding_restore_partial">%1$d filas hasta ahora</string>
+    <string name="onboarding_restore_preparing">Preparando la restauración…</string>
+    <string name="onboarding_restore_hint">Frecuencia cardíaca, sueño, entrenamientos y más</string>
+    <string name="onboarding_restore_done">Tu historial está de vuelta</string>
+    <string name="onboarding_restore_done_fresh">Sesión iniciada — este dispositivo inicia tu historial</string>
+    <string name="onboarding_restore_done_rows">%1$d filas restauradas</string>
+    <string name="onboarding_restore_done_rows_errors">%1$d filas restauradas · %2$d errores de tabla</string>
+    <string name="onboarding_restore_failed">No se pudo completar la restauración</string>
+    <string name="onboarding_restore_retry">Reintentar</string>
+    <string name="onboarding_restore_background">Terminar en segundo plano</string>
+</resources>

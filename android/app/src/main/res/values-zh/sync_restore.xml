@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 037 — guided device migration / reinstall restore (OnboardingScreen + SyncAccountScreen). -->
+    <string name="sync_restoring_meter">正在恢复你的数据 — %1$d / 约 %2$d 行</string>
+    <string name="sync_restoring">正在恢复你的数据…</string>
+    <string name="sync_restored">历史记录已恢复 — %1$d 行</string>
+    <string name="sync_restored_errors">历史记录已恢复 — %1$d 行 · %2$d 个表错误</string>
+    <string name="onboarding_restore_title">正在找回你的历史记录</string>
+    <string name="onboarding_restore_title_merge">正在同步你的设备</string>
+    <string name="onboarding_restore_counter">%1$d / 约 %2$d 行</string>
+    <string name="onboarding_restore_partial">已恢复 %1$d 行</string>
+    <string name="onboarding_restore_preparing">正在准备恢复…</string>
+    <string name="onboarding_restore_hint">心率、睡眠、运动等</string>
+    <string name="onboarding_restore_done">你的历史记录已找回</string>
+    <string name="onboarding_restore_done_fresh">已登录 — 此设备将开始记录你的历史</string>
+    <string name="onboarding_restore_done_rows">已恢复 %1$d 行</string>
+    <string name="onboarding_restore_done_rows_errors">已恢复 %1$d 行 · %2$d 个表错误</string>
+    <string name="onboarding_restore_failed">无法完成恢复</string>
+    <string name="onboarding_restore_retry">重试</string>
+    <string name="onboarding_restore_background">在后台完成</string>
+</resources>

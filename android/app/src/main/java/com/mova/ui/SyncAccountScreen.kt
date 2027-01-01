@@ -389,7 +389,8 @@ fun SyncAccountScreen() {
                     )
                     // Restore meter while a deep pass drains the backlog —
                     // mirrors iOS `HostedSyncView`'s `store.restoring` row.
-                    controller.restoring?.let {
+                    // Spec 037: metered "N of ~M" copy + completion notice.
+                    controller.restoring?.let { (pulled, expected) ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -400,11 +401,20 @@ fun SyncAccountScreen() {
                                 color = Palette.textTertiary,
                             )
                             Text(
-                                stringResource(R.string.sync_in_progress),
+                                if (expected > 0) stringResource(R.string.sync_restoring_meter, pulled, expected)
+                                else stringResource(R.string.sync_restoring),
                                 style = MovaType.footnote,
                                 color = Palette.textSecondary,
                             )
                         }
+                    }
+                    controller.restoredNotice?.let { (pulled, errors) ->
+                        Text(
+                            if (errors > 0) stringResource(R.string.sync_restored_errors, pulled, errors)
+                            else stringResource(R.string.sync_restored, pulled),
+                            style = MovaType.footnote,
+                            color = if (errors > 0) Palette.statusWarning else Palette.textSecondary,
+                        )
                     }
                     controller.profileConfirmed?.let { confirmed ->
                         Text(stringResource(if (confirmed) R.string.sync_profile_confirmed else R.string.sync_profile_unconfirmed),

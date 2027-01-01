@@ -52,6 +52,14 @@ final class HostedSyncStore: ObservableObject {
     /// stream. Rebuilt by `refreshStreamStatuses()` (sheet open) and after
     /// every completed pass; empty while signed out.
     @Published private(set) var streamStatuses: [SyncStreamStatus] = []
+    /// Spec 037 — shared drain snapshot. Unlike `restoring` (this instance's
+    /// passes only), every deep pass in the process publishes here — the
+    /// onboarding restore stage reads it to observe drains the scheduler or
+    /// a previous screen started.
+    @Published private(set) var restore: RestoreSnapshot = .empty
+    /// Spec 037 — one-shot completion data for the sheet's "History restored"
+    /// line: set when a deep pass pulls ≥1 row, cleared on the next pass.
+    @Published private(set) var restoredNotice: (pulled: Int, errors: Int)?
     @Published var notice: String?          // transient success/info line for the UI
 
     private var auth = SyncAuthManager()
@@ -86,6 +94,7 @@ final class HostedSyncStore: ObservableObject {
         self.providers = auth.providers
         let last = UserDefaults.standard.double(forKey: Self.lastSyncDefaultsKey)
         if last > 0 { self.lastSyncAt = Date(timeIntervalSince1970: last) }
+        self.restore = RestoreProgressStore.shared.snapshot()
         if auth.isConfigured {
             self.phase = .signedIn
             rebuildClient()
@@ -332,19 +341,22 @@ final class HostedSyncStore: ObservableObject {
         // Deep passes get a restore meter: the server reports how many rows it
         // holds, the coordinator reports each page applied. `status()` is one
         // cheap call; a failure just leaves `expected` at 0 (count-only UI).
+        var expectedRows = 0
         if deep {
             if let snapshot = try? await client.status() {
                 lastStatusSnapshot = snapshot
-                restoring = (0, snapshot.tables.reduce(0) { $0 + Int($1.count) })
-            } else {
-                restoring = (0, 0)
+                expectedRows = snapshot.tables.reduce(0) { $0 + Int($1.count) }
             }
+            restoring = (0, expectedRows)
+            restoredNotice = nil
         }
         let summary = await SyncCoordinator(
             http: client, cursors: cursors, local: local,
+            expectedRows: expectedRows,
             onPullProgress: { [weak self] pageRows in
                 guard let self, let current = self.restoring else { return }
                 self.restoring = (current.pulled + pageRows, current.expected)
+                self.refreshRestore()
             },
             onHotPhaseDone: {
                 // Newest rows are in — rebuild the rings/charts now; the
@@ -353,6 +365,11 @@ final class HostedSyncStore: ObservableObject {
             }
         ).syncOnce(deep: deep)
         restoring = nil
+        refreshRestore()
+        if deep {
+            let pulledTotal = summary.pulled.values.reduce(0, +)
+            restoredNotice = pulledTotal > 0 ? (pulledTotal, summary.errors.count) : nil
+        }
         let now = Date()
         lastSyncAt = now
         lastSummary = summary
@@ -368,6 +385,32 @@ final class HostedSyncStore: ObservableObject {
             NotificationCenter.default.post(name: .movaHostedSyncApplied, object: summary)
         }
         return summary
+    }
+
+    /// Spec 037 — republishes the shared drain snapshot. Restore surfaces poll
+    /// this while visible so a drain owned by another store instance (scheduler
+    /// pass, earlier screen) still moves their meter.
+    func refreshRestore() {
+        restore = RestoreProgressStore.shared.snapshot()
+    }
+
+    /// Spec 037 FR-06 — "existing local history" for the restore-vs-merge
+    /// wording: true when this device holds rows a merge would carry (pending
+    /// uploads) or synced before this install (watermarks) — provided no drain
+    /// has run yet to pollute the watermark check. A fresh reinstall answers
+    /// false on both counts → "restore" wording.
+    func hasLocalHistory() async -> Bool {
+        if !restore.active && restore.finishedAt == 0 {
+            for table in SyncStreams.all
+            where cursors.getHighwater(table) > 0 || cursors.getUploadWatermark(table) > 0 {
+                return true
+            }
+        }
+        guard let local = await localSourceProvider() else { return false }
+        for table in SyncStreams.all {
+            if (try? await local.hasUnsyncedRows(table: table)) == true { return true }
+        }
+        return false
     }
 
     /// Spec 035 — refetches `status()` and rebuilds `streamStatuses`. The
@@ -453,6 +496,9 @@ final class HostedSyncStore: ObservableObject {
         profileSyncStatus = nil
         streamStatuses = []
         lastStatusSnapshot = nil
+        RestoreProgressStore.shared.clear()
+        restore = .empty
+        restoredNotice = nil
         #if os(iOS)
         // Sign-out/account deletion makes sync dormant — stop asking iOS for wakes.
         HostedSyncBackgroundScheduler.updateSchedule(isConfigured: false)

@@ -36,7 +36,26 @@ class SyncWorker(
                 Log.w(TAG, "No SyncLocalDataSource registered — skipping")
                 return Result.success()
             }
-        val coordinator = SyncCoordinator(http, cursors, local)
+        // Two-tier by power state (Swift twin: `HostedSyncStore.hasExternalPower`):
+        // the charging-gated work request carries `deep`, and a regular
+        // pass that happens to run while plugged in tiers up too. On
+        // battery the pass ships only the newest tail; the historical
+        // backfill waits for the charging window.
+        val charging =
+            (applicationContext.getSystemService(Context.BATTERY_SERVICE) as BatteryManager).isCharging
+        val deep = inputData.getBoolean(KEY_DEEP, false) || charging
+        // Spec 037 — deep passes publish the shared drain snapshot so an
+        // onboarding restore surface can observe a worker-driven drain. The
+        // status() fetch is one cheap call for a real expected count; failure
+        // leaves expected at 0 (indeterminate meter).
+        val expectedRows = if (deep) {
+            http.status().getOrNull()?.tables?.sumOf { it.count.toInt() }
+        } else null
+        val coordinator = SyncCoordinator(
+            http, cursors, local,
+            expectedRows = expectedRows,
+            restoreProgress = RestoreProgressStore.from(applicationContext),
+        )
 
         if (!SyncPassGate.tryAcquire()) {
             Log.d(TAG, "Sync pass already in flight — skipping")
@@ -59,14 +78,7 @@ class SyncWorker(
             runCatching {
                 ProfileSync.syncOnce(http, com.mova.ui.ProfileStore.from(applicationContext), auth)
             }
-            // Two-tier by power state (Swift twin: `HostedSyncStore.hasExternalPower`):
-            // the charging-gated work request carries `deep`, and a regular
-            // pass that happens to run while plugged in tiers up too. On
-            // battery the pass ships only the newest tail; the historical
-            // backfill waits for the charging window.
-            val charging =
-                (applicationContext.getSystemService(Context.BATTERY_SERVICE) as BatteryManager).isCharging
-            val summary = coordinator.syncOnce(deep = inputData.getBoolean(KEY_DEEP, false) || charging)
+            val summary = coordinator.syncOnce(deep = deep)
             if (summary.errors.isEmpty()) {
                 Log.i(TAG, "Sync complete: uploaded=${summary.uploaded}, pulled=${summary.pulled}")
                 Result.success()

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 037 — guided device migration / reinstall restore (OnboardingScreen + SyncAccountScreen). -->
+    <string name="sync_restoring_meter">A restaurar os teus dados — %1$d de ~%2$d linhas</string>
+    <string name="sync_restoring">A restaurar os teus dados…</string>
+    <string name="sync_restored">Histórico restaurado — %1$d linhas</string>
+    <string name="sync_restored_errors">Histórico restaurado — %1$d linhas · %2$d erros de tabela</string>
+    <string name="onboarding_restore_title">O teu histórico está a voltar</string>
+    <string name="onboarding_restore_title_merge">A sincronizar os teus dispositivos</string>
+    <string name="onboarding_restore_counter">%1$d de ~%2$d linhas</string>
+    <string name="onboarding_restore_partial">%1$d linhas até agora</string>
+    <string name="onboarding_restore_preparing">A preparar a restauração…</string>
+    <string name="onboarding_restore_hint">Frequência cardíaca, sono, treinos e mais</string>
+    <string name="onboarding_restore_done">O teu histórico está de volta</string>
+    <string name="onboarding_restore_done_fresh">Sessão iniciada — este dispositivo inicia o teu histórico</string>
+    <string name="onboarding_restore_done_rows">%1$d linhas restauradas</string>
+    <string name="onboarding_restore_done_rows_errors">%1$d linhas restauradas · %2$d erros de tabela</string>
+    <string name="onboarding_restore_failed">Não foi possível concluir a restauração</string>
+    <string name="onboarding_restore_retry">Tentar novamente</string>
+    <string name="onboarding_restore_background">Concluir em segundo plano</string>
+</resources>

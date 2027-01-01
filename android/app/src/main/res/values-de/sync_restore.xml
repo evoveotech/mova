@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 037 — guided device migration / reinstall restore (OnboardingScreen + SyncAccountScreen). -->
+    <string name="sync_restoring_meter">Daten werden wiederhergestellt — %1$d von ~%2$d Zeilen</string>
+    <string name="sync_restoring">Daten werden wiederhergestellt…</string>
+    <string name="sync_restored">Verlauf wiederhergestellt — %1$d Zeilen</string>
+    <string name="sync_restored_errors">Verlauf wiederhergestellt — %1$d Zeilen · %2$d Tabellenfehler</string>
+    <string name="onboarding_restore_title">Dein Verlauf kommt zurück</string>
+    <string name="onboarding_restore_title_merge">Geräte werden synchronisiert</string>
+    <string name="onboarding_restore_counter">%1$d von ~%2$d Zeilen</string>
+    <string name="onboarding_restore_partial">%1$d Zeilen bisher</string>
+    <string name="onboarding_restore_preparing">Wiederherstellung wird vorbereitet…</string>
+    <string name="onboarding_restore_hint">Herzfrequenz, Schlaf, Workouts und mehr</string>
+    <string name="onboarding_restore_done">Dein Verlauf ist zurück</string>
+    <string name="onboarding_restore_done_fresh">Angemeldet — dieses Gerät beginnt deinen Verlauf</string>
+    <string name="onboarding_restore_done_rows">%1$d Zeilen wiederhergestellt</string>
+    <string name="onboarding_restore_done_rows_errors">%1$d Zeilen wiederhergestellt · %2$d Tabellenfehler</string>
+    <string name="onboarding_restore_failed">Wiederherstellung konnte nicht abgeschlossen werden</string>
+    <string name="onboarding_restore_retry">Erneut versuchen</string>
+    <string name="onboarding_restore_background">Im Hintergrund fertigstellen</string>
+</resources>

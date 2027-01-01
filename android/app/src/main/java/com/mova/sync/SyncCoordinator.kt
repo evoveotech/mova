@@ -23,8 +23,16 @@ class SyncCoordinator(
     private val http: SyncHttpClient,
     private val cursors: SyncCursorStore,
     private val local: SyncLocalDataSource,
+    /** Spec 037 — the server's reported total row count for the drain meter,
+     * or null when the caller didn't fetch `status()`. Only meaningful for
+     * deep passes; feeds `RestoreProgressStore.begin`. Swift twin: `expectedRows`. */
+    private val expectedRows: Int? = null,
+    /** Spec 037 — shared drain snapshot every deep pass publishes to; null
+     * opts out (tests). Swift twin: `RestoreProgressStore.shared`. */
+    private val restoreProgress: RestoreProgressStore? = null,
     /** Rows-pulled callback — the controller turns it into a "Restoring your
-     *  data — N" indicator during deep passes. Swift twin: `onPullProgress`. */
+     *  data — N" indicator during deep passes. Swift twin: `onPullProgress`.
+     *  Kept last so callers can use trailing-lambda syntax. */
     private val onPullProgress: ((Int) -> Unit)? = null,
 ) {
 
@@ -43,6 +51,11 @@ class SyncCoordinator(
         // Pull pacing tiers with the pass: deep drains at ~110 pulls/min
         // (server bucket is 120), light passes keep the gentle ~29/min.
         http.setFastPulls(deep)
+
+        // Spec 037 — every deep pass publishes the shared drain snapshot so a
+        // restore surface can observe a pass it didn't start (worker-driven
+        // drains included). Light passes never touch it. Swift twin: same site.
+        if (deep) restoreProgress?.begin(expectedRows ?: 0)
         val errors = mutableListOf<String>()
 
         // == Upload phase: push local changes to the server ==
@@ -128,6 +141,12 @@ class SyncCoordinator(
             }
         }
 
+        if (deep) {
+            restoreProgress?.finish(
+                pulled = pulled.values.sum(),
+                errorCount = errors.size,
+                firstError = errors.firstOrNull())
+        }
         SyncSummary(uploaded = uploaded, pulled = pulled, errors = errors)
     }
 
@@ -170,6 +189,7 @@ class SyncCoordinator(
                             if (resp.rows.isNotEmpty()) {
                                 local.upsertPulledRows(table, resp.rows)
                                 total += resp.rows.size
+                                restoreProgress?.advance(resp.rows.size)
                                 onPullProgress?.invoke(resp.rows.size)
                             }
                             floor = minOf(floor, resp.upTo)
@@ -240,6 +260,7 @@ class SyncCoordinator(
                             if (resp.rows.isNotEmpty()) {
                                 local.upsertPulledRows(table, resp.rows)
                                 total += resp.rows.size
+                                restoreProgress?.advance(resp.rows.size)
                                 onPullProgress?.invoke(resp.rows.size)
                             }
                             since = resp.upTo

@@ -1235,6 +1235,14 @@ private struct AccountStepInner: View {
     @State private var privacyChecked = false
     @State private var error: String?
     @State private var didSignIn = false
+    /// Spec 037 — the guided restore stage: once sign-in succeeds (or the step
+    /// finds a drain already running), the choice UI swaps for the drain meter
+    /// and its done/failed summary. `restoreSince` scopes "done" to passes that
+    /// finished after the stage appeared; `mergeWording` flips the title to
+    /// "Syncing your devices" when this device already holds history (FR-06).
+    @State private var restoreStage = false
+    @State private var restoreSince: TimeInterval = 0
+    @State private var mergeWording = false
 
     private enum Mode { case signIn, signUp }
 
@@ -1242,16 +1250,156 @@ private struct AccountStepInner: View {
         StepShell(title: String(localized: "Your data, your choice"),
                   subtitle: String(localized: "An account lets MOVA follow you across devices — or you can keep everything right here.")) {
             VStack(spacing: 20) {
-                explainerCard
-                if store.isSignedIn || didSignIn {
-                    signedInCard
+                if restoreStage {
+                    restoreCard
                 } else {
-                    authCard
-                    oauthCard
-                    offlineNote
+                    explainerCard
+                    if store.isSignedIn || didSignIn {
+                        signedInCard
+                    } else {
+                        authCard
+                        oauthCard
+                        offlineNote
+                    }
                 }
             }
             .frame(maxWidth: 480)
+        }
+        .task { await watchRestore() }
+    }
+
+    /// The step's restore loop: refreshes the shared drain snapshot at 2Hz and
+    /// enters the restore stage if a drain is (or becomes) in flight — covering
+    /// the already-signed-in reinstall case where the scheduler, not this
+    /// step's store, owns the pass.
+    private func watchRestore() async {
+        while !Task.isCancelled {
+            store.refreshRestore()
+            if (store.isSignedIn || didSignIn), store.restore.active {
+                enterRestoreStage()
+            }
+            try? await Task.sleep(nanoseconds: 500_000_000)
+        }
+    }
+
+    private func enterRestoreStage() {
+        guard !restoreStage else { return }
+        restoreSince = Date().timeIntervalSince1970
+        restoreStage = true
+        Task { mergeWording = await store.hasLocalHistory() }
+    }
+
+    private var restorePhase: RestorePhase {
+        RestoreProgressClassifier.classify(
+            snapshot: store.restore,
+            now: Date().timeIntervalSince1970,
+            since: restoreSince)
+    }
+
+    /// Spec 037 — stage two of the Account step: live drain meter, then the
+    /// honest done/failed summary. Never a gate — "Finish in background" is
+    /// always offered and nothing is cancelled by advancing.
+    private var restoreCard: some View {
+        StrandCard(padding: MovaMetrics.space5) {
+            VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+                switch restorePhase {
+                case .done(let pulled, let errors):
+                    restoreDoneContent(pulled: pulled, errors: errors)
+                case .failed(let message):
+                    restoreFailedContent(message)
+                case .idle, .running:
+                    restoreRunningContent
+                }
+            }
+        }
+    }
+
+    private var restoreRunningContent: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            Text(mergeWording ? "Syncing your devices" : "Bringing your history back")
+                .font(StrandFont.headline)
+                .foregroundStyle(StrandPalette.textPrimary)
+            if case .running(let pulled, let expected) = restorePhase, expected > 0 {
+                ProgressView(value: min(1, Double(pulled) / Double(expected)))
+                    .tint(StrandPalette.accent)
+                Text("\(pulled) of ~\(expected) rows")
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textSecondary)
+            } else {
+                HStack(spacing: MovaMetrics.space2) {
+                    ProgressView()
+                        .controlSize(.small)
+                    if case .running(let pulled, _) = restorePhase, pulled > 0 {
+                        Text("\(pulled) rows so far")
+                            .font(StrandFont.caption)
+                            .foregroundStyle(StrandPalette.textSecondary)
+                    } else {
+                        Text("Preparing restore…")
+                            .font(StrandFont.caption)
+                            .foregroundStyle(StrandPalette.textSecondary)
+                    }
+                }
+            }
+            Text("Heart rate, sleep, workouts, and more")
+                .font(StrandFont.caption)
+                .foregroundStyle(StrandPalette.textTertiary)
+            Button(action: advance) {
+                Text("Finish in background")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func restoreDoneContent(pulled: Int, errors: Int) -> some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            HStack(spacing: MovaMetrics.space2) {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(StrandPalette.recovery100)
+                    .accessibilityHidden(true)
+                Text(pulled > 0 ? String(localized: "Your history is back")
+                                : String(localized: "Signed in — this device starts your history"))
+                    .font(StrandFont.headline)
+                    .foregroundStyle(StrandPalette.textPrimary)
+            }
+            if pulled > 0 {
+                if errors > 0 {
+                    Text("\(pulled) rows restored · \(errors) table errors")
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.statusWarning)
+                } else {
+                    Text("\(pulled) rows restored")
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                }
+            }
+            MovaButton("Continue", systemImage: "arrow.right.circle", kind: .primary, fullWidth: true) {
+                advance()
+            }
+        }
+    }
+
+    private func restoreFailedContent(_ message: String) -> some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space3) {
+            Text("Couldn't finish the restore")
+                .font(StrandFont.headline)
+                .foregroundStyle(StrandPalette.textPrimary)
+            if !message.isEmpty {
+                Text(message)
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .textSelection(.enabled)
+            }
+            MovaButton("Try again", systemImage: "arrow.clockwise", kind: .primary, fullWidth: true) {
+                Task { _ = await store.syncNow(deep: true) }
+            }
+            Button(action: advance) {
+                Text("Finish in background")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+            }
+            .buttonStyle(.plain)
         }
     }
 
@@ -1379,7 +1527,7 @@ private struct AccountStepInner: View {
     /// settings sheet renders, so the OAuth path lives in exactly one place.
     private var oauthCard: some View {
         StrandCard(padding: MovaMetrics.space5) {
-            SyncOAuthFlow(store: store) { didSignIn = true }
+            SyncOAuthFlow(store: store) { didSignIn = true; enterRestoreStage() }
         }
     }
 
@@ -1425,7 +1573,7 @@ private struct AccountStepInner: View {
                 failure = await store.signUp(email: email, password: password, displayName: displayName)
             }
             if let failure { error = failure }
-            else { didSignIn = true }
+            else { didSignIn = true; enterRestoreStage() }
         }
     }
 
