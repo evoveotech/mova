@@ -52,14 +52,16 @@ class E2eApiTest extends BaseIntegrationTest {
     }
 
     private void putBundle(String token) throws Exception {
-        byte[] wrapped = new byte[60];
-        for (int i = 0; i < 60; i++) wrapped[i] = (byte) i;
+        putBundle(token, new byte[16], new byte[60]);
+    }
+
+    private void putBundle(String token, byte[] salt, byte[] wrappedDek) throws Exception {
         mvc.perform(put("/api/v1/e2e/bundle")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(Map.of(
-                                "salt", B64.encodeToString(new byte[16]),
-                                "wrappedDek", B64.encodeToString(wrapped),
+                                "salt", B64.encodeToString(salt),
+                                "wrappedDek", B64.encodeToString(wrappedDek),
                                 "iterations", 210000,
                                 "keyVersion", 1))))
                 .andExpect(status().isNoContent());
@@ -79,7 +81,7 @@ class E2eApiTest extends BaseIntegrationTest {
         byte[] salt = new byte[16];
         byte[] wrapped = new byte[60];
         for (int i = 0; i < 60; i++) wrapped[i] = (byte) i;
-        putBundle(token);
+        putBundle(token, salt, wrapped);
         MvcResult get = mvc.perform(get("/api/v1/e2e/bundle")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
