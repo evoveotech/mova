@@ -48,12 +48,20 @@ final class HostedSyncStore: ObservableObject {
     /// rows the server reports). Non-nil only mid-drain; the account sheet
     /// turns it into "Restoring your data — N of ~M".
     @Published private(set) var restoring: (pulled: Int, expected: Int)?
+    /// Spec 035 — per-stream sync status, one entry per `SyncStreamCatalog`
+    /// stream. Rebuilt by `refreshStreamStatuses()` (sheet open) and after
+    /// every completed pass; empty while signed out.
+    @Published private(set) var streamStatuses: [SyncStreamStatus] = []
     @Published var notice: String?          // transient success/info line for the UI
 
     private var auth = SyncAuthManager()
     private var http: SyncHttpClient?
     private var sessionObserver: NSObjectProtocol?
     private let cursors = SyncCursorStore()
+    /// The last `GET /api/v1/sync/status` snapshot — per-table server row
+    /// counts + `lastUpdatedAt` feeding the stream rows' "N on server" and
+    /// pending-serverNewer checks. A failed fetch just leaves this stale.
+    private var lastStatusSnapshot: SyncStatusResponse?
     /// The local DB handle arrives async (Repository opens WhoopStore lazily).
     private let localSourceProvider: () async -> SyncLocalDataSource?
 
@@ -325,9 +333,12 @@ final class HostedSyncStore: ObservableObject {
         // holds, the coordinator reports each page applied. `status()` is one
         // cheap call; a failure just leaves `expected` at 0 (count-only UI).
         if deep {
-            let expected = (try? await client.status())?.tables
-                .reduce(0) { $0 + Int($1.count) } ?? 0
-            restoring = (0, expected)
+            if let snapshot = try? await client.status() {
+                lastStatusSnapshot = snapshot
+                restoring = (0, snapshot.tables.reduce(0) { $0 + Int($1.count) })
+            } else {
+                restoring = (0, 0)
+            }
         }
         let summary = await SyncCoordinator(
             http: client, cursors: cursors, local: local,
@@ -346,10 +357,71 @@ final class HostedSyncStore: ObservableObject {
         lastSyncAt = now
         lastSummary = summary
         UserDefaults.standard.set(now.timeIntervalSince1970, forKey: Self.lastSyncDefaultsKey)
+        // Spec 035 — refresh the per-stream surface with the pass's own
+        // cursors/summary (and a fresh snapshot for light passes that never
+        // fetched one above).
+        if !deep, let snapshot = try? await client.status() {
+            lastStatusSnapshot = snapshot
+        }
+        await recomputeStreamStatuses(local: local)
         if !summary.pulled.isEmpty {
             NotificationCenter.default.post(name: .movaHostedSyncApplied, object: summary)
         }
         return summary
+    }
+
+    /// Spec 035 — refetches `status()` and rebuilds `streamStatuses`. The
+    /// account sheet calls this on open; a failed fetch degrades to
+    /// cursor-only states, never blocks a pass. Signed-out → empty.
+    func refreshStreamStatuses() async {
+        guard let client = http else { streamStatuses = []; return }
+        if let snapshot = try? await client.status() {
+            lastStatusSnapshot = snapshot
+        }
+        await recomputeStreamStatuses(local: await localSourceProvider())
+    }
+
+    /// Gathers each stream's `SyncStreamInputs` from the cursor store, the
+    /// latest `status()` snapshot, the last pass's errors, and the data
+    /// source's unsent-row checks — then classifies (spec FR-03).
+    private func recomputeStreamStatuses(local: SyncLocalDataSource?) async {
+        var errorsByStream: [String: String] = [:]
+        for entry in lastSummary?.errors ?? [] {
+            guard let table = SyncStreamClassifier.errorTable(entry),
+                  let sid = SyncStreamCatalog.streamId(for: table),
+                  errorsByStream[sid] == nil else { continue }
+            errorsByStream[sid] = entry
+        }
+        let serverByTable = Dictionary(
+            uniqueKeysWithValues: (lastStatusSnapshot?.tables ?? []).map { ($0.table, $0) })
+        var out: [SyncStreamStatus] = []
+        for stream in SyncStreamCatalog.all {
+            var inputs = SyncStreamInputs()
+            var rows: Int64 = 0
+            var sawSnapshot = false
+            for table in stream.tables {
+                let highwater = cursors.getHighwater(table)
+                if highwater > inputs.pullHighwater { inputs.pullHighwater = highwater }
+                if highwater > 0 || cursors.getUploadWatermark(table) > 0
+                    || cursors.mutableUploadedStamp(table) > 0 {
+                    inputs.everSynced = true
+                }
+                if let server = serverByTable[table] {
+                    sawSnapshot = true
+                    rows += server.count
+                    if server.lastUpdatedAt > (inputs.serverUpdatedAt ?? 0) {
+                        inputs.serverUpdatedAt = server.lastUpdatedAt
+                    }
+                }
+                if let local, (try? await local.hasUnsyncedRows(table: table)) == true {
+                    inputs.hasPendingUpload = true
+                }
+            }
+            if sawSnapshot { inputs.serverRows = rows }
+            inputs.error = errorsByStream[stream.id]
+            out.append(SyncStreamClassifier.classify(id: stream.id, inputs))
+        }
+        streamStatuses = out
     }
 
     // MARK: - Internals
@@ -379,6 +451,8 @@ final class HostedSyncStore: ObservableObject {
         providers = []
         lastSummary = nil
         profileSyncStatus = nil
+        streamStatuses = []
+        lastStatusSnapshot = nil
         #if os(iOS)
         // Sign-out/account deletion makes sync dormant — stop asking iOS for wakes.
         HostedSyncBackgroundScheduler.updateSchedule(isConfigured: false)

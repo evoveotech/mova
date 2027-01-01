@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 035 — per-stream sync status surface (SyncAccountScreen). -->
+    <string name="sync_streams_title">ซิงก์รายสตรีม</string>
+    <string name="sync_stream_heart">อัตราการเต้นหัวใจ</string>
+    <string name="sync_stream_sleep">การนอน</string>
+    <string name="sync_stream_workouts">การออกกำลังกาย</string>
+    <string name="sync_stream_activity">กิจกรรม</string>
+    <string name="sync_stream_vitals">สัญญาณชีพ</string>
+    <string name="sync_stream_scores">ค่าวัด</string>
+    <string name="sync_stream_body">ร่างกายและอาหาร</string>
+    <string name="sync_stream_lift">บันทึกยกน้ำหนัก</string>
+    <string name="sync_stream_devices">อุปกรณ์</string>
+    <string name="sync_stream_journal">วารสาร</string>
+    <string name="sync_stream_system">เหตุการณ์ของแอป</string>
+    <string name="sync_stream_synced">ซิงก์แล้ว</string>
+    <string name="sync_stream_pending">รอดำเนินการ</string>
+    <string name="sync_stream_attention">ต้องตรวจสอบ</string>
+    <string name="sync_stream_never">ยังไม่ได้ซิงก์</string>
+    <string name="sync_stream_server_newer">เซิร์ฟเวอร์มีข้อมูลใหม่กว่า</string>
+    <string name="sync_stream_local_newer">มีการเปลี่ยนแปลงในเครื่องที่รอ</string>
+    <string name="sync_stream_server_rows">%1$d แถวบนเซิร์ฟเวอร์</string>
+    <string name="sync_stream_up_to_date">อัปเดตแล้ว</string>
+    <string name="sync_stream_no_data">ยังไม่มีข้อมูล</string>
+</resources>

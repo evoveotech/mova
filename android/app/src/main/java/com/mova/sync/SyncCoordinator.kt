@@ -354,4 +354,9 @@ interface SyncLocalDataSource {
 
     /** Upserts server-pulled rows into the local store (local stays authoritative). */
     suspend fun upsertPulledRows(table: String, rows: List<Map<String, Any?>>)
+
+    /** Spec 035 — per-stream status: does the table hold rows/edits the next
+     * pass would upload? Mirrors [readDirtyRows]' taxonomy (`synced` flag,
+     * watermark, mutable); status-only, never called mid-pass. */
+    suspend fun hasUnsyncedRows(table: String): Boolean
 }

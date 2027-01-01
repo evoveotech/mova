@@ -23,6 +23,10 @@ class HostedSyncController(context: Context) {
     private val cursors = SyncCursorStore(appContext)
     private val prefs = appContext.getSharedPreferences("mova_sync_state", Context.MODE_PRIVATE)
     private var http: SyncHttpClient? = null
+    /** The last `GET /api/v1/sync/status` snapshot — per-table server row
+     * counts + `lastUpdatedAt` feeding the stream rows' "N on server" and
+     * pending-serverNewer checks. A failed fetch just leaves this stale. */
+    private var lastStatusSnapshot: SyncStatusResponse? = null
 
     var serverUrl by mutableStateOf(auth.serverUrl ?: "")
         private set
@@ -47,6 +51,15 @@ class HostedSyncController(context: Context) {
     var lastPulled by mutableStateOf<Int?>(null)
         private set
     var lastErrorCount by mutableStateOf(0)
+        private set
+    /** Spec 035 — last pass's per-table error strings ("upload:tbl:diag") —
+     * the per-stream `attention` surface routes them by table. */
+    var lastErrors by mutableStateOf<List<String>>(emptyList())
+        private set
+    /** Spec 035 — per-stream sync status, one entry per `SyncStreamCatalog`
+     * stream. Rebuilt by [refreshStreamStatuses] (sheet open) and after every
+     * completed pass; empty while signed out. */
+    var streamStatuses by mutableStateOf<List<SyncStreamStatus>>(emptyList())
         private set
     var profileConfirmed by mutableStateOf<Boolean?>(null)
     /** Live progress while a deep pass drains the backlog — (rows applied,
@@ -265,6 +278,7 @@ class HostedSyncController(context: Context) {
             // The deep pass gets a restore meter: the server reports how many
             // rows it holds, the coordinator reports each page applied.
             val expected = client.status().getOrNull()
+                ?.also { lastStatusSnapshot = it }
                 ?.tables?.sumOf { it.count.toInt() } ?: 0
             restoring = 0 to expected
             val summary = SyncCoordinator(client, cursors, local) { pageRows ->
@@ -276,6 +290,11 @@ class HostedSyncController(context: Context) {
             lastUploaded = summary.uploaded.values.sum()
             lastPulled = summary.pulled.values.sum()
             lastErrorCount = summary.errors.size
+            lastErrors = summary.errors
+            // Spec 035 — refresh the per-stream surface with the pass's own
+            // cursors/errors plus a fresh status snapshot.
+            client.status().onSuccess { lastStatusSnapshot = it }
+            recomputeStreamStatuses(local)
             return summary
         } finally {
             SyncPassGate.release()
@@ -286,6 +305,58 @@ class HostedSyncController(context: Context) {
      * cancels it on sign-out. Called by the account screen after auth changes. */
     fun ensureWorkerScheduled() = SyncWorkerScheduler.schedule(appContext)
     fun cancelWorker() = SyncWorkerScheduler.cancel(appContext)
+
+    /** Spec 035 — refetches `status()` and rebuilds [streamStatuses]. The
+     * account screen calls this on open; a failed fetch degrades to
+     * cursor-only states, never blocks a pass. Signed-out → empty. */
+    suspend fun refreshStreamStatuses() {
+        val client = http ?: run { streamStatuses = emptyList(); return }
+        client.status().onSuccess { lastStatusSnapshot = it }
+        recomputeStreamStatuses(SyncBridge.getDataSource(appContext))
+    }
+
+    /** Gathers each stream's [SyncStreamInputs] from the cursor store, the
+     * latest `status()` snapshot, the last pass's errors, and the data
+     * source's unsent-row checks — then classifies (spec FR-03). Android has
+     * no mutable dirty-stamp twin, so a table counts as ever-synced on its
+     * watermarks or on any completed pass (`lastSyncAtMs > 0`). */
+    private suspend fun recomputeStreamStatuses(local: SyncLocalDataSource?) {
+        val errorsByStream = mutableMapOf<String, String>()
+        for (entry in lastErrors) {
+            val table = SyncStreamClassifier.errorTable(entry) ?: continue
+            val sid = SyncStreamCatalog.streamIdFor(table) ?: continue
+            if (sid !in errorsByStream) errorsByStream[sid] = entry
+        }
+        val serverByTable = (lastStatusSnapshot?.tables ?: emptyList())
+            .associateBy { it.table }
+        val out = mutableListOf<SyncStreamStatus>()
+        for (stream in SyncStreamCatalog.all) {
+            val inputs = SyncStreamInputs()
+            var rows = 0L
+            var sawSnapshot = false
+            for (table in stream.tables) {
+                val highwater = cursors.getHighwater(table)
+                if (highwater > inputs.pullHighwater) inputs.pullHighwater = highwater
+                if (highwater > 0 || cursors.getUploadWatermark(table) > 0 || lastSyncAtMs > 0) {
+                    inputs.everSynced = true
+                }
+                serverByTable[table]?.let { server ->
+                    sawSnapshot = true
+                    rows += server.count
+                    if (server.lastUpdatedAt > (inputs.serverUpdatedAt ?: 0)) {
+                        inputs.serverUpdatedAt = server.lastUpdatedAt
+                    }
+                }
+                if (local != null && runCatching { local.hasUnsyncedRows(table) }.getOrDefault(false)) {
+                    inputs.hasPendingUpload = true
+                }
+            }
+            if (sawSnapshot) inputs.serverRows = rows
+            inputs.error = errorsByStream[stream.id]
+            out += SyncStreamClassifier.classify(stream.id, inputs)
+        }
+        streamStatuses = out
+    }
 
     // MARK: - Internals
 
@@ -315,6 +386,9 @@ class HostedSyncController(context: Context) {
         lastUploaded = null
         lastPulled = null
         lastErrorCount = 0
+        lastErrors = emptyList()
+        streamStatuses = emptyList()
+        lastStatusSnapshot = null
         profileConfirmed = null
         cancelWorker()
     }

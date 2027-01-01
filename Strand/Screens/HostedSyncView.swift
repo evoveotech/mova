@@ -33,6 +33,7 @@ struct HostedSyncView: View {
     @State private var verifyCode = ""
     @State private var verifyError: String?
     @State private var verifyInfo: String?
+    @State private var streamsExpanded = false
 
     private enum Mode { case signIn, signUp }
 
@@ -409,7 +410,114 @@ struct HostedSyncView: View {
                     // backlog) even on battery.
                     Task { _ = await store.syncNow(deep: true) }
                 }
+                streamDisclosure
             }
+        }
+    }
+
+    /// Spec 035 — the per-stream status surface: a collapsed-by-default
+    /// disclosure listing every catalog stream with its derived state. The
+    /// `.task` refresh runs when the card appears (signed-in only — the card
+    /// itself is gated on `store.isSignedIn`), fetching `status()` once per
+    /// open; failures degrade to cursor-only states.
+    private var streamDisclosure: some View {
+        VStack(alignment: .leading, spacing: MovaMetrics.space2) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { streamsExpanded.toggle() }
+            } label: {
+                HStack(spacing: MovaMetrics.space2) {
+                    Image(systemName: streamsExpanded ? "chevron.down" : "chevron.right")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(StrandPalette.textTertiary)
+                        .accessibilityHidden(true)
+                    Text("Per-stream sync")
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                    Spacer()
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if streamsExpanded {
+                ForEach(store.streamStatuses, id: \.id) { streamRow($0) }
+            }
+        }
+        .task { await store.refreshStreamStatuses() }
+    }
+
+    private func streamRow(_ status: SyncStreamStatus) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: MovaMetrics.space2) {
+                Text(streamTitle(status.id))
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                Spacer()
+                streamChip(status)
+            }
+            if status.state == .attention, let failure = status.error {
+                // Verbatim coordinator diagnostic ("upload:hr_sample:HTTP 429")
+                // — not localized.
+                Text(failure)
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.statusCritical)
+                    .textSelection(.enabled)
+            } else if let detail = streamDetail(status) {
+                Text(detail)
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .textSelection(.enabled)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func streamChip(_ status: SyncStreamStatus) -> some View {
+        let (text, color): (LocalizedStringKey, Color) = switch status.state {
+        case .synced: ("Synced", StrandPalette.statusPositive)
+        case .pending: ("Pending", StrandPalette.statusWarning)
+        case .attention: ("Attention", StrandPalette.statusCritical)
+        case .neverSynced: ("Not synced yet", StrandPalette.textTertiary)
+        }
+        return Text(text)
+            .font(StrandFont.caption)
+            .foregroundStyle(color)
+    }
+
+    /// The secondary line under a stream row — the reason it is `pending`,
+    /// or the server-side row count when synced (`attention` renders its
+    /// error verbatim instead).
+    private func streamDetail(_ status: SyncStreamStatus) -> LocalizedStringKey? {
+        switch status.state {
+        case .attention: return nil
+        case .pending:
+            switch status.pendingReason {
+            case .serverNewer: return "Server has newer data"
+            case .localNewer: return "Local changes waiting"
+            case nil: return nil
+            }
+        case .synced:
+            guard let rows = status.serverRows else { return "Up to date" }
+            return "\(rows) rows on server"
+        case .neverSynced:
+            return "No data yet"
+        }
+    }
+
+    /// Spec §"Stream catalog" labels — literals so the catalog extractor sees
+    /// them; the `id → label` map is UI-only (not part of the parity twin).
+    private func streamTitle(_ id: String) -> LocalizedStringKey {
+        switch id {
+        case "heart": return "Heart rate"
+        case "sleep": return "Sleep"
+        case "workouts": return "Workouts"
+        case "activity": return "Activity"
+        case "vitals": return "Vitals"
+        case "scores": return "Metrics"
+        case "body": return "Body & food"
+        case "lift": return "Lift Log"
+        case "devices": return "Devices"
+        case "journal": return "Journal"
+        default: return "App events"
         }
     }
 

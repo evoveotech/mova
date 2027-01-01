@@ -136,6 +136,33 @@ class RoomSyncLocalDataSource(
             }
         }
 
+    /** Spec 035 — `hasUnsyncedRows` mirrors the upload taxonomy above:
+     * `synced`-flag tables → any unflipped row (LIMIT 1 — the column carries
+     * no index, but this is the same scan the upload drain already runs);
+     * watermark append tables → local max past the upload watermark.
+     * Declared-mutable → false: Android re-uploads mutables fully every pass
+     * and keeps no dirty-stamp twin (iOS uses `isMutableDirty`), so "pending"
+     * for them is unknowable and always resolves on the next pass. Pulled
+     * rows land `synced = 1`, so server data never counts as unsent. */
+    override suspend fun hasUnsyncedRows(table: String): Boolean =
+        withContext(Dispatchers.IO) {
+            val mobile = SyncNameMap.mobileTable(table)
+            val info = tableInfo(mobile)
+            if (info.columns.isEmpty()) return@withContext false
+            if (info.hasSynced) {
+                db.query("SELECT 1 FROM \"$mobile\" WHERE synced = 0 LIMIT 1")
+                    .use { it.moveToNext() }
+            } else if (table in SyncStreams.MUTABLE) {
+                false
+            } else {
+                val watermarkColumn = info.columns.firstOrNull { it in WATERMARK_COLUMNS }
+                    ?: return@withContext false
+                val maxTs = db.query("SELECT MAX(\"$watermarkColumn\") FROM \"$mobile\"")
+                    .use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else 0L }
+                maxTs > cursors.getUploadWatermark(table)
+            }
+        }
+
     // MARK: - Internals
 
     /** Columns that order rows by time, in preference order. `day`-keyed

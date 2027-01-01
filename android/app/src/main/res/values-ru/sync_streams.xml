@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec 035 — per-stream sync status surface (SyncAccountScreen). -->
+    <string name="sync_streams_title">Синхронизация по потокам</string>
+    <string name="sync_stream_heart">Пульс</string>
+    <string name="sync_stream_sleep">Сон</string>
+    <string name="sync_stream_workouts">Тренировки</string>
+    <string name="sync_stream_activity">Активность</string>
+    <string name="sync_stream_vitals">Витальные показатели</string>
+    <string name="sync_stream_scores">Метрики</string>
+    <string name="sync_stream_body">Тело и еда</string>
+    <string name="sync_stream_lift">Журнал силовых</string>
+    <string name="sync_stream_devices">Устройства</string>
+    <string name="sync_stream_journal">Журнал</string>
+    <string name="sync_stream_system">События приложения</string>
+    <string name="sync_stream_synced">Синхронизировано</string>
+    <string name="sync_stream_pending">Ожидает</string>
+    <string name="sync_stream_attention">Внимание</string>
+    <string name="sync_stream_never">Ещё не синхронизировано</string>
+    <string name="sync_stream_server_newer">На сервере новее данные</string>
+    <string name="sync_stream_local_newer">Есть локальные изменения</string>
+    <string name="sync_stream_server_rows">%1$d строк на сервере</string>
+    <string name="sync_stream_up_to_date">Актуально</string>
+    <string name="sync_stream_no_data">Пока нет данных</string>
+</resources>

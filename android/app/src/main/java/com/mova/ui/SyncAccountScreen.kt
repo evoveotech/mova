@@ -5,12 +5,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material3.AlertDialog
@@ -38,9 +42,13 @@ import androidx.compose.ui.unit.dp
 import com.mova.BuildConfig
 import com.mova.R
 import com.mova.sync.HostedSyncController
+import com.mova.sync.SyncStreamPendingReason
+import com.mova.sync.SyncStreamState
+import com.mova.sync.SyncStreamStatus
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.LaunchedEffect
 
 /**
  * Hosted sync & account screen: sign in, create account, and manage the
@@ -76,6 +84,13 @@ fun SyncAccountScreen() {
     var verifyCode by remember { mutableStateOf("") }
     var verifyError by remember { mutableStateOf<String?>(null) }
     var verifyInfo by remember { mutableStateOf<String?>(null) }
+    var streamsExpanded by remember { mutableStateOf(false) }
+
+    // Spec 035 — the per-stream surface fetches `status()` once per open
+    // while signed in; failures degrade to cursor-only states.
+    LaunchedEffect(controller.signedIn) {
+        if (controller.signedIn) controller.refreshStreamStatuses()
+    }
 
     ScreenScaffold(
         title = stringResource(R.string.sync_account_title),
@@ -415,6 +430,11 @@ fun SyncAccountScreen() {
                         fullWidth = true,
                         onClick = { scope.launch { controller.syncNow() } },
                     )
+                    SyncStreamSection(
+                        statuses = controller.streamStatuses,
+                        expanded = streamsExpanded,
+                        onToggle = { streamsExpanded = !streamsExpanded },
+                    )
                 }
             }
         }
@@ -489,3 +509,112 @@ fun SyncAccountScreen() {
 
 // The shared `SyncField` / `AttestRow` composables now live in SyncFormFields.kt —
 // the onboarding Account step and the OAuth section use the same pieces.
+
+// MARK: - Spec 035 — per-stream sync status surface
+// Mirror of `HostedSyncView`'s `streamDisclosure`: a collapsed-by-default
+// section listing every catalog stream with its derived state. The
+// LaunchedEffect in SyncAccountScreen fetches `status()` once per open while
+// signed in; failures degrade to cursor-only states.
+
+@Composable
+private fun SyncStreamSection(
+    statuses: List<SyncStreamStatus>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggle),
+        ) {
+            androidx.compose.material3.Icon(
+                imageVector = if (expanded) Icons.Filled.ExpandMore else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = Palette.textTertiary,
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                stringResource(R.string.sync_streams_title),
+                style = MovaType.footnote,
+                color = Palette.textSecondary,
+            )
+        }
+        if (expanded) {
+            statuses.forEach { SyncStreamRow(it) }
+        }
+    }
+}
+
+@Composable
+private fun SyncStreamRow(status: SyncStreamStatus) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(syncStreamTitleRes(status.id)),
+                style = MovaType.footnote,
+                color = Palette.textPrimary,
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            SyncStreamChip(status.state)
+        }
+        if (status.state == SyncStreamState.ATTENTION && status.error != null) {
+            // Verbatim coordinator diagnostic ("upload:hr_sample:HTTP 429")
+            // — not localized.
+            SelectionContainer {
+                Text(status.error, style = MovaType.footnote, color = Palette.statusCritical)
+            }
+        } else {
+            syncStreamDetail(status)?.let {
+                Text(stringResource(it.res, *it.args), style = MovaType.footnote, color = Palette.textTertiary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SyncStreamChip(state: SyncStreamState) {
+    val (res, color) = when (state) {
+        SyncStreamState.SYNCED -> R.string.sync_stream_synced to Palette.statusPositive
+        SyncStreamState.PENDING -> R.string.sync_stream_pending to Palette.statusWarning
+        SyncStreamState.ATTENTION -> R.string.sync_stream_attention to Palette.statusCritical
+        SyncStreamState.NEVER_SYNCED -> R.string.sync_stream_never to Palette.textTertiary
+    }
+    Text(stringResource(res), style = MovaType.footnote, color = color)
+}
+
+/** The secondary line under a stream row — the reason it is `pending`, or
+ * the server-side row count when synced (`attention` renders its error
+ * verbatim instead). */
+private fun syncStreamDetail(status: SyncStreamStatus): DetailRes? = when (status.state) {
+    SyncStreamState.ATTENTION -> null
+    SyncStreamState.PENDING -> when (status.pendingReason) {
+        SyncStreamPendingReason.SERVER_NEWER -> DetailRes(R.string.sync_stream_server_newer)
+        SyncStreamPendingReason.LOCAL_NEWER -> DetailRes(R.string.sync_stream_local_newer)
+        null -> null
+    }
+    SyncStreamState.SYNCED -> status.serverRows
+        ?.let { DetailRes(R.string.sync_stream_server_rows, arrayOf(it)) }
+        ?: DetailRes(R.string.sync_stream_up_to_date)
+    SyncStreamState.NEVER_SYNCED -> DetailRes(R.string.sync_stream_no_data)
+}
+
+private class DetailRes(val res: Int, val args: Array<Any> = emptyArray())
+
+/** Spec §"Stream catalog" labels — the `id → label` map is UI-only (not part
+ * of the parity twin). */
+private fun syncStreamTitleRes(id: String): Int = when (id) {
+    "heart" -> R.string.sync_stream_heart
+    "sleep" -> R.string.sync_stream_sleep
+    "workouts" -> R.string.sync_stream_workouts
+    "activity" -> R.string.sync_stream_activity
+    "vitals" -> R.string.sync_stream_vitals
+    "scores" -> R.string.sync_stream_scores
+    "body" -> R.string.sync_stream_body
+    "lift" -> R.string.sync_stream_lift
+    "devices" -> R.string.sync_stream_devices
+    "journal" -> R.string.sync_stream_journal
+    else -> R.string.sync_stream_system
+}

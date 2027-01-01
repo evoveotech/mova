@@ -152,6 +152,33 @@ final class GrdbSyncLocalDataSource: SyncLocalDataSource {
         cursors.setUploadWatermark(table, upTo: max)
     }
 
+    /// Spec 035 — `hasUnsyncedRows` mirrors the upload taxonomy above:
+    /// `synced`-flag tables → any unflipped row (LIMIT 1 — the column carries
+    /// no index, but this is the same scan the upload drain already runs);
+    /// watermark append tables → local max past the upload watermark;
+    /// declared-mutable → the dirty stamp. Pulled rows land `synced = 1` /
+    /// never stamp dirty, so server data never counts as unsent.
+    func hasUnsyncedRows(table: String) async throws -> Bool {
+        let mobile = SyncNameMap.mobileTable(table)
+        let info = try await tableInfo(mobile)
+        guard !info.columns.isEmpty else { return false }
+        if info.hasSynced {
+            return try await dbWriter.read { db in
+                try Row.fetchOne(db, sql: "SELECT 1 FROM \"\(mobile)\" WHERE synced = 0 LIMIT 1") != nil
+            }
+        }
+        if SyncStreams.mutable.contains(table) {
+            return cursors.isMutableDirty(table)
+        }
+        if let watermarkColumn = info.columns.first(where: { Self.watermarkColumns.contains($0.name) }) {
+            let maxTs = try await dbWriter.read { db in
+                try Int64.fetchOne(db, sql: "SELECT MAX(\"\(watermarkColumn.name)\") FROM \"\(mobile)\"")
+            }
+            return (maxTs ?? 0) > cursors.getUploadWatermark(table)
+        }
+        return false
+    }
+
     // MARK: - Pull
 
     func upsertPulledRows(table: String, rows: [[String: Any?]]) async throws {
