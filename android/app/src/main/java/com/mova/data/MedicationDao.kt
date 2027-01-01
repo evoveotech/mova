@@ -23,7 +23,7 @@ interface MedicationDao {
     suspend fun upsertMedications(rows: List<Medication>)
 
     /** Every plan for a device, enabled first then alphabetical — the Medications page order.
-     *  Swift twin: `MedicationStore.medications(deviceId:)`. */
+     *  Swift twin: `WhoopStore.medications(deviceId:)`. */
     @Query("SELECT * FROM medication WHERE deviceId = :deviceId ORDER BY enabled DESC, name COLLATE NOCASE ASC")
     suspend fun medications(deviceId: String): List<Medication>
 
@@ -106,7 +106,7 @@ interface MedicationDao {
     companion object {
         /** The constant device-id MOVA's own medication plans + dose rows are written under
          *  (the `mova-food` / `mova-journal` idiom — phone-authored, never strap-sourced).
-         *  Swift twin: `MedicationStore.medicationDeviceId`. */
+         *  Swift twin: `WhoopStore.medicationDeviceId`. */
         const val MEDICATION_DEVICE_ID = "mova-medication"
     }
 }

@@ -7,7 +7,8 @@ import GRDB
 // (migration v57), the source of truth for the user's on-device medication plan and the
 // taken-dose record (spec 044).
 //
-// Kotlin twin: `com.mova.data.Medication` / `MedicationDose` entities + `MedicationDao`
+// Kotlin twin: `com.mova.data.MedicationStore` (entities `Medication`/`MedicationDose` in
+// `Entities.kt`, DAO `MedicationDao`)
 // (Room migration 49→50).
 //
 // `timesJson`/`weekdaysJson` are the ONLY portable schedule encoding: JSON arrays of

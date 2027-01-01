@@ -462,7 +462,7 @@ extension WhoopStore {
     /// per row); both maps land in ONE transaction here. Same write semantics per entry: a key present
     /// with an EMPTY array clears its column to NULL exactly like the single call, while an omitted
     /// start is left untouched — the caller only hands sessions it actually kept.
-    /// Kotlin twin: `WhoopDao.updateSessionSignals` via `WhoopRepository.persistSessionSignals`.
+    /// Kotlin twin: `WhoopRepository.persistSessionSignals` (delegating to `WhoopDao.updateSessionSignals`).
     @discardableResult
     public func persistSessionSignals(deviceId: String,
                                       motionByStart: [Int: [Double]],
