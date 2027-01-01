@@ -1,5 +1,6 @@
 package com.mova.ui
 
+import com.mova.BuildConfig
 import com.mova.R
 import androidx.compose.ui.res.stringResource
 import android.Manifest
@@ -100,7 +101,12 @@ import kotlinx.coroutines.withContext
 @Composable
 fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
     val context = LocalContext.current
-    val pages = remember { OnboardingPage.entries }
+    // The demo tier can't create an account — its 120 synthetic days must never reach the hosted
+    // backend — so the optional account step is not part of its flow.
+    val pages = remember {
+        if (BuildConfig.ENABLE_DEMO) OnboardingPage.entries.filter { it != OnboardingPage.Account }
+        else OnboardingPage.entries.toList()
+    }
     // rememberSaveable so a config change (rotation, dark-mode, font-scale, locale,
     // multi-window) doesn't recreate the Activity and throw the user back to page 1.
     var pageIndex by rememberSaveable { mutableIntStateOf(0) }

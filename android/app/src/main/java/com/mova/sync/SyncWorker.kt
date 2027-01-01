@@ -1,6 +1,7 @@
 package com.mova.sync
 
 import android.content.Context
+import com.mova.BuildConfig
 import android.os.BatteryManager
 import android.util.Log
 import androidx.work.CoroutineWorker
@@ -22,6 +23,13 @@ class SyncWorker(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        // The demo tier must never upload: its store is 120 days of synthetic DemoSeeder
+        // rows, and a sign-in there is blocked at the controller. This is the last-line
+        // guard — success, not retry, so a somehow-armed pass doesn't cycle wakeups.
+        if (BuildConfig.ENABLE_DEMO) {
+            Log.d(TAG, "Demo build — hosted sync disabled, skipping")
+            return Result.success()
+        }
         val auth = SyncAuthManager(applicationContext)
         if (!auth.isConfigured) {
             Log.d(TAG, "Sync not configured — skipping (opt-in, local-first)")

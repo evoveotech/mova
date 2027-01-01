@@ -1,6 +1,7 @@
 package com.mova.sync
 
 import android.content.Context
+import com.mova.BuildConfig
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -74,6 +75,7 @@ class HostedSyncController(context: Context) {
     // MARK: - Auth actions
 
     suspend fun signIn(email: String, password: String): String? {
+        demoBlocked()?.let { return it }
         val client = clientForAuth() ?: return "Enter the sync server address first."
         busy = true
         val result = client.login(email.trim(), password)
@@ -90,6 +92,7 @@ class HostedSyncController(context: Context) {
     }
 
     suspend fun signUp(email: String, password: String, displayName: String): String? {
+        demoBlocked()?.let { return it }
         val client = clientForAuth() ?: return "Enter the sync server address first."
         busy = true
         val result = client.register(
@@ -118,6 +121,7 @@ class HostedSyncController(context: Context) {
      *  the UI's consent check — it's only meaningful when the sign-in creates
      *  the account. Mirror of iOS `HostedSyncStore.signInWithOAuth`. */
     suspend fun signInWithOAuth(provider: String, idToken: String, email: String?, ageAttested: Boolean): String? {
+        demoBlocked()?.let { return it }
         val client = clientForAuth() ?: return "Enter the sync server address first."
         busy = true
         val result = client.oauth(
@@ -249,6 +253,8 @@ class HostedSyncController(context: Context) {
     /** One full upload→pull pass. Safe while signed out (returns no-op), and
      * a no-op while another pass is already running (SyncPassGate). */
     suspend fun syncNow(): SyncSummary {
+        // Demo tier: no sync, ever — see demoBlocked().
+        if (BuildConfig.ENABLE_DEMO) return SyncSummary(emptyMap(), emptyMap(), emptyList())
         val client = http ?: return SyncSummary(emptyMap(), emptyMap(), emptyList())
         val local = SyncBridge.getDataSource(appContext)
             ?: return SyncSummary(emptyMap(), emptyMap(), emptyList())
@@ -284,10 +290,20 @@ class HostedSyncController(context: Context) {
 
     /** Schedules the periodic background sync worker once signed in, and
      * cancels it on sign-out. Called by the account screen after auth changes. */
-    fun ensureWorkerScheduled() = SyncWorkerScheduler.schedule(appContext)
+    fun ensureWorkerScheduled() {
+        if (BuildConfig.ENABLE_DEMO) SyncWorkerScheduler.cancel(appContext)
+        else SyncWorkerScheduler.schedule(appContext)
+    }
     fun cancelWorker() = SyncWorkerScheduler.cancel(appContext)
 
     // MARK: - Internals
+
+    /** The demo tier has no accounts: its store is 120 synthetic days that must never reach the
+     *  hosted backend. Every auth entry point fails with this honest message — the sign-in UI is
+     *  hidden in that build too, so reaching it means a caller went around the UI, and "no" is
+     *  still the right answer. */
+    private fun demoBlocked(): String? =
+        "Accounts aren't available in the demo build.".takeIf { BuildConfig.ENABLE_DEMO }
 
     private fun clientForAuth(): SyncHttpClient? {
         http?.let { return it }
