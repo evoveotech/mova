@@ -2805,7 +2805,6 @@
 <string name="sleep_debt_from_whoop">Z WHOOP</string>
 <string name="coupled_screen_classic_one_glance_read_mova_s">Klasyczna lektura jednym spojrzeniem na partytury MOVA. Te same dane, inny obiektyw.</string>
 <string name="workouts_screen_active_calories">Aktywne kalorie</string>
-<string name="workouts_screen_active_calorie_heatmap_last_13_weeks">Mapa cieplna aktywnych kalorii, ostatnie 13 tygodni</string>
 <string name="l10n_workouts_screen_active_calorie_heatmap_total_kcal_6b7ed1db">Mapa aktywnych kalorii, ostatnie 13 tygodni — %1$s kcal łącznie</string>
 <string name="workouts_screen_add_workout">Dodaj trening</string>
 <string name="compare_screen_add_metric">Dodaj metrykę</string>
@@ -3359,7 +3358,6 @@
     <string name="l10n_medication_screen_ends_91856dcb">Do</string>
     <string name="l10n_medication_screen_add_to_plan_8ce82b2f">Dodaj do planu</string>
     <string name="l10n_medication_screen_save_changes_179359b3">Zapisz zmiany</string>
-    <string name="l10n_medication_screen_cancel_77dfd213">Anuluj</string>
     <string name="l10n_medication_screen_delete_plan_9c83b661">Usuń plan</string>
     <string name="l10n_medication_screen_keep_it_d9f36924">Zachowaj</string>
     <string name="l10n_medication_screen_delete_this_medication_87688d26">Usunąć ten lek?</string>

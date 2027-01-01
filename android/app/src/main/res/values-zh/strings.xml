@@ -2759,7 +2759,6 @@
 <string name="sleep_debt_from_whoop">来自 WHOOP</string>
 <string name="coupled_screen_classic_one_glance_read_mova_s">一眼看尽 MOVA 自有评分的经典视图。相同的数据，不同的视角。</string>
 <string name="workouts_screen_active_calories">活动卡路里</string>
-<string name="workouts_screen_active_calorie_heatmap_last_13_weeks">活动卡路里热力图，最近 13 周</string>
 <string name="l10n_workouts_screen_active_calorie_heatmap_total_kcal_6b7ed1db">活跃卡路里热力图，最近 13 周 — 共 %1$s 千卡</string>
 <string name="workouts_screen_add_workout">添加锻炼</string>
 <string name="compare_screen_add_metric">添加指标</string>
@@ -3307,7 +3306,6 @@
     <string name="l10n_medication_screen_ends_91856dcb">结束</string>
     <string name="l10n_medication_screen_add_to_plan_8ce82b2f">添加到计划</string>
     <string name="l10n_medication_screen_save_changes_179359b3">保存更改</string>
-    <string name="l10n_medication_screen_cancel_77dfd213">取消</string>
     <string name="l10n_medication_screen_delete_plan_9c83b661">删除计划</string>
     <string name="l10n_medication_screen_keep_it_d9f36924">保留</string>
     <string name="l10n_medication_screen_delete_this_medication_87688d26">删除此药物？</string>

@@ -565,7 +565,6 @@ Strand/Resources/Localizable.xcstrings	Which strap?
 Strand/Resources/Localizable.xcstrings	Wire MOVA's actions into a Back-Tap, a focus automation, or a longer Shortcut. For example, double-tap the back of your iPhone to buzz the strap.
 Strand/Resources/Localizable.xcstrings	Work vs rest
 Strand/Resources/Localizable.xcstrings	Workout detection
-Strand/Resources/Localizable.xcstrings	Workout history
 Strand/Resources/Localizable.xcstrings	Workouts & GPS
 Strand/Resources/Localizable.xcstrings	Wrist delivery isn't live yet, it needs a small on-device watcher (coming in an update) to read macOS notifications. Everything stays on this Mac. Your choices are saved now and will apply automatically once delivery ships.
 Strand/Resources/Localizable.xcstrings	Write to ring
@@ -592,7 +591,6 @@ Strand/Resources/Localizable.xcstrings	Your ring
 Strand/Resources/Localizable.xcstrings	Your strap in real time, heart rate and frames as they arrive.
 Strand/Resources/Localizable.xcstrings	Zone %lld: %lld–%lld bpm (%lld–%lld%% max HR)
 Strand/Resources/Localizable.xcstrings	\\(Int(importedML.rounded())) millilitres from Apple Health. Edit it in the app that logged it.
-Strand/Resources/Localizable.xcstrings	cold
 Strand/Resources/Localizable.xcstrings	e.g. 2.0–5.0 (your report's own range)
 Strand/Resources/Localizable.xcstrings	hatch = typical
 Strand/Resources/Localizable.xcstrings	identifying
@@ -815,3 +813,5 @@ android/app/src/main/res/values/*.xml	trends_trailing
 android/app/src/main/res/values/*.xml	trends_trailing_days
 android/app/src/main/res/values/*.xml	workouts_screen_subtitle
 android/app/src/main/res/values/*.xml	sync_in_progress
+# Reached via String(localized: "weights read as \(assumed.rawValue), stored as kg") in Strand/Screens/DataSourcesView.swift:648 — interpolated-literal key the skeleton matcher cannot see.
+Strand/Resources/Localizable.xcstrings	weights read as \(assumed.rawValue), stored as kg

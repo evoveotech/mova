@@ -2795,7 +2795,6 @@
 <string name="sleep_debt_from_whoop">Данные WHOOP</string>
 <string name="coupled_screen_classic_one_glance_read_mova_s">Классический взгляд на собственные показатели MOVA одним взглядом. Те же данные, другой ракурс.</string>
 <string name="workouts_screen_active_calories">Активные калории</string>
-<string name="workouts_screen_active_calorie_heatmap_last_13_weeks">Тепловая карта активных калорий, последние 13 недель</string>
 <string name="l10n_workouts_screen_active_calorie_heatmap_total_kcal_6b7ed1db">Карта активных калорий за 13 недель — всего %1$s ккал</string>
 <string name="workouts_screen_add_workout">Добавить тренировку</string>
 <string name="compare_screen_add_metric">Добавить метрику</string>
@@ -3359,7 +3358,6 @@
     <string name="l10n_medication_screen_ends_91856dcb">Конец</string>
     <string name="l10n_medication_screen_add_to_plan_8ce82b2f">Добавить в план</string>
     <string name="l10n_medication_screen_save_changes_179359b3">Сохранить изменения</string>
-    <string name="l10n_medication_screen_cancel_77dfd213">Отмена</string>
     <string name="l10n_medication_screen_delete_plan_9c83b661">Удалить план</string>
     <string name="l10n_medication_screen_keep_it_d9f36924">Оставить</string>
     <string name="l10n_medication_screen_delete_this_medication_87688d26">Удалить это лекарство?</string>

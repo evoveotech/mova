@@ -3103,7 +3103,6 @@
     <string name="l10n_medication_screen_ends_91856dcb">สิ้นสุด</string>
     <string name="l10n_medication_screen_add_to_plan_8ce82b2f">เพิ่มลงในแผน</string>
     <string name="l10n_medication_screen_save_changes_179359b3">บันทึกการเปลี่ยนแปลง</string>
-    <string name="l10n_medication_screen_cancel_77dfd213">ยกเลิก</string>
     <string name="l10n_medication_screen_delete_plan_9c83b661">ลบแผน</string>
     <string name="l10n_medication_screen_keep_it_d9f36924">เก็บไว้</string>
     <string name="l10n_medication_screen_delete_this_medication_87688d26">ลบยานี้?</string>
