@@ -543,6 +543,7 @@
     <string name="l10n_devices_screen_name_709a2322">Имя</string>
     <string name="l10n_devices_screen_pack_voltage_9af3c3ff">%1$.2f В</string>
     <string name="l10n_devices_screen_pack_charge_0e9589da">Блок %1$.1f%%</string>
+    <string name="l10n_devices_screen_firmware_is_reported_to_lock_96c0e983">Сообщается, что прошивка %1$s привязывает этот ремешок к официальному приложению — обновление через него может лишить MOVA доступа.</string>
     <string name="l10n_devices_screen_paired_locally_mova_owns_this_ring_30c16190">Сопряжено локально. MOVA владеет этим кольцом, пока у него есть ключ. Если вы снова сбросите кольцо или настроите его в приложении Oura, MOVA перестанет им владеть, и вам нужно будет добавить его заново, чтобы вернуть управление.</string>
     <string name="l10n_devices_screen_pick_a_new_active_strap_edd73542">Выберите новый активный браслет</string>
     <string name="l10n_devices_screen_rename_device_ee233604">Переименовать устройство</string>
@@ -2791,6 +2792,7 @@
 <string name="coupled_screen_classic_one_glance_read_mova_s">Классический взгляд на собственные показатели MOVA одним взглядом. Те же данные, другой ракурс.</string>
 <string name="workouts_screen_active_calories">Активные калории</string>
 <string name="workouts_screen_active_calorie_heatmap_last_13_weeks">Тепловая карта активных калорий, последние 13 недель</string>
+<string name="l10n_workouts_screen_active_calorie_heatmap_total_kcal_6b7ed1db">Карта активных калорий за 13 недель — всего %1$s ккал</string>
 <string name="workouts_screen_add_workout">Добавить тренировку</string>
 <string name="compare_screen_add_metric">Добавить метрику</string>
 <string name="smart_alarm_screen_armed_strap_itself_so_can_buzz">Устанавливается на самом браслете, поэтому он может завибрировать в час пробуждения, даже если телефон спит или MOVA закрыт. Отправляет ровно ту команду будильника, что и официальное приложение; вибрация подтверждена на настоящем WHOOP 4.0 (публичный перехват трафика + проверка на устройстве, #535). Оставьте резервный будильник для всего, что действительно нельзя пропустить.</string>

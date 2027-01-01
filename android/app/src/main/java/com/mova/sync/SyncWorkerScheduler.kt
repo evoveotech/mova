@@ -1,6 +1,7 @@
 package com.mova.sync
 
 import android.content.Context
+import com.mova.BuildConfig
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.Data
@@ -38,6 +39,13 @@ object SyncWorkerScheduler {
      * before the cadence changed pick the new period up (UPDATE policy
      * replaces the old request). */
     fun scheduleIfConfigured(context: Context) {
+        // The demo tier never syncs (synthetic data must not reach the backend): cancel any
+        // armed work — e.g. carried over from a full-tier install on the same signing key —
+        // rather than leave a request that can only no-op.
+        if (BuildConfig.ENABLE_DEMO) {
+            cancel(context)
+            return
+        }
         if (SyncAuthManager(context).isConfigured) schedule(context)
     }
 

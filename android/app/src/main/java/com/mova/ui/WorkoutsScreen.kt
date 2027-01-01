@@ -1077,7 +1077,10 @@ private fun CalorieHeatmapSection(recentDays: List<com.mova.data.DailyMetric>) {
                     Modifier
                         .fillMaxWidth()
                         .height(cell * 7 + gap * 6 + topInset)
-                        .semantics { contentDescription = uiString(R.string.workouts_screen_active_calorie_heatmap_last_13_weeks) },
+                        // The cells' intensity is colour alone; the static label leaves TalkBack with
+                        // the shape and none of the data, so the description carries the quarter total
+                        // (NFR-003 — never colour as the only channel).
+                        .semantics { contentDescription = uiString(R.string.l10n_workouts_screen_active_calorie_heatmap_total_kcal_6b7ed1db, grouped(grid.total)) },
                 ) {
                     val gapPx = gap.toPx()
                     val cellPx = cell.toPx()

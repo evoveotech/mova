@@ -154,6 +154,7 @@ jobs:
               printf '\n---\n\n**Downloads:**\n'
               printf -- '- **Android (release)** — `MOVA-android-v%s.apk` (`com.mova.whoop.staging`) — optimized build, installs **beside** the official app, with its own data.\n' "$NEW"
               printf -- '- **Android (debug)** — `MOVA-android-debug-v%s.apk` (`com.mova.whoop.debug`) — debuggable build.\n' "$NEW"
+              printf -- '- **Android (demo)** — `MOVA-android-demo-v%s.apk` (`com.mova.whoop.demo.staging`) — preloaded with 120 days of synthetic data, every screen populated, no strap needed. Accounts/sync are disabled in this build so nothing synthetic can reach the backend.\n' "$NEW"
               printf -- '- **macOS** — `MOVA-macos-v%s.zip` (unzip, then right-click → Open) — installs **beside** the official app; on first launch it copies any data the official app already has, leaving the original untouched.\n' "$NEW"
               printf -- '- **iOS** — `MOVA-ios-unsigned-v%s.ipa` (AltStore / Sideloadly) — carries the **production** bundle id, so it **replaces** an installed official app and uses its data. Not a beside-install.\n' "$NEW"
             } >> "$BODY"
@@ -184,9 +185,11 @@ jobs:
       # the optimized com.mova.whoop.staging one. Signed with the committed fork-debug.keystore via
       # the debug signingConfig storeFile (release falls back to it when no keystore.properties is
       # present); -PstagingRelease gives the release its .staging app id so it installs beside the
-      # official app.
-      - name: Build debug + staging-release APKs
-        run: ./gradlew assembleFullDebug assembleFullRelease -PstagingRelease
+      # official app. The demo tier ships too (com.mova.whoop.demo.staging — the marketing/install
+      # pitch: 120 synthetic days, every screen populated, no strap); the same -PstagingRelease is
+      # required — release builds without keystore.properties are refused otherwise.
+      - name: Build debug + staging-release + demo APKs
+        run: ./gradlew assembleFullDebug assembleFullRelease assembleDemoRelease -PstagingRelease
       - name: Version the filenames + attach
         env:
           GH_TOKEN: ${{ github.token }}
@@ -194,8 +197,9 @@ jobs:
         run: |
           cp app/build/outputs/apk/full/release/*.apk "MOVA-android-v${VER}.apk"
           cp app/build/outputs/apk/full/debug/*.apk "MOVA-android-debug-v${VER}.apk"
+          cp app/build/outputs/apk/demo/release/*.apk "MOVA-android-demo-v${VER}.apk"
           gh release upload "${{ needs.bump.outputs.tag }}" \
-            "MOVA-android-v${VER}.apk" "MOVA-android-debug-v${VER}.apk" \
+            "MOVA-android-v${VER}.apk" "MOVA-android-debug-v${VER}.apk" "MOVA-android-demo-v${VER}.apk" \
             --repo "$GITHUB_REPOSITORY" --clobber
 
   macos:

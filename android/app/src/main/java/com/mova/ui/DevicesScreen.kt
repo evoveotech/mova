@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.StopCircle
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -713,6 +714,26 @@ private fun DeviceCard(
             }
             if (clockWarning != null) {
                 Text(clockWarning, style = MovaType.footnote, color = Palette.textSecondary)
+            }
+
+            // A strap-locking WHOOP build (50.43.1.0/50.43.2.0 — see FirmwareAdvisory) outranks every
+            // other footnote: the user needs it BEFORE opening the official app, which is what
+            // triggers the forced update. Warning text + icon, never tint alone — NFR-003.
+            if (com.mova.ble.FirmwareAdvisory.isLockRisk(liveFirmware)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Filled.Warning,
+                        contentDescription = null,
+                        tint = Palette.statusWarning,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        stringResource(R.string.l10n_devices_screen_firmware_is_reported_to_lock_96c0e983, liveFirmware ?: ""),
+                        style = MovaType.footnote,
+                        color = Palette.statusWarning,
+                    )
+                }
             }
 
             // #592: strap pack voltage (mV → volts, 2dp) beside the percent, when the battery event has

@@ -130,6 +130,14 @@ private struct DeviceTroubles: View {
             SettingsWarning(title: String(localized: "Connected, but not paired"), text: hint.neoNamed,
                             symbol: "exclamationmark.triangle")
         }
+        // A strap-locking WHOOP build (50.43.1.0/50.43.2.0 — see FirmwareAdvisory) outranks the other
+        // troubles: the user needs it BEFORE opening the official app, which triggers the forced update.
+        if FirmwareAdvisory.isLockRisk(card.liveFirmware), let firmware = card.liveFirmware {
+            SettingsWarning(
+                title: String(localized: "Firmware update risk"),
+                text: String(localized: "Firmware \(firmware) is reported to lock this strap to the official app — updating through it can drop MOVA's access.").neoNamed,
+                symbol: "exclamationmark.triangle")
+        }
         if let warning = card.liveClockWarning {
             SettingsWarning(title: String(localized: "The strap's clock is not set"), text: warning.neoNamed,
                             symbol: "clock.badge.exclamationmark")

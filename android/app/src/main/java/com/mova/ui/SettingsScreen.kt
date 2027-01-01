@@ -1267,9 +1267,11 @@ fun SettingsScreen(
                         )
                     }
                     SettingsRowDivider()
-                } else {
+                } else if (!BuildConfig.ENABLE_DEMO) {
                     // Signed out — same body metrics, plus the optional sync entry. The
-                    // account is never a prerequisite (hard scope rule).
+                    // account is never a prerequisite (hard scope rule). The demo tier can't
+                    // sign in at all (synthetic data must never reach the backend), so the
+                    // entry is not offered there.
                     val signInEntryInteraction = remember { MutableInteractionSource() }
                     Row(
                         modifier = Modifier
