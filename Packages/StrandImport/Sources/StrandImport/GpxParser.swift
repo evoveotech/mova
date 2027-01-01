@@ -63,7 +63,9 @@ extension GpxParser {
         parser.shouldResolveExternalEntities = false
         parser.externalEntityResolvingPolicy = .never
         let ok = parser.parse()
-        guard ok, !delegate.aborted else { return nil }
+        // corelibs FoundationXML ends a truncated document (EOF inside an open element) without a
+        // parse error; the leftover element stack is the portable tell on both platforms.
+        guard ok, !delegate.aborted, delegate.elementStack.isEmpty else { return nil }
         return delegate.samples
     }
 }
@@ -84,7 +86,7 @@ private final class GpxDelegate: NSObject, XMLParserDelegate {
     private var curTime: Date?
     private var curHr: Int?
     /// Element local-name stack so we can attribute parsed text to the right field.
-    private var elementStack: [String] = []
+    var elementStack: [String] = []
 
     /// Guards (DoS): a real GPX is shallow (gpx>trk>trkseg>trkpt>extensions>ext>hr ≈ depth 8). 64 is a
     /// wide ceiling; beyond it we abort rather than recurse a hostile tree. The point cap is enforced

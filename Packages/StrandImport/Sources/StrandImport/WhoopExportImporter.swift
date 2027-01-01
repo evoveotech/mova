@@ -211,7 +211,17 @@ public struct WhoopExportImporter {
             throw ImportError.fileNotFound(folder.path)
         }
 
-        for case let fileURL as URL in enumerator {
+        // Directory enumeration order is platform-dependent (Darwin vs corelibs), and first-wins
+        // below means it decides which file lands under a shared canonical key — e.g. an exact
+        // `physiological_cycles.csv` vs a header-sniffed `physiological_cycles_fahrenheit.csv`.
+        // Sort so the winner is the same on every platform.
+        var fileURLs: [URL] = []
+        for case let fileURL as URL in enumerator { fileURLs.append(fileURL) }
+        fileURLs.sort {
+            ($0.lastPathComponent.lowercased(), $0.path) < ($1.lastPathComponent.lowercased(), $1.path)
+        }
+
+        for fileURL in fileURLs {
             let base = fileURL.lastPathComponent.lowercased()
             guard base.hasSuffix(".csv") else { continue }   // skip GPX/ECG/etc.
             let size = (try? fileURL.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0

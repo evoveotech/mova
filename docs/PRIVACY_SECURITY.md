@@ -442,6 +442,34 @@ about what MOVA does and does not do with it:
 - **Nothing leaves the device.** There is no server; the only output is a Bluetooth
   buzz to your own strap. (`android/.../notif/MovaNotificationListener.kt`.)
 
+### 2.6 Notifications MOVA posts: nothing identifying on the notification surface
+
+OS notification surfaces leak by default: lock screens show title and body to anyone
+holding the phone, watches and car dashboards mirror them, and Android keeps a
+notification history. So the standing rule for every notification MOVA posts is
+**no identifying content in the notification text**:
+
+- **Never in the title or body:** medication or supplement names, journal or check-in
+  text, cycle-tracking details, lab-marker values — anything that identifies a
+  condition, a treatment, or the user's own words. The sharp case is a medication
+  reminder readable by whoever picks up the phone; sleep-stage and journal content
+  are the same exposure.
+- **Detail belongs behind a tap, not on the lock screen.** Where a notification is
+  about user data at all, prefer generic text ("Open Today to see your
+  recommendation") and let the opened app show the specifics. On Android the
+  guidance channel is the pattern: `VISIBILITY_PRIVATE` plus a sanitized
+  `setPublicVersion`, so a secure lock screen shows only the app name
+  (`android/.../notif/GuidanceNotificationPost.kt`). iOS/macOS have no public-version
+  API — the only protection is what the text itself reveals, so generic copy does
+  the work there.
+- **App state is not health data.** Connection, battery and sync text describes the
+  app ("Strap battery low"), which is fine. Score-level alerts whose entire purpose
+  is surfacing a number (strain target reached, illness early warning) carry that
+  number — that is what the user enabled them for — but they still carry no
+  diagnosis language and none of the identifying content above.
+- **New notification types** are held to the first two bullets at review; the
+  health-score carve-out is not a license to echo metric detail into every alert.
+
 ---
 
 ## 3. Threat model
