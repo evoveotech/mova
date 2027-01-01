@@ -363,4 +363,160 @@ final class LiftingImporterTests: XCTestCase {
         XCTAssertEqual(s.volumeLoadKg, 392, accuracy: 0.001)
         XCTAssertEqual(s.totalReps, 24)
     }
+
+    // MARK: - Strong CSV (spec 042)
+
+    /// Strong's bare `Weight` column names no unit — the number the user saw on screen, whatever
+    /// their display unit was. These are the same fixtures `Tools/LiftingOracle` prints and
+    /// `LiftingSwiftOracleTest` pins on Kotlin; the literals below are its verbatim stdout, so both
+    /// directions of drift are covered.
+    private let strongKgCSV = """
+    Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE
+    2026-01-05 18:30:00,Push Day,0:45:00,Bench Press,1,60,10,0,0,,,8
+    2026-01-05 18:30:00,Push Day,0:45:00,Bench Press,2,60,8,0,0,,,8
+    2026-01-05 18:30:00,Push Day,0:45:00,Incline Press,1,40,12,0,0,,,
+    2026-01-05 18:30:00,Push Day,0:45:00,Run,1,,0,500,60,,,
+    2026-01-07 09:00:00,Pull Day,30:00,Row,1,50,10,0,0,,,
+    """
+
+    private let strongLbHeaderCSV = """
+    Date,Workout Name,Duration,Exercise Name,Set Order,Weight (lb),Reps
+    2026-01-05 18:30:00,Push Day,0:45:00,Bench Press,1,100,10
+    """
+
+    private let fitnotesKgCSV = """
+    Date,Exercise,Category,Weight (kg),Reps,Distance,Distance Unit,Time
+    05/01/2026,Squat,Legs,100,5,0,,00:30
+    05/01/2026,Squat,Legs,100,5,0,,00:30
+    05/01/2026,Bench Press,Chest,80,8,0,,
+    07/01/2026,Row,Back,60,10,0,,
+    """
+
+    private let fitnotesLbCSV = """
+    Date,Exercise,Category,Weight (lbs),Reps
+    05/01/2026,Squat,Legs,200,5
+    """
+
+    private let malformedStrongCSV = """
+    Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps
+    not-a-date,Bad,0:10:00,Bench,1,60,10
+    2026-01-05 18:30:00,Bad,0:10:00,Bench,2,60,zzz
+    2026-01-05 18:30:00,Bad,0:10:00,Bench,3,1e9999,10
+    2026-01-05 18:30:00,Good,0:10:00,Bench,4,60,10
+    """
+
+    private var berlin: TimeZone { TimeZone(identifier: "Europe/Berlin")! }
+
+    func testDetectFormatSeparatesStrongAndFitNotesFromHevy() {
+        XCTAssertEqual(LiftingImporter.detectFormat(data: Data(strongKgCSV.utf8)), .strongCsv)
+        XCTAssertEqual(LiftingImporter.detectFormat(data: Data(strongLbHeaderCSV.utf8)), .strongCsv)
+        XCTAssertEqual(LiftingImporter.detectFormat(data: Data(fitnotesKgCSV.utf8)), .fitnotesCsv)
+        XCTAssertEqual(LiftingImporter.detectFormat(data: Data(fitnotesLbCSV.utf8)), .fitnotesCsv)
+        XCTAssertEqual(LiftingImporter.detectFormat(data: Data(malformedStrongCSV.utf8)), .strongCsv)
+    }
+
+    /// Only a Strong export whose weight column names no unit needs the kg-vs-lb question; a
+    /// unit-bearing header and a FitNotes export are self-describing.
+    func testStrongNeedsUnitChoiceOnlyWhenHeaderIsBare() {
+        XCTAssertTrue(LiftingImporter.strongNeedsUnitChoice(data: Data(strongKgCSV.utf8)))
+        XCTAssertFalse(LiftingImporter.strongNeedsUnitChoice(data: Data(strongLbHeaderCSV.utf8)))
+        XCTAssertFalse(LiftingImporter.strongNeedsUnitChoice(data: Data(fitnotesKgCSV.utf8)))
+    }
+
+    func testStrongKgAssumedGroupsSetsIntoWorkouts() {
+        let r = LiftingImporter.parse(data: Data(strongKgCSV.utf8), zone: berlin,
+                                      strongWeightUnit: .kg)
+        XCTAssertEqual(r.sessionCount, 2)
+        XCTAssertEqual(r.skipped, 1)   // the weightless Run cardio row
+        XCTAssertEqual(r.strongAssumedUnit, .kg)
+        let push = r.sessions[0]
+        // 60×10 + 60×8 + 40×12 = 1560 kg; three strength sets across two exercises.
+        XCTAssertEqual(push.volumeLoadKg, 1560, accuracy: 1e-4)
+        XCTAssertEqual(push.setCount, 3)
+        XCTAssertEqual(push.exerciseCount, 2)
+        XCTAssertEqual(push.totalReps, 30)
+        XCTAssertEqual(push.topSetKg, 60)
+        XCTAssertEqual(push.title, "Push Day")
+        XCTAssertEqual(push.start.timeIntervalSince1970, 1767634200, accuracy: 0.5)
+        XCTAssertEqual(push.end.timeIntervalSince1970, 1767636900, accuracy: 0.5)  // +45:00 duration
+        let pull = r.sessions[1]
+        XCTAssertEqual(pull.volumeLoadKg, 500, accuracy: 1e-4)
+        XCTAssertEqual(pull.end.timeIntervalSince(pull.start), 30 * 60, accuracy: 1)  // "30:00" = mm:ss
+    }
+
+    /// Same bytes, lb assumption: every weight is 2.20462× heavier, so volume divides by it.
+    /// This is exactly why the bare column must be asked about, not guessed.
+    func testStrongLbAssumedConvertsWeights() {
+        let r = LiftingImporter.parse(data: Data(strongKgCSV.utf8), zone: berlin,
+                                      strongWeightUnit: .lb)
+        XCTAssertEqual(r.strongAssumedUnit, .lb)
+        XCTAssertEqual(r.sessions[0].volumeLoadKg, 707.6041, accuracy: 1e-4)
+        XCTAssertEqual(r.sessions[0].topSetKg ?? -1, 27.2155, accuracy: 1e-4)
+    }
+
+    /// A `Weight (lb)` header is self-describing: the assumption param is ignored and the result
+    /// reports no assumption was needed. 100 lb = 45.3592 kg.
+    func testStrongUnitBearingHeaderIgnoresTheAssumption() {
+        let r = LiftingImporter.parse(data: Data(strongLbHeaderCSV.utf8), zone: berlin,
+                                      strongWeightUnit: .kg)
+        XCTAssertNil(r.strongAssumedUnit)
+        XCTAssertEqual(r.sessions[0].volumeLoadKg, 453.5924, accuracy: 1e-4)
+        XCTAssertEqual(r.sessions[0].topSetKg ?? -1, 45.3592, accuracy: 1e-4)
+    }
+
+    /// FitNotes rows carry only a day — no wall-clock — so each day becomes one session anchored at
+    /// local noon in `zone`, and `Time` (per-set seconds) does not stretch the session window.
+    func testFitNotesGroupsByDayAtLocalNoon() {
+        let r = LiftingImporter.parse(data: Data(fitnotesKgCSV.utf8), zone: berlin)
+        XCTAssertEqual(r.sessionCount, 2)
+        XCTAssertEqual(r.skipped, 0)
+        XCTAssertNil(r.strongAssumedUnit)
+        let day1 = r.sessions[0]
+        // 100×5 + 100×5 + 80×8 = 1640 kg; noon anchor keeps start == end.
+        XCTAssertEqual(day1.volumeLoadKg, 1640, accuracy: 1e-4)
+        XCTAssertEqual(day1.setCount, 3)
+        XCTAssertEqual(day1.exerciseCount, 2)
+        XCTAssertEqual(day1.totalReps, 18)
+        XCTAssertEqual(day1.topSetKg, 100)
+        XCTAssertNil(day1.title)
+        XCTAssertEqual(day1.start.timeIntervalSince1970, 1767610800, accuracy: 0.5)
+        XCTAssertEqual(day1.start, day1.end)
+        XCTAssertEqual(r.sessions[1].start.timeIntervalSince1970, 1767783600, accuracy: 0.5)
+    }
+
+    func testFitNotesConvertsPoundsColumn() {
+        let r = LiftingImporter.parse(data: Data(fitnotesLbCSV.utf8), zone: berlin)
+        XCTAssertEqual(r.sessionCount, 1)
+        XCTAssertEqual(r.sessions[0].volumeLoadKg, 453.5924, accuracy: 1e-4)
+        XCTAssertEqual(r.sessions[0].topSetKg ?? -1, 90.7185, accuracy: 1e-4)
+    }
+
+    /// Bad date, bad reps, non-finite weight: two rows are skipped at the row level, the surviving
+    /// rows still land in their workouts, and the infinite weight counts the set but no volume.
+    func testStrongMalformedRowsSkipWithoutPoisoningTheSession() {
+        let r = LiftingImporter.parse(data: Data(malformedStrongCSV.utf8), zone: berlin,
+                                      strongWeightUnit: .kg)
+        XCTAssertEqual(r.sessionCount, 2)
+        XCTAssertEqual(r.skipped, 2)   // not-a-date row + "zzz" reps row
+        let bad = r.sessions[0]
+        XCTAssertEqual(bad.setCount, 1)
+        XCTAssertNil(bad.topSetKg, "1e9999 must not survive the parse")
+        XCTAssertEqual(bad.volumeLoadKg, 0, accuracy: 0.001)
+        XCTAssertEqual(bad.title, "Bad")
+        XCTAssertEqual(bad.end.timeIntervalSince(bad.start), 10 * 60, accuracy: 1)
+        let good = r.sessions[1]
+        XCTAssertEqual(good.volumeLoadKg, 600, accuracy: 1e-4)
+    }
+
+    func testStrongDurationParsesBothShapes() {
+        XCTAssertEqual(LiftingImporter.parseStrongDuration("0:45:00"), 2700)  // h:mm:ss
+        XCTAssertEqual(LiftingImporter.parseStrongDuration("30:00"), 1800)    // mm:ss
+        XCTAssertNil(LiftingImporter.parseStrongDuration("abc"))
+    }
+
+    func testFitNotesNoonAnchorsAtLocalMidday() {
+        XCTAssertEqual(LiftingImporter.fitnotesNoon("05/01/2026", zone: berlin)?
+            .timeIntervalSince1970 ?? -1, 1767610800, accuracy: 0.5)
+        XCTAssertNil(LiftingImporter.fitnotesNoon("not-a-date", zone: berlin))
+    }
 }

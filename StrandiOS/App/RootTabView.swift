@@ -240,7 +240,9 @@ struct RootTabView: View {
             case .devices:
                 showDevices = true
                 router.requestedDestination = nil
-            case .insightsHub, .labBook, .fusedRecord, .rhythm, .alarms:
+            case .insightsHub, .labBook, .fusedRecord, .rhythm, .alarms, .medications:
+                // .medications: the dose reminder's tap-through (spec 044) presents through
+                // the pillar sheet like the other More-only destinations.
                 routedPillar = dest
                 router.requestedDestination = nil
             case .coach:
@@ -387,6 +389,8 @@ struct RootTabView: View {
                 case .settings: SettingsView()
                 // .today lands on the Home tab (handled above); this keeps the switch exhaustive.
                 case .today: LiquidTodayView()
+                // .medications presents through this sheet host (the dose reminder tap routes here).
+                case .medications: MedicationsView()
                 }
             }
             // The Trends/Today fallbacks above emit TabRoute value pushes (#198), which need a
@@ -562,6 +566,9 @@ struct RootTabView: View {
                     // Calories eaten vs burned per day, and the weight change that implies.
                     MoreRow("Energy", "plusminus.circle.fill", .energy)
                     MoreRow("Lab Book", "books.vertical.fill", .labBook)
+                    // Spec 044: the medication plan + dose log — the privacy-safe reminder's
+                    // tap-through lands here too (NavRouter .medications).
+                    MoreRow("Medications", "pills.fill", .medications)
                     MoreRow("Stress", "bolt.heart.fill", .stress)
                     MoreRow("Breathe", "wind", .breathe)
                     MoreRow("Intervals", "timer", .intervals)
@@ -691,7 +698,7 @@ private struct WhoopCommunityView: View {
 /// registration in `moreTab`.
 enum MoreDestination: Hashable {
     case insightsHub, intelligence, coach, insights, explore, compare, trends, sleep
-    case live, workouts, goals, liftLog, health, food, energy, labBook, stress, breathe, intervals, rhythm
+    case live, workouts, goals, liftLog, health, food, energy, labBook, medications, stress, breathe, intervals, rhythm
     case fusedRecord, appleHealth, miBand, dataSources, backupSync, shortcutsExport
     case alarms, automations, siriShortcuts, powerSaving, settings, community
 
@@ -713,6 +720,7 @@ enum MoreDestination: Hashable {
         case .food:            FoodView()
         case .energy:          EnergyView()
         case .labBook:         LabBookView()
+        case .medications:     MedicationsView()
         case .stress:          StressView()
         case .breathe:         BreathingView()
         case .intervals:       IntervalTimerView()

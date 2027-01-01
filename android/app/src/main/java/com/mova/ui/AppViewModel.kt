@@ -17,6 +17,7 @@ import com.mova.analytics.IllnessWatch
 import com.mova.analytics.IntelligenceEngine
 import com.mova.analytics.IntelligencePersistence
 import com.mova.analytics.DayCycleIntelligenceIntegration
+import com.mova.analytics.FormulaRescorePolicy
 import com.mova.analytics.CircadianEngine
 import com.mova.analytics.V5HealthSignals
 import com.mova.analytics.RegistryDayOwnerSource
@@ -1229,16 +1230,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     importedDeviceId = deviceId,
                     maxHROverride = profileStore.hrMaxOverride.takeIf { it > 0 }?.toDouble(),
                     flagGet = {
+                        // Spec 041: an owed formula epoch rides the SAME shared pass — one
+                        // full-history run settles every pending stamp (no double sweep).
                         !IntelligencePersistence.historyRepairIsPending(
                             effortDone = MovaPrefs.effortRescoreDone(appContext),
                             sleepWearDone = MovaPrefs.sleepWearRescoreDone(appContext),
                             chargeMethodDone = MovaPrefs.chargeMethodRescoreDone(appContext),
+                        ) && !FormulaRescorePolicy.isRescoreOwed(
+                            MovaPrefs.formulaRescoreVersion(appContext),
                         )
                     },
                     flagSet = {
                         MovaPrefs.setEffortRescoreDone(appContext)
                         MovaPrefs.setSleepWearRescoreDone(appContext)
                         MovaPrefs.setChargeMethodRescoreDone(appContext)
+                        // Written only after the pass returned — a killed pass leaves the
+                        // store still owed on the next launch (spec 041 FR-04).
+                        MovaPrefs.setFormulaRescoreVersion(
+                            appContext, FormulaRescorePolicy.CURRENT_FORMULA_VERSION,
+                        )
                     },
                     // #1567: this rewrites the FULL history once, so a missing owner source would bake the
                     // WHOOP5 skin-temp scale into every day of it.

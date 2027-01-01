@@ -50,5 +50,7 @@ object SyncTableKeys {
         "body_weight_entry" to listOf("id"),
         "food_entry" to listOf("id"),
         "fasting_window" to listOf("id"),
+        "medication" to listOf("id"),
+        "medication_dose" to listOf("id"),
     )
 }

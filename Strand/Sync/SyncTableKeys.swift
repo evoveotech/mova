@@ -48,5 +48,7 @@ enum SyncTableKeys {
         "body_weight_entry": ["id"],
         "food_entry": ["id"],
         "fasting_window": ["id"],
+        "medication": ["id"],
+        "medication_dose": ["id"],
     ]
 }

@@ -129,6 +129,8 @@ class DeviceRegistryTest {
         override suspend fun deleteBodyWeightsFor(deviceId: String) { deletedTables += "bodyWeightEntry" to deviceId }
         override suspend fun deleteFoodEntriesFor(deviceId: String) { deletedTables += "foodEntry" to deviceId }
         override suspend fun deleteFastingWindowsFor(deviceId: String) { deletedTables += "fastingWindow" to deviceId }
+        override suspend fun deleteMedicationsFor(deviceId: String) { deletedTables += "medication" to deviceId }
+        override suspend fun deleteMedicationDosesFor(deviceId: String) { deletedTables += "medicationDose" to deviceId }
         // Editing a finished session, not a device wipe: this fake models per-device deletes only.
         override suspend fun deleteLiftSets(ids: List<String>) {}
 
@@ -170,6 +172,8 @@ class DeviceRegistryTest {
         override suspend fun reKeyLiftProgramItems(from: String, to: String) {}
         override suspend fun reKeyLiftSessions(from: String, to: String) {}
         override suspend fun reKeyLiftSets(from: String, to: String) {}
+        override suspend fun reKeyMedications(from: String, to: String) {}
+        override suspend fun reKeyMedicationDoses(from: String, to: String) {}
 
         /** The registry row for [id], or null (#771 adopt-serial needs the active row's fields). */
         override suspend fun pairedDevice(id: String): PairedDeviceRow? = devices[id]
@@ -358,6 +362,9 @@ class DeviceRegistryTest {
             // v53/v54: wearer-entered rows are deviceId-keyed too, so a source-scoped delete must
             // clear them — the audit found bodyWeightEntry left behind until spec 032 wired it.
             "bodyWeightEntry", "foodEntry", "fastingWindow",
+            // v57-medication: plans and their dose history are deviceId-keyed ("mova-medication");
+            // the dose rows outlive plan deletes by design but must not outlive a source-scoped wipe.
+            "medication", "medicationDose",
         )
         assertEquals(expectedTables, dao.deletedTables.map { it.first }.toSet())
         // Every delete was scoped to the requested device, not the seeded my-whoop.

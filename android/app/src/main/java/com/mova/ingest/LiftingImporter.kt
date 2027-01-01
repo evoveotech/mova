@@ -29,6 +29,14 @@ import java.util.Locale
  *                              .exercises[].sets[]`. Parsing only ([parseHevyAPI]); no client yet.
  *   • Liftosaur JSON export  — a `history` array of records with `startTime`/`endTime` (ms) and
  *                              nested `entries[].sets[]`.
+ *   • Strong CSV export      — one row per set (Date, Workout Name, Exercise Name, Set Order,
+ *                              Weight, Reps), grouped by (workout name + start); `Duration` gives
+ *                              the session its end. The `Weight` column carries NO unit: a
+ *                              unit-bearing header wins when present, otherwise the caller's
+ *                              [strongWeightUnit] assumption applies and is named in the result.
+ *   • FitNotes CSV export    — one row per set (Date, Exercise, Category, Weight (kg|lbs), Reps).
+ *                              No workout boundary in the export: all sets of one calendar day fold
+ *                              into ONE session anchored at local noon.
  *
  * The headline figure is a TRANSPARENT volume load — Σ(weight × reps) across the working sets —
  * surfaced as a training-VOLUME estimate, never a measured cardiovascular strain: the rows carry no
@@ -53,7 +61,15 @@ object LiftingImporter {
     /** Input ceiling — a lifting export is small; 64 MB is already generous. */
     private const val MAX_BYTES = 64L shl 20
 
-    enum class Format { HEVY_CSV, LIFTOSAUR_JSON }
+    enum class Format { HEVY_CSV, LIFTOSAUR_JSON, STRONG_CSV, FITNOTES_CSV }
+
+    /**
+     * The weight unit a Strong export's bare `Weight` column is read as when the file itself names
+     * no unit. Strong writes the user's display unit unlabeled, so the honest answer is the caller's
+     * assumption — surfaced back out via `Result.strongAssumedUnit`. Mirrors the Swift
+     * `StrongWeightUnit` (kg/lb).
+     */
+    enum class StrongWeightUnit { KG, LB }
 
     // MARK: - One parsed session (mirrors Swift LiftingSession)
 
@@ -90,19 +106,28 @@ object LiftingImporter {
         val skipped: Int,
         val firstDay: String?,
         val lastDay: String?,
+        /**
+         * The weight unit the caller's assumption supplied — set ONLY when a Strong export carried
+         * no unit-bearing weight header, so the summary can name the assumption ("weights read as
+         * lb"). null for every other format and for a Strong export whose header named its own unit.
+         */
+        val strongAssumedUnit: StrongWeightUnit? = null,
     )
 
     // MARK: - Public entry point (UI calls this)
 
     /**
-     * Read the SAF [uri], auto-detect Hevy CSV vs Liftosaur JSON, parse it, upsert one workout per
-     * session under [deviceId] (defaults to "lifting"), and return an [ImportSummary].
+     * Read the SAF [uri], auto-detect the format (Hevy CSV / Liftosaur JSON / Strong CSV /
+     * FitNotes CSV), parse it, upsert one workout per session under [deviceId] (defaults to
+     * "lifting"), and return an [ImportSummary]. [strongWeightUnit] is the assumed unit for a
+     * Strong export whose `Weight` column names no unit — the summary names it when used.
      */
     suspend fun importExport(
         context: Context,
         uri: Uri,
         repo: WhoopRepository,
         deviceId: String = SOURCE_ID,
+        strongWeightUnit: StrongWeightUnit = StrongWeightUnit.KG,
     ): ImportSummary {
         val bytes: ByteArray = try {
             context.contentResolver.openInputStream(uri)?.use { it.readCapped(MAX_BYTES) }
@@ -111,11 +136,11 @@ object LiftingImporter {
             return ImportSummary.failure(SOURCE_LABEL, "Could not read the file: ${e.message ?: "unknown error"}")
         }
 
-        val result = parse(bytes)
+        val result = parse(bytes, strongWeightUnit = strongWeightUnit)
         if (result.sessions.isEmpty()) {
             return ImportSummary.failure(
                 SOURCE_LABEL,
-                "No workouts found - point at a Hevy CSV export or a Liftosaur JSON export.",
+                "No workouts found - point at a Hevy CSV, Liftosaur JSON, Strong CSV or FitNotes CSV export.",
             )
         }
 
@@ -153,6 +178,9 @@ object LiftingImporter {
                 if (result.firstDay != null && result.lastDay != null && result.firstDay != result.lastDay) {
                     append(" from ${result.firstDay} to ${result.lastDay}")
                 }
+                result.strongAssumedUnit?.let { unit ->
+                    append("; weights read as ${unit.name.lowercase()} and stored as kg")
+                }
                 if (result.skipped > 0) append(", ${result.skipped} skipped")
                 append(".")
             },
@@ -163,30 +191,80 @@ object LiftingImporter {
 
     /**
      * Best-effort format sniff: a leading `{`/`[` (after whitespace / BOM) reads as JSON (Liftosaur);
-     * otherwise it's a Hevy CSV.
+     * otherwise the CSV header line decides — a `category` column marks FitNotes, a
+     * `workout_name` + `set_order` pair marks Strong, everything else stays a Hevy CSV.
      */
     internal fun detectFormat(data: ByteArray): Format {
         for (b in data.take(64)) {
             when (b.toInt() and 0xFF) {
                 0x20, 0x09, 0x0A, 0x0D, 0xEF, 0xBB, 0xBF -> continue // whitespace / UTF-8 BOM
                 '{'.code, '['.code -> return Format.LIFTOSAUR_JSON
-                else -> return Format.HEVY_CSV
+                else -> return csvFormat(CsvTable.fromData(data).normalizedHeaders)
             }
         }
         return Format.HEVY_CSV
     }
 
     /**
+     * Which CSV lane a header row belongs to. FitNotes is the only format with a `category`
+     * column; Strong is the only one naming both `workout_name` and `set_order`; Hevy keeps the
+     * default so an unrecognised CSV still lands in the most tolerant lane.
+     */
+    internal fun csvFormat(headers: List<String>): Format {
+        val set = headers.toSet()
+        if (set.contains("category") &&
+            set.intersect(setOf("weight_kg", "weight_lbs", "weight_lb", "weight")).isNotEmpty()
+        ) {
+            return Format.FITNOTES_CSV
+        }
+        if (set.contains("workout_name") && set.contains("set_order")) {
+            return Format.STRONG_CSV
+        }
+        return Format.HEVY_CSV
+    }
+
+    /**
+     * Does the header row carry a unit-bearing weight column? Shared by the parser and the UI,
+     * which asks kg-vs-lb only when this is null.
+     */
+    internal fun strongHeaderUnit(headers: List<String>): StrongWeightUnit? {
+        val set = headers.toSet()
+        return when {
+            set.contains("weight_lb") || set.contains("weight_lbs") -> StrongWeightUnit.LB
+            set.contains("weight_kg") -> StrongWeightUnit.KG
+            else -> null
+        }
+    }
+
+    /**
+     * True when [data] is a Strong export whose weight column names no unit — i.e. the caller's
+     * assumption is the only unit information available, so the UI should ask before importing.
+     */
+    fun strongNeedsUnitChoice(data: ByteArray): Boolean {
+        if (detectFormat(data) != Format.STRONG_CSV) return false
+        return strongHeaderUnit(CsvTable.fromData(data).normalizedHeaders) == null
+    }
+
+    /**
      * Parse raw bytes, auto-detecting the format.
      *
-     * [zone] interprets Hevy's zoneless local wall-clock timestamps (#649); defaults to the device
-     * timezone. Liftosaur stamps are absolute epoch ms and ignore it.
+     * [zone] interprets zoneless local wall-clock timestamps (#649) — Hevy's "12 Jun 2026, 18:30"
+     * and Strong's "2026-06-12 18:30:00"; defaults to the device timezone. Liftosaur stamps are
+     * absolute epoch ms and FitNotes days are local-midday anchored, both zone-agnostic.
+     * [strongWeightUnit] is the assumed unit for a Strong export whose `Weight` column names no
+     * unit (see [parseStrong]).
      */
-    internal fun parse(data: ByteArray, zone: ZoneId = ZoneId.systemDefault()): Result =
+    internal fun parse(
+        data: ByteArray,
+        zone: ZoneId = ZoneId.systemDefault(),
+        strongWeightUnit: StrongWeightUnit = StrongWeightUnit.KG,
+    ): Result =
         when (detectFormat(data)) {
             Format.HEVY_CSV -> parseHevy(CsvTable.fromData(data), zone)
             Format.LIFTOSAUR_JSON ->
                 parseLiftosaur(Bom.stripString(String(Bom.stripUtf8(data), Charsets.UTF_8)))
+            Format.STRONG_CSV -> parseStrong(CsvTable.fromData(data), zone, strongWeightUnit)
+            Format.FITNOTES_CSV -> parseFitNotes(CsvTable.fromData(data), zone)
         }
 
     // MARK: - Hevy CSV
@@ -304,6 +382,11 @@ object LiftingImporter {
     /** Mutable per-session tally while folding Hevy set rows. */
     internal class HevyAcc(val start: Long, val title: String?, val zone: ZoneId) {
         var endRaw: String? = null
+        /**
+         * An absolute end supplied directly (Strong's `Duration` column resolves to one) — wins over
+         * [endRaw], which stays the zoneless-string lane Hevy uses.
+         */
+        var endOverrideEpochSeconds: Long? = null
         var volume = 0.0
         var sets = 0
         var reps = 0
@@ -328,7 +411,8 @@ object LiftingImporter {
 
         fun toSession(): Session? {
             if (sets == 0) return null
-            val end = endRaw?.let { parseEpochSeconds(it, zone) } ?: start
+            val end = endOverrideEpochSeconds
+                ?: endRaw?.let { parseEpochSeconds(it, zone) } ?: start
             return Session(
                 startTs = start,
                 endTs = if (end >= start) end else start,
@@ -341,6 +425,162 @@ object LiftingImporter {
             )
         }
     }
+
+    // MARK: - Strong CSV
+
+    /**
+     * Parse a Strong CSV export (one row per set) into one session per workout.
+     *
+     * Strong writes `Date` as zoneless `yyyy-MM-dd HH:mm:ss` — resolved in [zone] through the same
+     * [parseEpochSeconds] the Hevy lane uses (#649). A session groups by (workout name + start); the
+     * `Duration` column (`H:MM:SS` or `MM:SS`) supplies the end, since the export stamps no per-row
+     * end time. A row with no positive `Reps` — a duration/distance set Strong logged without reps —
+     * is skipped and counted.
+     *
+     * `Weight` carries NO unit in a stock Strong export: a unit-bearing header (`Weight (lb)`,
+     * `Weight (kg)` …) wins when present; otherwise [weightUnit] is assumed and reported back on the
+     * result as `strongAssumedUnit` so the summary can name it.
+     */
+    internal fun parseStrong(
+        table: CsvTable,
+        zone: ZoneId = ZoneId.systemDefault(),
+        weightUnit: StrongWeightUnit,
+    ): Result {
+        // Unit-bearing headers win over the caller's assumption — normalized keys mean
+        // `Weight (lb)` / `Weight (lbs)` land as `weight_lb` / `weight_lbs` and `Weight (kg)` as
+        // `weight_kg`, the same aliases the Hevy lane reads.
+        val headerUnit = strongHeaderUnit(table.normalizedHeaders)
+        val effectiveUnit = headerUnit ?: weightUnit
+
+        val order = ArrayList<String>()
+        val byKey = LinkedHashMap<String, HevyAcc>()
+        var skipped = 0
+
+        for (row in table.rows) {
+            val startRaw = row.cell("date", "start_time", "start")
+            val start = startRaw?.let { parseEpochSeconds(it, zone) }
+            if (startRaw == null || start == null) { skipped++; continue }
+
+            val title = row.cell("workout_name", "title", "name")
+            val exercise = row.cell("exercise_name", "exercise_title", "exercise") ?: ""
+            val reps = boundedReps(row.double("reps", "rep_count"))
+            // A set row without positive reps is a duration/distance set — skipped and counted, same
+            // as a malformed row: it contributes nothing to a volume-load session either way.
+            if (reps == null || reps <= 0) { skipped++; continue }
+
+            val weightKg = strongWeightKg(row, effectiveUnit)
+
+            val key = "${title ?: ""}|$startRaw"
+            val acc = byKey.getOrPut(key) {
+                order.add(key)
+                HevyAcc(start, title, zone).also { a ->
+                    a.endOverrideEpochSeconds = row.cell("duration", "duration_s")
+                        ?.let { parseStrongDuration(it) }
+                        ?.let { start + it }
+                }
+            }
+            acc.add(exercise, "", weightKg, reps)
+        }
+
+        val result = finishHevy(order.mapNotNull { byKey[it] }, skipped)
+        return result.copy(strongAssumedUnit = if (headerUnit == null) weightUnit else null)
+    }
+
+    /**
+     * A Strong set's weight in kg: prefer a unit-bearing column; else read bare `Weight` under the
+     * effective unit (header-named or caller-assumed). Non-finite is rejected exactly as the Hevy
+     * lane rejects it.
+     */
+    private fun strongWeightKg(row: Map<String, String>, fallbackUnit: StrongWeightUnit): Double? {
+        row.double("weight_kg", "weight_kgs")?.let { return if (it.isFinite()) it else null }
+        row.double("weight_lb", "weight_lbs", "weight_lbf")?.let {
+            val kg = it * LB_TO_KG
+            return if (kg.isFinite()) kg else null
+        }
+        val raw = row.double("weight") ?: return null
+        if (!raw.isFinite()) return null
+        return if (fallbackUnit == StrongWeightUnit.LB) raw * LB_TO_KG else raw
+    }
+
+    /**
+     * Strong's `Duration` column: `H:MM:SS` or `MM:SS` → seconds. null when absent or unparseable —
+     * the session then keeps start == end, same as every other end-less lane.
+     */
+    internal fun parseStrongDuration(raw: String): Long? {
+        val parts = raw.split(":").map { it.trim().toDoubleOrNull() }
+        if (parts.size != 2 && parts.size != 3) return null
+        if (parts.any { it == null || it < 0 || !it.isFinite() }) return null
+        val v = parts.map { it!! }
+        return if (parts.size == 3) {
+            (v[0] * 3600 + v[1] * 60 + v[2]).toLong()
+        } else {
+            (v[0] * 60 + v[1]).toLong()
+        }
+    }
+
+    // MARK: - FitNotes CSV
+
+    /**
+     * Parse a FitNotes CSV export (one row per set) into one session per day.
+     *
+     * FitNotes exports no workout boundary and no clock time — only a `Date` — so all sets of one
+     * calendar day fold into ONE session anchored at local **noon** in [zone] (a neutral placement;
+     * any fixed hour would be as unverifiable). The session's end equals its start (no duration to
+     * claim). A row without positive `Reps` — a cardio/distance row — is skipped and counted.
+     *
+     * The weight column names its own unit: `Weight (kg)` and `Weight (lbs)`/`Weight (lb)` are both
+     * honoured; a bare `Weight` column reads as kg — FitNotes' own default display unit.
+     */
+    internal fun parseFitNotes(table: CsvTable, zone: ZoneId = ZoneId.systemDefault()): Result {
+        val order = ArrayList<String>()
+        val byKey = LinkedHashMap<String, HevyAcc>()
+        var skipped = 0
+
+        for (row in table.rows) {
+            val dayRaw = row.cell("date", "day")
+            val noon = dayRaw?.let { fitnotesNoon(it, zone) }
+            if (dayRaw == null || noon == null) { skipped++; continue }
+
+            val exercise = row.cell("exercise", "exercise_name") ?: ""
+            val reps = boundedReps(row.double("reps", "rep_count"))
+            if (reps == null || reps <= 0) { skipped++; continue }
+
+            // Unit-bearing columns win; a bare `weight` column is kg (FitNotes' default).
+            val weightKg: Double? = (
+                row.double("weight_kg", "weight_kgs")
+                    ?: row.double("weight_lb", "weight_lbs", "weight_lbf")?.let { it * LB_TO_KG }
+                    ?: row.double("weight")
+                )?.takeIf { it.isFinite() }
+
+            val acc = byKey.getOrPut(dayRaw) { order.add(dayRaw); HevyAcc(noon, null, zone) }
+            acc.add(exercise, "", weightKg, reps)
+        }
+
+        return finishHevy(order.mapNotNull { byKey[it] }, skipped)
+    }
+
+    /**
+     * FitNotes `Date` at local noon in [zone]. The export's date-only stamp (`dd/MM/yyyy` is its
+     * stock form; `dd-MM-yyyy` and ISO `yyyy-MM-dd` are tolerated) resolves the day and the noon
+     * placement in one step — no manual component math a DST-gap day could make ambiguous.
+     */
+    internal fun fitnotesNoon(raw: String, zone: ZoneId): Long? {
+        val t = raw.trim()
+        if (t.isEmpty()) return null
+        for (fmt in FITNOTES_DAY_FORMATTERS) {
+            runCatching {
+                return java.time.LocalDate.parse(t, fmt)
+                    .atTime(12, 0).atZone(zone).toEpochSecond()
+            }
+        }
+        return null
+    }
+
+    private val FITNOTES_DAY_FORMATTERS: List<DateTimeFormatter> = listOf(
+        DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.ENGLISH),
+        DateTimeFormatter.ofPattern("dd-MM-yyyy", Locale.ENGLISH),
+        DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ENGLISH),
+    )
 
     // MARK: - Liftosaur JSON
 

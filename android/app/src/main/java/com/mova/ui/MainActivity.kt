@@ -40,6 +40,7 @@ import com.mova.BuildConfig
 import com.mova.CrashCapture
 import com.mova.MovaApplication
 import com.mova.R
+import com.mova.analytics.FormulaRescorePolicy
 import com.mova.ble.WhoopModel
 import com.mova.data.DemoSeeder
 import com.mova.data.WhoopRepository
@@ -58,6 +59,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  */
 class MainActivity : ComponentActivity() {
     private var guidanceTap by mutableStateOf(false)
+    private var medicationTap by mutableStateOf(false)
     private var goalAlertTarget by mutableStateOf<com.mova.notif.GoalAlertTarget?>(null)
     private companion object {
         const val GOAL_ALERT_TARGET = "goal_alert_target"
@@ -68,6 +70,11 @@ class MainActivity : ComponentActivity() {
         if (com.mova.notif.DailyGuidanceAlerts.isTap(intent)) {
             goalAlertTarget = null
             guidanceTap = true
+        } else if (com.mova.notif.MedicationReminders.isTap(intent)) {
+            // Spec 044: the generic dose reminder deep-links to the Medications page.
+            goalAlertTarget = null
+            guidanceTap = false
+            medicationTap = true
         } else {
             com.mova.notif.GoalProgressAlerts.readTap(intent)?.let {
                 guidanceTap = false
@@ -80,12 +87,18 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         com.mova.notif.GoalProgressAlerts.recheck(this)
         com.mova.notif.DailyGuidanceAlerts.recheck(this)
+        // Spec 044: re-arm dose reminders on foreground — the bounded-horizon armed set rolls
+        // forward (the iOS/macOS scenePhase rebuild twin; boot/timezone have their own receiver).
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { com.mova.notif.MedicationReminders.reschedule(applicationContext) }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(GOAL_ALERT_TARGET, goalAlertTarget?.token)
         outState.putBoolean("guidance_tap", guidanceTap)
+        outState.putBoolean("medication_tap", medicationTap)
     }
 
     override fun attachBaseContext(newBase: Context) {
@@ -101,6 +114,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         guidanceTap = savedInstanceState?.getBoolean("guidance_tap") ?: com.mova.notif.DailyGuidanceAlerts.isTap(intent)
+        medicationTap = savedInstanceState?.getBoolean("medication_tap") ?: com.mova.notif.MedicationReminders.isTap(intent)
         goalAlertTarget = if (savedInstanceState == null) com.mova.notif.GoalProgressAlerts.readTap(intent)
             else com.mova.notif.GoalAlertTarget.parse(savedInstanceState.getString(GOAL_ALERT_TARGET))
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -186,7 +200,8 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             MovaTheme {
-                MovaRoot(goalAlertTarget, { goalAlertTarget = null }, guidanceTap) { guidanceTap = false }
+                MovaRoot(goalAlertTarget, { goalAlertTarget = null }, guidanceTap,
+                    { guidanceTap = false }, medicationTap) { medicationTap = false }
             }
         }
     }
@@ -1579,6 +1594,20 @@ object MovaPrefs {
         of(context).edit().putBoolean(KEY_CHARGE_METHOD_RESCORE_DONE, true).apply()
     }
 
+    /** Spec 041 formula-epoch stamp: the highest formula epoch this device's store was fully
+     *  rescored under. Absent means the store predates the epoch mechanism and owes one
+     *  full-history pass; the stamp is written only by a pass that reached the end. Twin of the
+     *  Swift `FormulaRescorePolicy.appliedVersionKey` UserDefaults key — same literal. */
+    const val KEY_FORMULA_RESCORE_VERSION = FormulaRescorePolicy.APPLIED_VERSION_KEY
+
+    fun formulaRescoreVersion(context: Context): Int? =
+        if (of(context).contains(KEY_FORMULA_RESCORE_VERSION))
+            of(context).getInt(KEY_FORMULA_RESCORE_VERSION, -1) else null
+
+    fun setFormulaRescoreVersion(context: Context, version: Int) {
+        of(context).edit().putInt(KEY_FORMULA_RESCORE_VERSION, version).apply()
+    }
+
     /** Whether the one-shot #547 implausible-timestamp heal has run. Set true once it completes so the
      *  on-upgrade purge of bad-strap-clock rows (far-past / future-dated) never re-runs. Re-running is
      *  harmless (the deletes are idempotent), but the flag avoids the work on every launch. */
@@ -1710,6 +1739,8 @@ internal fun MovaRoot(
     onGoalAlertHandled: () -> Unit = {},
     guidanceTap: Boolean = false,
     onGuidanceTapHandled: () -> Unit = {},
+    medicationTap: Boolean = false,
+    onMedicationTapHandled: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val prefs = remember { MovaPrefs.of(context) }
@@ -1778,7 +1809,8 @@ internal fun MovaRoot(
 
     // Existing, onboarded user: render the app, and if they've updated since last launch
     // (stored version behind current), show "What's New" once over the top.
-    AppRoot(appViewModel, goalAlert, onGoalAlertHandled, guidanceTap, onGuidanceTapHandled)
+    AppRoot(appViewModel, goalAlert, onGoalAlertHandled, guidanceTap, onGuidanceTapHandled,
+        medicationTap, onMedicationTapHandled)
 
     if (lastSeenChangelog != AppChangelog.CURRENT_VERSION) {
         Dialog(

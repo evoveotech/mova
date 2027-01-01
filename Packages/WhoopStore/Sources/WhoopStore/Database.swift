@@ -1358,6 +1358,48 @@ extension WhoopStore {
                     ON "rrInterval" (deviceId, srcChannel, tsSuspect)
                 """)
         }
+        // v57-medication: the on-device medication plan + taken-dose log (spec 044).
+        // `medication` is the plan (the "HH:MM" times and ISO weekday numbers are JSON
+        // arrays in TEXT columns — the ONLY portable schedule encoding, so a `.movabak`
+        // round-trip and the Kotlin decoder read the same bytes). `medicationDose` is the
+        // materialized per-instant dose record: a scheduled instant INSERT OR IGNOREs a
+        // `pending` row (unique on (medicationId, scheduledFor) so materialization is
+        // idempotent), and the user flips it to `taken`/`skipped` — `takenAt` stamps the
+        // confirmation. Deleting a medication KEEPS its dose rows (the honest record); the
+        // FK is deliberately absent so the history outlives the plan. Additive only:
+        // two NEW tables. Room twin: MIGRATION_49_50.
+        migrator.registerMigration("v57-medication") { db in
+            try db.execute(sql: """
+                CREATE TABLE medication (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    deviceId TEXT NOT NULL,
+                    name TEXT NOT NULL,
+                    doseText TEXT,
+                    timesJson TEXT NOT NULL,
+                    weekdaysJson TEXT NOT NULL,
+                    startDay TEXT NOT NULL,
+                    endDay TEXT,
+                    enabled INTEGER NOT NULL DEFAULT 1,
+                    createdAt INTEGER NOT NULL,
+                    updatedAt INTEGER NOT NULL
+                );
+                CREATE INDEX idx_medication_device
+                    ON medication (deviceId, enabled);
+                CREATE TABLE medicationDose (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    deviceId TEXT NOT NULL,
+                    medicationId TEXT NOT NULL,
+                    scheduledFor INTEGER NOT NULL,
+                    takenAt INTEGER,
+                    status TEXT NOT NULL,
+                    createdTs INTEGER NOT NULL
+                );
+                CREATE UNIQUE INDEX idx_medicationDose_natural
+                    ON medicationDose (medicationId, scheduledFor);
+                CREATE INDEX idx_medicationDose_device_scheduled
+                    ON medicationDose (deviceId, scheduledFor);
+                """)
+        }
         return migrator
     }
 }

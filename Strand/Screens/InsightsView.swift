@@ -285,6 +285,9 @@ struct InsightsView: View {
                     // honest in-Insights entry point.
                     whatMovesYouLink
                     // Native logging, always reachable: the account-free way into Insights.
+                    // Spec 043: the one-line sheet sits first — "one line logs anything" is the
+                    // lowest-friction entry into the whole block.
+                    QuickLogCard()
                     JournalLogCard(importedQuestions: importedQuestions,
                                    answers: dayAnswers,
                                    numericAnswers: dayNumeric,
@@ -337,6 +340,7 @@ struct InsightsView: View {
                 if !loaded {
                     ComingSoon(what: "Reading your journal and outcomes…")
                 } else if tab == .log {
+                    QuickLogCard()
                     JournalLogCard(importedQuestions: importedQuestions, answers: dayAnswers,
                                    numericAnswers: dayNumeric, dayOffset: $journalDayOffset,
                                    onChanged: { Task { await load() } })

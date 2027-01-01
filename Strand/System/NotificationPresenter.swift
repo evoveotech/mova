@@ -27,6 +27,11 @@ final class NotificationPresenter: NSObject, UNUserNotificationCenterDelegate {
     /// same posture as `onCoachBriefTapped`.
     var onDailyGuidanceTapped: (() -> Void)?
 
+    /// Spec 044: a tapped medication reminder routes to the Medications page — where the actual
+    /// plan lives (the notification itself deliberately names nothing, FR-03). nil is a safe
+    /// no-op, same posture as `onCoachBriefTapped`.
+    var onMedicationTapped: (() -> Void)?
+
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
@@ -46,6 +51,7 @@ final class NotificationPresenter: NSObject, UNUserNotificationCenterDelegate {
         switch response.notification.request.content.categoryIdentifier {
         case CoachBriefScheduler.notificationCategoryId: onCoachBriefTapped?()
         case DailyGuidanceAlerts.notificationCategoryId: onDailyGuidanceTapped?()
+        case MedicationReminders.notificationCategoryId: onMedicationTapped?()
         default: break
         }
         completionHandler()

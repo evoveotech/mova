@@ -639,6 +639,61 @@ data class FastingWindow(
 )
 
 /**
+ * One medication plan the user set up (spec 044). Swift `medication` (v57).
+ * `timesJson`/`weekdaysJson` are the ONLY portable schedule encoding — JSON arrays of
+ * "HH:MM" wall-clock times and ISO weekday numbers (1=Mon..7=Sun; empty = every day) kept as
+ * plain TEXT so a `.movabak` round-trip and the Swift decoder read the same bytes. `endDay`
+ * NULL means the plan runs until disabled/deleted. `enabled` is stored INTEGER 0/1; the SQL
+ * DEFAULT must be declared for Room to emit it (the `endAsked` precedent above).
+ */
+@Entity(
+    tableName = "medication",
+    indices = [
+        Index(name = "idx_medication_device", value = ["deviceId", "enabled"]),
+    ],
+)
+data class Medication(
+    @androidx.room.PrimaryKey
+    val id: String,
+    val deviceId: String,
+    val name: String,
+    val doseText: String? = null,
+    val timesJson: String,       // JSON ["08:00","20:00"] local wall-clock
+    val weekdaysJson: String,    // JSON ISO weekdays [1..7]; empty array = every day
+    val startDay: String,        // yyyy-MM-dd local day the plan starts
+    val endDay: String? = null,
+    @ColumnInfo(defaultValue = "1")
+    val enabled: Boolean = true,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+/**
+ * One materialized dose instant (spec 044). Swift `medicationDose` (v57). A scheduled instant
+ * INSERT OR IGNOREs a `pending` row — idempotent on (medicationId, scheduledFor) — and the user
+ * flips `status` to `taken`/`skipped` from the Medications page (`takenAt` stamps the confirm).
+ * Deleting a medication keeps its dose rows: no FK on purpose, so the honest record outlives
+ * the plan.
+ */
+@Entity(
+    tableName = "medicationDose",
+    indices = [
+        Index(name = "idx_medicationDose_natural", value = ["medicationId", "scheduledFor"], unique = true),
+        Index(name = "idx_medicationDose_device_scheduled", value = ["deviceId", "scheduledFor"]),
+    ],
+)
+data class MedicationDose(
+    @androidx.room.PrimaryKey
+    val id: String,
+    val deviceId: String,
+    val medicationId: String,
+    val scheduledFor: Long,      // epoch seconds the dose was due
+    val takenAt: Long? = null,
+    val status: String,          // pending | taken | skipped
+    val createdTs: Long,
+)
+
+/**
  * Cached journal answer (logged behaviour). Swift `journal` (v8, JournalWorkoutAppleCache.swift).
  * Natural key (deviceId, day, question) where day is "YYYY-MM-DD". `answeredYes` is stored as an
  * INTEGER 0/1 in SQLite; exposed as Boolean here (Room maps Boolean -> INTEGER), matching the
