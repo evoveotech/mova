@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.util.Base64;
 import java.util.Map;
 import java.util.UUID;
 
@@ -53,8 +54,7 @@ class ShareApiTest extends BaseIntegrationTest {
     }
 
     private String userIdOf(String token) throws Exception {
-        String payload = token.split("\\.")[1];
-        return json.readTree(java.util.Base64.getUrlDecoder().decode(payload))
+        return json.readTree(Base64.getUrlDecoder().decode(token.split("\\.")[1]))
                 .get("sub").asText();
     }
 

@@ -979,6 +979,7 @@ struct MetricDetailView: View {
         if NeoDesign.enabled {
             neoPage
                 .navigationTitle(metric.title)
+                .toolbar { explanationToolbar }
                 .task(id: loadTaskID) { await load() }
                 .onChangeCompat(of: range) { _ in recomputeCorrelations() }
         } else {
@@ -1101,11 +1102,29 @@ struct MetricDetailView: View {
             .ignoresSafeArea()
         }
         .navigationTitle(metric.title)
+        .toolbar { explanationToolbar }
         .task(id: loadTaskID) { await load() }
         // Range changes the window, hence the correlation inputs — recompute the
         // cached scan rather than letting `correlationCard` run it inside body.
         .onChangeCompat(of: range) { _ in recomputeCorrelations() }
     }
+
+    /// FR-003: the ⓘ that opens this metric's entry in the unified explanation sheet — one
+    /// affordance covers every catalog series because `exploreMetricId` maps the key (unknown keys
+    /// land on `unrecognizedSeries`, which says "undocumented" rather than guessing).
+    @ToolbarContentBuilder private var explanationToolbar: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            MetricExplanationAction(metric: exploreMetricId(metric.key), context: explanationContext)
+        }
+    }
+
+    private var explanationContext: MetricExplanationContext {
+        var c = MetricExplanationContext()
+        c.title = metric.title
+        c.source = metric.sourceLabel
+        return c
+    }
+
     /// Two phases, because the screen used to wait for data it does not draw.
     ///
     /// PERF: `loaded` gates the ENTIRE screen — hero, chart, stat tiles, readings table — and it used to be

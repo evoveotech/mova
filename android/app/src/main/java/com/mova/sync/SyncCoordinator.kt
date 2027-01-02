@@ -61,7 +61,7 @@ class SyncCoordinator(
     private suspend fun resolveE2e(): ResolvedMode {
         if (e2e == E2eMode.PLAINTEXT) return ModePlaintext
         if (e2e == E2eMode.LOCKED) return ModeLocked
-        http.e2eBundle().getOrNull() ?: return ModePlaintext
+        http.e2eBundle().getOrThrow() ?: return ModePlaintext
         return e2eDek()?.let { ModeUnlocked(it) } ?: ModeLocked
     }
 
@@ -147,7 +147,13 @@ class SyncCoordinator(
 
         // Spec 010 — resolve the channel BEFORE any traffic: a locked E2E
         // account must produce zero plaintext sync (FR-06/NFR-04).
-        val mode = resolveE2e()
+        val mode = try {
+            resolveE2e()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return@withContext SyncSummary(emptyMap(), emptyMap(), listOf("e2e:tier-unconfirmed"))
+        }
         if (mode is ModeLocked) {
             return@withContext SyncSummary(
                 uploaded = emptyMap(), pulled = emptyMap(), errors = listOf(E2E_LOCKED_SENTINEL))

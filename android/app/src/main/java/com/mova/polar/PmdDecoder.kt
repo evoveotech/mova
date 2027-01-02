@@ -81,7 +81,18 @@ data class PolarPpiSample(
     /** Raw flags bit2. Named per the Polar SDK's `skinContactSupported` (set = supported); the roadmap
      *  phrases it as "contact unsupported" (opposite). Same on-hardware confirmation caveat. */
     val skinContactSupported: Boolean,
-)
+) {
+    /** The (hr, rr) this sample contributes to the standard-HR funnel, or null when the sensor reports
+     *  "no valid beat" (heartRate == 0) — publish/persist nothing for it. A blocker-flagged interval is
+     *  the sensor's own "unreliable" mark: the beat still counts for HR but its interval is kept OUT of
+     *  the R-R stream (the one flag whose meaning is unambiguous across sources). The skinContact* flags
+     *  contribute nothing — their polarity is unconfirmed on hardware (DEVICE_SUPPORT_ROADMAP §PMD), so
+     *  callers persist this funnel shape with contact = null. Twin of Swift
+     *  `PolarPpiSample.hrContribution`: both handlePpiFrame call sites gate through here so the
+     *  start-of-funnel decision is one tested expression (spec 001 AC-02). */
+    val hrContribution: Pair<Int, List<Int>>?
+        get() = if (heartRate > 0) heartRate to (if (blocker) emptyList() else listOf(ppiMs)) else null
+}
 
 object PmdDecoder {
 

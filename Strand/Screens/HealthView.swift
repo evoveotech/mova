@@ -1544,7 +1544,14 @@ private struct LiquidVitalTile: View {
     var body: some View {
         MovaCard(padding: 14, tint: reading.accent) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("\(reading.label)").strandOverline()
+                HStack {
+                    Text("\(reading.label)").strandOverline()
+                    Spacer(minLength: 0)
+                    // FR-003 twin of the Android vital-detail header ⓘ (HealthScreen.kt).
+                    if let ex = reading.explanation {
+                        MetricExplanationAction(metric: ex.metric, context: ex.context)
+                    }
+                }
                 Spacer(minLength: 8)
                 HStack(alignment: .center, spacing: 10) {
                     // The signature liquid gauge — static (posed) so a grid of them doesn't each run a live

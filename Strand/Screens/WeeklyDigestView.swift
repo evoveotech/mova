@@ -351,13 +351,19 @@ struct WeeklyDigestContent: View {
 
     private func scoreCard(summary: WeeklyMetricSummary,
                            presentation: DigestScoreCard.Presentation) -> some View {
-        DigestScoreCard(summary: summary,
+        let isEffort = summary.metric == .effort
+        let context = weeklyExplanationContext(
+            summary: summary, weekStart: digest.weekStart, weekEnd: digest.weekEnd,
+            meanText: meanText(summary, effortScale: effortScale),
+            effortUnit: isEffort ? "/\(UnitFormatter.effortScaleMax(effortScale))" : nil)
+        return DigestScoreCard(summary: summary,
                         domain: domain(for: summary.metric),
                         deltaText: deltaText(summary),
                         deltaTone: chipTone(summary),
                         accessibility: rowAccessibility(summary, effortScale: effortScale),
                         effortScale: effortScale,
-                        presentation: presentation)
+                        presentation: presentation,
+                        explanation: (weeklyExplanationMetric(summary.metric), context))
     }
 
     // MARK: Detail card (focal points · secondary signals · footer)
@@ -591,6 +597,10 @@ private struct DigestScoreCard: View {
     /// 0–100 scores and ignore it, keeping their "of 100" caption and integer mean.
     var effortScale: EffortScale = .hundred
     let presentation: Presentation
+    /// Registry metric + reading context for the ⓘ in the scale popover (Android weekly digest
+    /// `MetricReadingDetail` parity — the card itself is one flattened VoiceOver element, so the
+    /// action lives in the popover it opens).
+    var explanation: (MetricId, MetricExplanationContext)? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -680,9 +690,14 @@ private struct DigestScoreCard: View {
             .onTapGesture { showScaleGuide = true }
             .popover(isPresented: $showScaleGuide, arrowEdge: .bottom) {
                 VStack(spacing: MovaMetrics.space1) {
-                    Text(summary.metric.localizedName)
-                        .font(StrandFont.subhead.weight(.semibold))
-                        .foregroundStyle(domain.color)
+                    HStack(spacing: 6) {
+                        Text(summary.metric.localizedName)
+                            .font(StrandFont.subhead.weight(.semibold))
+                            .foregroundStyle(domain.color)
+                        if let (metricId, context) = explanation {
+                            MetricExplanationAction(metric: metricId, context: context)
+                        }
+                    }
                     Text(captionText)
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textSecondary)

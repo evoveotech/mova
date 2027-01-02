@@ -70,6 +70,87 @@ jobs:
         run: swift test
         working-directory: Packages/${{ matrix.package }}
 
+  # ── Linux leg: everything that builds without Xcode ─────────────────────────
+  # Linux support used to be honour-system: docs/BUILD.md documented a working
+  # recipe but nothing ran it, so a Linux-only break (GRDB's CSQLite missing its
+  # snapshot-enabled sqlite3, a `#if canImport(Darwin)` dropped in the wrong
+  # place) could sit on main for weeks with every check green. The recipe is
+  # fully scripted and runs in about a minute per package on the cheapest
+  # runner GitHub sells, so the honour system ends here.
+  #
+  # Scope is what docs/BUILD.md proves builds AND tests on a bare toolchain:
+  # the three pure protocol packages, plus the four GRDB-linked ones against a
+  # snapshot-enabled private sqlite built from the pinned, sha256-checked
+  # amalgamation below (distribution sqlite builds commonly omit
+  # SQLITE_ENABLE_SNAPSHOT, which GRDB's snapshot tests need). StrandDesign
+  # stays out — it needs SwiftUI, which Linux does not have. Tests that drive
+  # Darwin's Compression framework compile out off Darwin by design.
+  #
+  # GitHub-hosted ubuntu-latest rather than the self-hosted fleet: `container:`
+  # needs a real Docker daemon, which the fleet does not promise. The official
+  # swift:6.2 image mirrors the toolchain the macos-26 legs run.
+  linux:
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: WhoopProtocol
+          - package: OuraProtocol
+          - package: PolarProtocol
+          - package: WhoopStore
+            sqlite: true
+          - package: StrandAnalytics
+            sqlite: true
+          - package: StrandImport
+            sqlite: true
+          - package: MovaLocalAccess
+            sqlite: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install the C toolchain pieces the recipe needs
+        # The image carries the Swift toolchain and SwiftPM's own deps; gcc,
+        # curl and unzip are what the sqlite build below adds on top.
+        run: apt-get update -qq && apt-get install -y -qq gcc curl unzip >/dev/null
+
+      - name: Build snapshot-enabled SQLite
+        if: matrix.sqlite
+        # Verbatim from docs/BUILD.md — keep the pinned version and the sha256
+        # in step with it. The hash is the point: a swapped amalgamation fails
+        # here rather than producing subtly wrong test results downstream.
+        run: |
+          DIR="$RUNNER_TEMP/sqlite-snapshot"
+          mkdir -p "$DIR"
+          curl -fsSLo "$DIR/sqlite.zip" https://sqlite.org/2026/sqlite-amalgamation-3530400.zip
+          unzip -p "$DIR/sqlite.zip" sqlite-amalgamation-3530400/sqlite3.c > "$DIR/sqlite3.c"
+          unzip -p "$DIR/sqlite.zip" sqlite-amalgamation-3530400/sqlite3.h > "$DIR/sqlite3.h"
+          echo "b1dd5d74ec7f29055a6684fa06fb3c2f6821c87dd38f9a458dfd2e8a1db28189  $DIR/sqlite3.c" | sha256sum --check
+          cc -shared -fPIC -DSQLITE_ENABLE_SNAPSHOT=1 "$DIR/sqlite3.c" -o "$DIR/libsqlite3.so.0"
+          ln -s libsqlite3.so.0 "$DIR/libsqlite3.so"
+          echo "SQLITE_SNAPSHOT_DIR=$DIR" >> "$GITHUB_ENV"
+
+      - name: Build ${{ matrix.package }}
+        run: |
+          if [ "${{ matrix.sqlite }}" = "true" ]; then
+            swift build -Xcc "-I$SQLITE_SNAPSHOT_DIR" -Xlinker "-L$SQLITE_SNAPSHOT_DIR"
+          else
+            swift build
+          fi
+        working-directory: Packages/${{ matrix.package }}
+
+      - name: Test ${{ matrix.package }}
+        run: |
+          if [ "${{ matrix.sqlite }}" = "true" ]; then
+            LD_LIBRARY_PATH="$SQLITE_SNAPSHOT_DIR" \
+              swift test -Xcc "-I$SQLITE_SNAPSHOT_DIR" -Xlinker "-L$SQLITE_SNAPSHOT_DIR"
+          else
+            swift test
+          fi
+        working-directory: Packages/${{ matrix.package }}
+
   # The Tools/ SwiftPM packages, which path-depend on Packages/ above and were built by nothing.
   #
   # SleepBench is the instrument the sleep work is argued with — #934's stage-fraction tables came out of

@@ -1166,6 +1166,11 @@ class WhoopBleClient(
         private const val KEEPALIVE_STALL_5MG_EMPTY_MS = 600_000L
         /** Stream gone quiet this long (but not yet stall) ⇒ re-subscribe in case a CCCD silently dropped. */
         private const val KEEPALIVE_QUIET_MS = 45_000L
+        /** #2413: minimum wall-clock between two stream-silence bounces. A strap wedged strap-side
+         *  survives a re-bond, so without the throttle it would be bounced every fuse window
+         *  forever — capped at a fixed, battery-cheap retry cadence instead. Swift twin:
+         *  `BLEManager.streamBounceMinIntervalSeconds` (same value). */
+        private const val STREAM_BOUNCE_MIN_INTERVAL_MS = 15 * 60_000L
 
         /**
          * #1865: how long live HR may be absent, while we believe the stream is armed, before a 5/MG gets
@@ -1358,6 +1363,34 @@ class WhoopBleClient(
             hrSilentMs: Long,
             stallMs: Long = REALTIME_HR_STALL_MS,
         ): Boolean = wantsRealtime && realtimeArmed && !reArmedSinceHr && hrSilentMs > stallMs
+
+        /**
+         * #2413: does a completed routed frame prove the strap's PUSH path is alive? Everything
+         * except a COMMAND_RESPONSE — replies to our own commands show the link still answers, not
+         * that it streams, and were what kept the old any-inbound fuse clock permanently fresh on
+         * a connected-but-silent link. A null/unclassifiable type still counts: it is inbound data
+         * the strap sent. Swift twin: `frameFeedsStreamLiveness` in `Strand/BLE/StreamLiveness.swift`.
+         */
+        fun frameFeedsStreamLiveness(typeName: String?): Boolean = typeName != "COMMAND_RESPONSE"
+
+        /**
+         * #2413: the keep-alive's bounce decision — stream-clock silent past the family fuse AND at
+         * least `minBounceIntervalMs` since the previous silence-bounce (a strap wedged strap-side
+         * survives a re-bond, so without the throttle it would be bounced every fuse window
+         * forever). `backfilling` is part of the signature so the decision is identical to the
+         * Swift twin (`shouldBounceForStreamSilence`), whose fuse sits above its mid-offload
+         * guard — this call site already sits inside `if (!backfilling)`.
+         */
+        fun shouldBounceForStreamSilence(
+            backfilling: Boolean,
+            streamSilentMs: Long,
+            bounceFuseMs: Long,
+            sinceLastBounceMs: Long?,
+            minBounceIntervalMs: Long,
+        ): Boolean {
+            if (backfilling || streamSilentMs <= bounceFuseMs) return false
+            return sinceLastBounceMs == null || sinceLastBounceMs >= minBounceIntervalMs
+        }
 
         fun shouldReArmRealtimeAfterDrop(droppedCmd: CommandNumber?): Boolean =
             droppedCmd == CommandNumber.TOGGLE_REALTIME_HR
@@ -2981,8 +3014,17 @@ class WhoopBleClient(
     /** What we last told the strap (armed = TOGGLE_REALTIME_HR 1). Lets [reconcileRealtime] send the
      *  toggle only on the false↔true edge instead of on every input change. */
     @Volatile private var realtimeArmed = false
-    /** Wall-clock of the last inbound notification — drives the keep-alive liveness watchdog. */
+    /** Wall-clock of the last inbound notification — diagnostic clock only (printed beside a
+     *  bounce). It can no longer drive the watchdog itself: replies to our own reads/commands
+     *  keep it permanently fresh on exactly the wedge the fuse exists to catch (#2413). */
     @Volatile private var lastDataAtMs = 0L
+    /** #2413: wall-clock of the last STRAP-PUSHED data — a notification that is not a reply to
+     *  our own read/command (feed rules in [noteStreamData]). The stall fuse keys on THIS clock.
+     *  Swift twin: `BLEManager.lastStreamDataAt`. */
+    @Volatile private var lastStreamDataAtMs = 0L
+    /** #2413: wall-clock of the last stream-silence bounce — the re-bounce throttle. Persists
+     *  across reconnects on purpose: it measures the STRAP's health, not this link's. */
+    @Volatile private var lastStreamBounceAtMs = 0L
     @Volatile private var lastInboundFrameAtMs = 0L
 
     /** Read without publishing every inbound frame to all LiveState observers. */
@@ -3181,8 +3223,9 @@ class WhoopBleClient(
             // `connected` alone is not evidence the link WORKS — a silently dead GATT reports connected
             // until the watchdog bounces it, and that is precisely when someone taps Connect. Declining
             // to act there would turn the button inert in the one state it exists for, so require the
-            // link to be live by the watchdog's own measure.
-            val silentMs = System.currentTimeMillis() - lastDataAtMs
+            // link to be live by the watchdog's own measure — which since #2413 is the STREAM clock
+            // (a link that answers commands but pushes nothing is exactly the wedge this must not keep).
+            val silentMs = System.currentTimeMillis() - lastStreamDataAtMs
             if (connectKeepsExistingLink(
                     genuinelyBonded = didBond,
                     connected = _state.value.connected,
@@ -6143,17 +6186,30 @@ class WhoopBleClient(
      *  annotate them with, and an approximate count still answers "did anything arrive at all". */
     @Volatile private var realtimeArmedThisLink = false
 
+    /** #2413: a byte run that proves the strap's PUSH path is alive arrived — restart the stream
+     *  liveness clock and re-arm the one-shot quiet-stream resubscribe. Fed ONLY by unsolicited
+     *  traffic: 0x2A37 notifications (that characteristic is subscribed, never read, so every
+     *  callback on it is strap-pushed) and routed frames that are not COMMAND_RESPONSE. Replies to
+     *  our own reads/commands — 0x2A19 and DIS reads, GET_* acks, RSSI — must NOT feed it: a link
+     *  whose notify path is dead still acks commands and answers reads, which is exactly how the
+     *  old any-inbound clock could never trip its fuse on a connected-but-silent link. Swift twin:
+     *  the `lastStreamDataAt` feeds in `BLEManager.didUpdateValueFor` (StreamLiveness.swift). */
+    private fun noteStreamData() {
+        lastStreamDataAtMs = System.currentTimeMillis()
+        resubscribedSinceData = false   // the quiet episode ended — the one-shot resubscribe re-arms
+    }
+
     private fun onInbound(uuid: UUID, bytes: ByteArray) {
         // Count BEFORE any routing below, so the tally covers every inbound frame including ones no branch
         // consumes - the epitaph must answer "did anything arrive at all".
         inboundFrames++
         inboundBytes += bytes.size
         if (uuid == CMD_NOTIFY_CHAR) cmdChannelFrames++
-        lastDataAtMs = System.currentTimeMillis()   // feeds the keep-alive liveness watchdog
+        lastDataAtMs = System.currentTimeMillis()
         lastInboundFrameAtMs = lastDataAtMs
-        resubscribedSinceData = false               // data is flowing again — re-arm the one-shot resubscribe
         when {
-            uuid == HEART_RATE_CHAR -> parseStandardHr(bytes)       // 0x2A37
+            // #2413: 0x2A37 is subscribed, never read — every callback on it is unsolicited.
+            uuid == HEART_RATE_CHAR -> { noteStreamData(); parseStandardHr(bytes) }
             // 0x2A19 = percent — 5/MG ONLY. On a WHOOP 4.0 this characteristic is a stub (the real value
             // is the GET_BATTERY_LEVEL COMMAND_RESPONSE, u16/10), and it's also SUBSCRIBED, so an
             // unsolicited stub notification could flip the display to a wrong number (#77). NOT always the
@@ -6233,6 +6289,10 @@ class WhoopBleClient(
                     // live collector) instead of each re-parsing it — steady-state drops 2→1 parse per live
                     // frame. Family-aware, so it's correct for WHOOP4 and 5/MG alike.
                     val parsed = Framing.parseFrame(frame, connectedFamily)
+                    // #2413: every routed frame except a COMMAND_RESPONSE is strap-pushed traffic —
+                    // feed the stream-liveness clock. Replies to our own commands prove the link
+                    // answers, not that it streams.
+                    if (frameFeedsStreamLiveness(parsed.typeName)) noteStreamData()
                     // must not drive LIVE-only state (the charging pill). (PR #568 reimpl)
                     //
                     // NOT the same shape as iOS, despite what this said before. THIS side calls the handler
@@ -7085,6 +7145,7 @@ class WhoopBleClient(
         handler.removeCallbacks(keepAliveRunnable)
         keepAliveTick = 0
         lastDataAtMs = System.currentTimeMillis()   // arm the watchdog from "now", not 1970
+        lastStreamDataAtMs = lastDataAtMs           // #2413: same — a fresh link has missed nothing
         // #1865: same reasoning for the HR clock — a fresh link has not missed anything yet, so the stall
         // check must not fire on the first tick just because no sample has landed in the first 30 seconds.
         lastLiveHrAtMs = System.currentTimeMillis()
@@ -7109,7 +7170,13 @@ class WhoopBleClient(
         val s = _state.value
         if (!s.connected || !s.bonded) return   // disconnected: stop the cadence (restarts on reconnect)
 
-        val silentMs = System.currentTimeMillis() - lastDataAtMs
+        // #2413: silence is measured on the STREAM clock, not on any inbound — replies to our own
+        // reads/commands refreshed the old clock on every ~60 s poll, which is how a link whose
+        // push path was dead for 5.5 h (commands still acked, battery/RSSI reads still answered)
+        // never tripped the fuse. A link that streams nothing unsolicited is either wedged or
+        // legitimately quiet; a bounce is cheap, non-destructive and bounded by
+        // STREAM_BOUNCE_MIN_INTERVAL_MS.
+        val silentMs = System.currentTimeMillis() - lastStreamDataAtMs
         // Everything below is the LIVE-path keep-alive. During a historical offload the strap owns the
         // link and has its own 60s idle watchdog (backfillTimeoutRunnable), so we stay completely out
         // of the way — in particular we must NOT bounce, which would abandon the offload mid-session
@@ -7123,10 +7190,23 @@ class WhoopBleClient(
             // still thrashed on the 120s fuse (#1414). Widen to the whole 5/MG family; WHOOP 4 keeps 120s.
             // (`historyEmpty` still gates the battery-backfill interval — a separate concern, left as-is.)
             val bounceFuse = liveLinkStallFuseMs()
-            if (silentMs > bounceFuse) {
-                // Nothing for the fuse window — the live stream/link stalled. Bounce it: the auto-rescan on
-                // disconnect re-bonds and resumes streaming (the automatic version of the manual fix).
-                log("No data for ${silentMs / 1000}s — bouncing link to resume live stream")
+            val nowMs = System.currentTimeMillis()
+            if (shouldBounceForStreamSilence(
+                    // already false inside this block — kept in the signature so the decision stays
+                    // identical to the Swift twin, which needs the clause (its fuse sits above the
+                    // mid-offload guard).
+                    backfilling = backfilling,
+                    streamSilentMs = silentMs,
+                    bounceFuseMs = bounceFuse,
+                    sinceLastBounceMs = if (lastStreamBounceAtMs > 0L) nowMs - lastStreamBounceAtMs else null,
+                    minBounceIntervalMs = STREAM_BOUNCE_MIN_INTERVAL_MS,
+                )) {
+                lastStreamBounceAtMs = nowMs
+                // Nothing pushed for the fuse window — the data path stalled even though the link may
+                // still answer commands. Bounce it: the auto-rescan on disconnect re-bonds and resumes
+                // streaming (the automatic version of the manual fix).
+                log("No strap-pushed data for ${silentMs / 1000}s " +
+                    "(any inbound ${(nowMs - lastDataAtMs) / 1000}s ago) — bouncing link to resume live stream")
                 noteLocalTeardown("keepAliveStall")   // #1020
                 intentionalDisconnect = false    // make sure the auto-reconnect fires
                 // disconnect() throwing on a dead binder (#314) would crash from the keep-alive timer;
@@ -7210,8 +7290,9 @@ class WhoopBleClient(
                     //
                     // Nothing else recovers it. reconcileRealtime is edge-triggered, so while we believe the
                     // stream is armed it sends nothing; the one-shot re-subscribe fixes a dropped CCCD, not a
-                    // lapsed stream; and the stall bounce keys on [lastDataAtMs], which battery polls and
-                    // history offload keep fresh. Reported exactly that way: bonded, worn, "history synced
+                    // lapsed stream; and the stall bounce keys on [lastStreamDataAtMs] (#2413), which
+                    // history offload frames still keep fresh even when live HR is dead. Reported exactly
+                    // that way: bonded, worn, "history synced
                     // just now", and no bpm — every other signal healthy, which is what kept the one path
                     // that could have helped from firing.
                     //

@@ -1,6 +1,6 @@
 # 001 — Polar PMD live source
 
-> **Status:** IMPLEMENTING
+> **Status:** IN REVIEW (code complete on both platforms; hardware validation pending)
 > **Branch:** `devin/001-polar-pmd-live-source` · **Depends on:** none (decoders already shipped) · **Roadmap:** [`docs/ROADMAP.md`](../docs/ROADMAP.md)
 
 ## Objective

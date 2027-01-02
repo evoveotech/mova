@@ -6,7 +6,7 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
 
 | Spec | Branch | Status | Automated checks | Manual / hardware validation | Reviewer | Next action |
 |------|--------|--------|------------------|------------------------------|----------|-------------|
-| [001 Polar PMD live source](../specs/001-polar-pmd-live-source.md) | `devin/001-polar-pmd-live-source` | IMPLEMENTING | `swift test` PolarProtocol 28/28; `compileFullDebugKotlin` + `testFullDebugUnitTest` green; xcodebuild macOS app build green | — pending (needs OH1/Verity strap; PPI flag polarity + 0xF0 layout unconfirmed) | — | Commit + PR; hardware validation on a PPI-capable Polar |
+| [001 Polar PMD live source](../specs/001-polar-pmd-live-source.md) | `devin/001-polar-pmd-live-source` (landed via `3fd1cd3106`) + gate fix on `devin/001-polar-pmd-gate` | IN REVIEW | `swift test` PolarProtocol 32/32 (incl. `hrContribution` gate parity pin); `compileFullDebugKotlin` + `testFullDebugUnitTest` green; xcodebuild macOS app build green | — pending (needs OH1/Verity strap; PPI flag polarity + 0xF0 layout unconfirmed) | Pending (PR #2410) | Review + merge gate-pin PR; hardware validation on a PPI-capable Polar |
 | [002 Fitbit / Google Health import](../specs/002-fitbit-google-health-import.md) | — | DRAFT | — | — | — | Spec review; Fitbit Web API sunsets Sept 2026 — confirm Google Health API surface |
 | [003 Garmin deep data](../specs/003-garmin-deep-data.md) | — | DRAFT | — | — | — | Spec review |
 | [004 Amazfit / Zepp deep streams](../specs/004-amazfit-zepp-deep-streams.md) | — | DRAFT | — | — | — | Spec review; key-paste UX precedent exists in Huami lane |
@@ -16,6 +16,10 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
 | [008 Avatar sync](../specs/008-avatar-sync.md) | — | DRAFT | — | — | — | Spec review; server migration + upload path design |
 | [009 Per-strap calibration sync](../specs/009-per-strap-calibration-sync.md) | — | DRAFT | — | — | — | Spec review; blocked on strap-identity design |
 | [010 E2E encryption](../specs/010-e2e-encryption.md) | `devin/010-e2e-encryption` | IN REVIEW | `Tools/check.sh --skip server` all legs green: source-hygiene, i18n diff gate (sync_e2e keys × 11 Android locales + 21 xcstrings keys × 12), tools-python, Android `compileFullDebugKotlin` + `testFullDebugUnitTest` (incl. `SyncCryptoOracleTest` vs `Tools/E2eCryptoOracle` stdout — caught SunJCE PBKDF2 7-bit masking, fixed with manual PBKDF2 over `javax.crypto.Mac`), macOS `xcodebuild` + StrandTests (incl. `SyncCryptoTests` 7/7), parity-governance (twin refs paired — 0 new findings), compliance-guard. Server `mvn compile`/`test-compile` green | `server` leg cannot run locally — no Docker daemon for ephemeral Postgres 16; `E2eApiTest` (MockMvc) is compile-verified only, runs in CI. Opt-in/lock/phrase UI + dual-channel pull not exercised on device/emulator — verified at source level only | Pending | FR-01 recovery phrase (16 words, PBKDF2 → KEK → wraps DEK); FR-05 opt-in anytime, no purge — dual-channel pull keeps pre-E2E plaintext history; locked accounts emit zero plaintext sync (sentinel error); share viewer labels `e2e: true` state |
+| [041 Whole-history rescore on formula change](../specs/041-formula-version-rescore.md) | `devin/forge-unplanned-batch` | IMPLEMENTING | Kotlin↔Swift byte-identical `Tools/FormulaOracle` stdout → `FormulaRescorePolicyTest` (Kotlin) + `FormulaRescorePolicyTests` (Swift mirror); `testFullDebugUnitTest` green (6450); `xcodebuild` Strand (macOS) build green; launch rescore seam wired both sides (`runHistoryRepairIfNeeded` + `AppViewModel`/`MovaPrefs`) | Not exercised on device/emulator — launch pass runs at next cold start; verified at source + unit level only | Pending | Commit + PR; cold-start rescore pass on device |
+| [042 Strong + FitNotes lifting importers](../specs/042-lifting-import-strong-fitnotes.md) | `devin/forge-unplanned-batch` | IMPLEMENTING | `swift test` StrandImport 33/33 (incl. Strong + FitNotes mirror pins); Kotlin↔Swift byte-identical `Tools/LiftingOracle` stdout → `LiftingImporterSwiftOracleTest`; `compileFullDebugKotlin` + `testFullDebugUnitTest` green; `xcodebuild` Strand (macOS) build green; i18n diff gate green (unit-choice dialog key × 11 locales + xcstrings) | Not exercised on device/emulator — Strong unit prompt + import walkthrough verified at source level only | Pending | Commit + PR; import walkthrough on device (Strong CSV with no unit named → dialog) |
+| [043 Universal one-line Log sheet](../specs/043-universal-log-sheet.md) | `devin/forge-unplanned-batch` | IMPLEMENTING | Kotlin↔Swift byte-identical `Tools/QuickLogOracle` stdout → `QuickLogParserTest` (Kotlin) + `QuickLogParserTests` (Swift mirror); `testFullDebugUnitTest` green; `xcodebuild` Strand (macOS) build green; i18n diff gate green | Not exercised on device/emulator — card + sheet verified at source level only. Caveat: journal `note` rows have no read surface today — the write lands in the `journal` table (synced/exported/AI-readable) per FR-04 but nothing renders notes yet | Pending | Commit + PR; sheet walkthrough; decide whether notes need a visible surface |
+| [044 Medication plan + privacy-safe reminders](../specs/044-medication-reminders.md) | `devin/forge-unplanned-batch` | IMPLEMENTING | GRDB v57 + Room 49→50 (`medication`/`medicationDose`) + `schema_oracle.json` realigned + committed `50.json` (`MedicationMigrationTest` green); Kotlin↔Swift byte-identical `Tools/MedScheduleOracle` stdout → `MedicationScheduleTest` + `MedicationScheduleTests` (incl. `weekday-garbage` NSNumber-bool catch — strict `JSONDecoder` scalars); WhoopStore `MedicationStoreTests` 7/7; `MedicationDaoTest` + `MedicationRemindersTest` (Robolectric payload-copy pin: generic text, no med name) + `MedicationReminderTests` (StrandTests `plannedInstants` seam); sync contracts both platforms (sync table count now 44 post-merge) + server `V25__medication.sql` (`mvn compile` green); `compileFullDebugKotlin` + `testFullDebugUnitTest` green; `xcodebuild` Strand (macOS) build green; **StrandTests 2415/0 failures; MOVAiOS build green; server leg 135/135 green; `Tools/check.sh` ALL GATES PASSED**; i18n diff gate green (53 keys × 11 Android locales + 51 keys × 12 xcstrings locales incl. zh-Hant) | Reminder fire + tap routing not exercised on device — payload copy + `plannedInstants` pinned by tests only | Pending | Commit + PR; on-device reminder fire → tap → Medications landing |
 | [040 Web read-only dashboard](../specs/040-web-dashboard.md) | `devin/040-web-dashboard` | IMPLEMENTING | — | — | Pending | Chart SQL extracted into shared `UserChartsService`; `/api/v1/me/*` user-JWT-scoped; `me.html` served sign-in → sessionStorage-only tokens → Chart.js dashboard; E2E accounts get the labeled-truncation note; `MeDataApiTest` compile-verified (runs in CI) |
 | [035 Per-stream sync status surface](../specs/035-sync-status-surface.md) | `devin/035-sync-status-surface` | IN REVIEW | `Tools/check.sh` all legs green: source-hygiene, i18n diff gate (11 new keys × 11 locales), tools-python, Android `assembleFullDebug` + `testFullDebugUnitTest` (incl. `SyncStreamStatusTest` + `SyncStreamSwiftOracleTest` vs `Tools/SyncStatusOracle` stdout), macOS `xcodebuild` + StrandTests 2369 (incl. `SyncStreamStatusTests` 4/4) | Not exercised on device/emulator — disclosure, chips, and attention rows verified at source level only; Android mutable `pending` never asserts (documented asymmetry, mutables re-upload each pass) | Pending | Committed `77e55e295d`, merged to main `d2dc13ad02` (local, unpushed); device/emulator walkthrough of stream section on a signed-in account |
 | [039 Coach / partner read-sharing](../specs/039-read-sharing.md) | `devin/039-read-sharing` | IN REVIEW | `Tools/check.sh --skip server` all legs green: source-hygiene, i18n diff gate (share_link keys × 11 Android locales + 14 xcstrings keys × 12), tools-python, Android `assembleFullDebug` + `testFullDebugUnitTest`, macOS `xcodebuild` + StrandTests, parity-governance (share fns paired via twin refs — 0 new findings), compliance-guard. Server `mvn compile`/`test-compile` green | `server` leg cannot run locally — no Docker daemon for ephemeral Postgres 16; `ShareApiTest` (6 MockMvc tests: lifecycle, owner-scoping, 404/410, auth) is compile-verified only, runs in CI. Share card + `shared.html` viewer not exercised live — verified at source level only | Pending | Token in URL fragment (never hits access logs/Referer); stored sha256-only, returned once; public read scoped to owner via `TenantContext` + RLS; per-IP rate-limit bucket |
@@ -38,6 +42,56 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
 
 ## Log
 
+- 2027-01-02: FR-003 follow-up (unnumbered, `devin/metric-explanation-bindings`,
+  stacked on `devin/ux-polish-batch`): ported the remaining Android
+  explanation helpers (vital/sleep key maps, vital + workout reading
+  contexts, weekly-digest metric map) and bound the "About {metric}"
+  action across the surfaces Android already covers — workout detail
+  header, charge-breakdown + readiness blocks, stress + daytime stress,
+  hydration, health vitals (macOS + iOS Neo), all eight macOS sleep
+  detail tiles, training-load form card, goals, weight tile, and the
+  weekly digest's scale popover. 8 new catalog keys in all 12 locales
+  (de/es/fr/pt-PT reused from Android's metric_explanations.xml).
+  Strand build + StrandTests (2373) green; MOVAiOS build green.
+
+- 2027-01-02: Product/UX polish batch (unnumbered, `devin/ux-polish-batch`):
+  strap-locking firmware warning (50.43.1.0/50.43.2.0) on all three device
+  surfaces; demo flavor now ships `MOVA-demo.apk` in releases and gates
+  hosted sync off via `ENABLE_DEMO`; Dynamic-Type scaling for fixed-size
+  StrandFont numerals + non-color cues on heat strips; unified
+  metric-explanation registry + "About {metric}" sheet bound to every
+  Explore detail (FR-003 parity with Android). App build + StrandTests
+  (8 new) green on macOS; Kotlin full+demo compile and unit tests green.
+
+- 2027-01-02 — Forge-unplanned batch branch (`devin/forge-unplanned-batch`): specs
+  041–044 implemented end-to-end on both platforms — whole-history rescore on
+  formula change, Strong + FitNotes lifting importers, universal one-line Log
+  sheet, and medication plan + privacy-safe reminders (GRDB v57 / Room 50 /
+  server V25; reminder payloads name no medicine; tap opens the in-app page).
+  All analytic twins proven byte-identical via oracle tools (FormulaOracle,
+  LiftingOracle, QuickLogOracle, MedScheduleOracle). Notable catches this batch:
+  (a) `NSNumber(1) is Bool` silently dropped `1` from weekday arrays in the Swift
+  medication planner — fixed with strict `JSONDecoder` scalars to match org.json;
+  (b) AAPT2 strips edge whitespace, so a `" · until %1$s"` string had to move the
+  join into code on both platforms; (c) the source-audit StrandTests host
+  (`MOVA Staging`, ad-hoc signed) is app-sandboxed — file reads of repo sources
+  sit behind a pending TCC Desktop-access prompt that must be approved on the
+  host before `xcodebuild test` can finish; (d) `medication`/`medicationDose`
+  are deviceId-keyed, so they had to join the delete-all-data fan-out
+  (`deviceScopedTables` + the Kotlin DAO delete*/reKey* set) — the coverage
+  tests caught the omission; (e) the parity ledger forced two honest cuts:
+  Swift `medicationById` (no fire-time materialization on iOS) and Kotlin
+  `isoWeekday` (`dayOfWeek` is already ISO). Final: **all `Tools/check.sh`
+  legs green — StrandTests 2415/0, WhoopStore 680/0, Kotlin unit tests green,
+  parity-governance 36/36, server 135/135, MOVAiOS build green.** Remaining:
+  commit + PR.
+
+- 2027-01-02: 010/035/036 and 037-040 cross-feature assessment, benchmark
+  fixtures, local branch references and verification limits:
+  [performance and sync assessment](PERFORMANCE_SYNC_ASSESSMENT.md).
+  Status reads and step coverage improved without wire/schema changes. Both
+  row coordinators defer sync on an unconfirmed encryption tier. No change
+  to feature acceptance; cursor migration and device validation remain open.
 - 2027-01-01 — Forge-port verification pass on the iPhone simulator (seeded via the
   DEBUG `AppleDemoSeeder` + `--demo-screen` harness): specs 027–034 Neo surfaces all
   render with real data (per-row notes in the table). Two notable outcomes:
@@ -264,3 +318,35 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
   cases), macOS `xcodebuild -scheme Strand` build. Open: hardware run on an
   OH1/Verity Sense (PPI flag polarity and the `0xF0` response layout are
   documented-but-unconfirmed per DEVICE_SUPPORT_ROADMAP §PMD).
+- 2027-01-02 — Spec 001 → IN REVIEW. The code was already on `main` (merged via
+  `3fd1cd3106` without a PR); audit found one AC-02 gap: the PPI→funnel gate
+  (`hr > 0` publish, `blocker` drops the interval, `contact` nil) was inline in
+  both `handlePpiFrame`s and unreachable by unit tests — the parity plan's
+  required Kotlin pin could not exist. Extracted the gate into the pure twin
+  `PolarPpiSample.hrContribution` (same pattern as `sessionRequest`), rewired
+  both call sites through it, and added the identical-frame parity test on both
+  platforms. Also fixed a log parity nit (Kotlin reported the post-filter count,
+  Swift the frame count — both now report the decoded frame count). Verified on
+  `devin/001-polar-pmd-gate`: PolarProtocol `swift test` 32/32,
+  `compileFullDebugKotlin` + full `testFullDebugUnitTest`, macOS `xcodebuild
+  -scheme Strand` build all green. Hardware validation still pending
+  (OH1/Verity Sense).
+
+- 2027-01-02 — Stream-liveness watchdog on `devin/2413-stream-liveness` (#2413; not a
+  numbered spec — a field-incident fix). A 5/MG strap held a live link for ~5.5h with
+  zero streamed data because `keepAliveFire`'s liveness fuse keyed on `lastDataAt`,
+  which every `didUpdateValueFor`/`onInbound` callback fed — including solicited read
+  responses (battery, DIS) and `COMMAND_RESPONSE` acks to app-sent commands — so the
+  fuse could never expire. Split the clocks: `lastDataAt` stays the any-inbound
+  diagnostic; new `lastStreamDataAt`/`lastStreamDataAtMs` is fed only by 0x2A37
+  notifications and non-`COMMAND_RESPONSE` routed frames (type peek via
+  `frameTypeName`/`Framing.typeName`, schema memoized). Silence past the existing
+  family fuse (120s WHOOP4 / 600s 5-MG) bounces the link, throttled to once per
+  15 min and still gated on `!backfilling`. Pure twins
+  `frameFeedsStreamLiveness`/`shouldBounceForStreamSilence` in
+  `Strand/BLE/StreamLiveness.swift` and the `WhoopBleClient` companion; the Android
+  Connect "healthiest link" measure switched to the same clock. Verified: macOS
+  `build-for-testing` green, `StrandTests/BLEManagerStreamLivenessTests` 10/10,
+  Android `testFullDebugUnitTest` green (incl. `StreamLivenessTest`). Open: no
+  hardware validation — the wedge needs a real strap whose notify path dies while
+  the link lives.

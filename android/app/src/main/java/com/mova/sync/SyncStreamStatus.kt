@@ -39,6 +39,7 @@ object SyncStreamCatalog {
         )),
         SyncStreamInfo("body", listOf(
             "body_weight_entry", "food_entry", "fasting_window",
+            "medication", "medication_dose",
         )),
         SyncStreamInfo("lift", listOf(
             "lift_exercise", "lift_program", "lift_program_item",

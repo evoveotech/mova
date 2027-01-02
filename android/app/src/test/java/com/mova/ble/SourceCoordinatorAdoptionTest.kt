@@ -97,6 +97,8 @@ class SourceCoordinatorAdoptionTest {
         override suspend fun deleteBodyWeightsFor(deviceId: String) {}
         override suspend fun deleteFoodEntriesFor(deviceId: String) {}
         override suspend fun deleteFastingWindowsFor(deviceId: String) {}
+        override suspend fun deleteMedicationsFor(deviceId: String) {}
+        override suspend fun deleteMedicationDosesFor(deviceId: String) {}
         override suspend fun deleteLiveSessionsFor(deviceId: String) {}
         override suspend fun deleteDismissedWorkoutsFor(deviceId: String) {}
         override suspend fun deleteDismissedSleepsFor(deviceId: String) {}
@@ -149,6 +151,8 @@ class SourceCoordinatorAdoptionTest {
         override suspend fun reKeyLiftProgramItems(from: String, to: String) {}
         override suspend fun reKeyLiftSessions(from: String, to: String) {}
         override suspend fun reKeyLiftSets(from: String, to: String) {}
+        override suspend fun reKeyMedications(from: String, to: String) {}
+        override suspend fun reKeyMedicationDoses(from: String, to: String) {}
 
         override suspend fun pairedDevice(id: String): PairedDeviceRow? = devices[id]
 

@@ -44,6 +44,14 @@ jobs:
       - name: Detached doc comments (regression gate)
         run: python3 Tools/doc_comment_lint.py
 
+      # String resources whose last reference was deleted: the catalog entry survives, gets
+      # translated in twelve languages, and ships forever — a deleted call site never tells the
+      # catalog. One Android sweep removed 211 of these by hand; this keeps it swept.
+      # Tools/dead_string_lint_baseline.txt grandfathers the existing backlog (per-key lines,
+      # ratcheting down); the gate fails only on NEW dead strings.
+      - name: Unreferenced string resources (regression gate)
+        run: python3 Tools/dead_string_lint.py
+
       # The constructed arithmetic examples that docs/PROTOCOL_SENSORS.md and PROTOCOL_ECG.md tell
       # readers to run. Stdlib-only and finishes in well under a second, so it rides along in this
       # already-running job on every PR rather than behind a docs/** filter, which would need a

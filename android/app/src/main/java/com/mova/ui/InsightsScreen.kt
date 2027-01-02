@@ -355,6 +355,13 @@ fun InsightsScreen(vm: AppViewModel, onOpenInsightsHub: () -> Unit = {}) {
             )
             }
         }
+        // --- Spec 043: the one-line sheet sits first — "one line logs anything" is the
+        //     lowest-friction entry into the whole block. Twin of `QuickLogCard` in
+        //     InsightsView's log block. ---
+        item { QuickLogCard(vm) }
+
+        item { Spacer(Modifier.height(Metrics.sectionGap - 20.dp)) }
+
         item {
         // Persist a mutated catalog list and refresh state (the pure edit helpers never touch the
         // canonical key, so a rename/regroup/convert keeps history joined; #322).

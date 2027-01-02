@@ -155,6 +155,8 @@ class DeviceRegistry(
         dao.reKeyLiftProgramItems(from, to); dao.deleteLiftProgramItemsFor(from)
         dao.reKeyLiftSessions(from, to); dao.deleteLiftSessionsFor(from)
         dao.reKeyLiftSets(from, to); dao.deleteLiftSetsFor(from)
+        dao.reKeyMedications(from, to); dao.deleteMedicationsFor(from)
+        dao.reKeyMedicationDoses(from, to); dao.deleteMedicationDosesFor(from)
     }
 
     /** Archive a device — keeps its row and samples (invariant I4). */
@@ -206,7 +208,8 @@ class DeviceRegistry(
      * skinTempSample, respSample, gravitySample, stepSample, ppgHrSample, ppgWaveformSample,
      * ecgWaveformSample, event, battery, dailyMetric,
      * sleepSession, journal, workout, appleDaily, metricSeries, dayOwnership, sleepStateSample, labMarker,
-     * liveSession, dismissedWorkout, dismissedSleep, bodyWeightEntry, foodEntry, fastingWindow.
+     * liveSession, dismissedWorkout, dismissedSleep, bodyWeightEntry, foodEntry, fastingWindow,
+     * medication, medicationDose.
      * DeviceRegistryTest.deleteDeviceDataCallsEveryDaoDeleteMethod
      * guards completeness (fails if a delete*For DAO method isn't wired in here).
      */
@@ -251,6 +254,8 @@ class DeviceRegistry(
                 dao.deleteBodyWeightsFor(id)
                 dao.deleteFoodEntriesFor(id)
                 dao.deleteFastingWindowsFor(id)
+                dao.deleteMedicationsFor(id)
+                dao.deleteMedicationDosesFor(id)
             }
         }
     }

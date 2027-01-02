@@ -105,8 +105,9 @@ LD_LIBRARY_PATH="$SQLITE_SNAPSHOT_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
 ```
 
 This currently runs 1,523 platform-neutral package tests with one intentional skip. It does not run
-iOS simulator/UI tests or Darwin's Compression-backed raw outbox. The existing package CI remains
-macOS-only.
+iOS simulator/UI tests or Darwin's Compression-backed raw outbox. The `linux` job in
+`swift-packages.yml` runs this recipe on every PR — the pure protocol packages plus all four
+GRDB-linked ones below — so a Linux-only break fails CI rather than going unnoticed.
 
 The same two flags work for the other GRDB-linked packages — swap the `cd` and repeat:
 
@@ -122,7 +123,8 @@ The Compression-backed raw outbox is Darwin-only, so the tests that drive it (`R
 `PruneTests`, and the raw half of `ReadTests.testStorageStats`) compile out off Darwin. Everything they
 cover still runs in the macOS CI job.
 
-Because none of this runs in CI, treat a green Linux run as a convenience rather than a guarantee.
+The macOS CI legs still cover Darwin-only surfaces the Linux leg compiles out — a green Linux run
+covers the platform-neutral half, not the whole package.
 
 ---
 

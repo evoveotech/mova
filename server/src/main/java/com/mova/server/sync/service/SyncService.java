@@ -267,21 +267,18 @@ public class SyncService {
 
     public SyncStatusResponse status() {
         UUID userId = SecurityUtils.currentUserId();
-        List<SyncStatusResponse.TableStatus> statuses = new ArrayList<>();
-
-        for (String table : registry.tableNames()) {
-            TableDescriptor desc = registry.get(table);
-            Long lastUpdated = jdbc.queryForObject(
-                    "SELECT COALESCE(MAX(server_updated_at), 0) FROM " + desc.name() + " WHERE user_id = ?",
-                    Long.class, userId);
-            Long count = jdbc.queryForObject(
-                    "SELECT COUNT(*) FROM " + desc.name() + " WHERE user_id = ?",
-                    Long.class, userId);
-            statuses.add(new SyncStatusResponse.TableStatus(
-                    table, lastUpdated != null ? lastUpdated : 0, count != null ? count : 0));
+        List<String> tables = List.copyOf(registry.tableNames());
+        StringJoiner branches = new StringJoiner(" UNION ALL ");
+        // Registry-owned identifiers only. One statement gives counts and heads
+        // from one MVCC snapshot, including a zero row for each empty table.
+        for (int i = 0; i < tables.size(); i++) {
+            branches.add("SELECT " + i + " AS position, COALESCE(MAX(server_updated_at), 0), COUNT(*) FROM "
+                    + tables.get(i) + " WHERE user_id = ?");
         }
-
-        return new SyncStatusResponse(statuses);
+        return new SyncStatusResponse(jdbc.query(branches + " ORDER BY position",
+                (rs, n) -> new SyncStatusResponse.TableStatus(
+                        tables.get(rs.getInt(1)), rs.getLong(2), rs.getLong(3)),
+                Collections.nCopies(tables.size(), userId).toArray()));
     }
 
     // == SQL builders ==

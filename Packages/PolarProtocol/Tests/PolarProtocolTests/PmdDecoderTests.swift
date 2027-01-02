@@ -88,6 +88,46 @@ final class PmdDecoderTests: XCTestCase {
         XCTAssertNil(PolarPmdDecoder.decodePPI(acc))
     }
 
+    // MARK: - hrContribution (the publish/persist gate — spec 001 AC-02)
+
+    func testHrContributionDropsInvalidBeat() {
+        // hr=0 is the sensor's "no valid beat" — the sample contributes NOTHING to the funnel.
+        let s = PolarPpiSample(heartRate: 0, ppiMs: 800, errorEstimateMs: 0,
+                               blocker: false, skinContact: false, skinContactSupported: false)
+        XCTAssertNil(s.hrContribution)
+    }
+
+    func testHrContributionKeepsHrButDropsBlockedInterval() {
+        // A blocker-flagged interval is unreliable: HR still counts, the interval does NOT reach R-R.
+        let s = PolarPpiSample(heartRate: 62, ppiMs: 778, errorEstimateMs: 0,
+                               blocker: true, skinContact: true, skinContactSupported: true)
+        XCTAssertEqual(s.hrContribution?.hr, 62)
+        XCTAssertEqual(s.hrContribution?.rr ?? [1], [])
+    }
+
+    func testHrContributionMapsCleanSample() {
+        let s = PolarPpiSample(heartRate: 60, ppiMs: 800, errorEstimateMs: 5,
+                               blocker: false, skinContact: false, skinContactSupported: true)
+        XCTAssertEqual(s.hrContribution?.hr, 60)
+        XCTAssertEqual(s.hrContribution?.rr ?? [], [800])
+    }
+
+    func testHrContributionFrameFunnelMatchesKotlin() {
+        // THE parity pin (spec 001 AC-02): an identical synthetic frame on both platforms funnels to the
+        // same [(hr, rr)] list — Kotlin's PmdDecoderTest asserts this same expected output.
+        let frame = ppiFrame([
+            0,  0x00, 0x00, 0x00, 0x00, 0x00,   // hr 0 → contributes nothing
+            62, 0x0A, 0x03, 0x00, 0x00, 0x07,   // hr 62, ppi 778, ALL flags (incl. blocker) → HR only
+            48, 0xE8, 0x03, 0x02, 0x00, 0x00,   // hr 48, ppi 1000, no flags → (48, [1000])
+        ])
+        let contributions = PolarPmdDecoder.decodePPI(frame)?.compactMap { $0.hrContribution }
+        XCTAssertEqual(contributions?.count, 2)
+        XCTAssertEqual(contributions?[0].hr, 62)
+        XCTAssertEqual(contributions?[0].rr ?? [1], [])
+        XCTAssertEqual(contributions?[1].hr, 48)
+        XCTAssertEqual(contributions?[1].rr ?? [], [1000])
+    }
+
     func testPmdEpochToUnixConversion() {
         // PMD counts ns since 2000-01-01 UTC, not the Unix epoch; the offset re-bases it to wall clock.
         XCTAssertEqual(PolarPmdFrameHeader.pmdEpochUnixOffsetNs, 946_684_800_000_000_000)

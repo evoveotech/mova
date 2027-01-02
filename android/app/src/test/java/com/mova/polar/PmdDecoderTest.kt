@@ -96,6 +96,57 @@ class PmdDecoderTest {
         assertNull(PmdDecoder.decodePPI(acc))
     }
 
+    // MARK: - hrContribution (the publish/persist gate — spec 001 AC-02)
+
+    @Test fun hrContributionDropsInvalidBeat() {
+        // hr=0 is the sensor's "no valid beat" — the sample contributes NOTHING to the funnel.
+        val s = PolarPpiSample(
+            heartRate = 0, ppiMs = 800, errorEstimateMs = 0,
+            blocker = false, skinContact = false, skinContactSupported = false,
+        )
+        assertNull(s.hrContribution)
+    }
+
+    @Test fun hrContributionKeepsHrButDropsBlockedInterval() {
+        // A blocker-flagged interval is unreliable: HR still counts, the interval does NOT reach R-R.
+        val s = PolarPpiSample(
+            heartRate = 62, ppiMs = 778, errorEstimateMs = 0,
+            blocker = true, skinContact = true, skinContactSupported = true,
+        )
+        val c = s.hrContribution
+        assertNotNull(c)
+        assertEquals(62, c!!.first)
+        assertEquals(emptyList<Int>(), c.second)
+    }
+
+    @Test fun hrContributionMapsCleanSample() {
+        val s = PolarPpiSample(
+            heartRate = 60, ppiMs = 800, errorEstimateMs = 5,
+            blocker = false, skinContact = false, skinContactSupported = true,
+        )
+        val c = s.hrContribution
+        assertNotNull(c)
+        assertEquals(60, c!!.first)
+        assertEquals(listOf(800), c.second)
+    }
+
+    @Test fun hrContributionFrameFunnelMatchesSwift() {
+        // THE parity pin (spec 001 AC-02): an identical synthetic frame on both platforms funnels to the
+        // same [(hr, rr)] list — Swift's PmdDecoderTests asserts this same expected output.
+        val contributions = PmdDecoder.decodePPI(
+            ppiFrame(
+                0, 0x00, 0x00, 0x00, 0x00, 0x00,      // hr 0 → contributes nothing
+                62, 0x0A, 0x03, 0x00, 0x00, 0x07,     // hr 62, ppi 778, ALL flags (incl. blocker) → HR only
+                48, 0xE8, 0x03, 0x02, 0x00, 0x00,     // hr 48, ppi 1000, no flags → (48, [1000])
+            ),
+        )!!.mapNotNull { it.hrContribution }
+        assertEquals(2, contributions.size)
+        assertEquals(62, contributions[0].first)
+        assertEquals(emptyList<Int>(), contributions[0].second)
+        assertEquals(48, contributions[1].first)
+        assertEquals(listOf(1000), contributions[1].second)
+    }
+
     @Test fun pmdEpochToUnixConversion() {
         // PMD counts ns since 2000-01-01 UTC, not the Unix epoch; the offset re-bases it to wall clock.
         assertEquals(946_684_800_000_000_000L, PolarPmdFrameHeader.PMD_EPOCH_UNIX_OFFSET_NS)

@@ -72,6 +72,14 @@ struct StressView: View {
     @State private var model: StressModel?
     @State private var modelSignature: StressInputs?
 
+    /// FR-003 twin of the Android StressScreen header ⓘ: explains the 0–3 stress score with today's
+    /// reading; `.calculated` only when today's value was derived rather than stored (`usingStored`).
+    private var stressExplanationAction: some View {
+        var c = vitalDetailExplanation(value: model.map { String(format: "%.1f", $0.score) })
+        c.method = model?.usingStored == false ? .calculated : nil
+        return MetricExplanationAction(metric: .stress, context: c)
+    }
+
     var body: some View {
         screen
             .onAppear { rebuildModelIfNeeded() }
@@ -88,7 +96,8 @@ struct StressView: View {
     }
     #if os(iOS)
     private var neoScreen: some View {
-        ScreenScaffold(title: "Stress", topBackground: liquidScaffoldSky()) {
+        ScreenScaffold(title: "Stress", topBackground: liquidScaffoldSky(),
+                       trailing: { stressExplanationAction }) {
             if let model {
                 StressPage(model: model, daytime: daytime, usesPersonalBaseline: daytimeUsesPersonalBaseline,
                            stressIndex: stressIndex, freqHRV: freqHRV, range: $range, showBreathe: $showBreathe)
@@ -109,7 +118,8 @@ struct StressView: View {
                        // The day-of-sky liquid backdrop, matching Today / Health / Live / Sleep / Trends: a
                        // fixed, full-bleed time-of-day sky behind the scroll content (does not scroll), so the
                        // Stress screen sits in the same liquid atmosphere as every other tab.
-                       topBackground: liquidScaffoldSky()) {
+                       topBackground: liquidScaffoldSky(),
+                       trailing: { stressExplanationAction }) {
             if let model {
                 content(model)
             } else if !loaded {
@@ -344,6 +354,11 @@ struct StressView: View {
                                 .font(StrandFont.captionNumber)
                                 .foregroundStyle(StressRamp.color(lvl))
                         }
+                        // FR-003 twin of the Android DaytimeExplanationLink (StressScreen.kt): the
+                        // intraday score's own explainer — peak reading, its hour, the baseline it
+                        // was scored against.
+                        MetricExplanationAction(metric: .daytimeStress,
+                                                context: daytimeExplanationContext(peak: drawnPeak))
                     }
 
                     // README screen-9: the day autonomic-load LINE, drawn with the same
@@ -398,14 +413,40 @@ struct StressView: View {
         return String(localized: "avg \(StressTrace.formatLevel(mean)) · \(n)h")
     }
 
+    /// The ⓘ context for the daytime-timeline card (Android `DaytimeExplanationLink`): the peak
+    /// drawn point as the reading, its day + clock time as the period, and WHICH baseline the hours
+    /// were scored against as the method detail.
+    private func daytimeExplanationContext(peak: DaytimeStress.HourPoint?) -> MetricExplanationContext {
+        var c = vitalDetailExplanation(
+            value: peak.flatMap { p in p.level.map {
+                String(localized: "peak \(StressTrace.formatLevel($0)) · \(hourLabel(p.hour))")
+            }},
+            period: peak.map {
+                let ts = Date(timeIntervalSince1970: TimeInterval($0.startTs))
+                return "\(Self.explanationDayFmt.string(from: ts)) · \(ts.formatted(.dateTime.hour().minute()))"
+            })
+        c.unit = "0\u{2013}3"
+        c.method = peak?.level != nil ? .calculated : nil
+        c.methodDetail = peak?.level != nil ? daytimeTimelineCaption : nil
+        c.availability = peak?.level != nil ? .available : .missing
+        return c
+    }
+
+    private static let explanationDayFmt: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        f.locale = Locale(identifier: "en_US_POSIX")
+        return f
+    }()
+
     /// The timeline's explanatory line, honest about WHICH reference each hour was scored against —
     /// the personal cross-day baseline (`.baselineRelative`) or the day's own calm hours (`.dayRelative`).
-    /// Explicit `LocalizedStringKey` so BOTH variants stay in the string catalog (a ternary inside
-    /// `Text(_:)` would resolve to the verbatim, non-localized `String` overload).
-    private var daytimeTimelineCaption: LocalizedStringKey {
+    /// Resolved eagerly via `String(localized:)` so the same value feeds both the caption `Text` and
+    /// the explanation sheet's `methodDetail` — both literals stay in the string catalog either way.
+    private var daytimeTimelineCaption: String {
         daytimeUsesPersonalBaseline
-            ? "The line is each waking hour's 0-3 proxy, scored against your personal daytime baseline (how your own days usually run). The bar below splits your day into calm, moderate and high stress time."
-            : "The line is each waking hour's 0-3 proxy, scored against your own calm hours today. The bar below splits your day into calm, moderate and high stress time."
+            ? String(localized: "The line is each waking hour's 0-3 proxy, scored against your personal daytime baseline (how your own days usually run). The bar below splits your day into calm, moderate and high stress time.")
+            : String(localized: "The line is each waking hour's 0-3 proxy, scored against your own calm hours today. The bar below splits your day into calm, moderate and high stress time.")
     }
 
     /// A passive, in-app nudge to run a Breathe session after a sustained high-stress run.

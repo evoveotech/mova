@@ -58,7 +58,9 @@ struct NightDetailCard: View {
                     caption: nightDetailDebtCaption(debt.latest, fromWhoop: model.sleepDebtFromWhoop),
                     accent: nightDetailDebtColor(debt.latest),
                     sparkline: spark(debt.series),
-                    sparkColor: StrandPalette.metricRose)
+                    sparkColor: StrandPalette.metricRose,
+                    accessory: { MetricExplanationAction(metric: .sleepDebt,
+                        context: sleepTileExplanation(latest: debt.latest, latestDay: debt.latestDay, unit: "min")) })
                     .frame(maxWidth: .infinity)
             }
 
@@ -71,7 +73,9 @@ struct NightDetailCard: View {
                                          typical: perf.typical, suffix: "%"),
                     accent: perf.latest.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textPrimary,
                     sparkline: spark(perf.series),
-                    sparkColor: StrandPalette.restColor)
+                    sparkColor: StrandPalette.restColor,
+                    accessory: { MetricExplanationAction(metric: .restScore,
+                        context: sleepTileExplanation(latest: perf.latest, latestDay: perf.latestDay, unit: "%")) })
 
                 StatTile(
                     label: "Efficiency",
@@ -80,7 +84,9 @@ struct NightDetailCard: View {
                                          typical: eff.typical, suffix: "%"),
                     accent: StrandPalette.statusPositive,
                     sparkline: spark(eff.series),
-                    sparkColor: StrandPalette.statusPositive)
+                    sparkColor: StrandPalette.statusPositive,
+                    accessory: { MetricExplanationAction(metric: .sleepEfficiency,
+                        context: sleepTileExplanation(latest: eff.latest, latestDay: eff.latestDay, unit: "%")) })
 
                 StatTile(
                     label: "Consistency",
@@ -89,7 +95,13 @@ struct NightDetailCard: View {
                                          typical: cons.typical, suffix: "%"),
                     accent: cons.latest.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textPrimary,
                     sparkline: spark(cons.series),
-                    sparkColor: StrandPalette.metricCyan)
+                    sparkColor: StrandPalette.metricCyan,
+                    accessory: { MetricExplanationAction(metric: .sleepConsistency,
+                        context: {
+                            var c = sleepTileExplanation(latest: cons.latest, latestDay: cons.latestDay, unit: "%")
+                            c.limitation = String(localized: "This detail chart uses changes in sleep duration across up to 14 daily records. The sleep overview can use a separate score based on sleep timing.")
+                            return c
+                        }()) })
 
                 StatTile(
                     label: "Hours vs Needed",
@@ -98,7 +110,9 @@ struct NightDetailCard: View {
                                          typical: need.typical, suffix: "%"),
                     accent: need.latest.map { StrandPalette.recoveryColor(min(100, $0)) } ?? StrandPalette.textPrimary,
                     sparkline: spark(need.series),
-                    sparkColor: StrandPalette.restColor)
+                    sparkColor: StrandPalette.restColor,
+                    accessory: { MetricExplanationAction(metric: .sleepNeedCoverage,
+                        context: sleepTileExplanation(latest: need.latest, latestDay: need.latestDay, unit: "%")) })
 
                 StatTile(
                     label: "Restorative",
@@ -107,7 +121,9 @@ struct NightDetailCard: View {
                                          typical: rest.typical, suffix: "%"),
                     accent: StrandPalette.sleepREM,
                     sparkline: spark(rest.series),
-                    sparkColor: StrandPalette.sleepREM)
+                    sparkColor: StrandPalette.sleepREM,
+                    accessory: { MetricExplanationAction(metric: .restorativeSleepShare,
+                        context: sleepTileExplanation(latest: rest.latest, latestDay: rest.latestDay, unit: "%")) })
 
                 StatTile(
                     label: "Respiratory",
@@ -116,7 +132,9 @@ struct NightDetailCard: View {
                                          typical: resp.typical, suffix: " rpm", decimals: 1),
                     accent: StrandPalette.metricPurple,
                     sparkline: spark(resp.series),
-                    sparkColor: StrandPalette.metricPurple)
+                    sparkColor: StrandPalette.metricPurple,
+                    accessory: { MetricExplanationAction(metric: .respiratoryRate,
+                        context: sleepTileExplanation(latest: resp.latest, latestDay: resp.latestDay, unit: "rpm", decimals: 1)) })
 
                 StatTile(
                     label: "Sleep Debt",
@@ -124,13 +142,25 @@ struct NightDetailCard: View {
                     caption: nightDetailDebtCaption(debt.latest, fromWhoop: model.sleepDebtFromWhoop),
                     accent: nightDetailDebtColor(debt.latest),
                     sparkline: spark(debt.series),
-                    sparkColor: StrandPalette.metricRose)
+                    sparkColor: StrandPalette.metricRose,
+                    accessory: { MetricExplanationAction(metric: .sleepDebt,
+                        context: sleepTileExplanation(latest: debt.latest, latestDay: debt.latestDay, unit: "min")) })
             }
         }
         #endif
     }
 
     // MARK: - Tile formatting (verbatim lift of the metricGrid-only SleepView helpers)
+
+    /// The ⓘ context for a Night-detail tile (FR-003 twin of the Android `SleepMetricDetailSheet`
+    /// header action): the tile's own reading, its day and unit — never the typical/mean.
+    private func sleepTileExplanation(latest: Double?, latestDay: String?, unit: String,
+                                      decimals: Int = 0) -> MetricExplanationContext {
+        vitalDetailExplanation(
+            value: latest.map { decimals == 0 ? "\(Int($0.rounded()))" : String(format: "%.\(decimals)f", $0) },
+            period: latestDay,
+            unit: unit)
+    }
 
     private func pctValue(_ v: Double?) -> String {
         v.map { "\(Int($0.rounded()))%" } ?? "—"

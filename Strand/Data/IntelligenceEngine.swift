@@ -777,11 +777,17 @@ final class IntelligenceEngine: ObservableObject {
         await runHistoryRepairIfNeeded(historyDays: historyDays)
     }
 
+    /// Spec 041 formula-epoch hook: `runHistoryRepairIfNeeded` is already the shared full-history
+    /// pass, so an owed formula epoch rides the SAME `analyzeRecent` run rather than scheduling a
+    /// second sweep — one pass settles every pending stamp. The epoch stamp writes only inside
+    /// `onPersisted`, so a killed pass leaves the store still owed next launch.
     private func runHistoryRepairIfNeeded(historyDays: Int) async {
+        let appliedEpoch = UserDefaults.standard.object(forKey: FormulaRescorePolicy.appliedVersionKey) as? Int
         guard Self.historyRepairIsPending(
                   effortDone: UserDefaults.standard.bool(forKey: Self.effortRescoreFlagKey),
                   sleepWearDone: UserDefaults.standard.bool(forKey: Self.sleepWearRescoreFlagKey),
-                  chargeMethodDone: UserDefaults.standard.bool(forKey: Self.chargeMethodRescoreFlagKey)),
+                  chargeMethodDone: UserDefaults.standard.bool(forKey: Self.chargeMethodRescoreFlagKey))
+                  || FormulaRescorePolicy.isRescoreOwed(appliedVersion: appliedEpoch),
               !sleepWearRescoreRunning, !computing, !Task.isCancelled,
               !RescoreBackgroundScheduler.isBackgrounded else { return }
         // Launch and scene activation can overlap while the store handle is being awaited.
@@ -792,6 +798,8 @@ final class IntelligenceEngine: ObservableObject {
             UserDefaults.standard.set(true, forKey: Self.effortRescoreFlagKey)
             UserDefaults.standard.set(true, forKey: Self.sleepWearRescoreFlagKey)
             UserDefaults.standard.set(true, forKey: Self.chargeMethodRescoreFlagKey)
+            UserDefaults.standard.set(FormulaRescorePolicy.currentFormulaVersion,
+                                      forKey: FormulaRescorePolicy.appliedVersionKey)
         }
     }
 

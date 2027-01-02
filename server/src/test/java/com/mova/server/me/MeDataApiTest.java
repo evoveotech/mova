@@ -55,8 +55,7 @@ class MeDataApiTest extends BaseIntegrationTest {
     }
 
     private String userIdOf(String token) throws Exception {
-        String payload = token.split("\\.")[1];
-        return json.readTree(Base64.getUrlDecoder().decode(payload))
+        return json.readTree(Base64.getUrlDecoder().decode(token.split("\\.")[1]))
                 .get("sub").asText();
     }
 

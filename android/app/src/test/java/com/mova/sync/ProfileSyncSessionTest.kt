@@ -2,6 +2,7 @@ package com.mova.sync
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.mova.data.WhoopDatabase
 import com.mova.ui.ProfileStore
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
@@ -65,6 +66,20 @@ class ProfileSyncSessionTest {
         val buf = Buffer()
         request.body!!.writeTo(buf)
         return buf.readUtf8()
+    }
+
+    @Test
+    fun `unconfirmed tier stops before data sync`() = runBlocking {
+        val paths = mutableListOf<String>()
+        val http = client(configuredAuth()) { request ->
+            paths.add(request.url.encodedPath)
+            200 to "{}"
+        }
+        val cursors = SyncCursorStore(ctx)
+        val local = RoomSyncLocalDataSource(WhoopDatabase.get(ctx).openHelper.writableDatabase, cursors)
+        val result = SyncCoordinator(http, cursors, local).syncOnce(deep = false)
+        assertEquals(listOf("e2e:tier-unconfirmed"), result.errors)
+        assertEquals(listOf("/api/v1/e2e/bundle"), paths)
     }
 
     @Test

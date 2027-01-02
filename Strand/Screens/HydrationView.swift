@@ -46,6 +46,16 @@ struct HydrationView: View {
     private var fraction: Double { HydrationGoal.fraction(totalML: totalML, goalML: goalML) }
     private var percent: Int { min(100, Int((fraction * 100).rounded(.towardZero))) }
 
+    /// FR-003 twin of the Android HydrationScreen header ⓘ: the day's litre total as the reading,
+    /// `.calculated` because the total is summed on-device from the logged entries.
+    private var hydrationExplanationAction: some View {
+        var c = vitalDetailExplanation(
+            value: String(format: "%.1f", totalML / 1000.0),
+            unit: "L")
+        c.method = .calculated
+        return MetricExplanationAction(metric: .hydration, context: c)
+    }
+
     var body: some View {
         page
         .task(id: reloadTick) { await reload() }
@@ -79,7 +89,8 @@ struct HydrationView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var neoPage: some View {
-        ScreenScaffold(title: "Hydration", onRefresh: { await reload() }) {
+        ScreenScaffold(title: "Hydration", onRefresh: { await reload() },
+                       trailing: { hydrationExplanationAction }) {
             VStack(alignment: .leading, spacing: MovaMetrics.space3) {
                 HydrationTank(level: heroFraction, totalML: totalML, goalML: goalML, percent: percent)
                     .onChange(of: fraction) { _, _ in raiseWater() }
@@ -146,7 +157,8 @@ struct HydrationView: View {
                        onRefresh: { await reload() },
                        // Liquid finish: the same full-bleed day-of-sky backdrop Today + the other liquid
                        // tabs carry, so Hydration sits in one atmosphere.
-                       topBackground: liquidScaffoldSky()) {
+                       topBackground: liquidScaffoldSky(),
+                       trailing: { hydrationExplanationAction }) {
             VStack(alignment: .leading, spacing: MovaMetrics.sectionGap) {
                 ringSection
                 logSection
