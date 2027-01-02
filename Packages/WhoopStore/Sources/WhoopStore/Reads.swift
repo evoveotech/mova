@@ -832,10 +832,16 @@ extension WhoopStore {
     public nonisolated func stepTimestampCoverage(deviceId: String, from: Int, to: Int) async throws
         -> (first: Int?, last: Int?) {
         try syncRead { db in
+            // Seek to each edge of the existing primary key; a combined MIN/MAX
+            // aggregate visits every sample in every candidate owner's window.
             let row = try Row.fetchOne(db, sql: """
-                SELECT MIN(ts) AS firstTs, MAX(ts) AS lastTs FROM stepSample
-                WHERE deviceId = ? AND ts >= ? AND ts < ?
-                """, arguments: [deviceId, from, to])
+                SELECT (SELECT ts FROM stepSample
+                        WHERE deviceId = :d AND ts >= :f AND ts < :t
+                        ORDER BY ts ASC LIMIT 1) AS firstTs,
+                       (SELECT ts FROM stepSample
+                        WHERE deviceId = :d AND ts >= :f AND ts < :t
+                        ORDER BY ts DESC LIMIT 1) AS lastTs
+                """, arguments: ["d": deviceId, "f": from, "t": to])
             return (row?["firstTs"], row?["lastTs"])
         }
     }

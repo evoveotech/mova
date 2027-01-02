@@ -85,6 +85,13 @@ BLOCKED (see [`DEVELOPMENT.md`](DEVELOPMENT.md) §"Status honesty").
   legs green — StrandTests 2415/0, WhoopStore 680/0, Kotlin unit tests green,
   parity-governance 36/36, server 135/135, MOVAiOS build green.** Remaining:
   commit + PR.
+
+- 2027-01-02: 010/035/036 and 037-040 cross-feature assessment, benchmark
+  fixtures, local branch references and verification limits:
+  [performance and sync assessment](PERFORMANCE_SYNC_ASSESSMENT.md).
+  Status reads and step coverage improved without wire/schema changes. Both
+  row coordinators defer sync on an unconfirmed encryption tier. No change
+  to feature acceptance; cursor migration and device validation remain open.
 - 2027-01-01 — Forge-port verification pass on the iPhone simulator (seeded via the
   DEBUG `AppleDemoSeeder` + `--demo-screen` harness): specs 027–034 Neo surfaces all
   render with real data (per-row notes in the table). Two notable outcomes:
