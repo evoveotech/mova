@@ -641,7 +641,9 @@ func workoutExplanationContext(row: WorkoutRow, value: String?, period: String) 
     var c = vitalDetailExplanation(value: value, period: period)
     c.source = source
     c.method = (imported && value != nil) ? .imported : nil
+#if DEBUG
     c.demo = AppleDemoSeeder.requested
+#endif
     return c
 }
 
