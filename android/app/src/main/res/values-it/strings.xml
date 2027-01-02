@@ -2271,7 +2271,7 @@
     <string name="today_source_fitbit">Fitbit</string>
     <string name="today_source_garmin">Garmin</string>
     <string name="today_source_workout_files">File di allenamento</string>
-    <string name="today_source_joiner">\" + \"</string>
+    <string name="today_source_joiner">" + "</string>
     <string name="today_readiness_push">Spingi</string>
     <string name="today_readiness_maintain">Mantieni</string>
     <string name="today_readiness_rest">Riposo</string>
