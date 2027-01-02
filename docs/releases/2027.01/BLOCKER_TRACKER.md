@@ -20,6 +20,13 @@ ship (testing-channel builds may proceed), P2 = fix or consciously accept.
 | B-10 | E2EE two-device + cross-platform restore walkthrough (QA-06/07/08) | User | P1 | OPEN | QA-06–08 evidence |
 | B-11 | Release-branch CI confirmation (7 workflows dispatched on release/2027.01) | Devin/CI | P2 | IN PROGRESS | Await run results; Server CI already green |
 
+## Closed during final consolidation
+
+| ID | Item | Resolution |
+|---|---|---|
+| C-07 | `devin/sync-tier-check` chain unintegrated (sync status snapshot, step-coverage seeks, encryption-tier defer gate, assessment doc) | Merged `74aabfca6`; 4 sibling branches confirmed contained/patch-identical |
+| C-08 | Branch/PR audit — 16 unmerged remote branches unaccounted | `BRANCH_PR_INVENTORY.md`: 10 already-on-main stale, 5 consolidated, 1 deferred (`devin/024-apple-type-ramp`, named wip) |
+
 ## Closed during release integration
 
 | ID | Item | Resolution |

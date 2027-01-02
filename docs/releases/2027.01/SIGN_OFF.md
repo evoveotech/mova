@@ -1,7 +1,8 @@
 # MOVA Release 2027.01 — Sign-off Report
 
 **Branch:** `release/2027.01` → `origin/release/2027.01`
-**Base:** `origin/main` @ `162882a78d`; tip: `5d6cfa65e` (report commit aside)
+**Base:** `origin/main` @ `162882a78d`; final tip: see `git rev-parse` — consolidation commits appended after this report
+**Scope:** 7 open PRs + the parked `devin/sync-tier-check` chain (5 commits: sync-status snapshot, step-coverage seeks, encryption-tier defer gate, assessment doc) integrated in dependency order. Full branch/PR audit: `BRANCH_PR_INVENTORY.md`.
 **Scope:** 7 open PRs integrated in dependency order; release QA + closure phase.
 
 ## 1. Automated verification (final state on release tip)
@@ -21,6 +22,15 @@
 | compliance-guard | PASS, 0 critical | 14 HIGH advisories → B-07/B-08 |
 | server `mvn verify` | PASS | 135/135 on real Postgres 16 |
 | GitHub CI on `release/2027.01` | see §5 | 7 workflows dispatched; Server CI already `success` |
+
+## 1b. Final consolidation additions
+
+| Change | Evidence |
+|---|---|
+| `devin/sync-tier-check` merged `74aabfca6` | `SyncCoordinator` (Swift+Kotlin) defers sync with `e2e:tier-unconfirmed` until encryption tier confirmed — closes the spec-010 plaintext-window gap; `SyncService` single-snapshot tenant status + `SyncStatusBenchmark`; WhoopStore `Reads` step-coverage seeks. Tests: `StepSampleTests` 10/0 (1 env-skip), `ProfileSyncSessionTest`, `SyncCoordinatorPullGateTests`, full unit suites green |
+| `docs/PERFORMANCE_SYNC_ASSESSMENT.md` landed | 252-line architecture/risk/capacity assessment from the same chain |
+| Deferred: `devin/024-apple-type-ramp` | named `wip`, incomplete spec-024 sweep, no PR — documented in inventory |
+| Stale branches confirmed inert | forge-port/spec-027–034 + weather-header content already on main (PRs #2392, #2382) |
 
 ## 2. Spec 041–044 acceptance criteria — verification map
 
